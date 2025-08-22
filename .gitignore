@@ -1,0 +1,15 @@
+# node
+node_modules
+dist
+.next
+coverage
+
+# editor
+.vscode
+.DS_Store
+
+# firmware and builds
+hardware/firmware/build
+hardware/firmware/.pio
+hardware/**/.cache
+hardware/**/backup
