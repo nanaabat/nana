@@ -37,6 +37,9 @@
 
       --image-panel-width: clamp(300px, calc(var(--content-width) * 0.44), 860px);
       --search-area-width: clamp(320px, calc(var(--content-width) * 0.56), 980px);
+      
+      /* Option icon spacing to prevent overlap */
+      --option-icon-offset: clamp(48px, 5vw, 72px);
     }
 
     *{margin:0;padding:0;box-sizing:border-box}
@@ -52,6 +55,19 @@
       transform:translateY(-50%);
       width:var(--option-bar-width);
       display:flex;flex-direction:column;align-items:center;height:clamp(360px, 58vh, 520px);z-index:100
+    }
+    
+    @media (orientation: portrait) and (max-width: 380px) {
+      .mode-menu{
+        right:calc(var(--option-bar-width) + 10px + var(--safe-right));
+        height:clamp(280px, 50vh, 400px);
+      }
+      .mode-icon{
+        width:30px;
+        height:30px;
+        font-size:16px;
+      }
+      .mode-scroll{gap:6px}
     }
     .mode-scroll{display:flex;flex-direction:column;overflow-y:auto;scroll-behavior:smooth;height:100%;padding-right:6px;gap:8px}
     .mode-scroll::-webkit-scrollbar{width:0}
@@ -106,6 +122,12 @@
     .search-bubble.expanded .search-form{align-items:flex-start}
     
     .tool-chip{display:flex;align-items:center;gap:6px;background:#333;border-radius:16px;padding:6px 10px;font-size:12px;color:#fff;cursor:pointer;flex:0 0 auto;align-self:flex-start;margin-top:2px}
+    
+    @media (orientation: portrait) and (max-width: 380px) {
+      .search-wrapper.docked .tool-chip{
+        display:none;
+      }
+    }
   
     /* Uploaded images preview */
     .uploaded-images-container{
@@ -264,6 +286,28 @@
     .icon-btn:hover{background:#2a2a2a;transform:translateY(-1px)}
     .icon-btn.toggled{background:#3a3a3a}
     .icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2}
+    
+    @media (orientation: portrait) and (max-width: 380px) {
+      .trail{gap:4px}
+      .icon-btn{
+        width:22px;
+        height:22px;
+        border-radius:6px;
+      }
+      .icon-btn svg{
+        width:14px;
+        height:14px;
+        stroke-width:2;
+      }
+      #actionChip{
+        width:30px;
+        height:30px;
+      }
+      #actionChip svg{
+        width:14px;
+        height:14px;
+      }
+    }
 
     /* Submit/action chip */
     #actionChip{
@@ -318,6 +362,28 @@
     }
     
     .context-info-panel.active{display:block}
+    
+    @media (orientation: portrait) and (max-width: 380px) {
+      .context-info-panel{
+        padding:10px;
+        margin-bottom:8px;
+        border-radius:12px;
+      }
+      .context-info-title{font-size:14px}
+      .context-diagram{
+        padding:12px;
+        min-height:140px;
+        border-radius:10px;
+      }
+      .context-related-items{gap:8px}
+      .context-item{
+        padding:6px;
+        min-width:100px;
+      }
+      .context-item-image{height:60px}
+      .context-item-name{font-size:11px}
+      .context-item-vendor{font-size:9px}
+    }
     
     @keyframes slideDown{
       from{opacity:0;transform:translateY(-10px)}
@@ -448,7 +514,34 @@
     }
     
     .history-platform.active{display:block}
-    .history-platform.collapsed{max-height:60px}
+    .history-platform.collapsed{max-height:48px}
+    
+    @media (orientation: portrait) and (max-width: 380px) {
+      .history-platform{
+        padding:8px;
+        margin-top:8px;
+        border-radius:12px;
+        max-height:40vh;
+      }
+      .history-platform.collapsed{max-height:40px}
+      .history-header{
+        padding-bottom:6px;
+        margin-bottom:8px;
+      }
+      .history-title{font-size:12px}
+      .history-clear{font-size:10px}
+      .history-item{
+        padding:8px;
+        gap:8px;
+      }
+      .history-item-icon{
+        width:24px;
+        height:24px;
+        font-size:12px;
+      }
+      .history-item-text{font-size:12px}
+      .history-item-time{font-size:10px}
+    }
     
     .history-header{
       display:flex;
@@ -581,10 +674,12 @@
     @media (orientation: landscape) {
       .generation-container{
         flex-direction:row;
+        gap:calc(var(--option-icon-offset) + 40px);
       }
       .search-area{
         flex:1 1 auto;
         min-width:320px;
+        max-width:600px;
         display:flex;
         flex-direction:column;
         align-items:center;
@@ -620,38 +715,41 @@
       }
     }
 
-    /* Portrait orientation */
+    /* Portrait orientation with smart adjustments */
     @media (orientation: portrait) {
       .generation-container{
         flex-direction:column;
-        justify-content:center;
-        padding-top:calc(var(--panel-pad) * 2 + var(--safe-top));
+        justify-content:flex-start;
+        padding:calc(var(--safe-top) + 10px) 10px calc(var(--safe-bottom) + 10px) 10px;
+        padding-right:calc(var(--option-bar-width) + var(--option-bar-gap) + var(--safe-right) + 10px);
+        gap:clamp(10px, 2vh, 20px);
+        overflow-y:auto;
+        overflow-x:hidden;
       }
       .search-area{
         flex:0 0 auto;
         width:100%;
-        max-width:600px;
+        max-width:min(90vw, 600px);
         display:flex;
         flex-direction:column;
         align-items:center;
         justify-content:flex-start;
         position:relative;
-        margin-bottom:var(--panel-pad);
-        padding-top:10px;
+        margin-bottom:0;
+        padding:0;
         gap:0;
       }
       .image-area{
         flex:0 0 auto;
         width:100%;
-        max-width:min(80vw, 400px);
+        max-width:calc(100vw - var(--option-bar-width) - var(--option-bar-gap) - 40px);
         display:flex;
         flex-direction:column;
         align-items:center;
         justify-content:center;
         position:relative;
         overflow:visible;
-        padding-right:60px;
-        padding-left:60px;
+        padding:0 calc(var(--option-icon-offset) + 10px);
         margin:0 auto;
       }
       .image-panel{
@@ -662,11 +760,35 @@
         overflow:hidden;
         width:100%;
         aspect-ratio:4/5;
-        max-width:min(70vw, 380px);
-        max-height:min(calc(var(--vh) * 70), 475px);
+        max-width:min(calc(100vw - var(--option-bar-width) - var(--option-bar-gap) - var(--option-icon-offset) * 2 - 60px), 380px);
+        max-height:min(calc(var(--vh) * 50), 400px);
         box-shadow:var(--shadow-lg);
         display:flex;
         flex-direction:column;
+      }
+    }
+    
+    /* Ultra-narrow portrait screens */
+    @media (orientation: portrait) and (max-width: 380px) {
+      :root{
+        --option-icon-offset:35px;
+      }
+      .generation-container{
+        padding-right:calc(var(--option-bar-width) + 15px);
+      }
+      .image-panel{
+        max-height:min(calc(var(--vh) * 45), 350px);
+      }
+      .image-option-bar, .context-option-bar{
+        gap:6px;
+      }
+      .image-option-icon, .context-option-icon{
+        width:30px;
+        height:30px;
+      }
+      .image-option-icon svg, .context-option-icon svg{
+        width:14px;
+        height:14px;
       }
     }
 
@@ -704,16 +826,36 @@
     .grid-controls{position:absolute;right:10px;top:10px;display:flex;gap:8px;z-index:3}
     .gc-btn{width:28px;height:28px;border-radius:8px;border:1px solid #bdb8b8;background:#ece8e8;color:#333;font-weight:700;cursor:pointer}
     .gc-btn:active{transform:translateY(1px)}
+    
+    @media (orientation: portrait) and (max-width: 380px) {
+      .grid-controls{
+        right:6px;
+        top:6px;
+        gap:4px;
+      }
+      .gc-btn{
+        width:24px;
+        height:24px;
+        font-size:14px;
+        border-radius:6px;
+      }
+    }
 
     /* Image options bar (right side) */
     .image-option-bar{
-      position:absolute;right:-72px;top:50%;transform:translateY(-50%);
+      position:absolute;
+      right:calc(-1 * var(--option-icon-offset));
+      top:50%;
+      transform:translateY(-50%);
       display:flex;flex-direction:column;gap:10px;z-index:10;pointer-events:auto;
     }
 
     /* Context options bar (left side) */
     .context-option-bar{
-      position:absolute;left:-72px;top:50%;transform:translateY(-50%);
+      position:absolute;
+      left:calc(-1 * var(--option-icon-offset));
+      top:50%;
+      transform:translateY(-50%);
       display:flex;flex-direction:column;gap:10px;z-index:10;pointer-events:auto;
       max-height:80%;overflow-y:auto;padding:4px;
       scrollbar-width:none;-ms-overflow-style:none;
@@ -730,15 +872,17 @@
     .context-option-icon svg{width:18px;height:18px;stroke:#ffffff;fill:none;stroke-width:2}
     .context-option-icon.active{background:#3a3a3a;border-color:#4a4a4a}
     
-    /* Ensure options stay attached to panel on all screens */
+    /* Responsive option bar positioning */
     @media (max-width: 1400px) {
-      .image-option-bar{right:-65px}
-      .context-option-bar{left:-65px}
+      :root{--option-icon-offset:55px}
     }
     
     @media (max-width: 1200px) {
-      .image-option-bar{right:-58px}
-      .context-option-bar{left:-58px}
+      :root{--option-icon-offset:48px}
+    }
+    
+    @media (max-width: 900px) {
+      :root{--option-icon-offset:42px}
     }
     
     .image-option-icon{width:clamp(32px, 3.4vw, 40px);height:clamp(32px, 3.4vw, 40px);border-radius:50%;background:#1f1f1f;border:1px solid #2c2c2c;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s, transform .12s}
@@ -748,7 +892,7 @@
     /* Docked search at top in generation mode */
     .search-wrapper.docked{
       width:100%;
-      max-width:520px;
+      max-width:min(calc(100vw - 80px), 520px);
       height:auto;
       padding:0;
       background:transparent;
@@ -756,6 +900,7 @@
       box-shadow:none;
       position:relative;
       z-index:20;
+      margin:0 auto;
     }
     .search-wrapper.docked .search-container{
       width:100%;
@@ -768,15 +913,30 @@
     .search-wrapper.docked .search-container label{display:none}
     .search-wrapper.docked .search-bubble{
       width:100%;
-      min-height:48px;
+      min-height:44px;
       max-height:200px;
-      padding:10px 14px;
-      border-radius:24px;
+      padding:8px 12px;
+      border-radius:20px;
       background:#1c1c1c;
       border:1px solid #2a2a2a;
-      box-shadow:0 10px 34px rgba(0,0,0,.45);
+      box-shadow:0 8px 24px rgba(0,0,0,.35);
       transition:all 0.3s ease;
       overflow:visible;
+    }
+    
+    @media (orientation: portrait) and (max-width: 380px) {
+      .search-wrapper.docked{
+        max-width:calc(100vw - 60px);
+      }
+      .search-wrapper.docked .search-bubble{
+        min-height:40px;
+        padding:6px 10px;
+        font-size:12px;
+      }
+      .search-wrapper.docked .tool-chip{
+        font-size:11px;
+        padding:4px 8px;
+      }
     }
     
     .search-wrapper.docked .search-bubble.expanded{
@@ -790,28 +950,69 @@
       min-height:24px;
     }
     
+    @media (orientation: portrait) and (max-width: 380px) {
+      .search-wrapper.docked .search-bubble.expanded{
+        padding:8px 12px;
+        max-height:180px;
+      }
+      
+      .search-wrapper.docked .search-bubble textarea{
+        max-height:100px;
+        font-size:12px;
+        padding-right:90px;
+      }
+      
+      .word-counter{
+        font-size:9px;
+        right:100px;
+      }
+    }
+    
+    /* Show trail icons in docked mode */
+    .search-wrapper.docked .trail{
+      opacity:1 !important;
+      pointer-events:auto !important;
+    }
+    
     /* Hide uploaded images in docked mode */
     .search-wrapper.docked .uploaded-images-container{display:none !important}
 
     /* Small landscape screens */
     @media (orientation: landscape) and (max-height: 600px) {
+      :root{--option-icon-offset:40px}
       .image-area{width:min(30vw, 350px)}
       .image-panel{aspect-ratio:4/5;max-height:calc(var(--vh) * 85)}
       .search-wrapper.docked .search-bubble{min-height:44px;padding:6px 12px;font-size:13px}
       .search-wrapper.docked .search-bubble textarea{font-size:13px;padding-right:100px}
+      .generation-container{gap:calc(var(--option-icon-offset) + 30px)}
     }
 
     /* Small portrait screens */
     @media (orientation: portrait) and (max-width: 480px) {
-      :root{--option-bar-gap:clamp(10px, 3.5vw, 18px);--panel-pad:10px}
-      .generation-container{padding-right:calc(var(--option-bar-width) + var(--option-bar-gap) + var(--safe-right) + 50px)}
-      .image-area{width:100%;max-width:min(75vw, 320px);padding-right:65px;padding-left:65px}
-      .image-panel{aspect-ratio:4/5;max-width:min(65vw, 300px);max-height:min(calc(var(--vh) * 60), 375px)}
-      .image-option-bar{right:-55px}
-      .context-option-bar{left:-55px}
-      .image-option-icon,.context-option-icon{width:36px;height:36px}
-      .search-wrapper.docked .search-bubble{min-height:44px}
-      .search-wrapper.docked .tool-chip{display:none}
+      :root{
+        --option-bar-gap:clamp(8px, 2.5vw, 15px);
+        --panel-pad:8px;
+        --option-icon-offset:40px;
+        --option-bar-width:clamp(36px, 4vw, 48px);
+      }
+      .generation-container{
+        padding:8px;
+        padding-right:calc(var(--option-bar-width) + var(--option-bar-gap) + var(--safe-right) + 30px)
+      }
+      .image-area{
+        width:100%;
+        max-width:min(75vw, 320px);
+        padding-right:calc(var(--option-icon-offset) + 10px);
+        padding-left:calc(var(--option-icon-offset) + 10px);
+      }
+      .image-panel{
+        aspect-ratio:4/5;
+        max-width:min(65vw, 300px);
+        max-height:min(calc(var(--vh) * 50), 360px)
+      }
+      .image-option-icon,.context-option-icon{width:32px;height:32px}
+      .search-wrapper.docked .search-bubble{min-height:42px}
+    }
     }
 
     /* Touch device optimizations */
@@ -836,7 +1037,7 @@
     <div class="mode-menu">
       <div class="mode-scroll" id="modeScroll">
         <div class="mode-item" data-mode="design"><div class="mode-icon active" data-tooltip="Prompt to Design" aria-label="Prompt AI Design">∞</div></div>
-        <div class="mode-item" data-mode="sketch"><div class="mode-icon inactive" data-tooltip="Sketch your design" aria-label="Sketch your design">✏</div></div>
+        <div class="mode-item" data-mode="sketch"><div class="mode-icon inactive" data-tooltip="Sketch your design" aria-label="Sketch your design">✎</div></div>
         <div class="mode-item" data-mode="links"><div class="mode-icon inactive" data-tooltip="Save Helpful Links" aria-label="Save Helpful Links">▢</div></div>
         <div class="mode-item" data-mode="mood"><div class="mode-icon inactive" data-tooltip="Create Mood Board" aria-label="Create Mood Board">☺</div></div>
         <div class="mode-item" data-mode="standards"><div class="mode-icon inactive" data-tooltip="Apply Design Standards" aria-label="Apply Design Standards">▣</div></div>
@@ -1005,14 +1206,151 @@
   </div>
 
   <script>
-    // Use dvh to handle mobile browser UI chrome correctly
-    function setVH(){
-      document.documentElement.style.setProperty('--vh', (window.innerHeight * 0.01) + 'px');
-      document.documentElement.style.setProperty('--vw', (window.innerWidth * 0.01) + 'px');
+    // Smart Layout Agent - Detects and fixes layout issues automatically
+    class LayoutAgent {
+      constructor() {
+        this.lastCheck = Date.now();
+        this.init();
+      }
+      
+      init() {
+        this.setVH();
+        this.checkLayout();
+        
+        // Monitor for changes
+        window.addEventListener('resize', () => this.handleResize());
+        window.addEventListener('orientationchange', () => this.handleOrientationChange());
+        
+        // Periodic check for layout issues
+        setInterval(() => this.checkLayout(), 1000);
+        
+        // Observer for DOM changes
+        const observer = new MutationObserver(() => this.checkLayout());
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+      
+      setVH() {
+        const vh = window.innerHeight * 0.01;
+        const vw = window.innerWidth * 0.01;
+        document.documentElement.style.setProperty('--vh', vh + 'px');
+        document.documentElement.style.setProperty('--vw', vw + 'px');
+      }
+      
+      handleResize() {
+        this.setVH();
+        this.checkLayout();
+      }
+      
+      handleOrientationChange() {
+        setTimeout(() => {
+          this.setVH();
+          this.checkLayout();
+          this.fixPortraitLayout();
+        }, 100);
+      }
+      
+      checkLayout() {
+        // Throttle checks
+        if (Date.now() - this.lastCheck < 100) return;
+        this.lastCheck = Date.now();
+        
+        const isGeneration = document.getElementById('appRoot').classList.contains('layout--design');
+        if (!isGeneration) return;
+        
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const aspectRatio = vw / vh;
+        
+        // Detect problematic layouts
+        if (aspectRatio < 0.6) {
+          // Very narrow portrait
+          this.fixNarrowPortrait();
+        } else if (aspectRatio > 2) {
+          // Very wide landscape
+          this.fixWideLandscape();
+        }
+        
+        // Check for overlapping elements
+        this.fixOverlaps();
+      }
+      
+      fixNarrowPortrait() {
+        const container = document.querySelector('.generation-container');
+        const imagePanel = document.getElementById('imagePanel');
+        const searchArea = document.getElementById('searchArea');
+        
+        if (!container || !imagePanel) return;
+        
+        // Adjust for very narrow screens
+        const vw = window.innerWidth;
+        if (vw < 380) {
+          imagePanel.style.maxWidth = `${vw - 120}px`;
+          searchArea.style.maxWidth = `${vw - 40}px`;
+        }
+      }
+      
+      fixWideLandscape() {
+        const imagePanel = document.getElementById('imagePanel');
+        if (imagePanel) {
+          imagePanel.style.maxWidth = '400px';
+        }
+      }
+      
+      fixPortraitLayout() {
+        const isPortrait = window.innerHeight > window.innerWidth;
+        if (!isPortrait) return;
+        
+        const container = document.querySelector('.generation-container');
+        const imageArea = document.querySelector('.image-area');
+        const searchWrapper = document.getElementById('searchWrapper');
+        
+        if (container && imageArea && searchWrapper) {
+          // Ensure proper spacing
+          const availableHeight = window.innerHeight;
+          const searchHeight = searchWrapper.offsetHeight || 120;
+          const remainingHeight = availableHeight - searchHeight - 100;
+          
+          if (remainingHeight < 300) {
+            // Not enough space - make scrollable
+            container.style.overflowY = 'auto';
+            imageArea.style.marginTop = '20px';
+          }
+        }
+      }
+      
+      fixOverlaps() {
+        const imagePanel = document.getElementById('imagePanel');
+        const contextBar = document.getElementById('contextOptionBar');
+        const imageBar = document.querySelector('.image-option-bar');
+        const searchArea = document.getElementById('searchArea');
+        
+        if (!imagePanel || !searchArea) return;
+        
+        const imageBounds = imagePanel.getBoundingClientRect();
+        const searchBounds = searchArea.getBoundingClientRect();
+        
+        // Check for horizontal overlap
+        if (contextBar) {
+          const contextBounds = contextBar.getBoundingClientRect();
+          if (contextBounds.right > searchBounds.left && contextBounds.left < searchBounds.right) {
+            // Overlap detected - reduce icon offset
+            document.documentElement.style.setProperty('--option-icon-offset', '30px');
+          }
+        }
+        
+        if (imageBar) {
+          const imageBounds = imageBar.getBoundingClientRect();
+          if (imageBounds.left < searchBounds.right && imageBounds.right > searchBounds.left) {
+            // Overlap detected
+            document.documentElement.style.setProperty('--option-icon-offset', '30px');
+          }
+        }
+      }
     }
-    setVH();
-    window.addEventListener('resize', setVH);
-    window.addEventListener('orientationchange', setVH);
+    
+    // Initialize the layout agent
+    const layoutAgent = new LayoutAgent();
+    window.layoutAgent = layoutAgent;
 
     const searchInput = document.getElementById('searchInput');
     const actionChip = document.getElementById('actionChip');
@@ -1156,9 +1494,16 @@
       const hasText = searchInput.value.trim().length > 0;
       const hasImages = uploadedImages.length > 0;
       const shouldShowAction = hasText || hasImages;
+      const isDocked = searchWrapper.classList.contains('docked');
       
-      actionChip.classList.toggle('show', shouldShowAction);
-      trail.classList.toggle('is-hidden', shouldShowAction);
+      // In docked mode, always show trail icons
+      if(isDocked) {
+        trail.classList.remove('is-hidden');
+        actionChip.classList.toggle('show', shouldShowAction);
+      } else {
+        actionChip.classList.toggle('show', shouldShowAction);
+        trail.classList.toggle('is-hidden', shouldShowAction);
+      }
     }
 
     // Handle image uploads
@@ -1355,12 +1700,6 @@
           
           contextOptionBar.appendChild(btn);
         });
-        
-        // Initialize on page load
-    window.addEventListener('load', () => {
-      autoResizeTextarea();
-      initTooltips();
-    });
       }
     }
 
@@ -1453,6 +1792,13 @@
       const historyPlatform = document.createElement('div');
       historyPlatform.className = 'history-platform active';
       historyPlatform.id = 'historyPlatform';
+      
+      // Auto-collapse history on narrow screens
+      const isNarrowScreen = window.innerWidth < 380;
+      if (isNarrowScreen) {
+        historyPlatform.classList.add('collapsed');
+      }
+      
       historyPlatform.innerHTML = `
         <div class="history-header">
           <div class="history-title" onclick="toggleHistory()">Recent Generations</div>
@@ -1480,6 +1826,16 @@
       // Reset textarea height and update word limit
       autoResizeTextarea();
       updateWordCounter();
+      // Ensure trail icons are visible in docked mode
+      updateActionButton();
+      
+      // Force layout check after transition
+      setTimeout(() => {
+        if (window.layoutAgent) {
+          window.layoutAgent.checkLayout();
+          window.layoutAgent.fixPortraitLayout();
+        }
+      }, 300);
     }
 
     function clearHistory() {
@@ -1773,6 +2129,16 @@
     window.hideContextInfo = hideContextInfo;
     window.clearHistory = clearHistory;
     window.toggleHistory = toggleHistory;
+    
+    // Initialize on page load
+    window.addEventListener('load', () => {
+      autoResizeTextarea();
+      initTooltips();
+      // Check layout after everything loads
+      if (window.layoutAgent) {
+        window.layoutAgent.checkLayout();
+      }
+    });
 
   </script>
 </body>
