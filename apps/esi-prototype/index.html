@@ -180,24 +180,44 @@
     
     .tool-chip{display:flex;align-items:center;gap:6px;background:#333;border-radius:16px;padding:6px 10px;font-size:12px;color:#fff;cursor:pointer;flex:0 0 auto;align-self:flex-start;margin-top:2px}
     
-    /* Small screens - ensure search circle is functional */
-    @media (max-width: 380px) {
+    /* Small screens - ensure search circle is fully functional */
+    @media (max-width: 480px) {
       .search-container{
-        width:min(var(--circle-size), calc(100vw - 100px));
-        height:min(var(--circle-size), calc(100vw - 100px));
+        width:min(var(--circle-size), calc(100vw - 80px));
+        height:min(var(--circle-size), calc(100vw - 80px));
       }
       .search-bubble{
-        width:85%;
-        min-height:40px;
+        width:88%;
+        min-height:42px;
         padding:10px 14px;
+        padding-right:45px;
       }
       .search-bubble textarea{
         font-size:14px;
-        min-height:20px;
+        min-height:24px;
+        padding-right:0;
       }
       .tool-chip{
         font-size:11px;
         padding:4px 8px;
+      }
+      #actionChip{
+        width:32px;
+        height:32px;
+        right:6px;
+      }
+      .trail{
+        display:none; /* Hide trail icons on very small screens to save space */
+      }
+    }
+    
+    @media (max-width: 380px) {
+      .search-container{
+        width:min(var(--circle-size), calc(100vw - 70px));
+        height:min(var(--circle-size), calc(100vw - 70px));
+      }
+      .search-bubble{
+        width:90%;
       }
     }
   
@@ -435,6 +455,18 @@
       animation:slideDown .3s ease;
     }
     
+    /* Wider portrait screens (tablets) */
+    @media (orientation: portrait) and (min-width: 769px) {
+      .context-info-panel{
+        max-width:580px;
+        max-height:65vh;
+      }
+      .history-platform{
+        max-width:580px;
+        max-height:55vh;
+      }
+    }
+    
     .context-info-panel.active{display:block}
     
     .context-info-panel::-webkit-scrollbar{width:6px}
@@ -641,6 +673,16 @@
       transition:max-height .3s ease;
     }
     
+    /* Wider portrait screens (tablets) - history platform */
+    @media (orientation: portrait) and (min-width: 769px) {
+      .history-platform{
+        max-width:580px;
+        max-height:55vh;
+        padding:16px;
+      }
+      .history-platform.collapsed{max-height:52px}
+    }
+    
     .history-platform.active{display:block}
     .history-platform.collapsed{max-height:48px}
     
@@ -715,14 +757,18 @@
       gap:8px;
       max-height:calc(60vh - 60px);
       overflow-y:auto;
+      overflow-x:hidden;
       padding-right:4px;
+      scrollbar-width:thin;
+      scrollbar-color:#4a4a4a #1a1a1a;
     }
     
     .history-platform.collapsed .history-items{display:none}
     
-    .history-items::-webkit-scrollbar{width:4px}
-    .history-items::-webkit-scrollbar-track{background:#1a1a1a;border-radius:2px}
-    .history-items::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
+    .history-items::-webkit-scrollbar{width:6px}
+    .history-items::-webkit-scrollbar-track{background:#1a1a1a;border-radius:3px}
+    .history-items::-webkit-scrollbar-thumb{background:#4a4a4a;border-radius:3px}
+    .history-items::-webkit-scrollbar-thumb:hover{background:#5a5a5a}
     
     .history-item{
       display:flex;
@@ -815,6 +861,7 @@
         position:relative;
         padding-top:20px;
         gap:0;
+        z-index:25; /* Ensure search area is above other elements */
       }
       .image-area{
         flex:0 0 auto;
@@ -841,18 +888,24 @@
         display:flex;
         flex-direction:column;
       }
+      /* Limit context bar height in landscape to prevent overlap */
+      .context-option-bar{
+        max-height:min(60vh, 400px);
+      }
     }
 
-    /* Portrait orientation with smart adjustments */
+    /* Portrait orientation with smart adjustments - FIXED */
     @media (orientation: portrait) {
       .generation-container{
         flex-direction:column;
         justify-content:flex-start;
-        padding:calc(var(--safe-top) + 10px) 10px calc(var(--safe-bottom) + 10px) 10px;
-        padding-right:calc(var(--option-bar-width) + var(--option-bar-gap) + var(--safe-right) + 10px);
-        gap:clamp(10px, 2vh, 20px);
+        align-items:center;
+        padding:calc(var(--safe-top) + 20px) 20px calc(var(--safe-bottom) + 20px) 20px;
+        padding-right:calc(var(--option-bar-width) + var(--option-bar-gap) + var(--safe-right) + 20px);
+        gap:clamp(20px, 3vh, 40px);
         overflow-y:auto;
         overflow-x:hidden;
+        height:calc(var(--vh) * 100);
       }
       .search-area{
         flex:0 0 auto;
@@ -870,14 +923,13 @@
       .image-area{
         flex:0 0 auto;
         width:100%;
-        max-width:calc(100vw - var(--option-bar-width) - var(--option-bar-gap) - 40px);
         display:flex;
         flex-direction:column;
         align-items:center;
         justify-content:center;
         position:relative;
         overflow:visible;
-        padding:0 calc(var(--option-icon-offset) + 10px);
+        padding:0 calc(var(--option-icon-offset) + 20px);
         margin:0 auto;
       }
       .image-panel{
@@ -888,23 +940,90 @@
         overflow:hidden;
         width:100%;
         aspect-ratio:4/5;
-        max-width:min(calc(100vw - var(--option-bar-width) - var(--option-bar-gap) - var(--option-icon-offset) * 2 - 60px), 380px);
-        max-height:min(calc(var(--vh) * 50), 400px);
+        max-width:min(80vw, 420px);
+        max-height:min(calc(var(--vh) * 55), 500px);
         box-shadow:var(--shadow-lg);
         display:flex;
         flex-direction:column;
+        margin:0 auto;
+      }
+      
+      /* Adjust option bars positioning for portrait */
+      .image-option-bar{
+        right:calc(-1 * clamp(35px, var(--option-icon-offset), 50px));
+      }
+      .context-option-bar{
+        left:calc(-1 * clamp(35px, var(--option-icon-offset), 50px));
       }
     }
     
-    /* Ultra-narrow portrait screens */
+    /* Tablet portrait mode - wider portrait screens */
+    @media (orientation: portrait) and (min-width: 769px) {
+      :root{
+        --option-icon-offset:55px;
+        --option-bar-width:48px;
+        --option-bar-gap:20px;
+      }
+      .generation-container{
+        padding:30px;
+        padding-right:calc(var(--option-bar-width) + var(--option-bar-gap) + var(--safe-right) + 60px);
+        gap:30px;
+      }
+      .image-area{
+        max-width:min(75vw, 500px);
+        padding-right:calc(var(--option-icon-offset) + 20px);
+        padding-left:calc(var(--option-icon-offset) + 20px);
+      }
+      .image-panel{
+        max-width:min(60vw, 480px);
+        max-height:min(calc(var(--vh) * 55), 550px);
+      }
+      .search-wrapper.docked{
+        max-width:min(calc(100vw - 120px), 580px);
+      }
+      .search-wrapper.docked .search-bubble{
+        padding-right:160px;
+      }
+    }
+
+    /* Small portrait screens - tablets and small devices */
+    @media (orientation: portrait) and (max-width: 768px) and (min-width: 381px) {
+      :root{
+        --option-bar-gap:clamp(10px, 2.5vw, 20px);
+        --panel-pad:12px;
+        --option-icon-offset:45px;
+        --option-bar-width:clamp(40px, 4vw, 52px);
+      }
+      .generation-container{
+        padding:15px;
+        padding-right:calc(var(--option-bar-width) + var(--option-bar-gap) + var(--safe-right) + 40px);
+      }
+      .image-area{
+        width:100%;
+        max-width:min(85vw, 450px);
+        padding-right:calc(var(--option-icon-offset) + 15px);
+        padding-left:calc(var(--option-icon-offset) + 15px);
+      }
+      .image-panel{
+        aspect-ratio:4/5;
+        max-width:min(70vw, 400px);
+        max-height:min(calc(var(--vh) * 52), 450px);
+      }
+      .image-option-icon,.context-option-icon{width:36px;height:36px}
+      .search-wrapper.docked .search-bubble{min-height:44px;padding-right:140px}
+    }
+    
+    /* Ultra-narrow portrait screens - specific overrides */
     @media (orientation: portrait) and (max-width: 380px) {
       :root{
         --option-icon-offset:35px;
       }
       .generation-container{
+        padding:calc(var(--safe-top) + 10px) 10px calc(var(--safe-bottom) + 10px) 10px;
         padding-right:calc(var(--option-bar-width) + 15px);
       }
       .image-panel{
+        max-width:min(calc(100vw - var(--option-bar-width) - var(--option-bar-gap) - 80px), 320px);
         max-height:min(calc(var(--vh) * 45), 350px);
       }
       .image-option-bar, .context-option-bar{
@@ -918,7 +1037,7 @@
         width:14px;
         height:14px;
       }
-      /* Bring context options closer in portrait */
+      /* Bring context options closer in narrow portrait */
       .context-option-bar{
         left:calc(-1 * min(var(--option-icon-offset), 25px));
       }
@@ -985,17 +1104,59 @@
       display:flex;flex-direction:column;gap:10px;z-index:10;pointer-events:auto;
     }
 
-    /* Context options bar (left side) */
+    /* Context options bar (left side) - IMPROVED SCROLLING */
     .context-option-bar{
       position:absolute;
       left:calc(-1 * var(--option-icon-offset));
       top:50%;
       transform:translateY(-50%);
-      display:flex;flex-direction:column;gap:10px;z-index:10;pointer-events:auto;
-      max-height:80%;overflow-y:auto;padding:4px;
-      scrollbar-width:none;-ms-overflow-style:none;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      z-index:10;
+      pointer-events:auto;
+      max-height:60vh;
+      overflow-y:auto;
+      overflow-x:hidden;
+      padding:8px 4px;
+      scrollbar-width:thin;
+      scrollbar-color:#4a4a4a #1a1a1a;
+      border-radius:20px;
+      background:rgba(31,31,31,0.8);
+      backdrop-filter:blur(10px);
     }
-    .context-option-bar::-webkit-scrollbar{display:none}
+    .context-option-bar::-webkit-scrollbar{
+      width:4px;
+    }
+    .context-option-bar::-webkit-scrollbar-track{
+      background:rgba(26,26,26,0.5);
+      border-radius:2px;
+    }
+    .context-option-bar::-webkit-scrollbar-thumb{
+      background:#4a4a4a;
+      border-radius:2px;
+    }
+    .context-option-bar::-webkit-scrollbar-thumb:hover{
+      background:#5a5a5a;
+    }
+    
+    /* Scroll indicator for context options */
+    .context-option-bar::after{
+      content:'↓';
+      position:sticky;
+      bottom:0;
+      left:50%;
+      transform:translateX(-50%);
+      color:#666;
+      font-size:12px;
+      text-align:center;
+      opacity:0;
+      transition:opacity 0.3s;
+      pointer-events:none;
+    }
+    .context-option-bar.has-scroll::after{
+      opacity:1;
+    }
 
     .context-option-icon{
       width:clamp(32px, 3.4vw, 40px);height:clamp(32px, 3.4vw, 40px);
@@ -1037,16 +1198,16 @@
     }
     .custom-option-input.active{display:block}
     
-    /* Responsive option bar positioning */
-    @media (max-width: 1400px) {
+    /* Responsive option bar positioning - landscape only */
+    @media (orientation: landscape) and (max-width: 1400px) {
       :root{--option-icon-offset:55px}
     }
     
-    @media (max-width: 1200px) {
+    @media (orientation: landscape) and (max-width: 1200px) {
       :root{--option-icon-offset:48px}
     }
     
-    @media (max-width: 900px) {
+    @media (orientation: landscape) and (max-width: 900px) {
       :root{--option-icon-offset:42px}
     }
     
@@ -1054,7 +1215,7 @@
     .image-option-icon:hover{background:#262629;transform:translateY(-1px)}
     .image-option-icon svg{width:18px;height:18px;stroke:#ffffff;fill:none;stroke-width:2}
 
-    /* Docked search at top in generation mode */
+    /* Docked search at top in generation mode - IMPROVED */
     .search-wrapper.docked{
       width:100%;
       max-width:min(calc(100vw - 80px), 520px);
@@ -1064,7 +1225,7 @@
       border-radius:0;
       box-shadow:none;
       position:relative;
-      z-index:20;
+      z-index:30; /* Higher z-index to stay above context options */
       margin:0 auto;
     }
     .search-wrapper.docked .search-container{
@@ -1083,7 +1244,8 @@
       padding:8px 12px;
       padding-right:150px; /* Make room for trail icons and action button */
       border-radius:20px;
-      background:#1c1c1c;
+      background:rgba(28,28,28,0.95); /* Semi-transparent with backdrop blur */
+      backdrop-filter:blur(10px);
       border:1px solid #2a2a2a;
       box-shadow:0 8px 24px rgba(0,0,0,.35);
       transition:all 0.3s ease;
@@ -1162,7 +1324,7 @@
       .generation-container{gap:calc(var(--option-icon-offset) + 30px)}
     }
 
-    /* Small portrait screens */
+    /* Small portrait screens below 480px */
     @media (orientation: portrait) and (max-width: 480px) {
       :root{
         --option-bar-gap:clamp(8px, 2.5vw, 15px);
@@ -1201,6 +1363,18 @@
     /* Reduced motion users */
     @media (prefers-reduced-motion: reduce){
       *{scroll-behavior:auto;transition:none !important;animation:none !important}
+    }
+    
+    /* Animations */
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
     }
 
   </style>
@@ -1858,11 +2032,25 @@
         
         if (!container || !imagePanel) return;
         
-        // Adjust for very narrow screens
+        // Only adjust for very narrow screens (phones)
         const vw = window.innerWidth;
         if (vw < 380) {
-          imagePanel.style.maxWidth = `${vw - 120}px`;
-          searchArea.style.maxWidth = `${vw - 40}px`;
+          imagePanel.style.maxWidth = `${Math.min(vw - 120, 320)}px`;
+          if (searchArea) {
+            searchArea.style.maxWidth = `${vw - 40}px`;
+          }
+        } else if (vw >= 380 && vw < 768) {
+          // Reset styles for medium portrait screens
+          imagePanel.style.maxWidth = '';
+          if (searchArea) {
+            searchArea.style.maxWidth = '';
+          }
+        } else {
+          // Reset styles for wide portrait screens (tablets)
+          imagePanel.style.maxWidth = '';
+          if (searchArea) {
+            searchArea.style.maxWidth = '';
+          }
         }
       }
       
@@ -1880,6 +2068,7 @@
         const container = document.querySelector('.generation-container');
         const imageArea = document.querySelector('.image-area');
         const searchWrapper = document.getElementById('searchWrapper');
+        const imagePanel = document.getElementById('imagePanel');
         
         if (container && imageArea && searchWrapper) {
           // Ensure proper spacing
@@ -1887,10 +2076,33 @@
           const searchHeight = searchWrapper.offsetHeight || 120;
           const remainingHeight = availableHeight - searchHeight - 100;
           
+          // For wider portrait screens (tablets), ensure proper centering
+          const screenWidth = window.innerWidth;
+          if (screenWidth > 768) {
+            // Tablet portrait mode
+            container.style.alignItems = 'center';
+            imageArea.style.maxWidth = 'min(75vw, 500px)';
+            if (imagePanel) {
+              imagePanel.style.maxWidth = 'min(60vw, 480px)';
+              imagePanel.style.margin = '0 auto';
+            }
+          } else if (screenWidth > 480) {
+            // Medium portrait screens
+            container.style.alignItems = 'center';
+            imageArea.style.maxWidth = 'min(85vw, 450px)';
+            if (imagePanel) {
+              imagePanel.style.maxWidth = 'min(70vw, 400px)';
+              imagePanel.style.margin = '0 auto';
+            }
+          }
+          
           if (remainingHeight < 300) {
             // Not enough space - make scrollable
             container.style.overflowY = 'auto';
             imageArea.style.marginTop = '20px';
+          } else {
+            container.style.overflowY = 'auto';
+            imageArea.style.marginTop = '0';
           }
         }
       }
@@ -1958,6 +2170,11 @@
     const colMinus = document.getElementById('colMinus');
     const colPlus = document.getElementById('colPlus');
     const optEdit = document.getElementById('optEdit');
+    const optEnhance = document.getElementById('optEnhance');
+    const optVariations = document.getElementById('optVariations');
+    const optDownload = document.getElementById('optDownload');
+    const optShare = document.getElementById('optShare');
+    const optInfo = document.getElementById('optInfo');
     const contextOptionBar = document.getElementById('contextOptionBar');
 
     let currentMode = 'design';
@@ -1975,7 +2192,7 @@
     const mockImages = [];
     for(let i = 0; i < 14; i++) {
       const imageData = {
-        text: i === 0 ? 'Greenhouse on a cliff – Modern glass structure' : `Generated image ${i+1} – greenhouse variant`,
+        text: i === 0 ? 'Greenhouse on a cliff — Modern glass structure' : `Generated image ${i+1} — greenhouse variant`,
         contextOptions: null // Will be generated by AI
       };
       mockImages.push(imageData);
@@ -2456,6 +2673,15 @@
         }
       }
       
+      // Check if scrolling is needed and add indicator
+      setTimeout(() => {
+        if(contextOptionBar.scrollHeight > contextOptionBar.clientHeight) {
+          contextOptionBar.classList.add('has-scroll');
+        } else {
+          contextOptionBar.classList.remove('has-scroll');
+        }
+      }, 100);
+      
       // Re-initialize tooltips for new buttons
       initTooltips();
     }
@@ -2829,8 +3055,220 @@
       pinchStartDist=null;
     });
 
-    // eFace hook
-    optEdit.addEventListener('click', ()=>{ alert('Edit in eFace'); });
+    // eFace Editor - Miro-like grid editor with ESI aesthetics
+    function openEFaceEditor() {
+      const eFaceHTML = `
+        <div id="eFaceEditor" style="position:fixed;inset:0;background:#0a0a0a;z-index:9999;display:flex;flex-direction:column;">
+          <div style="height:60px;background:#1a1a1a;border-bottom:1px solid #2a2a2a;display:flex;align-items:center;justify-content:space-between;padding:0 20px;">
+            <div style="display:flex;align-items:center;gap:20px;">
+              <h2 style="color:#fff;font-size:18px;margin:0;">eFace Editor</h2>
+              <div style="display:flex;gap:10px;">
+                <button class="eface-tool" data-tool="select" style="background:#2a2a2a;border:none;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;">Select</button>
+                <button class="eface-tool" data-tool="draw" style="background:#2a2a2a;border:none;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;">Draw</button>
+                <button class="eface-tool" data-tool="text" style="background:#2a2a2a;border:none;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;">Text</button>
+                <button class="eface-tool" data-tool="shape" style="background:#2a2a2a;border:none;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;">Shape</button>
+              </div>
+            </div>
+            <button onclick="closeEFaceEditor()" style="background:#ff4444;border:none;color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;">Close</button>
+          </div>
+          <div style="flex:1;position:relative;overflow:auto;background:#0f0f0f;">
+            <svg id="eFaceCanvas" style="position:absolute;top:0;left:0;width:5000px;height:5000px;">
+              <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1a1a1a" stroke-width="1"/>
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#grid)" />
+            </svg>
+            <div id="eFaceContent" style="position:absolute;top:0;left:0;width:5000px;height:5000px;pointer-events:none;">
+              <div style="position:absolute;top:200px;left:200px;width:300px;height:200px;background:#1f1f1f;border:2px solid #4a4af0;border-radius:12px;padding:20px;pointer-events:auto;">
+                <h3 style="color:#fff;margin:0 0 10px 0;">Current Image</h3>
+                <div style="background:#2a2a2a;height:120px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#666;">
+                  ${mockImages[currentImageIndex].text}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      const eFaceDiv = document.createElement('div');
+      eFaceDiv.innerHTML = eFaceHTML;
+      document.body.appendChild(eFaceDiv.firstElementChild);
+      
+      // Add drag functionality
+      let isDragging = false;
+      let startX, startY, scrollLeft, scrollTop;
+      const canvas = document.querySelector('#eFaceEditor > div:last-child');
+      
+      canvas.addEventListener('mousedown', (e) => {
+        if(e.target === canvas || e.target.id === 'eFaceCanvas') {
+          isDragging = true;
+          startX = e.pageX - canvas.offsetLeft;
+          startY = e.pageY - canvas.offsetTop;
+          scrollLeft = canvas.scrollLeft;
+          scrollTop = canvas.scrollTop;
+          canvas.style.cursor = 'grabbing';
+        }
+      });
+      
+      canvas.addEventListener('mouseleave', () => {
+        isDragging = false;
+        canvas.style.cursor = 'grab';
+      });
+      
+      canvas.addEventListener('mouseup', () => {
+        isDragging = false;
+        canvas.style.cursor = 'grab';
+      });
+      
+      canvas.addEventListener('mousemove', (e) => {
+        if(!isDragging) return;
+        e.preventDefault();
+        const x = e.pageX - canvas.offsetLeft;
+        const y = e.pageY - canvas.offsetTop;
+        const walkX = (x - startX) * 2;
+        const walkY = (y - startY) * 2;
+        canvas.scrollLeft = scrollLeft - walkX;
+        canvas.scrollTop = scrollTop - walkY;
+      });
+    }
+    
+    function closeEFaceEditor() {
+      const editor = document.getElementById('eFaceEditor');
+      if(editor) editor.remove();
+    }
+    
+    // Image Info Modal
+    function showImageInfo() {
+      const currentImage = mockImages[currentImageIndex];
+      const modal = document.createElement('div');
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:1000;display:flex;align-items:center;justify-content:center;';
+      modal.innerHTML = `
+        <div style="background:#1f1f1f;border-radius:20px;padding:30px;max-width:500px;width:90%;">
+          <h2 style="color:#fff;margin:0 0 20px 0;">Image Information</h2>
+          <div style="color:#ccc;line-height:1.8;">
+            <p><strong>Title:</strong> ${currentImage.text}</p>
+            <p><strong>Index:</strong> ${currentImageIndex + 1} of ${mockImages.length}</p>
+            <p><strong>Type:</strong> ${contextAgent.detectImageType(currentImage, currentImageIndex)}</p>
+            <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
+            <p><strong>Resolution:</strong> 1024 x 1280</p>
+            <p><strong>Format:</strong> PNG</p>
+            <p><strong>AI Model:</strong> DALL-E 3</p>
+          </div>
+          <button onclick="this.closest('div').parentElement.remove()" style="margin-top:20px;background:#4a4af0;border:none;color:#fff;padding:10px 20px;border-radius:8px;cursor:pointer;">Close</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.addEventListener('click', (e) => {
+        if(e.target === modal) modal.remove();
+      });
+    }
+    
+    // Share functionality
+    function shareImage() {
+      const shareData = {
+        title: 'ESI Design',
+        text: mockImages[currentImageIndex].text,
+        url: window.location.href
+      };
+      
+      if(navigator.share) {
+        navigator.share(shareData);
+      } else {
+        // Fallback share menu
+        const modal = document.createElement('div');
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:1000;display:flex;align-items:center;justify-content:center;';
+        modal.innerHTML = `
+          <div style="background:#1f1f1f;border-radius:20px;padding:30px;max-width:400px;width:90%;">
+            <h2 style="color:#fff;margin:0 0 20px 0;">Share</h2>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <button onclick="window.open('https://twitter.com/intent/tweet?text=${encodeURIComponent(shareData.text)}&url=${encodeURIComponent(shareData.url)}')" style="background:#1DA1F2;border:none;color:#fff;padding:12px;border-radius:8px;cursor:pointer;">Share on Twitter</button>
+              <button onclick="window.open('https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareData.url)}')" style="background:#4267B2;border:none;color:#fff;padding:12px;border-radius:8px;cursor:pointer;">Share on Facebook</button>
+              <button onclick="window.open('https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareData.url)}')" style="background:#0077B5;border:none;color:#fff;padding:12px;border-radius:8px;cursor:pointer;">Share on LinkedIn</button>
+              <button onclick="navigator.clipboard.writeText('${shareData.url}');alert('Link copied!')" style="background:#4a4af0;border:none;color:#fff;padding:12px;border-radius:8px;cursor:pointer;">Copy Link</button>
+            </div>
+            <button onclick="this.closest('div').parentElement.remove()" style="margin-top:20px;background:#333;border:none;color:#fff;padding:10px 20px;border-radius:8px;cursor:pointer;width:100%;">Cancel</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', (e) => {
+          if(e.target === modal) modal.remove();
+        });
+      }
+    }
+    
+    // Auto Enhance
+    function autoEnhance() {
+      const card = imageGrid.children[currentImageIndex];
+      if(card) {
+        // Add enhancement animation
+        card.style.transition = 'all 0.5s ease';
+        card.style.filter = 'contrast(1.2) brightness(1.1) saturate(1.2)';
+        card.style.transform = 'scale(1.02)';
+        
+        setTimeout(() => {
+          card.style.transform = 'scale(1)';
+        }, 500);
+        
+        // Show notification
+        const notification = document.createElement('div');
+        notification.style.cssText = 'position:fixed;top:20px;right:20px;background:#4a4af0;color:#fff;padding:12px 20px;border-radius:8px;z-index:1000;animation:slideIn 0.3s ease;';
+        notification.textContent = 'Image enhanced!';
+        document.body.appendChild(notification);
+        
+        setTimeout(() => notification.remove(), 3000);
+      }
+    }
+    
+    // Download functionality
+    function downloadImage() {
+      // Create canvas and draw the image
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 1280;
+      const ctx = canvas.getContext('2d');
+      
+      // Draw background
+      ctx.fillStyle = '#d8d2d2';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Draw text
+      ctx.fillStyle = '#6c6767';
+      ctx.font = '32px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const text = mockImages[currentImageIndex].text;
+      ctx.fillText(text, canvas.width/2, canvas.height/2);
+      
+      // Download
+      canvas.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `esi-design-${currentImageIndex + 1}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+      
+      // Show notification
+      const notification = document.createElement('div');
+      notification.style.cssText = 'position:fixed;top:20px;right:20px;background:#4a4af0;color:#fff;padding:12px 20px;border-radius:8px;z-index:1000;animation:slideIn 0.3s ease;';
+      notification.textContent = 'Image downloaded!';
+      document.body.appendChild(notification);
+      
+      setTimeout(() => notification.remove(), 3000);
+    }
+    
+    // Update event listeners for image options
+    optEnhance.addEventListener('click', autoEnhance);
+    optEdit.addEventListener('click', openEFaceEditor);
+    optVariations.addEventListener('click', () => {
+      alert('Generating variations...');
+    });
+    optDownload.addEventListener('click', downloadImage);
+    optShare.addEventListener('click', shareImage);
+    optInfo.addEventListener('click', showImageInfo);
 
     // Tooltips
     const tooltip = document.createElement('div');
@@ -2894,6 +3332,11 @@
     window.hideContextInfo = hideContextInfo;
     window.clearHistory = clearHistory;
     window.toggleHistory = toggleHistory;
+    window.closeEFaceEditor = closeEFaceEditor;
+    window.showImageInfo = showImageInfo;
+    window.shareImage = shareImage;
+    window.autoEnhance = autoEnhance;
+    window.downloadImage = downloadImage;
     
     // Initialize on page load
     window.addEventListener('load', () => {
@@ -2904,7 +3347,7 @@
         window.layoutAgent.checkLayout();
       }
     });
-
   </script>
 </body>
 </html>
+    
