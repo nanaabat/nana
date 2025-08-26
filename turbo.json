@@ -1,8 +1,24 @@
 {
-  "pipeline": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**"] },
-    "dev": {},
-    "lint": {},
-    "test": { "dependsOn": ["^build"] }
+  "tasks": {
+    "build": { 
+      "dependsOn": ["^build"], 
+      "outputs": ["dist/**", ".next/**", "build/**"] 
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "outputs": []
+    },
+    "test": { 
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "start": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "persistent": true
+    }
   }
 }

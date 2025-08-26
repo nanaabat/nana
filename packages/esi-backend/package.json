@@ -1,0 +1,16 @@
+{
+  "name": "@nana/esi-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend service for ESI design search with ArchDaily-style commentary",
+  "scripts": {
+    "dev": "conda run -n esi-backend uvicorn src.main:app --reload --host 127.0.0.1 --port 8001",
+    "build": "python -m pip install -r requirements.txt",
+    "start": "conda run -n esi-backend uvicorn src.main:app --host 0.0.0.0 --port 8001",
+    "lint": "conda run -n esi-backend python -m ruff check src/",
+    "format": "conda run -n esi-backend python -m ruff format src/",
+    "test": "conda run -n esi-backend python -m pytest tests/"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

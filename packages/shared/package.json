@@ -1,0 +1,21 @@
+{
+  "name": "@nana/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared types and utilities for the Nana design system",
+  "main": "./types/index.ts",
+  "types": "./types/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "lint": "tslint types/**/*.ts",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "tslint": "^6.1.3"
+  },
+  "exports": {
+    "./types": "./types/index.ts",
+    "./utils": "./utils/index.ts"
+  }
+}
