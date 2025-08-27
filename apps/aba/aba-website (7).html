@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>aba — make anything</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --white: #ffffff;
+            --black: #000000;
+            --gray-light: #f5f5f7;
+            --gray-mid: #86868b;
+            --gray-dark: #1d1d1f;
+            --gray-border: #d2d2d7;
+            --blue: #0071e3;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--white);
+            color: var(--gray-dark);
+            overflow-x: hidden;
+            text-transform: lowercase;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Navigation */
+        nav {
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: saturate(180%) blur(20px);
+            -webkit-backdrop-filter: saturate(180%) blur(20px);
+            z-index: 1000;
+            border-bottom: 1px solid var(--gray-border);
+        }
+        
+        .nav-container {
+            max-width: 100%;
+            padding: 0 22px;
+        }
+        
+        .nav-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 44px;
+        }
+        
+        .logo {
+            font-size: 21px;
+            font-weight: 600;
+            color: var(--black);
+        }
+        
+        .nav-menu {
+            display: flex;
+            gap: 28px;
+            list-style: none;
+            align-items: center;
+        }
+        
+        .nav-menu a {
+            color: var(--gray-dark);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 400;
+            opacity: 0.8;
+            transition: opacity 0.3s ease;
+        }
+        
+        .nav-menu a:hover {
+            opacity: 1;
+        }
+        
+        /* Hero */
+        .hero {
+            padding: 80px 22px 60px;
+            text-align: center;
+            background: var(--white);
+        }
+        
+        .hero-title {
+            font-size: 64px;
+            font-weight: 600;
+            line-height: 1.07;
+            letter-spacing: -0.005em;
+            margin-bottom: 12px;
+        }
+        
+        .hero-subtitle {
+            font-size: 28px;
+            font-weight: 400;
+            color: var(--gray-mid);
+        }
+        
+        /* Get to Know Section */
+        .get-to-know {
+            padding: 80px 0 100px;
+            background: var(--gray-light);
+        }
+        
+        .section-header {
+            padding: 0 22px;
+            max-width: 1200px;
+            margin: 0 auto 60px;
+        }
+        
+        .section-title {
+            font-size: 48px;
+            font-weight: 600;
+            line-height: 1.1;
+            color: var(--gray-dark);
+        }
+        
+        /* Feature Cards Container */
+        .feature-scroll {
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding: 0 22px 40px;
+        }
+        
+        .feature-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .feature-cards {
+            display: flex;
+            gap: 20px;
+            width: max-content;
+        }
+        
+        /* Feature Card Styles */
+        .feature-card {
+            width: 480px;
+            height: 580px;
+            border-radius: 30px;
+            padding: 48px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        .feature-card:hover {
+            transform: scale(1.02);
+        }
+        
+        /* Card Variations */
+        .card-light {
+            background: var(--white);
+            color: var(--gray-dark);
+            border: 1px solid var(--gray-border);
+        }
+        
+        .card-dark {
+            background: var(--black);
+            color: var(--white);
+        }
+        
+        .card-gray {
+            background: linear-gradient(135deg, #e8e8ea 0%, #d2d2d7 100%);
+            color: var(--gray-dark);
+        }
+        
+        .card-blue {
+            background: linear-gradient(135deg, #0071e3 0%, #0077ed 100%);
+            color: var(--white);
+        }
+        
+        .card-gradient-1 {
+            background: linear-gradient(135deg, #1d1d1f 0%, #424245 100%);
+            color: var(--white);
+        }
+        
+        .card-gradient-2 {
+            background: linear-gradient(135deg, #f5f5f7 0%, #ffffff 100%);
+            color: var(--gray-dark);
+        }
+        
+        /* Card Content */
+        .card-header {
+            flex: 1;
+        }
+        
+        .card-label {
+            font-size: 17px;
+            font-weight: 400;
+            opacity: 0.8;
+            margin-bottom: 12px;
+        }
+        
+        .card-title {
+            font-size: 40px;
+            font-weight: 600;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+        }
+        
+        .card-visual {
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 40px -20px -20px;
+        }
+        
+        /* Icons */
+        .icon {
+            width: 48px;
+            height: 48px;
+            display: inline-block;
+        }
+        
+        .icon-white {
+            filter: invert(1);
+        }
+        
+        .icon-black {
+            filter: invert(0);
+        }
+        
+        /* Help Section with Search */
+        .help-section {
+            padding: 100px 22px;
+            background: var(--white);
+        }
+        
+        .help-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 80px;
+        }
+        
+        .help-content {
+            flex: 1;
+        }
+        
+        .help-title {
+            font-size: 48px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            line-height: 1.1;
+        }
+        
+        .help-description {
+            font-size: 21px;
+            color: var(--gray-mid);
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+        
+        .get-started-btn {
+            display: inline-block;
+            padding: 12px 28px;
+            background: var(--blue);
+            color: var(--white);
+            border-radius: 980px;
+            text-decoration: none;
+            font-size: 17px;
+            font-weight: 400;
+            transition: all 0.3s ease;
+        }
+        
+        .get-started-btn:hover {
+            background: #0077ed;
+        }
+        
+        /* Search Visual */
+        .search-visual {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .search-circle {
+            width: 400px;
+            height: 400px;
+            background: var(--gray-dark);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        .search-circle:hover {
+            transform: scale(1.05);
+        }
+        
+        .search-circle-text {
+            color: var(--white);
+            font-size: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .search-bar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .search-bar-text {
+            flex: 1;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+        }
+        
+        .search-icons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .search-icon {
+            width: 20px;
+            height: 20px;
+            opacity: 0.6;
+        }
+        
+        /* Quick Actions Sidebar */
+        .quick-actions {
+            position: absolute;
+            right: -60px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .quick-action {
+            width: 44px;
+            height: 44px;
+            background: var(--white);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .quick-action:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Scroll Indicators */
+        .scroll-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 20px 0 0;
+        }
+        
+        .indicator-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--gray-border);
+            transition: all 0.3s ease;
+        }
+        
+        .indicator-dot.active {
+            background: var(--gray-dark);
+            width: 24px;
+            border-radius: 4px;
+        }
+        
+        /* Footer */
+        footer {
+            padding: 60px 22px 40px;
+            background: var(--gray-light);
+            text-align: center;
+            font-size: 12px;
+            color: var(--gray-mid);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-menu {
+                display: none;
+            }
+            
+            .hero-title {
+                font-size: 48px;
+            }
+            
+            .section-title {
+                font-size: 32px;
+            }
+            
+            .feature-card {
+                width: 320px;
+                height: 480px;
+            }
+            
+            .help-container {
+                flex-direction: column;
+                gap: 40px;
+            }
+            
+            .search-circle {
+                width: 300px;
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <div class="nav-content">
+                <div class="logo">aba</div>
+                <ul class="nav-menu">
+                    <li><a href="#cs">products</a></li>
+                    <li><a href="#es">services</a></li>
+                    <li><a href="#as">core</a></li>
+                    <li><a href="#vs">creative</a></li>
+                    <li><a href="#support">support</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <section class="hero">
+        <h1 class="hero-title">you want it. you live it.</h1>
+        <p class="hero-subtitle">make anything.</p>
+    </section>
+    
+    <!-- Get to know C's -->
+    <section class="get-to-know" id="cs">
+        <div class="section-header">
+            <h2 class="section-title">get to know c's.</h2>
+        </div>
+        
+        <div class="feature-scroll">
+            <div class="feature-cards">
+                <div class="feature-card card-light">
+                    <div class="card-header">
+                        <div class="card-label">aba intelligence and abaos</div>
+                        <h3 class="card-title">easy to use.<br>easy to love.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-black" viewBox="0 0 48 48">
+                            <rect x="8" y="12" width="32" height="24" rx="2" fill="currentColor"/>
+                            <rect x="14" y="40" width="20" height="2" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-dark">
+                    <div class="card-header">
+                        <div class="card-label">performance and battery life</div>
+                        <h3 class="card-title">go fast.<br>go far.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <path d="M26 4L18 22h8l-2 22 12-24h-8l2-16z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-gray">
+                    <div class="card-header">
+                        <div class="card-label">cube and cuboid</div>
+                        <h3 class="card-title">dream team.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-black" viewBox="0 0 48 48">
+                            <rect x="4" y="14" width="18" height="20" rx="2" fill="currentColor"/>
+                            <rect x="26" y="14" width="18" height="20" rx="2" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-blue">
+                    <div class="card-header">
+                        <div class="card-label">compatibility</div>
+                        <h3 class="card-title">cube runs your<br>favorite apps.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <rect x="10" y="10" width="12" height="12" rx="2" fill="currentColor"/>
+                            <rect x="26" y="10" width="12" height="12" rx="2" fill="currentColor"/>
+                            <rect x="10" y="26" width="12" height="12" rx="2" fill="currentColor"/>
+                            <rect x="26" y="26" width="12" height="12" rx="2" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-gradient-1">
+                    <div class="card-header">
+                        <div class="card-label">privacy and security</div>
+                        <h3 class="card-title">your business.<br>nobody else's.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <path d="M24 4l-12 8v12c0 7.4 5.1 14.3 12 16 6.9-1.7 12-8.6 12-16V12L24 4z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="scroll-indicator">
+            <span class="indicator-dot active"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+        </div>
+    </section>
+    
+    <!-- Get to know E's -->
+    <section class="get-to-know" style="background: white;" id="es">
+        <div class="section-header">
+            <h2 class="section-title">get to know e's.</h2>
+        </div>
+        
+        <div class="feature-scroll">
+            <div class="feature-cards">
+                <div class="feature-card card-dark">
+                    <div class="card-header">
+                        <div class="card-label">aba intelligence</div>
+                        <h3 class="card-title">ai-opening<br>possibilities.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <circle cx="24" cy="24" r="6" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-gradient-2">
+                    <div class="card-header">
+                        <div class="card-label">cutting-edge workspace</div>
+                        <h3 class="card-title">picture your best<br>designs and creations.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-black" viewBox="0 0 48 48">
+                            <rect x="6" y="10" width="36" height="28" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <path d="M14 20l6 6 4-4 10 10" stroke="currentColor" stroke-width="2" fill="none"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-gray">
+                    <div class="card-header">
+                        <div class="card-label">engine and cloud</div>
+                        <h3 class="card-title">fast that lasts.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-black" viewBox="0 0 48 48">
+                            <path d="M24 8C16 8 10 14 10 20c0 1 .2 2 .4 3C6 24 4 28 4 32h40c0-4-2-8-6.4-9 .2-1 .4-2 .4-3 0-6-6-12-14-12z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-light">
+                    <div class="card-header">
+                        <div class="card-label">innovation</div>
+                        <h3 class="card-title">beautiful and durable,<br>by design.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-black" viewBox="0 0 48 48">
+                            <path d="M24 4l4 8 9 1-6 6 1 9-8-4-8 4 1-9-6-6 9-1z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-gradient-1">
+                    <div class="card-header">
+                        <div class="card-label">environment</div>
+                        <h3 class="card-title">recycle. renew.<br>rebuild.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <path d="M24 4C13 4 4 13 4 24s9 20 20 20 20-9 20-20S35 4 24 4zm0 36c-9 0-16-7-16-16s7-16 16-16 16 7 16 16-7 16-16 16z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="scroll-indicator">
+            <span class="indicator-dot active"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+        </div>
+    </section>
+    
+    <!-- Get to know A's -->
+    <section class="get-to-know" style="background: #f5f5f7;" id="as">
+        <div class="section-header">
+            <h2 class="section-title">get to know a's.</h2>
+        </div>
+        
+        <div class="feature-scroll">
+            <div class="feature-cards">
+                <div class="feature-card card-dark">
+                    <div class="card-header">
+                        <div class="card-label">core system</div>
+                        <h3 class="card-title">the foundation<br>of everything.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <circle cx="24" cy="24" r="4" fill="currentColor"/>
+                            <circle cx="24" cy="24" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-blue">
+                    <div class="card-header">
+                        <div class="card-label">aba intelligence³</div>
+                        <h3 class="card-title">smarter.<br>faster.<br>better.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <path d="M24 4v16l14-8zM24 44V28l14 8zM24 44V28L10 36zM24 4v16L10 12z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-light">
+                    <div class="card-header">
+                        <div class="card-label">dna bank</div>
+                        <h3 class="card-title">memory that<br>evolves with you.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-black" viewBox="0 0 48 48">
+                            <path d="M12 4h24v8H12zM16 16h16v8H16zM12 28h24v8H12zM16 40h16v4H16z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-gradient-1">
+                    <div class="card-header">
+                        <div class="card-label">always connected</div>
+                        <h3 class="card-title">seamless.<br>instant.<br>everywhere.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <path d="M4 24h8m8 0h8m8 0h8M12 12l6 6m12 0l6-6M12 36l6-6m12 0l6 6" stroke="currentColor" stroke-width="2" fill="none"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="scroll-indicator">
+            <span class="indicator-dot active"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+        </div>
+    </section>
+    
+    <!-- Get to know V's -->
+    <section class="get-to-know" style="background: white;" id="vs">
+        <div class="section-header">
+            <h2 class="section-title">get to know v's.</h2>
+        </div>
+        
+        <div class="feature-scroll">
+            <div class="feature-cards">
+                <div class="feature-card card-gradient-2">
+                    <div class="card-header">
+                        <div class="card-label">creative expression</div>
+                        <h3 class="card-title">share your vibe.<br>find your tribe.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-black" viewBox="0 0 48 48">
+                            <path d="M24 8l3 9h9l-7 5 3 9-8-6-8 6 3-9-7-5h9z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-dark">
+                    <div class="card-header">
+                        <div class="card-label">infinite worlds</div>
+                        <h3 class="card-title">explore.<br>create.<br>share.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <path d="M24 4c0 20 0 20 0 40M4 24h40" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-gray">
+                    <div class="card-header">
+                        <div class="card-label">marketplace</div>
+                        <h3 class="card-title">buy. sell.<br>create value.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-black" viewBox="0 0 48 48">
+                            <rect x="8" y="14" width="32" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <circle cx="24" cy="26" r="6" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="feature-card card-blue">
+                    <div class="card-header">
+                        <div class="card-label">endless variations</div>
+                        <h3 class="card-title">one idea.<br>infinite possibilities.</h3>
+                    </div>
+                    <div class="card-visual">
+                        <svg class="icon icon-white" viewBox="0 0 48 48">
+                            <rect x="4" y="4" width="16" height="16" fill="currentColor" opacity="0.3"/>
+                            <rect x="16" y="16" width="16" height="16" fill="currentColor" opacity="0.5"/>
+                            <rect x="28" y="28" width="16" height="16" fill="currentColor"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="scroll-indicator">
+            <span class="indicator-dot active"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+            <span class="indicator-dot"></span>
+        </div>
+    </section>
+    
+    <!-- Help me choose with Search Circle -->
+    <section class="help-section">
+        <div class="help-container">
+            <div class="help-content">
+                <h2 class="help-title">help me choose.</h2>
+                <p class="help-description">
+                    answer a few questions to find<br>
+                    the best aba products for you.
+                </p>
+                <a href="#" class="get-started-btn">get started</a>
+            </div>
+            
+            <div class="search-visual">
+                <div class="search-circle" onclick="openSearch()">
+                    <div class="search-circle-text">let's build something.</div>
+                    <div class="search-bar">
+                        <span class="search-bar-text">type your idea...</span>
+                        <div class="search-icons">
+                            <svg class="search-icon" viewBox="0 0 20 20" fill="white">
+                                <path d="M10 3a7 7 0 100 14 7 7 0 000-14zM2 10a8 8 0 1116 0 8 8 0 01-16 0z"/>
+                                <path d="M10 5v5l3 3"/>
+                            </svg>
+                            <svg class="search-icon" viewBox="0 0 20 20" fill="white">
+                                <path d="M7 4a3 3 0 016 0v2h2a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h2V4z"/>
+                            </svg>
+                            <svg class="search-icon" viewBox="0 0 20 20" fill="white">
+                                <path d="M8 9a1 1 0 000 2h4a1 1 0 100-2H8z"/>
+                                <path d="M3 5a2 2 0 012-2h10a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-actions">
+                        <div class="quick-action">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="black">
+                                <rect x="3" y="7" width="14" height="10" rx="1"/>
+                                <path d="M7 7V5a3 3 0 016 0v2"/>
+                            </svg>
+                        </div>
+                        <div class="quick-action">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="black">
+                                <rect x="4" y="4" width="5" height="5"/>
+                                <rect x="11" y="4" width="5" height="5"/>
+                                <rect x="4" y="11" width="5" height="5"/>
+                                <rect x="11" y="11" width="5" height="5"/>
+                            </svg>
+                        </div>
+                        <div class="quick-action">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="black">
+                                <circle cx="8" cy="8" r="3"/>
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M8 11l4-3"/>
+                            </svg>
+                        </div>
+                        <div class="quick-action">
+                            <svg width="20" height="20" viewBox="0 0 20 20" fill="black">
+                                <path d="M10 2l2 6h6l-5 4 2 6-5-4-5 4 2-6-5-4h6z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <footer>
+        <p>© 2025 aba. all rights reserved.</p>
+    </footer>
+    
+    <script>
+        // Smooth horizontal scroll
+        document.querySelectorAll('.feature-scroll').forEach(container => {
+            let isDown = false;
+            let startX;
+            let scrollLeft;
+            
+            container.addEventListener('mousedown', (e) => {
+                isDown = true;
+                startX = e.pageX - container.offsetLeft;
+                scrollLeft = container.scrollLeft;
+            });
+            
+            container.addEventListener('mouseleave', () => {
+                isDown = false;
+            });
+            
+            container.addEventListener('mouseup', () => {
+                isDown = false;
+            });
+            
+            container.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - container.offsetLeft;
+                const walk = (x - startX) * 2;
+                container.scrollLeft = scrollLeft - walk;
+            });
+            
+            // Mouse wheel horizontal scroll
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                container.scrollLeft += e.deltaY;
+            });
+        });
+        
+        // Open search function
+        function openSearch() {
+            // In a real implementation, this would open a search overlay
+            console.log('Opening search...');
+        }
+        
+        // Smooth scroll to sections
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
