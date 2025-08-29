@@ -57,6 +57,13 @@
       display:flex;flex-direction:column;align-items:center;height:clamp(360px, 58vh, 520px);z-index:100
     }
     
+    /* Hide mode menu on very small screens */
+    @media (max-width: 320px) {
+      .mode-menu{
+        display:none;
+      }
+    }
+    
     @media (orientation: portrait) and (max-width: 380px) {
       .mode-menu{
         right:calc(var(--option-bar-width) + 10px + var(--safe-right));
@@ -82,6 +89,47 @@
     .tooltip-box{position:fixed;background:rgba(20,20,22,.97);color:#fff;font-weight:500;padding:8px 18px;border-radius:14px;font-size:13px;white-space:nowrap;z-index:1000;opacity:0;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.1);transform:translateY(2px) scale(.98);transition:opacity 120ms ease, transform 120ms ease}
     .tooltip-box.active{opacity:1;transform:translateY(0) scale(1)}
 
+    /* ===== Mode Selector in Search Circle ===== */
+    .mode-selector {
+      display:flex;
+      gap:4px;
+      margin-bottom:16px;
+      background:#1a1a1a;
+      padding:4px;
+      border-radius:20px;
+    }
+    
+    .mode-btn {
+      padding:8px 16px;
+      border:none;
+      background:transparent;
+      color:#666;
+      font-size:13px;
+      font-weight:500;
+      border-radius:16px;
+      cursor:pointer;
+      transition:all .2s;
+    }
+    
+    .mode-btn:hover {
+      color:#999;
+    }
+    
+    .mode-btn.active {
+      background:#4a4af0;
+      color:#fff;
+    }
+    
+    @media (max-width: 480px) {
+      .mode-selector {
+        margin-bottom:12px;
+      }
+      .mode-btn {
+        padding:6px 12px;
+        font-size:12px;
+      }
+    }
+
     /* ===== Search Circle with Images ===== */
     .search-wrapper{
       display:flex;
@@ -91,8 +139,8 @@
       transition:all .28s ease;
     }
 
-    .search-container{width:var(--circle-size);height:var(--circle-size);border-radius:50%;background:#0f0f0f;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:var(--shadow-md);position:relative;padding:clamp(12px,3vmin,20px);transition:all .28s ease;z-index:10}
-    .search-container label{font-size:16px;margin-bottom:24px;text-align:center}
+    .search-container{width:var(--circle-size);height:var(--circle-size);border-radius:50%;background:#0f0f0f;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:var(--shadow-md);position:relative;padding:clamp(12px,3vmin,20px);transition:all .28s ease;z-index:150}
+    .search-container label{font-size:16px;margin-bottom:8px;text-align:center}
     
     /* Inline images in search bubble */
     .search-images-inline{
@@ -168,6 +216,13 @@
       overflow:visible;
     }
     
+    /* Mobile focus state for better visibility */
+    .search-bubble:focus-within{
+      background:#1a1a1a;
+      border:1px solid #4a4af0;
+      box-shadow:0 0 0 2px rgba(74,74,240,.2);
+    }
+    
     .search-bubble.expanded{
       border-radius:24px;
       padding:14px 18px;
@@ -180,44 +235,53 @@
     
     .tool-chip{display:flex;align-items:center;gap:6px;background:#333;border-radius:16px;padding:6px 10px;font-size:12px;color:#fff;cursor:pointer;flex:0 0 auto;align-self:flex-start;margin-top:2px}
     
-    /* Small screens - ensure search circle is fully functional */
+    /* Small screens - ensure search circle is functional */
     @media (max-width: 480px) {
       .search-container{
         width:min(var(--circle-size), calc(100vw - 80px));
         height:min(var(--circle-size), calc(100vw - 80px));
       }
       .search-bubble{
-        width:88%;
-        min-height:42px;
+        width:90%;
+        min-height:44px;
         padding:10px 14px;
-        padding-right:45px;
+        background:#1a1a1a;
+        border:1px solid #333;
       }
       .search-bubble textarea{
-        font-size:14px;
+        font-size:16px;
         min-height:24px;
-        padding-right:0;
+        padding-right:90px;
+        color:#fff;
+      }
+      .search-bubble textarea::placeholder{
+        color:#888;
       }
       .tool-chip{
         font-size:11px;
         padding:4px 8px;
       }
-      #actionChip{
-        width:32px;
-        height:32px;
-        right:6px;
+      /* Make search input more visible on small screens */
+      .search-container label{
+        font-size:14px;
+        margin-bottom:8px;
       }
-      .trail{
-        display:none; /* Hide trail icons on very small screens to save space */
+      /* Better focus state on mobile */
+      .search-bubble:focus-within{
+        background:#222;
+        border-color:#4a4af0;
+        transform:scale(1.02);
       }
     }
     
     @media (max-width: 380px) {
       .search-container{
-        width:min(var(--circle-size), calc(100vw - 70px));
-        height:min(var(--circle-size), calc(100vw - 70px));
+        width:min(var(--circle-size), calc(100vw - 60px));
+        height:min(var(--circle-size), calc(100vw - 60px));
       }
       .search-bubble{
-        width:90%;
+        width:85%;
+        padding:8px 12px;
       }
     }
   
@@ -307,7 +371,7 @@
       background:transparent;
       border:none;
       color:#fff;
-      font-size:14px;
+      font-size:15px;
       outline:none;
       min-width:0;
       padding-right:110px;
@@ -322,6 +386,9 @@
       scrollbar-color:#333 transparent;
       -webkit-user-select:text;
       user-select:text;
+      -webkit-appearance:none;
+      -moz-appearance:none;
+      appearance:none;
     }
     
     .search-bubble textarea::-webkit-scrollbar{width:4px}
@@ -331,6 +398,18 @@
     .search-bubble textarea::selection{
       background:rgba(74,74,240,.3);
       color:#fff;
+    }
+    
+    .search-bubble textarea::placeholder{
+      color:#666;
+      opacity:1;
+    }
+    
+    /* Fix for iOS/Safari text input */
+    @supports (-webkit-touch-callout: none) {
+      .search-bubble textarea {
+        font-size: 16px;
+      }
     }
     
     .search-bubble.expanded textarea{
@@ -401,6 +480,29 @@
       }
     }
 
+    /* SEARCH booklet overlay */
+    .booklet-overlay{
+      position: fixed; inset: 0; background:#fff; color:#111;
+      display:flex; align-items:center; justify-content:center; z-index: 9999;
+      padding: 4vh 4vw;
+    }
+    .booklet-page{
+      width: 794px; height: 1123px; background:#fff; color:#111; position: relative;
+      font-family: system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    }
+    .booklet-topline{ position:absolute; top:28px; left:28px; font-size:28px; font-weight:600; letter-spacing:.2px;}
+    .booklet-subline{ position:absolute; top:72px; left:28px; font-size:16px; line-height:1.35; color:#444;}
+    .booklet-title{ position:absolute; top: 44%; left:28px; right:28px; text-align:center; font-size:96px; letter-spacing:2px;}
+    .booklet-sub{ position:absolute; top: 60%; left:0; right:0; text-align:center; font-size:18px; color:#333;}
+    .booklet-footer{ position:absolute; bottom:28px; left:0; right:0; text-align:center; font-size:16px; color:#333;}
+    .booklet-controls{ position:absolute; top:20px; right:20px; display:flex; gap:10px; }
+    @media print {
+      .booklet-controls, .image-option-bar, .context-option-bar { display:none !important; }
+      .booklet-overlay{ padding:0; }
+      .booklet-page{ width:210mm; height:297mm; }
+    }
+
+
     /* Submit/action chip */
     #actionChip{
       position:absolute;right:8px;top:50%;transform:translateY(-50%);
@@ -426,6 +528,393 @@
     /* ===== Generation Layout ===== */
     .result-stage{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:0;z-index:5}
     .layout--design .result-stage{display:flex}
+    
+    /* ===== Search Layout ===== */
+    .search-stage{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:0;z-index:5;background:#0a0a0a}
+    .layout--search .search-stage{display:flex}
+    /* Hide the search circle when in search layout */
+    .layout--search .search-wrapper,.layout--agent .search-wrapper {
+      display: none !important;
+    }
+
+    
+    .search-header{
+      position:fixed;
+      top:0;
+      left:0;
+      right:0;
+      height:60px;
+      background:#1a1a1a;
+      border-bottom:1px solid #2a2a2a;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 20px;
+      z-index:10;
+    }
+    
+    .search-back-btn{
+      padding:8px 16px;
+      background:#2a2a2a;
+      border:none;
+      border-radius:8px;
+      color:#fff;
+      cursor:pointer;
+      transition:background .15s;
+    }
+    .search-back-btn:hover{background:#3a3a3a}
+    
+    .search-results-container{
+      width:100%;
+      height:calc(var(--vh) * 100);
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:var(--panel-pad);
+      padding-right:calc(var(--option-bar-width) + var(--option-bar-gap) * 2 + var(--safe-right) + 60px);
+      padding-top:calc(var(--panel-pad) + var(--safe-top) + 80px);
+      overflow-y:auto;
+    }
+    
+    .search-results-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));
+      gap:20px;
+      max-width:1400px;
+      width:100%;
+    }
+    
+    .search-result-card{
+      background:#1a1a1a;
+      border-radius:16px;
+      overflow:hidden;
+      cursor:pointer;
+      transition:transform .2s, box-shadow .2s;
+    }
+    
+    .search-result-card:hover{
+      transform:translateY(-4px);
+      box-shadow:0 8px 24px rgba(0,0,0,.4);
+    }
+    
+    .search-result-image{
+      width:100%;
+      height:200px;
+      background:#2a2a2a;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#666;
+      font-size:14px;
+      overflow:hidden;
+      position:relative;
+    }
+    
+    .search-result-image img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+    
+    .search-result-info{
+      padding:16px;
+    }
+    
+    .search-result-title{
+      font-size:16px;
+      font-weight:600;
+      color:#fff;
+      margin-bottom:8px;
+    }
+    
+    .search-result-meta{
+      display:flex;
+      gap:12px;
+      font-size:12px;
+      color:#666;
+    }
+    
+    .search-filters{
+      position:fixed;
+      top:80px;
+      left:20px;
+      background:#1a1a1a;
+      border-radius:12px;
+      padding:16px;
+      width:200px;
+      z-index:10;
+    }
+    
+    .filter-group{
+      margin-bottom:16px;
+    }
+    
+    .filter-label{
+      font-size:12px;
+      color:#999;
+      margin-bottom:8px;
+      text-transform:uppercase;
+      letter-spacing:1px;
+    }
+    
+    .filter-option{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:6px;
+      border-radius:6px;
+      cursor:pointer;
+      transition:background .15s;
+    }
+    
+    .filter-option:hover{
+      background:#2a2a2a;
+    }
+    
+    .filter-checkbox{
+      width:16px;
+      height:16px;
+      border:2px solid #4a4a4a;
+      border-radius:3px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    
+    .filter-option.active .filter-checkbox{
+      background:#4a4af0;
+      border-color:#4a4af0;
+    }
+    
+    .filter-option.active .filter-checkbox::after{
+      content:'✓';
+      color:#fff;
+      font-size:10px;
+    }
+    
+    /* ===== Agent Layout ===== */
+    .agent-stage{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:0;z-index:5;background:#0f0f0f}
+    .layout--agent .agent-stage{display:flex}
+    
+    .agent-container{
+      width:100%;
+      height:calc(var(--vh) * 100);
+      display:flex;
+      flex-direction:column;
+      max-width:900px;
+      margin:0 auto;
+      padding:20px;
+      padding-right:calc(var(--option-bar-width) + var(--option-bar-gap) * 2 + var(--safe-right) + 20px);
+    }
+    
+    .agent-header{
+      background:#1a1a1a;
+      border-radius:16px 16px 0 0;
+      padding:16px 20px;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      justify-content:space-between;
+    }
+    
+    .agent-header-left{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    
+    .agent-avatar{
+      width:40px;
+      height:40px;
+      border-radius:50%;
+      background:linear-gradient(135deg, #4a4af0, #6a6af0);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:600;
+      color:#fff;
+    }
+    
+    .agent-info{
+      flex:1;
+    }
+    
+    .agent-name{
+      font-size:16px;
+      font-weight:600;
+      color:#fff;
+    }
+    
+    .agent-status{
+      font-size:12px;
+      color:#4af04a;
+      display:flex;
+      align-items:center;
+      gap:4px;
+    }
+    
+    .agent-status::before{
+      content:'';
+      width:6px;
+      height:6px;
+      border-radius:50%;
+      background:#4af04a;
+    }
+    
+    .agent-back-btn{
+      padding:8px 16px;
+      background:#2a2a2a;
+      border:none;
+      border-radius:8px;
+      color:#fff;
+      cursor:pointer;
+      transition:background .15s;
+    }
+    .agent-back-btn:hover{background:#3a3a3a}
+    
+    .agent-chat{
+      flex:1;
+      background:#141414;
+      overflow-y:auto;
+      padding:20px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    
+    .agent-message{
+      display:flex;
+      gap:12px;
+      animation:fadeIn .3s ease;
+    }
+    
+    @keyframes fadeIn{
+      from{opacity:0;transform:translateY(10px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+    
+    .agent-message.user{
+      flex-direction:row-reverse;
+    }
+    
+    .message-avatar{
+      width:32px;
+      height:32px;
+      border-radius:50%;
+      background:#2a2a2a;
+      flex-shrink:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:14px;
+    }
+    
+    .agent-message.user .message-avatar{
+      background:#4a4af0;
+      color:#fff;
+    }
+    
+    .message-content{
+      background:#1a1a1a;
+      border-radius:16px;
+      padding:12px 16px;
+      max-width:70%;
+    }
+    
+    .agent-message.user .message-content{
+      background:#4a4af0;
+      color:#fff;
+    }
+    
+    .message-text{
+      font-size:14px;
+      line-height:1.5;
+    }
+    
+    .message-time{
+      font-size:10px;
+      color:#666;
+      margin-top:4px;
+    }
+    
+    .agent-message.user .message-time{
+      color:rgba(255,255,255,.7);
+    }
+    
+    .agent-input-area{
+      background:#1a1a1a;
+      border-radius:0 0 16px 16px;
+      padding:16px;
+      display:flex;
+      gap:12px;
+    }
+    
+    .agent-input{
+      flex:1;
+      background:#0f0f0f;
+      border:1px solid #2a2a2a;
+      border-radius:20px;
+      padding:10px 16px;
+      color:#fff;
+      font-size:14px;
+      outline:none;
+      resize:none;
+      font-family:inherit;
+      line-height:1.4;
+      min-height:40px;
+      max-height:100px;
+      overflow-y:auto;
+    }
+    
+    .agent-input:focus{
+      border-color:#4a4af0;
+    }
+    
+    .agent-send{
+      width:40px;
+      height:40px;
+      border-radius:50%;
+      background:#4a4af0;
+      border:none;
+      color:#fff;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      transition:background .15s;
+    }
+    
+    .agent-send:hover{
+      background:#5a5af0;
+    }
+    
+    .agent-send:disabled{
+      background:#2a2a2a;
+      cursor:not-allowed;
+    }
+    
+    .agent-typing{
+      display:flex;
+      gap:4px;
+      padding:12px;
+    }
+    
+    .typing-dot{
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:#666;
+      animation:typing 1.4s infinite;
+    }
+    
+    .typing-dot:nth-child(2){animation-delay:.2s}
+    .typing-dot:nth-child(3){animation-delay:.4s}
+    
+    @keyframes typing{
+      0%, 60%, 100%{transform:translateY(0)}
+      30%{transform:translateY(-10px)}
+    }
+    
     .generation-container{
       width:100%;
       height:calc(var(--vh) * 100);
@@ -658,26 +1147,44 @@
       background:#3a3a3a;
     }
     
-    /* History platform (below search) - expandable */
+    /* History platform (below search) - expandable and SCROLLABLE */
     .history-platform{
       display:none;
       background:#0f0f0f;
       border-radius:16px;
-      padding:12px;
+      padding:16px;
       margin-top:12px;
       box-shadow:var(--shadow-md);
       width:100%;
       max-width:520px;
-      max-height:60vh;
-      overflow:hidden;
-      transition:max-height .3s ease;
+      max-height:40vh;
+      overflow-y:auto;
+      
+    }
+    
+    /* Scroll indicator gradient */
+    .history-platform::after{
+      content:'';
+      position:absolute;
+      bottom:0;
+      left:0;
+      right:0;
+      height:30px;
+      background:linear-gradient(to bottom, transparent, #0f0f0f);
+      pointer-events:none;
+      opacity:0;
+      transition:opacity .3s;
+    }
+    
+    .history-platform.has-scroll::after{
+      opacity:1;
     }
     
     /* Wider portrait screens (tablets) - history platform */
     @media (orientation: portrait) and (min-width: 769px) {
       .history-platform{
         max-width:580px;
-        max-height:55vh;
+        max-height:35vh;
         padding:16px;
       }
       .history-platform.collapsed{max-height:52px}
@@ -691,7 +1198,7 @@
         padding:8px;
         margin-top:8px;
         border-radius:12px;
-        max-height:40vh;
+        max-height:30vh;
       }
       .history-platform.collapsed{max-height:40px}
       .history-header{
@@ -701,8 +1208,8 @@
       .history-title{font-size:12px}
       .history-clear{font-size:10px}
       .history-item{
-        padding:8px;
-        gap:8px;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
       }
       .history-item-icon{
         width:24px;
@@ -711,6 +1218,11 @@
       }
       .history-item-text{font-size:12px}
       .history-item-time{font-size:10px}
+      .history-items{
+        scroll-snap-type: y mandatory;
+        scroll-behavior: smooth;
+        overscroll-behavior: contain;
+      }
     }
     
     .history-header{
@@ -732,6 +1244,32 @@
       gap:6px;
     }
     
+
+    /* Hide slot tools by default; show on hover or long-press */
+    .slot-tools{
+      position:absolute; top:10px; left:10px; display:flex; gap:6px; z-index:2;
+      opacity:0; pointer-events:none; transition:opacity .2s ease;
+    }
+    .compare-slot:hover .slot-tools{ opacity:1; pointer-events:auto; }
+
+    /* Smaller, subtle chip */
+    .slot-tools button{
+      background:rgba(0,0,0,.35);
+      color:#fff; border:none; border-radius:10px;
+      padding:4px 8px; font-size:11px; cursor:pointer;
+      backdrop-filter: blur(6px);
+    }
+    .slot-tools button:hover{ background:rgba(0,0,0,.55); }
+
+    /* Drawer styling stays, but we open it only when you click the subtle chip */
+    .replace-drawer{
+      position:absolute; right:10px; top:10px; background:#101010; border:1px solid #1f1f1f;
+      border-radius:10px; padding:10px; width:min(300px, 70vw); max-height:50vh;
+      overflow:auto; z-index:3; display:none;
+      box-shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+    .replace-drawer.active{ display:block; }
+
     .history-title::before{
       content:'▼';
       font-size:10px;
@@ -754,21 +1292,23 @@
     .history-items{
       display:flex;
       flex-direction:column;
-      gap:8px;
-      max-height:calc(60vh - 60px);
+      gap:8px;    
       overflow-y:auto;
       overflow-x:hidden;
       padding-right:4px;
-      scrollbar-width:thin;
-      scrollbar-color:#4a4a4a #1a1a1a;
+      
     }
     
     .history-platform.collapsed .history-items{display:none}
+    .history-platform::-webkit-scrollbar{ width:6px }
+    .history-platform::-webkit-scrollbar-track{ background:#1a1a1a; border-radius:3px }
+    .history-platform::-webkit-scrollbar-thumb{ background:#333; border-radius:3px }
+
     
     .history-items::-webkit-scrollbar{width:6px}
     .history-items::-webkit-scrollbar-track{background:#1a1a1a;border-radius:3px}
-    .history-items::-webkit-scrollbar-thumb{background:#4a4a4a;border-radius:3px}
-    .history-items::-webkit-scrollbar-thumb:hover{background:#5a5a5a}
+    .history-items::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+    
     
     .history-item{
       display:flex;
@@ -861,7 +1401,6 @@
         position:relative;
         padding-top:20px;
         gap:0;
-        z-index:25; /* Ensure search area is above other elements */
       }
       .image-area{
         flex:0 0 auto;
@@ -875,22 +1414,15 @@
         overflow:visible;
       }
       .image-panel{
-        background:var(--paper);
-        border:1px solid var(--paper-stroke);
-        border-radius:20px;
+        box-shadow:0 8px 32px rgba(0,0,0,0.3);
         position:relative;
         overflow:hidden;
         width:100%;
         aspect-ratio:4/5;
         max-height:min(85vh, 880px);
         max-width:min(35vw, 400px);
-        box-shadow:var(--shadow-lg);
         display:flex;
         flex-direction:column;
-      }
-      /* Limit context bar height in landscape to prevent overlap */
-      .context-option-bar{
-        max-height:min(60vh, 400px);
       }
     }
 
@@ -933,16 +1465,17 @@
         margin:0 auto;
       }
       .image-panel{
-        background:var(--paper);
-        border:1px solid var(--paper-stroke);
+        background:rgba(15,15,15,0.6);
+        backdrop-filter:blur(10px);
+        -webkit-backdrop-filter:blur(10px);
+        border:1px solid rgba(255,255,255,0.1);
         border-radius:20px;
+        box-shadow:0 8px 32px rgba(0,0,0,0.3);
         position:relative;
         overflow:hidden;
         width:100%;
         aspect-ratio:4/5;
-        max-width:min(80vw, 420px);
         max-height:min(calc(var(--vh) * 55), 500px);
-        box-shadow:var(--shadow-lg);
         display:flex;
         flex-direction:column;
         margin:0 auto;
@@ -1046,18 +1579,42 @@
       }
     }
 
-    .image-panel::after{content:"";position:absolute;inset:10px;border-radius:14px;border:1px solid var(--paper-inset);pointer-events:none}
 
-    .image-scroll{position:relative;flex:1;overflow:auto;scroll-snap-type:y proximity}
+
+    .image-scroll{position:relative;flex:1;overflow:hidden;scroll-snap-type:y mandatory;scroll-behavior:smooth}
     .image-scroll::-webkit-scrollbar{display:none}
     .image-scroll{-ms-overflow-style:none;scrollbar-width:none}
 
-    .image-grid{display:grid;gap:10px;padding:12px}
-    .img-card{background:#d8d2d2;border:1px solid #cfc8c8;border-radius:12px;aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;color:#6c6767;font-size:14px;scroll-snap-align:start}
+    .image-grid{display:grid;flex-direction:column;height:100%;width:100%}
     
-    /* Portrait mode - special handling for single column */
+     /* Updated image card with glass platform effect */
+     .img-card{
+      background:rgba(26,26,26,0.4);
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+      border:1px solid rgba(255,255,255,0.05);
+      border-radius:20px;
+      width:100%;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#999;
+      font-size:16px;
+      scroll-snap-align:start;
+      scroll-snap-stop:always;
+      flex-shrink:0;
+      padding:20px;
+      text-align:center;
+      box-shadow:0 4px 16px rgba(0,0,0,0.2);
+    }
+
+    /* Single image snap scroll */
     @media (orientation: portrait) {
-      .image-scroll{scroll-snap-type:y mandatory}
+      .image-scroll{
+        scroll-snap-type:y mandatory;
+        overflow-y:auto;
+      }
       .image-grid[style*="repeat(1,"] {
         gap:0;padding:0;height:100%;display:flex;flex-direction:column;
       }
@@ -1069,17 +1626,50 @@
         gap:10px;padding:12px;display:grid;
       }
       .image-grid:not([style*="repeat(1,"]) .img-card {aspect-ratio:4/5}
+      .img-card{
+        width:calc(100% - 20px);
+        height:calc(100% - 20px);
+        margin:10px;
+        scroll-snap-align:center;
+        scroll-snap-stop:always;
+      }
     }
     
-    /* Landscape mode - normal grid behavior */
+    /* Landscape mode - swipe scroll */
     @media (orientation: landscape) {
-      .image-scroll{scroll-snap-type:y proximity}
+      .image-scroll{
+        scroll-snap-type:y mandatory;
+        overflow-y:auto;
+      }
       .image-grid .img-card {aspect-ratio:4/5}
     }
 
-    .grid-controls{position:absolute;right:10px;top:10px;display:flex;gap:8px;z-index:3}
-    .gc-btn{width:28px;height:28px;border-radius:8px;border:1px solid #bdb8b8;background:#ece8e8;color:#333;font-weight:700;cursor:pointer}
-    .gc-btn:active{transform:translateY(1px)}
+    /* Grid controls repositioned */
+    .grid-controls{
+      position:absolute;
+      right:10px;
+      top:10px;
+      display:flex;
+      gap:8px;
+      z-index:3
+    }
+    .gc-btn{
+      width:32px;
+      height:32px;
+      border-radius:10px;
+      border:none;
+      background:rgba(42,42,42,0.8);
+      backdrop-filter:blur(10px);
+      color:#fff;
+      font-weight:600;
+      cursor:pointer;
+      transition:background .15s
+    }
+    .gc-btn:hover{background:rgba(58,58,58,0.9)}
+    .gc-btn:active{
+        background:#4a4af0;
+        transform:translateY(1px);
+    }
     
     @media (orientation: portrait) and (max-width: 380px) {
       .grid-controls{
@@ -1104,59 +1694,17 @@
       display:flex;flex-direction:column;gap:10px;z-index:10;pointer-events:auto;
     }
 
-    /* Context options bar (left side) - IMPROVED SCROLLING */
+    /* Context options bar (left side) */
     .context-option-bar{
       position:absolute;
       left:calc(-1 * var(--option-icon-offset));
       top:50%;
       transform:translateY(-50%);
-      display:flex;
-      flex-direction:column;
-      gap:8px;
-      z-index:10;
-      pointer-events:auto;
-      max-height:60vh;
-      overflow-y:auto;
-      overflow-x:hidden;
-      padding:8px 4px;
-      scrollbar-width:thin;
-      scrollbar-color:#4a4a4a #1a1a1a;
-      border-radius:20px;
-      background:rgba(31,31,31,0.8);
-      backdrop-filter:blur(10px);
+      display:flex;flex-direction:column;gap:10px;z-index:10;pointer-events:auto;
+      max-height:80%;overflow-y:auto;padding:4px;
+      scrollbar-width:none;-ms-overflow-style:none;
     }
-    .context-option-bar::-webkit-scrollbar{
-      width:4px;
-    }
-    .context-option-bar::-webkit-scrollbar-track{
-      background:rgba(26,26,26,0.5);
-      border-radius:2px;
-    }
-    .context-option-bar::-webkit-scrollbar-thumb{
-      background:#4a4a4a;
-      border-radius:2px;
-    }
-    .context-option-bar::-webkit-scrollbar-thumb:hover{
-      background:#5a5a5a;
-    }
-    
-    /* Scroll indicator for context options */
-    .context-option-bar::after{
-      content:'↓';
-      position:sticky;
-      bottom:0;
-      left:50%;
-      transform:translateX(-50%);
-      color:#666;
-      font-size:12px;
-      text-align:center;
-      opacity:0;
-      transition:opacity 0.3s;
-      pointer-events:none;
-    }
-    .context-option-bar.has-scroll::after{
-      opacity:1;
-    }
+    .context-option-bar::-webkit-scrollbar{display:none}
 
     .context-option-icon{
       width:clamp(32px, 3.4vw, 40px);height:clamp(32px, 3.4vw, 40px);
@@ -1179,24 +1727,35 @@
     .add-context-option:hover{background:#262629;transform:translateY(-1px);border-color:#6a6af0}
     .add-context-option svg{width:18px;height:18px;stroke:#999;fill:none;stroke-width:2}
     
-    /* Custom option input */
+    /* Custom option input - improved positioning */
     .custom-option-input{
-      position:absolute;
-      left:calc(100% + 10px);
-      top:50%;
-      transform:translateY(-50%);
+      position:fixed;
+      bottom:20px;
+      left:50%;
+      transform:translateX(-50%);
       background:#1f1f1f;
-      border:1px solid #3a3a3a;
-      border-radius:8px;
-      padding:6px 10px;
+      border:2px solid #4a4af0;
+      border-radius:12px;
+      padding:12px 16px;
       color:#fff;
-      font-size:12px;
-      width:150px;
+      font-size:14px;
+      width:min(90vw, 400px);
       outline:none;
       display:none;
-      z-index:1000;
+      z-index:10000;
+      box-shadow:0 8px 32px rgba(74,74,240,.3);
     }
     .custom-option-input.active{display:block}
+    
+    /* Overlay for custom input */
+    .custom-option-overlay{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.5);
+      display:none;
+      z-index:9999;
+    }
+    .custom-option-overlay.active{display:block}
     
     /* Responsive option bar positioning - landscape only */
     @media (orientation: landscape) and (max-width: 1400px) {
@@ -1215,7 +1774,7 @@
     .image-option-icon:hover{background:#262629;transform:translateY(-1px)}
     .image-option-icon svg{width:18px;height:18px;stroke:#ffffff;fill:none;stroke-width:2}
 
-    /* Docked search at top in generation mode - IMPROVED */
+    /* Docked search at top in generation mode */
     .search-wrapper.docked{
       width:100%;
       max-width:min(calc(100vw - 80px), 520px);
@@ -1225,7 +1784,7 @@
       border-radius:0;
       box-shadow:none;
       position:relative;
-      z-index:30; /* Higher z-index to stay above context options */
+      z-index:20;
       margin:0 auto;
     }
     .search-wrapper.docked .search-container{
@@ -1237,15 +1796,15 @@
       box-shadow:none;
     }
     .search-wrapper.docked .search-container label{display:none}
+    .search-wrapper.docked .mode-selector{display:none}
     .search-wrapper.docked .search-bubble{
       width:100%;
       min-height:44px;
       max-height:200px;
       padding:8px 12px;
-      padding-right:150px; /* Make room for trail icons and action button */
+      padding-right:150px;
       border-radius:20px;
-      background:rgba(28,28,28,0.95); /* Semi-transparent with backdrop blur */
-      backdrop-filter:blur(10px);
+      background:#1c1c1c;
       border:1px solid #2a2a2a;
       box-shadow:0 8px 24px rgba(0,0,0,.35);
       transition:all 0.3s ease;
@@ -1304,11 +1863,11 @@
     .search-wrapper.docked .trail{
       opacity:1 !important;
       pointer-events:auto !important;
-      right:50px; /* Position before action button */
+      right:50px;
     }
     
     .search-wrapper.docked #actionChip{
-      right:8px; /* Keep action button at the edge */
+      right:8px;
     }
     
     /* Hide uploaded images in docked mode */
@@ -1365,17 +1924,494 @@
       *{scroll-behavior:auto;transition:none !important;animation:none !important}
     }
     
-    /* Animations */
-    @keyframes slideIn {
-      from {
-        transform: translateX(100%);
-        opacity: 0;
-      }
-      to {
-        transform: translateX(0);
-        opacity: 1;
-      }
+    /* Spinning animation for enhance */
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
+    
+    .spin {
+      animation: spin 1s linear infinite;
+    }
+
+    /* egyir Editor Modal (Miro-like with ESI aesthetic) */
+    .egyir-modal{
+      position:fixed;
+      inset:0;
+      background:#0a0a0a;
+      display:none;
+      z-index:20000;
+    }
+    .egyir-modal.active{display:flex}
+    
+    .egyir-container{
+      width:100vw;
+      height:100vh;
+      background:#0f0f0f;
+      display:flex;
+      flex-direction:row;
+    }
+    
+    /* Left sidebar tools */
+    .egyir-sidebar{
+      width:56px;
+      background:#1a1a1a;
+      border-right:1px solid #2a2a2a;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:16px 0;
+      gap:4px;
+    }
+    
+    .egyir-tool{
+      width:40px;
+      height:40px;
+      border-radius:8px;
+      background:transparent;
+      border:none;
+      color:#999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      transition:all .15s;
+      position:relative;
+    }
+    .egyir-tool:hover{background:#2a2a2a;color:#fff}
+    .egyir-tool.active{background:#4a4af0;color:#fff}
+    .egyir-tool.active::after{
+      content:'';
+      position:absolute;
+      left:-8px;
+      top:50%;
+      transform:translateY(-50%);
+      width:3px;
+      height:24px;
+      background:#4a4af0;
+      border-radius:0 2px 2px 0;
+    }
+    
+    .egyir-divider{
+      width:32px;
+      height:1px;
+      background:#2a2a2a;
+      margin:8px 0;
+    }
+    
+    /* Main canvas area */
+    .egyir-main{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+    }
+    
+    .egyir-header{
+      height:48px;
+      background:#1a1a1a;
+      border-bottom:1px solid #2a2a2a;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 16px;
+    }
+    
+    .egyir-title{
+      font-size:14px;
+      font-weight:500;
+      color:#fff;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    
+    .egyir-actions{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    
+    .egyir-btn{
+      padding:6px 12px;
+      border-radius:6px;
+      background:#2a2a2a;
+      border:none;
+      color:#fff;
+      font-size:12px;
+      cursor:pointer;
+      transition:background .15s;
+    }
+    .egyir-btn:hover{background:#3a3a3a}
+    .egyir-btn.primary{background:#4a4af0}
+    .egyir-btn.primary:hover{background:#5a5af0}
+    
+    .egyir-canvas{
+      flex:1;
+      position:relative;
+      overflow:hidden;
+      background:#0a0a0a;
+      background-image:
+        radial-gradient(circle at 1px 1px, #1a1a1a 1px, transparent 1px);
+      background-size:24px 24px;
+    }
+    
+    .egyir-viewport{
+      width:100%;
+      height:100%;
+      position:relative;
+      overflow:auto;
+    }
+    
+    .egyir-content{
+      width:5000px;
+      height:5000px;
+      position:relative;
+      transform-origin:0 0;
+    }
+    
+    .egyir-element{
+      position:absolute;
+      background:#1f1f1f;
+      border:2px solid transparent;
+      border-radius:8px;
+      padding:16px;
+      cursor:move;
+      transition:border-color .15s;
+      min-width:120px;
+      min-height:80px;
+    }
+    .egyir-element:hover{border-color:#3a3a3a}
+    .egyir-element.selected{border-color:#4a4af0;box-shadow:0 0 0 1px rgba(74,74,240,.2)}
+    
+    .egyir-sticky{
+      background:#ffd93d;
+      color:#000;
+      padding:12px;
+      font-size:14px;
+      min-width:200px;
+      min-height:120px;
+    }
+    
+    .egyir-close{
+      width:32px;
+      height:32px;
+      border-radius:6px;
+      background:transparent;
+      border:1px solid #3a3a3a;
+      color:#999;
+      cursor:pointer;
+      transition:all .15s;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .egyir-close:hover{background:#ff4444;border-color:#ff4444;color:#fff}
+    
+    /* Zoom controls (Miro-style) */
+    .egyir-zoom{
+      position:absolute;
+      bottom:20px;
+      right:20px;
+      display:flex;
+      gap:4px;
+      background:#1a1a1a;
+      border-radius:8px;
+      padding:4px;
+      border:1px solid #2a2a2a;
+    }
+    
+    .egyir-zoom-btn{
+      width:32px;
+      height:32px;
+      border-radius:4px;
+      background:transparent;
+      border:none;
+      color:#999;
+      cursor:pointer;
+      transition:all .15s;
+    }
+    .egyir-zoom-btn:hover{background:#2a2a2a;color:#fff}
+    
+    .egyir-zoom-level{
+      padding:0 8px;
+      display:flex;
+      align-items:center;
+      color:#666;
+      font-size:12px;
+      min-width:50px;
+      justify-content:center;
+    }
+    
+    /* Image Info Modal */
+    .info-modal{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.8);
+      display:none;
+      z-index:15000;
+      align-items:center;
+      justify-content:center;
+    }
+    .info-modal.active{display:flex}
+    
+    .info-content{
+      background:#1a1a1a;
+      border-radius:16px;
+      padding:24px;
+      max-width:500px;
+      width:90%;
+      max-height:80vh;
+      overflow-y:auto;
+    }
+    
+    .info-title{
+      font-size:20px;
+      font-weight:600;
+      color:#fff;
+      margin-bottom:16px;
+    }
+    
+    .info-details{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    
+    .info-row{
+      display:flex;
+      justify-content:space-between;
+      padding:8px 0;
+      border-bottom:1px solid #2a2a2a;
+    }
+    
+    .info-label{
+      color:#999;
+      font-size:14px;
+    }
+    
+    .info-value{
+      color:#fff;
+      font-size:14px;
+    }
+    
+    .info-close{
+      margin-top:20px;
+      width:100%;
+      padding:12px;
+      background:#4a4af0;
+      border:none;
+      border-radius:8px;
+      color:#fff;
+      cursor:pointer;
+      transition:background .15s;
+    }
+    .info-close:hover{background:#5a5af0}
+    
+    /* Share Modal */
+    .share-modal{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.8);
+      display:none;
+      z-index:15000;
+      align-items:center;
+      justify-content:center;
+    }
+    .share-modal.active{display:flex}
+    
+    .share-content{
+      background:#1a1a1a;
+      border-radius:16px;
+      padding:24px;
+      max-width:400px;
+      width:90%;
+    }
+    
+    .share-title{
+      font-size:18px;
+      font-weight:600;
+      color:#fff;
+      margin-bottom:20px;
+      text-align:center;
+    }
+    
+    .share-options{
+      display:grid;
+      grid-template-columns:repeat(3, 1fr);
+      gap:12px;
+    }
+    
+    .share-btn{
+      aspect-ratio:1;
+      border-radius:12px;
+      border:none;
+      cursor:pointer;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      transition:transform .15s;
+      color:#fff;
+      font-size:12px;
+    }
+    .share-btn:hover{transform:scale(1.05)}
+    
+    .share-btn.twitter{background:#000000}
+    .share-btn.facebook{background:#000000}
+    .share-btn.linkedin{background:#000000}
+    .share-btn.whatsapp{background:#000000}
+    .share-btn.email{background:#000000}
+    .share-btn.copy{background:#000000}
+    
+    .share-close{
+      margin-top:20px;
+      width:100%;
+      padding:10px;
+      background:#2a2a2a;
+      border:none;
+      border-radius:8px;
+      color:#fff;
+      cursor:pointer;
+    }
+
+
+    /* search-only helpers */
+    .img-card.compare-slot { position: relative; }
+    .slot-tools{
+      position:absolute; top:10px; left:10px; display:flex; gap:6px; z-index:2;
+    }
+    .slot-tools button{
+      background:rgba(0,0,0,.6); color:#fff; border:none; border-radius:8px;
+      padding:6px 8px; font-size:12px; cursor:pointer;
+    }
+    .slot-tools button:hover{ background:rgba(0,0,0,.8); }
+
+    .replace-drawer{
+      position:absolute; right:10px; top:10px; background:#101010; border:1px solid #2a2a2a;
+      border-radius:10px; padding:10px; width:min(320px, 70vw); max-height:50vh; overflow:auto; z-index:3;
+      display:none;
+    }
+    .replace-drawer.active{ display:block; }
+    .replace-item{
+      display:flex; align-items:center; gap:10px; padding:6px; border-radius:8px; cursor:pointer;
+    }
+    .replace-item:hover{ background:#1a1a1a; }
+    .replace-thumb{ width:48px; height:48px; object-fit:cover; border-radius:6px; }
+    .replace-title{ color:#ddd; font-size:12px; }
+
+   /* Base grid area */
+#grid_SEARCH{
+  display:grid;
+  width:100%;
+  height:100%;
+  gap:16px;
+}
+
+/* 1×1 */
+#grid_SEARCH.single{ grid-template-columns: 1fr; grid-template-rows: 1fr; }
+
+/* 1×2 inside the SAME placeholder */
+#grid_SEARCH.double{
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+  align-items: stretch; /* each slot stretches to the placeholder height */
+}
+
+/* 2×2 compare */
+#grid_SEARCH.quad{
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+/* Card shell always fills its grid track; no external margins that shift the layout */
+#grid_SEARCH .img-card{
+  margin:0;
+  border-radius:14px;
+  overflow:hidden;
+  background:#0f0f0f;
+  position:relative;
+}
+
+/* Inner pad so letterboxing looks intentional */
+.img-card .pad{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:100%;
+  padding:12px;                /* inset frame like Generation */
+  background:transparent;
+}
+
+/* Single: dramatic, fill the frame */
+#grid_SEARCH.single .pad img{
+  width:100%; height:100%;
+  object-fit:cover;            /* OK to crop in single */
+  border-radius:10px;
+}
+
+/* Double & Quad: do NOT crop; contain inside the slot */
+#grid_SEARCH.double .pad img,
+#grid_SEARCH.quad   .pad img{
+  max-width:100%;
+  max-height:100%;
+  width:auto; height:auto;     /* keep original aspect ratio */
+  object-fit:contain;          /* letterbox */
+  border-radius:10px;
+  background:#111;             /* subtle letterbox backdrop */
+}
+
+/* Caption in bottom-left (optional) */
+.img-cap{
+  position:absolute; left:14px; bottom:12px;
+  font-size:12px; color:#bbb;
+}
+
+/* --- Replace UI: subtle, never overshadow --- */
+
+/* tiny chip appears on hover/long-press only */
+.slot-tools{
+  position:absolute; top:10px; left:10px;
+  display:flex; gap:6px; z-index:2;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.compare-slot:hover .slot-tools{ opacity:1; pointer-events:auto; }
+
+.slot-tools button{
+  background:rgba(0,0,0,.34);
+  color:#fff; border:none; border-radius:10px;
+  padding:4px 6px; font-size:11px; cursor:pointer;
+  backdrop-filter: blur(6px);
+}
+.slot-tools button:hover{ background:rgba(0,0,0,.55); }
+
+/* Drawer: small, right-top; doesn’t cover main image area */
+.replace-drawer{
+  position:absolute; right:10px; top:10px;
+  background:#101010; border:1px solid #1f1f1f;
+  border-radius:10px; padding:8px;
+  width:min(280px, 70vw); max-height:45vh; overflow:auto;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);
+  display:none; z-index:3;
+}
+.replace-drawer.active{ display:block; }
+
+.replace-item{
+  display:flex; align-items:center; gap:8px;
+  padding:6px; border-radius:8px; cursor:pointer;
+}
+.replace-item:hover{ background:#1a1a1a; }
+.replace-thumb{ width:44px; height:44px; object-fit:cover; border-radius:6px; }
+
+/* Make sure portrait overrides don't force a single column */
+@media (orientation: portrait){
+  /* remove any previous rules that turned .image-grid into a flex column */
+}
+
+
+
+
 
   </style>
 </head>
@@ -1386,7 +2422,7 @@
       <div class="mode-scroll" id="modeScroll">
         <div class="mode-item" data-mode="design"><div class="mode-icon active" data-tooltip="Prompt to Design" aria-label="Prompt AI Design">∞</div></div>
         <div class="mode-item" data-mode="sketch"><div class="mode-icon inactive" data-tooltip="Sketch your design" aria-label="Sketch your design">✎</div></div>
-        <div class="mode-item" data-mode="links"><div class="mode-icon inactive" data-tooltip="Save Helpful Links" aria-label="Save Helpful Links">▢</div></div>
+        <div class="mode-item" data-mode="links"><div class="mode-icon inactive" data-tooltip="Save helpful links" aria-label="Save Helpful Links">▢</div></div>
         <div class="mode-item" data-mode="mood"><div class="mode-icon inactive" data-tooltip="Create Mood Board" aria-label="Create Mood Board">☺</div></div>
         <div class="mode-item" data-mode="standards"><div class="mode-icon inactive" data-tooltip="Apply Design Standards" aria-label="Apply Design Standards">▣</div></div>
         <div class="mode-item" data-mode="logic"><div class="mode-icon inactive" data-tooltip="System Logic Diagram" aria-label="System Logic Diagram">◉</div></div>
@@ -1407,6 +2443,14 @@
     <div class="search-wrapper" id="searchWrapper">
       <div class="search-container" id="searchCircle">
         <label id="greetingText">Let's build something.</label>
+        
+        <!-- Mode Selector -->
+        <div class="mode-selector" id="modeSelector">
+          <button class="mode-btn active" data-search-mode="generate">Generate</button>
+          <button class="mode-btn" data-search-mode="search">Search</button>
+          <button class="mode-btn" data-search-mode="agent">Agent</button>
+        </div>
+        
         <div class="search-bubble" id="searchBubble">
           <form id="searchForm" class="search-form">
             <div class="tool-chip" id="toolChip">
@@ -1428,7 +2472,7 @@
             <!-- Inline images display -->
             <div class="search-images-inline" id="searchImagesInline"></div>
 
-            <textarea id="searchInput" placeholder="Make anything" rows="1"></textarea>
+            <textarea id="searchInput" placeholder="Make anything..." rows="1"></textarea>
             <span class="word-counter" id="wordCounter">0/50</span>
             
             <!-- Edge-hugging icons -->
@@ -1477,7 +2521,7 @@
         <!-- Dropdown -->
         <div class="dropdown-panel hidden" id="dropdownPanel">
           <div class="column">
-            <span>Add photos & files</span>
+            <span id="addPhotos">Add photos & files</span>
             <span>Agent mode</span>
             <span>Deep research</span>
             <span>Create image</span>
@@ -1535,7 +2579,7 @@
             <button class="image-option-icon" data-tooltip="Enhance" id="optEnhance" aria-label="Enhance">
               <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M3 12h3M18 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
             </button>
-            <button class="image-option-icon" data-tooltip="Edit in eFace" id="optEdit" aria-label="Edit in eFace">
+            <button class="image-option-icon" data-tooltip="Edit in Egyir" id="optEdit" aria-label="Edit in Egyir">
               <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
             </button>
             <button class="image-option-icon" data-tooltip="Variations" id="optVariations" aria-label="Variations">
@@ -1554,7 +2598,107 @@
         </div>
       </div>
     </section>
+    
+    <section class="search-stage" id="searchStage">
+      <!-- SEARCH — generation mimic with single/compare -->
+      <section class="generation-container search-mimic" id="searchMimic">
+    
+        <!-- LEFT: docked search + history -->
+        <div class="search-area">
+          <div class="search-wrapper docked">
+            <div class="search-container">
+              <div class="search-bubble">
+                <form class="search-form" onsubmit="event.preventDefault(); runSearchCompare(this.querySelector('textarea').value)">
+                  <textarea id="searchQueryDocked" placeholder="Search precedents, materials, systems…"></textarea>
+                </form>
+                <button class="show" title="Search"
+                  onclick="runSearchCompare(document.getElementById('searchQueryDocked').value)">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+                </button>
+              </div>
+            </div>
+    
+            <div class="history-platform active">
+              <div class="history-head">
+                <div>Search History</div>
+                <button class="search-back-btn" onclick="clearSearchHistory_COMPARE()">Clear</button>
+              </div>
+              <div id="searchHistoryList_COMPARE" class="history-list"></div>
+            </div>
+          </div>
+        </div>
+    
+        <!-- RIGHT: image panel with + / − controls -->
+        <div class="image-area">
+          <!-- inside #searchStage ... -->
+          <div class="image-panel">
+            <div class="grid-controls">
+              <button class="gc-btn" id="zoomOut_SEARCH">−</button>
+              <button class="gc-btn" id="zoomIn_SEARCH">+</button>
+            </div>
+            <div class="image-scroll" id="scroller_SEARCH">
+              <div class="image-grid" id="grid_SEARCH"></div>
+            </div>
+          </div>
+          </div>
+
+
+          
+
+          
+
+
+          
+    
+          <!-- Left: image-specific options -->
+          <div class="context-option-bar" id="leftBar_COMPARE"></div>
+    
+          <!-- Right: image options -->
+          <div class="image-option-bar" id="rightBar_COMPARE"></div>
+        </div>
+      </section>
+    </section>
+    
+
+    
+    <!-- Agent Layout -->
+    <section class="agent-stage" id="agentStage">
+      <div class="agent-container">
+        <div class="agent-header">
+          <div class="agent-header-left">
+            <div class="agent-avatar">AI</div>
+            <div class="agent-info">
+              <div class="agent-name">ESI Design Agent</div>
+              <div class="agent-status">Online</div>
+            </div>
+          </div>
+          <button class="agent-back-btn" onclick="backToMain()">Close</button>
+        </div>
+        
+        <div class="agent-chat" id="agentChat">
+          <div class="agent-message">
+            <div class="message-avatar">AI</div>
+            <div class="message-content">
+              <div class="message-text">Hello! I'm your ESI Design Agent. I can help you with design tasks, answer questions, and create based on what works. How can I assist you today?</div>
+              <div class="message-time">Now</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="agent-input-area">
+          <textarea class="agent-input" id="agentInput" placeholder="Type your message..." rows="1"></textarea>
+          <button class="agent-send" id="agentSend">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
   </div>
+
+  <div class="tooltip-box"></div>
 
   <script>
     // Smart Context Agent - Enhanced AI-powered context analysis
@@ -1575,19 +2719,16 @@
       }
       
       analyzeImage(imageData, imageIndex) {
-        // Enhanced AI analysis with image-specific variations
         const analysis = {
           type: this.detectImageType(imageData, imageIndex),
           elements: this.extractElements(imageData, imageIndex),
           userIntent: this.predictUserIntent(imageData),
           relevantOptions: this.generateContextOptions(imageData, imageIndex)
         };
-        
         return analysis;
       }
       
       detectImageType(imageData, imageIndex) {
-        // Different detection based on image position and content
         const typePatterns = [
           { keywords: ['greenhouse', 'glass', 'structure'], type: 'architectural' },
           { keywords: ['landscape', 'garden', 'plants'], type: 'landscape' },
@@ -1603,7 +2744,6 @@
           }
         }
         
-        // Vary by index for demonstration
         const types = ['architectural', 'landscape', 'technical', 'interior', 'drawing'];
         return types[imageIndex % types.length];
       }
@@ -1620,7 +2760,6 @@
           'variant': ['variation', 'alternative', 'option', 'modification']
         };
         
-        // Add specific elements based on image index
         if (imageIndex % 3 === 0) {
           elements.push('structural system', 'load path', 'connections');
         } else if (imageIndex % 3 === 1) {
@@ -1780,7 +2919,6 @@
       }
       
       addCustomOption(imageIndex, optionName) {
-        // Generate an icon based on the option name
         const customOption = {
           id: `custom_${Date.now()}`,
           icon: '<circle cx="12" cy="12" r="9"/><text x="12" y="16" text-anchor="middle" font-size="12" fill="currentColor">' + optionName.charAt(0).toUpperCase() + '</text>',
@@ -1957,7 +3095,7 @@
       }
     }
 
-    // Smart Layout Agent - Detects and fixes layout issues automatically
+    // Smart Layout Agent
     class LayoutAgent {
       constructor() {
         this.lastCheck = Date.now();
@@ -1967,17 +3105,9 @@
       init() {
         this.setVH();
         this.checkLayout();
-        
-        // Monitor for changes
         window.addEventListener('resize', () => this.handleResize());
         window.addEventListener('orientationchange', () => this.handleOrientationChange());
-        
-        // Periodic check for layout issues
         setInterval(() => this.checkLayout(), 1000);
-        
-        // Observer for DOM changes
-        const observer = new MutationObserver(() => this.checkLayout());
-        observer.observe(document.body, { childList: true, subtree: true });
       }
       
       setVH() {
@@ -1996,7 +3126,6 @@
         setTimeout(() => {
           this.setVH();
           this.checkLayout();
-          this.fixPortraitLayout();
         }, 100);
       }
       
@@ -2143,6 +3272,7 @@
     window.layoutAgent = layoutAgent;
     window.contextAgent = contextAgent;
 
+    // DOM Elements
     const searchInput = document.getElementById('searchInput');
     const actionChip = document.getElementById('actionChip');
     const searchForm = document.getElementById('searchForm');
@@ -2164,20 +3294,18 @@
     const uploadedImagesContainer = document.getElementById('uploadedImagesContainer');
     const uploadMoreBtn = document.getElementById('uploadMoreBtn');
     const searchImagesInline = document.getElementById('searchImagesInline');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    const addPhotosBtn = document.getElementById('addPhotos');
 
     const imageGrid = document.getElementById('imageGrid');
     const imageScroll = document.getElementById('imageScroll');
     const colMinus = document.getElementById('colMinus');
     const colPlus = document.getElementById('colPlus');
     const optEdit = document.getElementById('optEdit');
-    const optEnhance = document.getElementById('optEnhance');
-    const optVariations = document.getElementById('optVariations');
-    const optDownload = document.getElementById('optDownload');
-    const optShare = document.getElementById('optShare');
-    const optInfo = document.getElementById('optInfo');
     const contextOptionBar = document.getElementById('contextOptionBar');
 
     let currentMode = 'design';
+    let searchMode = 'generate';
     let columns = 1;
     let currentImageIndex = 0;
     let uploadedImages = [];
@@ -2191,11 +3319,41 @@
     // Mock data with AI-generated context
     const mockImages = [];
     for(let i = 0; i < 14; i++) {
-      const imageData = {
-        text: i === 0 ? 'Greenhouse on a cliff — Modern glass structure' : `Generated image ${i+1} — greenhouse variant`,
-        contextOptions: null // Will be generated by AI
+      mockImages.push({
+        text: i === 0 ? 'Greenhouse on a cliff – Modern glass structure' : `Generated image ${i+1} – greenhouse variant`,
+        contextOptions: null
+      });
+    }
+    
+    // Mock search results
+    const mockSearchResults = [
+      { title: 'Glass House by Philip Johnson', type: 'precedent', source: 'ArchDaily', image: true },
+      { title: 'Modern Greenhouse Design', type: 'image', source: 'Pinterest', image: true },
+      { title: 'Sustainable Glass Materials', type: 'material', source: 'Dezeen', image: false },
+      { title: 'Cliff House by Modscape', type: 'precedent', source: 'ArchDaily', image: true },
+      { title: 'Steel Frame Systems', type: 'material', source: 'Dezeen', image: false },
+      { title: 'Garden Pavilion Concepts', type: 'image', source: 'Pinterest', image: true },
+      { title: 'Structural Glass Solutions', type: 'material', source: 'Dezeen', image: false },
+      { title: 'Fallingwater by Frank Lloyd Wright', type: 'precedent', source: 'ArchDaily', image: true }
+    ];
+
+    // Mode selector functionality
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        modeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        searchMode = btn.dataset.searchMode;
+        updatePlaceholder();
+      });
+    });
+    
+    function updatePlaceholder() {
+      const placeholders = {
+        'generate': 'Make anything...',
+        'search': 'Search for precedents, materials...',
+        'agent': 'Ask me anything...'
       };
-      mockImages.push(imageData);
+      searchInput.placeholder = placeholders[searchMode] || 'Make anything...';
     }
 
     // Auto-resize textarea
@@ -2203,10 +3361,13 @@
       searchInput.style.height = 'auto';
       searchInput.style.height = searchInput.scrollHeight + 'px';
       
-      // Expand search bubble based on content
       const lines = searchInput.value.split('\n').length;
-      const hasLongText = searchInput.value.length > 50;
+      const hasLongText = searchInput.value.length > 30;
       searchBubble.classList.toggle('expanded', lines > 1 || hasLongText);
+      
+      if(window.innerWidth <= 480 && searchInput.value.length > 0) {
+        searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
 
     function countWords(text) {
@@ -2236,6 +3397,7 @@
       }
     }
 
+
     function switchMode(mode){
       if(mode !== 'design') return;
       currentMode = mode;
@@ -2253,7 +3415,6 @@
       const shouldShowAction = hasText || hasImages;
       const isDocked = searchWrapper.classList.contains('docked');
       
-      // In docked mode, always show trail icons
       if(isDocked) {
         trail.classList.remove('is-hidden');
         actionChip.classList.toggle('show', shouldShowAction);
@@ -2281,7 +3442,6 @@
     }
 
     function updateUploadedImagesDisplay() {
-      // Update the full uploaded images container (below search circle)
       const existingThumbs = uploadedImagesContainer.querySelectorAll('.uploaded-thumb');
       existingThumbs.forEach(t => t.remove());
       
@@ -2311,7 +3471,6 @@
         });
       });
       
-      // Update inline images in search bubble (for docked mode)
       updateInlineImages();
       updateActionButton();
     }
@@ -2347,18 +3506,43 @@
       }
     }
 
-    // History platform functions
+    // History management
+    function loadHistoryFromStorage() {
+      const stored = localStorage.getItem('esi_generation_history');
+      if(stored) {
+        try {
+          const data = JSON.parse(stored);
+          const oneMonthAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+          historyItems = data.filter(item => {
+            const itemDate = new Date(item.date || Date.now()).getTime();
+            return itemDate > oneMonthAgo;
+          });
+        } catch(e) {
+          historyItems = [];
+        }
+      }
+    }
+    
+    function saveHistoryToStorage() {
+      try {
+        localStorage.setItem('esi_generation_history', JSON.stringify(historyItems));
+      } catch(e) {
+        console.log('Could not save history');
+      }
+    }
+    
     function addToHistory(query) {
       const timestamp = new Date();
       historyItems.unshift({
         text: query,
         time: timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+        date: timestamp.toISOString(),
         images: [...uploadedImages]
       });
       
-      // Keep only last 10 items
-      if(historyItems.length > 10) historyItems.pop();
+      if(historyItems.length > 50) historyItems = historyItems.slice(0, 50);
       updateHistoryDisplay();
+      saveHistoryToStorage();
     }
 
     function updateHistoryDisplay() {
@@ -2404,7 +3588,19 @@
         
         historyItemsContainer.appendChild(historyItem);
       });
+
+      // Check if scrollable and add indicator
+      setTimeout(() => {
+        if(historyItemsContainer.scrollHeight > historyItemsContainer.clientHeight) {
+          historyPlatform.classList.add('has-scroll');
+        } else {
+          historyPlatform.classList.remove('has-scroll');
+        }
+      }, 100);
     }
+
+
+
     
     function toggleHistory() {
       const historyPlatform = document.getElementById('historyPlatform');
@@ -2413,8 +3609,9 @@
       }
     }
 
-    // Smart context panel with AI content and enhanced visuals
-    function showContextInfo(contextId) {
+
+       // Smart context panel with AI content and enhanced visuals
+       function showContextInfo(contextId) {
       const currentImage = mockImages[currentImageIndex];
       const smartContent = contextAgent.getSmartContent(contextId, currentImage);
       
@@ -2579,9 +3776,8 @@
         });
       }
     }
-
-    // Update context options with AI analysis - now with add button
-    function updateContextOptions() {
+   // Update context options with AI analysis - now with add button
+   function updateContextOptions() {
       contextOptionBar.innerHTML = '';
       const currentImage = mockImages[currentImageIndex];
       
@@ -2616,7 +3812,6 @@
             contextOptionBar.appendChild(btn);
           });
           
-          // Add the plus button for custom options
           const addBtn = document.createElement('button');
           addBtn.className = 'add-context-option';
           addBtn.setAttribute('data-tooltip', 'Add Custom Option');
@@ -2628,63 +3823,19 @@
             </svg>
           `;
           
-          const customInput = document.createElement('input');
-          customInput.className = 'custom-option-input';
-          customInput.type = 'text';
-          customInput.placeholder = 'Enter option name...';
-          
-          addBtn.appendChild(customInput);
-          
           addBtn.addEventListener('click', (e) => {
-            if(!customInput.classList.contains('active')) {
-              e.stopPropagation();
-              customInput.classList.add('active');
-              customInput.focus();
-            }
-          });
-          
-          customInput.addEventListener('click', (e) => {
             e.stopPropagation();
-          });
-          
-          customInput.addEventListener('keydown', (e) => {
-            if(e.key === 'Enter') {
-              e.preventDefault();
-              const optionName = customInput.value.trim();
-              if(optionName) {
-                const newOption = contextAgent.addCustomOption(currentImageIndex, optionName);
-                customInput.value = '';
-                customInput.classList.remove('active');
-                updateContextOptions(); // Refresh the options
-              }
-            } else if(e.key === 'Escape') {
-              customInput.value = '';
-              customInput.classList.remove('active');
-            }
-          });
-          
-          customInput.addEventListener('blur', () => {
-            setTimeout(() => {
-              customInput.classList.remove('active');
-            }, 200);
+            showCustomOptionInput();
           });
           
           contextOptionBar.appendChild(addBtn);
         }
       }
       
-      // Check if scrolling is needed and add indicator
-      setTimeout(() => {
-        if(contextOptionBar.scrollHeight > contextOptionBar.clientHeight) {
-          contextOptionBar.classList.add('has-scroll');
-        } else {
-          contextOptionBar.classList.remove('has-scroll');
-        }
-      }, 100);
-      
       // Re-initialize tooltips for new buttons
       initTooltips();
     }
+
 
     // Track scroll position
     function updateCurrentImage() {
@@ -2713,21 +3864,14 @@
 
     function fillGrid(){
       imageGrid.innerHTML = '';
-      const isPortrait = window.innerHeight > window.innerWidth;
       
       mockImages.forEach((item, index)=>{
         const card = document.createElement('div');
         card.className = 'img-card';
         card.textContent = item.text;
         card.setAttribute('data-index', index);
+
         
-        if(isPortrait && columns === 1) {
-          card.style.margin = '0';
-        } else {
-          card.style.height = '';
-          card.style.minHeight = '';
-          card.style.margin = '';
-        }
         
         card.addEventListener('click', () => {
           currentImageIndex = index;
@@ -2737,38 +3881,61 @@
         imageGrid.appendChild(card);
       });
     }
-
+  
     function setColumns(n){
-      columns = Math.max(1, Math.min(4, n));
+      // For swipe scroll, always use 1 column
+      //columns = Math.max(1, Math.min(4, n));
+      //imageGrid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+      
+      //colMinus.disabled = true;
+      //colPlus.disabled = true;
+      //colMinus.style.opacity = '0.3';
+      //colPlus.style.opacity = '0.3';
+     columns = Math.max(1, Math.min(4, n));
       imageGrid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
       
       colMinus.disabled = columns === 1;
-      colMinus.style.opacity = columns === 1 ? '0.5' : '1';
+      colMinus.style.opacity = columns === 1 ? '0.3' : '1';
       colPlus.disabled = columns === 4;
-      colPlus.style.opacity = columns === 4 ? '0.5' : '1';
+      colPlus.style.opacity = columns === 4 ? '0.3' : '1';
+    }
+    
+    function clearHistory() {
+      historyItems = [];
+      updateHistoryDisplay();
+      saveHistoryToStorage();
     }
 
+    // Launch different layouts based on mode
     function launchGeneration(){
-      if(currentMode !== 'design') return;
       const query = searchInput.value.trim();
       const hasImages = uploadedImages.length > 0;
       
       if(!query && !hasImages) return;
       
-      // Add to history before clearing
+      if(searchMode === 'generate') {
+        launchGenerateLayout(query);
+      } else if(searchMode === 'search') {
+        launchSearchLayout(query);
+      } else if(searchMode === 'agent') {
+        launchAgentLayout(query);
+      }
+    }
+    
+    function launchGenerateLayout(query) {
       addToHistory(query);
-      
-      // CLEAR THE SEARCH INPUT AND IMAGES
+      saveHistoryToStorage();
+
       searchInput.value = '';
       searchInput.style.height = 'auto';
-      uploadedImages = []; // Clear uploaded images
-      updateUploadedImagesDisplay(); // Update display to remove images
+      uploadedImages = [];
+      updateUploadedImagesDisplay();
       updateWordCounter();
       
       appRoot.classList.add('layout--design');
+      appRoot.classList.remove('layout--search', 'layout--agent');
       searchWrapper.classList.add('docked');
       
-      // Create structure
       const contentArea = document.createElement('div');
       contentArea.className = 'generation-content';
       contentArea.id = 'generationContent';
@@ -2778,12 +3945,10 @@
       contextInfoPanel.className = 'context-info-panel';
       contextInfoPanel.id = 'contextInfoPanel';
       
-      // Create history platform
       const historyPlatform = document.createElement('div');
       historyPlatform.className = 'history-platform active';
       historyPlatform.id = 'historyPlatform';
       
-      // Auto-collapse history on narrow screens
       const isNarrowScreen = window.innerWidth < 380;
       if (isNarrowScreen) {
         historyPlatform.classList.add('collapsed');
@@ -2797,7 +3962,6 @@
         <div class="history-items"></div>
       `;
       
-      // Clear and rebuild search area
       searchArea.innerHTML = '';
       searchArea.appendChild(contextInfoPanel);
       searchArea.appendChild(searchWrapper);
@@ -2813,12 +3977,10 @@
       currentImageIndex = 0;
       updateContextOptions();
       
-      // Reset textarea height and update word limit
       autoResizeTextarea();
       updateWordCounter();
-      // Ensure trail icons are visible in docked mode
       updateActionButton();
-      
+
       // Force layout check after transition
       setTimeout(() => {
         if (window.layoutAgent) {
@@ -2827,14 +3989,118 @@
         }
       }, 300);
     }
-
-    function clearHistory() {
-      historyItems = [];
-      updateHistoryDisplay();
+    
+    function launchSearchLayout(query) {
+      searchInput.value = '';
+      searchInput.style.height = 'auto';
+      uploadedImages = [];
+      updateUploadedImagesDisplay();
+      updateWordCounter();
+      
+      appRoot.classList.add('layout--search');
+      appRoot.classList.remove('layout--design', 'layout--agent');
+      
+      populateSearchResults(query);
     }
-
-    function backToSearch(){
-      appRoot.classList.remove('layout--design');
+    
+    function launchAgentLayout(query) {
+      searchInput.value = '';
+      searchInput.style.height = 'auto';
+      uploadedImages = [];
+      updateUploadedImagesDisplay();
+      updateWordCounter();
+      
+      appRoot.classList.add('layout--agent');
+      appRoot.classList.remove('layout--design', 'layout--search');
+      
+      if(query) {
+        sendAgentMessage(query);
+      }
+    }
+    
+    function populateSearchResults(query) {
+      const grid = document.getElementById('searchResultsGrid');
+      grid.innerHTML = '';
+      
+      mockSearchResults.forEach(result => {
+        const card = document.createElement('div');
+        card.className = 'search-result-card';
+        card.innerHTML = `
+          <div class="search-result-image">
+            ${result.image ? 
+              `<div style="background:#3a3a3a;width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#666;">Image</div>` : 
+              `<div style="display:flex;align-items:center;justify-content:center;height:100%;">
+                <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/>
+                </svg>
+              </div>`
+            }
+          </div>
+          <div class="search-result-info">
+            <div class="search-result-title">${result.title}</div>
+            <div class="search-result-meta">
+              <span>${result.source}</span>
+              <span>${result.type}</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+    
+    function sendAgentMessage(text) {
+      const chat = document.getElementById('agentChat');
+      const input = document.getElementById('agentInput');
+      
+      // Add user message
+      const userMsg = document.createElement('div');
+      userMsg.className = 'agent-message user';
+      userMsg.innerHTML = `
+        <div class="message-avatar">U</div>
+        <div class="message-content">
+          <div class="message-text">${text}</div>
+          <div class="message-time">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+        </div>
+      `;
+      chat.appendChild(userMsg);
+      
+      // Add typing indicator
+      const typing = document.createElement('div');
+      typing.className = 'agent-message';
+      typing.innerHTML = `
+        <div class="message-avatar">AI</div>
+        <div class="agent-typing">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      `;
+      chat.appendChild(typing);
+      
+      // Simulate response
+      setTimeout(() => {
+        typing.remove();
+        
+        const agentMsg = document.createElement('div');
+        agentMsg.className = 'agent-message';
+        agentMsg.innerHTML = `
+          <div class="message-avatar">AI</div>
+          <div class="message-content">
+            <div class="message-text">I understand you're interested in "${text}". I can help you explore different design approaches, find precedents, or generate new concepts. What specific aspect would you like to focus on?</div>
+            <div class="message-time">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+          </div>
+        `;
+        chat.appendChild(agentMsg);
+        
+        chat.scrollTop = chat.scrollHeight;
+      }, 1500);
+      
+      input.value = '';
+      chat.scrollTop = chat.scrollHeight;
+    }
+    
+    function backToMain() {
+      appRoot.classList.remove('layout--design', 'layout--search', 'layout--agent');
       searchWrapper.classList.remove('docked');
       searchBubble.classList.remove('expanded');
       document.querySelector('.main-container').appendChild(searchWrapper);
@@ -2844,8 +4110,23 @@
       updateUploadedImagesDisplay();
       updateActionButton();
       updateWordCounter();
-      hideContextInfo();
     }
+
+    
+
+    function setColumns(n){
+      columns = Math.max(1, Math.min(4, n));
+      imageGrid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+      colMinus.disabled = columns === 1;
+      colMinus.style.opacity = columns === 1 ? '0.3' : '1';
+      colPlus.disabled = columns === 4;
+      colPlus.style.opacity = columns === 4 ? '0.3' : '1';
+    }
+    
+    /*function updateContextOptions() {
+      // Simplified version - implement full version as needed
+      contextOptionBar.innerHTML = '';
+    }*/
 
     // Event listeners
     searchInput.addEventListener('input', () => {
@@ -2853,6 +4134,22 @@
       updateWordCounter();
       enforceWordLimit();
       autoResizeTextarea();
+    });
+
+    // Better mobile focus handling
+    searchInput.addEventListener('focus', () => {
+      if(window.innerWidth <= 480) {
+        searchBubble.style.transform = 'scale(1.05)';
+        setTimeout(() => {
+          searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    });
+
+    searchInput.addEventListener('blur', () => {
+      if(window.innerWidth <= 480) {
+        searchBubble.style.transform = '';
+      }
     });
 
     searchInput.addEventListener('keydown', (e) => {
@@ -2865,9 +4162,20 @@
       }
     });
 
-    // Upload button handlers
+    searchForm.addEventListener('submit', e=>{
+      e.preventDefault();
+      launchGeneration();
+    });
+
+    actionChip.addEventListener('click', e=>{
+      e.preventDefault();
+      launchGeneration();
+    });
+
+    // Upload handlers
     btnUpload.addEventListener('click', ()=> imagePicker.click());
     uploadMoreBtn.addEventListener('click', ()=> imagePicker.click());
+    addPhotosBtn?.addEventListener('click', ()=> imagePicker.click());
     
     imagePicker.addEventListener('change', (e) => {
       if(e.target.files.length > 0) {
@@ -3055,194 +4363,237 @@
       pinchStartDist=null;
     });
 
-    // eFace Editor - Miro-like grid editor with ESI aesthetics
-    function openEFaceEditor() {
-      const eFaceHTML = `
-        <div id="eFaceEditor" style="position:fixed;inset:0;background:#0a0a0a;z-index:9999;display:flex;flex-direction:column;">
-          <div style="height:60px;background:#1a1a1a;border-bottom:1px solid #2a2a2a;display:flex;align-items:center;justify-content:space-between;padding:0 20px;">
-            <div style="display:flex;align-items:center;gap:20px;">
-              <h2 style="color:#fff;font-size:18px;margin:0;">eFace Editor</h2>
-              <div style="display:flex;gap:10px;">
-                <button class="eface-tool" data-tool="select" style="background:#2a2a2a;border:none;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;">Select</button>
-                <button class="eface-tool" data-tool="draw" style="background:#2a2a2a;border:none;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;">Draw</button>
-                <button class="eface-tool" data-tool="text" style="background:#2a2a2a;border:none;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;">Text</button>
-                <button class="eface-tool" data-tool="shape" style="background:#2a2a2a;border:none;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;">Shape</button>
-              </div>
-            </div>
-            <button onclick="closeEFaceEditor()" style="background:#ff4444;border:none;color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;">Close</button>
-          </div>
-          <div style="flex:1;position:relative;overflow:auto;background:#0f0f0f;">
-            <svg id="eFaceCanvas" style="position:absolute;top:0;left:0;width:5000px;height:5000px;">
-              <defs>
-                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1a1a1a" stroke-width="1"/>
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#grid)" />
-            </svg>
-            <div id="eFaceContent" style="position:absolute;top:0;left:0;width:5000px;height:5000px;pointer-events:none;">
-              <div style="position:absolute;top:200px;left:200px;width:300px;height:200px;background:#1f1f1f;border:2px solid #4a4af0;border-radius:12px;padding:20px;pointer-events:auto;">
-                <h3 style="color:#fff;margin:0 0 10px 0;">Current Image</h3>
-                <div style="background:#2a2a2a;height:120px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#666;">
-                  ${mockImages[currentImageIndex].text}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
+    // egyir hook
+    optEdit.addEventListener('click', ()=>{ openEgyir(); });
+    
+    // Add other image option handlers
+    document.getElementById('optInfo').addEventListener('click', showImageInfo);
+    document.getElementById('optShare').addEventListener('click', showShareModal);
+    document.getElementById('optEnhance').addEventListener('click', enhanceImage);
+    document.getElementById('optDownload').addEventListener('click', downloadImage);
+    document.getElementById('optVariations').addEventListener('click', generateVariations);
+    
+    // Create custom option input overlay and input
+    function createCustomOptionElements() {
+      const overlay = document.createElement('div');
+      overlay.className = 'custom-option-overlay';
+      overlay.id = 'customOptionOverlay';
       
-      const eFaceDiv = document.createElement('div');
-      eFaceDiv.innerHTML = eFaceHTML;
-      document.body.appendChild(eFaceDiv.firstElementChild);
+      const input = document.createElement('input');
+      input.className = 'custom-option-input';
+      input.id = 'customOptionInput';
+      input.type = 'text';
+      input.placeholder = 'Enter custom option name...';
       
-      // Add drag functionality
-      let isDragging = false;
-      let startX, startY, scrollLeft, scrollTop;
-      const canvas = document.querySelector('#eFaceEditor > div:last-child');
+      document.body.appendChild(overlay);
+      document.body.appendChild(input);
       
-      canvas.addEventListener('mousedown', (e) => {
-        if(e.target === canvas || e.target.id === 'eFaceCanvas') {
-          isDragging = true;
-          startX = e.pageX - canvas.offsetLeft;
-          startY = e.pageY - canvas.offsetTop;
-          scrollLeft = canvas.scrollLeft;
-          scrollTop = canvas.scrollTop;
-          canvas.style.cursor = 'grabbing';
+      overlay.addEventListener('click', hideCustomOptionInput);
+      
+      input.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter') {
+          e.preventDefault();
+          const optionName = input.value.trim();
+          if(optionName) {
+            contextAgent.addCustomOption(currentImageIndex, optionName);
+            updateContextOptions();
+            hideCustomOptionInput();
+          }
+        } else if(e.key === 'Escape') {
+          hideCustomOptionInput();
         }
-      });
-      
-      canvas.addEventListener('mouseleave', () => {
-        isDragging = false;
-        canvas.style.cursor = 'grab';
-      });
-      
-      canvas.addEventListener('mouseup', () => {
-        isDragging = false;
-        canvas.style.cursor = 'grab';
-      });
-      
-      canvas.addEventListener('mousemove', (e) => {
-        if(!isDragging) return;
-        e.preventDefault();
-        const x = e.pageX - canvas.offsetLeft;
-        const y = e.pageY - canvas.offsetTop;
-        const walkX = (x - startX) * 2;
-        const walkY = (y - startY) * 2;
-        canvas.scrollLeft = scrollLeft - walkX;
-        canvas.scrollTop = scrollTop - walkY;
       });
     }
     
-    function closeEFaceEditor() {
-      const editor = document.getElementById('eFaceEditor');
-      if(editor) editor.remove();
+    function showCustomOptionInput() {
+      const overlay = document.getElementById('customOptionOverlay');
+      const input = document.getElementById('customOptionInput');
+      if(overlay && input) {
+        overlay.classList.add('active');
+        input.classList.add('active');
+        input.value = '';
+        input.focus();
+      }
     }
+    
+    function hideCustomOptionInput() {
+      const overlay = document.getElementById('customOptionOverlay');
+      const input = document.getElementById('customOptionInput');
+      if(overlay && input) {
+        overlay.classList.remove('active');
+        input.classList.remove('active');
+      }
+    }
+
+    function backToSearch(){
+      appRoot.classList.remove('layout--design');
+      searchWrapper.classList.remove('docked');
+      searchBubble.classList.remove('expanded');
+      document.querySelector('.main-container').appendChild(searchWrapper);
+      searchInput.value = '';
+      searchInput.style.height = 'auto';
+      uploadedImages = [];
+      updateUploadedImagesDisplay();
+      updateActionButton();
+      updateWordCounter();
+      hideContextInfo();
+    }
+
+
+   
     
     // Image Info Modal
     function showImageInfo() {
-      const currentImage = mockImages[currentImageIndex];
       const modal = document.createElement('div');
-      modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:1000;display:flex;align-items:center;justify-content:center;';
+      modal.className = 'info-modal active';
       modal.innerHTML = `
-        <div style="background:#1f1f1f;border-radius:20px;padding:30px;max-width:500px;width:90%;">
-          <h2 style="color:#fff;margin:0 0 20px 0;">Image Information</h2>
-          <div style="color:#ccc;line-height:1.8;">
-            <p><strong>Title:</strong> ${currentImage.text}</p>
-            <p><strong>Index:</strong> ${currentImageIndex + 1} of ${mockImages.length}</p>
-            <p><strong>Type:</strong> ${contextAgent.detectImageType(currentImage, currentImageIndex)}</p>
-            <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
-            <p><strong>Resolution:</strong> 1024 x 1280</p>
-            <p><strong>Format:</strong> PNG</p>
-            <p><strong>AI Model:</strong> DALL-E 3</p>
+        <div class="info-content">
+          <h2 class="info-title">Image Information</h2>
+          <div class="info-details">
+            <div class="info-row">
+              <span class="info-label">Type</span>
+              <span class="info-value">AI Generated</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Prompt</span>
+              <span class="info-value">${mockImages[currentImageIndex].text}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Model</span>
+              <span class="info-value">ESI Design Engine v2.0</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Resolution</span>
+              <span class="info-value">1024 × 1280px</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Created</span>
+              <span class="info-value">${new Date().toLocaleDateString()}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Style</span>
+              <span class="info-value">Architectural Visualization</span>
+            </div>
           </div>
-          <button onclick="this.closest('div').parentElement.remove()" style="margin-top:20px;background:#4a4af0;border:none;color:#fff;padding:10px 20px;border-radius:8px;cursor:pointer;">Close</button>
+          <button class="info-close" onclick="this.closest('.info-modal').remove()">Close</button>
         </div>
       `;
       document.body.appendChild(modal);
-      modal.addEventListener('click', (e) => {
-        if(e.target === modal) modal.remove();
-      });
     }
     
-    // Share functionality
-    function shareImage() {
-      const shareData = {
-        title: 'ESI Design',
-        text: mockImages[currentImageIndex].text,
-        url: window.location.href
-      };
-      
-      if(navigator.share) {
-        navigator.share(shareData);
-      } else {
-        // Fallback share menu
-        const modal = document.createElement('div');
-        modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:1000;display:flex;align-items:center;justify-content:center;';
-        modal.innerHTML = `
-          <div style="background:#1f1f1f;border-radius:20px;padding:30px;max-width:400px;width:90%;">
-            <h2 style="color:#fff;margin:0 0 20px 0;">Share</h2>
-            <div style="display:flex;flex-direction:column;gap:10px;">
-              <button onclick="window.open('https://twitter.com/intent/tweet?text=${encodeURIComponent(shareData.text)}&url=${encodeURIComponent(shareData.url)}')" style="background:#1DA1F2;border:none;color:#fff;padding:12px;border-radius:8px;cursor:pointer;">Share on Twitter</button>
-              <button onclick="window.open('https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareData.url)}')" style="background:#4267B2;border:none;color:#fff;padding:12px;border-radius:8px;cursor:pointer;">Share on Facebook</button>
-              <button onclick="window.open('https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareData.url)}')" style="background:#0077B5;border:none;color:#fff;padding:12px;border-radius:8px;cursor:pointer;">Share on LinkedIn</button>
-              <button onclick="navigator.clipboard.writeText('${shareData.url}');alert('Link copied!')" style="background:#4a4af0;border:none;color:#fff;padding:12px;border-radius:8px;cursor:pointer;">Copy Link</button>
-            </div>
-            <button onclick="this.closest('div').parentElement.remove()" style="margin-top:20px;background:#333;border:none;color:#fff;padding:10px 20px;border-radius:8px;cursor:pointer;width:100%;">Cancel</button>
+    // Share Modal
+    function showShareModal() {
+      const modal = document.createElement('div');
+      modal.className = 'share-modal active';
+      modal.innerHTML = `
+        <div class="share-content">
+          <h2 class="share-title">Share Image</h2>
+          <div class="share-options">
+            <button class="share-btn twitter" onclick="shareOn('twitter')">
+              <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M23.643 4.937c-.835.37-1.732.62-2.675.733.962-.576 1.7-1.49 2.048-2.578-.9.534-1.897.922-2.958 1.13-.85-.904-2.06-1.47-3.4-1.47-2.572 0-4.658 2.086-4.658 4.66 0 .364.042.718.12 1.06-3.873-.195-7.304-2.05-9.602-4.868-.4.69-.63 1.49-.63 2.342 0 1.616.823 3.043 2.072 3.878-.764-.025-1.482-.234-2.11-.583v.06c0 2.257 1.605 4.14 3.737 4.568-.392.106-.803.162-1.227.162-.3 0-.593-.028-.877-.082.593 1.85 2.313 3.198 4.352 3.234-1.595 1.25-3.604 1.995-5.786 1.995-.376 0-.747-.022-1.112-.065 2.062 1.323 4.51 2.093 7.14 2.093 8.57 0 13.255-7.098 13.255-13.254 0-.2-.005-.402-.014-.602.91-.658 1.7-1.477 2.323-2.41z"/>
+              </svg>
+              Twitter
+            </button>
+            <button class="share-btn facebook" onclick="shareOn('facebook')">
+              <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+              </svg>
+              Facebook
+            </button>
+            <button class="share-btn linkedin" onclick="shareOn('linkedin')">
+              <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+              </svg>
+              LinkedIn
+            </button>
+            <button class="share-btn whatsapp" onclick="shareOn('whatsapp')">
+              <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.149-.67.149-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
+              </svg>
+              WhatsApp
+            </button>
+            <button class="share-btn email" onclick="shareOn('email')">
+              <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <path d="m22 7-10 5L2 7"/>
+              </svg>
+              Email
+            </button>
+            <button class="share-btn copy" onclick="copyLink()">
+              <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copy Link
+            </button>
           </div>
-        `;
-        document.body.appendChild(modal);
-        modal.addEventListener('click', (e) => {
-          if(e.target === modal) modal.remove();
-        });
+          <button class="share-close" onclick="this.closest('.share-modal').remove()">Close</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+    
+    function shareOn(platform) {
+      const url = window.location.href;
+      const text = `Check out this design: ${mockImages[currentImageIndex].text}`;
+      let shareUrl = '';
+      
+      switch(platform) {
+        case 'twitter':
+          shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+          break;
+        case 'facebook':
+          shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+          break;
+        case 'linkedin':
+          shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
+          break;
+        case 'whatsapp':
+          shareUrl = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`;
+          break;
+        case 'email':
+          shareUrl = `mailto:?subject=${encodeURIComponent('Check out this design')}&body=${encodeURIComponent(text + '\n\n' + url)}`;
+          break;
       }
+      
+      if(shareUrl) window.open(shareUrl, '_blank');
+    }
+    
+    function copyLink() {
+      navigator.clipboard.writeText(window.location.href);
+      alert('Link copied to clipboard!');
     }
     
     // Auto Enhance
-    function autoEnhance() {
-      const card = imageGrid.children[currentImageIndex];
-      if(card) {
-        // Add enhancement animation
-        card.style.transition = 'all 0.5s ease';
-        card.style.filter = 'contrast(1.2) brightness(1.1) saturate(1.2)';
-        card.style.transform = 'scale(1.02)';
-        
-        setTimeout(() => {
-          card.style.transform = 'scale(1)';
-        }, 500);
-        
-        // Show notification
-        const notification = document.createElement('div');
-        notification.style.cssText = 'position:fixed;top:20px;right:20px;background:#4a4af0;color:#fff;padding:12px 20px;border-radius:8px;z-index:1000;animation:slideIn 0.3s ease;';
-        notification.textContent = 'Image enhanced!';
-        document.body.appendChild(notification);
-        
-        setTimeout(() => notification.remove(), 3000);
-      }
+    function enhanceImage() {
+      const btn = document.getElementById('optEnhance');
+      btn.style.background = '#4a4af0';
+      btn.innerHTML = '<svg class="spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M9 12l2 2 4-4" stroke="#fff" fill="none"/></svg>';
+      
+      setTimeout(() => {
+        btn.style.background = '';
+        btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M3 12h3M18 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>';
+        alert('Image enhanced successfully!');
+      }, 2000);
     }
     
-    // Download functionality
+    // Download Image
     function downloadImage() {
-      // Create canvas and draw the image
       const canvas = document.createElement('canvas');
       canvas.width = 1024;
       canvas.height = 1280;
       const ctx = canvas.getContext('2d');
       
-      // Draw background
+      // Draw placeholder image
       ctx.fillStyle = '#d8d2d2';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      
-      // Draw text
       ctx.fillStyle = '#6c6767';
-      ctx.font = '32px Inter, sans-serif';
+      ctx.font = '32px Inter';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const text = mockImages[currentImageIndex].text;
-      ctx.fillText(text, canvas.width/2, canvas.height/2);
+      ctx.fillText(mockImages[currentImageIndex].text, canvas.width/2, canvas.height/2);
       
-      // Download
-      canvas.toBlob((blob) => {
+      canvas.toBlob(blob => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -3250,25 +4601,115 @@
         a.click();
         URL.revokeObjectURL(url);
       });
-      
-      // Show notification
-      const notification = document.createElement('div');
-      notification.style.cssText = 'position:fixed;top:20px;right:20px;background:#4a4af0;color:#fff;padding:12px 20px;border-radius:8px;z-index:1000;animation:slideIn 0.3s ease;';
-      notification.textContent = 'Image downloaded!';
-      document.body.appendChild(notification);
-      
-      setTimeout(() => notification.remove(), 3000);
     }
     
-    // Update event listeners for image options
-    optEnhance.addEventListener('click', autoEnhance);
-    optEdit.addEventListener('click', openEFaceEditor);
-    optVariations.addEventListener('click', () => {
-      alert('Generating variations...');
-    });
-    optDownload.addEventListener('click', downloadImage);
-    optShare.addEventListener('click', shareImage);
-    optInfo.addEventListener('click', showImageInfo);
+    // Generate Variations
+    function generateVariations() {
+      alert('Generating variations... This would create 4 new variations of the current image.');
+    }
+    
+    // egyir Editor
+    function openEgyir() {
+      const modal = document.createElement('div');
+      modal.className = 'egyir-modal active';
+      modal.innerHTML = `
+        <div class="egyir-container">
+          <div class="egyir-header">
+            <div class="egyir-title">egyir Editor</div>
+            <div class="egyir-tools">
+              <button class="egyir-tool active" data-tool="select" title="Select">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
+                </svg>
+              </button>
+              <button class="egyir-tool" data-tool="rect" title="Rectangle">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/>
+                </svg>
+              </button>
+              <button class="egyir-tool" data-tool="circle" title="Circle">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"/>
+                </svg>
+              </button>
+              <button class="egyir-tool" data-tool="text" title="Text">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2M9 21h6M12 3v18"/>
+                </svg>
+              </button>
+              <button class="egyir-tool" data-tool="line" title="Line">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </button>
+            </div>
+            <button class="egyir-close" onclick="this.closest('.egyir-modal').remove()">×</button>
+          </div>
+          <div class="egyir-canvas" id="egyirCanvas">
+            <div class="egyir-grid" id="egyirGrid">
+              <div class="egyir-element" style="left:100px;top:100px;width:200px;height:150px;">
+                <div style="color:#999;">Image Block</div>
+              </div>
+              <div class="egyir-element" style="left:400px;top:100px;width:300px;height:100px;">
+                <div style="color:#999;">Text Element</div>
+              </div>
+              <div class="egyir-element" style="left:100px;top:300px;width:150px;height:150px;">
+                <div style="color:#999;">Component</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      
+      // Make elements draggable
+      const elements = modal.querySelectorAll('.egyir-element');
+      elements.forEach(el => makeDraggable(el));
+      
+      // Tool selection
+      modal.querySelectorAll('.egyir-tool').forEach(tool => {
+        tool.addEventListener('click', () => {
+          modal.querySelectorAll('.egyir-tool').forEach(t => t.classList.remove('active'));
+          tool.classList.add('active');
+        });
+      });
+    }
+    
+    // Make elements draggable
+    function makeDraggable(element) {
+      let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+      element.onmousedown = dragMouseDown;
+      
+      function dragMouseDown(e) {
+        e = e || window.event;
+        e.preventDefault();
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        document.onmouseup = closeDragElement;
+        document.onmousemove = elementDrag;
+        element.classList.add('selected');
+      }
+      
+      function elementDrag(e) {
+        e = e || window.event;
+        e.preventDefault();
+        pos1 = pos3 - e.clientX;
+        pos2 = pos4 - e.clientY;
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        element.style.top = (element.offsetTop - pos2) + "px";
+        element.style.left = (element.offsetLeft - pos1) + "px";
+      }
+      
+      function closeDragElement() {
+        document.onmouseup = null;
+        document.onmousemove = null;
+        element.classList.remove('selected');
+      }
+    }
+    
+    // Initialize custom option elements on load
+    createCustomOptionElements();
 
     // Tooltips
     const tooltip = document.createElement('div');
@@ -3332,22 +4773,1167 @@
     window.hideContextInfo = hideContextInfo;
     window.clearHistory = clearHistory;
     window.toggleHistory = toggleHistory;
-    window.closeEFaceEditor = closeEFaceEditor;
-    window.showImageInfo = showImageInfo;
-    window.shareImage = shareImage;
-    window.autoEnhance = autoEnhance;
-    window.downloadImage = downloadImage;
     
     // Initialize on page load
     window.addEventListener('load', () => {
       autoResizeTextarea();
       initTooltips();
+      loadHistoryFromStorage();
+      clearExpiredHistory();
       // Check layout after everything loads
       if (window.layoutAgent) {
         window.layoutAgent.checkLayout();
       }
     });
+
+    // Agent input
+    const agentInput = document.getElementById('agentInput');
+    const agentSend = document.getElementById('agentSend');
+    
+    agentInput?.addEventListener('input', () => {
+      agentInput.style.height = 'auto';
+      agentInput.style.height = agentInput.scrollHeight + 'px';
+      agentSend.disabled = !agentInput.value.trim();
+    });
+    
+    agentInput?.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if(agentInput.value.trim()) {
+          sendAgentMessage(agentInput.value);
+        }
+      }
+    });
+    
+    agentSend?.addEventListener('click', () => {
+      if(agentInput.value.trim()) {
+        sendAgentMessage(agentInput.value);
+      }
+    });
+
+    // Filter options in search
+    document.querySelectorAll('.filter-option').forEach(filter => {
+      filter.addEventListener('click', () => {
+        filter.classList.toggle('active');
+      });
+    });
+
+
+    // Tools dropdown
+    toolChip.addEventListener('click', ()=> dropdown.classList.toggle('hidden'));
+    moreBtn.addEventListener('click', ()=> column2.style.display = column2.style.display==='none' ? 'flex' : 'none');
+    document.addEventListener('click', e=>{ 
+      if(!e.target.closest('#toolChip') && !e.target.closest('#dropdownPanel')) 
+        dropdown.classList.add('hidden'); 
+    });
+
+
+    /* ------------ SEARCH-ONLY DATA (precedent-grade) ------------ */
+const esiSearchResults = [
+  {
+    id: "torres-del-parque",
+    title: "Torres del Parque",
+    mediaType: "pdf", // or "image"
+    previewImage: "assets/torres-cover.jpg", // provide your own thumbnail
+    pdfUrl: "assets/Torres-del-Parque-ResearchBooklet.pdf",
+    meta: {
+      architect: "Rogelio Salmona",
+      year: "1968–1970",
+      location: "Bogotá, Colombia",
+      typology: "Residential Towers + Public Park",
+      structural_system: "Reinforced concrete shear walls + waffle slabs",
+      materials: ["Brick (handmade)", "Concrete", "Timber"],
+      key_ideas: [
+        "Housing interwoven with park topography",
+        "Public–private gradient via terraces and voids",
+        "Brick as spatial module and climatic buffer"
+      ],
+      plans: [{ label: "Typical Floor 1:200", url: "#" }],
+      sections: [{ label: "Section A–A 1:200", url: "#" }],
+      joints: [{ label: "Brick corner bond 1:10", url: "#" }],
+      structure: [{ label: "Core/shear-wall diagram", url: "#" }],
+      materials_docs: [{ label: "Brick spec + firing notes", url: "#" }],
+      videos: [{ label: "Walkthrough (6 min)", url: "#" }],
+      articles: [{ label: "Salmona and the City (JAE)", url: "#" }],
+      references: ["Salmona, Obras 1959–2006"],
+      authorship: "Daniel Min",
+      date: "2024-09-25",
+      credits: "Academic use"
+    }
+  },
+  {
+    id: "the-elevator",
+    title: "The Elevator",
+    mediaType: "pdf",
+    previewImage: "assets/elevator-cover.jpg",
+    pdfUrl: "assets/The-Elevator-ResearchBooklet.pdf",
+    meta: {
+      typology: "Vertical Circulation / Public Core",
+      structural_system: "Steel frame + concrete core",
+      materials: ["Steel", "Concrete", "Glass"],
+      key_ideas: ["Core as public room","Vertical urbanity through stacked programs"],
+      authorship: "Nashwah Ahmed",
+      date: "2024-09-19"
+    }
+  }
+];
+
+/* ------------ SEARCH-ONLY HELPERS ------------ */
+
+// Entry point
+function runSearchMimic(query){
+  if(!query) return;
+  // For now, match all demo results. Plug your real fetch here.
+  const results = esiSearchResults.filter(r => true);
+  // Open the first result into the glass panel
+  if (results.length) openSearchDetail_SEARCH(results[0], results, 0);
+}
+
+function openSearchDetail_SEARCH(result, results, idx){
+  window.__searchActive = { results, idx };
+
+  const grid = document.getElementById('searchGrid');
+  grid.innerHTML = '';
+
+  // One snap card that fills the panel
+  const card = document.createElement('div');
+  card.className = 'img-card';
+  card.innerHTML = `
+    <div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:#111;">
+      ${
+        result.mediaType === 'image'
+        ? `<img src="${result.previewImage || ''}" alt="${result.title}" style="width:100%;height:100%;object-fit:cover;opacity:.95">`
+        : `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+             <img src="${result.previewImage || ''}" alt="${result.title} cover" style="max-width:82%;height:auto;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.35)">
+             <button class="gc-btn" onclick="openPdf_SEARCH('${result.pdfUrl||'#'}')">Open PDF</button>
+           </div>`
+      }
+      <div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#bbb;">
+        ${result.title}
+      </div>
+    </div>
+  `;
+  grid.appendChild(card);
+
+  // Prev/Next
+  document.getElementById('searchPrev').onclick = ()=> nav_SEARCH(-1);
+  document.getElementById('searchNext').onclick = ()=> nav_SEARCH(1);
+
+  // Left context buttons
+  buildContextBar_SEARCH(result);
+
+  // Right option bar
+  buildOptionBar_SEARCH(result);
+}
+
+function nav_SEARCH(step){
+  const s = window.__searchActive; if(!s) return;
+  let i = (s.idx + step + s.results.length) % s.results.length;
+  openSearchDetail_SEARCH(s.results[i], s.results, i);
+}
+
+function openPdf_SEARCH(url){
+  if(!url || url === '#') return;
+  window.open(url, '_blank', 'noopener');
+}
+
+function buildContextBar_SEARCH(result){
+  const ctx = document.getElementById('searchContextBar');
+  ctx.innerHTML = '';
+  ["Info","Plans","Sections","Joints","Structure","Materials","Videos","Articles","Similar"].forEach(name=>{
+    const b = document.createElement('button');
+    b.className = 'context-option-icon';
+    b.setAttribute('data-tooltip', name);
+    b.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>`;
+    b.onclick = ()=> showInfoModal_SEARCH(name, result);
+    ctx.appendChild(b);
+  });
+}
+
+function buildOptionBar_SEARCH(result){
+  const bar = document.getElementById('searchOptionBar');
+  bar.innerHTML = '';
+  const options = [
+    ["Open Source", ()=> openPdf_SEARCH(result.pdfUrl)],
+    ["Plans", ()=> showInfoModal_SEARCH("Plans", result)],
+    ["Sections", ()=> showInfoModal_SEARCH("Sections", result)],
+    ["Joints", ()=> showInfoModal_SEARCH("Joints", result)],
+    ["Structure", ()=> showInfoModal_SEARCH("Structure", result)],
+    ["Materials", ()=> showInfoModal_SEARCH("Materials", result)],
+    ["Videos", ()=> showInfoModal_SEARCH("Videos", result)],
+    ["Articles", ()=> showInfoModal_SEARCH("Articles", result)],
+    ["Similar", ()=> showInfoModal_SEARCH("Similar", result)],
+    ["Export Booklet", ()=> openBooklet_SEARCH(result)]
+  ];
+  options.forEach(([label,fn])=>{
+    const btn = document.createElement('button');
+    btn.className = 'image-option-icon';
+    btn.setAttribute('data-tooltip', label);
+    btn.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>`;
+    btn.onclick = fn;
+    bar.appendChild(btn);
+  });
+}
+
+/* ------- Rich info modal (Search-only) ------- */
+function listBlock(items){ 
+  if(!items || !items.length) return "<em>No documents linked yet.</em>";
+  return `<ul class="info-list">` + items.map(i=> `<li><a href="${i.url}" target="_blank" rel="noopener">${i.label}</a></li>`).join("") + `</ul>`;
+}
+function row(label, val){
+  if(!val || (Array.isArray(val) && !val.length)) return "";
+  const v = Array.isArray(val) ? val.join(", ") : val;
+  return `<div class="info-row"><div class="info-label">${label}</div><div class="info-value">${v}</div></div>`;
+}
+function detailTemplate(section, r){
+  const m = r.meta || {};
+  if (section === "Info") {
+    return `
+      ${row("Title", r.title)}
+      ${row("Architect", m.architect)}
+      ${row("Year", m.year)}
+      ${row("Location", m.location)}
+      ${row("Typology", m.typology)}
+      ${row("Structural System", m.structural_system)}
+      ${row("Materials", m.materials)}
+      ${row("Key Ideas", (m.key_ideas||[]).map(x=>"• "+x).join("<br>"))}
+      ${row("Authorship", m.authorship)}
+      ${row("Date", m.date)}
+      ${row("References", (m.references||[]).join("<br>"))}
+      ${row("Credits", m.credits)}
+    `;
+  }
+  if (section === "Plans")     return listBlock(m.plans);
+  if (section === "Sections")  return listBlock(m.sections);
+  if (section === "Joints")    return listBlock(m.joints);
+  if (section === "Structure") return listBlock(m.structure);
+  if (section === "Materials") return listBlock(m.materials_docs);
+  if (section === "Videos")    return listBlock(m.videos);
+  if (section === "Articles")  return listBlock(m.articles);
+  if (section === "Similar")   return `<em>Clustering by form/program/climate/material coming soon.</em>`;
+  return "<em>Not available.</em>";
+}
+
+function showInfoModal_SEARCH(section, result){
+  let modal = document.querySelector('.info-modal.search-only');
+  if(!modal){
+    modal = document.createElement('div');
+    modal.className = 'info-modal search-only active';
+    modal.innerHTML = `
+      <div class="info-content">
+        <div class="info-title" id="sInfoTitle"></div>
+        <div class="info-details" id="sInfoBody"></div>
+        <button class="info-close" onclick="this.closest('.info-modal').remove()">Close</button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  } else {
+    modal.classList.add('active');
+  }
+  modal.querySelector('#sInfoTitle').textContent = `${section} — ${result.title || ""}`;
+  modal.querySelector('#sInfoBody').innerHTML = detailTemplate(section, result);
+}
+
+/* ------- Booklet overlay (Search-only, print-ready) ------- */
+function openBooklet_SEARCH(r){
+  if(!r) return;
+  let overlay = document.getElementById('bookletOverlay_SEARCH');
+  if(!overlay){
+    overlay = document.createElement('div');
+    overlay.id = 'bookletOverlay_SEARCH';
+    overlay.className = 'booklet-overlay';
+    overlay.innerHTML = `
+      <div class="booklet-page">
+        <div class="booklet-topline">After the Campus — Verticalizing Basel</div>
+        <div class="booklet-subline">Harvard Graduate School of Design<br/>HHF Option Studio — Fall 2024</div>
+        <div class="booklet-title" id="bkTitle_SEARCH"></div>
+        <div class="booklet-sub">RESEARCH BOOKLET</div>
+        <div class="booklet-footer" id="bkFooter_SEARCH"></div>
+      </div>
+      <div class="booklet-controls">
+        <button onclick="window.print()">Print</button>
+        <button onclick="document.getElementById('bookletOverlay_SEARCH').remove()">Close</button>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+  }
+  const m = r.meta || {};
+  overlay.querySelector('#bkTitle_SEARCH').textContent = (r.title||'').toUpperCase();
+  overlay.querySelector('#bkFooter_SEARCH').textContent = `${m.authorship||""} - ${m.date||""}`;
+}
+
+/* Kick off with an example so you can see the layout */
+document.addEventListener('DOMContentLoaded', ()=> {
+  runSearchMimic('torres');
+});
+
+
+
+
+/* ============ SEARCH-ONLY STATE ============ */
+const searchState = {
+  history: [],
+  results: [],
+  activeIndex: 0,
+  zoom: 1               // same UX as generation
+};
+
+/* Example data model per result (extend with your real fetch) */
+function demoResults(query){
+  // pretend we got 3 images for the query:
+  return [
+    {
+      id: "torres-del-parque",
+      title: "Torres del Parque",
+      thumb: "assets/torres-cover.jpg",          // image shown in placeholder
+      type: "Precedent",
+      source: "Bogotá, Colombia",
+      meta: {
+        architect: "Rogelio Salmona",
+        year: "1968–1970",
+        typology: "Residential Towers + Public Park",
+        structural_system: "Reinforced concrete shear walls + waffle slabs",
+        materials: ["Brick (handmade)","Concrete","Timber"],
+        key_ideas: [
+          "Housing interwoven with park topography",
+          "Public–private gradient via terraces and voids"
+        ],
+        plans: [{label:"Typical Floor 1:200", url:"#"}],
+        sections: [{label:"Section A–A 1:200", url:"#"}],
+        joints: [{label:"Brick corner bond 1:10", url:"#"}],
+        structure: [{label:"Core / shear-wall diagram", url:"#"}],
+        materials_docs: [{label:"Brick spec + firing notes", url:"#"}],
+        videos: [{label:"Walkthrough (6 min)", url:"#"}],
+        articles: [{label:"Salmona and the City (JAE)", url:"#"}],
+        pdfUrl: "assets/Torres-del-Parque-ResearchBooklet.pdf",
+        authorship: "Daniel Min",
+        date: "2024-09-25"
+      }
+    },
+    {
+      id: "the-elevator",
+      title: "The Elevator",
+      thumb: "assets/elevator-cover.jpg",
+      type: "Precedent",
+      source: "Basel, Switzerland",
+      meta: {
+        typology: "Vertical Circulation / Public Core",
+        structural_system: "Steel frame + concrete core",
+        materials: ["Steel","Concrete","Glass"],
+        key_ideas: ["Core as public room","Vertical urbanity through stacked programs"],
+        pdfUrl: "assets/The-Elevator-ResearchBooklet.pdf",
+        authorship: "Nashwah Ahmed",
+        date: "2024-09-19"
+      }
+    },
+    {
+      id: "materials-pack",
+      title: "Brick + Concrete Library",
+      thumb: "assets/materials-cover.jpg",
+      type: "Materials",
+      source: "Library",
+      meta: {
+        materials_docs: [{label:"Brick palette", url:"#"}, {label:"Concrete mix", url:"#"}],
+        articles: [{label:"Brick and Climate", url:"#"}],
+        videos: [{label:"Masonry joints 101", url:"#"}],
+        pdfUrl: "#"
+      }
+    }
+  ];
+}
+
+/* ============ ENTRY POINT ============ */
+function runSearchMimic(query){
+  const q = (query||"").trim();
+  if(!q) return;
+
+  // 1) history
+  searchState.history.unshift(q);
+  renderSearchHistory();
+
+  // 2) fetch results (replace with your real call)
+  searchState.results = demoResults(q);
+  searchState.activeIndex = 0;
+  searchState.zoom = 1;
+
+  // 3) render cards (one per result, same as generation placeholder)
+  const grid = document.getElementById('searchGrid');
+  grid.innerHTML = '';
+  searchState.results.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'img-card';
+    card.dataset.index = i;
+    card.innerHTML = `
+      <div class="search-zoom-target" style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:#0f0f0f;">
+        <img src="${r.thumb}" alt="${r.title}" style="width:100%;height:100%;object-fit:cover;opacity:.95; transform: scale(1);">
+        <div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#bbb;">
+          ${r.title} ${r.source ? "· "+r.source : ""} ${r.type ? "· "+r.type : ""}
+        </div>
+      </div>
+    `;
+    // select-on-click (so left/right bars update per image)
+    card.addEventListener('click', ()=> setActiveSearchImage(i));
+    grid.appendChild(card);
+  });
+
+  // 4) hook zoom buttons
+  document.getElementById('searchZoomIn').onclick = ()=> setSearchZoom(searchState.zoom + 0.1);
+  document.getElementById('searchZoomOut').onclick = ()=> setSearchZoom(Math.max(0.4, searchState.zoom - 0.1));
+
+  // 5) initialize bars for the first image
+  setActiveSearchImage(0);
+
+  // 6) ensure snap behavior mirrors generation (keyboard + wheel)
+  enableSearchSnapControls();
+}
+
+/* ============ HISTORY ============ */
+function renderSearchHistory(){
+  const list = document.getElementById('searchHistoryList');
+  if(!list) return;
+  list.innerHTML = searchState.history.map((q, i)=> `<button class="history-item" onclick="runSearchMimic('${q.replace(/'/g, "\\'")}')">${q}</button>`).join('');
+}
+function clearSearchHistory(){
+  searchState.history = [];
+  renderSearchHistory();
+}
+
+/* ============ ACTIVE IMAGE + BARS ============ */
+function setActiveSearchImage(i){
+  searchState.activeIndex = i;
+  // highlight card (optional)
+  [...document.querySelectorAll('#searchGrid .img-card')].forEach((c, idx)=>{
+    c.classList.toggle('active', idx === i);
+  });
+  // left bar (image-specific: Info, Plans, Sections, Joints, Structure, Materials, Videos, Articles, Similar)
+  const ctx = document.getElementById('searchContextBar');
+  ctx.innerHTML = '';
+  const names = ["Info","Plans","Sections","Joints","Structure","Materials","Videos","Articles","Similar"];
+  names.forEach(name=>{
+    const b = document.createElement('button');
+    b.className = 'context-option-icon';
+    b.setAttribute('data-tooltip', name);
+    b.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>`;
+    b.onclick = ()=> showSearchInfo(name);
+    ctx.appendChild(b);
+  });
+
+  // right bar (search options): Open Source/PDF, Edit in Egyir, Plans, Sections, etc.
+  const bar = document.getElementById('searchOptionBar');
+  bar.innerHTML = '';
+  const r = searchState.results[i] || {};
+  const opts = [
+    ["Open Source", ()=> { if(r.meta?.pdfUrl && r.meta.pdfUrl!=="#") window.open(r.meta.pdfUrl,'_blank','noopener'); }],
+    ["Edit in Egyir", ()=> editInEgyir(r) ],
+    ["Plans", ()=> showSearchInfo("Plans")],
+    ["Sections", ()=> showSearchInfo("Sections")],
+    ["Joints", ()=> showSearchInfo("Joints")],
+    ["Structure", ()=> showSearchInfo("Structure")],
+    ["Materials", ()=> showSearchInfo("Materials")],
+    ["Videos", ()=> showSearchInfo("Videos")],
+    ["Articles", ()=> showSearchInfo("Articles")],
+    ["Similar", ()=> showSearchInfo("Similar")]
+  ];
+  opts.forEach(([label, fn])=>{
+    const btn = document.createElement('button');
+    btn.className = 'image-option-icon';
+    btn.setAttribute('data-tooltip', label);
+    btn.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>`;
+    btn.onclick = fn;
+    bar.appendChild(btn);
+  });
+}
+
+/* “Edit in Egyir” handoff (stub: wire to your route) */
+function editInEgyir(result){
+  // e.g. window.location.href = `/egyir-canvas-update.html?id=${encodeURIComponent(result.id)}`
+  console.log('Edit in Egyir:', result.id);
+}
+
+/* ============ ZOOM (same UX as generation) ============ */
+function setSearchZoom(val){
+  searchState.zoom = val;
+  document.querySelectorAll('#searchGrid .search-zoom-target img').forEach(img=>{
+    img.style.transform = `scale(${searchState.zoom})`;
+  });
+}
+
+/* ============ SNAP CONTROLS (mouse wheel + arrows) ============ */
+function enableSearchSnapControls(){
+  const scroller = document.getElementById('searchScroll');
+  if(!scroller) return;
+
+  scroller.addEventListener('wheel', (e)=>{
+    // one “tick” moves to next/prev full image (like generation)
+    e.preventDefault();
+    if (e.deltaY > 0) snapToCard(+1); else snapToCard(-1);
+  }, { passive:false });
+
+  window.addEventListener('keydown', (e)=>{
+    if (e.key === 'ArrowDown') snapToCard(+1);
+    if (e.key === 'ArrowUp') snapToCard(-1);
+  });
+
+  function snapToCard(step){
+    const cards = [...document.querySelectorAll('#searchGrid .img-card')];
+    if (!cards.length) return;
+    let next = Math.max(0, Math.min(cards.length - 1, searchState.activeIndex + step));
+    searchState.activeIndex = next;
+    // scroll into view (snap)
+    cards[next].scrollIntoView({ behavior:'smooth', block:'nearest', inline:'nearest' });
+    setActiveSearchImage(next);
+  }
+}
+
+/* ============ INFO MODAL (deep details) ============ */
+function showSearchInfo(section){
+  const r = searchState.results[searchState.activeIndex] || {};
+  const m = r.meta || {};
+  let html = "";
+
+  const list = arr => (!arr || !arr.length) ? "<em>No documents linked yet.</em>"
+                   : `<ul class="info-list">` + arr.map(i=>`<li><a href="${i.url}" target="_blank" rel="noopener">${i.label}</a></li>`).join("") + `</ul>`;
+  const row = (k,v) => !v || (Array.isArray(v)&&!v.length) ? "" :
+                `<div class="info-row"><div class="info-label">${k}</div><div class="info-value">${Array.isArray(v) ? v.join(", ") : v}</div></div>`;
+
+  if (section === "Info"){
+    html = [
+      row("Title", r.title),
+      row("Architect", m.architect),
+      row("Year", m.year),
+      row("Location", r.source),
+      row("Typology", m.typology),
+      row("Structural System", m.structural_system),
+      row("Materials", m.materials),
+      row("Key Ideas", (m.key_ideas||[]).map(x=>"• "+x).join("<br>")),
+      row("Authorship", m.authorship),
+      row("Date", m.date)
+    ].join("");
+  } else if (section === "Plans") html = list(m.plans);
+  else if (section === "Sections") html = list(m.sections);
+  else if (section === "Joints") html = list(m.joints);
+  else if (section === "Structure") html = list(m.structure);
+  else if (section === "Materials") html = list(m.materials_docs);
+  else if (section === "Videos") html = list(m.videos);
+  else if (section === "Articles") html = list(m.articles);
+  else if (section === "Similar") html = "<em>Clustering by form/program/climate/material coming soon.</em>";
+
+  let modal = document.querySelector('.info-modal.search-only');
+  if(!modal){
+    modal = document.createElement('div');
+    modal.className = 'info-modal search-only active';
+    modal.innerHTML = `
+      <div class="info-content">
+        <div class="info-title" id="sTitle"></div>
+        <div class="info-details" id="sBody"></div>
+        <button class="info-close" onclick="this.closest('.info-modal').remove()">Close</button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  } else {
+    modal.classList.add('active');
+  }
+  modal.querySelector('#sTitle').textContent = `${section} — ${r.title||""}`;
+  modal.querySelector('#sBody').innerHTML = html;
+}
+
+/* Demo: run once so you see it working */
+document.addEventListener('DOMContentLoaded', ()=> {
+  runSearchMimic('torres del parque');
+});
+
+
+
+/* =========================
+   SEARCH-ONLY STATE
+========================= */
+const S = {
+  results: [],
+  view: 'single',   // 'single' | 'compare'
+  zoom: 1,          // scales images
+  index: 0,         // active index in single mode
+  quadStart: 0,     // start index of the 4-pack in compare mode
+  history: [],
+};
+
+/* Demo result generator — replace with your actual search */
+function getDemoResults(query){
+  // produce 20 mock items from your covers
+  const base = [
+    {title:"Greenhouse on a cliff — Modern glass structure", src:"/assets/greenhouse-1.jpg"},
+    {title:"Generated image 2 — greenhouse variant", src:"/assets/greenhouse-2.jpg"},
+    {title:"Generated image 3 — greenhouse variant", src:"/assets/greenhouse-3.jpg"},
+    {title:"Generated image 4 — greenhouse variant", src:"/assets/greenhouse-4.jpg"},
+  ];
+  const many = [];
+  for(let i=0;i<24;i++){
+    const b = base[i%base.length];
+    many.push({ id:`r${i}`, title:`${b.title} #${i+1}`, src:b.src });
+  }
+  return many;
+}
+
+/* Entry */
+function runSearchCompare(query){
+  const q = (query||"").trim(); if(!q) return;
+  S.history.unshift(q);
+  renderHistory_COMPARE();
+
+  S.results = getDemoResults(q);     // <-- swap for your fetch mapping to {id,title,src}
+  S.view = 'single';
+  S.zoom = 1;
+  S.index = 0;
+  S.quadStart = 0;
+
+  renderPanel_COMPARE();
+  wireControls_COMPARE();
+  renderBars_COMPARE();  // left/right option bars for active image(s)
+}
+
+/* History UI */
+function renderHistory_COMPARE(){
+  const host = document.getElementById('searchHistoryList_COMPARE');
+  if(!host) return;
+  host.innerHTML = S.history.map(h=>`<button class="history-item" onclick="runSearchCompare('${h.replace(/'/g,"\\'")}')">${h}</button>`).join('');
+}
+function clearSearchHistory_COMPARE(){ S.history = []; renderHistory_COMPARE(); }
+
+/* ---------- Rendering ---------- */
+function renderPanel_COMPARE(){
+  const grid = document.getElementById('grid_COMPARE');
+  if(!grid) return;
+
+  grid.style.gridTemplateColumns = S.view==='single' ? 'repeat(1,1fr)' : 'repeat(2,1fr)';
+  grid.innerHTML = '';
+
+  if (S.view === 'single'){
+    const r = S.results[S.index];
+    grid.appendChild(renderCard_COMPARE(r, {slot:-1}));
+  } else {
+    // show 4 items: quadStart..quadStart+3
+    for(let i=0;i<4;i++){
+      const idx = S.quadStart + i;
+      const r = S.results[idx % S.results.length];
+      grid.appendChild(renderCard_COMPARE(r, {slot:i, idx}));
+    }
+  }
+}
+
+/* One card (single or slot) */
+function renderCard_COMPARE(r, {slot=-1, idx=null}={}){
+  const card = document.createElement('div');
+  card.className = 'img-card compare-slot';
+  card.innerHTML = `
+    ${slot>-1 ? `
+      <div class="slot-tools">
+        <button onclick="openReplace_COMPARE(${slot})">Replace</button>
+      </div>
+      <div class="replace-drawer" id="drawer_${slot}">
+        ${S.results.map((x,i)=>`
+          <div class="replace-item" onclick="assignReplace_COMPARE(${slot}, ${i})">
+            <img class="replace-thumb" src="${x.src}">
+            <div class="replace-title">${x.title}</div>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    <div class="zoomTarget_COMPARE" style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:#0f0f0f;">
+      <img src="${r.src}" alt="${r.title}" style="width:100%;height:100%;object-fit:cover;transform:scale(${S.zoom});opacity:.95;">
+      <div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#bbb;">${r.title}</div>
+    </div>
+  `;
+  // active outline in single mode
+  //if (S.view==='single') card.classList.add('active-card-outline');
+
+  // Click behavior: in single mode, clicking toggles outline; in compare, clicking selects slot tool
+  if (S.view==='compare'){
+    card.addEventListener('click', ()=> openReplace_COMPARE(slot));
+  } else {
+    card.addEventListener('click', ()=> {/* reserve for future */});
+  }
+  return card;
+}
+
+/* Replace drawer */
+function openReplace_COMPARE(slot){
+  document.querySelectorAll('.replace-drawer').forEach(d=> d.classList.remove('active'));
+  const d = document.getElementById(`drawer_${slot}`);
+  if (d) d.classList.add('active');
+}
+function assignReplace_COMPARE(slot, resultIndex){
+  // replace the item in the current 4-pack (at slot) with chosen resultIndex
+  // We do this by updating quadStart so that the slot maps to resultIndex.
+  // Desired index = resultIndex = (quadStart + slot) -> solve quadStart = resultIndex - slot
+  S.quadStart = ((resultIndex - slot) % S.results.length + S.results.length) % S.results.length;
+  renderPanel_COMPARE();
+}
+
+/* Zoom & view mode */
+function wireControls_COMPARE(){
+  // PLUS = show more (go to compare) or shrink images
+  document.getElementById('zoomIn_COMPARE').onclick = ()=>{
+    if (S.view === 'single'){
+      S.view = 'compare';
+      // in compare, start at a sensible scale to see 4
+      S.zoom = 0.9;
+      renderPanel_COMPARE(); renderBars_COMPARE();
+    } else {
+      // already in compare: make images slightly smaller to see more context
+      S.zoom = Math.max(0.5, S.zoom - 0.1);
+      updateZoom_COMPARE();
+    }
+  };
+
+  // MINUS = focus (go to single) or grow images
+  document.getElementById('zoomOut_COMPARE').onclick = ()=>{
+    if (S.view === 'compare'){
+      S.view = 'single';
+      // single view defaults to 1.0 scale
+      S.zoom = 1;
+      renderPanel_COMPARE(); renderBars_COMPARE();
+    } else {
+      // already in single: make image larger
+      S.zoom = Math.min(3, S.zoom + 0.1);
+      updateZoom_COMPARE();
+    }
+  };
+
+
+    // Long-press support to reveal tools on touch
+  if (S.view === 'compare'){
+    let pressTimer;
+    card.addEventListener('touchstart', ()=>{
+      pressTimer = setTimeout(()=> {
+        const tools = card.querySelector('.slot-tools');
+        if (tools){ tools.style.opacity = '1'; tools.style.pointerEvents = 'auto'; }
+      }, 400);
+    }, {passive:true});
+    card.addEventListener('touchend', ()=> clearTimeout(pressTimer), {passive:true});
+  }
+
+  const scroller = document.getElementById('scroller_COMPARE');
+  scroller.addEventListener('wheel', (e)=>{
+    e.preventDefault();
+    if (e.deltaY>0) next_COMPARE(); else prev_COMPARE();
+  }, {passive:false});
+
+  window.addEventListener('keydown', (e)=>{
+    if (e.key === 'ArrowDown') next_COMPARE();
+    if (e.key === 'ArrowUp')   prev_COMPARE();
+    if (e.key === '+') document.getElementById('zoomIn_COMPARE').click();
+    if (e.key === '-') document.getElementById('zoomOut_COMPARE').click();
+    if (e.key === 'Escape') document.querySelectorAll('.replace-drawer.active').forEach(d=>d.classList.remove('active'));
+  });
+}
+
+function updateZoom_COMPARE(){
+  document.querySelectorAll('#grid_COMPARE .zoomTarget_COMPARE img')
+    .forEach(img => img.style.transform = `scale(${S.zoom})`);
+}
+
+
+/* Snap between images (single) or groups of 4 (compare) */
+function next_COMPARE(){
+  if (S.view==='single'){
+    S.index = (S.index + 1) % S.results.length;
+  } else {
+    S.quadStart = (S.quadStart + 4) % S.results.length;
+  }
+  renderPanel_COMPARE(); renderBars_COMPARE();
+}
+function prev_COMPARE(){
+  if (S.view==='single'){
+    S.index = (S.index - 1 + S.results.length) % S.results.length;
+  } else {
+    S.quadStart = (S.quadStart - 4 + S.results.length) % S.results.length;
+  }
+  renderPanel_COMPARE(); renderBars_COMPARE();
+}
+
+
+
+/* Left + Right bars (image-specific + actions) */
+function renderBars_COMPARE(){
+  const left = document.getElementById('leftBar_COMPARE');
+  const right = document.getElementById('rightBar_COMPARE');
+  left.innerHTML = ''; right.innerHTML='';
+
+  const names = ["Info","Plans","Sections","Joints","Structure","Materials","Videos","Articles","Similar"];
+  names.forEach(n=>{
+    const b = document.createElement('button');
+    b.className='context-option-icon'; b.setAttribute('data-tooltip', n);
+    b.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>`;
+    b.onclick = ()=> openInfo_COMPARE(n);
+    left.appendChild(b);
+  });
+
+  const opts = [
+    ["Open Source", ()=> openSource_COMPARE()],
+    ["Edit in Egyir", ()=> editInEgyir_COMPARE()],
+    ["Plans", ()=> openInfo_COMPARE("Plans")],
+    ["Sections", ()=> openInfo_COMPARE("Sections")],
+    ["Joints", ()=> openInfo_COMPARE("Joints")],
+    ["Structure", ()=> openInfo_COMPARE("Structure")],
+    ["Materials", ()=> openInfo_COMPARE("Materials")],
+    ["Videos", ()=> openInfo_COMPARE("Videos")],
+    ["Articles", ()=> openInfo_COMPARE("Articles")],
+  ];
+  opts.forEach(([label, fn])=>{
+    const btn = document.createElement('button');
+    btn.className='image-option-icon'; btn.setAttribute('data-tooltip',label);
+    btn.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>`;
+    btn.onclick = fn;
+    right.appendChild(btn);
+  });
+}
+
+function activeResult_COMPARE(){
+  if (S.view==='single') return S.results[S.index];
+  // in compare, use top-left slot as "active" for info/actions by default
+  return S.results[S.quadStart];
+}
+
+function openSource_COMPARE(){
+  const r = activeResult_COMPARE();
+  // If you have per-result PDFs/links, open here
+  // window.open(r.meta?.pdfUrl, '_blank', 'noopener');
+}
+
+function editInEgyir_COMPARE(){
+  const r = activeResult_COMPARE();
+  // e.g. window.location.href = `/egyir-canvas-update.html?id=${encodeURIComponent(r.id)}`
+  console.log('Edit in Egyir (search compare):', r?.id);
+}
+
+function renderPanel(){
+  const grid = document.getElementById('grid_COMPARE');
+  grid.innerHTML = '';
+
+  if (S.view === 'single'){
+    grid.style.gridTemplateColumns = 'repeat(1,1fr)';
+    grid.appendChild(cardFor(S.results[S.index], {slot:-1}));
+    return;
+  }
+
+  if (S.view === 'double'){
+    grid.style.gridTemplateColumns = 'repeat(2,1fr)';
+    for(let s=0; s<2; s++){
+      const idx = (S.groupStart + s) % S.results.length;
+      grid.appendChild(cardFor(S.results[idx], {slot:s, idx}));
+    }
+    return;
+  }
+
+  // quad
+  grid.style.gridTemplateColumns = 'repeat(2,1fr)';
+  for(let s=0; s<4; s++){
+    const idx = (S.groupStart + s) % S.results.length;
+    grid.appendChild(cardFor(S.results[idx], {slot:s, idx}));
+  }
+}
+
+function cardFor(r, {slot=-1, idx=null}={}){
+  const el = document.createElement('div');
+  el.className = 'img-card compare-slot';
+  el.innerHTML = `
+    ${slot>-1 ? `
+      <div class="slot-tools"><button title="Replace" onclick="openReplace(${slot})">•••</button></div>
+      <div class="replace-drawer" id="drawer_${slot}">
+        ${S.results.map((x,i)=>`
+          <div class="replace-item" onclick="assignReplace(${slot}, ${i})">
+            <img class="replace-thumb" src="${x.src}" alt="">
+            <div class="replace-title">${x.title}</div>
+          </div>`).join('')}
+      </div>` : ''}
+
+    <div class="zoomTarget_COMPARE" style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:#0f0f0f;">
+      <img src="${r.src}" alt="${r.title}" style="width:100%;height:100%;object-fit:cover;opacity:.95;">
+      <div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#bbb;">${r.title}</div>
+    </div>
+  `;
+
+  // long-press to reveal chip on touch
+  if (slot>-1){
+    let t;
+    el.addEventListener('touchstart', ()=>{ t=setTimeout(()=>{ const st=el.querySelector('.slot-tools'); if(st){ st.style.opacity='1'; st.style.pointerEvents='auto'; }}, 400); }, {passive:true});
+    el.addEventListener('touchend', ()=> clearTimeout(t), {passive:true});
+  }
+  return el;
+}
+
+
+function openInfo_COMPARE(section){
+  const r = activeResult_COMPARE();
+  let html = `<div style="font-size:13px;color:#ddd;line-height:1.5">No data.</div>`;
+  // Plug your real metadata here; below is a minimal placeholder
+  html = `<div class="info-row"><div class="info-label">${section}</div><div class="info-value">${r?.title||''}</div></div>`;
+
+  let modal = document.querySelector('.info-modal.search-compare');
+  if(!modal){
+    modal = document.createElement('div');
+    modal.className = 'info-modal search-compare active';
+    modal.innerHTML = `
+      <div class="info-content">
+        <div class="info-title" id="cmpTitle"></div>
+        <div class="info-details" id="cmpBody"></div>
+        <button class="info-close" onclick="this.closest('.info-modal').remove()">Close</button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  } else modal.classList.add('active');
+
+  modal.querySelector('#cmpTitle').textContent = `${section} — ${r?.title||""}`;
+  modal.querySelector('#cmpBody').innerHTML = html;
+}
+
+/* Demo boot */
+document.addEventListener('DOMContentLoaded', ()=>{
+  // seed some demo images so you see the layout immediately
+  runSearchCompare('greenhouse on a cliff');
+});
+
+
+
+
+function activeForInfo(){
+  // use the first visible when in groups
+  return S.view==='single' ? S.results[S.index] : S.results[S.groupStart];
+}
+
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  // replace with your real search fetch/map
+  S.results = getDemoResults('seed');
+  setView('single'); // shows the single first
+  renderBars();
+});
+
+
+// ---------- SEARCH-ONLY MODULE (namespaced) ----------
+(() => {
+  // State (use a unique name to avoid "Cannot redeclare" errors)
+  const S_SEARCH = {
+    results: [],
+    view: 'single',      // 'single' | 'double' | 'quad'
+    index: 0,            // single mode cursor
+    groupStart: 0,       // start idx for double/quad
+    history: [],
+  };
+  const VIEW_ORDER_SEARCH = ['single','double','quad'];
+
+  // ---- tiny helpers
+  const $ = (id) => document.getElementById(id);
+  const any = (...ids) => ids.map($).find(Boolean); // first existing element
+
+  function setView_SEARCH(v){
+    S_SEARCH.view = v;
+    renderPanel_SEARCH();
+    renderBars_SEARCH();
+  }
+
+  // ---------- DEMO DATA (replace with your fetch mapping)
+  function demoResults_SEARCH(){
+    const make = (i) => ({ id:`r${i}`, title:`Image ${i+1}`, src:`https://picsum.photos/seed/${i}/1200/800` });
+    return Array.from({length: 24}, (_,i)=> make(i));
+  }
+
+  // ---------- Rendering
+  function renderPanel_SEARCH(){
+    const grid = $('grid_SEARCH');
+    if (!grid) return;
+    grid.innerHTML = '';
+    grid.style.gridTemplateColumns = S_SEARCH.view === 'single'
+      ? 'repeat(1,1fr)' : 'repeat(2,1fr)';
+
+    if (S_SEARCH.view === 'single'){
+      grid.appendChild(cardFor_SEARCH(S_SEARCH.results[S_SEARCH.index], {slot:-1}));
+      return;
+    }
+
+    const count = S_SEARCH.view === 'double' ? 2 : 4;
+    for (let s = 0; s < count; s++){
+      const idx = (S_SEARCH.groupStart + s) % S_SEARCH.results.length;
+      grid.appendChild(cardFor_SEARCH(S_SEARCH.results[idx], {slot:s, idx}));
+    }
+  }
+  
+
+  function cardFor_SEARCH(r, {slot=-1}={}){
+    const el = document.createElement('div');
+    el.className = 'img-card compare-slot';
+    el.innerHTML = `
+      ${slot>-1 ? `
+        <div class="slot-tools" style="opacity:0;pointer-events:none;transition:opacity .2s">
+          <button title="Replace" onclick="document.getElementById('drawer_${slot}')?.classList.toggle('active')">•••</button>
+        </div>
+        <div class="replace-drawer" id="drawer_${slot}">
+          ${S_SEARCH.results.map((x,i)=>`
+            <div class="replace-item" onclick="window.__assignReplace_SEARCH?.(${slot}, ${i})">
+              <img class="replace-thumb" src="${x.src}" alt="">
+              <div class="replace-title">${x.title}</div>
+            </div>`).join('')}
+        </div>` : ''}
+
+      <div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:#0f0f0f;">
+        <img src="${r.src}" alt="${r.title}" style="width:100%;height:100%;object-fit:cover;opacity:.95;">
+        <div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#bbb;">${r.title}</div>
+      </div>
+    `;
+    // subtle show-on-hover
+    el.addEventListener('mouseenter', ()=> {
+      const st = el.querySelector('.slot-tools'); if (st){ st.style.opacity = '1'; st.style.pointerEvents = 'auto'; }
+    });
+    el.addEventListener('mouseleave', ()=> {
+      const st = el.querySelector('.slot-tools'); if (st){ st.style.opacity = '0'; st.style.pointerEvents = 'none'; }
+    });
+    // long-press (mobile)
+    if (slot>-1){
+      let t; el.addEventListener('touchstart', ()=>{ t=setTimeout(()=>{ const st=el.querySelector('.slot-tools'); if(st){ st.style.opacity='1'; st.style.pointerEvents='auto'; }}, 400); }, {passive:true});
+      el.addEventListener('touchend', ()=> clearTimeout(t), {passive:true});
+    }
+    return el;
+  }
+
+  // ---------- Bars (left = image-specific; right = actions)
+  function renderBars_SEARCH(){
+    const left = $('leftBar_SEARCH'), right = $('rightBar_SEARCH');
+    if (left) left.innerHTML = '';
+    if (right) right.innerHTML = '';
+
+    const leftNames = ["Info","Plans","Sections","Joints","Structure","Materials","Videos","Articles","Similar"];
+    leftNames.forEach(n=>{
+      const b = document.createElement('button');
+      b.className = 'context-option-icon';
+      b.setAttribute('data-tooltip', n);
+      b.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>`;
+      b.onclick = ()=> openInfo_SEARCH(n);
+      left?.appendChild(b);
+    });
+
+    [
+      ["Open Source", ()=> {/* open active PDF/link here */}],
+      ["Edit in Egyir", ()=> {/* route with active id */}],
+      ["Plans", ()=> openInfo_SEARCH("Plans")],
+      ["Sections", ()=> openInfo_SEARCH("Sections")],
+      ["Joints", ()=> openInfo_SEARCH("Joints")],
+      ["Structure", ()=> openInfo_SEARCH("Structure")],
+      ["Materials", ()=> openInfo_SEARCH("Materials")],
+      ["Videos", ()=> openInfo_SEARCH("Videos")],
+      ["Articles", ()=> openInfo_SEARCH("Articles")],
+    ].forEach(([label,fn])=>{
+      const btn = document.createElement('button');
+      btn.className = 'image-option-icon';
+      btn.setAttribute('data-tooltip', label);
+      btn.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>`;
+      btn.onclick = fn;
+      right?.appendChild(btn);
+    });
+  }
+
+  function activeForInfo_SEARCH(){
+    return S_SEARCH.view==='single' ? S_SEARCH.results[S_SEARCH.index]
+                                    : S_SEARCH.results[S_SEARCH.groupStart];
+  }
+  function openInfo_SEARCH(section){
+    const r = activeForInfo_SEARCH();
+    const html = `<div class="info-row"><div class="info-label">${section}</div><div class="info-value">${r?.title||''}</div></div>`;
+    let m = document.querySelector('.info-modal.search-only');
+    if(!m){
+      m = document.createElement('div');
+      m.className = 'info-modal search-only active';
+      m.innerHTML = `
+        <div class="info-content">
+          <div class="info-title" id="sTitle"></div>
+          <div class="info-details" id="sBody"></div>
+          <button class="info-close" onclick="this.closest('.info-modal').remove()">Close</button>
+        </div>`;
+      document.body.appendChild(m);
+    } else { m.classList.add('active'); }
+    m.querySelector('#sTitle').textContent = `${section} — ${r?.title||""}`;
+    m.querySelector('#sBody').innerHTML = html;
+  }
+
+  // ---------- Replace logic
+  function assignReplace_SEARCH(slot, resultIndex){
+    const N = S_SEARCH.results.length;
+    S_SEARCH.groupStart = ((resultIndex - slot) % N + N) % N;
+    document.querySelectorAll('.replace-drawer.active').forEach(d=>d.classList.remove('active'));
+    renderPanel_SEARCH();
+  }
+  // expose for inline onclick
+  window.__assignReplace_SEARCH = assignReplace_SEARCH;
+
+  // ---------- Navigation (swipe/wheel/keys)
+  function stepSize_SEARCH(){ return S_SEARCH.view==='single' ? 1 : (S_SEARCH.view==='double' ? 2 : 4); }
+  function next_SEARCH(){
+    if (S_SEARCH.view==='single'){
+      S_SEARCH.index = (S_SEARCH.index + 1) % S_SEARCH.results.length;
+    } else {
+      S_SEARCH.groupStart = (S_SEARCH.groupStart + stepSize_SEARCH()) % S_SEARCH.results.length;
+    }
+    renderPanel_SEARCH(); renderBars_SEARCH();
+  }
+  function prev_SEARCH(){
+    if (S_SEARCH.view==='single'){
+      S_SEARCH.index = (S_SEARCH.index - 1 + S_SEARCH.results.length) % S_SEARCH.results.length;
+    } else {
+      const N = S_SEARCH.results.length;
+      S_SEARCH.groupStart = (S_SEARCH.groupStart - stepSize_SEARCH() + N) % N;
+    }
+    renderPanel_SEARCH(); renderBars_SEARCH();
+  }
+
+  function wireNav_SEARCH(){
+    const scroller = $('scroller_SEARCH') || any('scroller_COMPARE');
+    if (!scroller) return;
+    scroller.addEventListener('wheel', (e)=>{ e.preventDefault(); e.deltaY>0 ? next_SEARCH() : prev_SEARCH(); }, {passive:false});
+    window.addEventListener('keydown', (e)=>{
+      if (e.key==='ArrowDown') next_SEARCH();
+      if (e.key==='ArrowUp')   prev_SEARCH();
+      if (e.key==='+') any('zoomIn_SEARCH','zoomIn_COMPARE')?.click();
+      if (e.key==='-') any('zoomOut_SEARCH','zoomOut_COMPARE')?.click();
+    });
+  }
+
+  // ---------- Zoom buttons — ONLY switch among single/double/quad
+  function wireZoom_SEARCH(){
+    const plus  = any('zoomIn_SEARCH','zoomIn_COMPARE');
+    const minus = any('zoomOut_SEARCH','zoomOut_COMPARE');
+    if (plus){
+      plus.onclick = ()=>{
+        const i = VIEW_ORDER_SEARCH.indexOf(S_SEARCH.view);
+        if (i < VIEW_ORDER_SEARCH.length - 1) setView_SEARCH(VIEW_ORDER_SEARCH[i+1]);
+      };
+    }
+    if (minus){
+      minus.onclick = ()=>{
+        const i = VIEW_ORDER_SEARCH.indexOf(S_SEARCH.view);
+        if (i > 0) setView_SEARCH(VIEW_ORDER_SEARCH[i-1]);
+      };
+    }
+  }
+
+  // ---------- Init once DOM is ready
+  function init_SEARCH(){
+    // Seed demo data so you can see it immediately
+    S_SEARCH.results = demoResults_SEARCH();
+    setView_SEARCH('single');      // start in single
+    renderBars_SEARCH();
+    wireZoom_SEARCH();
+    wireNav_SEARCH();
+  }
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init_SEARCH);
+  } else {
+    init_SEARCH();
+  }
+})();
+
+
+
+
+
   </script>
 </body>
 </html>
-    
