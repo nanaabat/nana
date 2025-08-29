@@ -1254,21 +1254,21 @@
 
     /* Smaller, subtle chip */
     .slot-tools button{
-      background:rgba(0,0,0,.35);
-      color:#fff; border:none; border-radius:10px;
-      padding:4px 8px; font-size:11px; cursor:pointer;
+      background: rgba(0,0,0,.6);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
       backdrop-filter: blur(6px);
+      position: relative;
+      z-index: 2;
     }
+
     .slot-tools button:hover{ background:rgba(0,0,0,.55); }
 
-    /* Drawer styling stays, but we open it only when you click the subtle chip */
-    .replace-drawer{
-      position:absolute; right:10px; top:10px; background:#101010; border:1px solid #1f1f1f;
-      border-radius:10px; padding:10px; width:min(300px, 70vw); max-height:50vh;
-      overflow:auto; z-index:3; display:none;
-      box-shadow:0 10px 30px rgba(0,0,0,.45);
-    }
-    .replace-drawer.active{ display:block; }
+   
 
     .history-title::before{
       content:'▼';
@@ -2287,7 +2287,7 @@
     }
     .slot-tools button:hover{ background:rgba(0,0,0,.8); }
 
-    .replace-drawer{
+    /*.replace-drawer{
       position:absolute; right:10px; top:10px; background:#101010; border:1px solid #2a2a2a;
       border-radius:10px; padding:10px; width:min(320px, 70vw); max-height:50vh; overflow:auto; z-index:3;
       display:none;
@@ -2298,7 +2298,7 @@
     }
     .replace-item:hover{ background:#1a1a1a; }
     .replace-thumb{ width:48px; height:48px; object-fit:cover; border-radius:6px; }
-    .replace-title{ color:#ddd; font-size:12px; }
+    .replace-title{ color:#ddd; font-size:12px; }*/
 
    /* Base grid area */
 #grid_SEARCH{
@@ -2345,10 +2345,14 @@
 }
 
 /* Single: dramatic, fill the frame */
+/* Single: show full image like double/quad */
 #grid_SEARCH.single .pad img{
-  width:100%; height:100%;
-  object-fit:cover;            /* OK to crop in single */
+  max-width:100%;
+  max-height:100%;
+  width:auto; height:auto;
+  object-fit:contain;          /* letterbox, don't crop */
   border-radius:10px;
+  background:#111;
 }
 
 /* Double & Quad: do NOT crop; contain inside the slot */
@@ -2368,41 +2372,132 @@
   font-size:12px; color:#bbb;
 }
 
-/* --- Replace UI: subtle, never overshadow --- */
 
-/* tiny chip appears on hover/long-press only */
-.slot-tools{
-  position:absolute; top:10px; left:10px;
-  display:flex; gap:6px; z-index:2;
-  opacity:0; pointer-events:none; transition:opacity .2s;
-}
-.compare-slot:hover .slot-tools{ opacity:1; pointer-events:auto; }
-
-.slot-tools button{
-  background:rgba(0,0,0,.34);
-  color:#fff; border:none; border-radius:10px;
-  padding:4px 6px; font-size:11px; cursor:pointer;
-  backdrop-filter: blur(6px);
-}
-.slot-tools button:hover{ background:rgba(0,0,0,.55); }
 
 /* Drawer: small, right-top; doesn’t cover main image area */
 .replace-drawer{
-  position:absolute; right:10px; top:10px;
-  background:#101010; border:1px solid #1f1f1f;
-  border-radius:10px; padding:8px;
-  width:min(280px, 70vw); max-height:45vh; overflow:auto;
-  box-shadow:0 10px 30px rgba(0,0,0,.45);
-  display:none; z-index:3;
+  position: fixed;
+  right: 0;
+  top: 0;
+  height: 100vh;
+  width: 280px;
+  background: #0a0a0a;
+  border-left: 1px solid #2a2a2a;
+  padding: 20px;
+  overflow-y: auto;
+  z-index: 100;
+  display: none;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
 }
-.replace-drawer.active{ display:block; }
+
+.replace-drawer::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.5);
+  z-index: -1;
+}
+
+.replace-drawer.active{
+  display: block;
+  transform: translateX(0);
+}
+
+.replace-drawer-header{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.replace-drawer-title{
+  font-size: 14px;
+  color: #fff;
+  font-weight: 600;
+}
+
+.replace-drawer-close{
+  background: none;
+  border: none;
+  color: #666;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+}
 
 .replace-item{
-  display:flex; align-items:center; gap:8px;
-  padding:6px; border-radius:8px; cursor:pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 8px;
+  border: 1px solid transparent;
+  transition: all 0.15s;
 }
-.replace-item:hover{ background:#1a1a1a; }
-.replace-thumb{ width:44px; height:44px; object-fit:cover; border-radius:6px; }
+
+.replace-item:hover{
+  background: #1a1a1a;
+  border-color: #2a2a2a;
+}
+
+.replace-thumb{
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #1a1a1a;
+}
+
+.replace-item-info{
+  flex: 1;
+}
+
+.replace-title{
+  color: #fff;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.replace-number{
+  color: #666;
+  font-size: 11px;
+}
+
+.replace-drawer-header{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+/* always preserve aspect ratio inside the slot */
+.zoomTarget_COMPARE { position:relative;width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:14px;overflow:hidden;background:#0f0f0f;
+}
+.zoomTarget_COMPARE .cmp-img { 
+  max-width:100%; 
+  max-height:100%; 
+  width:auto; 
+  height:auto; 
+  object-fit:contain; 
+  opacity:.95; 
+  transform:scale(var(--cmp-zoom, 1)); 
+}
+/* keep your S.zoom scaling working */
+
 
 /* Make sure portrait overrides don't force a single column */
 @media (orientation: portrait){
@@ -3945,6 +4040,7 @@
       contextInfoPanel.className = 'context-info-panel';
       contextInfoPanel.id = 'contextInfoPanel';
       
+      
       const historyPlatform = document.createElement('div');
       historyPlatform.className = 'history-platform active';
       historyPlatform.id = 'historyPlatform';
@@ -5165,7 +5261,7 @@ function runSearchMimic(query){
     card.dataset.index = i;
     card.innerHTML = `
       <div class="search-zoom-target" style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:#0f0f0f;">
-        <img src="${r.thumb}" alt="${r.title}" style="width:100%;height:100%;object-fit:cover;opacity:.95; transform: scale(1);">
+        <img src="${r.thumb}" alt="${r.title}" style="width:100%;height:100%;object-fit:contain;opacity:.95;">
         <div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#bbb;">
           ${r.title} ${r.source ? "· "+r.source : ""} ${r.type ? "· "+r.type : ""}
         </div>
@@ -5344,17 +5440,7 @@ document.addEventListener('DOMContentLoaded', ()=> {
 
 
 
-/* =========================
-   SEARCH-ONLY STATE
-========================= */
-const S = {
-  results: [],
-  view: 'single',   // 'single' | 'compare'
-  zoom: 1,          // scales images
-  index: 0,         // active index in single mode
-  quadStart: 0,     // start index of the 4-pack in compare mode
-  history: [],
-};
+
 
 /* Demo result generator — replace with your actual search */
 function getDemoResults(query){
@@ -5403,21 +5489,22 @@ function renderPanel_COMPARE(){
   const grid = document.getElementById('grid_COMPARE');
   if(!grid) return;
 
-  grid.style.gridTemplateColumns = S.view==='single' ? 'repeat(1,1fr)' : 'repeat(2,1fr)';
   grid.innerHTML = '';
-
   if (S.view === 'single'){
-    const r = S.results[S.index];
-    grid.appendChild(renderCard_COMPARE(r, {slot:-1}));
-  } else {
-    // show 4 items: quadStart..quadStart+3
-    for(let i=0;i<4;i++){
-      const idx = S.quadStart + i;
-      const r = S.results[idx % S.results.length];
-      grid.appendChild(renderCard_COMPARE(r, {slot:i, idx}));
-    }
+    grid.style.gridTemplateColumns = 'repeat(1,1fr)';
+    grid.appendChild(renderCard_COMPARE(S.results[S.index], {slot:-1}));
+    return;
+  }
+
+  const slots = S.view === 'double' ? 2 : 4;
+  grid.style.gridTemplateColumns = 'repeat(2,1fr)';
+
+  for (let s=0; s<slots; s++){
+    const idx = (S.groupStart + s) % S.results.length;
+    grid.appendChild(renderCard_COMPARE(S.results[idx], {slot:s, idx}));
   }
 }
+
 
 /* One card (single or slot) */
 function renderCard_COMPARE(r, {slot=-1, idx=null}={}){
@@ -5439,7 +5526,7 @@ function renderCard_COMPARE(r, {slot=-1, idx=null}={}){
     ` : ''}
 
     <div class="zoomTarget_COMPARE" style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:#0f0f0f;">
-      <img src="${r.src}" alt="${r.title}" style="width:100%;height:100%;object-fit:cover;transform:scale(${S.zoom});opacity:.95;">
+      <img src="${r.src}" alt="${r.title}" class="cmp-img" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;">
       <div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#bbb;">${r.title}</div>
     </div>
   `;
@@ -5468,50 +5555,50 @@ function assignReplace_COMPARE(slot, resultIndex){
   S.quadStart = ((resultIndex - slot) % S.results.length + S.results.length) % S.results.length;
   renderPanel_COMPARE();
 }
+// Close replace drawer when clicking outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.replace-drawer') && !e.target.closest('.slot-tools button')) {
+    document.querySelectorAll('.replace-drawer.active').forEach(d => {
+      d.classList.remove('active');
+    });
+  }
+});
+function stepSize(){ return S.view==='single' ? 1 : (S.view==='double' ? 2 : 4); }
 
-/* Zoom & view mode */
 function wireControls_COMPARE(){
-  // PLUS = show more (go to compare) or shrink images
+  // PLUS
   document.getElementById('zoomIn_COMPARE').onclick = ()=>{
-    if (S.view === 'single'){
-      S.view = 'compare';
-      // in compare, start at a sensible scale to see 4
-      S.zoom = 0.9;
-      renderPanel_COMPARE(); renderBars_COMPARE();
-    } else {
-      // already in compare: make images slightly smaller to see more context
+    if (S.view === 'single'){        // 1 -> 2
+      S.view = 'double';
+      S.zoom = 1;
+    } else if (S.view === 'double'){ // 2 -> 4
+      S.view = 'quad';
+      S.zoom = 0.95;
+    } else {                         // already 4: make images a bit smaller (optional)
       S.zoom = Math.max(0.5, S.zoom - 0.1);
       updateZoom_COMPARE();
+      return;
     }
+    renderPanel_COMPARE(); renderBars_COMPARE();
   };
 
-  // MINUS = focus (go to single) or grow images
+  // MINUS
   document.getElementById('zoomOut_COMPARE').onclick = ()=>{
-    if (S.view === 'compare'){
-      S.view = 'single';
-      // single view defaults to 1.0 scale
+    if (S.view === 'quad'){          // 4 -> 2
+      S.view = 'double';
       S.zoom = 1;
-      renderPanel_COMPARE(); renderBars_COMPARE();
-    } else {
-      // already in single: make image larger
+    } else if (S.view === 'double'){ // 2 -> 1
+      S.view = 'single';
+      S.zoom = 1;
+    } else {                         // in single: zoom in a bit (optional)
       S.zoom = Math.min(3, S.zoom + 0.1);
       updateZoom_COMPARE();
+      return;
     }
+    renderPanel_COMPARE(); renderBars_COMPARE();
   };
 
-
-    // Long-press support to reveal tools on touch
-  if (S.view === 'compare'){
-    let pressTimer;
-    card.addEventListener('touchstart', ()=>{
-      pressTimer = setTimeout(()=> {
-        const tools = card.querySelector('.slot-tools');
-        if (tools){ tools.style.opacity = '1'; tools.style.pointerEvents = 'auto'; }
-      }, 400);
-    }, {passive:true});
-    card.addEventListener('touchend', ()=> clearTimeout(pressTimer), {passive:true});
-  }
-
+  // wheel/keys -> snap by 1, 2, or 4
   const scroller = document.getElementById('scroller_COMPARE');
   scroller.addEventListener('wheel', (e)=>{
     e.preventDefault();
@@ -5521,24 +5608,21 @@ function wireControls_COMPARE(){
   window.addEventListener('keydown', (e)=>{
     if (e.key === 'ArrowDown') next_COMPARE();
     if (e.key === 'ArrowUp')   prev_COMPARE();
-    if (e.key === '+') document.getElementById('zoomIn_COMPARE').click();
-    if (e.key === '-') document.getElementById('zoomOut_COMPARE').click();
-    if (e.key === 'Escape') document.querySelectorAll('.replace-drawer.active').forEach(d=>d.classList.remove('active'));
   });
 }
+
 
 function updateZoom_COMPARE(){
   document.querySelectorAll('#grid_COMPARE .zoomTarget_COMPARE img')
     .forEach(img => img.style.transform = `scale(${S.zoom})`);
 }
 
-
 /* Snap between images (single) or groups of 4 (compare) */
 function next_COMPARE(){
   if (S.view==='single'){
     S.index = (S.index + 1) % S.results.length;
   } else {
-    S.quadStart = (S.quadStart + 4) % S.results.length;
+    S.groupStart = (S.groupStart + stepSize()) % S.results.length;
   }
   renderPanel_COMPARE(); renderBars_COMPARE();
 }
@@ -5546,7 +5630,7 @@ function prev_COMPARE(){
   if (S.view==='single'){
     S.index = (S.index - 1 + S.results.length) % S.results.length;
   } else {
-    S.quadStart = (S.quadStart - 4 + S.results.length) % S.results.length;
+    S.groupStart = (S.groupStart - stepSize() + S.results.length) % S.results.length;
   }
   renderPanel_COMPARE(); renderBars_COMPARE();
 }
@@ -5648,7 +5732,7 @@ function cardFor(r, {slot=-1, idx=null}={}){
       </div>` : ''}
 
     <div class="zoomTarget_COMPARE" style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:#0f0f0f;">
-      <img src="${r.src}" alt="${r.title}" style="width:100%;height:100%;object-fit:cover;opacity:.95;">
+      <img src="${r.src}" alt="${r.title}" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;opacity:.95;">
       <div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#bbb;">${r.title}</div>
     </div>
   `;
@@ -5710,12 +5794,15 @@ document.addEventListener('DOMContentLoaded', ()=>{
 });
 
 
+
+
 // ---------- SEARCH-ONLY MODULE (namespaced) ----------
 (() => {
   // State (use a unique name to avoid "Cannot redeclare" errors)
   const S_SEARCH = {
     results: [],
-    view: 'single',      // 'single' | 'double' | 'quad'
+    view: 'single',
+    zoom: 1,      // 'single' | 'double' | 'quad'
     index: 0,            // single mode cursor
     groupStart: 0,       // start idx for double/quad
     history: [],
@@ -5776,7 +5863,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
         </div>` : ''}
 
       <div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:#0f0f0f;">
-        <img src="${r.src}" alt="${r.title}" style="width:100%;height:100%;object-fit:cover;opacity:.95;">
+        <img src="${r.src}" alt="${r.title}" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;opacity:.95;">
         <div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#bbb;">${r.title}</div>
       </div>
     `;
