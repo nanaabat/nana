@@ -1,0 +1,313 @@
+/* Touch device optimizations */
+@media (hover: none) and (pointer: coarse) {
+
+    .image-option-icon,
+    .context-option-icon {
+        min-width: 40px;
+        min-height: 40px
+    }
+
+    .gc-btn {
+        min-width: 32px;
+        min-height: 32px
+    }
+
+    .icon-btn {
+        width: 30px;
+        height: 30px
+    }
+
+    #actionChip {
+        width: 38px;
+        height: 38px
+    }
+
+    .search-bubble textarea {
+        padding-right: 0
+    }
+}
+
+/* Reduced motion users */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        scroll-behavior: auto;
+        transition: none !important;
+        animation: none !important
+    }
+}
+
+/* Spinning animation for enhance */
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.spin {
+    animation: spin 1s linear infinite;
+}
+
+
+
+
+
+/* search-only helpers */
+.img-card.compare-slot {
+    position: relative;
+}
+
+.slot-tools {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    gap: 6px;
+    z-index: 2;
+}
+
+.slot-tools button {
+    background: rgba(0, 0, 0, .6);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.slot-tools button:hover {
+    background: rgba(0, 0, 0, .8);
+}
+
+
+
+/* Base grid area */
+#grid_SEARCH {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    gap: 16px;
+}
+
+/* 1×1 */
+#grid_SEARCH.single {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+}
+
+/* 1×2 inside the SAME placeholder */
+#grid_SEARCH.double {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr;
+    align-items: stretch;
+    /* each slot stretches to the placeholder height */
+}
+
+/* 2×2 compare */
+#grid_SEARCH.quad {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+}
+
+/* Card shell always fills its grid track; no external margins that shift the layout */
+#grid_SEARCH .img-card {
+    margin: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0f0f0f;
+    position: relative;
+}
+
+/* Inner pad so letterboxing looks intentional */
+.img-card .pad {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 12px;
+    /* inset frame like Generation */
+    background: transparent;
+}
+
+/* Single: dramatic, fill the frame */
+/* Single: show full image like double/quad */
+#grid_SEARCH.single .pad img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    /* letterbox, don't crop */
+    border-radius: 10px;
+    background: #111;
+}
+
+/* Double & Quad: do NOT crop; contain inside the slot */
+#grid_SEARCH.double .pad img,
+#grid_SEARCH.quad .pad img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    /* keep original aspect ratio */
+    object-fit: contain;
+    /* letterbox */
+    border-radius: 10px;
+    background: #111;
+    /* subtle letterbox backdrop */
+}
+
+/* Caption in bottom-left (optional) */
+.img-cap {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    font-size: 12px;
+    color: #bbb;
+}
+
+
+
+/* Drawer: small, right-top; doesn’t cover main image area */
+.replace-drawer {
+    position: fixed;
+    right: 0;
+    top: 0;
+    height: 100vh;
+    width: 280px;
+    background: #0a0a0a;
+    border-left: 1px solid #2a2a2a;
+    padding: 20px;
+    overflow-y: auto;
+    z-index: 100;
+    display: none;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+}
+
+.replace-drawer::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: -1;
+}
+
+.replace-drawer.active {
+    display: block;
+    transform: translateX(0);
+}
+
+.replace-drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2a2a2a;
+}
+
+.replace-drawer-title {
+    font-size: 14px;
+    color: #fff;
+    font-weight: 600;
+}
+
+.replace-drawer-close {
+    background: none;
+    border: none;
+    color: #666;
+    font-size: 24px;
+    cursor: pointer;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+}
+
+.replace-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 8px;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+}
+
+.replace-item:hover {
+    background: #1a1a1a;
+    border-color: #2a2a2a;
+}
+
+.replace-thumb {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #1a1a1a;
+}
+
+.replace-item-info {
+    flex: 1;
+}
+
+.replace-title {
+    color: #fff;
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+
+.replace-number {
+    color: #666;
+    font-size: 11px;
+}
+
+.replace-drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2a2a2a;
+}
+
+/* always preserve aspect ratio inside the slot */
+.zoomTarget_SEARCH {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0f0f0f;
+}
+
+.zoomTarget_SEARCH .cmp-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    opacity: .95;
+    transform: scale(var(--cmp-zoom, 1));
+}
+
+/* keep your S_SEARCH.zoom scaling working */
+
+
+/* Make sure portrait overrides don't force a single column */
+@media (orientation: portrait) {
+    /* remove any previous rules that turned .image-grid into a flex column */
+}

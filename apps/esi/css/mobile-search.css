@@ -1,0 +1,375 @@
+/* ===== Mobile Search Circle Optimizations ===== */
+
+/* Base mobile adjustments */
+@media (max-width: 768px) {
+  :root {
+    --circle-size: min(280px, 70vw);
+    --option-bar-width: 36px;
+    --option-bar-gap: 12px;
+  }
+  
+  .main-container {
+    padding: 20px 10px;
+  }
+  
+  /* Search circle adjustments */
+  .search-container {
+    width: var(--circle-size);
+    height: var(--circle-size);
+    padding: 15px;
+  }
+  
+  .search-container label {
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+  
+  /* Mode selector more compact */
+  .mode-selector {
+    margin-bottom: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+  
+  .mode-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 14px;
+  }
+  
+  /* Search bubble optimization */
+  .search-bubble {
+    width: 95%;
+    min-height: 38px;
+    padding: 8px 12px;
+    padding-right: 110px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+  }
+  
+  .search-bubble textarea {
+    font-size: 14px;
+    padding-right: 80px;
+  }
+  
+  /* Tool chip smaller */
+  .tool-chip {
+    padding: 4px 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  
+  .tool-chip svg {
+    width: 14px;
+    height: 14px;
+  }
+  
+  /* Trail icons more compact */
+  .trail {
+    gap: 3px;
+    right: 6px;
+  }
+  
+  .icon-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+  }
+  
+  .icon-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  
+  /* Action chip smaller */
+  #actionChip {
+    width: 30px;
+    height: 30px;
+    right: 6px;
+  }
+  
+  #actionChip svg {
+    width: 14px;
+    height: 14px;
+  }
+  
+  /* Word counter position */
+  .word-counter {
+    font-size: 9px;
+    right: 95px;
+    bottom: 3px;
+  }
+  
+  /* Mode menu adjustments */
+  .mode-menu {
+    right: 15px;
+    width: 36px;
+    height: min(400px, 60vh);
+  }
+  
+  .mode-icon {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+  }
+  
+  /* Uploaded images container */
+  .uploaded-images-container {
+    max-width: 90vw;
+    padding: 12px;
+    gap: 8px;
+  }
+  
+  .uploaded-thumb {
+    width: 60px;
+    height: 60px;
+  }
+  
+  .upload-more-btn {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+/* Very small screens (below 480px) */
+@media (max-width: 480px) {
+  :root {
+    --circle-size: min(240px, 75vw);
+    --option-bar-width: 32px;
+    --option-bar-gap: 8px;
+  }
+  
+  /* Floating search mode for better typing */
+  .search-bubble:focus-within {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(100vw - 40px);
+    max-width: 320px;
+    z-index: 1000;
+    background: #1f1f1f;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+    padding: 12px 14px;
+    padding-right: 120px;
+    border-radius: 20px;
+  }
+  
+  /* Overlay when typing */
+  .search-bubble:focus-within::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: -1;
+  }
+  
+  .search-bubble.expanded {
+    padding-right: 120px;
+    max-height: 200px;
+  }
+  
+  /* Hide mode selector on very small screens */
+  .mode-selector {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  
+  /* Stack trail icons vertically when space is tight */
+  .search-bubble.expanded .trail {
+    flex-direction: column;
+    top: 12px;
+    right: 6px;
+    transform: none;
+  }
+  
+  /* Mode menu as bottom sheet on mobile */
+  .mode-menu {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    top: auto;
+    transform: none;
+    width: 100%;
+    height: auto;
+    background: #1a1a1a;
+    border-top: 1px solid #333;
+    border-radius: 20px 20px 0 0;
+    padding: 15px;
+    display: none;
+  }
+  
+  .mode-menu.show-mobile {
+    display: block;
+    animation: slideUp 0.3s ease;
+  }
+  
+  @keyframes slideUp {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  
+  .mode-scroll {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    height: auto;
+    max-height: 200px;
+    justify-content: center;
+  }
+  
+  .mode-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+}
+
+/* Ultra small screens (below 380px) */
+@media (max-width: 380px) {
+  :root {
+    --circle-size: min(200px, 80vw);
+  }
+  
+  .search-container {
+    padding: 10px;
+  }
+  
+  .search-container label {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  
+  .mode-btn {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+  
+  .search-bubble {
+    min-height: 36px;
+    padding: 6px 10px;
+    padding-right: 100px;
+  }
+  
+  .search-bubble textarea {
+    font-size: 13px;
+    padding-right: 70px;
+  }
+  
+  .trail {
+    gap: 2px;
+  }
+  
+  .icon-btn {
+    width: 20px;
+    height: 20px;
+  }
+  
+  .icon-btn svg {
+    width: 12px;
+    height: 12px;
+  }
+  
+  #actionChip {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* Landscape mobile (short height) */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --circle-size: min(180px, 40vh);
+  }
+  
+  .main-container {
+    padding: 10px;
+  }
+  
+  .search-container {
+    padding: 8px;
+  }
+  
+  .search-container label {
+    display: none;
+  }
+  
+  .mode-selector {
+    margin-bottom: 8px;
+  }
+  
+  .search-bubble {
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+  
+  .mode-menu {
+    height: calc(100vh - 40px);
+    right: 10px;
+  }
+}
+
+/* Touch-friendly adjustments */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger touch targets */
+  .mode-btn,
+  .icon-btn,
+  #actionChip,
+  .tool-chip {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  
+  /* Better spacing for fingers */
+  .trail {
+    gap: 6px;
+  }
+  
+  /* Prevent accidental taps */
+  .search-bubble {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  
+  /* Clearer focus states */
+  button:active,
+  .icon-btn:active {
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .search-bubble {
+    border-width: 2px;
+  }
+  
+  .mode-btn.active {
+    outline: 2px solid #fff;
+  }
+  
+  .search-container {
+    border: 2px solid #666;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  
+  .search-bubble:focus-within {
+    transition: none;
+  }
+}

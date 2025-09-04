@@ -1,0 +1,257 @@
+/* ===== Search Layout Styles ===== */
+
+/* Search Stage */
+.search-stage {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  z-index: 5;
+}
+
+.layout--search .search-stage {
+  display: flex
+}
+
+.layout--search .search-wrapper {
+  display: none !important
+}
+
+/* Search layout docked search bar */
+.layout--search #searchWrapperDocked {
+  width: 100%;
+  max-width: min(calc(100vw - 80px), 520px);
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  position: relative;
+  z-index: 20;
+  margin: 0 auto 12px auto;
+  display: block !important;
+}
+
+.layout--search #searchWrapperDocked .search-container {
+  width: 100%;
+  height: auto;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.layout--search #searchWrapperDocked .search-bubble {
+  width: 100%;
+  min-height: 44px;
+  max-height: 200px;
+  padding: 8px 12px;
+  padding-right: 50px;
+  border-radius: 20px;
+  background: #1c1c1c;
+  border: 1px solid #2a2a2a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+  transition: all 0.3s ease;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.layout--search #searchWrapperDocked .tool-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #333;
+  border-radius: 16px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #fff;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.layout--search #searchWrapperDocked textarea {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 15px;
+  outline: none;
+  min-width: 0;
+  padding: 2px 0;
+  padding-right: 110px;
+  resize: none;
+  overflow-y: auto;
+  max-height: 120px;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.layout--search #searchWrapperDocked .trail {
+  position: absolute;
+  right: 50px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.layout--search #searchWrapperDocked #searchActionChip {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #4a4af0;
+  border: none;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity .2s ease, background .15s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.layout--search #searchWrapperDocked #searchActionChip.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.layout--search #searchWrapperDocked #searchActionChip:hover {
+  background: #5a5af0;
+}
+
+.layout--search #searchWrapperDocked .word-counter {
+  position: absolute;
+  bottom: 4px;
+  right: 120px;
+  font-size: 10px;
+  color: #666;
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+.layout--search #searchWrapperDocked .word-counter.show {
+  opacity: 1;
+}
+
+/* Search grid configurations */
+#grid_SEARCH {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  gap: 16px;
+  padding: 12px;
+}
+
+/* 1×1 */
+#grid_SEARCH.single {
+  grid-template-columns: 1fr;
+}
+
+/* 2×1 */
+#grid_SEARCH.double {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* 2×2 compare */
+#grid_SEARCH.quad {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+/* 3×2 */
+#grid_SEARCH.six {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 12px;
+}
+
+/* 4×2 */
+#grid_SEARCH.eight {
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 10px;
+}
+
+/* Card shell always fills its grid track */
+#grid_SEARCH .img-card {
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0f0f0f;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 4/5;
+}
+
+/* Adjust aspect ratio based on grid configuration */
+#grid_SEARCH.single .img-card {
+  aspect-ratio: auto;
+}
+
+#grid_SEARCH.six .img-card,
+#grid_SEARCH.eight .img-card {
+  aspect-ratio: 1/1;
+}
+
+/* Inner pad for letterboxing */
+.img-card .pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  background: transparent;
+}
+
+/* Image display modes */
+#grid_SEARCH.single .pad img,
+#grid_SEARCH.double .pad img,
+#grid_SEARCH.quad .pad img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #111;
+}
+
+/* Caption in bottom-left */
+.img-cap {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  font-size: 12px;
+  color: #bbb;
+}
+
+@media (orientation: portrait) and (max-width: 380px) {
+  .layout--search #searchWrapperDocked {
+    max-width: calc(100vw - 60px);
+  }
+
+  .layout--search #searchWrapperDocked .search-bubble {
+    min-height: 40px;
+    padding: 6px 10px;
+    padding-right: 120px;
+    font-size: 12px;
+  }
+
+  .layout--search #searchWrapperDocked .tool-chip {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+}

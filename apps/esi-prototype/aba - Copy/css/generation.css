@@ -1,0 +1,585 @@
+ /* ===== Generation Layout ===== */
+ .result-stage {
+     position: fixed;
+     inset: 0;
+     display: none;
+     align-items: center;
+     justify-content: center;
+     padding: 0;
+     z-index: 5
+ }
+
+ .layout--design .result-stage {
+     display: flex
+ }
+
+ .generation-container {
+     width: 100%;
+     height: calc(var(--vh) * 100);
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     padding: var(--panel-pad);
+     gap: calc(var(--panel-pad) * 2);
+     padding-left: calc(var(--panel-pad) + var(--safe-left));
+     padding-right: calc(var(--option-bar-width) + var(--option-bar-gap) * 2 + var(--safe-right) + 60px);
+     padding-top: calc(var(--panel-pad) + var(--safe-top));
+     padding-bottom: calc(var(--panel-pad) + var(--safe-bottom));
+ }
+
+
+
+
+ /* Context options bar (left side) */
+ .context-option-bar {
+     position: absolute;
+     left: calc(-1 * var(--option-icon-offset));
+     top: 50%;
+     transform: translateY(-50%);
+     display: flex;
+     flex-direction: column;
+     gap: 10px;
+     z-index: 10;
+     pointer-events: auto;
+     max-height: 80%;
+     overflow-y: auto;
+     padding: 4px;
+     scrollbar-width: none;
+     -ms-overflow-style: none;
+ }
+
+ .context-option-bar::-webkit-scrollbar {
+     display: none
+ }
+
+ .context-option-icon {
+     width: clamp(32px, 3.4vw, 40px);
+     height: clamp(32px, 3.4vw, 40px);
+     border-radius: 50%;
+     background: #1f1f1f;
+     border: 1px solid #2c2c2c;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     cursor: pointer;
+     transition: background .15s, transform .12s;
+     flex-shrink: 0;
+ }
+
+ .context-option-icon:hover {
+     background: #262629;
+     transform: translateY(-1px)
+ }
+
+ .context-option-icon svg {
+     width: 18px;
+     height: 18px;
+     stroke: #ffffff;
+     fill: none;
+     stroke-width: 2
+ }
+
+ .context-option-icon.active {
+     background: #3a3a3a;
+     border-color: #4a4a4a
+ }
+
+ /* Add custom option button */
+ .add-context-option {
+     width: clamp(32px, 3.4vw, 40px);
+     height: clamp(32px, 3.4vw, 40px);
+     border-radius: 50%;
+     background: #1f1f1f;
+     border: 2px dashed #4a4a4a;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     cursor: pointer;
+     transition: background .15s, transform .12s;
+     flex-shrink: 0;
+     position: relative;
+ }
+
+ .add-context-option:hover {
+     background: #262629;
+     transform: translateY(-1px);
+     border-color: #6a6af0
+ }
+
+ .add-context-option svg {
+     width: 18px;
+     height: 18px;
+     stroke: #999;
+     fill: none;
+     stroke-width: 2
+ }
+
+ /* Custom option input - improved positioning */
+ .custom-option-input {
+     position: fixed;
+     bottom: 20px;
+     left: 50%;
+     transform: translateX(-50%);
+     background: #1f1f1f;
+     border: 2px solid #4a4af0;
+     border-radius: 12px;
+     padding: 12px 16px;
+     color: #fff;
+     font-size: 14px;
+     width: min(90vw, 400px);
+     outline: none;
+     display: none;
+     z-index: 10000;
+     box-shadow: 0 8px 32px rgba(74, 74, 240, .3);
+ }
+
+ .custom-option-input.active {
+     display: block
+ }
+
+ /* Overlay for custom input */
+ .custom-option-overlay {
+     position: fixed;
+     inset: 0;
+     background: rgba(0, 0, 0, .5);
+     display: none;
+     z-index: 9999;
+ }
+
+ .custom-option-overlay.active {
+     display: block
+ }
+
+
+
+ /* Image options bar (right side) */
+ .image-option-bar {
+     position: absolute;
+     right: calc(-1 * var(--option-icon-offset));
+     top: 50%;
+     transform: translateY(-50%);
+     display: flex;
+     flex-direction: column;
+     gap: 10px;
+     z-index: 10;
+     pointer-events: auto;
+ }
+
+
+
+ .image-option-icon {
+     width: clamp(32px, 3.4vw, 40px);
+     height: clamp(32px, 3.4vw, 40px);
+     border-radius: 50%;
+     background: #1f1f1f;
+     border: 1px solid #2c2c2c;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     cursor: pointer;
+     transition: background .15s, transform .12s
+ }
+
+ .image-option-icon:hover {
+     background: #262629;
+     transform: translateY(-1px)
+ }
+
+ .image-option-icon svg {
+     width: 18px;
+     height: 18px;
+     stroke: #ffffff;
+     fill: none;
+     stroke-width: 2
+ }
+
+ .spin {
+     animation: spin 1s linear infinite;
+ }
+
+ /* Image Info Modal */
+ .info-modal {
+     position: fixed;
+     inset: 0;
+     background: rgba(0, 0, 0, .8);
+     display: none;
+     z-index: 15000;
+     align-items: center;
+     justify-content: center;
+ }
+
+ .info-modal.active {
+     display: flex
+ }
+
+ .info-content {
+     background: #1a1a1a;
+     border-radius: 16px;
+     padding: 24px;
+     max-width: 500px;
+     width: 90%;
+     max-height: 80vh;
+     overflow-y: auto;
+ }
+
+ .info-title {
+     font-size: 20px;
+     font-weight: 600;
+     color: #fff;
+     margin-bottom: 16px;
+ }
+
+ .info-details {
+     display: flex;
+     flex-direction: column;
+     gap: 12px;
+ }
+
+ .info-row {
+     display: flex;
+     justify-content: space-between;
+     padding: 8px 0;
+     border-bottom: 1px solid #2a2a2a;
+ }
+
+ .info-label {
+     color: #999;
+     font-size: 14px;
+ }
+
+ .info-value {
+     color: #fff;
+     font-size: 14px;
+ }
+
+ .info-close {
+     margin-top: 20px;
+     width: 100%;
+     padding: 12px;
+     background: #4a4af0;
+     border: none;
+     border-radius: 8px;
+     color: #fff;
+     cursor: pointer;
+     transition: background .15s;
+ }
+
+ .info-close:hover {
+     background: #5a5af0
+ }
+
+ /* Share Modal */
+ .share-modal {
+     position: fixed;
+     inset: 0;
+     background: rgba(0, 0, 0, .8);
+     display: none;
+     z-index: 15000;
+     align-items: center;
+     justify-content: center;
+ }
+
+ .share-modal.active {
+     display: flex
+ }
+
+ .share-content {
+     background: #1a1a1a;
+     border-radius: 16px;
+     padding: 24px;
+     max-width: 400px;
+     width: 90%;
+ }
+
+ .share-title {
+     font-size: 18px;
+     font-weight: 600;
+     color: #fff;
+     margin-bottom: 20px;
+     text-align: center;
+ }
+
+ .share-options {
+     display: grid;
+     grid-template-columns: repeat(3, 1fr);
+     gap: 12px;
+ }
+
+ .share-btn {
+     aspect-ratio: 1;
+     border-radius: 12px;
+     border: none;
+     cursor: pointer;
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+     gap: 8px;
+     transition: transform .15s;
+     color: #fff;
+     font-size: 12px;
+ }
+
+ .share-btn:hover {
+     transform: scale(1.05)
+ }
+
+ .share-btn.twitter {
+     background: #000000
+ }
+
+ .share-btn.facebook {
+     background: #000000
+ }
+
+ .share-btn.linkedin {
+     background: #000000
+ }
+
+ .share-btn.whatsapp {
+     background: #000000
+ }
+
+ .share-btn.email {
+     background: #000000
+ }
+
+ .share-btn.copy {
+     background: #000000
+ }
+
+ .share-close {
+     margin-top: 20px;
+     width: 100%;
+     padding: 10px;
+     background: #2a2a2a;
+     border: none;
+     border-radius: 8px;
+     color: #fff;
+     cursor: pointer;
+ }
+
+
+ /* Docked search at top in generation mode */
+ .search-wrapper.docked {
+     width: 100%;
+     max-width: min(calc(100vw - 80px), 520px);
+     height: auto;
+     padding: 0;
+     background: transparent;
+     border-radius: 0;
+     box-shadow: none;
+     position: relative;
+     z-index: 20;
+     margin: 0 auto;
+ }
+
+ .search-wrapper.docked .search-container {
+     width: 100%;
+     height: auto;
+     padding: 0;
+     background: transparent;
+     box-shadow: none;
+ }
+
+ .search-wrapper.docked .search-container label {
+     display: none
+ }
+
+ .search-wrapper.docked .mode-selector {
+     display: none
+ }
+
+ .search-wrapper.docked .search-bubble {
+     width: 100%;
+     min-height: 44px;
+     max-height: 200px;
+     padding: 8px 12px;
+     padding-right: 150px;
+     border-radius: 20px;
+     background: #1c1c1c;
+     border: 1px solid #2a2a2a;
+     box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+     transition: all 0.3s ease;
+     overflow: visible;
+ }
+
+
+
+ .search-wrapper.docked .search-bubble.expanded {
+     border-radius: 20px;
+     padding: 12px 16px;
+     padding-right: 160px;
+     max-height: 300px;
+ }
+
+ .search-wrapper.docked .search-bubble textarea {
+     max-height: 180px;
+     min-height: 24px;
+     padding-right: 0;
+ }
+
+ /* Show trail icons in docked mode */
+ .search-wrapper.docked .trail {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    right: 50px;
+}
+
+.search-wrapper.docked #actionChip {
+    right: 8px;
+}
+
+/* Hide uploaded images in docked mode */
+.search-wrapper.docked .uploaded-images-container {
+    display: none !important
+}
+
+
+ @media (orientation: portrait) and (max-width: 380px) {
+    .search-wrapper.docked {
+        max-width: calc(100vw - 60px);
+    }
+
+    .search-wrapper.docked .search-bubble {
+        min-height: 40px;
+        padding: 6px 10px;
+        padding-right: 120px;
+        font-size: 12px;
+    }
+
+    .search-wrapper.docked .tool-chip {
+        font-size: 11px;
+        padding: 4px 8px;
+    }
+}
+
+ @media (orientation: portrait) and (max-width: 380px) {
+     .search-wrapper.docked .search-bubble.expanded {
+         padding: 8px 12px;
+         padding-right: 120px;
+         max-height: 180px;
+     }
+
+     .search-wrapper.docked .search-bubble textarea {
+         max-height: 100px;
+         font-size: 12px;
+         padding-right: 0;
+     }
+
+     .word-counter {
+         font-size: 9px;
+         right: 100px;
+     }
+ }
+
+  /* Reduced motion users */
+  @media (prefers-reduced-motion: reduce) {
+    * {
+        scroll-behavior: auto;
+        transition: none !important;
+        animation: none !important
+    }
+}
+
+/* Spinning animation for enhance */
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+ /* Responsive option bar positioning - landscape only */
+ @media (orientation: landscape) and (max-width: 1400px) {
+   :root {
+       --option-icon-offset: 55px
+   }
+}
+
+@media (orientation: landscape) and (max-width: 1200px) {
+   :root {
+       --option-icon-offset: 48px
+   }
+}
+
+@media (orientation: landscape) and (max-width: 900px) {
+   :root {
+       --option-icon-offset: 42px
+   }
+}
+
+ 
+ /* Small landscape screens */
+ @media (orientation: landscape) and (max-height: 600px) {
+     :root {
+         --option-icon-offset: 40px
+     }
+
+     .image-area {
+         width: min(30vw, 350px)
+     }
+
+     .image-panel {
+         aspect-ratio: 4/5;
+         max-height: calc(var(--vh) * 85)
+     }
+
+     .search-wrapper.docked .search-bubble {
+         min-height: 44px;
+         padding: 6px 12px;
+         padding-right: 140px;
+         font-size: 13px
+     }
+
+     .search-wrapper.docked .search-bubble textarea {
+         font-size: 13px;
+         padding-right: 0
+     }
+
+     .generation-container {
+         gap: calc(var(--option-icon-offset) + 30px)
+     }
+ }
+
+ /* Small portrait screens below 480px */
+ @media (orientation: portrait) and (max-width: 480px) {
+     :root {
+         --option-bar-gap: clamp(8px, 2.5vw, 15px);
+         --panel-pad: 8px;
+         --option-icon-offset: 40px;
+         --option-bar-width: clamp(36px, 4vw, 48px);
+     }
+
+     .generation-container {
+         padding: 8px;
+         padding-right: calc(var(--option-bar-width) + var(--option-bar-gap) + var(--safe-right) + 30px)
+     }
+
+     .image-area {
+         width: 100%;
+         max-width: min(75vw, 320px);
+         padding-right: calc(var(--option-icon-offset) + 10px);
+         padding-left: calc(var(--option-icon-offset) + 10px);
+     }
+
+     .image-panel {
+         aspect-ratio: 4/5;
+         max-width: min(65vw, 300px);
+         max-height: min(calc(var(--vh) * 50), 360px)
+     }
+
+     .image-option-icon,
+     .context-option-icon {
+         width: 32px;
+         height: 32px
+     }
+
+     .search-wrapper.docked .search-bubble {
+         min-height: 42px;
+         padding-right: 130px
+     }
+ }

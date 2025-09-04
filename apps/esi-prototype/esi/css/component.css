@@ -1,0 +1,595 @@
+/* ===== css/components.css - Component-specific Styles ===== */
+
+/* Mode Menu */
+.mode-menu {
+  position: fixed;
+  right: calc(var(--option-bar-width) + var(--option-bar-gap) + var(--safe-right));
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--option-bar-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: clamp(360px, 58vh, 520px);
+  z-index: 100;
+}
+
+.mode-scroll {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  height: 100%;
+  padding-right: 6px;
+  gap: 8px;
+}
+
+.mode-scroll::-webkit-scrollbar {
+  width: 0;
+}
+
+.mode-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.mode-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+
+.mode-icon {
+  width: clamp(34px, 3.6vw, 44px);
+  height: clamp(34px, 3.6vw, 44px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 2vw, 20px);
+  color: #fff;
+  border-radius: 50%;
+  background: #232326;
+  transition: background .15s;
+}
+
+.mode-icon:hover {
+  background: #3a3a41;
+}
+
+.mode-icon.active {
+  background: #4a4af0;
+  color: #fff;
+}
+
+.mode-icon.inactive {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.mode-icon.inactive:hover {
+  background: #232326;
+}
+
+/* Tooltip Box */
+.tooltip-box {
+  position: fixed;
+  background: rgba(20,20,22,.97);
+  color: #fff;
+  font-weight: 500;
+  padding: 8px 18px;
+  border-radius: 14px;
+  font-size: 13px;
+  white-space: nowrap;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,.1);
+  transform: translateY(2px) scale(.98);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.tooltip-box.active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Mode Selector */
+.mode-selector {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  background: #1a1a1a;
+  padding: 4px;
+  border-radius: 20px;
+}
+
+.mode-btn {
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  color: #666;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all .2s;
+}
+
+.mode-btn:hover {
+  color: #999;
+}
+
+.mode-btn.active {
+  background: #4a4af0;
+  color: #fff;
+}
+
+/* Search Wrapper and Container */
+.search-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  transition: all .28s ease;
+}
+
+.search-container {
+  width: var(--circle-size);
+  height: var(--circle-size);
+  border-radius: 50%;
+  background: #0f0f0f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+  position: relative;
+  padding: clamp(12px,3vmin,20px);
+  transition: all .28s ease;
+  z-index: 150;
+}
+
+.search-container label {
+  font-size: 16px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+/* Search Bubble */
+.search-bubble {
+  width: 90%;
+  background: #1f1f1f;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 10px;
+  position: relative;
+  transition: all .3s ease;
+  min-height: 44px;
+  height: auto;
+  max-height: 180px;
+  overflow: visible;
+}
+
+.search-bubble:focus-within {
+  background: #1a1a1a;
+  border: 1px solid #4a4af0;
+  box-shadow: 0 0 0 2px rgba(74,74,240,.2);
+}
+
+.search-bubble.expanded {
+  border-radius: 24px;
+  padding: 14px 18px;
+  align-items: flex-start;
+  max-height: 240px;
+}
+
+.search-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.search-bubble.expanded .search-form {
+  align-items: flex-start;
+}
+
+/* Tool Chip */
+.tool-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #333;
+  border-radius: 16px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #fff;
+  cursor: pointer;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+/* Search Textarea */
+.search-bubble textarea {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 15px;
+  outline: none;
+  min-width: 0;
+  padding-right: 110px;
+  padding-top: 2px;
+  word-wrap: break-word;
+  resize: none;
+  overflow-y: auto;
+  max-height: 120px;
+  font-family: inherit;
+  line-height: 1.4;
+  scrollbar-width: thin;
+  scrollbar-color: #333 transparent;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.search-bubble textarea::placeholder {
+  color: #666;
+  opacity: 1;
+}
+
+.search-bubble.expanded textarea {
+  padding-right: 130px;
+  min-height: 60px;
+}
+
+/* Word Counter */
+.word-counter {
+  position: absolute;
+  bottom: 4px;
+  right: 120px;
+  font-size: 10px;
+  color: #666;
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+.word-counter.show {
+  opacity: 1;
+}
+
+.word-counter.warning {
+  color: #ff6b6b;
+}
+
+/* Trail Icons */
+.trail {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  transition: opacity .2s ease;
+}
+
+.search-bubble.expanded .trail {
+  top: 16px;
+  transform: translateY(0);
+}
+
+.trail.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.trail:not(.is-hidden) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  transition: background .15s ease, transform .12s ease, opacity .15s ease;
+}
+
+.icon-btn:hover {
+  background: #2a2a2a;
+  transform: translateY(-1px);
+}
+
+.icon-btn.toggled {
+  background: #3a3a3a;
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.2;
+}
+
+/* Action Chip */
+#actionChip {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  border: none;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.4);
+  cursor: pointer;
+  transition: opacity .2s ease, transform .15s ease, background .15s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.search-bubble.expanded #actionChip {
+  top: 16px;
+  transform: translateY(0);
+}
+
+#actionChip.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#actionChip:hover {
+  background: #2a2a2a;
+  transform: translateY(-2px);
+}
+
+#actionChip svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.5;
+}
+
+#actionChip.hidden {
+  display: none !important;
+}
+
+/* Dropdown Panel */
+.dropdown-panel {
+  position: absolute;
+  top: calc(100% + var(--drop-gap));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #222;
+  padding: clamp(10px,2.5vmin,16px);
+  border-radius: clamp(10px,2vmin,14px);
+  display: flex;
+  gap: clamp(16px,4vmin,28px);
+  z-index: 10;
+}
+
+.dropdown-panel.hidden {
+  display: none !important;
+}
+
+.dropdown-panel .column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dropdown-panel span {
+  font-size: 14px;
+  color: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Image Cards */
+.img-card {
+  background: rgba(26,26,26,0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 20px;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #999;
+  font-size: 16px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  flex-shrink: 0;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+
+/* Grid Controls */
+.grid-controls {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+}
+
+.gc-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(42,42,42,0.8);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s;
+}
+
+.gc-btn:hover {
+  background: rgba(58,58,58,0.9);
+}
+
+.gc-btn:active {
+  background: #4a4af0;
+  transform: translateY(1px);
+}
+
+/* Option Bars */
+.image-option-bar {
+  position: absolute;
+  right: calc(-1 * var(--option-icon-offset));
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.context-option-bar {
+  position: absolute;
+  left: calc(-1 * var(--option-icon-offset));
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 10;
+  pointer-events: auto;
+  max-height: 80%;
+  overflow-y: auto;
+  padding: 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.context-option-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.context-option-icon,
+.image-option-icon {
+  width: clamp(32px, 3.4vw, 40px);
+  height: clamp(32px, 3.4vw, 40px);
+  border-radius: 50%;
+  background: #1f1f1f;
+  border: 1px solid #2c2c2c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background .15s, transform .12s;
+  flex-shrink: 0;
+}
+
+.context-option-icon:hover,
+.image-option-icon:hover {
+  background: #262629;
+  transform: translateY(-1px);
+}
+
+.context-option-icon svg,
+.image-option-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke: #ffffff;
+  fill: none;
+  stroke-width: 2;
+}
+
+.context-option-icon.active {
+  background: #3a3a3a;
+  border-color: #4a4a4a;
+}
+
+/* Add Custom Option Button */
+.add-context-option {
+  width: clamp(32px, 3.4vw, 40px);
+  height: clamp(32px, 3.4vw, 40px);
+  border-radius: 50%;
+  background: #1f1f1f;
+  border: 2px dashed #4a4a4a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background .15s, transform .12s;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.add-context-option:hover {
+  background: #262629;
+  transform: translateY(-1px);
+  border-color: #6a6af0;
+}
+
+.add-context-option svg {
+  width: 18px;
+  height: 18px;
+  stroke: #999;
+  fill: none;
+  stroke-width: 2;
+}
+
+/* Custom Option Input */
+.custom-option-input {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1f1f1f;
+  border: 2px solid #4a4af0;
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: #fff;
+  font-size: 14px;
+  width: min(90vw, 400px);
+  outline: none;
+  display: none;
+  z-index: 10000;
+  box-shadow: 0 8px 32px rgba(74,74,240,.3);
+}
+
+.custom-option-input.active {
+  display: block;
+}
+
+.custom-option-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  display: none;
+  z-index: 9999;
+}
+
+.custom-option-overlay.active {
+  display: block;
+}

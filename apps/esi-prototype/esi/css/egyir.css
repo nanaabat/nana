@@ -1,0 +1,244 @@
+ /* egyir Editor Modal (Miro-like with ESI aesthetic) */
+ .egyir-modal {
+  position: fixed;
+  inset: 0;
+  background: #0a0a0a;
+  display: none;
+  z-index: 20000;
+}
+
+.egyir-modal.active {
+  display: flex
+}
+
+.egyir-container {
+  width: 100vw;
+  height: 100vh;
+  background: #0f0f0f;
+  display: flex;
+  flex-direction: row;
+}
+
+/* Left sidebar tools */
+.egyir-sidebar {
+  width: 56px;
+  background: #1a1a1a;
+  border-right: 1px solid #2a2a2a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0;
+  gap: 4px;
+}
+
+.egyir-tool {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+  color: #999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all .15s;
+  position: relative;
+}
+
+.egyir-tool:hover {
+  background: #2a2a2a;
+  color: #fff
+}
+
+.egyir-tool.active {
+  background: #4a4af0;
+  color: #fff
+}
+
+.egyir-tool.active::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 24px;
+  background: #4a4af0;
+  border-radius: 0 2px 2px 0;
+}
+
+.egyir-divider {
+  width: 32px;
+  height: 1px;
+  background: #2a2a2a;
+  margin: 8px 0;
+}
+
+/* Main canvas area */
+.egyir-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.egyir-header {
+  height: 48px;
+  background: #1a1a1a;
+  border-bottom: 1px solid #2a2a2a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.egyir-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.egyir-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.egyir-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #2a2a2a;
+  border: none;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .15s;
+}
+
+.egyir-btn:hover {
+  background: #3a3a3a
+}
+
+.egyir-btn.primary {
+  background: #4a4af0
+}
+
+.egyir-btn.primary:hover {
+  background: #5a5af0
+}
+
+.egyir-canvas {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: #0a0a0a;
+  background-image:
+    radial-gradient(circle at 1px 1px, #1a1a1a 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.egyir-viewport {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: auto;
+}
+
+.egyir-content {
+  width: 5000px;
+  height: 5000px;
+  position: relative;
+  transform-origin: 0 0;
+}
+
+.egyir-element {
+  position: absolute;
+  background: #1f1f1f;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 16px;
+  cursor: move;
+  transition: border-color .15s;
+  min-width: 120px;
+  min-height: 80px;
+}
+
+.egyir-element:hover {
+  border-color: #3a3a3a
+}
+
+.egyir-element.selected {
+  border-color: #4a4af0;
+  box-shadow: 0 0 0 1px rgba(74, 74, 240, .2)
+}
+
+.egyir-sticky {
+  background: #ffd93d;
+  color: #000;
+  padding: 12px;
+  font-size: 14px;
+  min-width: 200px;
+  min-height: 120px;
+}
+
+.egyir-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid #3a3a3a;
+  color: #999;
+  cursor: pointer;
+  transition: all .15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.egyir-close:hover {
+  background: #ff4444;
+  border-color: #ff4444;
+  color: #fff
+}
+
+/* Zoom controls (Miro-style) */
+.egyir-zoom {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 4px;
+  background: #1a1a1a;
+  border-radius: 8px;
+  padding: 4px;
+  border: 1px solid #2a2a2a;
+}
+
+.egyir-zoom-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: transparent;
+  border: none;
+  color: #999;
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.egyir-zoom-btn:hover {
+  background: #2a2a2a;
+  color: #fff
+}
+
+.egyir-zoom-level {
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  color: #666;
+  font-size: 12px;
+  min-width: 50px;
+  justify-content: center;
+}
