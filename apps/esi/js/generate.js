@@ -3,7 +3,7 @@
 // History management
 function loadHistoryFromStorage() {
   const stored = localStorage.getItem('esi_generation_history');
-  if(stored) {
+  if (stored) {
     try {
       const data = JSON.parse(stored);
       const oneMonthAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
@@ -11,7 +11,7 @@ function loadHistoryFromStorage() {
         const itemDate = new Date(item.date || Date.now()).getTime();
         return itemDate > oneMonthAgo;
       });
-    } catch(e) {
+    } catch (e) {
       historyItems = [];
     }
   }
@@ -20,7 +20,7 @@ function loadHistoryFromStorage() {
 function saveHistoryToStorage() {
   try {
     localStorage.setItem('esi_generation_history', JSON.stringify(historyItems));
-  } catch(e) {
+  } catch (e) {
     console.log('Could not save history');
   }
 }
@@ -29,37 +29,37 @@ function addToHistory(query) {
   const timestamp = new Date();
   historyItems.unshift({
     text: query,
-    time: timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+    time: timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     date: timestamp.toISOString(),
     images: [...uploadedImages]
   });
-  
-  if(historyItems.length > 50) historyItems = historyItems.slice(0, 50);
+
+  if (historyItems.length > 50) historyItems = historyItems.slice(0, 50);
   updateHistoryDisplay();
   saveHistoryToStorage();
 }
 
 function updateHistoryDisplay() {
   let historyPlatform = document.getElementById('historyPlatform');
-  if(!historyPlatform || historyItems.length === 0) return;
-  
+  if (!historyPlatform || historyItems.length === 0) return;
+
   const historyItemsContainer = historyPlatform.querySelector('.history-items');
   historyItemsContainer.innerHTML = '';
-  
+
   historyItems.forEach((item, index) => {
     const historyItem = document.createElement('div');
     historyItem.className = 'history-item';
-    
+
     let imagesHtml = '';
-    if(item.images && item.images.length > 0) {
+    if (item.images && item.images.length > 0) {
       imagesHtml = `<div class="history-item-images">
-        ${item.images.slice(0, 3).map(img => 
-          `<div class="history-item-image"><img src="${img.src}" alt="${img.name}"></div>`
-        ).join('')}
+        ${item.images.slice(0, 3).map(img =>
+        `<div class="history-item-image"><img src="${img.src}" alt="${img.name}"></div>`
+      ).join('')}
         ${item.images.length > 3 ? `<div class="history-item-image" style="background:#333;color:#999;font-size:10px;display:flex;align-items:center;justify-content:center">+${item.images.length - 3}</div>` : ''}
       </div>`;
     }
-    
+
     historyItem.innerHTML = `
       <div class="history-item-icon">
         ${item.images && item.images.length > 0 ? '🖼' : '💬'}
@@ -70,7 +70,7 @@ function updateHistoryDisplay() {
       </div>
       <div class="history-item-time">${item.time}</div>
     `;
-    
+
     historyItem.addEventListener('click', () => {
       searchInput.value = item.text || '';
       uploadedImages = item.images ? [...item.images] : [];
@@ -79,13 +79,13 @@ function updateHistoryDisplay() {
       autoResizeTextarea();
       updateWordCounter();
     });
-    
+
     historyItemsContainer.appendChild(historyItem);
   });
 
   // Check if scrollable and add indicator
   setTimeout(() => {
-    if(historyItemsContainer.scrollHeight > historyItemsContainer.clientHeight) {
+    if (historyItemsContainer.scrollHeight > historyItemsContainer.clientHeight) {
       historyPlatform.classList.add('has-scroll');
     } else {
       historyPlatform.classList.remove('has-scroll');
@@ -95,7 +95,7 @@ function updateHistoryDisplay() {
 
 function toggleHistory() {
   const historyPlatform = document.getElementById('historyPlatform');
-  if(historyPlatform) {
+  if (historyPlatform) {
     historyPlatform.classList.toggle('collapsed');
   }
 }
@@ -110,10 +110,10 @@ function clearHistory() {
 function showContextInfo(contextId) {
   const currentImage = mockImages[currentImageIndex];
   const smartContent = contextAgent.getSmartContent(contextId, currentImage);
-  
+
   let infoPanel = document.getElementById('contextInfoPanel');
-  if(!infoPanel) return;
-  
+  if (!infoPanel) return;
+
   // Build HTML for visuals (structural diagrams, etc.)
   const visualsHtml = smartContent.visuals && smartContent.visuals.length > 0 ? smartContent.visuals.map(visual => `
     <div class="structural-diagram">
@@ -167,7 +167,7 @@ function showContextInfo(contextId) {
       </div>
     </div>
   `).join('') : '';
-  
+
   // Build HTML for recommendations
   const recommendationsHtml = smartContent.recommendations.map(rec => `
     <div style="background:#1a1a1a;padding:12px;border-radius:8px;margin-bottom:8px;">
@@ -178,7 +178,7 @@ function showContextInfo(contextId) {
       <p style="color:#999;font-size:12px;margin:0;">${rec.description}</p>
     </div>
   `).join('');
-  
+
   // Build HTML for resources
   const resourcesHtml = smartContent.resources.map(res => `
     <div class="context-item">
@@ -198,14 +198,14 @@ function showContextInfo(contextId) {
       <button class="context-item-action">Add to Project</button>
     </div>
   `).join('');
-  
+
   // Build HTML for next steps
   const nextStepsHtml = smartContent.nextSteps.map(step => `
     <div style="padding:8px;background:#1a1a1a;border-left:3px solid #4a4af0;margin-bottom:6px;border-radius:4px;">
       <span style="font-size:12px;color:#ccc;">${step}</span>
     </div>
   `).join('');
-  
+
   infoPanel.innerHTML = `
     <div class="context-info-content">
       <div class="context-info-header">
@@ -243,10 +243,10 @@ function showContextInfo(contextId) {
       ` : ''}
     </div>
   `;
-  
+
   infoPanel.classList.add('active');
   activeContextOption = contextId;
-  
+
   // Add event listeners to action buttons
   infoPanel.querySelectorAll('.context-item-action').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -262,10 +262,10 @@ function showContextInfo(contextId) {
 
 function hideContextInfo() {
   const infoPanel = document.getElementById('contextInfoPanel');
-  if(infoPanel) {
+  if (infoPanel) {
     infoPanel.classList.remove('active');
     activeContextOption = null;
-    
+
     // Remove active state from buttons
     document.querySelectorAll('.context-option-icon').forEach(btn => {
       btn.classList.remove('active');
@@ -277,13 +277,13 @@ function hideContextInfo() {
 function updateContextOptions() {
   contextOptionBar.innerHTML = '';
   const currentImage = mockImages[currentImageIndex];
-  
-  if(currentImage) {
+
+  if (currentImage) {
     // Regenerate options for this specific image
     const newOptions = contextAgent.generateContextOptions(currentImage, currentImageIndex);
     currentImage.contextOptions = newOptions;
-    
-    if(currentImage.contextOptions) {
+
+    if (currentImage.contextOptions) {
       currentImage.contextOptions.forEach(option => {
         const btn = document.createElement('button');
         btn.className = 'context-option-icon';
@@ -291,13 +291,13 @@ function updateContextOptions() {
         btn.setAttribute('aria-label', option.tooltip);
         btn.setAttribute('data-context-id', option.id);
         btn.innerHTML = `<svg viewBox="0 0 24 24">${option.icon}</svg>`;
-        
-        if(activeContextOption === option.id) {
+
+        if (activeContextOption === option.id) {
           btn.classList.add('active');
         }
-        
+
         btn.addEventListener('click', () => {
-          if(activeContextOption === option.id) {
+          if (activeContextOption === option.id) {
             hideContextInfo();
           } else {
             document.querySelectorAll('.context-option-icon').forEach(b => b.classList.remove('active'));
@@ -305,10 +305,10 @@ function updateContextOptions() {
             showContextInfo(option.id);
           }
         });
-        
+
         contextOptionBar.appendChild(btn);
       });
-      
+
       const addBtn = document.createElement('button');
       addBtn.className = 'add-context-option';
       addBtn.setAttribute('data-tooltip', 'Add Custom Option');
@@ -319,16 +319,16 @@ function updateContextOptions() {
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
       `;
-      
+
       addBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         showCustomOptionInput();
       });
-      
+
       contextOptionBar.appendChild(addBtn);
     }
   }
-  
+
   // Re-initialize tooltips for new buttons
   initTooltips();
 }
@@ -339,47 +339,47 @@ function updateCurrentImage() {
   const scrollHeight = imageScroll.scrollHeight;
   const clientHeight = imageScroll.clientHeight;
   const isPortrait = window.innerHeight > window.innerWidth;
-  
-  if(isPortrait && columns === 1) {
+
+  if (isPortrait && columns === 1) {
     const totalCards = mockImages.length;
     const scrollPercentage = scrollTop / Math.max(1, scrollHeight - clientHeight);
     currentImageIndex = Math.round(scrollPercentage * (totalCards - 1));
   } else {
     const cards = imageGrid.querySelectorAll('.img-card');
-    if(cards.length > 0) {
+    if (cards.length > 0) {
       const firstCardHeight = cards[0].offsetHeight;
       const rowHeight = firstCardHeight + 10;
       const currentRow = Math.floor(scrollTop / rowHeight);
       currentImageIndex = Math.min(currentRow * columns, mockImages.length - 1);
     }
   }
-  
+
   currentImageIndex = Math.max(0, Math.min(currentImageIndex, mockImages.length - 1));
   updateContextOptions();
 }
 
-function fillGrid(){
+function fillGrid() {
   imageGrid.innerHTML = '';
-  
-  mockImages.forEach((item, index)=>{
+
+  mockImages.forEach((item, index) => {
     const card = document.createElement('div');
     card.className = 'img-card';
     card.textContent = item.text;
     card.setAttribute('data-index', index);
-    
+
     card.addEventListener('click', () => {
       currentImageIndex = index;
       updateContextOptions();
     });
-    
+
     imageGrid.appendChild(card);
   });
 }
 
-function setColumns(n){
+function setColumns(n) {
   columns = Math.max(1, Math.min(4, n));
   imageGrid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-  
+
   colMinus.disabled = columns === 1;
   colMinus.style.opacity = columns === 1 ? '0.3' : '1';
   colPlus.disabled = columns === 4;
@@ -394,7 +394,7 @@ function launchGenerateLayout(query) {
   try {
     if (query != null && query !== '') addToHistory(query);
     saveHistoryToStorage();
-  } catch(e){ console.warn('History issue:', e); }
+  } catch (e) { console.warn('History issue:', e); }
 
   // 2) Reset input and uploads
   if (window.searchInput) {
@@ -457,10 +457,13 @@ function launchGenerateLayout(query) {
   // 6) Dock the search wrapper once
   if (wrapper) wrapper.classList.add('docked');
 
-  // 7) Recompose the area cleanly
+  // 7) Recompose the area - keep search bar visible
   area.innerHTML = '';
   area.appendChild(contextInfoPanel);
-  if (wrapper) area.appendChild(wrapper);
+  if (wrapper) {
+    wrapper.classList.add('docked');
+    area.appendChild(wrapper);
+  }
   area.appendChild(historyPlatform);
   area.appendChild(contentArea);
 
@@ -512,7 +515,7 @@ imageScroll.addEventListener('scroll', updateCurrentImage);
 imageScroll.addEventListener('wheel', e => {
   e.preventDefault();
   const isPortrait = window.innerHeight > window.innerWidth;
-  if(isPortrait && columns === 1) {
+  if (isPortrait && columns === 1) {
     const scrollAmount = e.deltaY > 0 ? imageScroll.clientHeight : -imageScroll.clientHeight;
     imageScroll.scrollBy({ top: scrollAmount, behavior: 'smooth' });
   } else {
@@ -522,48 +525,48 @@ imageScroll.addEventListener('wheel', e => {
 
 // Keyboard navigation
 document.addEventListener('keydown', e => {
-  if(!appRoot.classList.contains('layout--design')) return;
+  if (!appRoot.classList.contains('layout--design')) return;
   const isPortrait = window.innerHeight > window.innerWidth;
-  
-  if(e.key === 'Escape'){ 
-    dropdown.classList.add('hidden'); 
-    if(activeContextOption) {
+
+  if (e.key === 'Escape') {
+    dropdown.classList.add('hidden');
+    if (activeContextOption) {
       hideContextInfo();
     } else {
       backToSearch();
     }
   }
-  
-  if(e.key === 'ArrowDown'){ 
-    if(isPortrait && columns === 1) {
-      imageScroll.scrollBy({top: imageScroll.clientHeight, behavior:'smooth'});
+
+  if (e.key === 'ArrowDown') {
+    if (isPortrait && columns === 1) {
+      imageScroll.scrollBy({ top: imageScroll.clientHeight, behavior: 'smooth' });
     } else {
-      imageScroll.scrollBy({top: 200, behavior:'smooth'});
+      imageScroll.scrollBy({ top: 200, behavior: 'smooth' });
     }
   }
-  
-  if(e.key === 'ArrowUp'){ 
-    if(isPortrait && columns === 1) {
-      imageScroll.scrollBy({top: -imageScroll.clientHeight, behavior:'smooth'});
+
+  if (e.key === 'ArrowUp') {
+    if (isPortrait && columns === 1) {
+      imageScroll.scrollBy({ top: -imageScroll.clientHeight, behavior: 'smooth' });
     } else {
-      imageScroll.scrollBy({top: -200, behavior:'smooth'});
+      imageScroll.scrollBy({ top: -200, behavior: 'smooth' });
     }
   }
-  
-  if(e.key === '['){ setColumns(columns - 1); fillGrid(); }
-  if(e.key === ']'){ setColumns(columns + 1); fillGrid(); }
+
+  if (e.key === '[') { setColumns(columns - 1); fillGrid(); }
+  if (e.key === ']') { setColumns(columns + 1); fillGrid(); }
 });
 
 // Column controls
-colMinus.addEventListener('click', ()=>{
-  setColumns(columns-1);
+colMinus.addEventListener('click', () => {
+  setColumns(columns - 1);
   fillGrid();
   imageGrid.style.transition = 'grid-template-columns 0.3s ease';
   setTimeout(() => imageGrid.style.transition = '', 300);
 });
 
-colPlus.addEventListener('click', ()=>{
-  setColumns(columns+1);
+colPlus.addEventListener('click', () => {
+  setColumns(columns + 1);
   fillGrid();
   imageGrid.style.transition = 'grid-template-columns 0.3s ease';
   setTimeout(() => imageGrid.style.transition = '', 300);
@@ -572,22 +575,22 @@ colPlus.addEventListener('click', ()=>{
 // Touch pinch zoom
 let pinchStartDist = null;
 
-imageScroll.addEventListener('touchstart', e=>{
-  if(e.touches.length === 2){
+imageScroll.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) {
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
     pinchStartDist = Math.hypot(dx, dy);
   }
-}, {passive:true});
+}, { passive: true });
 
-imageScroll.addEventListener('touchmove', e=>{
-  if(e.touches.length === 2 && pinchStartDist){
+imageScroll.addEventListener('touchmove', e => {
+  if (e.touches.length === 2 && pinchStartDist) {
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
     const dist = Math.hypot(dx, dy);
     const delta = dist - pinchStartDist;
-    if(Math.abs(delta) > 40){
-      if(delta > 0) {
+    if (Math.abs(delta) > 40) {
+      if (delta > 0) {
         setColumns(columns + 1);
       } else {
         setColumns(columns - 1);
@@ -596,8 +599,8 @@ imageScroll.addEventListener('touchmove', e=>{
       pinchStartDist = dist;
     }
   }
-}, {passive:true});
+}, { passive: true });
 
-imageScroll.addEventListener('touchend', ()=>{ 
-  pinchStartDist=null;
+imageScroll.addEventListener('touchend', () => {
+  pinchStartDist = null;
 });

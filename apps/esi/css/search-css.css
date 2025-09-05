@@ -40,7 +40,9 @@
 .layout--search .trail.is-hidden {
   opacity: 0 !important;
   pointer-events: none !important;
-}/* ===== Search Layout Styles ===== */
+}
+
+/* ===== Search Layout Styles ===== */
 
 /* Search Stage */
 .search-stage {
@@ -90,17 +92,17 @@
 }
 
 .layout--search .search-wrapper.docked .search-bubble {
-    width: 100%;
-     min-height: 44px;
-     max-height: 200px;
-     padding: 8px 12px;
-     padding-right: 150px;
-     border-radius: 20px;
-     background: #1c1c1c;
-     border: 1px solid #2a2a2a;
-     box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
-     transition: all 0.3s ease;
-     overflow: visible;
+  width: 100%;
+  min-height: 44px;
+  max-height: 200px;
+  padding: 8px 12px;
+  padding-right: 150px;
+  border-radius: 20px;
+  background: #1c1c1c;
+  border: 1px solid #2a2a2a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+  transition: all 0.3s ease;
+  overflow: visible;
 }
 
 .layout--search.search-wrapper.docked .search-bubble.expanded {
@@ -112,11 +114,11 @@
 
 
 .layout--search .search-wrapper.docked .search-bubble textarea {
-    max-height: 180px;
-     min-height: 24px;
-     padding-right: 0;
-     border: none;
-     outline: none;
+  max-height: 180px;
+  min-height: 24px;
+  padding-right: 0;
+  border: none;
+  outline: none;
 }
 
 .layout--search .search-wrapper.docked #actionChip {
@@ -130,8 +132,8 @@
   pointer-events: auto;
 }
 
- /* Show trail icons in docked mode */
- .layout--search .search-wrapper.docked .trail {
+/* Show trail icons in docked mode */
+.layout--search .search-wrapper.docked .trail {
   opacity: 1 !important;
   pointer-events: auto !important;
   right: 50px;
@@ -148,7 +150,7 @@
 
 
 /* search options bar (left side) */
- .search-option-bar {
+.search-option-bar {
   position: absolute;
   left: calc(-1 * var(--option-icon-offset));
   top: 50%;
@@ -201,8 +203,8 @@
   border-color: #4a4a4a
 }
 
- /* Add custom option button */
- .add-search-option {
+/* Add custom option button */
+.add-search-option {
   width: clamp(32px, 3.4vw, 40px);
   height: clamp(32px, 3.4vw, 40px);
   border-radius: 50%;
@@ -312,38 +314,38 @@
 
 @media (orientation: portrait) and (max-width: 380px) {
   .layout--search .search-wrapper.docked {
-      max-width: calc(100vw - 60px);
+    max-width: calc(100vw - 60px);
   }
 
   .layout--search .search-wrapper.docked .search-bubble {
-      min-height: 40px;
-      padding: 6px 10px;
-      padding-right: 120px;
-      font-size: 12px;
+    min-height: 40px;
+    padding: 6px 10px;
+    padding-right: 120px;
+    font-size: 12px;
   }
 
   .layout--search .search-wrapper.docked .tool-chip {
-      font-size: 11px;
-      padding: 4px 8px;
+    font-size: 11px;
+    padding: 4px 8px;
   }
 }
 
 @media (orientation: portrait) and (max-width: 380px) {
   .layout--search .search-wrapper.docked .search-bubble.expanded {
-      padding: 8px 12px;
-      padding-right: 120px;
-      max-height: 180px;
+    padding: 8px 12px;
+    padding-right: 120px;
+    max-height: 180px;
   }
 
   .layout--search .search-wrapper.docked .search-bubble textarea {
-      max-height: 100px;
-      font-size: 12px;
-      padding-right: 0;
+    max-height: 100px;
+    font-size: 12px;
+    padding-right: 0;
   }
 
   .layout--search .word-counter {
-      font-size: 9px;
-      right: 100px;
+    font-size: 9px;
+    right: 100px;
   }
 }
 
@@ -634,4 +636,41 @@
   object-fit: contain;
   opacity: .95;
   transform: scale(var(--cmp-zoom, 1));
+}
+
+/* Search info panel animations */
+#searchInfoPanel {
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hide page indicator completely */
+#pageIndicator {
+  display: none !important;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#searchInfoDisplay {
+  animation: slideIn 0.3s ease;
 }
