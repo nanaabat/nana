@@ -150,7 +150,7 @@
 
 
 /* search options bar (left side) */
-.search-option-bar {
+.context-option-bar {
   position: absolute;
   left: calc(-1 * var(--option-icon-offset));
   top: 50%;
@@ -158,7 +158,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  z-index: 10;
+  z-index: 100;
   pointer-events: auto;
   max-height: 80%;
   overflow-y: auto;
@@ -167,11 +167,11 @@
   -ms-overflow-style: none;
 }
 
-.search-option-bar::-webkit-scrollbar {
+.context-option-bar::-webkit-scrollbar {
   display: none
 }
 
-.search-option-icon {
+.context-option-icon {
   width: clamp(32px, 3.4vw, 40px);
   height: clamp(32px, 3.4vw, 40px);
   border-radius: 50%;
@@ -185,12 +185,12 @@
   flex-shrink: 0;
 }
 
-.search-option-icon:hover {
+.context-option-icon:hover {
   background: #262629;
   transform: translateY(-1px)
 }
 
-.search-option-icon svg {
+.context-option-icon svg {
   width: 18px;
   height: 18px;
   stroke: #ffffff;
@@ -198,13 +198,13 @@
   stroke-width: 2
 }
 
-.search-option-icon.active {
+.context-option-icon.active {
   background: #3a3a3a;
   border-color: #4a4a4a
 }
 
 /* Add custom option button */
-.add-search-option {
+.add-context-option {
   width: clamp(32px, 3.4vw, 40px);
   height: clamp(32px, 3.4vw, 40px);
   border-radius: 50%;
@@ -219,13 +219,13 @@
   position: relative;
 }
 
-.add-search-option:hover {
+.add-context-option:hover {
   background: #262629;
   transform: translateY(-1px);
   border-color: #6a6af0
 }
 
-.add-search-option svg {
+.add-context-option svg {
   width: 18px;
   height: 18px;
   stroke: #999;
@@ -272,7 +272,7 @@
 
 
 /* search media bar (right side) */
-.search-media-bar {
+.image-option-bar {
   position: absolute;
   right: calc(-1 * var(--option-icon-offset));
   top: 50%;
@@ -280,11 +280,11 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  z-index: 10;
+  z-index: 100;
   pointer-events: auto;
 }
 
-.search-media-icon {
+.image-option-icon {
   width: clamp(32px, 3.4vw, 40px);
   height: clamp(32px, 3.4vw, 40px);
   border-radius: 50%;
@@ -297,12 +297,12 @@
   transition: background .15s, transform .12s
 }
 
-.search-media-icon:hover {
+.image-option-icon:hover {
   background: #262629;
   transform: translateY(-1px)
 }
 
-.search-media-icon svg {
+.image-option-icon svg {
   width: 18px;
   height: 18px;
   stroke: #ffffff;
@@ -529,25 +529,25 @@
 #grid_SEARCH.single {
   grid-template-columns: 1fr;
   grid-template-rows: auto;
-  gap: 16px;
+  gap: 6px;
 }
 
 #grid_SEARCH.double {
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: auto;
-  gap: 16px;
+  gap: 6px;
 }
 
 #grid_SEARCH.quad {
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: auto;
-  gap: 16px;
+  gap: 6px;
 }
 
 #grid_SEARCH.octet {
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: auto;
-  gap: 12px;
+  gap: 6px;
 }
 
 /* Card shell always fills its grid track */
@@ -589,7 +589,7 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  padding: 12px;
+  padding: 4px;
   background: transparent;
 }
 
@@ -660,7 +660,41 @@
   display: none !important;
 }
 
-@keyframes slideIn {
+/* Search Info Panel - Above search bar */
+.search-info-panel {
+  background: rgba(15, 15, 15, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  max-height: 400px;
+  overflow-y: auto;
+  display: none;
+  animation: slideDown 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  width: 100%;
+}
+
+.search-info-panel.active {
+  display: block !important;
+}
+
+.search-info-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.search-info-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.search-info-panel::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+
+@keyframes slideDown {
   from {
     opacity: 0;
     transform: translateY(-10px);
@@ -671,6 +705,3 @@
   }
 }
 
-#searchInfoDisplay {
-  animation: slideIn 0.3s ease;
-}

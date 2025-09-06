@@ -436,3 +436,503 @@
 .floating-mode-switcher ~ .mode-menu {
   display: none;
 }
+
+/* Enhanced Search Circle */
+.search-container {
+  background: linear-gradient(135deg, #0f0f0f, #1a1a1a);
+  border: 1px solid rgba(74, 74, 240, 0.2);
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.search-container:hover {
+  border-color: rgba(74, 74, 240, 0.4);
+  box-shadow: 
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    0 0 80px rgba(74, 74, 240, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform: scale(1.02);
+}
+
+/* Improved mode selector */
+.mode-selector {
+  background: rgba(26, 26, 26, 0.8);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mode-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.mode-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s;
+}
+
+.mode-btn:hover::before {
+  left: 100%;
+}
+
+.mode-btn.active {
+  background: linear-gradient(135deg, #4a4af0, #6a6af0);
+  box-shadow: 0 4px 12px rgba(74, 74, 240, 0.3);
+}
+
+/* Greeting text enhancement */
+#greetingText {
+  background: linear-gradient(135deg, #fff, #999);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 0.5px;
+}
+
+/* Search info panel for search layout */
+.layout--search .search-info-panel {
+  position: relative;
+  margin-bottom: 16px;
+  background: rgba(26, 26, 26, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(74, 74, 240, 0.2);
+  border-radius: 16px;
+  padding: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+  display: none;
+  animation: slideDown 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.layout--search .search-info-panel.active {
+  display: block;
+}
+
+.layout--search .search-info-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.layout--search .search-info-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.layout--search .search-info-panel::-webkit-scrollbar-thumb {
+  background: rgba(74, 74, 240, 0.3);
+  border-radius: 3px;
+}
+
+/* History platform improvements */
+.history-platform {
+  background: rgba(26, 26, 26, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.history-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-title svg {
+  opacity: 0.9;
+}
+
+/* Tool chip improvements */
+.tool-chip {
+  background: linear-gradient(135deg, #333, #3a3a3a);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s;
+}
+
+.tool-chip:hover {
+  background: linear-gradient(135deg, #3a3a3a, #444);
+  border-color: rgba(74, 74, 240, 0.3);
+}
+
+/* Mode toggle button in search bubble */
+.mode-toggle-btn {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4a4af0, #6a6af0);
+  border: 3px solid #1a1a1a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 100;
+  box-shadow: 0 4px 12px rgba(74, 74, 240, 0.4);
+}
+
+.mode-toggle-btn:hover {
+  transform: scale(1.1) rotate(15deg);
+  box-shadow: 0 6px 20px rgba(74, 74, 240, 0.5);
+}
+
+.mode-toggle-btn svg {
+  stroke: white;
+  transition: transform 0.3s;
+}
+
+.mode-toggle-btn:hover svg {
+  transform: rotate(-15deg);
+}
+
+/* Mode switcher panel v2 - attached to search circle */
+.mode-switcher-panel-v2 {
+  position: absolute;
+  top: calc(100% + 20px);
+  left: 50%;
+  transform: translateX(-50%) scale(0.95);
+  background: rgba(26, 26, 26, 0.98);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 20px;
+  width: 320px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+  z-index: 1000;
+}
+
+.mode-switcher-panel-v2.show {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+  pointer-events: auto;
+}
+
+.mode-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mode-panel-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.mode-panel-close {
+  background: none;
+  border: none;
+  color: #666;
+  font-size: 28px;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.2s;
+}
+
+.mode-panel-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.mode-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mode-option-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+  text-align: left;
+}
+
+.mode-option-card:hover {
+  background: rgba(74, 74, 240, 0.1);
+  border-color: rgba(74, 74, 240, 0.3);
+  transform: translateX(4px);
+}
+
+.mode-option-card.active {
+  background: rgba(74, 74, 240, 0.15);
+  border-color: #4a4af0;
+}
+
+.mode-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.mode-option-card.active .mode-card-icon {
+  background: #4a4af0;
+}
+
+.mode-card-icon svg {
+  stroke: #999;
+}
+
+.mode-option-card.active .mode-card-icon svg,
+.mode-option-card:hover .mode-card-icon svg {
+  stroke: #fff;
+}
+
+.mode-card-content {
+  flex: 1;
+}
+
+.mode-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.mode-card-desc {
+  font-size: 13px;
+  color: #666;
+  letter-spacing: 0.3px;
+}
+
+.mode-option-card.active .mode-card-desc {
+  color: #999;
+}
+
+/* Hide old floating switcher */
+.floating-mode-switcher {
+  display: none !important;
+}
+
+/* Ensure search info panel works */
+.layout--search .search-info-panel {
+  display: none;
+  animation: slideDown 0.3s ease;
+}
+
+.layout--search .search-info-panel.active {
+  display: block !important;
+}
+
+/* Mode toggle inline button */
+.mode-toggle-inline {
+  position: absolute;
+  right: 50px; /* Positioned before action chip */
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4a4af0, #6a6af0);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 10;
+}
+
+.mode-toggle-inline:hover {
+  background: linear-gradient(135deg, #5a5af0, #7a7af0);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.mode-toggle-inline svg {
+  stroke: white;
+}
+
+/* Adjust for expanded bubble */
+.search-bubble.expanded .mode-toggle-inline {
+  top: 16px;
+  transform: translateY(0);
+}
+
+/* Mode switcher dropdown */
+.mode-switcher-dropdown {
+  position: fixed;
+  background: rgba(26, 26, 26, 0.98);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 16px;
+  width: 280px;
+  opacity: 0;
+  transform: translateX(-50%) translateY(-10px);
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+  z-index: 10000;
+}
+
+.mode-switcher-dropdown.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.mode-dropdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mode-dropdown-header span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.mode-dropdown-close {
+  background: none;
+  border: none;
+  color: #666;
+  font-size: 24px;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.2s;
+}
+
+.mode-dropdown-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.mode-dropdown-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mode-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+  text-align: left;
+}
+
+.mode-dropdown-item:hover {
+  background: rgba(74, 74, 240, 0.1);
+  border-color: rgba(74, 74, 240, 0.3);
+  transform: translateX(2px);
+}
+
+.mode-dropdown-item.active {
+  background: rgba(74, 74, 240, 0.15);
+  border-color: #4a4af0;
+}
+
+.mode-item-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mode-dropdown-item.active .mode-item-icon {
+  background: #4a4af0;
+}
+
+.mode-item-icon svg {
+  stroke: #999;
+}
+
+.mode-dropdown-item.active .mode-item-icon svg,
+.mode-dropdown-item:hover .mode-item-icon svg {
+  stroke: #fff;
+}
+
+.mode-item-info {
+  flex: 1;
+}
+
+.mode-item-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 2px;
+}
+
+.mode-item-desc {
+  font-size: 12px;
+  color: #666;
+}
+
+.mode-dropdown-item.active .mode-item-desc {
+  color: #999;
+}
+
+/* Mode toggle in docked search bars */
+/* put this after the old rule to override it */
+.search-wrapper.docked .trail .mode-toggle-inline{
+  position: static;
+  right: auto;
+  top: auto;
+  transform: none;
+  width: 28px;
+  height: 28px;
+  margin: 0 6px;
+}
+
+/* Hide old floating switcher */
+.floating-mode-switcher {
+  display: block !important;
+}
+
+
+/* If you keep the submit chip (#actionChip) in the circle too,
+   park it just to the left of the mode switcher */
+.search-bubble #actionChip {
+  right: 10px;          /* 32px chip + ~8px gap */
+}
+
+

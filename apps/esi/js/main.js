@@ -5,7 +5,7 @@ class ContextAgent {
     this.userProfile = this.buildUserProfile();
     this.customOptions = new Map();
   }
-  
+
   buildUserProfile() {
     return {
       designStyle: 'modern',
@@ -14,7 +14,7 @@ class ContextAgent {
       interests: ['sustainability', 'materials', 'landscaping']
     };
   }
-  
+
   analyzeImage(imageData, imageIndex) {
     const analysis = {
       type: this.detectImageType(imageData, imageIndex),
@@ -24,7 +24,7 @@ class ContextAgent {
     };
     return analysis;
   }
-  
+
   detectImageType(imageData, imageIndex) {
     const typePatterns = [
       { keywords: ['greenhouse', 'glass', 'structure'], type: 'architectural' },
@@ -33,22 +33,22 @@ class ContextAgent {
       { keywords: ['detail', 'joint', 'connection'], type: 'technical' },
       { keywords: ['elevation', 'section', 'plan'], type: 'drawing' }
     ];
-    
+
     const text = imageData.text.toLowerCase();
     for (let pattern of typePatterns) {
       if (pattern.keywords.some(keyword => text.includes(keyword))) {
         return pattern.type;
       }
     }
-    
+
     const types = ['architectural', 'landscape', 'technical', 'interior', 'drawing'];
     return types[imageIndex % types.length];
   }
-  
+
   extractElements(imageData, imageIndex) {
     const elements = [];
     const keywords = imageData.text.toLowerCase().split(/\s+/);
-    
+
     const elementMap = {
       'greenhouse': ['glass panels', 'steel frame', 'foundation', 'ventilation'],
       'cliff': ['terrain', 'drainage', 'anchoring', 'wind resistance'],
@@ -56,7 +56,7 @@ class ContextAgent {
       'glass': ['insulation', 'UV protection', 'cleaning systems', 'thermal break'],
       'variant': ['variation', 'alternative', 'option', 'modification']
     };
-    
+
     if (imageIndex % 3 === 0) {
       elements.push('structural system', 'load path', 'connections');
     } else if (imageIndex % 3 === 1) {
@@ -64,20 +64,20 @@ class ContextAgent {
     } else {
       elements.push('materials', 'finishes', 'details');
     }
-    
+
     keywords.forEach(keyword => {
       if (elementMap[keyword]) {
         elements.push(...elementMap[keyword]);
       }
     });
-    
+
     return [...new Set(elements)];
   }
-  
+
   predictUserIntent(imageData) {
     const intents = [];
     const elements = this.extractElements(imageData, 0);
-    
+
     if (elements.includes('steel frame') || elements.includes('foundation')) {
       intents.push('structural_analysis');
     }
@@ -87,15 +87,15 @@ class ContextAgent {
     if (elements.includes('terrain') || elements.includes('drainage')) {
       intents.push('site_planning');
     }
-    
+
     return intents;
   }
-  
+
   generateContextOptions(imageData, imageIndex) {
     const type = this.detectImageType(imageData, imageIndex);
     const intents = this.predictUserIntent(imageData);
     const options = [];
-    
+
     // Base options that change per image
     if (type === 'architectural') {
       // Different for each architectural image
@@ -106,7 +106,7 @@ class ContextAgent {
           tooltip: 'Structural Analysis',
           action: 'analyzeStructure'
         });
-        
+
         options.push({
           id: 'joints',
           icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><line x1="10" y1="6.5" x2="14" y2="6.5"/><line x1="10" y1="17.5" x2="14" y2="17.5"/><line x1="6.5" y1="10" x2="6.5" y2="14"/><line x1="17.5" y1="10" x2="17.5" y2="14"/>',
@@ -121,14 +121,14 @@ class ContextAgent {
           action: 'showFoundation'
         });
       }
-      
+
       options.push({
         id: 'materials',
         icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>',
         tooltip: 'Material Options',
         action: 'selectMaterials'
       });
-      
+
       options.push({
         id: 'energy',
         icon: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
@@ -142,14 +142,14 @@ class ContextAgent {
         tooltip: 'Plant Selection',
         action: 'selectPlants'
       });
-      
+
       options.push({
         id: 'irrigation',
         icon: '<path d="M12 2v6m0 4v6m0 4v2"/><circle cx="12" cy="12" r="4"/>',
         tooltip: 'Irrigation Planning',
         action: 'planIrrigation'
       });
-      
+
       options.push({
         id: 'grading',
         icon: '<path d="M3 21l6-6m0 6l6-6m0 6l6-6"/>',
@@ -163,7 +163,7 @@ class ContextAgent {
         tooltip: 'Dimensions',
         action: 'showDimensions'
       });
-      
+
       options.push({
         id: 'assembly',
         icon: '<path d="M7 8h10l-1 8H8z"/><path d="M12 8V3"/><path d="M8 16l-3 3"/><path d="M16 16l3 3"/>',
@@ -177,7 +177,7 @@ class ContextAgent {
         tooltip: 'Furniture Layout',
         action: 'showFurniture'
       });
-      
+
       options.push({
         id: 'finishes',
         icon: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
@@ -185,7 +185,7 @@ class ContextAgent {
         action: 'showFinishes'
       });
     }
-    
+
     // Some images get lighting, some don't
     if ((imageIndex + type.length) % 3 === 0) {
       options.push({
@@ -195,13 +195,13 @@ class ContextAgent {
         action: 'studyLighting'
       });
     }
-    
+
     // Add any custom options for this image
     const customOpts = this.customOptions.get(imageIndex);
     if (customOpts) {
       options.push(...customOpts);
     }
-    
+
     // Different AI suggestions per image
     if (imageIndex % 4 !== 3) {
       options.push({
@@ -211,10 +211,10 @@ class ContextAgent {
         action: 'aiSuggest'
       });
     }
-    
+
     return options;
   }
-  
+
   addCustomOption(imageIndex, optionName) {
     const customOption = {
       id: `custom_${Date.now()}`,
@@ -223,19 +223,19 @@ class ContextAgent {
       action: 'customAction',
       isCustom: true
     };
-    
+
     if (!this.customOptions.has(imageIndex)) {
       this.customOptions.set(imageIndex, []);
     }
     this.customOptions.get(imageIndex).push(customOption);
-    
+
     return customOption;
   }
-  
+
   getSmartContent(contextId, imageData) {
     const analysis = this.analyzeImage(imageData, 0);
     const userProfile = this.userProfile;
-    
+
     // Build smart recommendations with enhanced visuals
     const content = {
       title: this.generateTitle(contextId, analysis),
@@ -244,10 +244,10 @@ class ContextAgent {
       nextSteps: this.suggestNextSteps(contextId, analysis),
       visuals: this.generateVisuals(contextId, analysis)
     };
-    
+
     return content;
   }
-  
+
   generateTitle(contextId, analysis) {
     const titles = {
       'structure': 'Structural Requirements & Analysis',
@@ -266,32 +266,32 @@ class ContextAgent {
       'finishes': 'Material Finishes & Specifications',
       'grading': 'Site Grading & Drainage'
     };
-    
+
     // Handle custom options
     if (contextId.startsWith('custom_')) {
       return 'Custom Analysis';
     }
-    
+
     return titles[contextId] || 'Design Analysis';
   }
-  
+
   generateVisuals(contextId, analysis) {
     const visuals = [];
-    
+
     if (contextId === 'structure' || contextId === 'joints') {
       visuals.push({
         type: 'axon',
         title: 'Structural Axonometric',
         description: 'Exploded view showing primary structure'
       });
-      
+
       visuals.push({
         type: 'detail',
         title: 'Connection Details',
         description: 'Steel beam to column connections'
       });
     }
-    
+
     if (contextId === 'foundation') {
       visuals.push({
         type: 'section',
@@ -299,7 +299,7 @@ class ContextAgent {
         description: 'Detailed section through foundation system'
       });
     }
-    
+
     if (contextId === 'assembly') {
       visuals.push({
         type: 'sequence',
@@ -307,13 +307,13 @@ class ContextAgent {
         description: 'Step-by-step construction process'
       });
     }
-    
+
     return visuals;
   }
-  
+
   generateRecommendations(contextId, analysis, userProfile) {
     const recommendations = [];
-    
+
     if (contextId === 'structure' && analysis.elements.includes('glass panels')) {
       recommendations.push({
         title: 'Reinforced Frame Required',
@@ -321,7 +321,7 @@ class ContextAgent {
         priority: 'high'
       });
     }
-    
+
     if (contextId === 'materials' && userProfile.interests.includes('sustainability')) {
       recommendations.push({
         title: 'Sustainable Materials Available',
@@ -329,27 +329,27 @@ class ContextAgent {
         priority: 'medium'
       });
     }
-    
+
     if (contextId === 'ai_suggest') {
       recommendations.push({
         title: 'Design Optimization Opportunity',
         description: 'Rotating structure 15° clockwise would increase natural light by 25% during winter months.',
         priority: 'medium'
       });
-      
+
       recommendations.push({
         title: 'Cost Reduction Strategy',
         description: 'Using prefabricated modules could reduce construction time by 40% and costs by 20%.',
         priority: 'high'
       });
     }
-    
+
     return recommendations;
   }
-  
+
   findRelevantResources(contextId, analysis) {
     const resources = [];
-    
+
     const resourceDatabase = {
       'structure': [
         { name: 'Steel I-Beam 200x100', vendor: 'BuildSteel Co.', price: '$450/m', leadTime: '2 weeks' },
@@ -367,13 +367,13 @@ class ContextAgent {
         { name: 'Drip Irrigation Kit', vendor: 'WaterWise Systems', price: '$450/zone', leadTime: '1 week' }
       ]
     };
-    
+
     return resourceDatabase[contextId] || [];
   }
-  
+
   suggestNextSteps(contextId, analysis) {
     const steps = [];
-    
+
     if (contextId === 'structure') {
       steps.push('1. Conduct soil analysis for foundation requirements');
       steps.push('2. Calculate wind load based on cliff exposure');
@@ -387,7 +387,7 @@ class ContextAgent {
       steps.push('2. Run cost-benefit analysis on suggested changes');
       steps.push('3. Update design based on selected improvements');
     }
-    
+
     return steps;
   }
 }
@@ -398,7 +398,7 @@ class LayoutAgent {
     this.lastCheck = Date.now();
     this.init();
   }
-  
+
   init() {
     this.setVH();
     this.checkLayout();
@@ -406,38 +406,38 @@ class LayoutAgent {
     window.addEventListener('orientationchange', () => this.handleOrientationChange());
     setInterval(() => this.checkLayout(), 1000);
   }
-  
+
   setVH() {
     const vh = window.innerHeight * 0.01;
     const vw = window.innerWidth * 0.01;
     document.documentElement.style.setProperty('--vh', vh + 'px');
     document.documentElement.style.setProperty('--vw', vw + 'px');
   }
-  
+
   handleResize() {
     this.setVH();
     this.checkLayout();
   }
-  
+
   handleOrientationChange() {
     setTimeout(() => {
       this.setVH();
       this.checkLayout();
     }, 100);
   }
-  
+
   checkLayout() {
     // Throttle checks
     if (Date.now() - this.lastCheck < 100) return;
     this.lastCheck = Date.now();
-    
+
     const isGeneration = document.getElementById('appRoot').classList.contains('layout--design');
     if (!isGeneration) return;
-    
+
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const aspectRatio = vw / vh;
-    
+
     // Detect problematic layouts
     if (aspectRatio < 0.6) {
       // Very narrow portrait
@@ -446,18 +446,18 @@ class LayoutAgent {
       // Very wide landscape
       this.fixWideLandscape();
     }
-    
+
     // Check for overlapping elements
     this.fixOverlaps();
   }
-  
+
   fixNarrowPortrait() {
     const container = document.querySelector('.generation-container');
     const imagePanel = document.getElementById('imagePanel');
     const searchArea = document.getElementById('searchArea');
-    
+
     if (!container || !imagePanel) return;
-    
+
     // Only adjust for very narrow screens (phones)
     const vw = window.innerWidth;
     if (vw < 380) {
@@ -479,29 +479,29 @@ class LayoutAgent {
       }
     }
   }
-  
+
   fixWideLandscape() {
     const imagePanel = document.getElementById('imagePanel');
     if (imagePanel) {
       imagePanel.style.maxWidth = '400px';
     }
   }
-  
+
   fixPortraitLayout() {
     const isPortrait = window.innerHeight > window.innerWidth;
     if (!isPortrait) return;
-    
+
     const container = document.querySelector('.generation-container');
     const imageArea = document.querySelector('.image-area');
     const searchWrapper = document.getElementById('searchWrapper');
     const imagePanel = document.getElementById('imagePanel');
-    
+
     if (container && imageArea && searchWrapper) {
       // Ensure proper spacing
       const availableHeight = window.innerHeight;
       const searchHeight = searchWrapper.offsetHeight || 120;
       const remainingHeight = availableHeight - searchHeight - 100;
-      
+
       // For wider portrait screens (tablets), ensure proper centering
       const screenWidth = window.innerWidth;
       if (screenWidth > 768) {
@@ -521,7 +521,7 @@ class LayoutAgent {
           imagePanel.style.margin = '0 auto';
         }
       }
-      
+
       if (remainingHeight < 300) {
         // Not enough space - make scrollable
         container.style.overflowY = 'auto';
@@ -532,18 +532,18 @@ class LayoutAgent {
       }
     }
   }
-  
+
   fixOverlaps() {
     const imagePanel = document.getElementById('imagePanel');
     const contextBar = document.getElementById('contextOptionBar');
     const imageBar = document.querySelector('.image-option-bar');
     const searchArea = document.getElementById('searchArea');
-    
+
     if (!imagePanel || !searchArea) return;
-    
+
     const imageBounds = imagePanel.getBoundingClientRect();
     const searchBounds = searchArea.getBoundingClientRect();
-    
+
     // Check for horizontal overlap
     if (contextBar) {
       const contextBounds = contextBar.getBoundingClientRect();
@@ -552,7 +552,7 @@ class LayoutAgent {
         document.documentElement.style.setProperty('--option-icon-offset', '30px');
       }
     }
-    
+
     if (imageBar) {
       const imageBounds = imageBar.getBoundingClientRect();
       if (imageBounds.left < searchBounds.right && imageBounds.right > searchBounds.left) {
@@ -615,9 +615,9 @@ const WORD_LIMIT_DOCKED = 200;
 
 // Mock data with AI-generated context
 const mockImages = [];
-for(let i = 0; i < 14; i++) {
+for (let i = 0; i < 14; i++) {
   mockImages.push({
-    text: i === 0 ? 'Greenhouse on a cliff — Modern glass structure' : `Generated image ${i+1} — greenhouse variant`,
+    text: i === 0 ? 'Greenhouse on a cliff — Modern glass structure' : `Generated image ${i + 1} — greenhouse variant`,
     contextOptions: null
   });
 }
@@ -639,13 +639,14 @@ function countWords(text) {
   return text.trim().split(/\s+/).filter(word => word.length > 0).length;
 }
 
-// Mode selector functionality
+// Mode selector functionality with improved icons
 modeBtns.forEach(btn => {
   btn.addEventListener('click', () => {
     modeBtns.forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     searchMode = btn.dataset.searchMode;
     updatePlaceholder();
+    updateModeIcon();
   });
 });
 
@@ -658,16 +659,28 @@ function updatePlaceholder() {
   //searchInput.placeholder = placeholders[searchMode] || 'Make anything...';
 }
 
+function updateModeIcon() {
+  const greetingText = document.getElementById('greetingText');
+  const modeIcons = {
+    'generate': 'create with esi',
+    'search': 'find anything',
+    'chat': 'chat with esi'
+  };
+  if (greetingText) {
+    greetingText.textContent = modeIcons[searchMode] || 'Let\'s build something.';
+  }
+}
+
 // Auto-resize textarea
 function autoResizeTextarea() {
   searchInput.style.height = 'auto';
   searchInput.style.height = searchInput.scrollHeight + 'px';
-  
+
   const lines = searchInput.value.split('\n').length;
   const hasLongText = searchInput.value.length > 30;
   searchBubble.classList.toggle('expanded', lines > 1 || hasLongText);
-  
-  if(window.innerWidth <= 480 && searchInput.value.length > 0) {
+
+  if (window.innerWidth <= 480 && searchInput.value.length > 0) {
     searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
@@ -680,11 +693,11 @@ function updateWordCounter() {
   const isDocked = searchWrapper.classList.contains('docked');
   const limit = isDocked ? WORD_LIMIT_DOCKED : WORD_LIMIT_CIRCLE;
   const words = countWords(searchInput.value);
-  
+
   wordCounter.textContent = `${words}/${limit}`;
   wordCounter.classList.toggle('warning', words > limit * 0.8);
   wordCounter.classList.toggle('show', words > 0);
-  
+
   autoResizeTextarea();
 }
 
@@ -692,20 +705,20 @@ function enforceWordLimit() {
   const isDocked = searchWrapper.classList.contains('docked');
   const limit = isDocked ? WORD_LIMIT_DOCKED : WORD_LIMIT_CIRCLE;
   const words = searchInput.value.trim().split(/\s+/);
-  
-  if(words.length > limit) {
+
+  if (words.length > limit) {
     searchInput.value = words.slice(0, limit).join(' ');
     updateWordCounter();
   }
 }
 
-function switchMode(mode){
-  if(mode !== 'design') return;
+function switchMode(mode) {
+  if (mode !== 'design') return;
   currentMode = mode;
-  modeItems.forEach(item=>{
+  modeItems.forEach(item => {
     const icon = item.querySelector('.mode-icon');
     const m = item.dataset.mode;
-    if(m === mode){ icon.classList.add('active'); icon.classList.remove('inactive'); }
+    if (m === mode) { icon.classList.add('active'); icon.classList.remove('inactive'); }
     else { icon.classList.remove('active'); icon.classList.add('inactive'); }
   });
 }
@@ -715,8 +728,8 @@ function updateActionButton() {
   const hasImages = uploadedImages.length > 0;
   const shouldShowAction = hasText || hasImages;
   const isDocked = searchWrapper.classList.contains('docked');
-  
-  if(isDocked) {
+
+  if (isDocked) {
     trail.classList.remove('is-hidden');
     actionChip.classList.toggle('show', shouldShowAction);
   } else {
@@ -727,9 +740,9 @@ function updateActionButton() {
 
 // Handle image uploads
 function handleImageUpload(files) {
-  for(let file of files) {
-    if(!file.type.startsWith('image/')) continue;
-    
+  for (let file of files) {
+    if (!file.type.startsWith('image/')) continue;
+
     const reader = new FileReader();
     reader.onload = (e) => {
       uploadedImages.push({
@@ -745,7 +758,7 @@ function handleImageUpload(files) {
 function updateUploadedImagesDisplay() {
   const existingThumbs = uploadedImagesContainer.querySelectorAll('.uploaded-thumb');
   existingThumbs.forEach(t => t.remove());
-  
+
   uploadedImages.forEach((img, index) => {
     const thumb = document.createElement('div');
     thumb.className = 'uploaded-thumb';
@@ -755,13 +768,13 @@ function updateUploadedImagesDisplay() {
     `;
     uploadedImagesContainer.insertBefore(thumb, uploadMoreBtn);
   });
-  
-  if(uploadedImages.length > 0) {
+
+  if (uploadedImages.length > 0) {
     uploadedImagesContainer.classList.add('has-images');
   } else {
     uploadedImagesContainer.classList.remove('has-images');
   }
-  
+
   uploadedImagesContainer.querySelectorAll('.remove-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -771,19 +784,19 @@ function updateUploadedImagesDisplay() {
       updateActionButton();
     });
   });
-  
+
   updateInlineImages();
   updateActionButton();
 }
 
 function updateInlineImages() {
-  if(!searchImagesInline) return;
-  
+  if (!searchImagesInline) return;
+
   searchImagesInline.innerHTML = '';
-  
-  if(uploadedImages.length > 0) {
+
+  if (uploadedImages.length > 0) {
     searchImagesInline.classList.add('has-images');
-    
+
     uploadedImages.forEach((img, index) => {
       const thumb = document.createElement('div');
       thumb.className = 'search-image-thumb';
@@ -793,7 +806,7 @@ function updateInlineImages() {
       `;
       searchImagesInline.appendChild(thumb);
     });
-    
+
     searchImagesInline.querySelectorAll('.search-image-remove').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -808,17 +821,17 @@ function updateInlineImages() {
 }
 
 // Launch different layouts based on mode
-function launchGeneration(){
+function launchGeneration() {
   const query = searchInput.value.trim();
   const hasImages = uploadedImages.length > 0;
-  
-  if(!query && !hasImages) return;
-  
-  if(searchMode === 'generate') {
+
+  if (!query && !hasImages) return;
+
+  if (searchMode === 'generate') {
     launchGenerateLayout(query);
-  } else if(searchMode === 'search') {
+  } else if (searchMode === 'search') {
     launchSearchLayout(query);
-  } else if(searchMode === 'chat') {
+  } else if (searchMode === 'chat') {
     launchAgentLayout(query);
   }
 }
@@ -827,10 +840,10 @@ function backToMain() {
   appRoot.classList.remove('layout--design', 'layout--search', 'layout--agent');
   searchWrapper.classList.remove('docked');
   searchBubble.classList.remove('expanded');
-  
+
   // Return search wrapper to main container
   document.querySelector('.main-container').appendChild(searchWrapper);
-  
+
   // Clear current input but preserve histories
   searchInput.value = '';
   searchInput.style.height = 'auto';
@@ -839,11 +852,11 @@ function backToMain() {
   updateActionButton();
   updateWordCounter();
   hideContextInfo();
-  
+
   // Reset to default mode
   searchMode = 'generate';
   modeBtns.forEach(btn => {
-    if(btn.dataset.searchMode === 'generate') {
+    if (btn.dataset.searchMode === 'generate') {
       btn.classList.add('active');
     } else {
       btn.classList.remove('active');
@@ -852,7 +865,7 @@ function backToMain() {
   updatePlaceholder();
 }
 
-function backToSearch(){
+function backToSearch() {
   appRoot.classList.remove('layout--design');
   searchWrapper.classList.remove('docked');
   searchBubble.classList.remove('expanded');
@@ -876,7 +889,7 @@ searchInput.addEventListener('input', () => {
 
 // Better mobile focus handling
 searchInput.addEventListener('focus', () => {
-  if(window.innerWidth <= 480) {
+  if (window.innerWidth <= 480) {
     searchBubble.style.transform = 'scale(1.05)';
     setTimeout(() => {
       searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -885,38 +898,38 @@ searchInput.addEventListener('focus', () => {
 });
 
 searchInput.addEventListener('blur', () => {
-  if(window.innerWidth <= 480) {
+  if (window.innerWidth <= 480) {
     searchBubble.style.transform = '';
   }
 });
 
 searchInput.addEventListener('keydown', (e) => {
   // Enter submits in circle mode, Shift+Enter for new line in docked mode
-  if(e.key === 'Enter' && !e.shiftKey) {
-    if(!searchWrapper.classList.contains('docked')) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    if (!searchWrapper.classList.contains('docked')) {
       e.preventDefault();
       searchForm.dispatchEvent(new Event('submit'));
     }
   }
 });
 
-searchForm.addEventListener('submit', e=>{
+searchForm.addEventListener('submit', e => {
   e.preventDefault();
   launchGeneration();
 });
 
-actionChip.addEventListener('click', e=>{
+actionChip.addEventListener('click', e => {
   e.preventDefault();
   launchGeneration();
 });
 
 // Upload handlers
-btnUpload.addEventListener('click', ()=> imagePicker.click());
-uploadMoreBtn.addEventListener('click', ()=> imagePicker.click());
-addPhotosBtn?.addEventListener('click', ()=> imagePicker.click());
+btnUpload.addEventListener('click', () => imagePicker.click());
+uploadMoreBtn.addEventListener('click', () => imagePicker.click());
+addPhotosBtn?.addEventListener('click', () => imagePicker.click());
 
 imagePicker.addEventListener('change', (e) => {
-  if(e.target.files.length > 0) {
+  if (e.target.files.length > 0) {
     handleImageUpload(e.target.files);
   }
 });
@@ -928,16 +941,16 @@ dropZones.forEach(zone => {
     e.preventDefault();
     zone.style.opacity = '0.8';
   });
-  
+
   zone.addEventListener('dragleave', (e) => {
     e.preventDefault();
     zone.style.opacity = '1';
   });
-  
+
   zone.addEventListener('drop', (e) => {
     e.preventDefault();
     zone.style.opacity = '1';
-    if(e.dataTransfer.files.length > 0) {
+    if (e.dataTransfer.files.length > 0) {
       handleImageUpload(e.dataTransfer.files);
     }
   });
@@ -946,7 +959,7 @@ dropZones.forEach(zone => {
 // Dictation
 let recognition = null, dictating = false;
 const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
-if(Ctor){
+if (Ctor) {
   recognition = new Ctor();
   recognition.lang = 'en-US';
   recognition.interimResults = true;
@@ -960,41 +973,41 @@ if(Ctor){
     enforceWordLimit();
     autoResizeTextarea();
   };
-  recognition.onend = ()=> { dictating = false; btnDictate.classList.remove('toggled'); };
+  recognition.onend = () => { dictating = false; btnDictate.classList.remove('toggled'); };
 } else {
   btnDictate.disabled = true;
   btnDictate.title = 'Dictation not supported';
   btnDictate.style.opacity = .5;
 }
 
-btnDictate.addEventListener('click', ()=>{
-  if(!recognition) return;
-  if(dictating){ recognition.stop(); dictating=false; btnDictate.classList.remove('toggled'); }
-  else { recognition.start(); dictating=true; btnDictate.classList.add('toggled'); }
+btnDictate.addEventListener('click', () => {
+  if (!recognition) return;
+  if (dictating) { recognition.stop(); dictating = false; btnDictate.classList.remove('toggled'); }
+  else { recognition.start(); dictating = true; btnDictate.classList.add('toggled'); }
 });
 
 // Voice mode
 let voiceOn = false;
-btnVoiceMode.addEventListener('click', ()=>{
+btnVoiceMode.addEventListener('click', () => {
   voiceOn = !voiceOn;
   btnVoiceMode.classList.toggle('toggled', voiceOn);
-  if('speechSynthesis' in window){
+  if ('speechSynthesis' in window) {
     speechSynthesis.speak(new SpeechSynthesisUtterance(voiceOn ? 'Voice mode on' : 'Voice mode off'));
   }
 });
 
 // Mode switching
-modeItems.forEach(item=>{
-  item.addEventListener('click', ()=>{ if(item.dataset.mode==='design') switchMode('design'); });
+modeItems.forEach(item => {
+  item.addEventListener('click', () => { if (item.dataset.mode === 'design') switchMode('design'); });
 });
 
 // Dropdown
-toolChip.addEventListener('click', ()=>{ if(currentMode==='design') dropdown.classList.toggle('hidden'); });
-moreBtn.addEventListener('click', ()=>{ if(currentMode==='design') column2.style.display = column2.style.display==='none' ? 'flex' : 'none'; });
-document.addEventListener('click', e=>{ if(!e.target.closest('#toolChip') && !e.target.closest('#dropdownPanel')) dropdown.classList.add('hidden'); });
+toolChip.addEventListener('click', () => { if (currentMode === 'design') dropdown.classList.toggle('hidden'); });
+moreBtn.addEventListener('click', () => { if (currentMode === 'design') column2.style.display = column2.style.display === 'none' ? 'flex' : 'none'; });
+document.addEventListener('click', e => { if (!e.target.closest('#toolChip') && !e.target.closest('#dropdownPanel')) dropdown.classList.add('hidden'); });
 
 // egyir hook
-optEdit.addEventListener('click', ()=>{ openEgyir(); });
+optEdit.addEventListener('click', () => { openEgyir(); });
 
 // Add other image option handlers
 document.getElementById('optInfo').addEventListener('click', showImageInfo);
@@ -1008,28 +1021,28 @@ function createCustomOptionElements() {
   const overlay = document.createElement('div');
   overlay.className = 'custom-option-overlay';
   overlay.id = 'customOptionOverlay';
-  
+
   const input = document.createElement('input');
   input.className = 'custom-option-input';
   input.id = 'customOptionInput';
   input.type = 'text';
   input.placeholder = 'Enter custom option name...';
-  
+
   document.body.appendChild(overlay);
   document.body.appendChild(input);
-  
+
   overlay.addEventListener('click', hideCustomOptionInput);
-  
+
   input.addEventListener('keydown', (e) => {
-    if(e.key === 'Enter') {
+    if (e.key === 'Enter') {
       e.preventDefault();
       const optionName = input.value.trim();
-      if(optionName) {
+      if (optionName) {
         contextAgent.addCustomOption(currentImageIndex, optionName);
         updateContextOptions();
         hideCustomOptionInput();
       }
-    } else if(e.key === 'Escape') {
+    } else if (e.key === 'Escape') {
       hideCustomOptionInput();
     }
   });
@@ -1038,7 +1051,7 @@ function createCustomOptionElements() {
 function showCustomOptionInput() {
   const overlay = document.getElementById('customOptionOverlay');
   const input = document.getElementById('customOptionInput');
-  if(overlay && input) {
+  if (overlay && input) {
     overlay.classList.add('active');
     input.classList.add('active');
     input.value = '';
@@ -1049,7 +1062,7 @@ function showCustomOptionInput() {
 function hideCustomOptionInput() {
   const overlay = document.getElementById('customOptionOverlay');
   const input = document.getElementById('customOptionInput');
-  if(overlay && input) {
+  if (overlay && input) {
     overlay.classList.remove('active');
     input.classList.remove('active');
   }
@@ -1151,8 +1164,8 @@ function shareOn(platform) {
   const url = window.location.href;
   const text = `Check out this design: ${mockImages[currentImageIndex].text}`;
   let shareUrl = '';
-  
-  switch(platform) {
+
+  switch (platform) {
     case 'twitter':
       shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
       break;
@@ -1169,8 +1182,8 @@ function shareOn(platform) {
       shareUrl = `mailto:?subject=${encodeURIComponent('Check out this design')}&body=${encodeURIComponent(text + '\n\n' + url)}`;
       break;
   }
-  
-  if(shareUrl) window.open(shareUrl, '_blank');
+
+  if (shareUrl) window.open(shareUrl, '_blank');
 }
 
 function copyLink() {
@@ -1183,7 +1196,7 @@ function enhanceImage() {
   const btn = document.getElementById('optEnhance');
   btn.style.background = '#4a4af0';
   btn.innerHTML = '<svg class="spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M9 12l2 2 4-4" stroke="#fff" fill="none"/></svg>';
-  
+
   setTimeout(() => {
     btn.style.background = '';
     btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M3 12h3M18 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>';
@@ -1197,15 +1210,15 @@ function downloadImage() {
   canvas.width = 1024;
   canvas.height = 1280;
   const ctx = canvas.getContext('2d');
-  
+
   // Draw placeholder image
   ctx.fillStyle = '#d8d2d2';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#6c6767';
   ctx.font = '32px Inter';
   ctx.textAlign = 'center';
-  ctx.fillText(mockImages[currentImageIndex].text, canvas.width/2, canvas.height/2);
-  
+  ctx.fillText(mockImages[currentImageIndex].text, canvas.width / 2, canvas.height / 2);
+
   canvas.toBlob(blob => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1274,11 +1287,11 @@ function openEgyir() {
     </div>
   `;
   document.body.appendChild(modal);
-  
+
   // Make elements draggable
   const elements = modal.querySelectorAll('.egyir-element');
   elements.forEach(el => makeDraggable(el));
-  
+
   // Tool selection
   modal.querySelectorAll('.egyir-tool').forEach(tool => {
     tool.addEventListener('click', () => {
@@ -1292,7 +1305,7 @@ function openEgyir() {
 function makeDraggable(element) {
   let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
   element.onmousedown = dragMouseDown;
-  
+
   function dragMouseDown(e) {
     e = e || window.event;
     e.preventDefault();
@@ -1302,7 +1315,7 @@ function makeDraggable(element) {
     document.onmousemove = elementDrag;
     element.classList.add('selected');
   }
-  
+
   function elementDrag(e) {
     e = e || window.event;
     e.preventDefault();
@@ -1313,7 +1326,7 @@ function makeDraggable(element) {
     element.style.top = (element.offsetTop - pos2) + "px";
     element.style.left = (element.offsetLeft - pos1) + "px";
   }
-  
+
   function closeDragElement() {
     document.onmouseup = null;
     document.onmousemove = null;
@@ -1330,10 +1343,10 @@ tooltip.classList.add('tooltip-box');
 document.body.appendChild(tooltip);
 
 function initTooltips() {
-  document.querySelectorAll('[data-tooltip]').forEach(el=>{
+  document.querySelectorAll('[data-tooltip]').forEach(el => {
     el.removeEventListener('mouseenter', showTooltip);
     el.removeEventListener('mouseleave', hideTooltip);
-    
+
     el.addEventListener('mouseenter', showTooltip);
     el.addEventListener('mouseleave', hideTooltip);
   });
@@ -1343,17 +1356,17 @@ function showTooltip(e) {
   const text = e.currentTarget.dataset.tooltip;
   tooltip.textContent = text;
   const rect = e.currentTarget.getBoundingClientRect();
-  
-  const isLeftSide = e.currentTarget.classList.contains('context-option-icon') || 
-                     e.currentTarget.classList.contains('add-context-option');
-  
-  if(isLeftSide) {
+
+  const isLeftSide = e.currentTarget.classList.contains('context-option-icon') ||
+    e.currentTarget.classList.contains('add-context-option');
+
+  if (isLeftSide) {
     tooltip.style.left = (rect.right + 8) + 'px';
   } else {
     tooltip.style.left = Math.max(6, rect.left - 180) + 'px';
   }
-  
-  tooltip.style.top = rect.top + rect.height/2 - 15 + 'px';
+
+  tooltip.style.top = rect.top + rect.height / 2 - 15 + 'px';
   tooltip.classList.add('active');
 }
 
@@ -1364,19 +1377,19 @@ function hideTooltip() {
 initTooltips();
 
 // Window resize handlers
-window.addEventListener('resize', ()=>{
-  if(appRoot.classList.contains('layout--design')) {
+window.addEventListener('resize', () => {
+  if (appRoot.classList.contains('layout--design')) {
     const isPortrait = window.innerHeight > window.innerWidth;
-    if(isPortrait && columns === 1) {
+    if (isPortrait && columns === 1) {
       fillGrid();
     }
   }
 });
 
-window.addEventListener('orientationchange', ()=>{
-  setTimeout(()=>{
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => {
     layoutAgent.setVH();
-    if(appRoot.classList.contains('layout--design')) {
+    if (appRoot.classList.contains('layout--design')) {
       fillGrid();
     }
   }, 100);
@@ -1406,7 +1419,7 @@ window.addEventListener('load', () => {
   loadHistoryFromStorage();
   loadSearchHistoryFromStorage(); // Search history
   clearExpiredHistory();
-  
+
   if (window.layoutAgent) {
     window.layoutAgent.checkLayout();
   }
@@ -1414,25 +1427,32 @@ window.addEventListener('load', () => {
 
 // Handle search form in search layout
 document.addEventListener('DOMContentLoaded', () => {
-  const searchForm = document.querySelector('#searchStage .search-form');
-  if(searchForm) {
+  /*const searchForm = document.querySelector('#searchStage .search-form');
+  if (searchForm) {
     searchForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const query = document.getElementById('searchQueryDocked')?.value;
-      if(query) {
+      if (query) {
         initializeSearchWithAI(query);
         addToSearchHistory(query);
       }
     });
+  }*/
+  // Initialize search context manager
+  if (window.searchContextManager) {
+    // Ensure panels are ready
+    setTimeout(() => {
+      window.searchContextManager.setupPanels();
+    }, 100);
   }
 });
 
 // Tools dropdown
-toolChip.addEventListener('click', ()=> dropdown.classList.toggle('hidden'));
-moreBtn.addEventListener('click', ()=> column2.style.display = column2.style.display==='none' ? 'flex' : 'none');
-document.addEventListener('click', e=>{ 
-  if(!e.target.closest('#toolChip') && !e.target.closest('#dropdownPanel')) 
-    dropdown.classList.add('hidden'); 
+toolChip.addEventListener('click', () => dropdown.classList.toggle('hidden'));
+moreBtn.addEventListener('click', () => column2.style.display = column2.style.display === 'none' ? 'flex' : 'none');
+document.addEventListener('click', e => {
+  if (!e.target.closest('#toolChip') && !e.target.closest('#dropdownPanel'))
+    dropdown.classList.add('hidden');
 });
 
 // Filter options in search
@@ -1440,4 +1460,65 @@ document.querySelectorAll('.filter-option').forEach(filter => {
   filter.addEventListener('click', () => {
     filter.classList.toggle('active');
   });
+});
+
+// Fix for mode switching
+window.addEventListener('modeChanged', (e) => {
+  if (e.detail.layout === 'search') {
+    // Reinitialize panels after mode switch
+    setTimeout(() => {
+      if (window.searchContextManager) {
+        window.searchContextManager.setupPanels();
+        window.searchContextManager.initializeOptions();
+      }
+    }, 200);
+  }
+});
+
+// Update mode icon on load
+document.addEventListener('DOMContentLoaded', () => {
+  updateModeIcon();
+
+  // Ensure search info panel is ready
+  const searchStage = document.getElementById('searchStage');
+  if (searchStage) {
+    const searchArea = searchStage.querySelector('.search-area');
+    if (searchArea && !document.getElementById('searchInfoPanel')) {
+      const panel = document.createElement('div');
+      panel.className = 'search-info-panel';
+      panel.id = 'searchInfoPanel';
+      searchArea.insertBefore(panel, searchArea.firstChild);
+    }
+  }
+});
+// Initialize mode toggle
+document.addEventListener('DOMContentLoaded', () => {
+  const modeToggleBtn = document.getElementById('modeToggleBtn');
+  const modeSwitcherPanel = document.getElementById('modeSwitcherPanel');
+  
+  if (modeToggleBtn && modeSwitcherPanel) {
+    modeToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      modeSwitcherPanel.classList.toggle('show');
+    });
+    
+    // Close panel when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.mode-switcher-panel-v2') && 
+          !e.target.closest('.mode-toggle-btn')) {
+        modeSwitcherPanel?.classList.remove('show');
+      }
+    });
+  }
+});
+
+// Ensure search context manager initializes properly
+window.addEventListener('load', () => {
+  // Force initialization after everything loads
+  if (window.searchContextManager) {
+    setTimeout(() => {
+      window.searchContextManager.setupPanels();
+      window.searchContextManager.initializeOptions();
+    }, 500);
+  }
 });

@@ -260,18 +260,7 @@ function showContextInfo(contextId) {
   });
 }
 
-function hideContextInfo() {
-  const infoPanel = document.getElementById('contextInfoPanel');
-  if (infoPanel) {
-    infoPanel.classList.remove('active');
-    activeContextOption = null;
 
-    // Remove active state from buttons
-    document.querySelectorAll('.context-option-icon').forEach(btn => {
-      btn.classList.remove('active');
-    });
-  }
-}
 
 // Update context options with AI analysis - now with add button
 function updateContextOptions() {
