@@ -267,6 +267,13 @@ body {
   display: flex;
 }
 
+/* Always keep inline image chips hidden; use the outside tray instead */
+.search-images-inline,
+.search-images-inline.has-images {
+  display: none !important;
+}
+
+
 .search-image-thumb {
   width: 24px;
   height: 24px;

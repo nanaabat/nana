@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="css/search_enhancements_css.css">
   <link rel="stylesheet" href="css/mobile-search.css">
   <link rel="stylesheet" href="css/enhanced-styles.css">
+  <link rel="stylesheet" href="css/mainp.css">
+  <link rel="stylesheet" href="css/more.css">
 
 
 </head>
@@ -84,39 +86,51 @@
       <div class="search-container" id="searchCircle">
         <label id="greetingText">Let's build something.</label>
 
-        <!-- Mode Selector -->
-        <div class="mode-selector" id="modeSelector">
-          <button class="mode-btn active" data-search-mode="generate">generate</button>
-          <button class="mode-btn" data-search-mode="search">search</button>
-          <button class="mode-btn" data-search-mode="chat">chat</button>
-        </div>
+        <!-- Remove old Mode Selector (will use new buttons) -->
 
         <div class="search-bubble" id="searchBubble">
           <form id="searchForm" class="search-form">
 
-            <div class="tool-chip" id="toolChip">
-              <span>＋</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-                <line x1="4" y1="21" x2="4" y2="14"></line>
-                <line x1="4" y1="10" x2="4" y2="3"></line>
-                <line x1="12" y1="21" x2="12" y2="12"></line>
-                <line x1="12" y1="8" x2="12" y2="3"></line>
-                <line x1="20" y1="21" x2="20" y2="16"></line>
-                <line x1="20" y1="12" x2="20" y2="3"></line>
-                <line x1="1" y1="14" x2="7" y2="14"></line>
-                <line x1="9" y1="8" x2="15" y2="8"></line>
-                <line x1="17" y1="16" x2="23" y2="16"></line>
-              </svg>
-              <span>Tools</span>
+            <!-- Reorganized left-side controls -->
+            <div class="left-controls">
+              <!-- Plus chip (like Claude's attachment) -->
+              <button type="button" class="plus-chip" id="plusChip" title="Add attachments">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </button>
+
+              <!-- Tools chip -->
+              <button type="button" class="tools-chip" id="toolsChip" title="Tools">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="4" y1="21" x2="4" y2="14"></line>
+                  <line x1="4" y1="10" x2="4" y2="3"></line>
+                  <line x1="12" y1="21" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12" y2="3"></line>
+                  <line x1="20" y1="21" x2="20" y2="16"></line>
+                  <line x1="20" y1="12" x2="20" y2="3"></line>
+                  <line x1="1" y1="14" x2="7" y2="14"></line>
+                  <line x1="9" y1="8" x2="15" y2="8"></line>
+                  <line x1="17" y1="16" x2="23" y2="16"></line>
+                </svg>
+              </button>
+
+              <!-- Mode switcher (moved from right) -->
+              <button type="button" class="mode-switch-chip" id="modeSwitchChip" title="Switch Mode">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                </svg>
+              </button>
             </div>
 
             <!-- Inline images display -->
-            <div class="search-images-inline" id="searchImagesInline"></div>
+            <!--div class="search-images-inline" id="searchImagesInline"></div-->
 
             <textarea id="searchInput" placeholder="Make anything..." rows="1"></textarea>
             <span class="word-counter" id="wordCounter">0/50</span>
 
-            <!-- Edge-hugging icons -->
+            <!-- Right-side icons (without mode toggle) -->
             <div class="trail" id="trail">
               <!-- camera upload -->
               <button class="icon-btn" type="button" id="btnUpload" title="Upload images">
@@ -149,12 +163,6 @@
                   <path d="M17 7v10"></path>
                 </svg>
               </button>
-              <!-- Mode toggle button positioned at the end -->
-              <button type="button" class="mode-toggle-inline" id="modeToggleInline" title="Switch Mode">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-                </svg>
-              </button>
             </div>
             <button id="actionChip" type="submit" aria-label="Generate">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
@@ -167,273 +175,487 @@
           </form>
         </div>
 
-        <!-- Dropdown -->
-        <div class="dropdown-panel hidden" id="dropdownPanel">
-          <div class="column">
-            <span id="addPhotos">Add photos & files</span>
-            <span>Agent mode</span>
-            <span>Deep research</span>
-            <span>Create image</span>
-            <span>Study and learn</span>
-            <span id="moreBtn">More</span>
-          </div>
-          <div class="column" id="column2" style="display:none;">
-            <span>Web search</span>
-            <span>Canvas</span>
-            <span>Connect Google Drive</span>
-            <span>Connect OneDrive</span>
-            <span>Connect Sharepoint</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Uploaded Images Container -->
-      <div class="uploaded-images-container" id="uploadedImagesContainer">
-        <button class="upload-more-btn" id="uploadMoreBtn" title="Add more images">
-          <svg viewBox="0 0 24 24">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
-      </div>
-    </div>
-
-
-    <!-- Generation Layout -->
-    <section class="result-stage" id="resultStage">
-      <div class="generation-container">
-        <div class="search-area" id="searchArea">
-          <!-- Content area will be dynamically added here -->
-        </div>
-
-        <div class="image-area">
-          <div class="image-panel" id="imagePanel">
-            <div class="grid-controls">
-              <button class="gc-btn" id="colMinus" aria-label="Fewer columns">−</button>
-              <button class="gc-btn" id="colPlus" aria-label="More columns">+</button>
+        <!-- Plus dropdown (Claude-style) -->
+        <div class="plus-dropdown hidden" id="plusDropdown">
+          <div class="dropdown-section">
+            <div class="dropdown-item" id="addPhotos">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Add photos & files</div>
+                <div class="dropdown-item-desc">Images, PDFs, documents</div>
+              </div>
             </div>
 
-            <div class="image-scroll" id="imageScroll">
-              <div class="image-grid" id="imageGrid" style="grid-template-columns: repeat(1, 1fr);">
+            <div class="dropdown-item" id="connectDrive">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Connect Google Drive</div>
+                <div class="dropdown-item-desc">Access cloud files</div>
+              </div>
+            </div>
+
+            <div class="dropdown-item" id="connectOneDrive">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7 3 9 3 9h8s3-2 3-9"></path>
+                  <line x1="12" y1="2" x2="12" y2="8"></line>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Connect OneDrive</div>
+                <div class="dropdown-item-desc">Microsoft cloud storage</div>
+              </div>
+            </div>
+
+            <div class="dropdown-separator"></div>
+
+            <div class="dropdown-item" id="studyMode">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Study and learn</div>
+                <div class="dropdown-item-desc">Upload materials to study</div>
+              </div>
+            </div>
+
+            <div class="dropdown-item" id="createImage">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Create image</div>
+                <div class="dropdown-item-desc">Generate with AI</div>
               </div>
             </div>
           </div>
-
-          <!-- Context options (left side) -->
-          <div class="context-option-bar" id="contextOptionBar">
-            <!-- Options will be dynamically inserted here based on image content -->
-          </div>
-
-          <!-- Image options (right side) -->
-          <div class="image-option-bar">
-            <button class="image-option-icon" data-tooltip="Enhance" id="optEnhance" aria-label="Enhance">
-              <svg viewBox="0 0 24 24">
-                <path
-                  d="M12 3v3M12 18v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M3 12h3M18 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" />
-              </svg>
-            </button>
-            <button class="image-option-icon" data-tooltip="Edit in Egyir" id="optEdit" aria-label="Edit in Egyir">
-              <svg viewBox="0 0 24 24">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z" />
-              </svg>
-            </button>
-            <button class="image-option-icon" data-tooltip="Variations" id="optVariations" aria-label="Variations">
-              <svg viewBox="0 0 24 24">
-                <path d="M3 3h7v7H3z" />
-                <path d="M14 14h7v7h-7z" />
-                <path d="M14 3h7v7h-7z" />
-                <path d="M3 14h7v7H3z" />
-              </svg>
-            </button>
-            <button class="image-option-icon" data-tooltip="Download" id="optDownload" aria-label="Download">
-              <svg viewBox="0 0 24 24">
-                <path d="M12 3v12" />
-                <path d="M7 11l5 5 5-5" />
-                <path d="M5 21h14" />
-              </svg>
-            </button>
-            <button class="image-option-icon" data-tooltip="Share" id="optShare" aria-label="Share">
-              <svg viewBox="0 0 24 24">
-                <circle cx="18" cy="5" r="3" />
-                <circle cx="6" cy="12" r="3" />
-                <circle cx="18" cy="19" r="3" />
-                <path d="M8.59 13.51l6.83 3.98" />
-                <path d="M15.41 6.51L8.59 10.49" />
-              </svg>
-            </button>
-            <button class="image-option-icon" data-tooltip="Info" id="optInfo" aria-label="Info">
-              <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 16v-4" />
-                <path d="M12 8h.01" />
-              </svg>
-            </button>
-          </div>
         </div>
-      </div>
-    </section>
 
+        <!-- Tools dropdown -->
+        <div class="tools-dropdown hidden" id="toolsDropdown">
+          <div class="dropdown-section">
+            <div class="dropdown-item" id="agentMode">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                  <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                  <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Agent mode</div>
+                <div class="dropdown-item-desc">AI assistant conversation</div>
+              </div>
+            </div>
 
+            <div class="dropdown-item" id="deepResearch">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.35-4.35"></path>
+                  <line x1="11" y1="8" x2="11" y2="14"></line>
+                  <line x1="8" y1="11" x2="14" y2="11"></line>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Deep research</div>
+                <div class="dropdown-item-desc">Comprehensive analysis</div>
+              </div>
+            </div>
 
+            <div class="dropdown-item" id="webSearch">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                  </path>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Web search</div>
+                <div class="dropdown-item-desc">Search the internet</div>
+              </div>
+            </div>
 
-    <!-- Search Layout -->
-    <section class="search-stage" id="searchStage">
-      <div class="generation-container">
-        <!-- LEFT: docked search + history -->
-        <div class="search-area">
-          <div class="search-wrapper docked">
-            <div class="search-container">
-              <div class="search-bubble">
-                <form class="search-form"
-                  onsubmit="event.preventDefault(); runSearch_SEARCH(this.querySelector('textarea').value)">
-                  <textarea id="searchQueryDocked" placeholder="Find anything"></textarea>
-                  <button id="searchSubmitBtn" class="show" type="submit" title="Search">
-                    <svg viewBox="0 0 24 24">
-                      <circle cx="11" cy="11" r="7" />
-                      <path d="M20 20l-4.2-4.2" />
-                    </svg>
-                  </button>
-                </form>
+            <div class="dropdown-item" id="canvas">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                  <path d="M9 3v18"></path>
+                  <path d="M15 3v18"></path>
+                  <path d="M3 9h18"></path>
+                  <path d="M3 15h18"></path>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Canvas</div>
+                <div class="dropdown-item-desc">Visual workspace</div>
+              </div>
+            </div>
+
+            <div class="dropdown-separator"></div>
+
+            <div class="dropdown-item" id="moreOptions">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="1"></circle>
+                  <circle cx="12" cy="5" r="1"></circle>
+                  <circle cx="12" cy="19" r="1"></circle>
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">More options</div>
+                <div class="dropdown-item-desc">Advanced features</div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Search-specific history -->
-          <div class="history-platform active" id="searchHistoryPlatform">
-            <div class="history-header">
-              <div class="history-title" onclick="toggleSearchHistory()">Search History</div>
-              <div class="history-clear" onclick="clearSearchHistory()">Clear</div>
+        <!-- Mode switcher dropdown (unchanged but styled) -->
+        <div class="mode-dropdown hidden" id="modeDropdown">
+          <div class="dropdown-section">
+            <div class="dropdown-item mode-dropdown-item active" data-mode="generate">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="M21 15l-5-5L5 21" />
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Generate</div>
+                <div class="dropdown-item-desc">Create AI images</div>
+              </div>
             </div>
-            <div class="history-items" id="searchHistoryItems"></div>
+
+            <div class="dropdown-item mode-dropdown-item" data-mode="search">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="M21 21l-4.35-4.35" />
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Search</div>
+                <div class="dropdown-item-desc">Find & compare</div>
+              </div>
+            </div>
+
+            <div class="dropdown-item mode-dropdown-item" data-mode="chat">
+              <div class="dropdown-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <div class="dropdown-item-content">
+                <div class="dropdown-item-title">Chat</div>
+                <div class="dropdown-item-desc">AI assistant</div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- RIGHT: image panel with + / − controls -->
-        <div class="image-area">
-          <!-- inside #searchStage ... -->
-          <div class="image-panel">
-            <div class="grid-controls">
-              <button class="gc-btn" id="zoomOut_SEARCH">−</button>
-              <button class="gc-btn" id="zoomIn_SEARCH">+</button>
-            </div>
-            <div class="image-scroll" id="scroller_SEARCH">
-              <div class="image-grid" id="grid_SEARCH"></div>
-            </div>
-          </div>
+        <!-- Attachment container (add inside search-bubble after textarea) -->
+        <!--div class="attachment-container" id="attachmentContainer"></div-->
 
-          <!-- Left side: AI-generated contextual options (THIS WAS MISSING) -->
-          <div class="context-option-bar" id="searchContextBar"></div>
-
-          <!-- Right side: Media/content options (THIS WAS MISSING) -->
-          <div class="image-option-bar" id="searchMediaBar"></div>
-        </div>
+        
       </div>
-    </section>
 
 
-
-    <!-- Agent Layout (ChatGPT-style) -->
-    <section class="agent-stage" id="agentStage">
-      <div class="agent-container-gpt">
-        <!-- Sidebar -->
-        <div class="agent-sidebar">
-          <button class="agent-new-chat">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+        <!-- Uploaded Images Container -->
+        <div class="uploaded-images-container" id="uploadedImagesContainer">
+          <button class="upload-more-btn" id="uploadMoreBtn" title="Add more images">
+            <svg viewBox="0 0 24 24">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
-            New chat
           </button>
-
-          <div class="agent-chat-history">
-            <div class="agent-history-section">
-              <div class="agent-history-title">Today</div>
-              <div class="agent-history-items" id="agentTodayHistory"></div>
-            </div>
-            <div class="agent-history-section">
-              <div class="agent-history-title">Yesterday</div>
-              <div class="agent-history-items" id="agentYesterdayHistory"></div>
-            </div>
-            <div class="agent-history-section">
-              <div class="agent-history-title">Previous 7 days</div>
-              <div class="agent-history-items" id="agentWeekHistory"></div>
-            </div>
-          </div>
-
-          <div class="agent-sidebar-footer">
-            <button class="agent-footer-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M12 1v6m0 6v6m11-7h-6m-6 0H1"></path>
-              </svg>
-              Settings
-            </button>
-          </div>
         </div>
 
-        <!-- Main Chat Area -->
-        <div class="agent-main">
-          <div class="agent-header-gpt">
-            <button class="agent-toggle-sidebar" id="toggleSidebar">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="3" y1="12" x2="21" y2="12"></line>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <line x1="3" y1="18" x2="21" y2="18"></line>
-              </svg>
-            </button>
-            <div class="agent-model-selector">
-              ESI Agent 4.0
-            </div>
-            <button class="agent-close-btn" onclick="backToMain()">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
-            </button>
+      <!-- Attachment Preview Modal -->
+      <div class="attachment-preview-modal" id="attachmentPreviewModal">
+        <div class="preview-content">
+          <button class="preview-close" onclick="closePreview()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <img id="previewImage" src="" alt="Preview">
+        </div>
+      </div>
+
+      <!-- Voice Mode Indicator -->
+      <div class="voice-indicator" id="voiceIndicator">
+        <div class="voice-bars">
+          <div class="voice-bar"></div>
+          <div class="voice-bar"></div>
+          <div class="voice-bar"></div>
+          <div class="voice-bar"></div>
+          <div class="voice-bar"></div>
+        </div>
+        <div class="voice-text">Listening...</div>
+      </div>
+
+
+
+
+      <!-- Generation Layout -->
+      <section class="result-stage" id="resultStage">
+        <div class="generation-container">
+          <div class="search-area" id="searchArea">
+            <!-- Content area will be dynamically added here -->
           </div>
 
-          <div class="agent-messages" id="agentMessages">
-            <div class="agent-welcome">
-              <h1>How can I help you today?</h1>
-            </div>
-          </div>
+          <div class="image-area">
+            <div class="image-panel" id="imagePanel">
+              <div class="grid-controls">
+                <button class="gc-btn" id="colMinus" aria-label="Fewer columns">−</button>
+                <button class="gc-btn" id="colPlus" aria-label="More columns">+</button>
+              </div>
 
-          <div class="agent-input-container">
-            <div class="agent-input-wrapper">
-              <textarea class="agent-input-gpt" id="agentInputGPT" placeholder="Message ESI Agent..."
-                rows="1"></textarea>
-              <button class="agent-send-btn" id="agentSendGPT" disabled>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="22" y1="2" x2="11" y2="13"></line>
-                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              <div class="image-scroll" id="imageScroll">
+                <div class="image-grid" id="imageGrid" style="grid-template-columns: repeat(1, 1fr);">
+                </div>
+              </div>
+            </div>
+
+            <!-- Context options (left side) -->
+            <div class="context-option-bar" id="contextOptionBar">
+              <!-- Options will be dynamically inserted here based on image content -->
+            </div>
+
+            <!-- Image options (right side) -->
+            <div class="image-option-bar">
+              <button class="image-option-icon" data-tooltip="Enhance" id="optEnhance" aria-label="Enhance">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M12 3v3M12 18v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M3 12h3M18 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" />
+                </svg>
+              </button>
+              <button class="image-option-icon" data-tooltip="Edit in Egyir" id="optEdit" aria-label="Edit in Egyir">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z" />
+                </svg>
+              </button>
+              <button class="image-option-icon" data-tooltip="Variations" id="optVariations" aria-label="Variations">
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 3h7v7H3z" />
+                  <path d="M14 14h7v7h-7z" />
+                  <path d="M14 3h7v7h-7z" />
+                  <path d="M3 14h7v7H3z" />
+                </svg>
+              </button>
+              <button class="image-option-icon" data-tooltip="Download" id="optDownload" aria-label="Download">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 3v12" />
+                  <path d="M7 11l5 5 5-5" />
+                  <path d="M5 21h14" />
+                </svg>
+              </button>
+              <button class="image-option-icon" data-tooltip="Share" id="optShare" aria-label="Share">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <path d="M8.59 13.51l6.83 3.98" />
+                  <path d="M15.41 6.51L8.59 10.49" />
+                </svg>
+              </button>
+              <button class="image-option-icon" data-tooltip="Info" id="optInfo" aria-label="Info">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 16v-4" />
+                  <path d="M12 8h.01" />
                 </svg>
               </button>
             </div>
-            <div class="agent-input-info">
-              ESI Agent can make mistakes. Check important info.
+          </div>
+        </div>
+      </section>
+
+
+
+
+      <!-- Search Layout -->
+      <section class="search-stage" id="searchStage">
+        <div class="generation-container">
+          <!-- LEFT: docked search + history -->
+          <div class="search-area">
+            <div class="search-wrapper docked">
+              <div class="search-container">
+                <div class="search-bubble">
+                  <form class="search-form"
+                    onsubmit="event.preventDefault(); runSearch_SEARCH(this.querySelector('textarea').value)">
+                    <textarea id="searchQueryDocked" placeholder="Find anything"></textarea>
+                    <button id="searchSubmitBtn" class="show" type="submit" title="Search">
+                      <svg viewBox="0 0 24 24">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M20 20l-4.2-4.2" />
+                      </svg>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- Search-specific history -->
+            <div class="history-platform active" id="searchHistoryPlatform">
+              <div class="history-header">
+                <div class="history-title" onclick="toggleSearchHistory()">Search History</div>
+                <div class="history-clear" onclick="clearSearchHistory()">Clear</div>
+              </div>
+              <div class="history-items" id="searchHistoryItems"></div>
+            </div>
+          </div>
+
+          <!-- RIGHT: image panel with + / − controls -->
+          <div class="image-area">
+            <!-- inside #searchStage ... -->
+            <div class="image-panel">
+              <div class="grid-controls">
+                <button class="gc-btn" id="zoomOut_SEARCH">−</button>
+                <button class="gc-btn" id="zoomIn_SEARCH">+</button>
+              </div>
+              <div class="image-scroll" id="scroller_SEARCH">
+                <div class="image-grid" id="grid_SEARCH"></div>
+              </div>
+            </div>
+
+            <!-- Left side: AI-generated contextual options (THIS WAS MISSING) -->
+            <div class="context-option-bar" id="searchContextBar"></div>
+
+            <!-- Right side: Media/content options (THIS WAS MISSING) -->
+            <div class="image-option-bar" id="searchMediaBar"></div>
+          </div>
+        </div>
+      </section>
+
+
+
+      <!-- Agent Layout (ChatGPT-style) -->
+      <section class="agent-stage" id="agentStage">
+        <div class="agent-container-gpt">
+          <!-- Sidebar -->
+          <div class="agent-sidebar">
+            <button class="agent-new-chat">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              New chat
+            </button>
+
+            <div class="agent-chat-history">
+              <div class="agent-history-section">
+                <div class="agent-history-title">Today</div>
+                <div class="agent-history-items" id="agentTodayHistory"></div>
+              </div>
+              <div class="agent-history-section">
+                <div class="agent-history-title">Yesterday</div>
+                <div class="agent-history-items" id="agentYesterdayHistory"></div>
+              </div>
+              <div class="agent-history-section">
+                <div class="agent-history-title">Previous 7 days</div>
+                <div class="agent-history-items" id="agentWeekHistory"></div>
+              </div>
+            </div>
+
+            <div class="agent-sidebar-footer">
+              <button class="agent-footer-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M12 1v6m0 6v6m11-7h-6m-6 0H1"></path>
+                </svg>
+                Settings
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Chat Area -->
+          <div class="agent-main">
+            <div class="agent-header-gpt">
+              <button class="agent-toggle-sidebar" id="toggleSidebar">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="3" y1="12" x2="21" y2="12"></line>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+              </button>
+              <div class="agent-model-selector">
+                ESI Agent 4.0
+              </div>
+              <button class="agent-close-btn" onclick="backToMain()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+
+            <div class="agent-messages" id="agentMessages">
+              <div class="agent-welcome">
+                <h1>How can I help you today?</h1>
+              </div>
+            </div>
+
+            <div class="agent-input-container">
+              <div class="agent-input-wrapper">
+                <textarea class="agent-input-gpt" id="agentInputGPT" placeholder="Message ESI Agent..."
+                  rows="1"></textarea>
+                <button class="agent-send-btn" id="agentSendGPT" disabled>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </button>
+              </div>
+              <div class="agent-input-info">
+                ESI Agent can make mistakes. Check important info.
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
 
-    <div class="tooltip-box"></div>
+      <div class="tooltip-box"></div>
 
 
-  </div>
+    </div>
 
 
-  <!-- JavaScript Files -->
-  <!-- JavaScript Files -->
-  <script src="js/main.js"></script>
-  <script src="js/generate.js"></script>
-  <script src="js/search-js-fixfix.js"></script>
-  <script src="js/chat.js"></script>
-  <!--script src="js/ai-context.js"></script-->
-  <script src="js/mode-switcher.js"></script>
-  <script src="js/search_functionality_js.js"></script>
+    <!-- JavaScript Files -->
+    <script src="js/mainl.js"></script>
+    <script src="js/generate.js"></script>
+    <script src="js/search-js-fixfix.js"></script>
+    <script src="js/chat.js"></script>
+    <script src="js/mode-switcher.js"></script>
+    <script src="js/search_functionality_js.js"></script>
+    <script src="js/search-bubble-js.js"></script>
+    <script src="js/enhanced-bubble-ui.js"></script>
 
 
 

@@ -785,11 +785,11 @@ function updateUploadedImagesDisplay() {
     });
   });
 
-  updateInlineImages();
+  //updateInlineImages();
   updateActionButton();
 }
 
-function updateInlineImages() {
+/*function updateInlineImages() {
   if (!searchImagesInline) return;
 
   searchImagesInline.innerHTML = '';
@@ -818,7 +818,7 @@ function updateInlineImages() {
   } else {
     searchImagesInline.classList.remove('has-images');
   }
-}
+}*/
 
 // Launch different layouts based on mode
 function launchGeneration() {
@@ -1522,3 +1522,8 @@ window.addEventListener('load', () => {
     }, 500);
   }
 });
+
+
+//new
+// Override the existing launchGeneration function
+
