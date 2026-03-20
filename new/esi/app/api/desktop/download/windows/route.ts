@@ -1,12 +1,15 @@
 import fs from "node:fs";
 import { NextResponse } from "next/server";
-import { readLatestInfoFromPublic, getDesktopReleaseAssetFsPath, mimeTypeForAsset } from "@/lib/desktop/release";
+import { getDesktopReleaseAssetFsPath, getDesktopReleaseBaseUrl, mimeTypeForAsset, readLatestInfoFromPublic } from "@/lib/desktop/release";
 
 export async function GET(request: Request) {
   const latest = await readLatestInfoFromPublic();
   if (!latest) {
+    const base = process.env.ESI_DESKTOP_RELEASE_BASE_URL || getDesktopReleaseBaseUrl();
     return NextResponse.json(
-      { error: "Desktop release assets not published yet (missing public/desktop-release/latest.yml)." },
+      base
+        ? { error: "Desktop release assets not published yet (missing remote latest.yml).", remoteLatestYmlUrl: `${base}/latest.yml` }
+        : { error: "Desktop release assets not published yet (missing public/desktop-release/latest.yml)." },
       { status: 503 }
     );
   }

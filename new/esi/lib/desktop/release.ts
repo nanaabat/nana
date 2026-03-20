@@ -15,7 +15,7 @@ function getDesktopReleaseDir(): string {
   return path.join(process.cwd(), "public", "desktop-release");
 }
 
-function getDesktopReleaseBaseUrl(): string | null {
+export function getDesktopReleaseBaseUrl(): string | null {
   const v = process.env.ESI_DESKTOP_RELEASE_BASE_URL;
   if (!v) return null;
   // Normalize by removing trailing slashes.

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { getDesktopReleaseAssetFsPath, mimeTypeForAsset, readLatestInfoFromPublic } from "@/lib/desktop/release";
+import { getDesktopReleaseAssetFsPath, getDesktopReleaseBaseUrl, mimeTypeForAsset, readLatestInfoFromPublic } from "@/lib/desktop/release";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +26,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
   // release folder hasn't been populated yet.
   const latest = await readLatestInfoFromPublic();
   if (!latest) {
+    const base = remoteBase || getDesktopReleaseBaseUrl();
     return NextResponse.json(
-      { error: "Desktop release assets not published yet (missing public/desktop-release/latest.yml)." },
+      base
+        ? { error: "Desktop release assets not published yet (missing remote latest.yml)." , remoteLatestYmlUrl: `${base}/latest.yml` }
+        : { error: "Desktop release assets not published yet (missing public/desktop-release/latest.yml)." },
       { status: 503 }
     );
   }
