@@ -14,7 +14,6 @@ module.exports = {
     target: ["nsis"],
     artifactName: "Esi Setup ${version}.${ext}"
   },
-  differentialPackage: true,
   publish: publishUrl
     ? [
         {
