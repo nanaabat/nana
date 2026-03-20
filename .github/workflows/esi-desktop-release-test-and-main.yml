@@ -50,6 +50,7 @@ jobs:
         shell: pwsh
         run: |
           $ver = (Get-Content new/esi/new/desktop/package.json -Raw | ConvertFrom-Json).version
+          $env:ESI_DESKTOP_VERSION = $ver
           "ESI_DESKTOP_VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append
           node new/esi/scripts/generate-desktop-latest-yml.mjs --distDir new/esi/new/desktop/dist
 
