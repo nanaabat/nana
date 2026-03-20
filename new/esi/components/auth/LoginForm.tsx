@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -14,10 +14,7 @@ import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { env } from "@/config/env";
 
 export function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo =
-    searchParams.get("redirect") ?? searchParams.get("next") ?? "/dashboard";
   const errorParam = searchParams.get("error");
 
   const [mounted, setMounted] = useState(false);
@@ -39,10 +36,10 @@ export function LoginForm() {
       process.env.NEXT_PUBLIC_SUPABASE_URL &&
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     );
-  const callbackParams = new URLSearchParams({
-    next: redirectTo,
-  });
-  const callbackUrl = `${env.NEXT_PUBLIC_APP_URL}/auth/callback?${callbackParams.toString()}`;
+  // IMPORTANT: Supabase "Redirect URLs" matching is strict. To avoid OAuth redirect
+  // allowlist mismatches, keep the OAuth/email redirect URL simple.
+  // The callback route defaults to redirecting to `/dashboard` when `next` is absent.
+  const callbackUrl = `${env.NEXT_PUBLIC_APP_URL}/auth/callback`;
 
   async function handleMagicLink(e: React.FormEvent) {
     e.preventDefault();
