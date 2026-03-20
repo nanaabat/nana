@@ -22,7 +22,8 @@ export async function createSupabaseServerClient() {
   // Desktop requests use `Authorization: Bearer <token>` instead of cookie sessions.
   // When present, create a supabase client that authenticates with the bearer token
   // so RLS policies work for `/api/projects/*` and desktop pairing/commit flows.
-  const authHeader = nextHeaders().get("authorization");
+  const headers = await nextHeaders();
+  const authHeader = headers.get("authorization");
   const bearerToken = authHeader?.toLowerCase().startsWith("bearer ")
     ? authHeader.slice("Bearer ".length).trim()
     : null;
