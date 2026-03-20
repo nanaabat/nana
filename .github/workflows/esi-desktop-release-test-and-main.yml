@@ -81,11 +81,17 @@ jobs:
           const fetch = global.fetch;
           const MAIN = process.env.MAIN_ESI_WEB_BASE_URL;
           const TEST = process.env.TEST_ESI_WEB_BASE_URL;
-          const latestText = async (base) => {
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          const latestText = async (base, retries = 18, delayMs = 10000) => {
             const url = base + '/api/desktop/updates/windows/latest.yml';
-            const r = await fetch(url, { cache: 'no-store' });
-            if (!r.ok) throw new Error('latest.yml fetch failed: ' + url + ' status=' + r.status);
-            return await r.text();
+            let lastErr = null;
+            for (let i = 0; i < retries; i++) {
+              const r = await fetch(url, { cache: 'no-store' });
+              if (r.ok) return await r.text();
+              lastErr = new Error('latest.yml fetch failed: ' + url + ' status=' + r.status);
+              if (i < retries - 1) await sleep(delayMs);
+            }
+            throw lastErr;
           };
           const parse = (txt) => {
             const version = (txt.match(/^\\s*version:\\s*([^\\s#]+)\\s*$/m) || [])[1];
@@ -114,8 +120,13 @@ jobs:
           
           // Route health + artifact parity
           const downloadUrl = TEST + '/api/desktop/download/windows';
-          const d = await fetch(downloadUrl, { cache: 'no-store' });
-          if (!d.ok) throw new Error('download route failed status=' + d.status);
+          let d = null;
+          for (let i = 0; i < 18; i++) {
+            const r = await fetch(downloadUrl, { cache: 'no-store' });
+            if (r.ok) { d = r; break; }
+            if (i < 17) await sleep(10000);
+          }
+          if (!d) throw new Error('download route failed after retries');
           const cl = d.headers.get('content-length');
           if (!cl || Number(cl) <= 0) throw new Error('Content-Length missing/zero');
           const cd = d.headers.get('content-disposition') || '';
