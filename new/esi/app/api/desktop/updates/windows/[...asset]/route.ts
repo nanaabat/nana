@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import {
-  buildDesktopReleaseFetchHeaders,
+  fetchDesktopReleaseAsset,
   getDesktopReleaseAssetFsPath,
   getDesktopReleaseBaseUrl,
   mimeTypeForAsset,
@@ -48,10 +48,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
 
   // Remote mode: proxy from uploaded release assets.
   if (remoteBase) {
-    const remoteUrl = `${remoteBase.replace(/\/+$/, "")}/${assetRelativePath}`;
-    const headers = buildDesktopReleaseFetchHeaders();
-    const res = await fetch(remoteUrl, { cache: "no-store", ...(headers ? { headers } : {}) });
-    if (!res.ok) {
+    const res = await fetchDesktopReleaseAsset(remoteBase, assetRelativePath);
+    if (!res) {
+      const remoteUrl = `${remoteBase.replace(/\/+$/, "")}/${assetRelativePath}`;
       const githubPrivateHint =
         remoteUrl.includes("github.com/") && remoteUrl.includes("/releases/download/")
           ? " If this repository is private, set ESI_DESKTOP_RELEASE_AUTH_TOKEN in the web environment."

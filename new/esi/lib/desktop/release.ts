@@ -32,10 +32,103 @@ function getDesktopReleaseAuthToken(): string | null {
 export function buildDesktopReleaseFetchHeaders(): HeadersInit | undefined {
   const token = getDesktopReleaseAuthToken();
   if (!token) return undefined;
-  // Works for GitHub private release downloads and generic bearer-protected buckets.
+  // Works for generic bearer-protected buckets and GitHub API calls.
   return {
     Authorization: `Bearer ${token}`,
   };
+}
+
+type GitHubReleaseRef = {
+  owner: string;
+  repo: string;
+  tag: string;
+};
+
+function parseGitHubReleaseBaseUrl(baseUrl: string): GitHubReleaseRef | null {
+  // Example:
+  // https://github.com/<owner>/<repo>/releases/download/<tag>
+  const m = baseUrl.match(
+    /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/download\/([^/]+)\/?$/i
+  );
+  if (!m) return null;
+  const [, owner, repo, tag] = m;
+  return { owner, repo, tag };
+}
+
+type GitHubReleaseAsset = {
+  id: number;
+  name: string;
+};
+
+async function fetchGitHubReleaseByTag(ref: GitHubReleaseRef): Promise<GitHubReleaseAsset[] | null> {
+  const token = getDesktopReleaseAuthToken();
+  if (!token) return null;
+
+  const releaseUrl = `https://api.github.com/repos/${ref.owner}/${ref.repo}/releases/tags/${encodeURIComponent(ref.tag)}`;
+  const res = await fetch(releaseUrl, {
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+  });
+  if (!res.ok) return null;
+  const json = (await res.json()) as { assets?: Array<{ id?: number; name?: string }> };
+  const assets = (json.assets ?? [])
+    .filter((a) => typeof a.id === "number" && typeof a.name === "string")
+    .map((a) => ({ id: a.id as number, name: a.name as string }));
+  return assets;
+}
+
+async function fetchGitHubReleaseAssetByName(
+  ref: GitHubReleaseRef,
+  assetName: string
+): Promise<Response | null> {
+  const token = getDesktopReleaseAuthToken();
+  if (!token) return null;
+
+  const assets = await fetchGitHubReleaseByTag(ref);
+  if (!assets) return null;
+  const asset = assets.find((a) => a.name === assetName);
+  if (!asset) return null;
+
+  const assetUrl = `https://api.github.com/repos/${ref.owner}/${ref.repo}/releases/assets/${asset.id}`;
+  const res = await fetch(assetUrl, {
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/octet-stream",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+    redirect: "follow",
+  });
+  if (!res.ok) return null;
+  return res;
+}
+
+export async function fetchDesktopReleaseAsset(
+  remoteBaseUrl: string,
+  assetRelativePath: string
+): Promise<Response | null> {
+  const normalizedAsset = assetRelativePath.replace(/\\/g, "/").replace(/^\/+/, "");
+  const githubRef = parseGitHubReleaseBaseUrl(remoteBaseUrl);
+
+  if (githubRef) {
+    // For GitHub private repos, fetch via Releases API by asset name.
+    const byApi = await fetchGitHubReleaseAssetByName(
+      githubRef,
+      normalizedAsset.replace(/^.*[\\/]/, "")
+    );
+    if (byApi) return byApi;
+  }
+
+  // Generic URL fallback (public assets or non-GitHub stores).
+  const headers = buildDesktopReleaseFetchHeaders();
+  const url = `${remoteBaseUrl.replace(/\/+$/, "")}/${normalizedAsset}`;
+  const res = await fetch(url, { cache: "no-store", ...(headers ? { headers } : {}) });
+  if (!res.ok) return null;
+  return res;
 }
 
 function readTextFileSafe(filePath: string): string | null {
@@ -80,10 +173,8 @@ export function parseLatestYml(latestYmlText: string): DesktopLatestInfo | null 
 export async function readLatestInfoFromPublic(): Promise<DesktopLatestInfo | null> {
   const remoteBase = getDesktopReleaseBaseUrl();
   if (remoteBase) {
-    const url = `${remoteBase}/latest.yml`;
-    const headers = buildDesktopReleaseFetchHeaders();
-    const res = await fetch(url, { cache: "no-store", ...(headers ? { headers } : {}) });
-    if (!res.ok) return null;
+    const res = await fetchDesktopReleaseAsset(remoteBase, "latest.yml");
+    if (!res) return null;
     const text = await res.text();
     if (!text) return null;
     return parseLatestYml(text);
