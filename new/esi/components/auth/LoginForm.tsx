@@ -16,6 +16,7 @@ import { env } from "@/config/env";
 export function LoginForm() {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
+  const desktopExchangeKeyHash = searchParams.get("desktop_exchange_key_hash");
 
   const [mounted, setMounted] = useState(false);
   const [email, setEmail] = useState("");
@@ -29,6 +30,21 @@ export function LoginForm() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Desktop sign-in handoff:
+  // `/api/desktop/auth/start` opens `/login?desktop_exchange_key_hash=...`.
+  // We store it in a short-lived cookie so `/auth/callback` can redirect to
+  // `/api/desktop/auth/finalize` after Supabase creates the session.
+  useEffect(() => {
+    if (!mounted) return;
+    if (!desktopExchangeKeyHash) return;
+
+    // 30 minutes is enough for users to complete OAuth/magic link.
+    const maxAgeSeconds = 30 * 60;
+    document.cookie = `esi_desktop_exchange_key_hash=${encodeURIComponent(
+      desktopExchangeKeyHash
+    )}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax`;
+  }, [mounted, desktopExchangeKeyHash]);
 
   const configured =
     mounted &&

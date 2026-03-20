@@ -12,15 +12,27 @@ import { getCurrentUser } from "@/lib/auth/session";
 type LoginPageProps = {
   searchParams: Promise<{
     next?: string;
+    desktop_exchange_key_hash?: string;
   }>;
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const next = params.next ?? "/dashboard";
+  const desktopExchangeKeyHash = params.desktop_exchange_key_hash ?? "";
   const user = await getCurrentUser();
 
   if (user) {
+    // If this login was initiated from the desktop app, complete the auth handoff
+    // immediately by calling `/api/desktop/auth/finalize`.
+    if (desktopExchangeKeyHash) {
+      redirect(
+        `/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(
+          desktopExchangeKeyHash
+        )}`
+      );
+    }
+
     redirect(next);
   }
 

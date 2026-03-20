@@ -5,6 +5,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/db/server";
 
 export async function GET(request: Request) {
@@ -18,6 +19,22 @@ export async function GET(request: Request) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
 
       if (!error) {
+        // Desktop sign-in handoff: if the login page set a short-lived cookie
+        // with the exchange hash, complete the handoff by redirecting to
+        // `/api/desktop/auth/finalize`.
+        const cookieStore = await cookies();
+        const desktopExchangeKeyHash =
+          cookieStore.get("esi_desktop_exchange_key_hash")?.value ?? null;
+
+        if (desktopExchangeKeyHash) {
+          cookieStore.delete("esi_desktop_exchange_key_hash");
+          return NextResponse.redirect(
+            `${origin}/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(
+              desktopExchangeKeyHash
+            )}`
+          );
+        }
+
         return NextResponse.redirect(`${origin}${next}`);
       }
     } catch {

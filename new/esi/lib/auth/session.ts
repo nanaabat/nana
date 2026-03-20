@@ -14,6 +14,9 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!isSupabaseConfigured()) return null;
 
   try {
+    // `createSupabaseServerClient()` supports both:
+    // - cookie sessions (web)
+    // - `Authorization: Bearer <token>` sessions (desktop)
     const supabase = await createSupabaseServerClient();
     const {
       data: { user },

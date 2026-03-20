@@ -5,8 +5,9 @@
  */
 
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers as nextHeaders } from "next/headers";
 import { env } from "@/config/env";
+import { createClient } from "@supabase/supabase-js";
 
 export async function createSupabaseServerClient() {
   const url = env.NEXT_PUBLIC_SUPABASE_URL;
@@ -16,6 +17,27 @@ export async function createSupabaseServerClient() {
     throw new Error(
       "Supabase not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local"
     );
+  }
+
+  // Desktop requests use `Authorization: Bearer <token>` instead of cookie sessions.
+  // When present, create a supabase client that authenticates with the bearer token
+  // so RLS policies work for `/api/projects/*` and desktop pairing/commit flows.
+  const authHeader = nextHeaders().get("authorization");
+  const bearerToken = authHeader?.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice("Bearer ".length).trim()
+    : null;
+
+  if (bearerToken) {
+    return createClient(url, key, {
+      auth: {
+        persistSession: false,
+      },
+      global: {
+        headers: {
+          Authorization: `Bearer ${bearerToken}`,
+        },
+      },
+    });
   }
 
   const cookieStore = await cookies();

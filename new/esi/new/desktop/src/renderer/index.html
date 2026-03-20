@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Esi Desktop</title>
+    <style>
+      :root {
+        --bg: #0f0f0f;
+        --panel: #252525;
+        --border: rgba(255, 255, 255, 0.12);
+        --text: #f5f5f5;
+        --muted: rgba(245, 245, 245, 0.72);
+        --accent: #7749f8;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 24px;
+        max-width: 860px;
+      }
+      .panel {
+        border: 1px solid var(--border);
+        background: var(--panel);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      h1 {
+        margin: 0 0 6px 0;
+        font-size: 20px;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-top: 12px;
+      }
+      input,
+      select {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        outline: none;
+        min-width: 220px;
+      }
+      button {
+        cursor: pointer;
+        background: var(--accent);
+        color: white;
+        border: 1px solid rgba(0, 0, 0, 0.2);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-weight: 600;
+      }
+      button.secondary {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .hidden {
+        display: none;
+      }
+      .status {
+        margin-top: 10px;
+        color: var(--muted);
+      }
+      code {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border);
+        padding: 2px 6px;
+        border-radius: 8px;
+      }
+      .small {
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="panel">
+        <h1>Esi Desktop (Windows)</h1>
+        <p>
+          Signed-in state + project sync using Esi web APIs.
+        </p>
+        <div id="desktopVersion" class="status"></div>
+      </div>
+
+      <div id="screenSignIn" class="panel">
+        <h1>Sign in</h1>
+        <p>Open your browser to complete sign-in. Then Esi will fetch your desktop token.</p>
+        <div class="row">
+          <button id="btnStartSignIn">Start sign-in</button>
+          <button id="btnOpenLatest" class="secondary" type="button" title="For debugging">Check latest</button>
+        </div>
+        <div id="signInStatus" class="status"></div>
+      </div>
+
+      <div id="screenPairing" class="panel hidden">
+        <h1>Pair a project</h1>
+        <p>Paste the pairing code from the web app (one-time).</p>
+        <div class="row">
+          <input id="pairingCode" placeholder="Pairing code" />
+          <button id="btnClaimPairing">Claim pairing</button>
+        </div>
+
+        <div class="row">
+          <input
+            id="folderPicker"
+            type="file"
+            webkitdirectory="true"
+            directory="true"
+            multiple
+            title="Optional: used to name this device"
+          />
+          <span class="small" style="color: var(--muted)">
+            Optional: pick a folder to name this device
+          </span>
+        </div>
+        <div id="pairingStatus" class="status"></div>
+      </div>
+
+      <div id="screenCommit" class="panel hidden">
+        <h1>Create a commit</h1>
+        <p>Upload a primary file and commit message. This writes state via <code>/api/projects/:id/states</code>.</p>
+        <div class="row">
+          <input id="commitMessage" placeholder="Commit message" style="min-width: 360px;" />
+          <select id="laneKey">
+            <option value="model">model</option>
+            <option value="drawings">drawings</option>
+            <option value="presentation">presentation</option>
+            <option value="other">other</option>
+          </select>
+        </div>
+        <div class="row">
+          <input id="primaryFile" type="file" accept=".3dm,.ai,.psd,.indd,.pdf,.png,.jpg,.jpeg" />
+          <input id="previewFile" type="file" accept=".png,.jpg,.jpeg,.pdf" />
+        </div>
+        <div class="row">
+          <button id="btnCreateCommit">Upload + create commit</button>
+          <button id="btnSignOut" class="secondary" type="button">Sign out</button>
+        </div>
+        <div id="commitStatus" class="status"></div>
+      </div>
+
+      <div class="panel small">
+        <p>
+          This is an MVP scaffold. Production requires signed builds + tested release feed deployment.
+        </p>
+      </div>
+    </div>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>
+

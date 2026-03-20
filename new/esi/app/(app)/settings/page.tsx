@@ -1,3 +1,5 @@
+import { DesktopDownloadCard } from "@/components/desktop/DesktopDownloadCard";
+
 export default function SettingsPage() {
   return (
     <div className="esi-settings-page space-y-8">
@@ -7,6 +9,13 @@ export default function SettingsPage() {
           Account and app preferences.
         </p>
       </div>
+
+      {/* Desktop download entry point (Windows) */}
+      <div className="max-w-xl">
+        {/** Server Component can render Client Components */}
+        <DesktopDownloadCard />
+      </div>
     </div>
   );
 }
+
