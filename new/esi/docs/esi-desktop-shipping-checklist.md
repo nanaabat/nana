@@ -54,7 +54,12 @@ Details: `esi-desktop-release-gates.md`.
 
 - [ ] HTTPS-only production endpoints; no accidental `http://` base URL in prod builds.
 - [ ] Auth handoff: short-lived codes, no tokens in client/server logs.
-- [ ] Code signing / SmartScreen expectations aligned with support (if signing is required for this channel).
+- [ ] Windows build is code-signed (Authenticode) for release channels; timestamp server enabled.
+- [ ] Signing cert + password secrets configured in CI environment:
+  - `ESI_WIN_SIGN_CERT_BASE64`
+  - `ESI_WIN_SIGN_CERT_PASSWORD`
+  - optional: `ESI_DESKTOP_PUBLISHER_NAME`, `ESI_WIN_SIGN_TIMESTAMP_URL`
+- [ ] SmartScreen support note ready for first installs while certificate reputation is still building.
 
 ---
 

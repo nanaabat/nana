@@ -42,6 +42,36 @@ jobs:
         working-directory: new/esi/new/desktop
         run: npm install
 
+      - name: Configure Windows code signing (optional)
+        shell: pwsh
+        env:
+          ESI_WIN_SIGN_CERT_BASE64: ${{ secrets.ESI_WIN_SIGN_CERT_BASE64 }}
+          ESI_WIN_SIGN_CERT_PASSWORD: ${{ secrets.ESI_WIN_SIGN_CERT_PASSWORD }}
+          ESI_DESKTOP_PUBLISHER_NAME: ${{ secrets.ESI_DESKTOP_PUBLISHER_NAME }}
+          ESI_WIN_SIGN_TIMESTAMP_URL: ${{ secrets.ESI_WIN_SIGN_TIMESTAMP_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_BASE64)) {
+            Write-Host "No signing certificate configured. Building unsigned desktop artifact."
+            Write-Host "For production trust/SmartScreen reputation, set ESI_WIN_SIGN_CERT_BASE64 + ESI_WIN_SIGN_CERT_PASSWORD secrets."
+            exit 0
+          }
+
+          if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_PASSWORD)) {
+            throw "ESI_WIN_SIGN_CERT_BASE64 is set but ESI_WIN_SIGN_CERT_PASSWORD is missing."
+          }
+
+          $certPath = Join-Path $env:RUNNER_TEMP "esi-codesign.pfx"
+          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:ESI_WIN_SIGN_CERT_BASE64))
+
+          "WIN_CSC_LINK=$certPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "WIN_CSC_KEY_PASSWORD=$env:ESI_WIN_SIGN_CERT_PASSWORD" | Out-File -FilePath $env:GITHUB_ENV -Append
+          if (-not [string]::IsNullOrWhiteSpace($env:ESI_DESKTOP_PUBLISHER_NAME)) {
+            "ESI_DESKTOP_PUBLISHER_NAME=$env:ESI_DESKTOP_PUBLISHER_NAME" | Out-File -FilePath $env:GITHUB_ENV -Append
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_TIMESTAMP_URL)) {
+            "ESI_WIN_SIGN_TIMESTAMP_URL=$env:ESI_WIN_SIGN_TIMESTAMP_URL" | Out-File -FilePath $env:GITHUB_ENV -Append
+          }
+
       - name: Build Windows installer
         working-directory: new/esi/new/desktop
         run: npm run build:win
