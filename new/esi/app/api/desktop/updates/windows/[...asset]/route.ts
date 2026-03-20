@@ -1,7 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { getDesktopReleaseAssetFsPath, getDesktopReleaseBaseUrl, mimeTypeForAsset, readLatestInfoFromPublic } from "@/lib/desktop/release";
+import {
+  buildDesktopReleaseFetchHeaders,
+  getDesktopReleaseAssetFsPath,
+  getDesktopReleaseBaseUrl,
+  mimeTypeForAsset,
+  readLatestInfoFromPublic,
+} from "@/lib/desktop/release";
 
 export const dynamic = "force-dynamic";
 
@@ -43,11 +49,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
   // Remote mode: proxy from uploaded release assets.
   if (remoteBase) {
     const remoteUrl = `${remoteBase.replace(/\/+$/, "")}/${assetRelativePath}`;
-    const res = await fetch(remoteUrl, { cache: "no-store" });
+    const headers = buildDesktopReleaseFetchHeaders();
+    const res = await fetch(remoteUrl, { cache: "no-store", ...(headers ? { headers } : {}) });
     if (!res.ok) {
+      const githubPrivateHint =
+        remoteUrl.includes("github.com/") && remoteUrl.includes("/releases/download/")
+          ? " If this repository is private, set ESI_DESKTOP_RELEASE_AUTH_TOKEN in the web environment."
+          : "";
       return NextResponse.json(
         {
-          error: "Asset not found",
+          error: `Asset not found.${githubPrivateHint}`,
           asset: assetRelativePath,
           latestVersion: latest.version,
           updateFeedUrl: `${origin}/api/desktop/updates/windows/latest.yml`,

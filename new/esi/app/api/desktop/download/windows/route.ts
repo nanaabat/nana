@@ -1,6 +1,12 @@
 import fs from "node:fs";
 import { NextResponse } from "next/server";
-import { getDesktopReleaseAssetFsPath, getDesktopReleaseBaseUrl, mimeTypeForAsset, readLatestInfoFromPublic } from "@/lib/desktop/release";
+import {
+  buildDesktopReleaseFetchHeaders,
+  getDesktopReleaseAssetFsPath,
+  getDesktopReleaseBaseUrl,
+  mimeTypeForAsset,
+  readLatestInfoFromPublic,
+} from "@/lib/desktop/release";
 
 export async function GET(request: Request) {
   const latest = await readLatestInfoFromPublic();
@@ -20,11 +26,16 @@ export async function GET(request: Request) {
   // Remote mode: proxy from uploaded release assets.
   if (remoteBase) {
     const remoteUrl = `${remoteBase.replace(/\/+$/, "")}/${installerPath}`;
-    const res = await fetch(remoteUrl, { cache: "no-store" });
+    const headers = buildDesktopReleaseFetchHeaders();
+    const res = await fetch(remoteUrl, { cache: "no-store", ...(headers ? { headers } : {}) });
     if (!res.ok) {
+      const githubPrivateHint =
+        remoteUrl.includes("github.com/") && remoteUrl.includes("/releases/download/")
+          ? " If this repository is private, set ESI_DESKTOP_RELEASE_AUTH_TOKEN in the web environment."
+          : "";
       return NextResponse.json(
         {
-          error: "Installer asset missing",
+          error: `Installer asset missing.${githubPrivateHint}`,
           installerPath: latest.installerPath,
           version: latest.version,
           status: res.status,

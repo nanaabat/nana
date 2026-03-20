@@ -22,6 +22,22 @@ export function getDesktopReleaseBaseUrl(): string | null {
   return v.replace(/\/+$/, "");
 }
 
+function getDesktopReleaseAuthToken(): string | null {
+  const token = process.env.ESI_DESKTOP_RELEASE_AUTH_TOKEN;
+  if (!token) return null;
+  const t = token.trim();
+  return t.length > 0 ? t : null;
+}
+
+export function buildDesktopReleaseFetchHeaders(): HeadersInit | undefined {
+  const token = getDesktopReleaseAuthToken();
+  if (!token) return undefined;
+  // Works for GitHub private release downloads and generic bearer-protected buckets.
+  return {
+    Authorization: `Bearer ${token}`,
+  };
+}
+
 function readTextFileSafe(filePath: string): string | null {
   try {
     return fs.readFileSync(filePath, "utf8");
@@ -65,7 +81,8 @@ export async function readLatestInfoFromPublic(): Promise<DesktopLatestInfo | nu
   const remoteBase = getDesktopReleaseBaseUrl();
   if (remoteBase) {
     const url = `${remoteBase}/latest.yml`;
-    const res = await fetch(url, { cache: "no-store" });
+    const headers = buildDesktopReleaseFetchHeaders();
+    const res = await fetch(url, { cache: "no-store", ...(headers ? { headers } : {}) });
     if (!res.ok) return null;
     const text = await res.text();
     if (!text) return null;
