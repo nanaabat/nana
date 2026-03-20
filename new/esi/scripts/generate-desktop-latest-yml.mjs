@@ -44,23 +44,51 @@ const blockmapCandidates = allFiles.filter((f) => f.toLowerCase().endsWith(".blo
 if (exeCandidates.length === 0) throw new Error(`No .exe found under ${absDistDir}`);
 if (blockmapCandidates.length === 0) throw new Error(`No .blockmap found under ${absDistDir}`);
 
-// Pick the most likely artifacts:
-// - exe: largest exe
-// - blockmap: matching prefix (or largest as fallback)
-const exePick = exeCandidates
-  .map((p) => ({ p, size: fs.statSync(p).size }))
-  .sort((a, b) => b.size - a.size)[0].p;
+// Ensure we pick an installer artifact, not a raw app exe.
+// In electron-builder outputs, installer blockmap is named `<installer.exe>.blockmap`.
+const blockmapByBase = new Map(
+  blockmapCandidates.map((p) => {
+    const base = path.basename(p).replace(/\.blockmap$/i, "");
+    return [base.toLowerCase(), p];
+  })
+);
 
-const exeStem = path.basename(exePick).replace(/\.exe$/i, "").toLowerCase();
-const matchingBlockmap =
-  blockmapCandidates.find((p) => path.basename(p).toLowerCase().startsWith(`${exeStem}.`)) ??
-  blockmapCandidates.find((p) => path.basename(p).toLowerCase().includes(exeStem));
+const installerPairs = exeCandidates
+  .map((exePath) => {
+    const exeName = path.basename(exePath);
+    const blockmapPath = blockmapByBase.get(exeName.toLowerCase());
+    return blockmapPath ? { exePath, blockmapPath } : null;
+  })
+  .filter(Boolean);
 
-const blockmapPick =
-  matchingBlockmap ??
-  blockmapCandidates
-    .map((p) => ({ p, size: fs.statSync(p).size }))
-    .sort((a, b) => b.size - a.size)[0].p;
+if (installerPairs.length === 0) {
+  throw new Error(
+    `No installer exe with matching .blockmap found under ${absDistDir}.` +
+      ` Refusing to publish raw app exe to update feed.`
+  );
+}
+
+const installerNameScore = (name) => {
+  const n = name.toLowerCase();
+  if (n.includes(" setup ")) return 3;
+  if (n.includes("setup")) return 2;
+  return 1;
+};
+
+const bestInstallerPair = installerPairs
+  .map((pair) => ({
+    ...pair,
+    exeName: path.basename(pair.exePath),
+    size: fs.statSync(pair.exePath).size,
+  }))
+  .sort((a, b) => {
+    const byNameScore = installerNameScore(b.exeName) - installerNameScore(a.exeName);
+    if (byNameScore !== 0) return byNameScore;
+    return b.size - a.size;
+  })[0];
+
+const exePick = bestInstallerPair.exePath;
+const blockmapPick = bestInstallerPair.blockmapPath;
 
 function sha512Hex(filePath) {
   const buf = fs.readFileSync(filePath);
