@@ -37,7 +37,7 @@ export async function GET(request: Request) {
           error: `Installer asset missing.${githubPrivateHint}`,
           installerPath: latest.installerPath,
           version: latest.version,
-          status: res.status,
+          status: 404,
         },
         { status: 404 }
       );

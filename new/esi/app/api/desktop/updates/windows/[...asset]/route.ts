@@ -61,7 +61,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
           asset: assetRelativePath,
           latestVersion: latest.version,
           updateFeedUrl: `${origin}/api/desktop/updates/windows/latest.yml`,
-          status: res.status,
+          status: 404,
         },
         { status: 404 }
       );
