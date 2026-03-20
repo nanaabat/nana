@@ -16,10 +16,8 @@ module.exports = {
     target: ["nsis"],
     artifactName: "Esi Setup ${version}.${ext}",
     ...(publisherName ? { publisherName: [publisherName] } : {}),
-    signtoolOptions: {
-      timestampServer,
-      rfc3161TimeStampServer: timestampServer,
-    },
+    timeStampServer: timestampServer,
+    rfc3161TimeStampServer: timestampServer,
   },
   publish: publishUrl
     ? [
