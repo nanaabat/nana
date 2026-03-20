@@ -4,6 +4,7 @@ import {
   fetchDesktopReleaseAsset,
   getDesktopReleaseAssetFsPath,
   getDesktopReleaseBaseUrl,
+  listGitHubReleaseAssetNames,
   mimeTypeForAsset,
   readLatestInfoFromPublic,
 } from "@/lib/desktop/release";
@@ -30,14 +31,19 @@ export async function GET(request: Request) {
       const remoteUrl = `${remoteBase.replace(/\/+$/, "")}/${installerPath}`;
       const githubPrivateHint =
         remoteUrl.includes("github.com/") && remoteUrl.includes("/releases/download/")
-          ? " If this repository is private, set ESI_DESKTOP_RELEASE_AUTH_TOKEN in the web environment."
+          ? " If this repository is private, set ESI_DESKTOP_RELEASE_AUTH_TOKEN (classic PAT: repo scope) in the web environment."
           : "";
+      const debugAssets =
+        process.env.ESI_DESKTOP_RELEASE_DEBUG_ASSETS === "1"
+          ? ((await listGitHubReleaseAssetNames(remoteBase)) ?? [])
+          : undefined;
       return NextResponse.json(
         {
           error: `Installer asset missing.${githubPrivateHint}`,
           installerPath: latest.installerPath,
           version: latest.version,
           status: 404,
+          ...(debugAssets !== undefined ? { githubReleaseAssetNames: debugAssets } : {}),
         },
         { status: 404 }
       );
