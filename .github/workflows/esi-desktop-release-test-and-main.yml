@@ -60,8 +60,8 @@ jobs:
           name: desktop-artifacts-${{ github.sha }}
           path: |
             new/esi/new/desktop/dist/latest.yml
-            new/esi/new/desktop/dist/*.exe
-            new/esi/new/desktop/dist/*.blockmap
+            new/esi/new/desktop/dist/**/*.exe
+            new/esi/new/desktop/dist/**/*.blockmap
           if-no-files-found: error
 
       - name: Publish artifacts to GitHub Release (test tag)
@@ -70,8 +70,8 @@ jobs:
           tag_name: ${{ env.DESKTOP_TEST_TAG }}
           files: |
             new/esi/new/desktop/dist/latest.yml
-            new/esi/new/desktop/dist/*.exe
-            new/esi/new/desktop/dist/*.blockmap
+            new/esi/new/desktop/dist/**/*.exe
+            new/esi/new/desktop/dist/**/*.blockmap
           generate_release_notes: false
 
       - name: Release gates (test)
@@ -159,8 +159,8 @@ jobs:
           tag_name: ${{ env.DESKTOP_MAIN_TAG }}
           files: |
             new/esi/new/desktop/dist/latest.yml
-            new/esi/new/desktop/dist/*.exe
-            new/esi/new/desktop/dist/*.blockmap
+            new/esi/new/desktop/dist/**/*.exe
+            new/esi/new/desktop/dist/**/*.blockmap
           generate_release_notes: false
 
       - name: Release gates (main)

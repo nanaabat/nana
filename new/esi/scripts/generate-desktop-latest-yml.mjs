@@ -24,12 +24,43 @@ if (!fs.existsSync(absDistDir)) {
   throw new Error(`distDir does not exist: ${absDistDir}`);
 }
 
-const files = fs.readdirSync(absDistDir);
-const exe = files.find((f) => f.toLowerCase().endsWith(".exe"));
-const blockmap = files.find((f) => f.toLowerCase().endsWith(".blockmap"));
+function walk(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walk(p));
+      continue;
+    }
+    if (entry.isFile()) out.push(p);
+  }
+  return out;
+}
 
-if (!exe) throw new Error(`No .exe found in ${absDistDir}`);
-if (!blockmap) throw new Error(`No .blockmap found in ${absDistDir}`);
+const allFiles = walk(absDistDir);
+const exeCandidates = allFiles.filter((f) => f.toLowerCase().endsWith(".exe"));
+const blockmapCandidates = allFiles.filter((f) => f.toLowerCase().endsWith(".blockmap"));
+
+if (exeCandidates.length === 0) throw new Error(`No .exe found under ${absDistDir}`);
+if (blockmapCandidates.length === 0) throw new Error(`No .blockmap found under ${absDistDir}`);
+
+// Pick the most likely artifacts:
+// - exe: largest exe
+// - blockmap: matching prefix (or largest as fallback)
+const exePick = exeCandidates
+  .map((p) => ({ p, size: fs.statSync(p).size }))
+  .sort((a, b) => b.size - a.size)[0].p;
+
+const exeStem = path.basename(exePick).replace(/\.exe$/i, "").toLowerCase();
+const matchingBlockmap =
+  blockmapCandidates.find((p) => path.basename(p).toLowerCase().startsWith(`${exeStem}.`)) ??
+  blockmapCandidates.find((p) => path.basename(p).toLowerCase().includes(exeStem));
+
+const blockmapPick =
+  matchingBlockmap ??
+  blockmapCandidates
+    .map((p) => ({ p, size: fs.statSync(p).size }))
+    .sort((a, b) => b.size - a.size)[0].p;
 
 function sha512Hex(filePath) {
   const buf = fs.readFileSync(filePath);
@@ -37,23 +68,23 @@ function sha512Hex(filePath) {
   return hash;
 }
 
-const exePath = path.join(absDistDir, exe);
-const blockmapPath = path.join(absDistDir, blockmap);
-
-const exeSha512 = sha512Hex(exePath);
-const blockmapSha512 = sha512Hex(blockmapPath);
+const exeSha512 = sha512Hex(exePick);
+const blockmapSha512 = sha512Hex(blockmapPick);
+const exeName = path.basename(exePick);
+const blockmapName = path.basename(blockmapPick);
 
 // web route parser expects `version:` and `path:` at top-level.
 // Our parser also uses `files:` fallback if `path` is missing.
 const yaml = [
   `version: ${process.env.ESI_DESKTOP_VERSION ?? ""}`.trimEnd(),
-  `path: ${exe}`,
+  // Keep `path:` as a plain asset name (GitHub release downloads are by basename).
+  `path: ${exeName}`,
   `sha512: ${exeSha512}`,
   `releaseDate: ${releaseDateIso}`,
   `files:`,
-  `  - url: ${exe}`,
+  `  - url: ${exeName}`,
   `    sha512: ${exeSha512}`,
-  `  - url: ${blockmap}`,
+  `  - url: ${blockmapName}`,
   `    sha512: ${blockmapSha512}`,
   ``,
 ].join("\n");
