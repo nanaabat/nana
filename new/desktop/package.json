@@ -1,0 +1,81 @@
+{
+  "name": "esi",
+  "version": "0.2.5",
+  "description": "Esi sync client MVP",
+  "main": "dist-electron/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "verify:release": "node scripts/verify-release-yml.mjs",
+    "release:ota": "node -e \"console.log('OTA workflow: see ../esi/docs/esi-desktop-ota-releases.md'); console.log('Build: npm run dist:win');\"",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": [
+    "esi",
+    "electron",
+    "desktop"
+  ],
+  "author": "Esi",
+  "license": "MIT",
+  "dependencies": {
+    "electron-updater": "^6.8.3",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "5.2",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "electron": "^41.0.3",
+    "electron-builder": "^26.8.1",
+    "electron-vite": "^5.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "wait-on": "^9.0.4"
+  },
+  "build": {
+    "appId": "design.esi.desktop",
+    "productName": "Esi",
+    "icon": "build/icon.png",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "dist-electron/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "dist/**"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://esi.design/api/desktop/updates/windows"
+      }
+    ]
+  }
+}
