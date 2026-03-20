@@ -1,6 +1,6 @@
 {
   "name": "esi-desktop",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "description": "Esi Desktop (Windows) - Electron + auto-updater",
   "main": "src/main/main.js",

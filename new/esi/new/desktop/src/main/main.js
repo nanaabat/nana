@@ -10,9 +10,10 @@ let mainWindow;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1100,
-    height: 720,
-    backgroundColor: "#0f0f0f",
+    width: 1280,
+    height: 820,
+    title: "esi",
+    backgroundColor: "#0a0a0b",
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -87,7 +88,11 @@ async function setupAutoUpdates() {
 
   autoUpdater.logger = console;
   autoUpdater.autoDownload = true;
-  autoUpdater.setFeedURL({ url: feedBaseUrl });
+  // electron-updater requires explicit provider (plain { url } is not enough in v6+).
+  autoUpdater.setFeedURL({
+    provider: "generic",
+    url: feedBaseUrl,
+  });
 
   autoUpdater.on("error", (err) => {
     console.error("[autoUpdater] error", err);
@@ -126,16 +131,28 @@ app.on("second-instance", () => {
 
 app.whenReady().then(async () => {
   createWindow();
-  await setupAutoUpdates();
+  try {
+    await setupAutoUpdates();
+  } catch (e) {
+    console.warn("[autoUpdater] setup failed:", e?.message ?? e);
+  }
 });
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
+ipcMain.handle("esiDesktop.getWebBaseUrl", async () => WEB_BASE_URL.replace(/\/+$/, ""));
+
 ipcMain.handle("esiDesktop.getInfo", async () => {
   const url = `${WEB_BASE_URL.replace(/\/+$/, "")}/api/desktop/info`;
   return getJson(url);
+});
+
+ipcMain.handle("esiDesktop.openExternal", async (_event, targetUrl) => {
+  if (typeof targetUrl === "string" && /^https?:\/\//i.test(targetUrl)) {
+    await shell.openExternal(targetUrl);
+  }
 });
 
 ipcMain.handle("esiDesktop.startAuth", async (_event, { device_id, exchange_key_hash }) => {
