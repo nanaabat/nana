@@ -9,8 +9,7 @@
     "build:win": "electron-builder --win --config electron-builder.config.cjs"
   },
   "dependencies": {
-    "electron-updater": "^6.1.2",
-    "react-native-webview": "^0.19.10"
+    "electron-updater": "^6.1.2"
   },
   "devDependencies": {
     "electron": "^34.2.0",
