@@ -24,6 +24,7 @@ It ties together versioning, CI gates, and QA.
 ## 2. Version & artifacts
 
 - [ ] **SemVer bumped** vs **currently published** stable (strictly greater — see § “Slight fixes” below).
+- [ ] **CI guard:** Pushes to `staging` run `.github/scripts/verify-desktop-semver-bump.mjs` — if anything under `new/esi/new/desktop/` changes (except `package-lock.json` / `.md`), `package.json` **`version` must change** in the same push or the workflow **fails** before build.
 - [ ] Built artifacts match policy: `latest.yml` + installer + `.blockmap` for the same version.
 - [ ] **`latest.yml`, installer, and `.blockmap` deployed in one step** (CI job or single publish script) so new installs and OTA cannot drift — see `esi-desktop-operations.md` (“Publishing to the web”).
 - [ ] `latest.yml` `path` / `version` match the files actually uploaded to the release location.
@@ -98,6 +99,15 @@ Electron’s auto-updater compares **SemVer strings**. If the fix ships under th
 4. Users get the fix when the app **checks for updates** (per your product: on startup, on timer, or on restart after you call `checkForUpdates`). They should **not** need a full reinstall unless OTA is broken or you explicitly ship “install-only” guidance.
 
 **Summary:** *slight fix* = still a **new, higher version** on the server; OTA delivers it automatically once the client sees `latest.yml` with a greater version than `app.getVersion()`.
+
+---
+
+## Branches & local repo hygiene
+
+- **Desktop CI** runs on **`staging`** pushes only. **`production`** is not what triggers the desktop workflow.
+- **Optional parity:** After a desktop ship, merge or cherry-pick the same commits to **`production`** if that branch should reflect the same `new/esi/new/desktop/package.json` version (e.g. internal tooling). Not required for Vercel or the GitHub `desktop-*` feeds.
+- **Workflow file:** The copy under `new/esi/.github/workflows/` is for reference; GitHub uses **repo root** `.github/workflows/`. Keep them aligned when editing.
+- **Clean working tree:** Large unrelated `git status` noise (mass deletes, local experiments) makes it easy to miss what you’re committing. Prefer a **clean tree** or **stash** before version bumps and `staging` pushes so only intentional files ship.
 
 ---
 

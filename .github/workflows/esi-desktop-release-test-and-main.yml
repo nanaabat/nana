@@ -32,6 +32,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Need history so we can diff github.event.before..HEAD (SemVer bump guard).
+          fetch-depth: 0
+
+      - name: Require SemVer bump when desktop sources change
+        env:
+          DESKTOP_SEMVER_BEFORE: ${{ github.event.before }}
+          DESKTOP_SEMVER_SHA: ${{ github.sha }}
+        run: node .github/scripts/verify-desktop-semver-bump.mjs
 
       - name: Setup Node
         uses: actions/setup-node@v4
