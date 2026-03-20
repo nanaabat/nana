@@ -10,6 +10,14 @@ For the full pre-flight runbook (including “slight fixes” / OTA), see `esi-d
 - `CANDIDATE_DOWNLOAD_URL`
 - `STABLE_LATEST_YML_URL` (current production/stable)
 
+## Gate 0 — Source change ⇒ SemVer bump (pre-build, `staging` push)
+Implemented by `.github/scripts/verify-desktop-semver-bump.mjs` in the **Desktop release** workflow.
+
+- If any file under `new/esi/new/desktop/` changes (except `package-lock.json` and `*.md`), the diff **`new/esi/new/desktop/package.json` must include a change to the `"version"` field** in the same push.
+- Skipped when `github.event.before` is missing or all zeros (`workflow_dispatch`, new branch).
+
+This prevents “we shipped signing/installer fixes but the site still shows 0.2.4”.
+
 ## Gate 1 — Version bump (mandatory)
 Fail if candidate `latest.yml.version` is not strictly greater than stable.
 
