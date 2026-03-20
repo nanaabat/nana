@@ -26,8 +26,8 @@ jobs:
       # These must be the public web URLs that serve:
       #   /api/desktop/updates/windows/latest.yml
       #   /api/desktop/download/windows
-      TEST_ESI_WEB_BASE_URL: ${{ secrets.TEST_ESI_WEB_BASE_URL }}
-      MAIN_ESI_WEB_BASE_URL: ${{ secrets.MAIN_ESI_WEB_BASE_URL }}
+      TEST_ESI_WEB_BASE_URL: ${{ secrets.TEST_ESI_WEB_BASE_URL || 'https://esi-test.vercel.app' }}
+      MAIN_ESI_WEB_BASE_URL: ${{ secrets.MAIN_ESI_WEB_BASE_URL || 'https://esi-main.vercel.app' }}
 
     steps:
       - name: Checkout
@@ -134,8 +134,8 @@ jobs:
     env:
       DESKTOP_TEST_TAG: desktop-test
       DESKTOP_MAIN_TAG: desktop-main
-      TEST_ESI_WEB_BASE_URL: ${{ secrets.TEST_ESI_WEB_BASE_URL }}
-      MAIN_ESI_WEB_BASE_URL: ${{ secrets.MAIN_ESI_WEB_BASE_URL }}
+      TEST_ESI_WEB_BASE_URL: ${{ secrets.TEST_ESI_WEB_BASE_URL || 'https://esi-test.vercel.app' }}
+      MAIN_ESI_WEB_BASE_URL: ${{ secrets.MAIN_ESI_WEB_BASE_URL || 'https://esi-main.vercel.app' }}
 
     steps:
       - name: Checkout
