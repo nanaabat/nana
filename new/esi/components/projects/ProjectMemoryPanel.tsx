@@ -1,0 +1,736 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
+import { formatBytes, formatRelativeTime } from "@/lib/utils/format";
+import { sha256Hex } from "@/lib/utils/hash";
+import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
+import type {
+  StateFile,
+  StateLaneKey,
+  StateLineageType,
+  StateWithFile,
+} from "@/types/state";
+
+const LANE_OPTIONS: { value: StateLaneKey; label: string }[] = [
+  { value: "model", label: "Model / 3D" },
+  { value: "drawings", label: "Drawings / 2D" },
+  { value: "presentation", label: "Presentation" },
+  { value: "other", label: "Other" },
+];
+
+const LINEAGE_OPTIONS: { value: StateLineageType; label: string }[] = [
+  { value: "continues", label: "Continues" },
+  { value: "derived_from", label: "Derived from" },
+  { value: "forks_from", label: "Forks from" },
+  { value: "restores", label: "Restores" },
+];
+
+function getStateTitle(state: StateWithFile): string {
+  return state.commit_message?.trim() || state.original_filename || "Untitled state";
+}
+
+function getInlinePreviewFile(state: StateWithFile): StateFile | null {
+  const preview = state.files?.find((file) => file.artifact_role === "preview" && file.signed_url);
+  if (preview) return preview;
+  const primary = state.files?.find((file) => file.artifact_role === "primary" && file.signed_url);
+  return primary ?? null;
+}
+
+function getLineageLabel(lineageType: StateLineageType | null | undefined): string {
+  switch (lineageType) {
+    case "derived_from":
+      return "Derived from";
+    case "forks_from":
+      return "Forks from";
+    case "restores":
+      return "Restores";
+    case "continues":
+    default:
+      return "Continues from";
+  }
+}
+
+interface ProjectMemoryPanelProps {
+  projectId: string;
+  onProjectChanged?: () => void;
+}
+
+interface FolderPickedFile {
+  id: string;
+  path: string;
+  file: File;
+}
+
+function getRelativeFilePath(file: File): string {
+  const maybeRelative = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
+  return maybeRelative && maybeRelative.trim() ? maybeRelative : file.name;
+}
+
+function isPreviewCandidate(file: File): boolean {
+  return file.type.startsWith("image/") || file.type === "application/pdf";
+}
+
+function isSameFile(a: File | null, b: File): boolean {
+  return Boolean(
+    a &&
+      a.name === b.name &&
+      a.size === b.size &&
+      a.type === b.type &&
+      a.lastModified === b.lastModified
+  );
+}
+
+export function ProjectMemoryPanel({
+  projectId,
+  onProjectChanged,
+}: ProjectMemoryPanelProps) {
+  const [states, setStates] = useState<StateWithFile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [commitMessage, setCommitMessage] = useState("");
+  const [laneKey, setLaneKey] = useState<StateLaneKey>("other");
+  const [parentStateId, setParentStateId] = useState("");
+  const [lineageType, setLineageType] = useState<StateLineageType>("continues");
+  const [primaryFile, setPrimaryFile] = useState<File | null>(null);
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [folderFiles, setFolderFiles] = useState<FolderPickedFile[]>([]);
+  const [folderName, setFolderName] = useState("");
+  const [folderError, setFolderError] = useState<string | null>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
+
+  const loadStates = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/states`, {
+        cache: "no-store",
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Failed to load timeline");
+        setStates([]);
+        return;
+      }
+      setError(null);
+      setStates(data as StateWithFile[]);
+    } catch {
+      setError("Failed to load timeline");
+      setStates([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    void loadStates();
+  }, [loadStates]);
+
+  const compareStates = useMemo(
+    () => states.filter((s) => compareIds.includes(s.id)).slice(0, 2),
+    [states, compareIds]
+  );
+  const stateById = useMemo(
+    () => new Map(states.map((state) => [state.id, state])),
+    [states]
+  );
+  const currentState = useMemo(
+    () => states.find((state) => state.current) ?? null,
+    [states]
+  );
+
+  useEffect(() => {
+    setParentStateId((prev) => {
+      if (prev && stateById.has(prev)) return prev;
+      return currentState?.id ?? "";
+    });
+  }, [currentState?.id, stateById]);
+
+  useEffect(() => {
+    const input = folderInputRef.current;
+    if (!input) return;
+    input.setAttribute("webkitdirectory", "");
+    input.setAttribute("directory", "");
+  }, []);
+
+  const visibleFolderFiles = useMemo(() => folderFiles.slice(0, 8), [folderFiles]);
+
+  async function submitCommit() {
+    setError(null);
+    if (!primaryFile) {
+      setError("Choose a primary file to record this state.");
+      return;
+    }
+    if (!commitMessage.trim()) {
+      setError("Add a short commit message.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const [primaryHash, previewHash] = await Promise.all([
+        sha256Hex(primaryFile),
+        previewFile ? sha256Hex(previewFile) : Promise.resolve(""),
+      ]);
+      const form = new FormData();
+      form.append("commit_message", commitMessage.trim());
+      form.append("lane_key", laneKey);
+      if (parentStateId) {
+        form.append("parent_state_id", parentStateId);
+        form.append("lineage_type", lineageType);
+      }
+      form.append("primary_file", primaryFile);
+      form.append("primary_sha256", primaryHash);
+      if (previewFile) {
+        form.append("preview_file", previewFile);
+        form.append("preview_sha256", previewHash);
+      }
+      const res = await fetch(`/api/projects/${projectId}/states`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not create commit");
+        return;
+      }
+      setCommitMessage("");
+      setPrimaryFile(null);
+      setPreviewFile(null);
+      setCompareIds([]);
+      await loadStates();
+      onProjectChanged?.();
+    } catch {
+      setError("Upload failed. Try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function markCurrent(stateId: string) {
+    setError(null);
+    try {
+      const res = await fetch(`/api/states/${stateId}/restore`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not mark state current");
+        return;
+      }
+      await loadStates();
+      onProjectChanged?.();
+    } catch {
+      setError("Could not mark state current");
+    }
+  }
+
+  function openDownload(stateId: string) {
+    if (typeof window === "undefined") return;
+    window.open(`/api/states/${stateId}/download`, "_blank", "noopener,noreferrer");
+  }
+
+  function openPreviewDownload(stateId: string) {
+    if (typeof window === "undefined") return;
+    window.open(
+      `/api/states/${stateId}/download?role=preview`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
+
+  function toggleCompare(stateId: string) {
+    setCompareIds((prev) => {
+      if (prev.includes(stateId)) return prev.filter((id) => id !== stateId);
+      if (prev.length >= 2) return [prev[1], stateId];
+      return [...prev, stateId];
+    });
+  }
+
+  function openFolderPicker() {
+    setFolderError(null);
+    folderInputRef.current?.click();
+  }
+
+  function handleFolderPicked(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) {
+      setFolderError("No files were found in that folder.");
+      return;
+    }
+
+    const pickedFiles = files
+      .map((file, index) => ({
+        id: `${getRelativeFilePath(file)}-${index}`,
+        path: getRelativeFilePath(file),
+        file,
+      }))
+      .sort((a, b) => a.path.localeCompare(b.path));
+
+    setFolderFiles(pickedFiles);
+    setFolderName(pickedFiles[0]?.path.split("/")[0] ?? "Selected folder");
+    setFolderError(null);
+
+    const defaultPrimary = files.find((file) => !isPreviewCandidate(file)) ?? files[0] ?? null;
+    const defaultPreview = files.find((file) => isPreviewCandidate(file)) ?? null;
+
+    if (defaultPrimary) {
+      setPrimaryFile((prev) => prev ?? defaultPrimary);
+    }
+    if (defaultPreview) {
+      setPreviewFile((prev) => prev ?? defaultPreview);
+    }
+
+    event.target.value = "";
+  }
+
+  function clearFolderSelection() {
+    setFolderFiles([]);
+    setFolderName("");
+    setFolderError(null);
+  }
+
+  return (
+    <div className="mt-8 space-y-6">
+      <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--esi-text)]">
+              Record a new state
+            </h2>
+            <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+              Upload the source file you just changed on your computer. Add an optional
+              preview export if the source file is not directly previewable in the browser.
+            </p>
+          </div>
+          <div className="rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
+            Web commits now. Folder sync later.
+          </div>
+        </div>
+
+        <input
+          ref={folderInputRef}
+          type="file"
+          multiple
+          className="hidden"
+          onChange={handleFolderPicked}
+        />
+
+        <div className="mt-5 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-[var(--esi-text)]">
+                Add from local folder (browser beta)
+              </p>
+              <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+                Choose a folder from your computer and use files from it in this commit
+                form. This is a browser-only shortcut for assembling commits from local files.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" onClick={openFolderPicker}>
+                Pick folder
+              </Button>
+              {folderFiles.length > 0 && (
+                <Button type="button" variant="secondary" onClick={clearFolderSelection}>
+                  Clear folder
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {folderError && (
+            <div className="mt-4 rounded-xl border border-[var(--esi-error)] bg-[var(--esi-surface)] px-4 py-3 text-sm text-[var(--esi-text)]">
+              {folderError}
+            </div>
+          )}
+
+          {folderFiles.length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs text-[var(--esi-text-muted)]">
+                {folderName || "Selected folder"} · {folderFiles.length}{" "}
+                {folderFiles.length === 1 ? "file" : "files"} found. The first matching
+                source file and preview were prefilled for you.
+              </p>
+              <div className="mt-3 space-y-2">
+                {visibleFolderFiles.map((item) => {
+                  const primarySelected = isSameFile(primaryFile, item.file);
+                  const previewSelected = isSameFile(previewFile, item.file);
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm text-[var(--esi-text)]">{item.path}</p>
+                        <p className="mt-0.5 text-xs text-[var(--esi-text-muted)]">
+                          {formatBytes(item.file.size)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant={primarySelected ? "primary" : "secondary"}
+                          className="text-xs"
+                          onClick={() => setPrimaryFile(item.file)}
+                        >
+                          {primarySelected ? "Primary selected" : "Use as primary"}
+                        </Button>
+                        {isPreviewCandidate(item.file) && (
+                          <Button
+                            type="button"
+                            variant={previewSelected ? "primary" : "secondary"}
+                            className="text-xs"
+                            onClick={() => setPreviewFile(item.file)}
+                          >
+                            {previewSelected ? "Preview selected" : "Use as preview"}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {folderFiles.length > visibleFolderFiles.length && (
+                <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
+                  Showing the first {visibleFolderFiles.length} files here. You can reopen
+                  the folder or pick files manually below if the file you want is not in
+                  this preview list.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <div className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
+                Commit message *
+              </label>
+              <textarea
+                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none"
+                rows={3}
+                placeholder="e.g. Midreview diagrams aligned to Rhino v2"
+                value={commitMessage}
+                onChange={(e) => setCommitMessage(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
+                Lane
+              </label>
+              <select
+                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none"
+                value={laneKey}
+                onChange={(e) => setLaneKey(e.target.value as StateLaneKey)}
+              >
+                {LANE_OPTIONS.map((lane) => (
+                  <option key={lane.value} value={lane.value}>
+                    {lane.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
+                Source state
+              </label>
+              <select
+                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none"
+                value={parentStateId}
+                onChange={(e) => setParentStateId(e.target.value)}
+              >
+                <option value="">No source state</option>
+                {states.map((state) => (
+                  <option key={state.id} value={state.id}>
+                    {state.current ? "Current - " : ""}
+                    {getStateTitle(state)}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+                New commits continue from the current state by default when one exists.
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
+                Relationship
+              </label>
+              <select
+                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                value={lineageType}
+                onChange={(e) => setLineageType(e.target.value as StateLineageType)}
+                disabled={!parentStateId}
+              >
+                {LINEAGE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+                Use <span className="text-[var(--esi-text)]">Derived from</span> when a 2D
+                or presentation state comes from another source state.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
+                Primary source file *
+              </label>
+              <input
+                type="file"
+                className="block w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)]"
+                onChange={(e) => setPrimaryFile(e.target.files?.[0] ?? null)}
+              />
+              <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+                Rhino, Illustrator, InDesign, Photoshop, PDF, PNG, JPG.
+              </p>
+              {primaryFile && (
+                <p className="mt-1 text-xs text-[var(--esi-text)]">
+                  {primaryFile.name} · {formatBytes(primaryFile.size)}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
+                Preview file (optional)
+              </label>
+              <input
+                type="file"
+                className="block w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)]"
+                onChange={(e) => setPreviewFile(e.target.files?.[0] ?? null)}
+              />
+              <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+                Add PNG/PDF/JPG preview export for compare and quick browsing.
+              </p>
+              {previewFile && (
+                <p className="mt-1 text-xs text-[var(--esi-text)]">
+                  {previewFile.name} · {formatBytes(previewFile.size)}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {error && (
+          <div className="mt-4">
+            {isDatabaseSetupErrorMessage(error) ? (
+              <DatabaseSetupNotice />
+            ) : (
+              <div className="rounded-xl border border-[var(--esi-error)] bg-[var(--esi-surface-elevated)] px-4 py-3 text-sm text-[var(--esi-text)]">
+                {error}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+          <Button variant="secondary" onClick={() => void loadStates()} disabled={loading}>
+            Refresh timeline
+          </Button>
+          <Button onClick={() => void submitCommit()} disabled={submitting}>
+            {submitting ? "Saving state…" : states.length === 0 ? "Add first commit" : "Create commit"}
+          </Button>
+        </div>
+      </section>
+
+      {compareStates.length === 2 && (
+        <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--esi-text)]">Compare states</h2>
+              <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+                Compare two recorded moments side by side.
+              </p>
+            </div>
+            <Button variant="secondary" onClick={() => setCompareIds([])}>
+              Clear compare
+            </Button>
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            {compareStates.map((state) => {
+              const preview = getInlinePreviewFile(state);
+              return (
+                <div
+                  key={state.id}
+                  className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
+                >
+                  <p className="text-sm font-medium text-[var(--esi-text)]">
+                    {state.commit_message || "Untitled state"}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+                    {new Date(state.created_at).toLocaleString()} · {state.original_filename}
+                  </p>
+                  {preview?.signed_url ? (
+                    preview.mime_type.startsWith("image/") ? (
+                      <img
+                        src={preview.signed_url}
+                        alt={`Preview for ${state.commit_message || state.original_filename}`}
+                        className="mt-3 max-h-56 w-full rounded-lg border border-[var(--esi-border)] object-contain"
+                      />
+                    ) : preview.mime_type === "application/pdf" ? (
+                      <iframe
+                        src={preview.signed_url}
+                        title={`Preview for ${state.commit_message || state.original_filename}`}
+                        className="mt-3 h-72 w-full rounded-lg border border-[var(--esi-border)] bg-white"
+                      />
+                    ) : (
+                      <div className="mt-3 rounded-lg border border-dashed border-[var(--esi-border)] px-3 py-6 text-center text-xs text-[var(--esi-text-muted)]">
+                        Preview attached. Download it to inspect.
+                      </div>
+                    )
+                  ) : (
+                    <div className="mt-3 rounded-lg border border-dashed border-[var(--esi-border)] px-3 py-6 text-center text-xs text-[var(--esi-text-muted)]">
+                      No browser preview available.
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--esi-text)]">Timeline</h2>
+            <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+              Every commit becomes a state in this project&apos;s memory.
+            </p>
+          </div>
+          {compareIds.length > 0 && (
+            <p className="text-xs text-[var(--esi-text-muted)]">
+              {compareIds.length} / 2 selected for compare
+            </p>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="mt-4 text-sm text-[var(--esi-text-muted)]">Loading timeline…</div>
+        ) : states.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-5">
+            <p className="text-sm font-medium text-[var(--esi-text)]">No memory yet</p>
+            <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+              This project exists, but nothing has been recorded yet. Add the first commit
+              above to make the timeline real.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {states.map((state) => {
+              const preview = getInlinePreviewFile(state);
+              const previewArtifact = state.files?.find((f) => f.artifact_role === "preview");
+              const compareSelected = compareIds.includes(state.id);
+              const parentState = state.parent_state_id
+                ? stateById.get(state.parent_state_id) ?? null
+                : null;
+              return (
+                <article
+                  key={state.id}
+                  className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {state.current && (
+                          <span className="rounded-full bg-[var(--esi-success)]/15 px-2 py-0.5 text-xs font-medium text-[var(--esi-success)]">
+                            Current
+                          </span>
+                        )}
+                        {state.lane_key && (
+                          <span className="rounded-full border border-[var(--esi-border)] px-2 py-0.5 text-xs text-[var(--esi-text-muted)]">
+                            {state.lane_key}
+                          </span>
+                        )}
+                        <span className="text-xs text-[var(--esi-text-muted)]">
+                          {formatRelativeTime(state.created_at)}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm font-medium text-[var(--esi-text)]">
+                        {state.commit_message || "Untitled state"}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+                        {state.original_filename} · {formatBytes(state.file_size_bytes ?? 0)} ·{" "}
+                        {state.source}
+                      </p>
+                      {state.parent_state_id && (
+                        <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+                          {getLineageLabel(state.lineage_type)}{" "}
+                          <span className="text-[var(--esi-text)]">
+                            {parentState ? getStateTitle(parentState) : "another state"}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant={compareSelected ? "primary" : "secondary"}
+                        className="text-xs"
+                        onClick={() => toggleCompare(state.id)}
+                      >
+                        {compareSelected ? "Selected" : "Compare"}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        className="text-xs"
+                        onClick={() => openDownload(state.id)}
+                      >
+                        Download
+                      </Button>
+                      {previewArtifact && (
+                        <Button
+                          variant="secondary"
+                          className="text-xs"
+                          onClick={() => openPreviewDownload(state.id)}
+                        >
+                          Download preview
+                        </Button>
+                      )}
+                      <Button
+                        variant="secondary"
+                        className="text-xs"
+                        onClick={() => void markCurrent(state.id)}
+                        disabled={state.current}
+                      >
+                        Mark current
+                      </Button>
+                    </div>
+                  </div>
+
+                  {preview?.signed_url &&
+                    (preview.mime_type.startsWith("image/") ? (
+                      <img
+                        src={preview.signed_url}
+                        alt={`Preview for ${state.commit_message || state.original_filename}`}
+                        className="mt-3 max-h-60 w-full rounded-lg border border-[var(--esi-border)] object-contain"
+                      />
+                    ) : preview.mime_type === "application/pdf" ? (
+                      <iframe
+                        src={preview.signed_url}
+                        title={`Preview for ${state.commit_message || state.original_filename}`}
+                        className="mt-3 h-72 w-full rounded-lg border border-[var(--esi-border)] bg-white"
+                      />
+                    ) : null)}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

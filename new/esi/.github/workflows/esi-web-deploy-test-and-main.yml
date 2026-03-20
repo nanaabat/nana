@@ -1,0 +1,108 @@
+name: Web deploy (test-esi-web -> main-esi-web)
+
+on:
+  push:
+    # Change this to whatever branch represents “test builds” for you.
+    # Recommended: use `staging` for test-candidate builds.
+    # If you prefer `develop`, change `staging` -> `develop`.
+    branches: ["staging"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy_to_test:
+    name: Deploy to test-esi-web (auto)
+    runs-on: ubuntu-latest
+    environment: test-esi-web
+    env:
+      # These should be set as Environment Secrets for `test-esi-web`.
+      # See: scripts/build-web.mjs (required vars: NEXT_PUBLIC_APP_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY)
+      NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build (test)
+        run: node scripts/build-web.mjs --env test
+
+      - name: Deploy to test
+        shell: bash
+        run: |
+          # TODO: Replace this with your real deploy command.
+          # Recommended pattern: one command that deploys web to test-esi-web only.
+          if [ -f "./scripts/deploy-web.sh" ]; then
+            ./scripts/deploy-web.sh test
+          else
+            echo "TODO: implement ./scripts/deploy-web.sh (test). No deployment performed by template."
+          fi
+
+      - name: Smoke test (optional placeholder)
+        run: echo "TODO: curl/Playwright checks against test URL"
+
+  deploy_to_main:
+    name: Deploy to main-esi-web (approved)
+    runs-on: ubuntu-latest
+    environment: main-esi-web
+    needs: deploy_to_test
+    env:
+      # These should be set as Environment Secrets for `main-esi-web`.
+      NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build (main)
+        run: node scripts/build-web.mjs --env main
+
+      - name: Deploy to main
+        shell: bash
+        run: |
+          # IMPORTANT: this job will pause until you approve `main-esi-web`
+          # in GitHub Environments (required reviewers).
+          #
+          # TODO: Replace this with your real deploy command.
+          if [ -f "./scripts/deploy-web.sh" ]; then
+            ./scripts/deploy-web.sh main
+          else
+            echo "TODO: implement ./scripts/deploy-web.sh (main). No deployment performed by template."
+          fi
+
+      - name: Post-deploy smoke test (optional placeholder)
+        run: echo "TODO: curl/Playwright checks against main URL"
+

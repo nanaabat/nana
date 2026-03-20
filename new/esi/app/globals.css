@@ -1,0 +1,47 @@
+/**
+ * Esi design tokens and base styles.
+ * All tokens use --esi-* prefix so engineers and AI can find and change theme in one place.
+ * See docs/esi-mvp-ui-requirements.md §2 Global Design Requirements.
+ */
+@import "../node_modules/tailwindcss/index.css";
+
+:root {
+  /* Background and surfaces (dark theme) */
+  --esi-bg: #1e1e1e;
+  --esi-surface: #252526;
+  --esi-surface-elevated: #2d2d30;
+  --esi-border: #313131;
+
+  /* Text */
+  --esi-text: #cccccc;
+  --esi-text-muted: #9d9d9d;
+
+  /* Brand accent (primary actions) */
+  --esi-accent: #2a2d2e;
+
+  /* Activity heatmap (green scale) */
+  --esi-heat-low: #0d3320;
+  --esi-heat-mid: #166534;
+  --esi-heat-high: #22c55e;
+
+  /* Semantic */
+  --esi-success: #22c55e;
+  --esi-error: #ef4444;
+  --esi-warning: #eab308;
+}
+
+@theme inline {
+  --color-esi-bg: var(--esi-bg);
+  --color-esi-surface: var(--esi-surface);
+  --color-esi-border: var(--esi-border);
+  --color-esi-text: var(--esi-text);
+  --color-esi-text-muted: var(--esi-text-muted);
+  --color-esi-accent: var(--esi-accent);
+}
+
+body {
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

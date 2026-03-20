@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import { ProjectCard } from "./ProjectCard";
+import type { ProjectWithMeta } from "@/types/project";
+
+interface ProjectListProps {
+  projects: ProjectWithMeta[];
+  canCreateProject: boolean;
+  /** If set, primary CTA navigates here (full create flow). */
+  createProjectHref?: string;
+  onCreateProject?: () => void;
+}
+
+const createBtnClass =
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--esi-accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:pointer-events-none disabled:opacity-50";
+
+export function ProjectList({
+  projects,
+  canCreateProject,
+  createProjectHref = "/projects/new",
+  onCreateProject,
+}: ProjectListProps) {
+  return (
+    <section
+      className="esi-project-list"
+      aria-labelledby="esi-project-list-heading"
+    >
+      <div className="esi-project-list__header flex flex-wrap items-center justify-between gap-4">
+        <h2
+          id="esi-project-list-heading"
+          className="esi-project-list__title text-lg font-semibold text-[var(--esi-text)]"
+        >
+          Your worlds
+        </h2>
+        {canCreateProject && createProjectHref ? (
+          <Link href={createProjectHref} className={createBtnClass}>
+            Create project
+          </Link>
+        ) : (
+          <Button variant="primary" onClick={onCreateProject} disabled={!canCreateProject}>
+            Create project
+          </Button>
+        )}
+      </div>
+      {!canCreateProject && (
+        <p className="esi-project-list__limit mt-2 text-sm text-[var(--esi-text-muted)]">
+          You&apos;ve reached your project limit. Upgrade to add more.
+        </p>
+      )}
+      {projects.length === 0 ? (
+        <div className="esi-project-list__empty mt-6 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center">
+          <p className="text-[var(--esi-text-muted)]">
+            No projects yet. Create your first world to start tracking states.
+          </p>
+          {canCreateProject && createProjectHref ? (
+            <Link href={createProjectHref} className={`${createBtnClass} mt-4`}>
+              Create project
+            </Link>
+          ) : (
+            <Button variant="primary" className="mt-4" onClick={onCreateProject}>
+              Create project
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="esi-project-list__grid mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {projects.map((p) => (
+            <ProjectCard key={p.id} project={p} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

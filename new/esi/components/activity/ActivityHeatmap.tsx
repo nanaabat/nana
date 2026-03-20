@@ -1,0 +1,227 @@
+"use client";
+
+/**
+ * Calendar-style activity heatmap. One cell per day; color = intensity (green scale).
+ * Data: array of { date: "YYYY-MM-DD", count: number } (or level via count bucketing).
+ * See docs/esi-mvp-ui-requirements.md §4.2.
+ */
+
+import { useMemo } from "react";
+
+export interface DayActivity {
+  date: string;
+  count: number;
+  /** Commits + project creations (etc.); shown in tooltip when present */
+  events?: number;
+}
+
+interface ActivityHeatmapProps {
+  /** Last N days to show (e.g. 365). Cells are rendered in rows of 7 (Sun–Sat). */
+  days: DayActivity[];
+  /** Max count for scaling color (default: max in data) */
+  maxCount?: number;
+  /** Accessibility label */
+  ariaLabel?: string;
+}
+
+/** Green fill: 1 event = faintest; scales to brightest at maxEvents in view. */
+function heatGreen(events: number, maxEvents: number): string {
+  if (events <= 0 || maxEvents <= 0) return "";
+  /** Faintest green (1 event vs busy days) */
+  const minL = 20;
+  const maxL = 58;
+  const minS = 32;
+  const maxS = 78;
+  if (maxEvents <= 1) {
+    return `hsl(142 ${minS}% ${minL}% / 0.5)`;
+  }
+  const t = Math.min(1, Math.max(0, (events - 1) / (maxEvents - 1)));
+  const L = minL + t * (maxL - minL);
+  const S = minS + t * (maxS - minS);
+  const alpha = 0.45 + t * 0.55;
+  return `hsl(142 ${S}% ${L}% / ${alpha})`;
+}
+
+function legendStops(): string[] {
+  const maxE = 6;
+  return [1, 2, 3, 4, 5, 6].map((e) => heatGreen(e, maxE));
+}
+
+function getLevel(count: number, max: number): 0 | 1 | 2 | 3 {
+  if (max <= 0 || count <= 0) return 0;
+  const ratio = count / max;
+  if (ratio >= 0.75) return 3;
+  if (ratio >= 0.5) return 2;
+  if (ratio >= 0.25) return 1;
+  return 0;
+}
+
+function formatLongDate(dateIso: string): string {
+  const d = new Date(`${dateIso}T00:00:00.000Z`);
+  return d.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function levelLabel(level: 0 | 1 | 2 | 3): string {
+  switch (level) {
+    case 0:
+      return "No activity";
+    case 1:
+      return "Low activity";
+    case 2:
+      return "Medium activity";
+    case 3:
+      return "High activity";
+  }
+}
+
+export function ActivityHeatmap({
+  days,
+  maxCount,
+  ariaLabel = "Activity by day",
+}: ActivityHeatmapProps) {
+  const max = maxCount ?? Math.max(1, ...days.map((d) => d.count));
+  const byDate = new Map(days.map((d) => [d.date, d.count]));
+
+  const noneClass =
+    "esi-activity-cell--none bg-[var(--esi-surface-elevated)] ring-1 ring-[var(--esi-border)]/40";
+
+  // Expect `days` to already be a contiguous range (from API or deterministic mock).
+  // Render as GitHub-style weekly columns (weeks x 7 rows).
+  const { weeks, monthLabels, maxHeat } = useMemo(() => {
+    const sorted = [...days].sort((a, b) => (a.date < b.date ? -1 : 1));
+    if (sorted.length === 0)
+      return {
+        weeks: [] as { date: string; count: number; events?: number; heatEvents: number }[][],
+        monthLabels: [] as { idx: number; label: string }[],
+        maxHeat: 0,
+      };
+
+    const first = new Date(`${sorted[0].date}T00:00:00.000Z`);
+    const last = new Date(`${sorted[sorted.length - 1].date}T00:00:00.000Z`);
+
+    // Pad start to Sunday, end to Saturday for full weeks.
+    const start = new Date(first);
+    start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+    const end = new Date(last);
+    end.setUTCDate(end.getUTCDate() + (6 - end.getUTCDay()));
+
+    const eventsByDate = new Map(
+      days.filter((d) => d.events != null).map((d) => [d.date, d.events as number])
+    );
+    const all: { date: string; count: number; events?: number; heatEvents: number }[] = [];
+    for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+      const dateStr = d.toISOString().slice(0, 10);
+      const evRaw = eventsByDate.get(dateStr);
+      const cnt = byDate.get(dateStr) ?? 0;
+      const heatEvents =
+        evRaw != null && evRaw > 0
+          ? evRaw
+          : cnt > 0
+            ? Math.max(1, Math.round(cnt))
+            : 0;
+      all.push({
+        date: dateStr,
+        count: cnt,
+        events: evRaw,
+        heatEvents,
+      });
+    }
+
+    const maxHeat = Math.max(0, ...all.map((c) => c.heatEvents));
+
+    const weeks: typeof all[] = [];
+    for (let i = 0; i < all.length; i += 7) weeks.push(all.slice(i, i + 7));
+
+    // Month labels at the first week where month changes.
+    const labels: { idx: number; label: string }[] = [];
+    let lastMonth = "";
+    weeks.forEach((w, idx) => {
+      const m = w[0].date.slice(5, 7);
+      if (m !== lastMonth) {
+        lastMonth = m;
+        const monthName = new Date(`${w[0].date}T00:00:00.000Z`).toLocaleString("en-US", { month: "short" });
+        labels.push({ idx, label: monthName });
+      }
+    });
+
+    return { weeks, monthLabels: labels, maxHeat };
+  }, [days, byDate]);
+
+  const maxForScale = Math.max(maxHeat, 1);
+  const stops = legendStops();
+
+  return (
+    <div className="esi-activity-heatmap" role="img" aria-label={ariaLabel}>
+      <div className="esi-activity-heatmap__header mb-2 flex items-center justify-between">
+        <div className="flex gap-3 text-xs text-[var(--esi-text-muted)]">
+          {monthLabels.map((m) => (
+            <span key={`${m.idx}-${m.label}`} style={{ marginLeft: m.idx === 0 ? 0 : 0 }}>
+              {m.label}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="esi-activity-heatmap__body flex gap-3">
+        <div className="esi-activity-heatmap__y text-xs text-[var(--esi-text-muted)]">
+          <div className="h-3" />
+          <div className="mt-[14px]">M</div>
+          <div className="mt-[14px]">W</div>
+          <div className="mt-[14px]">F</div>
+        </div>
+        <div className="esi-activity-heatmap__grid flex gap-1">
+          {weeks.map((week, wIdx) => (
+            <div key={wIdx} className="flex flex-col gap-0.5">
+              {week.map((cell) => {
+                const level = getLevel(cell.count, max);
+                const fill =
+                  cell.heatEvents > 0
+                    ? heatGreen(cell.heatEvents, maxForScale)
+                    : "";
+                return (
+                  <div key={cell.date} className="group relative">
+                    <div
+                      className={`esi-activity-cell h-3 w-3 rounded-sm ring-1 transition group-hover:ring-2 group-hover:ring-white/35 group-hover:ring-offset-2 group-hover:ring-offset-[var(--esi-surface)] ${
+                        fill ? "ring-black/10 dark:ring-white/10" : noneClass
+                      }`}
+                      style={fill ? { backgroundColor: fill } : undefined}
+                      title={`${cell.date}`}
+                    />
+                    <div className="pointer-events-none absolute -top-12 left-1/2 z-10 w-max -translate-x-1/2 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text)] opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
+                      <div className="font-medium">{formatLongDate(cell.date)}</div>
+                      <div className="mt-0.5 text-[var(--esi-text-muted)]">
+                        {cell.events != null && cell.events > 0
+                          ? `${cell.events} ${cell.events === 1 ? "event" : "events"} · commits & workspace`
+                          : levelLabel(level)}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <p className="esi-activity-heatmap__legend mt-2 flex flex-wrap items-center gap-3 text-xs text-[var(--esi-text-muted)]">
+        <span>Less</span>
+        <span className="flex gap-0.5" aria-hidden>
+          {stops.map((bg, i) => (
+            <span
+              key={i}
+              className="h-3 w-3 rounded-sm ring-1 ring-black/10 dark:ring-white/10"
+              style={{ backgroundColor: bg }}
+            />
+          ))}
+        </span>
+        <span>More activity</span>
+      </p>
+    </div>
+  );
+}
