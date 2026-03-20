@@ -36,11 +36,12 @@ export function LoginForm() {
       process.env.NEXT_PUBLIC_SUPABASE_URL &&
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     );
-  // IMPORTANT: Supabase "Redirect URLs" matching is strict. To avoid OAuth redirect
-  // allowlist mismatches, keep the OAuth/email redirect URL simple.
-  // The callback route defaults to redirecting to `/dashboard` when `next` is absent.
-  const callbackBase = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-  const callbackUrl = `${callbackBase}/auth/callback`;
+  // IMPORTANT: Supabase "Redirect URLs" matching is strict (exact string).
+  // Use the runtime origin so the redirectTo we send is guaranteed to match the
+  // deployed domain (avoids build-time env / caching mismatches).
+  const callbackBase =
+    typeof window !== "undefined" ? window.location.origin : env.NEXT_PUBLIC_APP_URL;
+  const callbackUrl = `${callbackBase.replace(/\/+$/, "")}/auth/callback`;
 
   async function handleMagicLink(e: React.FormEvent) {
     e.preventDefault();
