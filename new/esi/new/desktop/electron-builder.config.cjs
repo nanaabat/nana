@@ -11,7 +11,11 @@ module.exports = {
   directories: {
     output: "dist"
   },
-  files: ["src/main/**/*", "src/renderer/**/*"],
+  files: [
+    "src/main/**/*",
+    "src/renderer/preload.js",
+    "src/renderer/dist/**/*"
+  ],
   win: {
     target: ["nsis"],
     artifactName: "Esi Setup ${version}.${ext}",

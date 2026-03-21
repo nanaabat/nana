@@ -21,7 +21,7 @@ function createWindow() {
     },
   });
 
-  mainWindow.loadFile(path.join(__dirname, "../renderer/index.html"));
+  mainWindow.loadFile(path.join(__dirname, "../renderer/dist/index.html"));
 
   mainWindow.on("closed", () => {
     mainWindow = null;
