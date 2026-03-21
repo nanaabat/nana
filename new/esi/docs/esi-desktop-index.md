@@ -6,8 +6,12 @@ This is the desktop documentation set to use before implementation.
 
 ## Current state
 - Web app is browser-first in this repository.
-- Electron desktop source is not currently in this repository.
+- Electron desktop app lives under **`new/esi/new/desktop/`** (current renderer is a thin MVP; release flow uses Vercel + GitHub Releases per docs below).
 - These docs are implementation contracts and readiness checklists.
+
+## Legacy UI — documentation only (no shipped parity yet)
+- **`esi-desktop-legacy-ui-reference.md`** — where legacy UI facts live now (source was removed from repo); **`index-*.css`** from a Program Files install as design reference; token excerpt + class map.
+- **`esi-desktop-ui-parity-plan.md`** — how to reach **exact** parity later (e.g. Vite+React) without changing the Vercel / `esi-test` / download / OTA stack.
 
 ## Canonical files (read in order)
 1. `esi-desktop-contract.md`
@@ -20,6 +24,7 @@ This is the desktop documentation set to use before implementation.
 8. Identity/data parity section in `esi-desktop-contract.md`
 9. `esi-mvp-feedback-usage-and-observability.md` — crashes, user feedback, usage (web + desktop, MVP, no AI)
 10. `esi-environments-test-vs-main.md` — test vs main for **web and desktop**; pre-scale readiness
+11. *(Optional, planning)* `esi-desktop-legacy-ui-reference.md` + `esi-desktop-ui-parity-plan.md` — legacy UI capture + parity roadmap (see **Legacy UI** above)
 
 ## Required standards
 - Every desktop update must be a higher version.
