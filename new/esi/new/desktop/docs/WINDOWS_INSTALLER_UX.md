@@ -17,6 +17,7 @@
 - **Behavior today:** shortcuts and PATH are applied from **`electron-builder.config.cjs`** + **`installer.nsh`** (`customInstall` / `customUnInstall`) so users get **Start menu** (under **Programs → Esi**), **desktop shortcut**, and **PATH** update without an extra wizard step.
 - A **full** Cursor-clone UI would require a **custom NSIS script** or switching the packaging stack (large project).
 
-## If `installer.nsh` fails to compile
+## `installer.nsh` (PATH)
 
-- It **`!include "EnvVarUpdate.nsh"`**, which ships with standard NSIS. If your build machine’s NSIS layout differs, follow your **electron-builder** / NSIS version docs or temporarily comment the macros and rebuild to confirm the rest of the pipeline.
+- **No `EnvVarUpdate.nsh`** — the portable NSIS used on GitHub Actions often **does not** resolve that include. We use **`WinMessages.nsh`** + **HKCU `Environment` `Path`** on install, and **PowerShell** on uninstall to remove the exact `$INSTDIR` segment.
+- If **`WinMessages.nsh`** were ever missing (very unlikely), replace `${HWND_BROADCAST}` / `${WM_WININICHANGE}` with the numeric constants from the NSIS manual.
