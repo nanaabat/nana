@@ -1,11 +1,18 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { LandingHeader } from "@/components/landing/LandingHeader";
+import { getCurrentUser } from "@/lib/auth/session";
+import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 
 /**
  * Landing welcome page. Cursor-style entry: left-aligned hero, Begin + See How It Works.
  * Esi UI showcase replaces video. See docs/esi-mvp-ui-requirements.md §10.
  */
-export default function LandingPage() {
+export default async function LandingPage() {
+  const user = await getCurrentUser();
+  const initialMe = user ? navUserPayloadFromUser(user) : null;
+  const primaryCtaHref = initialMe ? "/dashboard" : "/login";
+  const primaryCtaLabel = initialMe ? "Open app" : "Begin";
   const corePoints = [
     {
       title: "Project memory",
@@ -65,34 +72,7 @@ export default function LandingPage() {
           <span className="esi-landing__logo text-lg font-semibold text-[var(--esi-text)]">
             Esi
           </span>
-          <nav className="esi-landing__nav flex items-center gap-6">
-            <Link
-              href="#product"
-              className="text-sm text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]"
-            >
-              Product
-            </Link>
-            <Link
-              href="#roadmap"
-              className="text-sm text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]"
-            >
-              Roadmap
-            </Link>
-            <Link
-              href="/login"
-              className="text-sm text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]"
-            >
-              Sign in
-            </Link>
-            <Link href="/login">
-              <Button
-                variant="primary"
-                className="rounded-full bg-white px-6 py-3 text-base font-medium text-black hover:bg-gray-100"
-              >
-                Begin
-              </Button>
-            </Link>
-          </nav>
+          <LandingHeader initialMe={initialMe} />
         </div>
       </header>
 
@@ -109,12 +89,12 @@ export default function LandingPage() {
               Control every moment of your design
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/login">
+              <Link href={primaryCtaHref}>
                 <Button
                   variant="primary"
                   className="rounded-full bg-white px-6 py-3 text-base font-medium text-black hover:bg-gray-100"
                 >
-                  Begin
+                  {primaryCtaLabel}
                 </Button>
               </Link>
               <a
@@ -360,12 +340,12 @@ export default function LandingPage() {
         <p className="esi-landing__final-text text-lg text-[var(--esi-text-muted)]">
           Start building with Esi
         </p>
-        <Link href="/login" className="esi-landing__final-cta mt-4 inline-block">
+        <Link href={primaryCtaHref} className="esi-landing__final-cta mt-4 inline-block">
           <Button
             variant="primary"
             className="rounded-full bg-white px-6 py-3 text-base font-medium text-black hover:bg-gray-100"
           >
-            Begin
+            {primaryCtaLabel}
           </Button>
         </Link>
       </section>

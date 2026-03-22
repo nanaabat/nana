@@ -30,6 +30,8 @@ Desktop release mechanics (OTA, `latest.yml`) stay in `esi-desktop-operations.md
 
 In **Vercel → esi-test → Git**: connect the repo and set **Production Branch** to **`staging`** so pushes to `staging` deploy to **`esi-test.vercel.app`**. Use **`NEXT_PUBLIC_APP_URL=https://esi-test.vercel.app`** (or your final test domain) in that project’s env.
 
+**Esi Desktop:** point **`ESI_WEB_BASE_URL`** at that same public URL when building the Windows installer (GitHub Actions sets it from **`TEST_ESI_WEB_BASE_URL`**). The app uses it for APIs, “Open web” (`/login` or `/dashboard`), and the updater feed. See **`new/desktop/docs/WEB_BASE_URL.md`** (in this app folder).
+
 **Promotion:** `test-*` → validate → **explicit approval** → deploy/point traffic to `main-*`. Same idea for web and desktop.
 
 ---

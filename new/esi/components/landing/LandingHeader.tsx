@@ -1,0 +1,89 @@
+"use client";
+
+/**
+ * Landing nav: Sign in / Begin when logged out; account label + Open app when session exists.
+ * `initialMe` from the server avoids a flash; client refetch keeps it in sync after login.
+ */
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/Button";
+import type { NavUserPayload } from "@/lib/auth/nav-user";
+
+export function LandingHeader({ initialMe }: { initialMe: NavUserPayload | null }) {
+  const [me, setMe] = useState<NavUserPayload | null>(initialMe);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/me", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        setMe(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMe(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const navLink =
+    "text-sm text-[var(--esi-text-muted)] hover:text-[var(--esi-text)] transition-colors";
+
+  if (me) {
+    const label =
+      me.displayName?.trim() ||
+      me.ownerHandle?.trim() ||
+      me.email?.split("@")[0] ||
+      "Account";
+    return (
+      <nav className="esi-landing__nav flex items-center gap-6">
+        <Link href="#product" className={navLink}>
+          Product
+        </Link>
+        <Link href="#roadmap" className={navLink}>
+          Roadmap
+        </Link>
+        <Link
+          href="/dashboard"
+          className="max-w-[10rem] truncate text-sm font-medium text-[var(--esi-text)] hover:underline"
+          title={me.email || label}
+        >
+          {label}
+        </Link>
+        <Link href="/dashboard">
+          <Button
+            variant="primary"
+            className="rounded-full bg-white px-6 py-3 text-base font-medium text-black hover:bg-gray-100"
+          >
+            Open app
+          </Button>
+        </Link>
+      </nav>
+    );
+  }
+
+  return (
+    <nav className="esi-landing__nav flex items-center gap-6">
+      <Link href="#product" className={navLink}>
+        Product
+      </Link>
+      <Link href="#roadmap" className={navLink}>
+        Roadmap
+      </Link>
+      <Link href="/login" className={navLink}>
+        Sign in
+      </Link>
+      <Link href="/login">
+        <Button
+          variant="primary"
+          className="rounded-full bg-white px-6 py-3 text-base font-medium text-black hover:bg-gray-100"
+        >
+          Begin
+        </Button>
+      </Link>
+    </nav>
+  );
+}
