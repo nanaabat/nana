@@ -21,7 +21,8 @@ if (!app.isPackaged) {
 
 /**
  * Hosted Esi web app URL (esi-test, esi-main, or localhost). Used for API + browser + auto-updater.
- * Priority: ESI_WEB_BASE_URL → NEXT_PUBLIC_APP_URL (dev) → %APPDATA%/Esi/esi-web-config.json → localhost.
+ * Priority: ESI_WEB_BASE_URL → NEXT_PUBLIC_APP_URL (dev) → %APPDATA%/Esi/esi-web-config.json
+ * → bundled resources/esi-web-default.json (from CI build) → localhost.
  * @see docs/WEB_BASE_URL.md
  */
 function readPersistedWebBaseUrl() {
@@ -40,6 +41,24 @@ function readPersistedWebBaseUrl() {
   return null;
 }
 
+/** Written at build time by `npm run web:default` from ESI_WEB_BASE_URL (see electron-builder extraResources). */
+function readBundledWebDefault() {
+  if (!app.isPackaged) return null;
+  try {
+    const p = path.join(process.resourcesPath, "esi-web-default.json");
+    if (fs.existsSync(p)) {
+      const j = JSON.parse(fs.readFileSync(p, "utf8"));
+      const u = j.webBaseUrl;
+      if (typeof u === "string" && /^https?:\/\//i.test(u.trim())) {
+        return u.trim().replace(/\/+$/, "");
+      }
+    }
+  } catch (e) {
+    console.warn("[esi-desktop] esi-web-default.json:", e?.message ?? e);
+  }
+  return null;
+}
+
 function getWebBaseUrl() {
   const fromEnv = process.env.ESI_WEB_BASE_URL || process.env.NEXT_PUBLIC_APP_URL;
   if (fromEnv && String(fromEnv).trim()) {
@@ -47,6 +66,8 @@ function getWebBaseUrl() {
   }
   const persisted = readPersistedWebBaseUrl();
   if (persisted) return persisted;
+  const bundled = readBundledWebDefault();
+  if (bundled) return bundled;
   return "http://localhost:3000";
 }
 
@@ -304,8 +325,11 @@ async function postJson(url, payload, extraHeaders = {}) {
   return json ?? {};
 }
 
-async function getJson(url) {
-  const res = await net.fetch(url, { method: "GET" });
+async function getJson(url, extraHeaders = {}) {
+  const res = await net.fetch(url, {
+    method: "GET",
+    headers: { ...extraHeaders },
+  });
   const text = await res.text();
   let json = null;
   try {
@@ -394,7 +418,9 @@ app.whenReady().then(async () => {
   console.log(
     `[esi-desktop] ${app.getVersion()} — no round “E” bubble in this build. If you still see one, an OLD process is running; run scripts/stop-old-esi.ps1 or Task Manager → end Esi / electron for this app.`
   );
-  console.log(`[esi-desktop] Web/API base: ${getWebBaseUrl()} (set ESI_WEB_BASE_URL or edit userData/esi-web-config.json)`);
+  console.log(
+    `[esi-desktop] Web/API base: ${getWebBaseUrl()} (env, userData/esi-web-config.json, or bundled esi-web-default.json)`
+  );
   createMainWindow();
   createTray();
   try {
@@ -524,6 +550,29 @@ ipcMain.handle("esiDesktop.windowIsMaximized", () => {
 ipcMain.handle("esiDesktop.getWebBaseUrl", async () => getWebBaseUrl());
 
 ipcMain.handle("esiDesktop.getWebLoginUrl", async () => `${getWebBaseUrl()}/login`);
+
+/** Returns display name/email from GET /api/me (Bearer) for sidebar account label. */
+ipcMain.handle("esiDesktop.fetchWebProfile", async (_event, { token } = {}) => {
+  if (!token || typeof token !== "string") {
+    return { ok: false, error: "missing_token" };
+  }
+  const url = `${getWebBaseUrl()}/api/me`;
+  try {
+    const json = await getJson(url, { Authorization: `Bearer ${token}` });
+    return {
+      ok: true,
+      displayName: typeof json.displayName === "string" ? json.displayName : "",
+      email: typeof json.email === "string" ? json.email : "",
+      ownerHandle: typeof json.ownerHandle === "string" ? json.ownerHandle : "",
+    };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e?.message ?? String(e),
+      status: e?.status,
+    };
+  }
+});
 
 ipcMain.handle("esiDesktop.getInfo", async () => {
   const url = `${getWebBaseUrl()}/api/desktop/info`;

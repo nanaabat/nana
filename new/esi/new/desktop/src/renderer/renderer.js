@@ -10,6 +10,7 @@ const LS_BOTTOM_TERMINAL = "esi_desktop_bottom_terminal_open";
 const LS_COMMIT_PANEL_WIDTH_PX = "esi_desktop_commit_panel_width_px";
 const LS_BOTTOM_TERMINAL_HEIGHT_PX = "esi_desktop_bottom_terminal_height_px";
 const LS_PUSH_HISTORY = "esi_desktop_push_history";
+const LS_PROFILE = "esi_desktop_me";
 const COMMIT_PANEL_W_MIN = 280;
 const COMMIT_PANEL_W_MAX = 560;
 const BOTTOM_TERM_H_MIN = 120;
@@ -87,6 +88,8 @@ const state = {
   pushHistory: [],
   webAppVersion: null,
   webAppReleaseDate: null,
+  userDisplayName: null,
+  userEmail: null,
 };
 
 function persistState() {
@@ -117,6 +120,89 @@ function persistState() {
 function loadPersistedAuth() {
   state.token = localStorage.getItem(LS_TOKEN);
   state.projectId = localStorage.getItem(LS_PROJECT);
+}
+
+function loadPersistedProfile() {
+  try {
+    const raw = localStorage.getItem(LS_PROFILE);
+    if (raw) {
+      const j = JSON.parse(raw);
+      state.userDisplayName =
+        typeof j.displayName === "string" && j.displayName.trim() ? j.displayName.trim() : null;
+      state.userEmail = typeof j.email === "string" && j.email.trim() ? j.email.trim() : null;
+    }
+  } catch {
+    state.userDisplayName = null;
+    state.userEmail = null;
+  }
+}
+
+function persistProfile() {
+  if (!state.token) {
+    localStorage.removeItem(LS_PROFILE);
+    return;
+  }
+  try {
+    localStorage.setItem(
+      LS_PROFILE,
+      JSON.stringify({
+        displayName: state.userDisplayName || "",
+        email: state.userEmail || "",
+      })
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+async function refreshWebProfile() {
+  if (!state.token) {
+    state.userDisplayName = null;
+    state.userEmail = null;
+    persistProfile();
+    return;
+  }
+  try {
+    const res = await window.esiDesktopApi.fetchWebProfile?.({ token: state.token });
+    if (res?.ok) {
+      state.userDisplayName = res.displayName?.trim() || null;
+      state.userEmail = res.email?.trim() || null;
+      persistProfile();
+    }
+  } catch {
+    /* keep cached labels */
+  }
+}
+
+function accountStatusLabel() {
+  if (!state.token) return "Not signed in";
+  if (state.userDisplayName) return state.userDisplayName;
+  if (state.userEmail) return state.userEmail;
+  return "Signed in";
+}
+
+function accountInitials() {
+  if (state.userDisplayName) {
+    const parts = state.userDisplayName.trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase().slice(0, 2) || "ES";
+    }
+    return state.userDisplayName.slice(0, 2).toUpperCase();
+  }
+  if (state.userEmail?.includes("@")) {
+    return state.userEmail.slice(0, 2).toUpperCase();
+  }
+  if (state.userId) return String(state.userId).slice(0, 2).toUpperCase() || "ES";
+  return "ES";
+}
+
+async function refreshOpenWebTooltips() {
+  const base = await getWebBase();
+  const hint = base ? `Open in browser (${base.replace(/^https?:\/\//, "")})` : "Open web app";
+  const btn = $("btnOpenWeb");
+  if (btn) btn.title = hint;
+  const w = $("welcomeOpenWeb");
+  if (w) w.title = hint;
 }
 
 function loadPersistedTabs() {
@@ -562,11 +648,10 @@ function updateCommitChromeEnabled() {
 }
 
 function updateAccountChrome() {
-  accountStatus.textContent = state.token ? "Signed in (web-synced)" : "Not signed in";
+  accountStatus.textContent = accountStatusLabel();
   if (elAccountAvatar) {
     if (state.token) {
-      const initials = state.userId ? String(state.userId).slice(0, 2).toUpperCase() || "ES" : "ES";
-      elAccountAvatar.textContent = initials;
+      elAccountAvatar.textContent = accountInitials();
       elAccountAvatar.classList.remove("hidden");
     } else {
       elAccountAvatar.classList.add("hidden");
@@ -631,6 +716,8 @@ async function handleStartSignIn() {
     state.token = res.token;
     state.userId = res.user_id ?? null;
     persistState();
+    signInStatus.textContent = "Connected. Loading profile from web…";
+    await refreshWebProfile();
     signInStatus.textContent = "Connected. Loading projects from web…";
     closeSignInModal();
     await refreshProjectList();
@@ -680,11 +767,14 @@ function resetToSignIn() {
   state.exchangeKey = null;
   state.token = null;
   state.userId = null;
+  state.userDisplayName = null;
+  state.userEmail = null;
   state.projectId = null;
   state.folderLabel = null;
   state.projects = [];
   localStorage.removeItem(LS_TOKEN);
   localStorage.removeItem(LS_PROJECT);
+  localStorage.removeItem(LS_PROFILE);
   localStorage.removeItem(LS_TABS);
   localStorage.removeItem(LS_ACTIVE_TAB);
   state.tabs = [
@@ -2132,6 +2222,7 @@ function bindUi() {
 
 // --- Init ---
 loadPersistedAuth();
+loadPersistedProfile();
 loadPersistedTabs();
 bindWindowControls();
 bindUi();
@@ -2175,5 +2266,9 @@ void (async () => {
 applyCommitDockSide();
 applyCommitPanelWidthFromStorage();
 refreshDesktopInfo();
-updateAccountChrome();
-refreshProjectList();
+void (async () => {
+  await refreshWebProfile();
+  updateAccountChrome();
+  await refreshProjectList();
+  await refreshOpenWebTooltips();
+})();

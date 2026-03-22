@@ -22,6 +22,14 @@ module.exports = {
     output: process.env.ESI_ELECTRON_DIST_DIR || "dist",
     buildResources: "build",
   },
+  /** Shipped next to the app; main process reads `esi-web-default.json` when env/user override absent. */
+  extraResources: [
+    {
+      from: "build",
+      filter: "esi-web-default.json",
+      to: ".",
+    },
+  ],
   /** Branded icon (run `npm run icons:win` to regenerate from build/icon.svg). */
   icon: path.join(__dirname, "build", "icon.ico"),
   files: ["src/main/**/*", "src/renderer/**/*"],

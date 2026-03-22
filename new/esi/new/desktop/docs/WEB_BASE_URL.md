@@ -16,11 +16,13 @@ The desktop calls **one** hosted Esi site for:
 { "webBaseUrl": "https://esi-test.vercel.app" }
 ```
 
-4. Default: **`http://localhost:3000`**
+4. **Bundled `esi-web-default.json`** — next to the packaged app (`resources/`, written by `npm run web:default` at build time from `ESI_WEB_BASE_URL`). Lets installed apps resolve the correct host without shell env.
+5. Default: **`http://localhost:3000`**
 
 ## CI (GitHub Actions)
 
-The workflow sets **`ESI_WEB_BASE_URL`** from **`TEST_ESI_WEB_BASE_URL`** (defaults to `https://esi-test.vercel.app`) so staging builds embed the test web host. Merge to main production can use **`MAIN_ESI_WEB_BASE_URL`** when you add a parallel build step.
+- **Test feed (`desktop-test`):** build step sets **`ESI_WEB_BASE_URL`** from **`TEST_ESI_WEB_BASE_URL`** (secret or default `https://esi-test.vercel.app`). The bundled default matches that host.
+- **Main feed (`desktop-main`):** the promote job **rebuilds** the Windows installer with **`ESI_WEB_BASE_URL`** from **`MAIN_ESI_WEB_BASE_URL`** so the main-channel `.exe` talks to production web, not the test artifact.
 
 ## Supabase
 

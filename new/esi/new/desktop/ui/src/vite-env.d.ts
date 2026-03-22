@@ -19,6 +19,16 @@ interface EsiDesktopApiShape {
     device_name?: string | null;
     device_id?: string | null;
   }) => Promise<{ project_id?: string }>;
+  fetchWebProfile?: (payload: {
+    token: string;
+  }) => Promise<{
+    ok: boolean;
+    displayName?: string;
+    email?: string;
+    ownerHandle?: string;
+    error?: string;
+    status?: number;
+  }>;
   openExternal: (url: string) => Promise<void>;
 }
 

@@ -122,7 +122,7 @@ jobs:
         run: node new/esi/.github/scripts/desktop-release-gates-test.mjs
 
   promote_to_main:
-    name: Promote desktop artifacts to main feed (approved)
+    name: Rebuild desktop for main web + publish main feed
     runs-on: windows-latest
     needs: build_desktop_for_test
     environment: main-esi-desktop
@@ -142,11 +142,45 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Download workflow artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: desktop-artifacts-${{ github.sha }}
-          path: new/esi/new/desktop/dist
+      - name: Install desktop dependencies
+        working-directory: new/esi/new/desktop
+        run: npm install
+
+      - name: Configure Windows code signing (optional)
+        shell: pwsh
+        env:
+          ESI_WIN_SIGN_CERT_BASE64: ${{ secrets.ESI_WIN_SIGN_CERT_BASE64 }}
+          ESI_WIN_SIGN_CERT_PASSWORD: ${{ secrets.ESI_WIN_SIGN_CERT_PASSWORD }}
+          ESI_DESKTOP_PUBLISHER_NAME: ${{ secrets.ESI_DESKTOP_PUBLISHER_NAME }}
+          ESI_WIN_SIGN_TIMESTAMP_URL: ${{ secrets.ESI_WIN_SIGN_TIMESTAMP_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_BASE64)) {
+            Write-Host "No signing certificate configured. Building unsigned desktop artifact."
+            exit 0
+          }
+
+          if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_PASSWORD)) {
+            throw "ESI_WIN_SIGN_CERT_BASE64 is set but ESI_WIN_SIGN_CERT_PASSWORD is missing."
+          }
+
+          $certPath = Join-Path $env:RUNNER_TEMP "esi-codesign.pfx"
+          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:ESI_WIN_SIGN_CERT_BASE64))
+
+          "WIN_CSC_LINK=$certPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "WIN_CSC_KEY_PASSWORD=$env:ESI_WIN_SIGN_CERT_PASSWORD" | Out-File -FilePath $env:GITHUB_ENV -Append
+          if (-not [string]::IsNullOrWhiteSpace($env:ESI_DESKTOP_PUBLISHER_NAME)) {
+            "ESI_DESKTOP_PUBLISHER_NAME=$env:ESI_DESKTOP_PUBLISHER_NAME" | Out-File -FilePath $env:GITHUB_ENV -Append
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_TIMESTAMP_URL)) {
+            "ESI_WIN_SIGN_TIMESTAMP_URL=$env:ESI_WIN_SIGN_TIMESTAMP_URL" | Out-File -FilePath $env:GITHUB_ENV -Append
+          }
+
+      # Rebuild so bundled esi-web-default.json + updater feed match MAIN_ESI_WEB_BASE_URL (not test).
+      - name: Build Windows x64 for main web (esi-main ready)
+        working-directory: new/esi/new/desktop
+        env:
+          ESI_WEB_BASE_URL: ${{ env.MAIN_ESI_WEB_BASE_URL }}
+        run: npm run release:win:prepare
 
       - name: Publish artifacts to GitHub Release (main tag)
         uses: softprops/action-gh-release@v2
