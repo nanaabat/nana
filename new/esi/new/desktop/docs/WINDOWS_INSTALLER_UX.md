@@ -20,4 +20,6 @@
 ## `installer.nsh` (PATH)
 
 - **No `EnvVarUpdate.nsh`** — the portable NSIS used on GitHub Actions often **does not** resolve that include. We use **`WinMessages.nsh`** + **HKCU `Environment` `Path`** on install, and **PowerShell** on uninstall to remove the exact `$INSTDIR` segment.
+- **Do not add `Function un.*` in this file** — that triggers NSIS **warning 6020** when merged with electron-builder’s script (`WriteUninstaller` context). Keep uninstall logic only inside **`!macro customUnInstall`**.
+- **`nsis.warningsAsErrors: false`** in `electron-builder.config.cjs` avoids CI failing on remaining NSIS warnings.
 - If **`WinMessages.nsh`** were ever missing (very unlikely), replace `${HWND_BROADCAST}` / `${WM_WININICHANGE}` with the numeric constants from the NSIS manual.

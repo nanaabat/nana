@@ -1,10 +1,9 @@
 ; Merged by electron-builder into the generated NSIS script.
-; Adds $INSTDIR to the current user's PATH without EnvVarUpdate.nsh (not on NSIS include path in CI).
+; PATH install/uninstall without EnvVarUpdate.nsh (not on CI include path).
 ;
-; Install: append ";$INSTDIR" to HKCU\Environment Path (or set Path = $INSTDIR if empty), then broadcast.
-; Uninstall: PowerShell removes the exact $INSTDIR segment from user Path (safe for semicolon lists).
-;
-; Note: Re-running setup without uninstall may append duplicate segments; rare in practice.
+; IMPORTANT: Do not define Function un.* here — NSIS warning 6020 ("Uninstaller script code
+; found but WriteUninstaller never used") when electron-builder merges this file. Keep all
+; uninstall steps inside !macro customUnInstall only.
 
 !include "WinMessages.nsh"
 
@@ -20,13 +19,8 @@
   SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=500
 !macroend
 
-Function un.RemoveDirFromUserPath
-  Pop $0
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "& { $$p = [Environment]::GetEnvironmentVariable(''Path'',''User''); $$d = ''$0''; if ($$null -ne $$p -and $$d) { $$n = ($$p -split '';'') | Where-Object { $$_ -and ($$_ -ne $$d) }; [Environment]::SetEnvironmentVariable(''Path'', ($$n -join '';''), ''User'') } }"'
-  Pop $1
-FunctionEnd
-
+; Inline only — no Function un.* (avoids NSIS 6020 + electron-builder merge issues).
 !macro customUnInstall
-  Push $INSTDIR
-  Call un.RemoveDirFromUserPath
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "& { $$p = [Environment]::GetEnvironmentVariable(''Path'',''User''); $$d = ''$INSTDIR''; if ($$null -ne $$p -and $$d) { $$n = ($$p -split '';'') | Where-Object { $$_ -and ($$_ -ne $$d) }; [Environment]::SetEnvironmentVariable(''Path'', ($$n -join '';''), ''User'') } }"'
+  Pop $0
 !macroend
