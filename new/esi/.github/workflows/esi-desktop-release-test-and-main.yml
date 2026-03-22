@@ -106,17 +106,19 @@ jobs:
             new/esi/new/desktop/dist/**/*.blockmap
           if-no-files-found: error
 
+      # gh release upload --clobber replaces assets by name without DELETE /releases/assets/{id}
+      # (softprops/action-gh-release can fail with 404 when delete races or asset already gone).
       - name: Publish artifacts to GitHub Release (test tag)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.DESKTOP_TEST_TAG }}
-          files: |
-            new/esi/new/desktop/dist/latest.yml
-            new/esi/new/desktop/dist/latest-x64.yml
-            new/esi/new/desktop/dist/x64/latest.yml
-            new/esi/new/desktop/dist/**/*.exe
-            new/esi/new/desktop/dist/**/*.blockmap
-          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          ./new/esi/.github/scripts/publish-desktop-release.ps1 `
+            -Repository "${{ github.repository }}" `
+            -TagName "${{ env.DESKTOP_TEST_TAG }}" `
+            -DistDir "new/esi/new/desktop/dist" `
+            -ReleaseTitle "Esi Desktop (test channel)" `
+            -TargetSha "${{ github.sha }}"
 
       - name: Release gates (test)
         run: node new/esi/.github/scripts/desktop-release-gates-test.mjs
@@ -183,16 +185,16 @@ jobs:
         run: npm run release:win:prepare
 
       - name: Publish artifacts to GitHub Release (main tag)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.DESKTOP_MAIN_TAG }}
-          files: |
-            new/esi/new/desktop/dist/latest.yml
-            new/esi/new/desktop/dist/latest-x64.yml
-            new/esi/new/desktop/dist/x64/latest.yml
-            new/esi/new/desktop/dist/**/*.exe
-            new/esi/new/desktop/dist/**/*.blockmap
-          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          ./new/esi/.github/scripts/publish-desktop-release.ps1 `
+            -Repository "${{ github.repository }}" `
+            -TagName "${{ env.DESKTOP_MAIN_TAG }}" `
+            -DistDir "new/esi/new/desktop/dist" `
+            -ReleaseTitle "Esi Desktop (main channel)" `
+            -TargetSha "${{ github.sha }}"
 
       - name: Release gates (main)
         run: node new/esi/.github/scripts/desktop-release-gates-main.mjs
