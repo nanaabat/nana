@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    /** test | main — set by `scripts/build-web.mjs` or Vercel for esi-test vs esi-main */
+    NEXT_PUBLIC_ESI_SITE_TIER: process.env.NEXT_PUBLIC_ESI_SITE_TIER || "",
   },
 };
 

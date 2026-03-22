@@ -1,23 +1,73 @@
 import fs from "node:fs";
 import { NextResponse } from "next/server";
 import {
+  downloadContentTypeForAsset,
   fetchDesktopReleaseAsset,
   getDesktopReleaseAssetFsPath,
   getDesktopReleaseBaseUrl,
+  installerFilenameFromPath,
   listGitHubReleaseAssetNames,
-  mimeTypeForAsset,
+  readLatestInfoAny,
+  readLatestInfoForArch,
   readLatestInfoFromPublic,
 } from "@/lib/desktop/release";
+import type { DesktopLatestInfo } from "@/lib/desktop/release";
+
+function contentDispositionAttachment(filename: string): string {
+  const safe = filename.replace(/"/g, "");
+  return `attachment; filename="${safe}"`;
+}
+
+const DOWNLOAD_TRUST_HEADERS: Record<string, string> = {
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "X-Download-Options": "noopen",
+  "Cross-Origin-Resource-Policy": "same-site",
+};
 
 export async function GET(request: Request) {
-  const latest = await readLatestInfoFromPublic();
-  if (!latest) {
-    const base = process.env.ESI_DESKTOP_RELEASE_BASE_URL || getDesktopReleaseBaseUrl();
+  const { searchParams } = new URL(request.url);
+  const archParam = searchParams.get("arch");
+
+  let latest: DesktopLatestInfo | null = null;
+  if (archParam === "ia32" || archParam === "arm64") {
+    latest = await readLatestInfoForArch(archParam);
+  } else if (archParam === "x64") {
+    latest = await readLatestInfoForArch("x64");
+  } else if (archParam === null) {
+    latest = await readLatestInfoFromPublic();
+  } else {
     return NextResponse.json(
-      base
-        ? { error: "Desktop release assets not published yet (missing remote latest.yml).", remoteLatestYmlUrl: `${base}/latest.yml` }
-        : { error: "Desktop release assets not published yet (missing public/desktop-release/latest.yml)." },
-      { status: 503 }
+      { error: "Invalid arch (use x64, ia32, arm64, or omit for default x64)." },
+      { status: 400 }
+    );
+  }
+
+  if (!latest) {
+    const any = await readLatestInfoAny();
+    const base = process.env.ESI_DESKTOP_RELEASE_BASE_URL || getDesktopReleaseBaseUrl();
+    if (!any) {
+      return NextResponse.json(
+        base
+          ? {
+              error:
+                "Desktop release assets not published yet (missing remote latest.yml or per-arch channel files).",
+              remoteLatestYmlUrl: `${base}/latest.yml`,
+            }
+          : {
+              error:
+                "Desktop release assets not published yet (add public/desktop-release/x64/latest.yml, ia32/latest.yml, or legacy latest.yml).",
+            },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(
+      {
+        error: `No installer metadata for arch=${archParam ?? "default"}. Publish that channel’s latest.yml (e.g. ia32/latest.yml).`,
+        status: 404,
+      },
+      { status: 404 }
     );
   }
 
@@ -49,15 +99,16 @@ export async function GET(request: Request) {
       );
     }
 
-    const mime = mimeTypeForAsset(installerPath);
+    const filename = installerFilenameFromPath(installerPath);
+    const mime = downloadContentTypeForAsset(installerPath);
     const contentLength = res.headers.get("content-length");
     return new NextResponse(res.body as any, {
       status: 200,
       headers: {
         "Content-Type": mime,
         ...(contentLength ? { "Content-Length": contentLength } : {}),
-        "Content-Disposition": `attachment; filename="${installerPath.replace(/^.*[\\/]/, "")}"`,
-        "Cache-Control": "no-store",
+        "Content-Disposition": contentDispositionAttachment(filename),
+        ...DOWNLOAD_TRUST_HEADERS,
       },
     });
   }
@@ -79,17 +130,17 @@ export async function GET(request: Request) {
     );
   }
 
-  const mime = mimeTypeForAsset(latest.installerPath);
+  const mime = downloadContentTypeForAsset(latest.installerPath);
   const stream = fs.createReadStream(fsPath);
 
-  const filename = latest.installerPath.replace(/^.*[\\/]/, "");
+  const filename = installerFilenameFromPath(latest.installerPath);
   return new NextResponse(stream as any, {
     status: 200,
     headers: {
       "Content-Type": mime,
       "Content-Length": String(stat.size),
-      "Content-Disposition": `attachment; filename="${filename}"`,
-      "Cache-Control": "no-store",
+      "Content-Disposition": contentDispositionAttachment(filename),
+      ...DOWNLOAD_TRUST_HEADERS,
     },
   });
 }

@@ -61,6 +61,13 @@ if (fs.existsSync(envFile)) {
   );
 }
 
+// Baked into the client bundle so test-esi-web (Vercel `esi-test`) can show extra Windows-installer help.
+// Override with NEXT_PUBLIC_ESI_SITE_TIER in CI if you use `next build` without this script.
+if (!process.env.NEXT_PUBLIC_ESI_SITE_TIER) {
+  process.env.NEXT_PUBLIC_ESI_SITE_TIER = env === "test" ? "test" : "main";
+}
+console.log(`[build-web] NEXT_PUBLIC_ESI_SITE_TIER=${process.env.NEXT_PUBLIC_ESI_SITE_TIER}`);
+
 // Minimal sanity checks so we don't build with missing config.
 const required = ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"];
 for (const k of required) {
