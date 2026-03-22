@@ -105,8 +105,16 @@ jobs:
             new/esi/new/desktop/dist/**/*.blockmap
           if-no-files-found: error
 
-      # gh release upload --clobber replaces assets by name without DELETE /releases/assets/{id}
-      # (softprops/action-gh-release can fail with 404 when delete races or asset already gone).
+      # Moving tags + fresh release row avoids uploads.github.com 404 when the old Release id is stale.
+      - name: Move channel git tag to this commit (test)
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $tag = "${{ env.DESKTOP_TEST_TAG }}"
+          git tag -f $tag "${{ github.sha }}"
+          git push origin "refs/tags/$tag" --force
+
       - name: Publish artifacts to GitHub Release (test tag)
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -137,6 +145,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -182,6 +193,15 @@ jobs:
         env:
           ESI_WEB_BASE_URL: ${{ env.MAIN_ESI_WEB_BASE_URL }}
         run: npm run release:win:prepare
+
+      - name: Move channel git tag to this commit (main)
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $tag = "${{ env.DESKTOP_MAIN_TAG }}"
+          git tag -f $tag "${{ github.sha }}"
+          git push origin "refs/tags/$tag" --force
 
       - name: Publish artifacts to GitHub Release (main tag)
         env:
