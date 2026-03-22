@@ -1,10 +1,18 @@
 <#
 .SYNOPSIS
-  Upload desktop build artifacts to a GitHub Release without softprops/action-gh-release
-  delete-before-upload (avoids sporadic 404 Not Found on DELETE /releases/assets/{id}).
+  Publish desktop artifacts to a GitHub Release.
 
-  Uses: gh release upload <tag> ... --clobber
-  Requires: gh (preinstalled on GitHub-hosted runners), GITHUB_TOKEN in env.
+  Why not softprops/action-gh-release?
+  - DELETE /releases/assets/{id} can 404 (race / stale id).
+  Why not only gh release upload --clobber?
+  - uploads.github.com can 404 if the Release row is stale vs the tag (moving tags like desktop-test).
+
+  This script:
+  1) Deletes an existing release for the tag (keeps the git tag).
+  2) Creates a fresh release (--verify-tag after workflow force-pushed the tag, or --target as fallback).
+  3) gh release upload ... --clobber
+
+  Prerequisite: workflow step "Move channel git tag" should run before this so the tag points at ${{ github.sha }}.
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Repository,
@@ -19,7 +27,6 @@ $ErrorActionPreference = "Stop"
 if (-not $env:GITHUB_TOKEN) {
   throw "GITHUB_TOKEN is not set."
 }
-# gh prefers GH_TOKEN; map so CLI always authenticates.
 if (-not $env:GH_TOKEN) {
   $env:GH_TOKEN = $env:GITHUB_TOKEN
 }
@@ -50,28 +57,38 @@ if ($files.Count -eq 0) {
   throw "No artifacts found under $dist (expected yml, exe, blockmap)."
 }
 
-# Ensure a release exists for this tag (moving tags: release may already exist).
+$title = if ($ReleaseTitle) { $ReleaseTitle } else { "Esi Desktop — $TagName" }
+
+# Drop stale release metadata so upload URLs match a live release (fixes HTTP 404 on asset upload).
 $null = & gh release view $TagName --repo $Repository 2>&1
-if ($LASTEXITCODE -ne 0) {
-  $title = if ($ReleaseTitle) { $ReleaseTitle } else { "Esi Desktop — $TagName" }
-  Write-Host "Creating release $TagName"
-  $createArgs = @(
-    "release", "create", $TagName,
-    "--repo", $Repository,
-    "--title", $title,
-    "--notes", "Automated desktop build."
-  )
-  if ($TargetSha) {
-    $createArgs += @("--target", $TargetSha)
-  }
-  & gh @createArgs
+if ($LASTEXITCODE -eq 0) {
+  Write-Host "Deleting existing release $TagName (git tag is kept; recreated next)"
+  & gh release delete $TagName --repo $Repository --yes
   if ($LASTEXITCODE -ne 0) {
-    throw "gh release create failed with exit code $LASTEXITCODE"
+    throw "gh release delete failed with exit code $LASTEXITCODE"
   }
 }
 
+Write-Host "Creating release $TagName"
+$createArgs = @(
+  "release", "create", $TagName,
+  "--repo", $Repository,
+  "--title", $title,
+  "--notes", "Automated desktop build."
+)
+# Prefer verify-tag when workflow already force-pushed the tag to this build.
+$createArgsVerify = $createArgs + @("--verify-tag")
+& gh @createArgsVerify
+if ($LASTEXITCODE -ne 0 -and $TargetSha) {
+  Write-Host "Create with --verify-tag failed; retrying with --target $TargetSha"
+  $createArgsTarget = $createArgs + @("--target", $TargetSha)
+  & gh @createArgsTarget
+}
+if ($LASTEXITCODE -ne 0) {
+  throw "gh release create failed with exit code $LASTEXITCODE"
+}
+
 Write-Host "Uploading $($files.Count) file(s) to $TagName (--clobber)"
-# --clobber replaces same-named assets without DELETE /assets/{id} (avoids 404 races).
 $uploadArgs = @("release", "upload", $TagName) + [string[]]$files + @("--clobber", "--repo", $Repository)
 & gh @uploadArgs
 
