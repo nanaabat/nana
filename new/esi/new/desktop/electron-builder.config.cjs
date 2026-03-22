@@ -43,6 +43,8 @@ module.exports = {
     : undefined,
   nsis: {
     oneClick: false,
+    /** NSIS 3 treats some includes as warnings; CI fails if those become errors. */
+    warningsAsErrors: false,
     /** Unicode NSIS so UTF-8 license text (with BOM from prep-license) displays correctly. */
     unicode: true,
     perMachine: false,
