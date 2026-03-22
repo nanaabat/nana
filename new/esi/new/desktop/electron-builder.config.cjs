@@ -43,11 +43,19 @@ module.exports = {
     : undefined,
   nsis: {
     oneClick: false,
+    /** Unicode NSIS so UTF-8 license text (with BOM from prep-license) displays correctly. */
+    unicode: true,
     perMachine: false,
     shortcutName: "Esi",
     uninstallDisplayName: "Esi",
     allowToChangeInstallationDirectory: true,
-    /** First page explains x64 vs ia32 for this specific build (see scripts/prep-license.cjs). */
+    /** Start Menu: Programs / Esi / shortcut — easier to find in Start search. */
+    menuCategory: "Esi",
+    createDesktopShortcut: true,
+    createStartMenuShortcut: true,
+    /** Same folder as installer.nsh: PATH + uninstall cleanup. */
+    include: path.join(__dirname, "installer.nsh"),
+    /** First page explains x64 vs ia32 + shared legal text (see scripts/prep-license.cjs). */
     license: path.join(__dirname, "build", "license-installer.txt"),
   },
 };

@@ -61,4 +61,5 @@ New certificates and new binaries can still trigger SmartScreen until reputation
 
 ## Related web docs
 
+- **[WINDOWS_CODE_SIGNING_GUIDE.md](./WINDOWS_CODE_SIGNING_GUIDE.md)** — **teach-yourself**: why signing costs money, OV vs EV, `CSC_LINK` / `CSC_KEY_PASSWORD`, local + CI signing.
 - `docs/esi-desktop-download-security.md` (in the Next app repo) — downloads, Safe Browsing, checksums.
