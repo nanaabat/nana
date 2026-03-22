@@ -1,3 +1,6 @@
+# Keep in sync with: new/esi/.github/workflows/esi-desktop-release-test-and-main.yml
+# GitHub Actions loads workflows from the default branch; this copy must match for CI.
+
 name: Desktop release (test -> main)
 
 on:
@@ -24,7 +27,8 @@ jobs:
 
       # Set these secrets in GitHub Environments `test-esi-desktop` and `main-esi-desktop`.
       # These must be the public web URLs that serve:
-      #   /api/desktop/updates/windows/latest.yml
+      #   /api/desktop/updates/windows/x64/latest.yml and .../ia32/latest.yml
+      #   legacy /api/desktop/updates/windows/latest.yml (x64)
       #   /api/desktop/download/windows
       TEST_ESI_WEB_BASE_URL: ${{ secrets.TEST_ESI_WEB_BASE_URL || 'https://esi-test.vercel.app' }}
       MAIN_ESI_WEB_BASE_URL: ${{ secrets.MAIN_ESI_WEB_BASE_URL || 'https://esi-main.vercel.app' }}
@@ -40,7 +44,7 @@ jobs:
         env:
           DESKTOP_SEMVER_BEFORE: ${{ github.event.before }}
           DESKTOP_SEMVER_SHA: ${{ github.sha }}
-        run: node .github/scripts/verify-desktop-semver-bump.mjs
+        run: node new/esi/.github/scripts/verify-desktop-semver-bump.mjs
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -81,19 +85,13 @@ jobs:
             "ESI_WIN_SIGN_TIMESTAMP_URL=$env:ESI_WIN_SIGN_TIMESTAMP_URL" | Out-File -FilePath $env:GITHUB_ENV -Append
           }
 
-      - name: Build Windows installer
+      # Default: x64-only NSIS + mirrored feeds (latest.yml, x64/latest.yml, latest-x64.yml).
+      # Dual x64+ia32: use npm run release:win:prepare:dual locally or in CI when ready.
+      - name: Build Windows x64, latest.yml, verify (esi-test ready)
         working-directory: new/esi/new/desktop
         env:
           ESI_WEB_BASE_URL: ${{ env.TEST_ESI_WEB_BASE_URL }}
-        run: npm run build:win
-
-      - name: Generate latest.yml for updater feed
-        shell: pwsh
-        run: |
-          $ver = (Get-Content new/esi/new/desktop/package.json -Raw | ConvertFrom-Json).version
-          $env:ESI_DESKTOP_VERSION = $ver
-          "ESI_DESKTOP_VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append
-          node new/esi/scripts/generate-desktop-latest-yml.mjs --distDir new/esi/new/desktop/dist
+        run: npm run release:win:prepare
 
       - name: Upload desktop artifacts (workflow artifact)
         uses: actions/upload-artifact@v4
@@ -101,6 +99,8 @@ jobs:
           name: desktop-artifacts-${{ github.sha }}
           path: |
             new/esi/new/desktop/dist/latest.yml
+            new/esi/new/desktop/dist/latest-x64.yml
+            new/esi/new/desktop/dist/x64/latest.yml
             new/esi/new/desktop/dist/**/*.exe
             new/esi/new/desktop/dist/**/*.blockmap
           if-no-files-found: error
@@ -111,15 +111,17 @@ jobs:
           tag_name: ${{ env.DESKTOP_TEST_TAG }}
           files: |
             new/esi/new/desktop/dist/latest.yml
+            new/esi/new/desktop/dist/latest-x64.yml
+            new/esi/new/desktop/dist/x64/latest.yml
             new/esi/new/desktop/dist/**/*.exe
             new/esi/new/desktop/dist/**/*.blockmap
           generate_release_notes: false
 
       - name: Release gates (test)
-        run: node .github/scripts/desktop-release-gates-test.mjs
+        run: node new/esi/.github/scripts/desktop-release-gates-test.mjs
 
   promote_to_main:
-    name: Promote desktop artifacts to main feed (approved)
+    name: Rebuild desktop for main web + publish main feed
     runs-on: windows-latest
     needs: build_desktop_for_test
     environment: main-esi-desktop
@@ -139,11 +141,45 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Download workflow artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: desktop-artifacts-${{ github.sha }}
-          path: new/esi/new/desktop/dist
+      - name: Install desktop dependencies
+        working-directory: new/esi/new/desktop
+        run: npm install
+
+      - name: Configure Windows code signing (optional)
+        shell: pwsh
+        env:
+          ESI_WIN_SIGN_CERT_BASE64: ${{ secrets.ESI_WIN_SIGN_CERT_BASE64 }}
+          ESI_WIN_SIGN_CERT_PASSWORD: ${{ secrets.ESI_WIN_SIGN_CERT_PASSWORD }}
+          ESI_DESKTOP_PUBLISHER_NAME: ${{ secrets.ESI_DESKTOP_PUBLISHER_NAME }}
+          ESI_WIN_SIGN_TIMESTAMP_URL: ${{ secrets.ESI_WIN_SIGN_TIMESTAMP_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_BASE64)) {
+            Write-Host "No signing certificate configured. Building unsigned desktop artifact."
+            exit 0
+          }
+
+          if ([string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_CERT_PASSWORD)) {
+            throw "ESI_WIN_SIGN_CERT_BASE64 is set but ESI_WIN_SIGN_CERT_PASSWORD is missing."
+          }
+
+          $certPath = Join-Path $env:RUNNER_TEMP "esi-codesign.pfx"
+          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:ESI_WIN_SIGN_CERT_BASE64))
+
+          "WIN_CSC_LINK=$certPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "WIN_CSC_KEY_PASSWORD=$env:ESI_WIN_SIGN_CERT_PASSWORD" | Out-File -FilePath $env:GITHUB_ENV -Append
+          if (-not [string]::IsNullOrWhiteSpace($env:ESI_DESKTOP_PUBLISHER_NAME)) {
+            "ESI_DESKTOP_PUBLISHER_NAME=$env:ESI_DESKTOP_PUBLISHER_NAME" | Out-File -FilePath $env:GITHUB_ENV -Append
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:ESI_WIN_SIGN_TIMESTAMP_URL)) {
+            "ESI_WIN_SIGN_TIMESTAMP_URL=$env:ESI_WIN_SIGN_TIMESTAMP_URL" | Out-File -FilePath $env:GITHUB_ENV -Append
+          }
+
+      # Rebuild so bundled esi-web-default.json + updater feed match MAIN_ESI_WEB_BASE_URL (not test).
+      - name: Build Windows x64 for main web (esi-main ready)
+        working-directory: new/esi/new/desktop
+        env:
+          ESI_WEB_BASE_URL: ${{ env.MAIN_ESI_WEB_BASE_URL }}
+        run: npm run release:win:prepare
 
       - name: Publish artifacts to GitHub Release (main tag)
         uses: softprops/action-gh-release@v2
@@ -151,9 +187,11 @@ jobs:
           tag_name: ${{ env.DESKTOP_MAIN_TAG }}
           files: |
             new/esi/new/desktop/dist/latest.yml
+            new/esi/new/desktop/dist/latest-x64.yml
+            new/esi/new/desktop/dist/x64/latest.yml
             new/esi/new/desktop/dist/**/*.exe
             new/esi/new/desktop/dist/**/*.blockmap
           generate_release_notes: false
 
       - name: Release gates (main)
-        run: node .github/scripts/desktop-release-gates-main.mjs
+        run: node new/esi/.github/scripts/desktop-release-gates-main.mjs

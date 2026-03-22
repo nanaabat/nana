@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   startAuth: (payload) => ipcRenderer.invoke("esiDesktop.startAuth", payload),
   exchangeAuth: (payload) => ipcRenderer.invoke("esiDesktop.exchangeAuth", payload),
   claimPairing: (payload) => ipcRenderer.invoke("esiDesktop.claimPairing", payload),
+  fetchWebProfile: (payload) => ipcRenderer.invoke("esiDesktop.fetchWebProfile", payload),
   openExternal: (url) => ipcRenderer.invoke("esiDesktop.openExternal", url),
   /* send() is more reliable than invoke() for title-bar clicks in some Electron + frameless builds */
   windowMinimize: () => {
