@@ -59,9 +59,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
         <p className="esi-login__legal mt-6 text-center text-xs text-[var(--esi-text-muted)]">
           By continuing, you agree to our{" "}
-          <Link href="#" className="underline hover:text-[var(--esi-text)]">Terms</Link>
-          {" "}and{" "}
-          <Link href="#" className="underline hover:text-[var(--esi-text)]">Privacy</Link>.
+          <Link href="/legal/terms" className="underline hover:text-[var(--esi-text)]">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/legal/privacy" className="underline hover:text-[var(--esi-text)]">
+            Privacy Policy
+          </Link>
+          .
         </p>
       </div>
 

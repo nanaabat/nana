@@ -2,8 +2,21 @@
 
 ## What users see
 
-- **Chrome** may show “Improve download protection” or block rare file types. That flow is controlled by **Google Safe Browsing** and device policy, not by the Esi web app alone.
+- **Chrome** may show **“Suspicious download blocked”** (or “This file is dangerous”) for `.exe` files. That is **Google Safe Browsing** + download reputation — not something the Esi site can fully disable. **New versions** (e.g. `0.7.1` with a new file hash) are often flagged more than an older build (`0.7.0`) that already gained some reputation.
 - **Windows SmartScreen** may prompt when running a new or unsigned `.exe`.
+
+### What does *not* fix it by itself
+
+- Changing the filename, hosting on GitHub vs your site, or “looking more legit” in the UI — those help a little, but **the main fix is Authenticode signing** and **time/reputation** on the same signing identity.
+
+### If you must reduce Chrome blocks (practical order)
+
+1. **Sign every release** with a **commercial code-signing certificate** (OV or **EV**). EV often establishes **Microsoft SmartScreen** trust faster; Chrome still uses its own signals but signed, known publishers fare better over time.
+2. **Keep the same publisher / cert** across releases so reputation accumulates instead of resetting with a new identity.
+3. **Timestamp** signatures (already supported via `ESI_WIN_SIGN_TIMESTAMP_URL` / DigiCert default in `electron-builder.config.cjs`).
+4. For false positives after you sign: use **Microsoft’s** submission flow for SmartScreen; for **Google**, use [Safe Browsing incorrect warnings](https://safebrowsing.google.com/safebrowsing/report_general/) only when appropriate — signing + reputation is the normal path.
+
+See **`new/desktop/docs/WINDOWS_SIGNING_AND_BRANDING.md`** for `CSC_LINK` / `CSC_KEY_PASSWORD` in CI.
 
 ## What actually reduces warnings
 

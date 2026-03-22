@@ -165,6 +165,22 @@ export function DesktopDownloadExperience({
 
       <DesktopDownloadTestSiteBanner />
 
+      <p className="max-w-2xl text-xs leading-relaxed text-[var(--esi-text-muted)]">
+        By installing Esi Desktop you agree to the{" "}
+        <Link href="/legal/installer-agreement" className="font-medium text-[var(--esi-text)] underline-offset-2 hover:underline">
+          License Agreement
+        </Link>{" "}
+        (same as Setup) and our{" "}
+        <Link href="/legal/terms" className="font-medium text-[var(--esi-text)] underline-offset-2 hover:underline">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/legal/privacy" className="font-medium text-[var(--esi-text)] underline-offset-2 hover:underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
+
       <Card className={variant === "full" ? "space-y-6 p-6 sm:p-8" : "space-y-4"}>
         <div className="space-y-3">
           <p className="text-sm font-medium text-[var(--esi-text)]">

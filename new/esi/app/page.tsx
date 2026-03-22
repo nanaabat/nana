@@ -371,7 +371,21 @@ export default function LandingPage() {
       </section>
 
       <footer className="esi-landing__footer px-6 py-8 text-center text-xs text-[var(--esi-text-muted)]">
-        <p>Product · Resources · Legal</p>
+        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <Link href="#product" className="hover:text-[var(--esi-text)]">
+            Product
+          </Link>
+          <span aria-hidden>·</span>
+          <span className="text-[var(--esi-text-muted)]/60">Resources</span>
+          <span aria-hidden>·</span>
+          <Link href="/legal" className="hover:text-[var(--esi-text)]">
+            Legal
+          </Link>
+          <span aria-hidden>·</span>
+          <Link href="/legal/installer-agreement" className="hover:text-[var(--esi-text)]">
+            Installer license
+          </Link>
+        </p>
       </footer>
     </div>
   );

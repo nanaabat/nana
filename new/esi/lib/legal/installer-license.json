@@ -1,0 +1,25 @@
+{
+  "productName": "Esi Desktop",
+  "company": "Aba, Inc",
+  "intro": "Read this agreement before you install Esi Desktop for Windows. By continuing with Setup, you agree to these terms.",
+  "termsLine": "For the full Terms of Service and Privacy Policy, open your browser at the links on the Esi website (same host as your download), for example /legal/terms and /legal/privacy.",
+  "sections": [
+    {
+      "title": "License grant",
+      "body": "Subject to this agreement, Aba, Inc grants you a limited, non-exclusive, non-transferable license to install and use the Esi Desktop application for your own use in accordance with the documentation."
+    },
+    {
+      "title": "Open source and third-party software",
+      "body": "The application may include components licensed under open source licenses. Where required, those notices are included with the software or in accompanying materials."
+    },
+    {
+      "title": "Disclaimer",
+      "body": "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL ABA, INC BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM USE OF THE SOFTWARE."
+    },
+    {
+      "title": "What this installer does (summary)",
+      "body": "This Setup can add shortcuts (Start menu and optional desktop), add the install folder to your user PATH so you can type Esi in a terminal after a restart, and register file associations only if we enable that in a future build. You can change or remove the app from Windows Settings."
+    }
+  ],
+  "copyright": "Copyright (c) Aba, Inc. All rights reserved."
+}
