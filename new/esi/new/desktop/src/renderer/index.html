@@ -3,67 +3,1078 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';" />
-    <title>esi</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http: https: ws: wss: https://fonts.googleapis.com https://fonts.gstatic.com;"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <title>Esi Desktop</title>
     <style>
       :root {
-        --bg-deep: #0a0a0b;
-        --bg-panel: #141416;
-        --bg-elevated: #1c1c1f;
-        --border: rgba(255, 255, 255, 0.08);
-        --border-strong: rgba(255, 255, 255, 0.14);
-        --text: #ececee;
-        --muted: rgba(236, 236, 238, 0.55);
-        --dim: rgba(236, 236, 238, 0.35);
-        --accent: #6b5cff;
-        --accent-glow: rgba(107, 92, 255, 0.45);
-        --now-glow: rgba(255, 255, 255, 0.95);
-        --statusbar-h: 28px;
-        --sidebar-w: 320px;
+        --bg-app: #0c0c0c;
+        --bg-deep: #121212;
+        --bg-panel: #181818;
+        --bg-elevated: #1f1f1f;
+        --bg-surface: #262626;
+        --bg-hover: #2d2d2d;
+        --border: rgba(255, 255, 255, 0.065);
+        --border-strong: rgba(255, 255, 255, 0.12);
+        --border-focus: rgba(255, 255, 255, 0.22);
+        --text: #ececec;
+        --muted: #a1a1a1;
+        --dim: #737373;
+        --accent: #9ca3af;
+        --accent-hover: #d4d4d4;
+        --accent-muted: rgba(255, 255, 255, 0.06);
+        --accent-text: #c6c6c6;
+        --radius-xs: 4px;
+        --radius-sm: 6px;
+        --radius-md: 10px;
+        --radius-lg: 14px;
+        --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.55);
+        --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
+        --titlebar-h: 36px;
+        --info-h: 26px;
+        --statusbar-h: 26px;
       }
 
       * {
         box-sizing: border-box;
       }
 
+      /* Frameless Electron: default client area must be no-drag; only titlebar "drag" zones move the window. */
+      html,
+      body {
+        -webkit-app-region: no-drag;
+      }
+
       body {
         margin: 0;
-        font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
-        background: var(--bg-deep);
+        font-family: var(--font-sans);
+        background: var(--bg-app);
         color: var(--text);
         font-size: 13px;
+        line-height: 1.5;
+        letter-spacing: -0.01em;
         overflow: hidden;
         height: 100vh;
         display: flex;
         flex-direction: column;
+        -webkit-font-smoothing: antialiased;
       }
 
-      /* —— Workspace (menus live in native OS title area on Windows/macOS) —— */
-      .workspace {
+      .no-drag {
+        -webkit-app-region: no-drag;
+      }
+      .drag-region {
+        -webkit-app-region: drag;
+      }
+      /* Full-window shim during panel sash drag (Cursor/VS Code pattern) — catches events above iframes/overlaps */
+      .panel-resize-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483646;
+        background: transparent;
+        -webkit-app-region: no-drag;
+        touch-action: none;
+      }
+
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #424242;
+        border-radius: 5px;
+        border: 2px solid transparent;
+        background-clip: padding-box;
+      }
+
+      /* —— Title bar (Cursor-style) —— */
+      .titlebar {
+        height: var(--titlebar-h);
+        flex-shrink: 0;
+        display: flex;
+        align-items: stretch;
+        position: relative;
+        z-index: 10000;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(180deg, #1c1c1c 0%, #161616 100%);
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+        user-select: none;
+        overflow: visible;
+      }
+      .titlebar-left {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding-left: 8px;
+        flex-shrink: 0;
+      }
+      .titlebar-drag {
+        flex: 1;
+        min-width: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-app-region: drag;
+      }
+      /* Toolbar cluster (icons + search) — can shrink; window controls are siblings so search never covers them */
+      .titlebar-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex: 1;
+        min-width: 0;
+        justify-content: flex-end;
+        padding-right: 0;
+        -webkit-app-region: no-drag;
+      }
+      .tb-icon {
+        width: 30px;
+        height: 30px;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--dim);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        line-height: 1;
+        transition:
+          color 0.12s ease,
+          background 0.12s ease;
+      }
+      .tb-icon:hover {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .tb-icon svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.6;
+      }
+      .menubar {
+        display: flex;
+        align-items: center;
+        gap: 1px;
+        margin-left: 4px;
+      }
+      .menubar button {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--dim);
+        background: transparent;
+        border: none;
+        padding: 5px 9px;
+        border-radius: var(--radius-xs);
+        cursor: pointer;
+        font-family: inherit;
+        transition:
+          color 0.12s ease,
+          background 0.12s ease;
+      }
+      .menubar button:hover {
+        color: var(--text);
+        background: var(--bg-hover);
+      }
+      .menubar button.emphasis {
+        color: var(--text);
+        font-weight: 600;
+      }
+      /* —— App menu dropdowns (Cursor-style) —— */
+      .titlebar-left {
+        overflow: visible;
+        position: relative;
+        z-index: 200;
+      }
+      /* Electron draggable regions can swallow clicks; ensure menu UI is always clickable. */
+      .menubar-trigger,
+      .menu-panel,
+      .menu-item {
+        -webkit-app-region: no-drag;
+      }
+      .menubar {
+        position: relative;
+      }
+      .menu-root {
+        position: relative;
+      }
+      .menubar-trigger {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--dim);
+        background: transparent;
+        border: none;
+        padding: 5px 9px;
+        border-radius: var(--radius-xs);
+        cursor: pointer;
+        font-family: inherit;
+        transition:
+          color 0.12s ease,
+          background 0.12s ease;
+      }
+      .menubar-trigger:hover {
+        color: var(--text);
+        background: var(--bg-hover);
+      }
+      .menubar-trigger.emphasis {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .menubar-trigger[aria-expanded="true"] {
+        color: var(--text);
+        background: var(--bg-hover);
+      }
+      .menu-panel {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        min-width: 240px;
+        max-width: min(320px, 92vw);
+        max-height: min(70vh, 520px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-float);
+        padding: 4px 0;
+        z-index: 300;
+      }
+      .menu-panel.hidden {
+        display: none !important;
+      }
+
+      /* —— Layout sidebar toggle (placeholder) —— */
+      .layout-sidebar-overlay {
+        position: fixed;
+        top: var(--titlebar-h);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 240;
+        -webkit-app-region: no-drag;
+      }
+      .layout-sidebar-overlay.hidden {
+        display: none !important;
+      }
+      .layout-sidebar {
+        position: fixed;
+        top: var(--titlebar-h);
+        right: 0;
+        left: auto;
+        width: 290px;
+        height: calc(100vh - var(--titlebar-h));
+        background: var(--bg-panel);
+        border-left: 1px solid var(--border);
+        z-index: 250;
+        transform: translateX(105%);
+        transition: transform 0.18s ease;
+        overflow: hidden;
+        pointer-events: none;
+        -webkit-app-region: no-drag;
+      }
+      .layout-sidebar.open {
+        transform: translateX(0);
+        pointer-events: auto;
+      }
+      .layout-sidebar-inner {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      .layout-sidebar-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.15);
+      }
+      .layout-sidebar-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: -0.01em;
+      }
+      .layout-sidebar-close {
+        width: 30px;
+        height: 30px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .layout-sidebar-close:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+        background: var(--bg-hover);
+      }
+      .layout-sidebar-body {
+        padding: 12px 14px;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .layout-search {
+        width: 100%;
+        height: 32px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.35);
+        color: var(--text);
+        padding: 0 12px;
+        font-family: inherit;
+        font-size: 13px;
+        outline: none;
+      }
+      .layout-search:focus {
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+      .layout-new-agent {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        color: var(--text);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .layout-new-agent:hover {
+        background: var(--bg-hover);
+      }
+      .layout-section-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--dim);
+        margin-top: 6px;
+      }
+      .layout-placeholder-item {
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        padding: 10px 12px;
+        color: var(--muted);
+      }
+      .layout-sidebar-panel.hidden {
+        display: none !important;
+      }
+      /* VS Code–style Explorer (book 2): versioning for 2D/3D design */
+      .explorer-section {
+        border-bottom: 1px solid var(--border);
+        margin: 0 -14px;
+        padding: 0 14px 10px;
+      }
+      .explorer-section:last-child {
+        border-bottom: none;
+      }
+      .explorer-section-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        padding: 8px 0 6px;
+        border: none;
+        background: transparent;
+        color: var(--dim);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        cursor: pointer;
+        font-family: inherit;
+        text-align: left;
+      }
+      .explorer-section-head:hover {
+        color: var(--text);
+      }
+      .explorer-chev {
+        display: inline-block;
+        width: 14px;
+        font-size: 10px;
+        color: var(--dim);
+        transition: transform 0.15s ease;
+      }
+      .explorer-section--collapsed .explorer-chev {
+        transform: rotate(-90deg);
+      }
+      .explorer-section--collapsed .explorer-section-body {
+        display: none;
+      }
+      .explorer-section-body {
+        padding: 0 0 4px 18px;
+      }
+      .explorer-muted {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.45;
+        margin: 0 0 10px 0;
+      }
+      .explorer-btn-row {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .explorer-btn-primary {
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(100, 130, 200, 0.45);
+        background: rgba(70, 100, 160, 0.35);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .explorer-btn-primary:hover {
+        background: rgba(90, 120, 190, 0.45);
+      }
+      .explorer-link {
+        background: none;
+        border: none;
+        padding: 0;
+        color: #7eb8ff;
+        font-size: 12px;
+        cursor: pointer;
+        text-decoration: underline;
+        font-family: inherit;
+      }
+      .explorer-cmd-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .explorer-cmd-list li {
+        font-size: 12px;
+        color: var(--muted);
+        padding: 6px 8px;
+        border-radius: var(--radius-sm);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid transparent;
+      }
+      .explorer-cmd-list li:hover {
+        border-color: var(--border);
+        color: var(--text);
+      }
+      /* Command registry: live / stub / blocked (see commands-registry.js) */
+      .explorer-cmd-list li.cmd-surface-live {
+        border-color: rgba(120, 155, 255, 0.2);
+      }
+      .explorer-cmd-list li.cmd-surface-stub {
+        opacity: 0.72;
+        border-style: dashed;
+        border-color: rgba(255, 255, 255, 0.12);
+      }
+      .explorer-cmd-list li.cmd-surface-blocked {
+        opacity: 0.38;
+        filter: grayscale(0.35);
+        color: #6a6a72;
+      }
+      .explorer-cmd-list li.cmd-surface-blocked:hover {
+        color: #8a8a92;
+        border-color: rgba(255, 255, 255, 0.08);
+      }
+      .explorer-timeline-tools {
+        display: flex;
+        gap: 4px;
+        margin-left: auto;
+      }
+      .explorer-timeline-tools button {
+        width: 26px;
+        height: 26px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--dim);
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .explorer-timeline-tools button:hover {
+        background: var(--bg-hover);
+        color: var(--text);
+      }
+      .explorer-section-head-row {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        gap: 8px;
+      }
+      .tb-book.tb-icon.active {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .tb-book svg {
+        width: 16px;
+        height: 16px;
+      }
+      .tb-book-terminal .tb-book-terminal-svg {
+        transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+        transform-origin: center;
+      }
+      .tb-book-terminal.terminal-icon-flipped .tb-book-terminal-svg {
+        transform: rotate(90deg);
+      }
+      /* Bottom panel — Cursor-style terminal (stub; real shell later) */
+      #bottomTerminalDock {
+        --bottom-terminal-height: min(260px, 42vh);
+      }
+      .bottom-terminal-dock {
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        background: #141414;
+        border-top: 1px solid transparent;
+        overflow: hidden;
+        height: 0;
+        min-height: 0;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          height 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+          opacity 0.18s ease,
+          border-color 0.2s ease;
+        -webkit-app-region: no-drag;
+      }
+      .bottom-terminal-dock.bottom-terminal-resizing {
+        transition: none !important;
+      }
+      .bottom-terminal-dock.open {
+        height: var(--bottom-terminal-height, min(260px, 42vh));
+        min-height: 120px;
+        max-height: min(70vh, 800px);
+        border-top-color: var(--border);
+        opacity: 1;
+        pointer-events: auto;
+        position: relative;
+        z-index: 30;
+      }
+      .bottom-terminal-resize-handle {
+        height: 12px;
+        flex-shrink: 0;
+        cursor: ns-resize;
+        background: transparent;
+        -webkit-app-region: no-drag;
+        touch-action: none;
+        pointer-events: auto;
+        position: relative;
+        z-index: 50;
+      }
+      .bottom-terminal-resize-handle:hover,
+      body.is-resizing-bottom-terminal .bottom-terminal-resize-handle {
+        background: rgba(100, 150, 255, 0.32);
+      }
+      .bottom-terminal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 8px;
+        height: 32px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.35);
+        flex-shrink: 0;
+      }
+      .bottom-terminal-tabs {
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+      }
+      .bottom-terminal-tab {
+        padding: 0 12px;
+        border: none;
+        background: transparent;
+        color: var(--dim);
+        font-size: 11px;
+        font-family: inherit;
+        cursor: default;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+      }
+      .bottom-terminal-tab.active {
+        color: var(--text);
+        border-bottom-color: rgba(255, 255, 255, 0.35);
+      }
+      .bottom-terminal-tab:disabled {
+        opacity: 0.55;
+      }
+      .bottom-terminal-actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .bottom-terminal-shell-label {
+        font-size: 11px;
+        color: var(--dim);
+        margin-right: 6px;
+        font-family: var(--font-mono);
+      }
+      .bottom-terminal-actions .tb-term-btn {
+        width: 26px;
+        height: 26px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        cursor: pointer;
+        font-family: inherit;
+        line-height: 1;
+      }
+      .bottom-terminal-actions .tb-term-btn:hover {
+        background: var(--bg-hover);
+        color: var(--text);
+      }
+      .bottom-terminal-body {
+        flex: 1;
+        min-height: 0;
+        padding: 10px 12px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--muted);
+        overflow: auto;
+        background: #0f0f0f;
+      }
+      .bottom-terminal-prompt {
+        color: var(--text);
+        margin-top: 8px;
+      }
+      .bottom-terminal-prompt .path-dim {
+        color: var(--dim);
+      }
+      .bottom-terminal-prompt .caret {
+        animation: term-caret 1s step-end infinite;
+        color: var(--accent-text);
+      }
+      @keyframes term-caret {
+        50% {
+          opacity: 0;
+        }
+      }
+      .layout-sidebar-head-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+      }
+      .layout-sidebar-head-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .explorer-subview-nav {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 6px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.25);
+      }
+      .explorer-subview-nav.hidden {
+        display: none !important;
+      }
+      .explorer-sub-arrow {
+        width: 26px;
+        height: 26px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .explorer-sub-arrow:hover {
+        background: var(--bg-hover);
+        color: var(--text);
+      }
+      .explorer-sub-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--dim);
+        min-width: 72px;
+        text-align: center;
+      }
+      .explorer-vscode-strip {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 6px 0 10px;
+        margin: 0 -14px 0;
+        padding-left: 10px;
+        padding-right: 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .explorer-strip-btn {
+        width: 32px;
+        height: 32px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--dim);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+      .explorer-strip-btn:hover {
+        color: var(--text);
+        background: var(--bg-hover);
+      }
+      .explorer-strip-btn.active {
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .explorer-strip-btn svg {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.5;
+      }
+      .explorer-extended-block.hidden {
+        display: none !important;
+      }
+      .menu-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        width: 100%;
+        padding: 6px 14px;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 12px;
+        font-family: inherit;
+        text-align: left;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .menu-item:hover:not(:disabled):not(.menu-item-soon) {
+        background: var(--bg-hover);
+      }
+      .menu-item:disabled,
+      .menu-item.menu-item-soon {
+        color: var(--dim);
+        cursor: default;
+      }
+      .menu-kbd {
+        color: var(--dim);
+        font-size: 11px;
+        font-family: var(--font-mono);
+        margin-left: 8px;
+      }
+      .menu-sep {
+        height: 1px;
+        background: var(--border);
+        margin: 4px 8px;
+      }
+      .menu-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: var(--dim);
+        padding: 8px 14px 4px;
+        text-transform: uppercase;
+      }
+      .menu-sub-list {
+        max-height: 200px;
+        overflow-y: auto;
+        padding-bottom: 4px;
+      }
+      .menu-sub-list .menu-item {
+        padding-left: 22px;
+      }
+      /* Title search: compact like Cursor; pops wider on focus/click; hides while commit composer is focused */
+      .tb-search-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+        width: 132px;
+        max-width: 28vw;
+        margin-right: 8px;
+        -webkit-app-region: no-drag;
+        transition:
+          width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+          max-width 0.22s ease,
+          opacity 0.18s ease,
+          margin 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+      .tb-search-wrap.is-popped {
+        width: min(420px, 46vw);
+        max-width: 46vw;
+        z-index: 420;
+        filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.55));
+      }
+      .tb-search-wrap.is-composer-mode {
+        width: 0 !important;
+        max-width: 0 !important;
+        min-width: 0;
+        margin-right: 0;
+        opacity: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .tb-search {
+        width: 100%;
+        height: 26px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.35);
+        color: var(--text);
+        font-size: 12px;
+        padding: 0 12px 0 30px;
+        outline: none;
+        transition:
+          border-color 0.15s ease,
+          box-shadow 0.15s ease,
+          background 0.15s ease;
+      }
+      .tb-search-wrap.is-popped .tb-search {
+        background: rgba(30, 30, 30, 0.95);
+        border-color: var(--border-strong);
+      }
+      .tb-search::placeholder {
+        color: var(--dim);
+      }
+      .tb-search:focus {
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+      .tb-search-wrap .search-glyph {
+        position: absolute;
+        left: 8px;
+        color: var(--dim);
+        font-size: 12px;
+        pointer-events: none;
+        z-index: 1;
+      }
+      /* Cursor / VS Code–style window controls (frameless, right-aligned) */
+      .titlebar-sep {
+        width: 1px;
+        height: 22px;
+        align-self: center;
+        background: rgba(255, 255, 255, 0.1);
+        margin: 0 4px 0 6px;
+        flex-shrink: 0;
+        -webkit-app-region: no-drag;
+      }
+      .window-controls {
+        display: flex;
+        align-items: stretch;
+        margin-left: 0;
+        margin-right: 2px;
+        height: 100%;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 10050;
+        -webkit-app-region: no-drag;
+      }
+      .window-controls button {
+        width: 36px;
+        min-height: var(--titlebar-h);
+        border: none;
+        background: transparent;
+        color: #a8a8b0;
+        cursor: pointer;
+        font-family: inherit;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        flex-shrink: 0;
+        -webkit-app-region: no-drag;
+        pointer-events: auto;
+        transition:
+          background 0.12s ease,
+          color 0.12s ease;
+      }
+      .window-controls button:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ececec;
+      }
+      .window-controls .win-close:hover {
+        background: #e81123;
+        color: #ffffff;
+      }
+      .window-controls button:focus-visible {
+        outline: 1px solid rgba(120, 155, 255, 0.6);
+        outline-offset: -2px;
+      }
+      .window-controls svg {
+        pointer-events: none;
+      }
+
+      /* —— Content: account rail + main —— */
+      .content-zone {
         flex: 1;
         display: flex;
         min-height: 0;
       }
-
-      /* —— Sidebar —— */
-      .sidebar {
-        width: var(--sidebar-w);
+      /* Full-page sign-in / project view (ChatGPT-style) —— */
+      .content-zone.account-open .account-sidebar {
+        flex: 1;
+        width: 100%;
+        min-width: 0;
+        border-right-color: transparent;
+        background: var(--bg-deep);
+      }
+      .content-zone.account-open .workspace-main {
+        display: none;
+      }
+      .account-sidebar {
+        width: 0;
+        transition: width 0.18s ease;
+        overflow: hidden;
         flex-shrink: 0;
-        border-right: 1px solid var(--border);
+        border-right: 1px solid transparent;
+      }
+      .account-sidebar.open {
+        width: 300px;
+        border-right-color: var(--border);
+      }
+      .content-zone.account-open .account-sidebar.open {
+        width: 100%;
+      }
+      .account-sidebar-inner {
+        width: 300px;
+        height: 100%;
         background: var(--bg-panel);
         display: flex;
         flex-direction: column;
         min-height: 0;
       }
-      .sidebar-tab {
-        padding: 10px 14px;
-        font-weight: 600;
-        font-size: 12px;
-        letter-spacing: 0.02em;
+      .content-zone.account-open .account-sidebar-inner {
+        width: 100%;
+        max-width: 340px;
+        background: var(--bg-deep);
+      }
+      .account-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
         border-bottom: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.2);
+      }
+      .account-close-btn {
+        width: 32px;
+        height: 32px;
+        border: none;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.12s ease, color 0.12s ease;
+      }
+      .account-close-btn:hover {
+        background: var(--bg-hover);
         color: var(--text);
       }
-      .sidebar-scroll {
+      .account-nav-row {
+        padding: 8px 12px 0;
+      }
+      .account-nav-btn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 10px 12px;
+        border: none;
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--text);
+        font-size: 13px;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.12s ease;
+      }
+      .account-nav-btn:hover {
+        background: var(--bg-hover);
+      }
+      .account-nav-icon {
+        font-size: 16px;
+        color: var(--muted);
+      }
+      .account-search-wrap {
+        position: relative;
+        padding: 8px 12px;
+      }
+      .account-search-glyph {
+        position: absolute;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--dim);
+        font-size: 12px;
+        pointer-events: none;
+      }
+      .account-search-input {
+        width: 100%;
+        padding: 8px 12px 8px 32px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--bg-elevated);
+        color: var(--text);
+        font-size: 13px;
+        font-family: inherit;
+      }
+      .account-search-input::placeholder {
+        color: var(--dim);
+      }
+      .account-search-input:focus {
+        outline: none;
+        border-color: var(--border-focus);
+      }
+      .brand-mini {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text);
+      }
+      .account-scroll {
         flex: 1;
         overflow: auto;
         padding: 12px;
@@ -71,270 +1082,514 @@
         flex-direction: column;
         gap: 12px;
       }
-      .field-label {
+      .btn-new-commit {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+        text-align: left;
+        box-shadow: var(--shadow-sm);
+        transition:
+          background 0.12s ease,
+          border-color 0.12s ease;
+      }
+      .btn-new-commit:hover {
+        background: var(--bg-hover);
+        border-color: rgba(255, 255, 255, 0.16);
+      }
+      .tm-label {
         font-size: 11px;
-        text-transform: uppercase;
+        font-weight: 600;
         letter-spacing: 0.06em;
         color: var(--dim);
-        margin-bottom: 6px;
+        margin-bottom: 8px;
       }
-      textarea.snap-area {
-        width: 100%;
-        min-height: 72px;
-        resize: vertical;
-        background: var(--bg-deep);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 10px 12px;
-        color: var(--text);
-        font-family: inherit;
+      .tm-list {
         font-size: 12px;
+        color: var(--muted);
         line-height: 1.45;
-        outline: none;
       }
-      textarea.snap-area:focus {
-        border-color: var(--border-strong);
+      .tm-item {
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        border: 1px solid transparent;
+        margin-bottom: 6px;
+        background: rgba(255, 255, 255, 0.02);
+        transition:
+          background 0.12s ease,
+          border-color 0.12s ease;
       }
-      textarea.snap-area::placeholder {
+      .tm-item:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+      }
+      .tm-item.active {
+        border-color: rgba(255, 255, 255, 0.1);
+        background: var(--bg-surface);
+        color: var(--text);
+      }
+      .tm-item-title {
+        font-weight: 500;
+        display: block;
+      }
+      .tm-item-meta {
+        font-size: 11px;
         color: var(--dim);
+        margin-top: 2px;
       }
-
-      .commit-rail {
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        background: var(--bg-elevated);
-        overflow: hidden;
+      .tm-empty {
+        font-size: 12px;
+        color: var(--dim);
+        line-height: 1.4;
       }
-      .commit-rail-head {
+      .account-foot {
+        border-top: 1px solid var(--border);
+        padding: 12px 14px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 8px 10px;
-        border-bottom: 1px solid var(--border);
-        font-size: 11px;
-        color: var(--muted);
-      }
-      .commit-rail-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .commit-rail-actions button {
-        font-size: 10px;
-        padding: 3px 8px;
-        border-radius: 4px;
-        border: 1px solid var(--border);
-        background: transparent;
-        color: var(--muted);
-        cursor: pointer;
-      }
-      .commit-rail-actions button:hover {
-        color: var(--text);
-        border-color: var(--border-strong);
-      }
-      .commit-msg-wrap {
-        padding: 10px;
-      }
-      .commit-msg-wrap textarea {
-        width: 100%;
-        min-height: 64px;
-        resize: vertical;
-        background: var(--bg-deep);
-        border: 1px solid transparent;
-        border-radius: 6px;
-        padding: 8px 10px;
-        color: var(--text);
-        font-family: inherit;
+        gap: 10px;
         font-size: 12px;
-        outline: none;
-      }
-      .commit-msg-wrap textarea::placeholder {
-        color: var(--dim);
-      }
-      .commit-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 10px 10px;
-        border-top: 1px solid var(--border);
-      }
-      .commit-toolbar select {
-        background: var(--bg-deep);
-        color: var(--text);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 6px 8px;
-        font-size: 11px;
-        outline: none;
-      }
-      .version-pill {
-        font-size: 11px;
-        padding: 5px 10px;
-        border-radius: 999px;
-        border: 1px solid var(--border-strong);
         color: var(--muted);
+        background: rgba(0, 0, 0, 0.15);
+      }
+      .account-foot-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .account-avatar {
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #6b5ce7 0%, #8b7cf7 100%);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .account-foot-status {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .icon-btn {
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        border: 1px solid var(--border);
-        background: var(--bg-deep);
-        color: var(--muted);
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 14px;
-      }
-      .icon-btn:hover {
-        color: var(--text);
-        border-color: var(--border-strong);
-      }
-      .btn-commit {
-        margin-left: auto;
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        border: none;
-        background: linear-gradient(145deg, var(--accent), #4f3ad6);
-        color: #fff;
-        font-size: 18px;
-        cursor: pointer;
+      .account-foot-actions {
         display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 0 20px var(--accent-glow);
+        gap: 4px;
+        flex-shrink: 0;
       }
-      .btn-commit:hover {
-        filter: brightness(1.08);
-      }
-      .btn-commit:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-        box-shadow: none;
-      }
-
-      .block-signin,
-      .block-pairing {
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 12px;
-        background: var(--bg-elevated);
-      }
-      .block-signin h2,
-      .block-pairing h2 {
-        margin: 0 0 8px 0;
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .block-signin p,
-      .block-pairing p {
-        margin: 0 0 10px 0;
-        font-size: 12px;
-        color: var(--muted);
-        line-height: 1.4;
-      }
-      .btn-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .btn-primary {
-        padding: 8px 14px;
-        border-radius: 8px;
+      .btn-icon-sm {
+        width: 28px;
+        height: 28px;
         border: none;
-        background: var(--accent);
-        color: #fff;
-        font-weight: 600;
-        font-size: 12px;
-        cursor: pointer;
-      }
-      .btn-primary:hover {
-        filter: brightness(1.06);
-      }
-      .btn-ghost {
-        padding: 8px 14px;
-        border-radius: 8px;
-        border: 1px solid var(--border);
+        border-radius: 4px;
         background: transparent;
-        color: var(--text);
-        font-size: 12px;
+        color: var(--muted);
         cursor: pointer;
       }
-      .btn-ghost:hover {
-        border-color: var(--border-strong);
-      }
-      .pairing-input {
-        width: 100%;
-        padding: 8px 10px;
-        border-radius: 8px;
-        border: 1px solid var(--border);
-        background: var(--bg-deep);
+      .btn-icon-sm:hover {
+        background: var(--bg-hover);
         color: var(--text);
-        margin-bottom: 8px;
-        outline: none;
-      }
-      .status-mini {
-        font-size: 11px;
-        color: var(--muted);
-        margin-top: 8px;
-        line-height: 1.35;
-      }
-      .hidden {
-        display: none !important;
       }
 
-      .sidebar-disabled {
-        opacity: 0.35;
-        pointer-events: none;
+      #workspaceMain {
+        --commit-panel-width: min(420px, 40vw);
       }
-
-      /* —— Main —— */
-      .main {
+      .workspace-main {
+        flex: 1;
+        display: flex;
+        flex-direction: row;
+        min-width: 0;
+        min-height: 0;
+        background: var(--bg-app);
+      }
+      .workspace-main.commit-dock-right {
+        flex-direction: row-reverse;
+      }
+      .center-stage {
         flex: 1;
         display: flex;
         flex-direction: column;
         min-width: 0;
+        min-height: 0;
         position: relative;
-        background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(107, 92, 255, 0.08), transparent);
+        z-index: 0;
       }
-      .main-inner {
+      .center-stage .view-home {
+        flex: 1;
+        min-height: 0;
+      }
+
+      /* —— Docked commit panel (Cursor-style side chat) —— */
+      .commit-side-panel {
+        flex-shrink: 0;
+        width: 0;
+        min-width: 0;
+        overflow: hidden;
+        border: none;
+        background: linear-gradient(180deg, #171717 0%, #141414 100%);
+        display: flex;
+        flex-direction: column;
+        transition:
+          width 0.22s ease,
+          min-width 0.22s ease,
+          border-color 0.15s ease;
+      }
+      .commit-side-panel.commit-resizing {
+        transition: none !important;
+      }
+      .commit-side-panel.open {
+        width: var(--commit-panel-width, min(420px, 40vw));
+        min-width: 280px;
+        max-width: 560px;
+        border-right: 1px solid var(--border);
+        border-left: none;
+      }
+      .workspace-main.commit-dock-right .commit-side-panel.open {
+        border-right: none;
+        border-left: 1px solid var(--border);
+      }
+      /* Splitter: must follow #commitSidePanel in DOM. Use sibling selector so it works without extra JS classes. */
+      .commit-workspace-splitter {
+        flex-shrink: 0;
+        width: 0;
+        min-width: 0;
+        align-self: stretch;
+        cursor: ew-resize;
+        background: transparent;
+        -webkit-app-region: no-drag;
+        touch-action: none;
+        pointer-events: none;
+        position: relative;
+        z-index: 200;
+        transition: background 0.15s ease;
+      }
+      .commit-side-panel.open + .commit-workspace-splitter {
+        width: 12px;
+        min-width: 12px;
+        pointer-events: auto;
+      }
+      .commit-workspace-splitter:hover,
+      body.is-resizing-commit-panel .commit-workspace-splitter {
+        background: rgba(100, 150, 255, 0.28);
+      }
+      .commit-side-panel-inner {
+        width: 100%;
+        min-width: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .commit-panel-header {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        background: rgba(0, 0, 0, 0.25);
+        letter-spacing: -0.02em;
+      }
+      .commit-panel-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .commit-panel-header-actions .tb-icon {
+        width: 28px;
+        height: 28px;
+      }
+
+      .commit-agent-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        border-top: 1px solid var(--border);
+        background: var(--bg-deep);
+      }
+      .commit-agent-row .agent-pills {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .agent-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg-elevated);
+        color: var(--muted);
+        font-size: 11px;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .agent-pill:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+      .agent-pill select {
+        border: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        outline: none;
+        max-width: 88px;
+      }
+      .agent-pill-icons {
+        display: flex;
+        gap: 4px;
+      }
+      .agent-pill-icons .icon-btn {
+        width: 28px;
+        height: 28px;
+      }
+
+      /* —— Home (welcome only — no fake explorer rail) —— */
+      .view {
         flex: 1;
         display: flex;
         flex-direction: column;
-        align-items: center;
-        padding: 28px 32px 16px;
-        overflow: auto;
+        min-height: 0;
       }
+      .view.hidden {
+        display: none !important;
+      }
+      .welcome-main {
+        flex: 1;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 48px 32px 40px;
+        background: var(--bg-deep);
+      }
+      .welcome-dashboard {
+        width: 100%;
+        max-width: 560px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .welcome-brand-block {
+        text-align: center;
+        margin-bottom: 8px;
+      }
+      .welcome-sublinks {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 14px;
+        font-size: 12px;
+        color: var(--dim);
+      }
+      .welcome-sublinks button {
+        background: none;
+        border: none;
+        color: var(--muted);
+        cursor: pointer;
+        font: inherit;
+        padding: 2px 4px;
+        border-radius: 4px;
+      }
+      .welcome-sublinks button:hover {
+        color: var(--text);
+        background: var(--bg-hover);
+      }
+      .welcome-cta-row {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        width: 100%;
+        max-width: 520px;
+        margin: 36px auto 10px;
+      }
+      .welcome-cta-row.cursor-style {
+        margin: 32px auto 24px;
+      }
+      .welcome-cta-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 28px;
+        min-width: 140px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: rgba(255, 255, 255, 0.03);
+        text-align: center;
+        cursor: pointer;
+        font-family: inherit;
+        color: inherit;
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease;
+      }
+      .welcome-cta-card:hover {
+        border-color: rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .welcome-cta-card:active {
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .cta-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: var(--muted);
+        margin-bottom: 10px;
+        transition: color 0.15s ease;
+      }
+      .cta-icon svg {
+        width: 26px;
+        height: 26px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .welcome-cta-card:hover .cta-icon {
+        color: var(--text);
+      }
+      .cta-label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      .w-text {
+        min-width: 0;
+      }
+      .welcome-cta-card .w-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 4px;
+        letter-spacing: -0.02em;
+      }
+      .welcome-cta-card .w-desc {
+        font-size: 12px;
+        color: var(--dim);
+        line-height: 1.45;
+      }
+      .welcome-recent-head {
+        font-size: 11px;
+        text-transform: none;
+        letter-spacing: 0.02em;
+        font-weight: 500;
+        color: var(--dim);
+        margin: 28px 0 10px;
+        align-self: stretch;
+        text-align: left;
+      }
+      .welcome-recent-list {
+        align-self: stretch;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: rgba(255, 255, 255, 0.02);
+        overflow: hidden;
+      }
+      .welcome-recent-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .welcome-recent-row:last-child {
+        border-bottom: none;
+      }
+      .welcome-recent-row:hover {
+        background: var(--bg-hover);
+      }
+      .welcome-recent-row.active {
+        background: rgba(255, 255, 255, 0.04);
+        border-left: 2px solid rgba(255, 255, 255, 0.35);
+      }
+      .welcome-recent-row.hidden {
+        display: none !important;
+      }
+      .wrp-name {
+        font-weight: 500;
+        color: var(--text);
+        flex-shrink: 0;
+      }
+      .wrp-meta {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--dim);
+        text-align: right;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+        flex: 1;
+        opacity: 0.9;
+      }
+      .welcome-recent-empty {
+        padding: 16px 14px;
+        font-size: 12px;
+        color: var(--dim);
+        line-height: 1.45;
+      }
+      .welcome-recent-commits {
+        margin-top: 32px;
+      }
+
       .brand {
         text-align: center;
-        margin-bottom: 6px;
+        margin-bottom: 4px;
       }
       .brand-mark {
-        font-size: 42px;
+        font-size: 36px;
         font-weight: 700;
-        letter-spacing: -0.03em;
+        letter-spacing: -0.04em;
+        color: var(--text);
         line-height: 1;
-        background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.75) 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
       }
       .brand-sub {
         font-size: 12px;
-        color: var(--muted);
-        letter-spacing: 0.2em;
-        text-transform: uppercase;
-        margin-top: 6px;
+        color: var(--dim);
+        letter-spacing: 0.02em;
+        margin-top: 8px;
+        font-weight: 500;
       }
 
       .timeline-wrap {
         width: 100%;
         max-width: 560px;
-        margin: 28px 0 24px;
+        margin: 20px 0 20px;
       }
       .timeline-track {
         display: flex;
@@ -366,75 +1621,141 @@
         border: 1px solid var(--border);
       }
       .timeline-node.now {
-        color: var(--bg-deep);
-        background: #fff;
-        border-color: #fff;
-        font-weight: 700;
+        color: var(--text);
+        background: var(--bg-surface);
+        border-color: rgba(255, 255, 255, 0.2);
+        font-weight: 600;
         font-size: 11px;
-        box-shadow: 0 0 24px var(--now-glow), 0 0 48px rgba(255, 255, 255, 0.2);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 24px rgba(0, 0, 0, 0.45);
       }
 
       .action-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
+        gap: 14px;
         width: 100%;
         max-width: 520px;
-        margin-bottom: 28px;
+        margin-bottom: 20px;
       }
       .action-tile {
         aspect-ratio: 1;
-        max-height: 120px;
-        border-radius: 14px;
+        max-height: 112px;
+        border-radius: 8px;
         border: 1px solid var(--border);
         background: var(--bg-elevated);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 10px;
+        gap: 8px;
         cursor: pointer;
-        transition: border-color 0.15s, background 0.15s;
+        transition: border-color 0.12s ease, background 0.12s ease;
       }
       .action-tile:hover {
         border-color: var(--border-strong);
-        background: #222226;
+        background: var(--bg-hover);
       }
-      .action-tile .glyph {
-        font-size: 26px;
-        opacity: 0.85;
+      .cursor-ico {
+        width: 26px;
+        height: 26px;
+        position: relative;
+        flex-shrink: 0;
+        color: var(--muted);
       }
-      .action-tile span {
+      .action-tile:hover .cursor-ico {
+        color: var(--text);
+      }
+      .cursor-ico--folder {
+        border: 1.5px solid currentColor;
+        border-radius: 4px;
+        margin-top: 4px;
+      }
+      .cursor-ico--folder::before {
+        content: "";
+        position: absolute;
+        top: -6px;
+        left: 2px;
+        width: 10px;
+        height: 5px;
+        border: 1.5px solid currentColor;
+        border-bottom: none;
+        border-radius: 3px 3px 0 0;
+      }
+      .cursor-ico--history {
+        border: 1.5px solid currentColor;
+        border-radius: 50%;
+      }
+      .cursor-ico--history::after {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        width: 1.5px;
+        height: 7px;
+        background: currentColor;
+        transform: translateX(-50%);
+      }
+      .cursor-ico--history::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        width: 5px;
+        height: 1.5px;
+        background: currentColor;
+        transform-origin: left center;
+        transform: translateX(0) rotate(-40deg);
+      }
+      .cursor-ico--preview {
+        border: 1.5px solid currentColor;
+        border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+      }
+      .cursor-ico--preview::after {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+        transform: translateX(-50%);
+      }
+      .tile-label {
         font-size: 11px;
         color: var(--muted);
         font-weight: 500;
       }
+      .action-tile:hover .tile-label {
+        color: var(--text);
+      }
 
       .recent-section {
-        width: 100%;
-        max-width: 560px;
-        flex: 1;
-        min-height: 120px;
+        align-self: stretch;
+        margin-top: 8px;
+        min-height: 80px;
       }
       .recent-title {
         font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
+        text-transform: none;
+        letter-spacing: 0.02em;
+        font-weight: 500;
         color: var(--dim);
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
       .recent-box {
         border: 1px solid var(--border);
-        border-radius: 12px;
-        background: var(--bg-panel);
-        min-height: 100px;
-        padding: 16px;
+        border-radius: var(--radius-md);
+        background: rgba(0, 0, 0, 0.22);
+        min-height: 96px;
+        padding: 16px 16px 14px;
       }
       .recent-empty {
         color: var(--dim);
-        font-size: 13px;
+        font-size: 12px;
         text-align: center;
-        padding: 20px 8px;
+        padding: 20px 12px;
+        line-height: 1.5;
       }
       .recent-list {
         list-style: none;
@@ -455,217 +1776,2169 @@
         font-weight: 500;
       }
 
-      /* Overlay: sign-in blocks main interaction */
-      .main-overlay {
-        position: absolute;
-        inset: 0;
-        background: rgba(10, 10, 11, 0.72);
-        backdrop-filter: blur(8px);
+      /* —— Commit panel body —— */
+      .commit-panel-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .view-commit {
+        min-height: 0;
+      }
+      .commit-tabs-bar {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 10px 8px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.2);
+        min-height: 40px;
+      }
+      .commit-tabs {
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        flex: 1;
+        min-width: 0;
+        overflow-x: auto;
+      }
+      .commit-tab {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px 8px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--dim);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        font-family: inherit;
+        white-space: nowrap;
+        max-width: 168px;
+        transition:
+          color 0.12s ease,
+          background 0.12s ease,
+          border-color 0.12s ease;
+      }
+      .commit-tab:hover {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .commit-tab.active {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.07);
+        border-color: rgba(255, 255, 255, 0.1);
+      }
+      .commit-tab-close {
+        width: 18px;
+        height: 18px;
+        border: none;
+        border-radius: 3px;
+        background: transparent;
+        color: var(--dim);
+        cursor: pointer;
+        font-size: 14px;
+        line-height: 1;
         display: flex;
         align-items: center;
         justify-content: center;
-        z-index: 10;
-        padding: 24px;
+        padding: 0;
       }
-      .main-overlay.hidden {
-        display: none;
+      .commit-tab-close:hover {
+        color: var(--text);
+        background: var(--bg-hover);
       }
-      .overlay-card {
-        width: 100%;
-        max-width: 400px;
-        border: 1px solid var(--border-strong);
-        border-radius: 16px;
-        padding: 24px;
-        background: var(--bg-panel);
-        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+      .tab-actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
       }
-      .overlay-card h2 {
-        margin: 0 0 8px 0;
-        font-size: 18px;
-      }
-      .overlay-card p {
-        margin: 0 0 16px 0;
-        color: var(--muted);
-        font-size: 13px;
-        line-height: 1.45;
+      .tab-actions .tb-icon {
+        width: 26px;
+        height: 26px;
+        font-size: 16px;
       }
 
-      /* —— Status bar —— */
+      .commit-editor-area {
+        flex: 1;
+        min-height: 0;
+        padding: 10px 10px 0;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .commit-rail.composer-shell {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        border-radius: var(--radius-lg);
+        background: rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+      }
+      /* Cursor-like composer: soft depth, cute radius, calm focus ring */
+      .commit-rail.composer-shell--unified {
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 auto;
+        align-self: stretch;
+        width: 100%;
+        max-width: 100%;
+        --composer-surface: #1c1c1f;
+        --composer-edge: rgba(255, 255, 255, 0.09);
+        border-radius: 10px;
+        border: 1px solid var(--composer-edge);
+        background: linear-gradient(165deg, rgba(42, 42, 48, 0.55) 0%, var(--composer-surface) 42%, #161618 100%);
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.35) inset,
+          0 1px 0 rgba(255, 255, 255, 0.05) inset,
+          0 14px 36px rgba(0, 0, 0, 0.38),
+          0 2px 10px rgba(0, 0, 0, 0.22);
+        transition:
+          border-color 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+      .commit-rail.composer-shell--unified:focus-within {
+        border-color: rgba(120, 155, 255, 0.28);
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.35) inset,
+          0 1px 0 rgba(255, 255, 255, 0.06) inset,
+          0 14px 36px rgba(0, 0, 0, 0.38),
+          0 0 0 1px rgba(120, 155, 255, 0.22),
+          0 8px 28px rgba(70, 110, 255, 0.08);
+      }
+      /* Cursor-style new chat: flat card, input first, slim rows below */
+      .commit-rail.composer-shell--cursor {
+        --composer-surface: #1a1a1c;
+        --composer-edge: rgba(255, 255, 255, 0.09);
+        border-radius: 14px;
+        border: 1px solid var(--composer-edge);
+        background: var(--composer-surface);
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.5) inset,
+          0 8px 32px rgba(0, 0, 0, 0.35);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      }
+      .commit-rail.composer-shell--cursor:focus-within {
+        border-color: rgba(100, 130, 220, 0.35);
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.45) inset,
+          0 8px 32px rgba(0, 0, 0, 0.35),
+          0 0 0 1px rgba(100, 130, 220, 0.2);
+      }
+      .composer-meta-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 6px 12px 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        font-size: 11px;
+      }
+      .composer-meta-left {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      .composer-meta-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .composer-top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(0, 0, 0, 0.18);
+        backdrop-filter: blur(10px);
+        font-size: 11px;
+      }
+      .composer-context-label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--dim);
+        flex-shrink: 0;
+        margin-right: 2px;
+      }
+      .composer-top-bar-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      .composer-files-trigger {
+        border: none;
+        background: transparent;
+        color: #b8b8c2;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        padding: 5px 8px;
+        border-radius: 6px;
+        text-align: left;
+        letter-spacing: 0.01em;
+        max-width: min(200px, 46vw);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .composer-files-trigger:hover {
+        color: #e4e4e8;
+        background: rgba(255, 255, 255, 0.07);
+      }
+      .composer-top-bar-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .composer-shell--cursor .composer-echo-btn {
+        border: none;
+        background: transparent;
+        color: #9b9ba3;
+        padding: 4px 8px;
+        border-radius: 6px;
+      }
+      .composer-shell--cursor .composer-echo-btn:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #e4e4ea;
+      }
+      .composer-echo-btn {
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.05);
+        color: #c8c8d0;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 5px 11px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .composer-echo-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: #f0f0f4;
+      }
+      .composer-echo-btn .chev {
+        font-size: 9px;
+        opacity: 0.75;
+        margin-left: 2px;
+      }
+      .composer-draft-menu {
+        position: relative;
+      }
+      .composer-shell--cursor .composer-draft-menu summary {
+        border: none;
+        background: transparent;
+        color: #9b9ba3;
+        padding: 4px 8px;
+      }
+      .composer-shell--cursor .composer-draft-menu summary:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #e4e4ea;
+      }
+      .composer-draft-menu summary {
+        list-style: none;
+        list-style-type: none;
+        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.04);
+        color: #a8a8b2;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 5px 11px;
+        border-radius: 8px;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .composer-draft-menu summary::-webkit-details-marker {
+        display: none;
+      }
+      .composer-draft-menu summary::after {
+        content: "▾";
+        font-size: 9px;
+        margin-left: 6px;
+        opacity: 0.75;
+      }
+      .composer-draft-menu[open] summary {
+        background: rgba(255, 255, 255, 0.09);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: #e4e4e8;
+      }
+      .composer-draft-menu summary:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #dcdce4;
+      }
+      .composer-draft-panel {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        min-width: 180px;
+        padding: 6px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #1e1e22;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+        z-index: 50;
+      }
+      .composer-draft-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: #e0e0e8;
+        font: inherit;
+        font-size: 12px;
+        padding: 9px 10px;
+        cursor: pointer;
+        transition: background 0.12s ease;
+      }
+      .composer-draft-item:hover {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .composer-action-text {
+        border: none;
+        background: transparent;
+        color: #9a9aa3;
+        font: inherit;
+        font-size: 12px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: color 0.15s ease, background 0.15s ease;
+      }
+      .composer-action-text:hover {
+        color: #ececf0;
+        background: rgba(255, 255, 255, 0.07);
+      }
+      .composer-action-review {
+        border: none;
+        background: rgba(255, 255, 255, 0.11);
+        color: #f0f0f4;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 7px 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+        transition: background 0.15s ease, transform 0.1s ease;
+      }
+      .composer-action-review:hover {
+        background: rgba(255, 255, 255, 0.17);
+        transform: translateY(-0.5px);
+      }
+      .composer-cursor-input {
+        padding: 14px 14px 4px;
+      }
+      .composer-input-zone {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 2px 4px 4px;
+      }
+      .composer-shell--cursor .composer-input-zone {
+        padding: 0;
+      }
+      textarea.composer-text {
+        flex: 1 1 auto;
+        min-height: 72px;
+        max-height: 200px;
+        width: 100%;
+        resize: none;
+        overflow-y: auto;
+        background: rgba(0, 0, 0, 0.12);
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 12px 14px;
+        color: #e8e8ec;
+        font-family:
+          ui-sans-serif,
+          -apple-system,
+          "Segoe UI",
+          Inter,
+          system-ui,
+          sans-serif;
+        font-size: 13px;
+        line-height: 1.5;
+        letter-spacing: 0.01em;
+        outline: none;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .composer-shell--cursor textarea.composer-text {
+        min-height: 104px;
+        max-height: 240px;
+        padding: 4px 14px 8px;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #ececec;
+      }
+      .composer-input-zone:focus-within textarea.composer-text {
+        border-color: rgba(120, 155, 255, 0.2);
+        background: rgba(0, 0, 0, 0.18);
+      }
+      .composer-shell--cursor .composer-input-zone:focus-within textarea.composer-text {
+        border: none;
+        background: transparent;
+      }
+      textarea.composer-text::placeholder {
+        color: #6e6e78;
+        opacity: 1;
+      }
+      .composer-shell--cursor textarea.composer-text::placeholder {
+        color: #6b6b70;
+      }
+      .composer-shell--unified textarea.composer-text:focus {
+        outline: none;
+      }
+      .composer-bottom-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 12px;
+        padding: 8px 10px 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(0, 0, 0, 0.24);
+      }
+      .composer-cursor-footer {
+        padding: 8px 10px 10px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        background: transparent;
+      }
+      .composer-bottom-left {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      .composer-bottom-right {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto;
+        justify-content: flex-end;
+      }
+      .composer-tool-cluster {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0 4px 0 0;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+        margin-right: 2px;
+      }
+      .composer-send-stack {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .composer-action-review--footer {
+        padding: 7px 14px;
+        border-radius: 8px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .composer-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 26px;
+        padding: 0 10px 0 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.05);
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 500;
+        flex-shrink: 0;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .composer-pill:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.12);
+      }
+      .composer-pill--lane {
+        padding-right: 8px;
+        gap: 4px;
+      }
+      .composer-pill--agent .composer-pill-agent-label {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text);
+        margin-right: 2px;
+      }
+      .composer-pill--auto {
+        padding: 0 10px 0 12px;
+        gap: 4px;
+      }
+      .composer-pill--auto .composer-pill-auto-label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-right: 2px;
+      }
+      .composer-pill-select--auto {
+        max-width: 72px;
+      }
+      .composer-pill--ooo .composer-pill-ooo-label {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--text);
+        margin-right: 2px;
+      }
+      .composer-pill-select--ooo {
+        max-width: 118px;
+      }
+      .composer-pill-ico {
+        font-size: 14px;
+        line-height: 1;
+        color: var(--dim);
+        opacity: 0.95;
+      }
+      .composer-pill-chev {
+        font-size: 9px;
+        color: var(--dim);
+        line-height: 1;
+        margin-left: -2px;
+        pointer-events: none;
+      }
+      .composer-pill-select {
+        appearance: none;
+        -webkit-appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        outline: none;
+        padding: 0 2px 0 0;
+        max-width: 100px;
+      }
+      .composer-pill--echo {
+        padding-left: 12px;
+        cursor: pointer;
+        font-family: inherit;
+        max-width: min(200px, 46vw);
+      }
+      .composer-pill--echo .echo-title {
+        font-weight: 600;
+        color: var(--text);
+        flex-shrink: 0;
+      }
+      .composer-pill--echo .echo-sub {
+        font-size: 11px;
+        color: var(--dim);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .composer-pill--echo .chev {
+        font-size: 8px;
+        color: var(--dim);
+        flex-shrink: 0;
+        margin-left: 2px;
+      }
+      .composer-files-hint {
+        font-size: 11px;
+        color: var(--dim);
+        max-width: 72px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding: 0 4px;
+        flex-shrink: 0;
+      }
+      .composer-spinner-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: transparent;
+        color: var(--dim);
+        cursor: default;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+      .composer-spinner-arc {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.28);
+        border-right-color: transparent;
+        border-bottom-color: transparent;
+        opacity: 0.85;
+      }
+      .composer-top-folder {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+      }
+      .echo-wrap--top {
+        position: relative;
+      }
+      .echo-wrap--top .echo-panel {
+        top: calc(100% + 6px);
+        bottom: auto;
+        left: auto;
+        right: 0;
+      }
+      .composer-ico-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.045);
+        color: #a8a8b0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        padding: 0;
+        font-family: inherit;
+        transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      }
+      .composer-ico-btn:hover {
+        color: #ececf0;
+        border-color: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.09);
+        transform: translateY(-0.5px);
+      }
+      .composer-mic-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.08);
+        color: #ececf0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        padding: 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      }
+      .composer-mic-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.2);
+        transform: scale(1.03);
+      }
+      .composer-shell--cursor .composer-bottom-right .btn-commit {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #3d3d42;
+        color: #f4f4f6;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      }
+      .composer-shell--cursor .composer-bottom-right .btn-commit:hover:not(:disabled) {
+        background: #4a4a52;
+        filter: none;
+        transform: scale(1.05);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+      .composer-shell--cursor .composer-action-review--footer {
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #c4c4cc;
+        box-shadow: none;
+      }
+      .composer-shell--cursor .composer-action-review--footer:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #f0f0f4;
+        transform: none;
+      }
+      .composer-shell--cursor .composer-pill {
+        height: 28px;
+        border-color: rgba(255, 255, 255, 0.07);
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .composer-shell--cursor .composer-tool-cluster {
+        border-right-color: rgba(255, 255, 255, 0.06);
+      }
+      .composer-shell--cursor .composer-ico-btn {
+        border-color: rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.05);
+      }
+      .composer-shell--cursor .composer-mic-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border-color: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow: none;
+      }
+      .composer-build-stamp {
+        margin: 0;
+        padding: 4px 12px 8px;
+        font-size: 10px;
+        letter-spacing: 0.04em;
+        color: rgba(160, 165, 190, 0.45);
+        text-align: right;
+        border-top: 1px solid rgba(255, 255, 255, 0.04);
+        flex-shrink: 0;
+      }
+      .composer-ref .composer-build-stamp {
+        display: none;
+      }
+      /* Cursor reference (image 1): flat #1e1e1e, file row + inner card */
+      #commitChrome.composer-ref.composer-shell--cursor {
+        background: transparent !important;
+        background-image: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        gap: 0;
+      }
+      #commitChrome.composer-ref.composer-shell--cursor::before {
+        display: none !important;
+      }
+      .composer-ref-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 4px 2px 10px;
+      }
+      .composer-ref-top-left,
+      .composer-ref-top-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .composer-ref-top-right {
+        flex-shrink: 0;
+        gap: 4px;
+      }
+      .composer-ref-files {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: none;
+        background: transparent;
+        color: #c0c0c8;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        padding: 4px 8px 4px 4px;
+        border-radius: 6px;
+      }
+      .composer-ref-files:hover {
+        color: #eee;
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .composer-ref-chev {
+        color: #8a8a92;
+        font-size: 14px;
+        line-height: 1;
+        transform: rotate(0deg);
+      }
+      .composer-ref-folder {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+      }
+      .composer-ref-review {
+        padding: 5px 12px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.12);
+        color: #f4f4f6;
+        font-size: 12px;
+        font-weight: 500;
+        box-shadow: none;
+      }
+      .composer-ref-review:hover {
+        background: rgba(255, 255, 255, 0.18);
+        transform: none;
+      }
+      .composer-ref-echo {
+        border: none;
+        background: transparent;
+        color: #9a9aa3;
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .composer-ref-echo:hover {
+        color: #e0e0e6;
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .composer-ref-card {
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #1e1e1e;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+      }
+      /* Typing area: padding so bottom toolbar never crowds the text */
+      .composer-ref .composer-input-zone {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 14px 16px 6px;
+      }
+      .composer-ref textarea.composer-text {
+        flex: 1 1 auto;
+        min-height: 112px;
+        max-height: none;
+        width: 100%;
+        padding: 6px 2px 14px 2px;
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.55;
+        color: #e8e8ec;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0;
+        resize: none;
+        box-sizing: border-box;
+      }
+      /* Reference: one gallery icon in the row — primary attach via “> N Files” click */
+      .composer-ref-tools #btnPickPrimary {
+        display: none;
+      }
+      .composer-ref textarea.composer-text::placeholder {
+        color: #6e6e73;
+        opacity: 1;
+      }
+      .composer-ref textarea.composer-text:focus {
+        outline: none;
+      }
+      /* Footer toolbar embedded in the same card (Cursor layout) */
+      .composer-ref-footer.composer-bottom-bar {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+        gap: 10px;
+        padding: 10px 12px 12px;
+        margin-top: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(0, 0, 0, 0.22);
+      }
+      .composer-ref-footer .composer-bottom-left {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 8px;
+      }
+      .composer-ref-footer .composer-bottom-right {
+        flex: 0 0 auto;
+        margin-left: 0;
+        gap: 6px;
+      }
+      .composer-ref .composer-pill {
+        height: 30px;
+        padding: 0 12px 0 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .composer-ref-tools {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+        margin-left: auto;
+        border-right: none;
+        padding-right: 0;
+      }
+      .composer-ref-tools .btn-commit.composer-ref-send {
+        width: 30px !important;
+        height: 30px !important;
+        border-radius: 50% !important;
+        margin-left: 2px;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #e8e8ec !important;
+        box-shadow: none !important;
+      }
+      .composer-ref-tools .btn-commit.composer-ref-send:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.14) !important;
+        filter: none !important;
+        transform: none !important;
+      }
+      .composer-ref .composer-tool-cluster {
+        border-right: none;
+        padding-right: 0;
+        margin-right: 0;
+      }
+      /* Id-level override so later .commit-rail rules never flatten the Cursor-style card */
+      #commitChrome.composer-shell--cursor:not(.composer-ref) {
+        background: #1a1a1c !important;
+        background-image: none !important;
+        border-radius: 14px !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.55) inset,
+          0 10px 36px rgba(0, 0, 0, 0.4) !important;
+      }
+      #commitChrome.composer-shell--cursor:not(.composer-ref)::before {
+        content: "";
+        display: block;
+        flex-shrink: 0;
+        height: 2px;
+        margin: 10px 12px 0;
+        border-radius: 2px;
+        background: linear-gradient(90deg, rgba(110, 140, 255, 0.55), rgba(90, 200, 255, 0.2), transparent);
+        pointer-events: none;
+      }
+      .composer-bottom-right .btn-commit {
+        margin-left: 0;
+        width: 32px;
+        height: 32px;
+        border: 1px solid rgba(120, 155, 255, 0.35);
+        background: linear-gradient(165deg, rgba(90, 120, 220, 0.35) 0%, rgba(65, 95, 200, 0.28) 100%);
+        box-shadow: 0 2px 10px rgba(60, 100, 220, 0.2);
+        font-size: 14px;
+        transition: transform 0.1s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      }
+      .composer-bottom-right .btn-commit:hover:not(:disabled) {
+        filter: brightness(1.08);
+        box-shadow: 0 3px 14px rgba(60, 100, 220, 0.28);
+        transform: scale(1.04);
+      }
+      .composer-bottom-right .btn-commit:disabled {
+        opacity: 0.38;
+        filter: grayscale(0.2);
+      }
+      /* Legacy .version-pill--btn merged with unified pill */
+      .composer-pill--echo.version-pill--btn {
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .composer-pill--echo.version-pill--btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: var(--muted);
+      }
+      .composer-bottom-right .composer-ico-btn.icon-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        background: rgba(255, 255, 255, 0.045);
+      }
+      .composer-bottom-right .composer-ico-btn.icon-btn:hover {
+        border-color: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.09);
+      }
+      .commit-dock {
+        flex-shrink: 0;
+        padding: 10px 12px 12px;
+        background: transparent;
+      }
+      /* Only #commitChrome uses .commit-rail — scope so it never overrides .composer-shell--cursor */
+      #commitChrome.commit-rail {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg-elevated);
+        overflow: hidden;
+        margin: 0;
+      }
+      .commit-rail-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.02);
+        flex-wrap: wrap;
+      }
+      .commit-rail-head .lane-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .commit-rail-head .lane-inline-label {
+        color: var(--dim);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .commit-rail-head .lane-inline select {
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--bg-deep);
+        color: var(--text);
+        font: inherit;
+        font-size: 11px;
+        padding: 3px 8px;
+        cursor: pointer;
+        outline: none;
+        max-width: 120px;
+      }
+      .commit-rail-head .lane-inline select:focus {
+        border-color: var(--border-strong);
+      }
+      .commit-blocked {
+        opacity: 0.45;
+        pointer-events: none;
+        user-select: none;
+      }
+      .commit-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 10px 10px;
+        border-top: 1px solid var(--border);
+        background: var(--bg-elevated);
+      }
+      .commit-toolbar-attach {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .commit-toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .ico-folder-mini {
+        width: 14px;
+        height: 11px;
+        border: 1.5px solid currentColor;
+        border-radius: 2px;
+        position: relative;
+        flex-shrink: 0;
+      }
+      .ico-folder-mini::before {
+        content: "";
+        position: absolute;
+        top: -4px;
+        left: 0;
+        width: 7px;
+        height: 4px;
+        border: 1.5px solid currentColor;
+        border-bottom: none;
+        border-radius: 2px 2px 0 0;
+      }
+      .btn-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg-deep);
+        color: var(--muted);
+        font-size: 12px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .btn-pill:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+      .btn-pill .chev {
+        font-size: 9px;
+        color: var(--dim);
+      }
+      .echo-wrap {
+        position: relative;
+      }
+      .version-pill--btn {
+        font-size: 11px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg-deep);
+        color: var(--muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-family: inherit;
+        text-align: left;
+        max-width: min(220px, 42vw);
+      }
+      .version-pill--btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+        background: var(--bg-hover);
+      }
+      .version-pill--btn .echo-title {
+        font-weight: 600;
+        color: var(--text);
+        flex-shrink: 0;
+      }
+      .version-pill--btn .echo-sub {
+        font-size: 10px;
+        color: var(--dim);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .version-pill--btn .chev {
+        font-size: 8px;
+        color: var(--dim);
+        flex-shrink: 0;
+        margin-left: 2px;
+      }
+      .echo-panel {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 6px);
+        width: min(320px, 92vw);
+        max-height: min(340px, 48vh);
+        overflow: auto;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+        z-index: 50;
+        padding: 0;
+      }
+      .echo-panel.hidden {
+        display: none !important;
+      }
+      .echo-panel-section {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      .echo-panel-section:last-child {
+        border-bottom: none;
+      }
+      .echo-panel-row--head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--dim);
+        margin-bottom: 6px;
+      }
+      .echo-panel-meta {
+        font-size: 12px;
+        color: var(--text);
+        line-height: 1.4;
+      }
+      .echo-panel-meta.muted {
+        color: var(--muted);
+      }
+      .btn-linklike {
+        border: none;
+        background: none;
+        color: var(--cursor-accent, #3b82f6);
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 4px;
+      }
+      .btn-linklike:hover {
+        text-decoration: underline;
+      }
+      .echo-push-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .echo-push-item {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+        background: rgba(0, 0, 0, 0.2);
+      }
+      .echo-push-line1 {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+        font-size: 12px;
+      }
+      .echo-push-line1 .lane-tag {
+        font-size: 10px;
+        color: var(--dim);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .echo-push-msg {
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.35;
+        margin-bottom: 8px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .echo-push-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .btn-mini {
+        font-size: 11px;
+        padding: 4px 10px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--bg-deep);
+        color: var(--muted);
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .btn-mini:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+      .recent-list .push-meta {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .icon-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg-deep);
+        color: var(--muted);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+      }
+      .icon-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+      .icon-btn--file,
+      .icon-btn--image {
+        position: relative;
+      }
+      .icon-btn--file::before {
+        content: "";
+        position: absolute;
+        inset: 7px;
+        border: 1.5px solid currentColor;
+        border-radius: 2px;
+        border-top-width: 4px;
+      }
+      .icon-btn--image::before {
+        content: "";
+        position: absolute;
+        inset: 6px 7px;
+        border: 1.5px solid currentColor;
+        border-radius: 3px;
+      }
+      .icon-btn--image::after {
+        content: "";
+        position: absolute;
+        top: 9px;
+        right: 9px;
+        width: 5px;
+        height: 4px;
+        border: 1.5px solid currentColor;
+        border-radius: 1px;
+        transform: rotate(12deg);
+      }
+      .btn-commit {
+        margin-left: auto;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        font-size: 18px;
+        font-weight: 500;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          background 0.12s ease,
+          border-color 0.12s ease,
+          transform 0.1s ease;
+      }
+      .btn-commit:hover {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.28);
+        transform: scale(1.04);
+      }
+      .btn-commit:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      .commit-dock-status {
+        font-size: 11px;
+        color: var(--dim);
+        text-align: center;
+        margin-top: 6px;
+        min-height: 16px;
+      }
+
+      /* —— Info strip + status —— */
+      .info-strip {
+        height: var(--info-h);
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        font-size: 11px;
+        color: var(--dim);
+        border-top: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.35);
+        gap: 10px;
+      }
+      .info-strip .ico-clock {
+        width: 14px;
+        height: 14px;
+        border: 1.5px solid currentColor;
+        border-radius: 50%;
+        flex-shrink: 0;
+        position: relative;
+        opacity: 0.7;
+      }
+      .info-strip .ico-clock::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 50%;
+        width: 1px;
+        height: 4px;
+        background: currentColor;
+        transform: translateX(-50%);
+      }
+      .info-strip .ico-clock::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 3px;
+        height: 1px;
+        background: currentColor;
+        transform: translate(-1px, -1px);
+      }
+
       .statusbar {
         height: var(--statusbar-h);
         flex-shrink: 0;
         border-top: 1px solid var(--border);
-        background: var(--bg-panel);
+        background: #141414;
         display: flex;
         align-items: center;
         justify-content: space-between;
         padding: 0 12px;
         font-size: 11px;
+      }
+      .statusbar-mid {
         color: var(--dim);
+        font-size: 10px;
+        font-family: var(--font-mono);
+        opacity: 0.85;
       }
       .statusbar-left {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
+        color: var(--dim);
       }
-      .statusbar-mid {
-        color: var(--muted);
+      .statusbar-left .branch-ico,
+      .statusbar-left .folder-ico {
+        width: 14px;
+        height: 14px;
+        opacity: 0.75;
+        flex-shrink: 0;
+      }
+      .status-accent {
+        color: var(--accent-text);
+        font-weight: 500;
+      }
+      .status-sep {
+        color: var(--border-strong);
+        margin: 0 4px;
       }
       .statusbar-right {
         display: flex;
         align-items: center;
         gap: 12px;
+        color: var(--dim);
       }
-      .sb-pill {
-        display: flex;
+      .status-ico-bad {
+        display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 2px 8px;
+        gap: 4px;
+      }
+      .btn-ghost {
+        padding: 4px 10px;
         border-radius: 4px;
         border: 1px solid var(--border);
+        background: transparent;
         color: var(--muted);
+        font-size: 11px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .btn-ghost:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+      .statusbar .btn-ghost {
+        padding: 2px 8px;
+        font-size: 10px;
+      }
+
+      /* —— Modals —— */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 200;
+        padding: 24px;
+      }
+      .modal-overlay.hidden {
+        display: none !important;
+      }
+      .modal-card {
+        width: 100%;
+        max-width: 440px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: var(--radius-lg);
+        padding: 26px 26px 24px;
+        background: linear-gradient(165deg, #1e1e1e 0%, #161616 100%);
+        box-shadow: var(--shadow-float);
+      }
+      .modal-card h2 {
+        margin: 0 0 10px 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+      .modal-card p {
+        margin: 0 0 14px 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .btn-primary {
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        color: var(--text);
+        font-weight: 600;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .btn-primary:hover {
+        background: var(--bg-hover);
+        border-color: #4a4a4a;
+      }
+      .pairing-input {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg-deep);
+        color: var(--text);
+        margin-bottom: 8px;
+        outline: none;
+        font-family: inherit;
+        font-size: 13px;
+      }
+      .pairing-input:focus {
+        border-color: var(--border-focus);
+        outline: none;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .status-mini {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+        line-height: 1.35;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+      .chrome-disabled {
+        opacity: 0.42;
+        filter: grayscale(0.15);
+        pointer-events: none;
       }
 
       input[type="file"] {
         display: none;
       }
+
+      /* SVG icons inline in statusbar */
+      .svg-ico {
+        display: block;
+      }
     </style>
   </head>
   <body>
-    <div class="workspace">
-      <aside class="sidebar">
-        <div class="sidebar-tab">local #1</div>
-        <div class="sidebar-scroll">
-          <div>
-            <div class="field-label">Snapshot</div>
-            <textarea
-              id="snapshotHint"
-              class="snap-area"
-              placeholder="Describe this design moment — it becomes an immutable snapshot on the web."
-            ></textarea>
+    <header class="titlebar">
+      <div class="titlebar-left no-drag">
+        <button type="button" class="tb-icon" id="btnAccountSidebar" title="Account &amp; projects" aria-label="Open account sidebar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="5" width="6" height="14" rx="1" />
+            <line x1="13" y1="7" x2="19" y2="7" />
+            <line x1="13" y1="12" x2="19" y2="12" />
+            <line x1="13" y1="17" x2="17" y2="17" />
+          </svg>
+        </button>
+        <nav class="menubar" aria-label="Menu">
+          <div class="menu-root">
+            <button type="button" class="menubar-trigger" id="menuTriggerFile" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelFile">File</button>
+            <div class="menu-panel hidden no-drag" id="menuPanelFile" role="menu" aria-hidden="true">
+              <button type="button" class="menu-item" role="menuitem" data-action="file-new-commit-tab">New commit tab</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-open-folder">Open folder…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-open-web-project">Open project on web</button>
+              <div class="menu-label">Recent projects</div>
+              <div id="menuFileRecent" class="menu-sub-list" role="presentation"></div>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-close-tab" id="menuFileCloseTab">Close commit tab</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-close-all-tabs">Close all commit tabs</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-sign-out">Sign out</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-quit">Quit Esi Desktop</button>
+            </div>
           </div>
+          <div class="menu-root">
+            <button type="button" class="menubar-trigger" id="menuTriggerEdit" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelEdit">Edit</button>
+            <div class="menu-panel hidden no-drag" id="menuPanelEdit" role="menu" aria-hidden="true">
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-undo">Undo <span class="menu-kbd">Ctrl+Z</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-redo">Redo <span class="menu-kbd">Ctrl+Y</span></button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-cut">Cut <span class="menu-kbd">Ctrl+X</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-copy">Copy <span class="menu-kbd">Ctrl+C</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-paste">Paste <span class="menu-kbd">Ctrl+V</span></button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-select-all">Select all <span class="menu-kbd">Ctrl+A</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-find">Find in commit note…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="edit-replace">Replace in commit note…</button>
+            </div>
+          </div>
+          <div class="menu-root">
+            <button type="button" class="menubar-trigger" id="menuTriggerSelection" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelSelection">Selection</button>
+            <div class="menu-panel hidden no-drag" id="menuPanelSelection" role="menu" aria-hidden="true">
+              <button type="button" class="menu-item" role="menuitem" data-action="sel-select-all">Select all in commit note</button>
+              <div class="menu-sep"></div>
+              <div class="menu-label">Lane</div>
+              <button type="button" class="menu-item" role="menuitem" data-action="sel-lane" data-lane="model">model</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="sel-lane" data-lane="drawings">drawings</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="sel-lane" data-lane="presentation">presentation</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="sel-lane" data-lane="other">other</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="sel-focus-project">Reveal project in sidebar</button>
+            </div>
+          </div>
+          <div class="menu-root">
+            <button type="button" class="menubar-trigger" id="menuTriggerView" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelView">View</button>
+            <div class="menu-panel hidden no-drag" id="menuPanelView" role="menu" aria-hidden="true">
+              <button type="button" class="menu-item" role="menuitem" data-action="view-toggle-terminal">Toggle terminal panel</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-welcome-home">Welcome home</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-left">Dock commit panel left</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-dock-right">Dock commit panel right</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-zoom-in">Zoom in</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-zoom-out">Zoom out</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="view-zoom-reset">Reset zoom</button>
+            </div>
+          </div>
+          <div class="menu-root">
+            <button type="button" class="menubar-trigger" id="menuTriggerGo" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelGo">Go</button>
+            <div class="menu-panel hidden no-drag" id="menuPanelGo" role="menu" aria-hidden="true">
+              <button type="button" class="menu-item" role="menuitem" data-action="go-back">Back <span class="menu-kbd">‹</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="go-forward">Forward <span class="menu-kbd">›</span></button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="go-web-project">Open current project on web</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="go-web-home">Open Esi home</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item menu-item-soon" role="menuitem" disabled title="Coming soon">Go to state on timeline…</button>
+            </div>
+          </div>
+          <div class="menu-root">
+            <button type="button" class="menubar-trigger emphasis" id="menuTriggerCommit" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelCommit">Commit</button>
+            <div class="menu-panel hidden no-drag" id="menuPanelCommit" role="menu" aria-hidden="true">
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-new">New commit <span class="menu-kbd">+ tab</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-open-panel">Open commit panel</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-submit">Submit to timeline</button>
+              <div class="menu-sep"></div>
+              <div class="menu-label">Lane</div>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-lane" data-lane="model">model</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-lane" data-lane="drawings">drawings</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-lane" data-lane="presentation">presentation</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-lane" data-lane="other">other</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-attach-primary">Attach primary file…</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-attach-preview">Attach preview file…</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-clear">Clear commit note</button>
+            </div>
+          </div>
+          <div class="menu-root">
+            <button type="button" class="menubar-trigger" id="menuTriggerTimeline" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelTimeline">Timeline</button>
+            <div class="menu-panel hidden no-drag" id="menuPanelTimeline" role="menu" aria-hidden="true">
+              <button type="button" class="menu-item" role="menuitem" data-action="tl-refresh">Refresh projects</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="tl-open-web">Open timeline on web</button>
+              <div class="menu-label">Select project</div>
+              <div id="menuTimelineProjects" class="menu-sub-list" role="presentation"></div>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item menu-item-soon" role="menuitem" disabled title="Coming soon">Compare with previous state…</button>
+              <button type="button" class="menu-item menu-item-soon" role="menuitem" disabled title="Coming soon">Filter by lane…</button>
+            </div>
+          </div>
+          <div class="menu-root">
+            <button type="button" class="menubar-trigger" id="menuTriggerHelp" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelHelp">Help</button>
+            <div class="menu-panel hidden no-drag" id="menuPanelHelp" role="menu" aria-hidden="true">
+              <button type="button" class="menu-item" role="menuitem" data-action="help-docs">Documentation (web)</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="help-shortcuts">Keyboard shortcuts</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="help-whats-new">What’s new (web)</button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" role="menuitem" data-action="help-issue">Report an issue (web)</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="help-about">About Esi Desktop</button>
+            </div>
+          </div>
+        </nav>
+      </div>
+      <div class="titlebar-drag" aria-hidden="true"></div>
+      <div class="titlebar-toolbar no-drag">
+        <button type="button" class="tb-icon" id="tbLayout" title="Layout">▢</button>
+        <button type="button" class="tb-icon" id="tbNewCommit" title="New commit" aria-label="New commit">+</button>
+        <button type="button" class="tb-icon tb-book tb-book-terminal" id="tbBookHome" title="Toggle terminal panel" aria-expanded="false" aria-controls="bottomTerminalDock" aria-label="Toggle terminal">
+          <svg class="tb-book-terminal-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="5" y="4" width="6" height="16" rx="1.2" />
+            <rect x="13" y="4" width="6" height="16" rx="1.2" />
+          </svg>
+        </button>
+        <button type="button" class="tb-icon tb-book" id="tbBookExplorer" title="Explorer — use ‹ › in sidebar for folder vs outline/timeline" aria-label="Open explorer sidebar">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <path d="M4 3h5v16H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm7 1h7v14h-6a1 1 0 0 1-1-1V4z" opacity="0.88" />
+          </svg>
+        </button>
+        <button type="button" class="tb-icon" id="tbNavBack" title="Back">‹</button>
+        <button type="button" class="tb-icon" id="tbNavFwd" title="Forward">›</button>
+        <div class="tb-search-wrap" id="tbSearchWrap" role="search">
+          <span class="search-glyph" aria-hidden="true">⌕</span>
+          <input type="search" class="tb-search" id="tbSearch" placeholder="Search" autocomplete="off" aria-label="Search recent projects" />
+        </div>
+      </div>
+      <span class="titlebar-sep" aria-hidden="true"></span>
+      <div class="window-controls no-drag" role="toolbar" aria-label="Window">
+        <button type="button" class="win-min" id="winMin" title="Minimize" aria-label="Minimize">
+          <svg width="10" height="1" viewBox="0 0 10 1" aria-hidden="true"><rect width="10" height="1" fill="currentColor" rx="0.5" /></svg>
+        </button>
+        <button type="button" class="win-max" id="winMax" title="Maximize" aria-label="Maximize">
+          <svg class="win-ico-max" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+            <rect x="1" y="1" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1" />
+          </svg>
+          <svg class="win-ico-restore hidden" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+            <rect x="2.5" y="1" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1" />
+            <rect x="1" y="3" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1" />
+          </svg>
+        </button>
+        <button type="button" class="win-close" id="winClose" title="Close window" aria-label="Close window">
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" fill="none">
+            <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" stroke-width="1" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
 
-          <div id="sidebarCommitChrome" class="sidebar-disabled">
-            <div class="commit-rail">
-              <div class="commit-rail-head">
-                <span id="filesCountLabel">&gt; 0 Files</span>
-                <div class="commit-rail-actions">
-                  <button type="button" tabindex="-1">Undo All</button>
-                  <button type="button" tabindex="-1">Keep All</button>
-                  <button type="button" tabindex="-1">Format</button>
-                  <button type="button" tabindex="-1">Review</button>
-                </div>
+    <div class="content-zone" id="contentZone">
+      <aside class="account-sidebar" id="accountSidebar" aria-label="Account">
+        <div class="account-sidebar-inner">
+          <div class="account-head">
+            <span class="brand-mini">esi</span>
+            <button type="button" class="account-close-btn no-drag" id="btnCloseAccountSidebar" aria-label="Close sidebar">×</button>
+          </div>
+          <div class="account-nav-row">
+            <button type="button" class="account-nav-btn no-drag" id="btnSidebarNewCommit" title="New commit">
+              <span class="account-nav-icon" aria-hidden="true">✎</span>
+              <span>New commit</span>
+            </button>
+          </div>
+          <div class="account-search-wrap">
+            <span class="account-search-glyph" aria-hidden="true">⌕</span>
+            <input type="search" class="account-search-input" id="accountSearchProjects" placeholder="Search projects" autocomplete="off" />
+          </div>
+          <div class="account-scroll">
+            <div>
+              <div class="tm-label">TIME MACHINE</div>
+              <div id="projectTimelineList" class="tm-list"></div>
+            </div>
+            <div class="hidden" id="blockPairingSidebar">
+              <div class="tm-label">PAIR PROJECT</div>
+              <p class="tm-empty" style="margin-bottom: 8px">Paste the code from the Esi web app to bind this device.</p>
+              <input id="pairingCode" class="pairing-input" placeholder="Pairing code" autocomplete="off" />
+              <div class="btn-row">
+                <button type="button" class="btn-primary" id="btnClaimPairing">Claim pairing</button>
               </div>
-              <div class="commit-msg-wrap">
-                <textarea id="commitMessage" placeholder="Describe this moment…"></textarea>
-              </div>
-              <div class="commit-toolbar">
-                <button type="button" class="btn-ghost" id="btnChooseFolder" title="Folder for device name when pairing">
-                  Choose folder
-                </button>
-                <input id="folderPicker" type="file" webkitdirectory directory multiple />
-                <select id="laneKey" title="Lane">
-                  <option value="model">model</option>
-                  <option value="drawings">drawings</option>
-                  <option value="presentation">presentation</option>
-                  <option value="other">other</option>
-                </select>
-                <span id="appVersionLabel" class="version-pill">Echo …</span>
-                <button type="button" class="icon-btn" id="btnRefreshVersion" title="Check latest">↻</button>
-                <button type="button" class="icon-btn" id="btnPickPrimary" title="Primary file">📄</button>
-                <button type="button" class="icon-btn" id="btnPickPreview" title="Preview image">🖼</button>
-                <input id="primaryFile" type="file" accept=".3dm,.ai,.psd,.indd,.pdf,.png,.jpg,.jpeg" />
-                <input id="previewFile" type="file" accept=".png,.jpg,.jpeg,.pdf" />
-                <button type="button" class="btn-commit" id="btnCreateCommit" title="Commit">↑</button>
+              <div id="pairingStatus" class="status-mini"></div>
+            </div>
+          </div>
+          <div class="account-foot no-drag">
+            <div class="account-foot-left">
+              <div class="account-avatar hidden" id="accountAvatar" aria-hidden="true">—</div>
+              <div class="account-foot-status">
+                <span id="accountStatus">Not signed in</span>
               </div>
             </div>
-            <div id="commitStatus" class="status-mini"></div>
-          </div>
-
-          <div id="blockPairing" class="block-pairing hidden">
-            <h2>Pair project</h2>
-            <p>Paste the pairing code from the Esi web app.</p>
-            <input id="pairingCode" class="pairing-input" placeholder="Pairing code" autocomplete="off" />
-            <div class="btn-row">
-              <button type="button" class="btn-primary" id="btnClaimPairing">Claim pairing</button>
-              <button type="button" class="btn-ghost" id="btnSignOutMid">Sign out</button>
+            <div class="account-foot-actions">
+              <button type="button" class="btn-icon-sm" id="btnSidebarSignIn" title="Sign in">⎘</button>
+              <button type="button" class="btn-icon-sm" id="btnOpenWeb" title="Open web app">↗</button>
             </div>
-            <div id="pairingStatus" class="status-mini"></div>
           </div>
         </div>
       </aside>
 
-      <main class="main">
-        <div id="mainOverlay" class="main-overlay">
-          <div class="overlay-card">
-            <h2>Sign in</h2>
-            <p>Open your browser to complete sign-in. Esi Desktop will receive your token when you’re done.</p>
-            <div class="btn-row">
-              <button type="button" class="btn-primary" id="btnStartSignIn">Start sign-in</button>
-              <button type="button" class="btn-ghost" id="btnOpenLatest">Check latest</button>
+      <div class="workspace-main" id="workspaceMain">
+        <aside id="commitSidePanel" class="commit-side-panel" aria-label="Commit panel">
+          <div class="commit-side-panel-inner">
+            <div class="commit-panel-header no-drag">
+              <span id="commitPanelTitle">New commit</span>
+              <div class="commit-panel-header-actions">
+                <button type="button" class="tb-icon" id="btnHeaderTabAdd" title="New commit" aria-label="New commit">+</button>
+                <button type="button" class="tb-icon" id="btnDockCommitSide" title="Move panel to right" aria-label="Dock commit panel on the other side">⇄</button>
+                <button type="button" class="tb-icon" id="btnHeaderTabHistory" title="Open project on web">◷</button>
+                <button type="button" class="tb-icon" id="btnTabClosePane" title="Hide commit panel">×</button>
+              </div>
             </div>
-            <div id="signInStatus" class="status-mini"></div>
+            <div class="commit-tabs-bar no-drag">
+              <div class="commit-tabs" id="commitTabs" role="tablist"></div>
+            </div>
+            <div class="commit-panel-body">
+              <div class="commit-editor-area">
+                <div id="commitChrome" class="commit-rail composer-shell composer-shell--unified composer-shell--cursor composer-ref">
+                  <!-- Cursor-style: file row above the main rounded input -->
+                  <div class="composer-ref-top no-drag">
+                    <div class="composer-ref-top-left">
+                      <button type="button" class="composer-ref-files" id="filesCountLabel" title="Attached files for this push">
+                        <span class="composer-ref-chev" aria-hidden="true">›</span>
+                        <span id="filesCountLabelText">&gt; 0 Files</span>
+                      </button>
+                      <button type="button" class="composer-ico-btn composer-ref-folder" id="btnChooseFolder" title="Choose project folder" aria-label="Choose folder">
+                        <span class="ico-folder-mini" aria-hidden="true"></span>
+                      </button>
+                      <input id="folderPicker" type="file" webkitdirectory directory multiple />
+                    </div>
+                    <div class="composer-ref-top-right">
+                      <button type="button" class="composer-action-text" id="btnComposerUndoAll" title="Clear composer text">Undo All</button>
+                      <button type="button" class="composer-action-text" id="btnComposerKeepAll" title="Keep draft on this tab">Keep All</button>
+                      <button type="button" class="composer-action-review composer-ref-review" id="btnComposerReview" title="Review before push">Review</button>
+                      <div class="echo-wrap echo-wrap--top">
+                        <button
+                          type="button"
+                          class="composer-ref-echo"
+                          id="btnEchoVersions"
+                          aria-expanded="false"
+                          aria-haspopup="listbox"
+                          aria-controls="echoVersionsPanel"
+                          title="Echo / web version"
+                        >
+                          Echo <span class="chev" aria-hidden="true">▾</span>
+                        </button>
+                        <div id="echoVersionsPanel" class="echo-panel hidden" role="listbox" aria-label="Echo versions and pushes"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="composer-ref-card">
+                    <div class="composer-input-zone composer-cursor-input">
+                      <textarea
+                        id="composerBody"
+                        class="composer-text"
+                        placeholder="Plan, @ for context, / for commands"
+                        title="Ctrl+Enter (⌘+Enter on Mac) to push when ready"
+                        spellcheck="true"
+                        rows="4"
+                      ></textarea>
+                    </div>
+                    <div class="composer-bottom-bar composer-ref-footer no-drag">
+                      <div class="composer-bottom-left">
+                        <div class="composer-pill composer-pill--lane composer-pill--agent" title="Layer — which lane this push uses (OOO mapping TBD)">
+                          <span class="composer-pill-ico" aria-hidden="true">∞</span>
+                          <span class="composer-pill-agent-label">Layer</span>
+                          <select id="laneKey" class="composer-pill-select" aria-label="Layer / lane">
+                            <option value="model">Model</option>
+                            <option value="drawings">Drawings</option>
+                            <option value="presentation">Presentation</option>
+                            <option value="other">Other</option>
+                          </select>
+                          <span class="composer-pill-chev" aria-hidden="true">⌄</span>
+                        </div>
+                        <div class="composer-pill composer-pill--auto composer-pill--ooo" title="OOO — versioning codename (see docs/OOO.md)">
+                          <span class="composer-pill-auto-label composer-pill-ooo-label">OOO</span>
+                          <select id="oooVersion" class="composer-pill-select composer-pill-select--ooo" aria-label="OOO versioning codename">
+                            <option value="moment">Moment</option>
+                            <option value="echo">Echo</option>
+                            <option value="trace">Trace</option>
+                            <option value="snapshot">Snapshot</option>
+                            <option value="chronicle">Chronicle</option>
+                          </select>
+                          <span class="composer-pill-chev" aria-hidden="true">⌄</span>
+                        </div>
+                      </div>
+                      <div class="composer-bottom-right composer-ref-tools">
+                        <span class="composer-spinner-btn" role="presentation" aria-hidden="true" title="Sync">
+                          <span class="composer-spinner-arc"></span>
+                        </span>
+                        <button type="button" class="composer-ico-btn icon-btn icon-btn--file" id="btnPickPrimary" title="Primary file" aria-label="Primary file"></button>
+                        <button type="button" class="composer-ico-btn icon-btn icon-btn--image" id="btnPickPreview" title="Preview image" aria-label="Preview image"></button>
+                        <input id="primaryFile" type="file" accept=".3dm,.ai,.psd,.indd,.pdf,.png,.jpg,.jpeg" />
+                        <input id="previewFile" type="file" accept=".png,.jpg,.jpeg,.pdf" />
+                        <button type="button" class="composer-mic-btn" id="btnMicStub" title="Voice input (soon)" aria-label="Voice input">
+                          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                            <path
+                              fill="currentColor"
+                              d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V20H9v2h6v-2h-2v-2.08A7 7 0 0 0 19 11h-2z"
+                            />
+                          </svg>
+                        </button>
+                        <button type="button" class="btn-commit composer-ref-send" id="btnCreateCommit" title="Push to timeline">↑</button>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="composer-build-stamp" id="composerBuildStamp" aria-hidden="true"></p>
+                </div>
+              </div>
+              <div class="commit-dock no-drag">
+                <div id="commitStatus" class="commit-dock-status"></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <div
+          class="commit-workspace-splitter no-drag"
+          id="commitSideResizeHandle"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize commit panel"
+          title="Drag to resize"
+        ></div>
+
+        <div class="center-stage">
+          <div id="viewHome" class="view view-home">
+            <div class="welcome-main">
+              <div class="welcome-dashboard">
+                <div class="welcome-brand-block">
+                  <div class="brand">
+                    <div class="brand-mark">esi</div>
+                    <div class="brand-sub">Desktop</div>
+                  </div>
+                  <div class="welcome-sublinks">
+                    <button type="button" id="welcomeOpenSettings">Settings</button>
+                    <span aria-hidden="true">·</span>
+                    <button type="button" id="welcomeOpenHelp">Help</button>
+                  </div>
+                </div>
+                <div class="welcome-cta-row cursor-style">
+                  <button type="button" class="welcome-cta-card cursor-card" id="welcomeLinkFolder">
+                    <span class="cta-icon cursor-icon">
+                      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" /></svg>
+                    </span>
+                    <span class="cta-label">Open project</span>
+                  </button>
+                  <button type="button" class="welcome-cta-card cursor-card" id="welcomeOpenWeb">
+                    <span class="cta-icon cursor-icon">
+                      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a10 10 0 0 1 0 18"/></svg>
+                    </span>
+                    <span class="cta-label">Open web</span>
+                  </button>
+                  <button type="button" class="welcome-cta-card cursor-card" id="welcomeNewCommit">
+                    <span class="cta-icon cursor-icon">
+                      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                    </span>
+                    <span class="cta-label">New commit</span>
+                  </button>
+                </div>
+                <div class="welcome-recent-head">Recent projects</div>
+                <div id="welcomeRecentList" class="welcome-recent-list" role="list"></div>
+                <div class="recent-section welcome-recent-commits">
+                  <div class="recent-title">Recent commits</div>
+                  <div class="recent-box">
+                    <div id="recentEmpty" class="recent-empty">No commits yet. Make your first commit.</div>
+                    <ul id="commitsList" class="recent-list hidden"></ul>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-
-        <div class="main-inner">
-          <div class="brand">
-            <div class="brand-mark">esi</div>
-            <div class="brand-sub">Project</div>
-          </div>
-
-          <div class="timeline-wrap">
-            <div class="timeline-track">
-              <span class="timeline-node">Aug</span>
-              <span class="timeline-node">Sep</span>
-              <span class="timeline-node">Oct</span>
-              <span class="timeline-node">Nov</span>
-              <span class="timeline-node now">NOW</span>
-            </div>
-          </div>
-
-          <div class="action-grid">
-            <div class="action-tile" id="tileLinkFolder" title="Choose folder (sidebar)">
-              <span class="glyph">📁</span>
-              <span>Link folder</span>
-            </div>
-            <div class="action-tile" id="tileHistory" title="View commits in web app">
-              <span class="glyph">⏱</span>
-              <span>View history</span>
-            </div>
-            <div class="action-tile" id="tilePreview" title="Attach preview file">
-              <span class="glyph">👁</span>
-              <span>Preview</span>
-            </div>
-          </div>
-
-          <div class="recent-section">
-            <div class="recent-title">Recent commits</div>
-            <div class="recent-box">
-              <div id="recentEmpty" class="recent-empty">No commits yet. Make your first commit.</div>
-              <ul id="commitsList" class="recent-list hidden"></ul>
-            </div>
-          </div>
-        </div>
-      </main>
+      </div>
     </div>
 
-    <footer class="statusbar">
-      <div class="statusbar-left">
-        <span id="statusMoments">0 moments on timeline</span>
-        <span>·</span>
-        <span id="statusFolderHint">Link a folder to commit files</span>
+    <div id="bottomTerminalDock" class="bottom-terminal-dock" aria-hidden="true" role="region" aria-label="Bottom panel">
+      <div
+        class="bottom-terminal-resize-handle no-drag"
+        id="bottomTerminalResizeHandle"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Resize bottom panel"
+        title="Drag to resize height"
+      ></div>
+      <div class="bottom-terminal-header no-drag">
+        <div class="bottom-terminal-tabs" role="tablist">
+          <button type="button" class="bottom-terminal-tab" disabled>Problems</button>
+          <button type="button" class="bottom-terminal-tab" disabled>Output</button>
+          <button type="button" class="bottom-terminal-tab active" aria-selected="true">Terminal</button>
+          <button type="button" class="bottom-terminal-tab" disabled>Ports</button>
+        </div>
+        <div class="bottom-terminal-actions">
+          <span class="bottom-terminal-shell-label">powershell</span>
+          <button type="button" class="tb-term-btn" id="btnBottomTerminalNew" title="New terminal">+</button>
+          <button type="button" class="tb-term-btn" id="btnBottomTerminalKill" title="Kill terminal">⌫</button>
+          <button type="button" class="tb-term-btn" id="btnBottomTerminalCollapse" title="Hide panel">⌃</button>
+          <button type="button" class="tb-term-btn" id="btnBottomTerminalClose" title="Close panel">×</button>
+        </div>
       </div>
-      <div class="statusbar-mid" id="desktopVersion">Latest on web: …</div>
+      <div class="bottom-terminal-body" id="bottomTerminalBody">
+        <div class="bottom-terminal-line">Integrated terminal (preview). A real shell will ship in a later build.</div>
+        <div class="bottom-terminal-prompt">PS <span class="path-dim">C:\Users\Owner&gt;</span> <span class="caret">▍</span></div>
+      </div>
+    </div>
+
+    <div id="layoutSidebarOverlay" class="layout-sidebar-overlay hidden" aria-hidden="true"></div>
+    <aside id="layoutSidebar" class="layout-sidebar" aria-label="Sidebar" data-mode="timeline" data-explorer-subview="simple">
+      <div class="layout-sidebar-inner">
+        <div class="layout-sidebar-head">
+          <div class="layout-sidebar-head-row">
+            <div class="layout-sidebar-title" id="layoutSidebarTitle">Time machine</div>
+            <div class="layout-sidebar-head-right">
+              <div id="explorerSubviewNav" class="explorer-subview-nav hidden" role="toolbar" aria-label="Explorer pages">
+                <button type="button" class="explorer-sub-arrow no-drag" id="btnExplorerSubviewPrev" title="No folder only" aria-label="Simpler explorer (no folder)">‹</button>
+                <span class="explorer-sub-label" id="explorerSubviewLabel">No folder</span>
+                <button type="button" class="explorer-sub-arrow no-drag" id="btnExplorerSubviewNext" title="Outline and timeline" aria-label="Outline and timeline">›</button>
+              </div>
+              <button type="button" class="layout-sidebar-close no-drag" id="btnLayoutSidebarClose" aria-label="Close sidebar">×</button>
+            </div>
+          </div>
+        </div>
+        <div class="layout-sidebar-body">
+          <div id="layoutSidebarPanelTimeline" class="layout-sidebar-panel">
+            <input
+              class="layout-search"
+              type="search"
+              id="layoutSidebarSearchProjects"
+              placeholder="Search projects"
+              autocomplete="off"
+            />
+            <button type="button" class="layout-new-agent no-drag" id="btnLayoutNewCommit">+ New commit</button>
+            <div>
+              <div class="layout-section-label">PROJECTS</div>
+              <div id="layoutSidebarProjectsList" class="tm-list"></div>
+            </div>
+
+            <div>
+              <div class="layout-section-label">LANE</div>
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <button type="button" class="layout-new-agent no-drag" data-lane="model" id="btnLayoutLaneModel">model</button>
+                <button type="button" class="layout-new-agent no-drag" data-lane="drawings" id="btnLayoutLaneDrawings">drawings</button>
+                <button type="button" class="layout-new-agent no-drag" data-lane="presentation" id="btnLayoutLanePresentation">presentation</button>
+                <button type="button" class="layout-new-agent no-drag" data-lane="other" id="btnLayoutLaneOther">other</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="layoutSidebarPanelExplorer" class="layout-sidebar-panel hidden" aria-label="Explorer">
+            <div class="explorer-vscode-strip" role="tablist" aria-label="Activity bar (reference)">
+              <button type="button" class="explorer-strip-btn active" title="Explorer" aria-label="Explorer" disabled>
+                <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="8" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="12" y="4" width="8" height="6" rx="1"/><rect x="12" y="12" width="8" height="8" rx="1"/></svg>
+              </button>
+              <button type="button" class="explorer-strip-btn" title="Search (soon)" aria-label="Search" disabled>
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+              </button>
+              <button type="button" class="explorer-strip-btn" title="Source control (soon)" aria-label="Source control" disabled>
+                <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v3a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4v3M18 16V8"/></svg>
+              </button>
+              <button type="button" class="explorer-strip-btn" title="Extensions (soon)" aria-label="Extensions" disabled>
+                <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>
+              </button>
+            </div>
+            <div class="explorer-section" id="explorerSectionNoFolder">
+              <button type="button" class="explorer-section-head" id="explorerToggleNoFolder" aria-expanded="true">
+                <span class="explorer-chev" aria-hidden="true">▼</span>
+                <span>NO FOLDER OPENED</span>
+              </button>
+              <div class="explorer-section-body" id="explorerBodyNoFolder">
+                <p class="explorer-muted">You have not yet opened a folder.</p>
+                <p class="explorer-muted">You can clone a repository locally.</p>
+                <div class="explorer-btn-row">
+                  <button type="button" class="explorer-btn-primary" id="btnExplorerOpenFolder">Open folder</button>
+                  <button type="button" class="explorer-btn-primary" id="btnExplorerCloneRepo">Clone repository</button>
+                  <button type="button" class="explorer-btn-primary" id="btnExplorerOpenWeb">Open project on web</button>
+                </div>
+                <p class="explorer-muted">
+                  Git, pairing, and timeline sync:
+                  <button type="button" class="explorer-link" id="btnExplorerDocs">read docs on the web</button>
+                </p>
+              </div>
+            </div>
+
+            <div id="explorerExtendedBlock" class="explorer-extended-block hidden">
+            <div class="explorer-section explorer-section--collapsed" id="explorerSectionOutline">
+              <button type="button" class="explorer-section-head" id="explorerToggleOutline" aria-expanded="false">
+                <span class="explorer-chev" aria-hidden="true">▼</span>
+                <span>OUTLINE</span>
+              </button>
+              <div class="explorer-section-body">
+                <p class="explorer-muted">The active editor cannot provide outline information.</p>
+                <p class="explorer-muted">Versioning structure for 2D/3D design (lanes &amp; views).</p>
+                <ul class="explorer-cmd-list">
+                  <li data-explorer-cmd="lane">Set lane — model / drawings / presentation / other</li>
+                  <li data-explorer-cmd="2d">2D — sheet sets, layouts, revision clouds (link commits to sheets)</li>
+                  <li data-explorer-cmd="3d">3D — model checkpoints, layer visibility, clash sets (snapshot per state)</li>
+                  <li data-explorer-cmd="compare">Compare to previous state on web (soon)</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="explorer-section explorer-section--collapsed" id="explorerSectionTimeline">
+              <div class="explorer-section-head-row">
+                <button type="button" class="explorer-section-head" id="explorerToggleTimeline" aria-expanded="false" style="flex: 1; padding-right: 0">
+                  <span class="explorer-chev" aria-hidden="true">▼</span>
+                  <span>TIMELINE</span>
+                </button>
+                <div class="explorer-timeline-tools">
+                  <button type="button" id="btnExplorerTimelineRefresh" title="Refresh projects">↻</button>
+                  <button type="button" id="btnExplorerTimelineFilter" title="Filter (soon)">⏷</button>
+                  <button type="button" id="btnExplorerTimelineMore" title="More">⋯</button>
+                </div>
+              </div>
+              <div class="explorer-section-body">
+                <p class="explorer-muted">The active editor cannot provide timeline information.</p>
+                <p class="explorer-muted">
+                  Moments and states sync from the web timeline when you’re signed in. Use
+                  <strong style="color: var(--text)">Refresh</strong> or open the project on the web.
+                </p>
+                <ul class="explorer-cmd-list">
+                  <li data-explorer-cmd="refresh">Pull latest states from web</li>
+                  <li data-explorer-cmd="commit">Record a design commit (side panel)</li>
+                  <li data-explorer-cmd="history">Scrub history by lane (filter — soon)</li>
+                </ul>
+              </div>
+            </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="info-strip">
+      <span class="ico-clock" aria-hidden="true"></span>
+      <span id="statusMoments">0 moments on timeline</span>
+      <span>·</span>
+      <span id="statusFolderHint">Link a folder to commit files</span>
+    </div>
+
+    <footer class="statusbar no-drag">
+      <div class="statusbar-left">
+        <svg class="branch-ico svg-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M4 3a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm0 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm7.5-6.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM5.5 4.2v1.1c.85.35 1.45 1.18 1.45 2.15s-.6 1.8-1.45 2.15v1.1a3.5 3.5 0 0 0 2.95-3.25h1.55a1.5 1.5 0 1 0 0-1h-1.55A3.5 3.5 0 0 0 5.5 4.2z"/>
+        </svg>
+        <span class="status-accent" id="statusLane">main</span>
+        <span class="status-sep">|</span>
+        <svg class="folder-ico svg-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path fill="currentColor" d="M2 4a1 1 0 0 1 1-1h3.38a1 1 0 0 1 .89.55L8 5h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
+        </svg>
+        <span class="status-accent" id="statusDraftLabel">Time machine draft</span>
+      </div>
+      <div class="statusbar-mid" id="desktopVersion">Web: …</div>
       <div class="statusbar-right">
-        <span class="sb-pill" title="Lane">⎇ <span id="statusLane">main</span></span>
-        <span class="sb-pill">📁 Time machine draft</span>
-        <span class="sb-pill">⚠ 0</span>
-        <span class="sb-pill">✕ 0</span>
-        <button type="button" class="btn-ghost" id="btnSignOut" style="padding: 2px 8px; font-size: 10px">Sign out</button>
+        <span class="status-ico-bad" title="Errors">ⓧ <span id="statusErrCount">0</span></span>
+        <span class="status-ico-bad" title="Warnings">△ <span id="statusWarnCount">0</span></span>
+        <button type="button" class="btn-ghost" id="btnSignOut">Sign out</button>
       </div>
     </footer>
 
+    <div id="modalSignIn" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="signInTitle">
+      <div class="modal-card no-drag">
+        <h2 id="signInTitle">Sign in</h2>
+        <p>
+          Opens the Esi web app in your browser. When you finish, this desktop app uses the same account so you can commit design work,
+          sync the timeline, and pick a project from the list.
+        </p>
+        <div class="btn-row">
+          <button type="button" class="btn-primary" id="btnStartSignIn">Start sign-in</button>
+          <button type="button" class="btn-ghost" id="btnOpenLatest">Check latest</button>
+        </div>
+        <div id="signInStatus" class="status-mini"></div>
+      </div>
+    </div>
+
+    <script src="./commands-registry.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>

@@ -1,12 +1,13 @@
 {
   "name": "esi-desktop",
-  "version": "0.2.6",
+  "version": "0.7.0",
   "private": true,
   "description": "Esi Desktop (Windows) - Electron + auto-updater",
   "main": "src/main/main.js",
   "scripts": {
     "dev": "electron .",
-    "build:win": "electron-builder --win --config electron-builder.config.cjs"
+    "build:win": "electron-builder --win --config electron-builder.config.cjs",
+    "stop-old": "powershell -ExecutionPolicy Bypass -File scripts/stop-old-esi.ps1"
   },
   "dependencies": {
     "electron-updater": "^6.1.2"

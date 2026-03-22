@@ -41,9 +41,13 @@ export function LoginForm() {
 
     // 30 minutes is enough for users to complete OAuth/magic link.
     const maxAgeSeconds = 30 * 60;
+    const secure =
+      typeof window !== "undefined" && window.location.protocol === "https:"
+        ? "; Secure"
+        : "";
     document.cookie = `esi_desktop_exchange_key_hash=${encodeURIComponent(
       desktopExchangeKeyHash
-    )}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax`;
+    )}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax${secure}`;
   }, [mounted, desktopExchangeKeyHash]);
 
   const configured =
@@ -166,6 +170,16 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
 
   return (
     <>
+      {desktopExchangeKeyHash && (
+        <div className="esi-login__desktop-handoff mb-4 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2.5 text-sm text-[var(--esi-text)]">
+          <p className="font-medium">Signing in for Esi Desktop</p>
+          <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+            Complete Google or email sign-in below. When you’re done, the desktop app will
+            connect automatically — you can return to Rhino, Illustrator, or Esi Desktop.
+          </p>
+        </div>
+      )}
+
       {error && (
         <div className="esi-login__error mb-4 space-y-2">
           <p className="rounded-lg border border-[var(--esi-error)]/50 bg-[var(--esi-error)]/10 px-3 py-2 text-sm text-[var(--esi-error)]">

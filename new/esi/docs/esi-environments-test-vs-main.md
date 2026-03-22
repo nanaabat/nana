@@ -17,6 +17,10 @@ Desktop release mechanics (OTA, `latest.yml`) stay in `esi-desktop-operations.md
 
 **Rule:** Features, config, and data for **test** must be **isolatable** from **main** (separate hostnames, Supabase projects, API keys, analytics projects, crash backends — see below).
 
+**Your current Vercel project names (mapping):**
+- `test-esi-web` ↔ Vercel project `esi-test`
+- `main-esi-web` ↔ Vercel project `esi-main`
+
 **Promotion:** `test-*` → validate → **explicit approval** → deploy/point traffic to `main-*`. Same idea for web and desktop.
 
 ---
@@ -170,6 +174,17 @@ Copy per release:
 | Post-deploy smoke on **main-esi-web** | ☐ |
 
 ---
+
+## 9. “Apple-style” two-gate release (best of both worlds)
+
+To match your requirement (“test deploy always first, production only after approval”), use two independent gates:
+
+1. **GitHub approval gate (code gate):** block merges into `main` unless PR reviews/required checks pass.
+2. **Vercel environment approval gate (release gate):** require manual approval before Vercel completes deployments to the **Production** environment for `esi-main`.
+
+When both are enabled:
+- CI + test deployments remain fast and automatic.
+- Human approval is required for the actual production release.
 
 ## 8. Related docs
 

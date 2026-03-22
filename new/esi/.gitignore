@@ -38,6 +38,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Electron desktop app (new/esi/new/desktop)
+new/desktop/node_modules/
+new/desktop/dist/
+new/desktop/src/renderer/dist/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
