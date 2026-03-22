@@ -9,7 +9,69 @@ export type DesktopLatestInfo = {
    */
   installerPath: string;
   releaseDate?: string | null;
+  /**
+   * electron-builder `latest.yml` often includes a base64-encoded SHA-512 of the installer.
+   * Used for transparency / manual verification in the web UI.
+   */
+  sha512?: string | null;
+  /**
+   * Parsed from artifact name `Esi-Windows-<arch>-Setup-<version>.exe` when present.
+   */
+  installerArch?: "x64" | "ia32" | "arm64" | null;
 };
+
+/** Infer CPU architecture from our Windows installer filename convention. */
+export function inferInstallerArchFromFilename(pathOrName: string): "x64" | "ia32" | "arm64" | null {
+  const base = pathOrName.replace(/\\/g, "/").split("/").pop() ?? pathOrName;
+  const lower = base.toLowerCase();
+  if (lower.includes("windows-ia32-setup") || /esi-windows-ia32-/i.test(base)) return "ia32";
+  if (lower.includes("windows-arm64-setup") || /esi-windows-arm64-/i.test(base)) return "arm64";
+  if (lower.includes("windows-x64-setup") || /esi-windows-x64-/i.test(base)) return "x64";
+  return null;
+}
+
+export function installerArchLabel(arch: "x64" | "ia32" | "arm64" | null | undefined): string {
+  switch (arch) {
+    case "x64":
+      return "64-bit (x64)";
+    case "ia32":
+      return "32-bit (x86 / ia32)";
+    case "arm64":
+      return "ARM64";
+    default:
+      return "Unknown (check filename)";
+  }
+}
+
+export function installerArchShortHint(arch: "x64" | "ia32" | "arm64" | null | undefined): string {
+  switch (arch) {
+    case "x64":
+      return "Matches almost all Windows 10/11 PCs (64-bit Windows).";
+    case "ia32":
+      return "Only for PCs running 32-bit Windows (uncommon today).";
+    case "arm64":
+      return "For Windows on ARM64 devices.";
+    default:
+      return "Compare the filename to your PC’s “System type” in Windows Settings.";
+  }
+}
+
+/** Last path segment of an installer path (filename). */
+export function installerFilenameFromPath(installerPath: string): string {
+  const normalized = installerPath.replace(/\\/g, "/").replace(/^\/+/, "");
+  const seg = normalized.split("/").pop();
+  return seg && seg.length > 0 ? seg : "Esi-Setup.exe";
+}
+
+/**
+ * MIME for serving downloads. Prefer `application/octet-stream` for `.exe` so clients
+ * treat the payload as generic binary (helps some browser / AV heuristics vs PE-specific types).
+ */
+export function downloadContentTypeForAsset(assetPath: string): string {
+  const p = assetPath.toLowerCase();
+  if (p.endsWith(".yml") || p.endsWith(".yaml")) return "text/yaml; charset=utf-8";
+  return "application/octet-stream";
+}
 
 function getDesktopReleaseDir(): string {
   return path.join(process.cwd(), "public", "desktop-release");
@@ -216,23 +278,95 @@ export function parseLatestYml(latestYmlText: string): DesktopLatestInfo | null 
   const releaseDateMatch = latestYmlText.match(/^\s*releaseDate:\s*([^\n#]+?)\s*$/m);
   const releaseDate = releaseDateMatch?.[1]?.trim() ?? null;
 
-  return { version, installerPath, releaseDate };
+  const sha512 = parseSha512FromLatestYml(latestYmlText);
+  const installerArch = inferInstallerArchFromFilename(installerPath);
+
+  return { version, installerPath, releaseDate, sha512, installerArch };
 }
 
-export async function readLatestInfoFromPublic(): Promise<DesktopLatestInfo | null> {
+/**
+ * Extract SHA-512 from electron-builder `latest.yml` (base64, one line per key).
+ * If multiple keys exist, prefer the longest value (complete hash vs truncated UI).
+ */
+export function parseSha512FromLatestYml(latestYmlText: string): string | null {
+  const matches = [...latestYmlText.matchAll(/^\s*sha512:\s*([A-Za-z0-9+/=]+)/gm)];
+  if (matches.length === 0) return null;
+  const candidates = matches.map((m) => m[1]?.trim()).filter(Boolean) as string[];
+  if (candidates.length === 0) return null;
+  return candidates.sort((a, b) => b.length - a.length)[0] ?? null;
+}
+
+/**
+ * Maps canonical update URLs to one or more on-disk / remote filenames.
+ * Prefer `<arch>/latest.yml`; also accept `latest-<arch>.yml` at bucket root (common when publishing flat).
+ */
+export function resolveUpdateAssetCandidates(assetRelativePath: string): string[] {
+  const n = assetRelativePath.replace(/\\/g, "/").replace(/^\/+/, "");
+  if (n === "latest.yml") return ["latest.yml"];
+  if (n === "x64/latest.yml") return ["x64/latest.yml", "latest-x64.yml"];
+  if (n === "ia32/latest.yml") return ["ia32/latest.yml", "latest-ia32.yml"];
+  if (n === "arm64/latest.yml") return ["arm64/latest.yml", "latest-arm64.yml"];
+  return [n];
+}
+
+async function readRemoteOrLocalFirstYmlText(candidates: string[]): Promise<string | null> {
   const remoteBase = getDesktopReleaseBaseUrl();
   if (remoteBase) {
-    const res = await fetchDesktopReleaseAsset(remoteBase, "latest.yml");
-    if (!res) return null;
-    const text = await res.text();
-    if (!text) return null;
-    return parseLatestYml(text);
+    for (const c of candidates) {
+      const res = await fetchDesktopReleaseAsset(remoteBase, c);
+      if (!res) continue;
+      const text = await res.text();
+      if (text && text.trim().length > 0) return text;
+    }
+    return null;
   }
+  for (const c of candidates) {
+    const text = readTextFileSafe(getDesktopReleaseAssetFsPath(c));
+    if (text && text.trim().length > 0) return text;
+  }
+  return null;
+}
 
-  const latestYmlPath = path.join(getDesktopReleaseDir(), "latest.yml");
-  const text = readTextFileSafe(latestYmlPath);
+/** Read `latest.yml` for a specific Windows CPU channel (separate update feeds). */
+export async function readLatestYmlTextForArch(
+  arch: "x64" | "ia32" | "arm64"
+): Promise<string | null> {
+  const candidates = resolveUpdateAssetCandidates(`${arch}/latest.yml`);
+  return readRemoteOrLocalFirstYmlText(candidates);
+}
+
+export async function readLatestInfoForArch(
+  arch: "x64" | "ia32" | "arm64"
+): Promise<DesktopLatestInfo | null> {
+  const text = await readLatestYmlTextForArch(arch);
   if (!text) return null;
   return parseLatestYml(text);
+}
+
+async function readLatestInfoLegacy(): Promise<DesktopLatestInfo | null> {
+  const text = await readRemoteOrLocalFirstYmlText(["latest.yml"]);
+  if (!text) return null;
+  return parseLatestYml(text);
+}
+
+/**
+ * True if any channel or legacy `latest.yml` is published (used for health / 503 gates).
+ */
+export async function readLatestInfoAny(): Promise<DesktopLatestInfo | null> {
+  for (const arch of ["x64", "ia32", "arm64"] as const) {
+    const info = await readLatestInfoForArch(arch);
+    if (info) return info;
+  }
+  return readLatestInfoLegacy();
+}
+
+/**
+ * Default web + API channel: prefer **x64** (`x64/latest.yml` or `latest-x64.yml`), else legacy root `latest.yml`.
+ */
+export async function readLatestInfoFromPublic(): Promise<DesktopLatestInfo | null> {
+  const x64 = await readLatestInfoForArch("x64");
+  if (x64) return x64;
+  return readLatestInfoLegacy();
 }
 
 export function getDesktopReleaseAssetFsPath(assetRelativePath: string): string {

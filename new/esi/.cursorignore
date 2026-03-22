@@ -1,0 +1,11 @@
+﻿# Reduce indexing / memory for Cursor features (same idea as .gitignore)
+node_modules/
+**/node_modules/
+dist/
+build/
+out/
+.next/
+coverage/
+release/
+.turbo/
+*.asar

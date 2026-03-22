@@ -299,7 +299,11 @@ async function getJson(url) {
 }
 
 async function setupAutoUpdates() {
-  const feedBaseUrl = `${WEB_BASE_URL.replace(/\/+$/, "")}/api/desktop/updates/windows/`;
+  // Per-arch update channel (x64 / ia32 / arm64) so each Windows build follows its own latest.yml.
+  const arch = process.arch;
+  const feedBaseUrl = `${WEB_BASE_URL.replace(/\/+$/, "")}/api/desktop/updates/windows/${arch}/`;
+
+  console.log(`[autoUpdater] Windows arch=${arch} feed=${feedBaseUrl} (expects latest.yml under this path)`);
 
   autoUpdater.logger = console;
   autoUpdater.autoDownload = true;

@@ -6,7 +6,8 @@ import {
   getDesktopReleaseAssetFsPath,
   getDesktopReleaseBaseUrl,
   mimeTypeForAsset,
-  readLatestInfoFromPublic,
+  readLatestInfoAny,
+  resolveUpdateAssetCandidates,
 } from "@/lib/desktop/release";
 
 export const dynamic = "force-dynamic";
@@ -30,13 +31,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
 
   // Ensure we have *some* release info so we can fail with a helpful error if the
   // release folder hasn't been populated yet.
-  const latest = await readLatestInfoFromPublic();
-  if (!latest) {
+  const latestAny = await readLatestInfoAny();
+  if (!latestAny) {
     const base = remoteBase || getDesktopReleaseBaseUrl();
     return NextResponse.json(
       base
-        ? { error: "Desktop release assets not published yet (missing remote latest.yml)." , remoteLatestYmlUrl: `${base}/latest.yml` }
-        : { error: "Desktop release assets not published yet (missing public/desktop-release/latest.yml)." },
+        ? {
+            error:
+              "Desktop release assets not published yet (missing remote latest.yml or x64|ia32 channel files).",
+            remoteLatestYmlUrl: `${base}/latest.yml`,
+          }
+        : {
+            error:
+              "Desktop release assets not published yet (add public/desktop-release/x64/latest.yml, ia32/latest.yml, or legacy latest.yml).",
+          },
       { status: 503 }
     );
   }
@@ -46,11 +54,26 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
     return NextResponse.json({ error: "Invalid asset path" }, { status: 400 });
   }
 
-  // Remote mode: proxy from uploaded release assets.
+  const candidates = resolveUpdateAssetCandidates(assetRelativePath);
+  const cacheControlFor = (p: string) =>
+    p.toLowerCase().endsWith("latest.yml")
+      ? "public, max-age=0, s-maxage=60"
+      : "public, max-age=86400, s-maxage=86400";
+
+  // Remote mode: proxy from uploaded release assets (try aliased paths, e.g. latest-x64.yml).
   if (remoteBase) {
-    const res = await fetchDesktopReleaseAsset(remoteBase, assetRelativePath);
+    let res: Response | null = null;
+    let servedPath = "";
+    for (const candidate of candidates) {
+      const attempt = await fetchDesktopReleaseAsset(remoteBase, candidate);
+      if (attempt) {
+        res = attempt;
+        servedPath = candidate;
+        break;
+      }
+    }
     if (!res) {
-      const remoteUrl = `${remoteBase.replace(/\/+$/, "")}/${assetRelativePath}`;
+      const remoteUrl = `${remoteBase.replace(/\/+$/, "")}/${candidates[0] ?? assetRelativePath}`;
       const githubPrivateHint =
         remoteUrl.includes("github.com/") && remoteUrl.includes("/releases/download/")
           ? " If this repository is private, set ESI_DESKTOP_RELEASE_AUTH_TOKEN in the web environment."
@@ -59,40 +82,60 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
         {
           error: `Asset not found.${githubPrivateHint}`,
           asset: assetRelativePath,
-          latestVersion: latest.version,
-          updateFeedUrl: `${origin}/api/desktop/updates/windows/latest.yml`,
+          tried: candidates,
+          latestVersion: latestAny.version,
+          updateFeedUrls: {
+            x64: `${origin}/api/desktop/updates/windows/x64/latest.yml`,
+            ia32: `${origin}/api/desktop/updates/windows/ia32/latest.yml`,
+          },
           status: 404,
         },
         { status: 404 }
       );
     }
 
-    const mime = mimeTypeForAsset(assetRelativePath);
+    const mime = mimeTypeForAsset(servedPath);
     const contentLength = res.headers.get("content-length");
     return new NextResponse(res.body as any, {
       status: 200,
       headers: {
         "Content-Type": mime,
         ...(contentLength ? { "Content-Length": contentLength } : {}),
-        "Cache-Control": assetRelativePath.toLowerCase().endsWith("latest.yml")
-          ? "public, max-age=0, s-maxage=60"
-          : "public, max-age=86400, s-maxage=86400",
+        "Cache-Control": cacheControlFor(servedPath),
       },
     });
   }
 
   // Local mode: serve from repo public directory.
-  const fsPath = getDesktopReleaseAssetFsPath(assetRelativePath);
+  let fsPath: string | null = null;
+  let servedLocal = "";
+  for (const candidate of candidates) {
+    const p = getDesktopReleaseAssetFsPath(candidate);
+    if (fs.existsSync(p)) {
+      fsPath = p;
+      servedLocal = candidate;
+      break;
+    }
+  }
 
-  if (!fs.existsSync(fsPath)) {
+  if (!fsPath) {
     return NextResponse.json(
-      { error: "Asset not found", asset: assetRelativePath, latestVersion: latest.version, updateFeedUrl: `${origin}/api/desktop/updates/windows/latest.yml` },
+      {
+        error: "Asset not found",
+        asset: assetRelativePath,
+        tried: candidates,
+        latestVersion: latestAny.version,
+        updateFeedUrls: {
+          x64: `${origin}/api/desktop/updates/windows/x64/latest.yml`,
+          ia32: `${origin}/api/desktop/updates/windows/ia32/latest.yml`,
+        },
+      },
       { status: 404 }
     );
   }
 
   const stat = fs.statSync(fsPath);
-  const mime = mimeTypeForAsset(assetRelativePath);
+  const mime = mimeTypeForAsset(servedLocal);
 
   const stream = fs.createReadStream(fsPath);
 
@@ -101,10 +144,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ asse
     headers: {
       "Content-Type": mime,
       "Content-Length": String(stat.size),
-      // YAML should not be cached for long; binaries can be immutable in a real release.
-      "Cache-Control": assetRelativePath.toLowerCase().endsWith("latest.yml")
-        ? "public, max-age=0, s-maxage=60"
-        : "public, max-age=86400, s-maxage=86400",
+      "Cache-Control": cacheControlFor(servedLocal),
     },
   });
 }

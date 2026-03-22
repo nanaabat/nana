@@ -21,6 +21,15 @@ Desktop release mechanics (OTA, `latest.yml`) stay in `esi-desktop-operations.md
 - `test-esi-web` ↔ Vercel project `esi-test`
 - `main-esi-web` ↔ Vercel project `esi-main`
 
+### Canonical mapping (GitHub ↔ Vercel)
+
+| Role | Git branch | Vercel project | App URL |
+|------|------------|----------------|---------|
+| **Staging / test web** | **`staging`** | **`esi-test`** | **`https://esi-test.vercel.app`** |
+| **Production web** | **`main`** (or your prod branch) | **`esi-main`** | Your production hostname |
+
+In **Vercel → esi-test → Git**: connect the repo and set **Production Branch** to **`staging`** so pushes to `staging` deploy to **`esi-test.vercel.app`**. Use **`NEXT_PUBLIC_APP_URL=https://esi-test.vercel.app`** (or your final test domain) in that project’s env.
+
 **Promotion:** `test-*` → validate → **explicit approval** → deploy/point traffic to `main-*`. Same idea for web and desktop.
 
 ---
@@ -72,6 +81,8 @@ Then for each Vercel project:
      - `NEXT_PUBLIC_SUPABASE_URL` = test Supabase project URL
      - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = test Supabase anon key
    - For `esi-main` set the same three vars but with **main** Supabase values + main URL.
+   - **Build command note:** `node scripts/build-web.mjs --env test` automatically sets **`NEXT_PUBLIC_ESI_SITE_TIER=test`** so the **Windows download** page shows a clear **test-site banner** (x64 vs ia32). `--env main` sets `main`. You can override `NEXT_PUBLIC_ESI_SITE_TIER` in Vercel if you use `next build` without that script.
+   - **Server-only (optional):** `ESI_DESKTOP_WINDOWS_IA32_DOWNLOAD_URL` = full HTTPS URL to the **ia32** installer if you host it separately — the download page then shows a second button for 32-bit Windows only.
 3. **Deploy triggers**
    - Deploy to `esi-test` from a **test branch** (example: `staging`).
    - Deploy to `esi-main` only from **`main`** branch.

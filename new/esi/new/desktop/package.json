@@ -1,20 +1,37 @@
 {
   "name": "esi-desktop",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
+  "author": "Aba, Inc",
   "description": "Esi Desktop (Windows) - Electron + auto-updater",
   "main": "src/main/main.js",
   "scripts": {
     "dev": "electron .",
-    "build:win": "electron-builder --win --config electron-builder.config.cjs",
+    "icons:win": "node scripts/generate-windows-icons.cjs",
+    "license:win": "node scripts/prep-license.cjs",
+    "build:win": "npm run icons:win && npm run license:win && cross-env ESI_WIN_INSTALLER_ARCH=x64 electron-builder --win --x64 --config electron-builder.config.cjs",
+    "build:win:x64": "npm run icons:win && npm run license:win && cross-env ESI_ELECTRON_DIST_DIR=dist-x64 ESI_WIN_INSTALLER_ARCH=x64 electron-builder --win --x64 --config electron-builder.config.cjs",
+    "build:win:ia32": "npm run icons:win && npm run license:win && cross-env ESI_ELECTRON_DIST_DIR=dist-ia32 ESI_WIN_INSTALLER_ARCH=ia32 electron-builder --win --ia32 --config electron-builder.config.cjs",
+    "build:win:all": "npm run build:win:x64 && npm run build:win:ia32 && npm run collate:win:dist",
+    "collate:win:dist": "node scripts/collate-windows-dist.cjs",
+    "finalize:win": "node scripts/finalize-windows-release.cjs",
+    "finalize:win:dual": "node scripts/finalize-windows-dual-release.cjs",
+    "verify:win:release": "node scripts/verify-windows-release.cjs",
+    "verify:win:release-pair": "node scripts/verify-windows-release-pair.cjs",
+    "release:win:prepare": "npm run build:win && npm run finalize:win",
+    "release:win:prepare:dual": "node scripts/release-windows-dual.cjs",
+    "release:win:dual": "node scripts/release-windows-dual.cjs",
     "stop-old": "powershell -ExecutionPolicy Bypass -File scripts/stop-old-esi.ps1"
   },
   "dependencies": {
     "electron-updater": "^6.1.2"
   },
   "devDependencies": {
+    "cross-env": "^7.0.3",
     "electron": "^34.2.0",
-    "electron-builder": "^24.13.3"
+    "electron-builder": "^24.13.3",
+    "sharp": "^0.33.5",
+    "to-ico": "^1.1.5"
   }
 }
 
