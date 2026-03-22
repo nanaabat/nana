@@ -1,27 +1,20 @@
 {
   "name": "esi-desktop",
-  "version": "0.2.7",
+  "version": "0.7.0",
   "private": true,
   "description": "Esi Desktop (Windows) - Electron + auto-updater",
   "main": "src/main/main.js",
   "scripts": {
-    "build:ui": "vite build --config ui/vite.config.ts",
-    "prebuild:win": "npm run build:ui",
+    "dev": "electron .",
     "build:win": "electron-builder --win --config electron-builder.config.cjs",
-    "dev": "npm run build:ui && electron ."
+    "stop-old": "powershell -ExecutionPolicy Bypass -File scripts/stop-old-esi.ps1"
   },
   "dependencies": {
-    "electron-updater": "^6.1.2",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "electron-updater": "^6.1.2"
   },
   "devDependencies": {
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
-    "@vitejs/plugin-react": "^4.3.4",
     "electron": "^34.2.0",
-    "electron-builder": "^24.13.3",
-    "typescript": "^5.7.3",
-    "vite": "^6.1.0"
+    "electron-builder": "^24.13.3"
   }
 }
+

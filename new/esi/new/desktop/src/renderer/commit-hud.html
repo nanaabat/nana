@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';" />
+    <title>esi commits</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0a0a0a;
+        color: #fafafa;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        font-size: 13px;
+        -webkit-font-smoothing: antialiased;
+      }
+      .hud {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 0;
+      }
+      .hud-titlebar {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px 8px 12px;
+        background: #111;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        -webkit-app-region: drag;
+        user-select: none;
+      }
+      .hud-brand {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: #e5e5e5;
+      }
+      .hud-brand span {
+        color: #737373;
+        font-weight: 500;
+      }
+      .hud-close {
+        -webkit-app-region: no-drag;
+        width: 26px;
+        height: 26px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: #a3a3a3;
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .hud-close:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .hud-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        min-height: 0;
+      }
+      .hud-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .hud-row .k {
+        color: #fafafa;
+        font-weight: 500;
+      }
+      .hud-row .v {
+        color: #737373;
+        font-size: 12px;
+        text-align: right;
+        max-width: 58%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hud-sep {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.1);
+        margin: 4px 0;
+      }
+      .hud-label {
+        padding: 10px 14px 4px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #737373;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .hud-draft {
+        flex: 1;
+        min-height: 72px;
+        margin: 0 12px 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(0, 0, 0, 0.4);
+        color: #e5e5e5;
+        font: inherit;
+        resize: none;
+        outline: none;
+      }
+      .hud-draft:focus {
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      .hud-draft::placeholder {
+        color: #525252;
+      }
+      .hud-footer {
+        flex-shrink: 0;
+        padding: 10px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        background: #0d0d0d;
+      }
+      .hud-btn {
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.06);
+        color: #fafafa;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .hud-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+      .hud-hint {
+        font-size: 11px;
+        color: #525252;
+        text-align: center;
+        line-height: 1.35;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="hud">
+      <header class="hud-titlebar">
+        <div class="hud-brand">esi <span>commits</span></div>
+        <button type="button" class="hud-close" id="btnClose" title="Close (remove from desktop)" aria-label="Close">×</button>
+      </header>
+      <div class="hud-body">
+        <div class="hud-row">
+          <span class="k">Project</span>
+          <span class="v" id="hudProject">Select in main app</span>
+        </div>
+        <div class="hud-row">
+          <span class="k">Lane</span>
+          <span class="v" id="hudLane">model · drawings · …</span>
+        </div>
+        <div class="hud-sep" aria-hidden="true"></div>
+        <div class="hud-label">Commit note</div>
+        <textarea
+          class="hud-draft"
+          id="draftNote"
+          placeholder="Quick note — opens in the side composer (Ctrl+Enter)"
+          spellcheck="true"
+        ></textarea>
+        <div class="hud-footer">
+          <button type="button" class="hud-btn" id="btnOpenMain">Open Esi Desktop</button>
+          <p class="hud-hint">Next-style HUD: full commit (files, lane) stays in the main window.</p>
+        </div>
+      </div>
+    </div>
+    <script src="./commit-hud.js"></script>
+  </body>
+</html>
