@@ -19,8 +19,36 @@ if (!app.isPackaged) {
   app.commandLine.appendSwitch("disable-http-cache");
 }
 
-const WEB_BASE_URL =
-  process.env.ESI_WEB_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+/**
+ * Hosted Esi web app URL (esi-test, esi-main, or localhost). Used for API + browser + auto-updater.
+ * Priority: ESI_WEB_BASE_URL → NEXT_PUBLIC_APP_URL (dev) → %APPDATA%/Esi/esi-web-config.json → localhost.
+ * @see docs/WEB_BASE_URL.md
+ */
+function readPersistedWebBaseUrl() {
+  try {
+    const p = path.join(app.getPath("userData"), "esi-web-config.json");
+    if (fs.existsSync(p)) {
+      const j = JSON.parse(fs.readFileSync(p, "utf8"));
+      const u = j.webBaseUrl;
+      if (typeof u === "string" && /^https?:\/\//i.test(u.trim())) {
+        return u.trim().replace(/\/+$/, "");
+      }
+    }
+  } catch (e) {
+    console.warn("[esi-desktop] esi-web-config.json:", e?.message ?? e);
+  }
+  return null;
+}
+
+function getWebBaseUrl() {
+  const fromEnv = process.env.ESI_WEB_BASE_URL || process.env.NEXT_PUBLIC_APP_URL;
+  if (fromEnv && String(fromEnv).trim()) {
+    return String(fromEnv).trim().replace(/\/+$/, "");
+  }
+  const persisted = readPersistedWebBaseUrl();
+  if (persisted) return persisted;
+  return "http://localhost:3000";
+}
 
 const COMMIT_HUD_W = 300;
 const COMMIT_HUD_H = 380;
@@ -301,7 +329,7 @@ async function getJson(url) {
 async function setupAutoUpdates() {
   // Per-arch update channel (x64 / ia32 / arm64) so each Windows build follows its own latest.yml.
   const arch = process.arch;
-  const feedBaseUrl = `${WEB_BASE_URL.replace(/\/+$/, "")}/api/desktop/updates/windows/${arch}/`;
+  const feedBaseUrl = `${getWebBaseUrl()}/api/desktop/updates/windows/${arch}/`;
 
   console.log(`[autoUpdater] Windows arch=${arch} feed=${feedBaseUrl} (expects latest.yml under this path)`);
 
@@ -366,6 +394,7 @@ app.whenReady().then(async () => {
   console.log(
     `[esi-desktop] ${app.getVersion()} — no round “E” bubble in this build. If you still see one, an OLD process is running; run scripts/stop-old-esi.ps1 or Task Manager → end Esi / electron for this app.`
   );
+  console.log(`[esi-desktop] Web/API base: ${getWebBaseUrl()} (set ESI_WEB_BASE_URL or edit userData/esi-web-config.json)`);
   createMainWindow();
   createTray();
   try {
@@ -492,10 +521,12 @@ ipcMain.handle("esiDesktop.windowIsMaximized", () => {
   return mainWindow ? mainWindow.isMaximized() : false;
 });
 
-ipcMain.handle("esiDesktop.getWebBaseUrl", async () => WEB_BASE_URL.replace(/\/+$/, ""));
+ipcMain.handle("esiDesktop.getWebBaseUrl", async () => getWebBaseUrl());
+
+ipcMain.handle("esiDesktop.getWebLoginUrl", async () => `${getWebBaseUrl()}/login`);
 
 ipcMain.handle("esiDesktop.getInfo", async () => {
-  const url = `${WEB_BASE_URL.replace(/\/+$/, "")}/api/desktop/info`;
+  const url = `${getWebBaseUrl()}/api/desktop/info`;
   return getJson(url);
 });
 
@@ -506,19 +537,19 @@ ipcMain.handle("esiDesktop.openExternal", async (_event, targetUrl) => {
 });
 
 ipcMain.handle("esiDesktop.startAuth", async (_event, { device_id, exchange_key_hash }) => {
-  const url = `${WEB_BASE_URL.replace(/\/+$/, "")}/api/desktop/auth/start`;
+  const url = `${getWebBaseUrl()}/api/desktop/auth/start`;
   return postJson(url, { device_id, exchange_key_hash });
 });
 
 ipcMain.handle("esiDesktop.exchangeAuth", async (_event, { exchange_key }) => {
-  const url = `${WEB_BASE_URL.replace(/\/+$/, "")}/api/desktop/auth/exchange`;
+  const url = `${getWebBaseUrl()}/api/desktop/auth/exchange`;
   return postJson(url, { exchange_key });
 });
 
 ipcMain.handle(
   "esiDesktop.claimPairing",
   async (_event, { token, pairing_code, device_name, device_id }) => {
-    const url = `${WEB_BASE_URL.replace(/\/+$/, "")}/api/desktop/pairing/claim`;
+    const url = `${getWebBaseUrl()}/api/desktop/pairing/claim`;
     return postJson(
       url,
       {

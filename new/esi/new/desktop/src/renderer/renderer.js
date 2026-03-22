@@ -846,9 +846,18 @@ async function openProjectOnWeb(pathSuffix) {
   await window.esiDesktopApi.openExternal(url);
 }
 
+/** Opens the live web app entry: sign-in when logged out, dashboard when connected (same host as API/auth). */
+async function openWebAppEntry() {
+  const base = await getWebBase();
+  if (!base) return;
+  const clean = base.replace(/\/+$/, "");
+  const suffix = state.token ? "/dashboard" : "/login";
+  await window.esiDesktopApi.openExternal(`${clean}${suffix}`);
+}
+
 async function handleTileHistory() {
   if (state.projectId) await openProjectOnWeb(`/projects/${state.projectId}`);
-  else await openProjectOnWeb("/");
+  else await openWebAppEntry();
 }
 
 function closeAllAppMenus() {
@@ -1579,7 +1588,7 @@ function dispatchAppMenuAction(action, el) {
       break;
     case "go-web-home":
       closeAllAppMenus();
-      openProjectOnWeb("/");
+      openWebAppEntry();
       break;
     case "commit-new":
       closeAllAppMenus();
@@ -1760,7 +1769,7 @@ function initExplorerSidebarUi() {
   $("btnExplorerOpenFolder")?.addEventListener("click", () => triggerFolderPicker());
   $("btnExplorerCloneRepo")?.addEventListener("click", async () => {
     commitStatus.textContent = "Clone repository: use Git locally or open the web app for team repos.";
-    await openProjectOnWeb("/");
+    await openWebAppEntry();
   });
   $("btnExplorerOpenWeb")?.addEventListener("click", () => handleTileHistory());
   $("btnExplorerDocs")?.addEventListener("click", () => openProjectOnWeb("/docs"));
@@ -2045,7 +2054,7 @@ function bindUi() {
   $("btnSignOut").addEventListener("click", resetToSignIn);
 
   $("btnOpenWeb").addEventListener("click", async () => {
-    await openProjectOnWeb("/");
+    await openWebAppEntry();
   });
 
   $("filesCountLabel")?.addEventListener("click", () => $("btnPickPrimary")?.click());
@@ -2061,7 +2070,7 @@ function bindUi() {
     alert("Settings: use the web app for account details. Desktop preferences (dock side, panel) are saved automatically.");
   });
   $("welcomeOpenHelp")?.addEventListener("click", async () => {
-    await openProjectOnWeb("/");
+    await openWebAppEntry();
   });
 
   $("primaryFile").addEventListener("change", updateFilesCountLabel);

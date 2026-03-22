@@ -90,6 +90,8 @@ jobs:
       # Dual x64+ia32: use npm run release:win:prepare:dual locally or in CI when ready.
       - name: Build Windows x64, latest.yml, verify (esi-test ready)
         working-directory: new/esi/new/desktop
+        env:
+          ESI_WEB_BASE_URL: ${{ env.TEST_ESI_WEB_BASE_URL }}
         run: npm run release:win:prepare
 
       - name: Upload desktop artifacts (workflow artifact)
