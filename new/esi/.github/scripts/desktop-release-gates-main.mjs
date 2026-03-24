@@ -2,7 +2,10 @@ const DEFAULT_MAIN_BASE = "https://esi-main.vercel.app";
 const DEFAULT_TEST_BASE = "https://esi-test.vercel.app";
 const mainBase = String(process.env.MAIN_ESI_WEB_BASE_URL || DEFAULT_MAIN_BASE).replace(/\/+$/, "");
 const testBase = String(process.env.TEST_ESI_WEB_BASE_URL || DEFAULT_TEST_BASE).replace(/\/+$/, "");
-const timeoutMs = Number(process.env.DESKTOP_GATES_TIMEOUT_MS || 20000);
+const quickTimeoutMs = Number(process.env.DESKTOP_GATES_QUICK_TIMEOUT_MS || 45000);
+const assetTimeoutMs = Number(
+  process.env.DESKTOP_GATES_ASSET_TIMEOUT_MS || process.env.DESKTOP_GATES_TIMEOUT_MS || 180000
+);
 
 function log(msg) {
   process.stdout.write(`${msg}\n`);
@@ -22,13 +25,21 @@ function parseLatestYmlVersionAndPath(text) {
   }
   return { version, installerPath: pathVal };
 }
-async function get(url, init = {}) {
+async function get(url, init = {}, ms = quickTimeoutMs) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), ms);
   try {
     return await fetch(url, { redirect: "manual", ...init, signal: controller.signal, cache: "no-store" });
   } finally {
     clearTimeout(timer);
+  }
+}
+
+function discardBody(res) {
+  try {
+    void res.body?.cancel?.();
+  } catch {
+    // ignore
   }
 }
 function statusOkish(status) {
@@ -71,18 +82,20 @@ try {
     .map((seg) => encodeURIComponent(seg))
     .join("/");
   const installerUrl = `${mainBase}/api/desktop/updates/windows/${encodedInstallerPath}`;
-  const installerRes = await get(installerUrl);
+  const installerRes = await get(installerUrl, {}, assetTimeoutMs);
   if (!statusOkish(installerRes.status)) {
     fail(
       `[desktop-release-gates-main] main installer from latest.yml path not reachable: ${installerRes.status} (${mainInfo.installerPath}).`
     );
   }
-  const blockmapRes = await get(`${installerUrl}.blockmap`);
+  discardBody(installerRes);
+  const blockmapRes = await get(`${installerUrl}.blockmap`, {}, assetTimeoutMs);
   if (!statusOkish(blockmapRes.status)) {
     fail(
       `[desktop-release-gates-main] main installer blockmap not reachable: ${blockmapRes.status} (${mainInfo.installerPath}.blockmap).`
     );
   }
+  discardBody(blockmapRes);
 
   const infoRes = await get(`${mainBase}/api/desktop/info`);
   if (!statusOkish(infoRes.status)) {
@@ -121,5 +134,11 @@ try {
   );
   process.exit(0);
 } catch (err) {
-  fail(`[desktop-release-gates-main] FAILED: ${err instanceof Error ? err.message : String(err)}`);
+  const e = err instanceof Error ? err : null;
+  const msg = e?.message ?? String(err);
+  const hint =
+    e?.name === "AbortError" || /aborted/i.test(msg)
+      ? ` (timeouts: quick=${quickTimeoutMs}ms asset=${assetTimeoutMs}ms; set DESKTOP_GATES_QUICK_TIMEOUT_MS / DESKTOP_GATES_ASSET_TIMEOUT_MS)`
+      : "";
+  fail(`[desktop-release-gates-main] FAILED: ${msg}${hint}`);
 }

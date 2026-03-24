@@ -1,6 +1,14 @@
 const DEFAULT_TEST_BASE = "https://esi-test.vercel.app";
 const base = String(process.env.TEST_ESI_WEB_BASE_URL || DEFAULT_TEST_BASE).replace(/\/+$/, "");
-const timeoutMs = Number(process.env.DESKTOP_GATES_TIMEOUT_MS || 20000);
+/** Small JSON/YAML/HEAD/POST gates — Vercel cold start can exceed ~20s. */
+const quickTimeoutMs = Number(process.env.DESKTOP_GATES_QUICK_TIMEOUT_MS || 45000);
+/**
+ * Installer + blockmap proxied from GitHub through the web app; allow long TTFB.
+ * `DESKTOP_GATES_TIMEOUT_MS` still overrides this alone for backward compatibility.
+ */
+const assetTimeoutMs = Number(
+  process.env.DESKTOP_GATES_ASSET_TIMEOUT_MS || process.env.DESKTOP_GATES_TIMEOUT_MS || 180000
+);
 
 function log(msg) {
   process.stdout.write(`${msg}\n`);
@@ -20,13 +28,22 @@ function parseLatestYmlVersionAndPath(text) {
   }
   return { version, installerPath: pathVal };
 }
-async function get(url, init = {}) {
+async function get(url, init = {}, ms = quickTimeoutMs) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), ms);
   try {
     return await fetch(url, { redirect: "manual", ...init, signal: controller.signal, cache: "no-store" });
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** Drop response body so the client does not keep downloading multi‑MB installers. */
+function discardBody(res) {
+  try {
+    void res.body?.cancel?.();
+  } catch {
+    // ignore
   }
 }
 function statusOkish(status) {
@@ -69,16 +86,18 @@ try {
     .map((seg) => encodeURIComponent(seg))
     .join("/");
   const installerUrl = `${base}/api/desktop/updates/windows/${encodedInstallerPath}`;
-  const installerRes = await get(installerUrl);
+  const installerRes = await get(installerUrl, {}, assetTimeoutMs);
   if (!statusOkish(installerRes.status)) {
     fail(
       `[desktop-release-gates-test] installer from latest.yml path not reachable: ${installerRes.status} (${installerPath}).`
     );
   }
-  const blockmapRes = await get(`${installerUrl}.blockmap`);
+  discardBody(installerRes);
+  const blockmapRes = await get(`${installerUrl}.blockmap`, {}, assetTimeoutMs);
   if (!statusOkish(blockmapRes.status)) {
     fail(`[desktop-release-gates-test] installer blockmap not reachable: ${blockmapRes.status} (${installerPath}.blockmap).`);
   }
+  discardBody(blockmapRes);
 
   // Gate: download endpoint healthy.
   const downloadRes = await get(`${base}/api/desktop/download/windows`, { method: "HEAD" });
@@ -114,5 +133,11 @@ try {
   log(`[desktop-release-gates-test] OK: version=${version}, installerPath=${installerPath}`);
   process.exit(0);
 } catch (err) {
-  fail(`[desktop-release-gates-test] FAILED: ${err instanceof Error ? err.message : String(err)}`);
+  const e = err instanceof Error ? err : null;
+  const msg = e?.message ?? String(err);
+  const hint =
+    e?.name === "AbortError" || /aborted/i.test(msg)
+      ? ` (timeouts: quick=${quickTimeoutMs}ms asset=${assetTimeoutMs}ms; set DESKTOP_GATES_QUICK_TIMEOUT_MS / DESKTOP_GATES_ASSET_TIMEOUT_MS)`
+      : "";
+  fail(`[desktop-release-gates-test] FAILED: ${msg}${hint}`);
 }
