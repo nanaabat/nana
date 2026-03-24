@@ -129,6 +129,10 @@ jobs:
             -TargetSha "${{ github.sha }}"
 
       - name: Release gates (test)
+        env:
+          # Vercel cold start + proxying multi‑MB GitHub release assets can exceed 20s.
+          DESKTOP_GATES_QUICK_TIMEOUT_MS: "60000"
+          DESKTOP_GATES_ASSET_TIMEOUT_MS: "240000"
         run: node new/esi/.github/scripts/desktop-release-gates-test.mjs
 
   promote_to_main:
@@ -217,4 +221,7 @@ jobs:
             -TargetSha "${{ github.sha }}"
 
       - name: Release gates (main)
+        env:
+          DESKTOP_GATES_QUICK_TIMEOUT_MS: "60000"
+          DESKTOP_GATES_ASSET_TIMEOUT_MS: "240000"
         run: node new/esi/.github/scripts/desktop-release-gates-main.mjs
