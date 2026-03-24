@@ -1,9 +1,11 @@
 const path = require("path");
 const fs = require("fs");
+const util = require("util");
 const {
   app,
   BrowserWindow,
   ipcMain,
+  dialog,
   net,
   shell,
   Menu,
@@ -13,6 +15,71 @@ const {
   session,
 } = require("electron");
 const { autoUpdater } = require("electron-updater");
+
+/**
+ * When stdout/stderr has no pipe reader (npm/Cursor/Explorer/OneDrive quirks on Windows),
+ * Node's console.* can throw EPIPE synchronously and crash the main process.
+ * Do NOT use console.* for main-process logging: on Windows, Electron can throw
+ * EPIPE from the console implementation in a way that still surfaces as an
+ * uncaught exception. Write directly to stdio streams with try/catch instead.
+ */
+function installStdioEpipeGuard() {
+  for (const stream of [process.stdout, process.stderr]) {
+    if (stream && typeof stream.on === "function") {
+      stream.on("error", (err) => {
+        if (err && err.code === "EPIPE") return;
+      });
+    }
+  }
+}
+
+function mainLog(...args) {
+  const line = util.format(...args) + "\n";
+  try {
+    if (process.stdout && process.stdout.writable && !process.stdout.destroyed) {
+      process.stdout.write(line);
+    }
+  } catch {
+    /* EPIPE / closed stdout */
+  }
+}
+function mainWarn(...args) {
+  const line = util.format(...args) + "\n";
+  try {
+    if (process.stderr && process.stderr.writable && !process.stderr.destroyed) {
+      process.stderr.write(line);
+    }
+  } catch {
+    /* EPIPE */
+  }
+}
+function mainError(...args) {
+  const line = util.format(...args) + "\n";
+  try {
+    if (process.stderr && process.stderr.writable && !process.stderr.destroyed) {
+      process.stderr.write(line);
+    }
+  } catch {
+    /* EPIPE */
+  }
+}
+
+function patchConsoleAgainstEpipe() {
+  for (const name of ["log", "info", "warn", "error", "debug"]) {
+    const orig = console[name];
+    if (typeof orig !== "function") continue;
+    console[name] = function patchedConsole(...args) {
+      try {
+        return orig.apply(console, args);
+      } catch {
+        /* Any write failure to stdio (EPIPE, etc.) */
+      }
+    };
+  }
+}
+
+installStdioEpipeGuard();
+patchConsoleAgainstEpipe();
 
 /* Dev: avoid stale cached HTML/CSS when iterating on renderer */
 if (!app.isPackaged) {
@@ -36,7 +103,7 @@ function readPersistedWebBaseUrl() {
       }
     }
   } catch (e) {
-    console.warn("[esi-desktop] esi-web-config.json:", e?.message ?? e);
+    mainWarn("[esi-desktop] esi-web-config.json:", e?.message ?? e);
   }
   return null;
 }
@@ -54,11 +121,97 @@ function readBundledWebDefault() {
       }
     }
   } catch (e) {
-    console.warn("[esi-desktop] esi-web-default.json:", e?.message ?? e);
+    mainWarn("[esi-desktop] esi-web-default.json:", e?.message ?? e);
   }
   return null;
 }
 
+function parseAppUrlFromEnvFile(text) {
+  const lines = String(text || "").split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const m = line.match(/^NEXT_PUBLIC_APP_URL\s*=\s*(.+)$/);
+    if (!m) continue;
+    let v = String(m[1] || "").trim();
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+      v = v.slice(1, -1).trim();
+    }
+    if (/^https?:\/\//i.test(v)) {
+      return v.replace(/\/+$/, "");
+    }
+  }
+  return null;
+}
+
+function detectGitBranchForDev(webRoot) {
+  try {
+    // new/esi/new/desktop/src/main -> new/esi ; git root is usually one level above (nana)
+    const repoRoot = path.resolve(webRoot, "../..");
+    const headPath = path.join(repoRoot, ".git", "HEAD");
+    if (!fs.existsSync(headPath)) return null;
+    const head = String(fs.readFileSync(headPath, "utf8") || "").trim();
+    const m = head.match(/^ref:\s+refs\/heads\/(.+)$/);
+    if (m && m[1]) return m[1].trim();
+  } catch {
+    /* best-effort only */
+  }
+  return null;
+}
+
+/**
+ * Dev convenience: if desktop runs from repo without explicit env, read web URL from
+ * monorepo env files (new/esi/.env*.local) before localhost fallback.
+ */
+function readMonorepoEnvWebBaseUrl() {
+  if (app.isPackaged) return null;
+  try {
+    const webRoot = path.resolve(__dirname, "../../../../");
+    const envChannel = String(process.env.ESI_DESKTOP_CHANNEL || "").trim().toLowerCase();
+    const branch = detectGitBranchForDev(webRoot);
+
+    // Prefer channel-specific files first so staging/main dev flows use the right host.
+    const preferred = [];
+    if (envChannel === "test" || envChannel === "staging" || branch === "staging") {
+      preferred.push(".env.test.local");
+    }
+    if (envChannel === "main" || envChannel === "prod" || branch === "main" || branch === "master") {
+      preferred.push(".env.main.local");
+    }
+    const candidates = [
+      ...preferred,
+      ".env.test.local",
+      ".env.main.local",
+      ".env.local",
+      ".env.development.local",
+      ".env",
+    ];
+    const seen = new Set();
+    for (const file of candidates) {
+      if (seen.has(file)) continue;
+      seen.add(file);
+      const p = path.join(webRoot, file);
+      if (!fs.existsSync(p)) continue;
+      const parsed = parseAppUrlFromEnvFile(fs.readFileSync(p, "utf8"));
+      if (parsed) return parsed;
+    }
+  } catch (e) {
+    mainWarn("[esi-desktop] monorepo .env scan:", e?.message ?? e);
+  }
+  return null;
+}
+
+/**
+ * Hosted Esi web/API origin (same host for OAuth, /api/me, /api/projects, updater feed).
+ *
+ * Resolution order (no production URL is hardcoded in source):
+ * 1. ESI_WEB_BASE_URL or NEXT_PUBLIC_APP_URL (shell / CI)
+ * 2. %APPDATA%/Esi/esi-web-config.json
+ * 3. Packaged: resources/esi-web-default.json from `npm run web:default` at build time (CI sets ESI_WEB_BASE_URL per channel: esi-test vs esi-main)
+ * 4. Unpackaged dev: monorepo env files (`new/esi/.env*.local`) NEXT_PUBLIC_APP_URL
+ * 5. Unpackaged dev fallback only: http://localhost:3000
+ * 6. Packaged with no config: null (must fix install or config file)
+ */
 function getWebBaseUrl() {
   const fromEnv = process.env.ESI_WEB_BASE_URL || process.env.NEXT_PUBLIC_APP_URL;
   if (fromEnv && String(fromEnv).trim()) {
@@ -68,7 +221,22 @@ function getWebBaseUrl() {
   if (persisted) return persisted;
   const bundled = readBundledWebDefault();
   if (bundled) return bundled;
-  return "http://localhost:3000";
+  const fromMonorepoEnv = readMonorepoEnvWebBaseUrl();
+  if (fromMonorepoEnv) return fromMonorepoEnv;
+  if (!app.isPackaged) {
+    return "http://localhost:3000";
+  }
+  return null;
+}
+
+function requireWebBaseUrl() {
+  const u = getWebBaseUrl();
+  if (u == null || (typeof u === "string" && !u.trim())) {
+    throw new Error(
+      "Esi web API base URL is not configured. Use an installer built with ESI_WEB_BASE_URL (esi-test / esi-main), set %APPDATA%\\Esi\\esi-web-config.json with {\"webBaseUrl\":\"https://…\"}, or set ESI_WEB_BASE_URL for development."
+    );
+  }
+  return String(u).trim().replace(/\/+$/, "");
 }
 
 const COMMIT_HUD_W = 300;
@@ -87,10 +255,10 @@ function removeLegacyBubbleArtifacts() {
     const legacy = path.join(app.getPath("userData"), "esi-bubble-bounds.json");
     if (fs.existsSync(legacy)) {
       fs.unlinkSync(legacy);
-      console.log("[esi-desktop] removed legacy esi-bubble-bounds.json");
+      mainLog("[esi-desktop] removed legacy esi-bubble-bounds.json");
     }
   } catch (e) {
-    console.warn("[esi-desktop] legacy bubble file cleanup:", e?.message ?? e);
+    mainWarn("[esi-desktop] legacy bubble file cleanup:", e?.message ?? e);
   }
 }
 
@@ -111,7 +279,7 @@ function saveHudBounds() {
   try {
     fs.writeFileSync(HUD_BOUNDS_FILE(), JSON.stringify({ x: b.x, y: b.y }), "utf8");
   } catch (e) {
-    console.warn("[esi-desktop] commit HUD bounds save failed:", e?.message ?? e);
+    mainWarn("[esi-desktop] commit HUD bounds save failed:", e?.message ?? e);
   }
 }
 
@@ -213,8 +381,21 @@ function createMainWindow() {
   });
 
   const indexHtml = path.join(__dirname, "../renderer/index.html");
-  console.log("[esi-desktop] loading UI from", path.resolve(indexHtml));
+  /* Avoid console.* here — Windows EPIPE can still crash the main process. */
   mainWindow.loadFile(indexHtml);
+
+  // Never open OAuth / web login inside Electron — use the system browser (cookies + redirects work).
+  mainWindow.webContents.setWindowOpenHandler((details) => {
+    const url = details.url;
+    if (typeof url === "string" && /^https?:\/\//i.test(url)) {
+      shell.openExternal(url).catch((err) => {
+        mainError("[esi-desktop] setWindowOpenHandler → openExternal failed:", err?.message ?? err);
+      });
+    } else {
+      mainWarn("[esi-desktop] blocked window.open to non-http(s) URL:", url);
+    }
+    return { action: "deny" };
+  });
 
   if (process.platform === "darwin") {
     Menu.setApplicationMenu(
@@ -291,7 +472,7 @@ function createTray() {
       }
     });
   } catch (e) {
-    console.warn("[esi-desktop] tray not available:", e?.message ?? e);
+    mainWarn("[esi-desktop] tray not available:", e?.message ?? e);
   }
 }
 
@@ -300,6 +481,8 @@ async function postJson(url, payload, extraHeaders = {}) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      Accept: "application/json",
+      "User-Agent": `EsiDesktop/${app.getVersion()} (Electron; Windows)`,
       ...extraHeaders,
     },
     body: JSON.stringify(payload),
@@ -328,7 +511,11 @@ async function postJson(url, payload, extraHeaders = {}) {
 async function getJson(url, extraHeaders = {}) {
   const res = await net.fetch(url, {
     method: "GET",
-    headers: { ...extraHeaders },
+    headers: {
+      Accept: "application/json",
+      "User-Agent": `EsiDesktop/${app.getVersion()} (Electron; Windows)`,
+      ...extraHeaders,
+    },
   });
   const text = await res.text();
   let json = null;
@@ -351,13 +538,22 @@ async function getJson(url, extraHeaders = {}) {
 }
 
 async function setupAutoUpdates() {
+  const base = getWebBaseUrl();
+  if (!base || !/^https?:\/\//i.test(String(base))) {
+    mainWarn("[autoUpdater] skipped: web base URL not configured (set ESI_WEB_BASE_URL or esi-web-config.json / bundled esi-web-default.json)");
+    return;
+  }
   // Per-arch update channel (x64 / ia32 / arm64) so each Windows build follows its own latest.yml.
   const arch = process.arch;
-  const feedBaseUrl = `${getWebBaseUrl()}/api/desktop/updates/windows/${arch}/`;
+  const feedBaseUrl = `${String(base).replace(/\/+$/, "")}/api/desktop/updates/windows/${arch}/`;
 
-  console.log(`[autoUpdater] Windows arch=${arch} feed=${feedBaseUrl} (expects latest.yml under this path)`);
+  mainLog(`[autoUpdater] Windows arch=${arch} feed=${feedBaseUrl} (expects latest.yml under this path)`);
 
-  autoUpdater.logger = console;
+  autoUpdater.logger = {
+    info: (...a) => mainLog(...a),
+    warn: (...a) => mainWarn(...a),
+    error: (...a) => mainError(...a),
+  };
   autoUpdater.autoDownload = true;
   autoUpdater.setFeedURL({
     provider: "generic",
@@ -365,7 +561,7 @@ async function setupAutoUpdates() {
   });
 
   autoUpdater.on("error", (err) => {
-    console.error("[autoUpdater] error", err);
+    mainError("[autoUpdater] error", err);
   });
 
   autoUpdater.on("update-available", () => {
@@ -380,7 +576,7 @@ async function setupAutoUpdates() {
   try {
     await autoUpdater.checkForUpdates();
   } catch (e) {
-    console.warn("[autoUpdater] checkForUpdates failed:", e?.message ?? e);
+    mainWarn("[autoUpdater] checkForUpdates failed:", e?.message ?? e);
   }
 }
 
@@ -410,23 +606,26 @@ app.whenReady().then(async () => {
   if (!app.isPackaged) {
     try {
       await session.defaultSession.clearCache();
-      console.log("[esi-desktop] dev: session cache cleared (fresh index.html/CSS)");
+      mainLog("[esi-desktop] dev: session cache cleared (fresh index.html/CSS)");
     } catch (e) {
-      console.warn("[esi-desktop] clearCache:", e?.message ?? e);
+      mainWarn("[esi-desktop] clearCache:", e?.message ?? e);
     }
   }
-  console.log(
+  mainLog(
     `[esi-desktop] ${app.getVersion()} — no round “E” bubble in this build. If you still see one, an OLD process is running; run scripts/stop-old-esi.ps1 or Task Manager → end Esi / electron for this app.`
   );
-  console.log(
-    `[esi-desktop] Web/API base: ${getWebBaseUrl()} (env, userData/esi-web-config.json, or bundled esi-web-default.json)`
-  );
+  {
+    const wb = getWebBaseUrl();
+    mainLog(
+      `[esi-desktop] Web/API base: ${wb ?? "(not configured — packaged builds need CI-baked esi-web-default.json or esi-web-config.json)"} (env → userData → bundled; dev fallback localhost only when unpackaged)`
+    );
+  }
   createMainWindow();
   createTray();
   try {
     await setupAutoUpdates();
   } catch (e) {
-    console.warn("[autoUpdater] setup failed:", e?.message ?? e);
+    mainWarn("[autoUpdater] setup failed:", e?.message ?? e);
   }
 });
 
@@ -481,7 +680,7 @@ function dispatchMainWindowCommand(cmd) {
     try {
       if (mainWindow.isMinimizable()) mainWindow.minimize();
     } catch (err) {
-      console.warn("[esi-desktop] minimize", err?.message ?? err);
+      mainWarn("[esi-desktop] minimize", err?.message ?? err);
     }
     return;
   }
@@ -491,7 +690,7 @@ function dispatchMainWindowCommand(cmd) {
       else mainWindow.maximize();
       /* esi-desktop:window-maximized is sent from maximize/unmaximize listeners */
     } catch (err) {
-      console.warn("[esi-desktop] toggle maximize", err?.message ?? err);
+      mainWarn("[esi-desktop] toggle maximize", err?.message ?? err);
     }
     return;
   }
@@ -549,21 +748,39 @@ ipcMain.handle("esiDesktop.windowIsMaximized", () => {
 
 ipcMain.handle("esiDesktop.getWebBaseUrl", async () => getWebBaseUrl());
 
-ipcMain.handle("esiDesktop.getWebLoginUrl", async () => `${getWebBaseUrl()}/login`);
+ipcMain.handle("esiDesktop.getWebLoginUrl", async () => {
+  const b = getWebBaseUrl();
+  if (!b) return "";
+  return `${String(b).replace(/\/+$/, "")}/login`;
+});
 
 /** Returns display name/email from GET /api/me (Bearer) for sidebar account label. */
 ipcMain.handle("esiDesktop.fetchWebProfile", async (_event, { token } = {}) => {
   if (!token || typeof token !== "string") {
     return { ok: false, error: "missing_token" };
   }
-  const url = `${getWebBaseUrl()}/api/me`;
+  const base = getWebBaseUrl();
+  if (!base) {
+    return { ok: false, error: "web_base_not_configured" };
+  }
+  const url = `${String(base).replace(/\/+$/, "")}/api/me`;
   try {
     const json = await getJson(url, { Authorization: `Bearer ${token}` });
+    const ent = json.ooo_entitlements;
+    const oooEntitlements =
+      ent && typeof ent === "object"
+        ? {
+            modules: Array.isArray(ent.modules) ? ent.modules : [],
+            bundle_hint: typeof ent.bundle_hint === "string" ? ent.bundle_hint : null,
+            source: typeof ent.source === "string" ? ent.source : null,
+          }
+        : null;
     return {
       ok: true,
       displayName: typeof json.displayName === "string" ? json.displayName : "",
       email: typeof json.email === "string" ? json.email : "",
       ownerHandle: typeof json.ownerHandle === "string" ? json.ownerHandle : "",
+      ooo_entitlements: oooEntitlements,
     };
   } catch (e) {
     return {
@@ -575,30 +792,157 @@ ipcMain.handle("esiDesktop.fetchWebProfile", async (_event, { token } = {}) => {
 });
 
 ipcMain.handle("esiDesktop.getInfo", async () => {
-  const url = `${getWebBaseUrl()}/api/desktop/info`;
+  const base = getWebBaseUrl();
+  if (!base) {
+    return { ok: false, error: "web_base_not_configured" };
+  }
+  const url = `${String(base).replace(/\/+$/, "")}/api/desktop/info`;
   return getJson(url);
 });
 
 ipcMain.handle("esiDesktop.openExternal", async (_event, targetUrl) => {
-  if (typeof targetUrl === "string" && /^https?:\/\//i.test(targetUrl)) {
-    await shell.openExternal(targetUrl);
+  if (typeof targetUrl !== "string" || !String(targetUrl).trim()) {
+    const msg = "openExternal: URL must be a non-empty string";
+    mainError("[esi-desktop]", msg, targetUrl);
+    throw new Error(msg);
   }
+  const u = String(targetUrl).trim();
+  if (!/^https?:\/\//i.test(u)) {
+    const msg = `openExternal: only http(s) URLs are allowed, got: ${u.slice(0, 80)}`;
+    mainError("[esi-desktop]", msg);
+    throw new Error(msg);
+  }
+  await shell.openExternal(u);
+  return true;
+});
+
+/** Path-only route under the configured web base (e.g. /dashboard, /projects/abc). Rejects schemes and "//". */
+function sanitizeWebPathname(p) {
+  const raw = typeof p === "string" ? p.trim() : "";
+  if (!raw || raw === "/") return "/";
+  const s = raw.startsWith("/") ? raw : `/${raw}`;
+  if (/\s/.test(s)) throw new Error("invalid web path");
+  if (/\/\//.test(s) || /:/.test(s)) throw new Error("invalid web path");
+  return s;
+}
+
+/**
+ * Open the Esi web app at a path on the configured host (same rules as getWebBaseUrl).
+ * Used by welcome "Open web", menus, and deep links.
+ */
+ipcMain.handle("esiDesktop.openWebPath", async (_event, { path: pathname } = {}) => {
+  const b = requireWebBaseUrl();
+  if (!/^https?:\/\//i.test(b)) {
+    throw new Error("Web base URL is not configured (expected http/https).");
+  }
+  const suffix =
+    pathname == null || pathname === "" ? "/" : sanitizeWebPathname(String(pathname));
+  const url = `${b}${suffix}`;
+  await shell.openExternal(url);
+  return { ok: true, url };
+});
+
+/** Native OS folder picker (Windows/macOS/Linux). Renderer sets local draft label from folderName. */
+ipcMain.handle("esiDesktop.pickProjectFolder", async () => {
+  const w = BrowserWindow.getFocusedWindow() || mainWindow;
+  if (!w || w.isDestroyed()) {
+    return { canceled: true, folderPath: null, folderName: null };
+  }
+  const r = await dialog.showOpenDialog(w, {
+    properties: ["openDirectory"],
+    title: "Select project folder",
+    buttonLabel: "Select folder",
+  });
+  if (r.canceled || !r.filePaths?.length) {
+    return { canceled: true, folderPath: null, folderName: null };
+  }
+  const folderPath = r.filePaths[0];
+  return {
+    canceled: false,
+    folderPath,
+    folderName: path.basename(folderPath),
+  };
+});
+
+ipcMain.handle("esiDesktop.scanProjectFolder", async (_event, { folderPath, maxFiles } = {}) => {
+  const root = typeof folderPath === "string" ? folderPath.trim() : "";
+  if (!root) throw new Error("folderPath is required");
+  const limit = Number.isFinite(Number(maxFiles)) ? Math.max(20, Math.min(5000, Number(maxFiles))) : 1500;
+  const out = [];
+
+  function walk(dir) {
+    if (out.length >= limit) return;
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const e of entries) {
+      if (out.length >= limit) break;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!e.isFile()) continue;
+      const rel = path.relative(root, full).replace(/\\/g, "/");
+      out.push({
+        relative_path: rel,
+        filename: path.basename(full),
+      });
+    }
+  }
+
+  walk(root);
+  return {
+    ok: true,
+    folderPath: root,
+    folderName: path.basename(root),
+    files: out,
+    truncated: out.length >= limit,
+  };
 });
 
 ipcMain.handle("esiDesktop.startAuth", async (_event, { device_id, exchange_key_hash }) => {
-  const url = `${getWebBaseUrl()}/api/desktop/auth/start`;
+  const url = `${requireWebBaseUrl()}/api/desktop/auth/start`;
   return postJson(url, { device_id, exchange_key_hash });
 });
 
+function ipcSafeJsonClone(value) {
+  if (value == null) return null;
+  try {
+    return JSON.parse(JSON.stringify(value));
+  } catch {
+    return typeof value === "string" ? value.slice(0, 8000) : String(value).slice(0, 8000);
+  }
+}
+
+/**
+ * Desktop auth exchange must NOT rely on thrown Error.status reaching the renderer:
+ * Electron IPC structured-clone drops custom Error properties, so 409 vs 401 could not be distinguished.
+ * Always return a plain, clone-safe object so the renderer can poll 409 and surface 401/500.
+ */
 ipcMain.handle("esiDesktop.exchangeAuth", async (_event, { exchange_key }) => {
-  const url = `${getWebBaseUrl()}/api/desktop/auth/exchange`;
-  return postJson(url, { exchange_key });
+  try {
+    const url = `${requireWebBaseUrl()}/api/desktop/auth/exchange`;
+    const json = await postJson(url, { exchange_key });
+    return {
+      ok: true,
+      token: json.token ?? null,
+      token_type: json.token_type ?? null,
+      user_id: json.user_id ?? null,
+    };
+  } catch (err) {
+    const status = typeof err.status === "number" ? err.status : 0;
+    return {
+      ok: false,
+      status,
+      error: String(err.message || err).slice(0, 4000),
+      details: ipcSafeJsonClone(err.details),
+    };
+  }
 });
 
 ipcMain.handle(
   "esiDesktop.claimPairing",
   async (_event, { token, pairing_code, device_name, device_id }) => {
-    const url = `${getWebBaseUrl()}/api/desktop/pairing/claim`;
+    const url = `${requireWebBaseUrl()}/api/desktop/pairing/claim`;
     return postJson(
       url,
       {

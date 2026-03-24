@@ -168,6 +168,22 @@
         fill: none;
         stroke-width: 1.6;
       }
+      /* Collaboration (invite / team chat): muted until signed in + min app version */
+      .tb-icon.tb-collab-muted {
+        opacity: 0.38;
+      }
+      .tb-icon.tb-collab-muted:hover {
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .tb-icon.tb-collab-ready {
+        opacity: 1;
+        color: #c8c8d0;
+      }
+      .tb-icon.tb-collab-ready:hover {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.08);
+      }
       .menubar {
         display: flex;
         align-items: center;
@@ -1103,6 +1119,142 @@
         background: var(--bg-hover);
         border-color: rgba(255, 255, 255, 0.16);
       }
+      .account-connection-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px 10px;
+        font-size: 10px;
+        font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        color: var(--dim);
+        border-bottom: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.2);
+        line-height: 1.35;
+      }
+      .account-connection-text {
+        min-width: 0;
+        word-break: break-word;
+      }
+      .account-dot {
+        flex-shrink: 0;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+      }
+      .account-dot--ok {
+        background: #3d9a65;
+        box-shadow: 0 0 0 2px rgba(61, 154, 101, 0.25);
+      }
+      .account-dot--warn {
+        background: #c9a032;
+      }
+      .account-dot--bad {
+        background: #c44;
+      }
+      .account-connection--ok .account-connection-text {
+        color: var(--muted);
+      }
+      .account-tm-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .account-tm-head .tm-label {
+        margin-bottom: 0;
+      }
+      .account-refresh-btn {
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 15px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          background 0.12s ease,
+          color 0.12s ease,
+          opacity 0.12s ease;
+      }
+      .account-refresh-btn:hover:not(:disabled) {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .account-refresh-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .account-refresh-btn.is-loading {
+        animation: account-refresh-spin 0.85s linear infinite;
+      }
+      @keyframes account-refresh-spin {
+        to {
+          transform: rotate(-360deg);
+        }
+      }
+      .tm-state-loading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--dim);
+        padding: 6px 0 10px;
+      }
+      .tm-spinner {
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(255, 255, 255, 0.12);
+        border-top-color: rgba(120, 155, 255, 0.75);
+        border-radius: 50%;
+        flex-shrink: 0;
+        animation: tm-spin 0.65s linear infinite;
+      }
+      @keyframes tm-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .tm-state-error .tm-error-msg {
+        margin: 0 0 10px;
+        font-size: 12px;
+        color: #e8a0a0;
+        line-height: 1.45;
+      }
+      .tm-error-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .tm-error-actions .btn-primary,
+      .tm-error-actions .btn-ghost {
+        width: 100%;
+      }
+      .tm-empty-signedin {
+        padding: 4px 0 8px;
+      }
+      .tm-empty-signedin p {
+        margin: 0 0 10px;
+      }
+      .tm-empty-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .tm-empty-actions .btn-ghost {
+        width: 100%;
+      }
+      .account-search-input:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
       .tm-label {
         font-size: 11px;
         font-weight: 600;
@@ -1148,6 +1300,13 @@
         font-size: 12px;
         color: var(--dim);
         line-height: 1.4;
+      }
+      .tm-empty-signin p {
+        margin: 0 0 10px;
+      }
+      .tm-empty-signin .btn-primary {
+        width: 100%;
+        margin-top: 4px;
       }
       .account-foot {
         border-top: 1px solid var(--border);
@@ -1456,6 +1615,11 @@
       }
       .welcome-cta-card:active {
         background: rgba(255, 255, 255, 0.04);
+      }
+      .welcome-cta-card.is-ooo-gated,
+      .explorer-btn-primary.is-ooo-gated {
+        opacity: 0.48;
+        cursor: not-allowed;
       }
       .cta-icon {
         display: flex;
@@ -3167,6 +3331,20 @@
         background: currentColor;
         transform: translateX(-50%);
       }
+      .info-strip .folder-hint-btn {
+        background: none;
+        border: none;
+        font: inherit;
+        font-size: inherit;
+        color: var(--muted);
+        cursor: pointer;
+        padding: 0;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .info-strip .folder-hint-btn:hover {
+        color: var(--text);
+      }
       .info-strip .ico-clock::before {
         content: "";
         position: absolute;
@@ -3302,6 +3480,22 @@
         background: var(--bg-hover);
         border-color: #4a4a4a;
       }
+      /* Same weight as primary so “Finish connecting” doesn’t look disabled */
+      .btn-secondary {
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        font-weight: 600;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .btn-secondary:hover {
+        background: var(--bg-hover);
+        border-color: #4a4a4a;
+      }
       .pairing-input {
         width: 100%;
         padding: 8px 10px;
@@ -3324,6 +3518,20 @@
         color: var(--muted);
         margin-top: 8px;
         line-height: 1.35;
+      }
+      .modal-signin-steps {
+        margin: 0 0 14px 0;
+        padding-left: 1.15rem;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .modal-signin-steps li {
+        margin-bottom: 6px;
+      }
+      .modal-signin-steps strong {
+        color: var(--text);
+        font-weight: 600;
       }
 
       .hidden {
@@ -3475,6 +3683,35 @@
       </div>
       <div class="titlebar-drag" aria-hidden="true"></div>
       <div class="titlebar-toolbar no-drag">
+        <button
+          type="button"
+          class="tb-icon tb-collab-muted"
+          id="btnTitlebarInvite"
+          title="Invite collaborators — sign in and update to use this"
+          aria-label="Invite collaborators"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="8" r="3" />
+            <path d="M4 19.5v-1a5 5 0 0 1 5-5h1" stroke-linecap="round" />
+            <line x1="16" y1="15" x2="20" y2="15" stroke-linecap="round" />
+            <line x1="18" y1="13" x2="18" y2="17" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="tb-icon tb-collab-muted"
+          id="btnTitlebarTeamChat"
+          title="Team chat — sign in and update to use this"
+          aria-label="Team chat"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              stroke-dasharray="2.2 2.2"
+              d="M5 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
         <button type="button" class="tb-icon" id="tbLayout" title="Layout">▢</button>
         <button type="button" class="tb-icon" id="tbNewCommit" title="New commit" aria-label="New commit">+</button>
         <button type="button" class="tb-icon tb-book tb-book-terminal" id="tbBookHome" title="Toggle terminal panel" aria-expanded="false" aria-controls="bottomTerminalDock" aria-label="Toggle terminal">
@@ -3524,6 +3761,10 @@
             <span class="brand-mini">esi</span>
             <button type="button" class="account-close-btn no-drag" id="btnCloseAccountSidebar" aria-label="Close sidebar">×</button>
           </div>
+          <div class="account-connection-line" id="accountConnectionLine">
+            <span class="account-dot" id="accountConnectionDot" aria-hidden="true"></span>
+            <span id="accountConnectionText" class="account-connection-text">Checking API…</span>
+          </div>
           <div class="account-nav-row">
             <button type="button" class="account-nav-btn no-drag" id="btnSidebarNewCommit" title="New commit">
               <span class="account-nav-icon" aria-hidden="true">✎</span>
@@ -3536,7 +3777,19 @@
           </div>
           <div class="account-scroll">
             <div>
-              <div class="tm-label">TIME MACHINE</div>
+              <div class="account-tm-head">
+                <div class="tm-label">TIME MACHINE</div>
+                <button
+                  type="button"
+                  class="account-refresh-btn"
+                  id="btnRefreshProjects"
+                  title="Refresh projects from web API"
+                  aria-label="Refresh projects"
+                  hidden
+                >
+                  ↻
+                </button>
+              </div>
               <div id="projectTimelineList" class="tm-list"></div>
             </div>
             <div class="hidden" id="blockPairingSidebar">
@@ -3723,6 +3976,12 @@
                     </span>
                     <span class="cta-label">New commit</span>
                   </button>
+                  <button type="button" class="welcome-cta-card cursor-card" id="welcomeImportFolder">
+                    <span class="cta-icon cursor-icon">
+                      <svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/><path d="M12 11v6M9 14h6"/></svg>
+                    </span>
+                    <span class="cta-label">Import folder</span>
+                  </button>
                 </div>
                 <div class="welcome-recent-head">Recent projects</div>
                 <div id="welcomeRecentList" class="welcome-recent-list" role="list"></div>
@@ -3837,6 +4096,7 @@
                 <p class="explorer-muted">You can clone a repository locally.</p>
                 <div class="explorer-btn-row">
                   <button type="button" class="explorer-btn-primary" id="btnExplorerOpenFolder">Open folder</button>
+                  <button type="button" class="explorer-btn-primary" id="btnExplorerImportFolder">Import folder</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerCloneRepo">Clone repository</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerOpenWeb">Open project on web</button>
                 </div>
@@ -3900,7 +4160,9 @@
       <span class="ico-clock" aria-hidden="true"></span>
       <span id="statusMoments">0 moments on timeline</span>
       <span>·</span>
-      <span id="statusFolderHint">Link a folder to commit files</span>
+      <button type="button" class="folder-hint-btn" id="statusFolderHint" title="Choose project folder">
+        Link a folder to commit files
+      </button>
     </div>
 
     <footer class="statusbar no-drag">
@@ -3926,15 +4188,40 @@
     <div id="modalSignIn" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="signInTitle">
       <div class="modal-card no-drag">
         <h2 id="signInTitle">Sign in</h2>
-        <p>
-          Opens the Esi web app in your browser. When you finish, this desktop app uses the same account so you can commit design work,
-          sync the timeline, and pick a project from the list.
-        </p>
+        <ol class="modal-signin-steps">
+          <li>We open your browser to this app’s Esi site (same as the API shown in the header).</li>
+          <li>Complete sign-in there, or if you’re <strong>already signed in</strong> on the web, click <strong>Finish connecting</strong> so the server can link this desktop session.</li>
+          <li>Keep that tab until you see <strong>“You’re connected”</strong> or your dashboard — then this app will sync automatically.</li>
+        </ol>
         <div class="btn-row">
           <button type="button" class="btn-primary" id="btnStartSignIn">Start sign-in</button>
-          <button type="button" class="btn-ghost" id="btnOpenLatest">Check latest</button>
+          <button type="button" class="btn-secondary" id="btnFinishDesktopConnect" title="Opens the same connection URL again">
+            Finish connecting
+          </button>
         </div>
         <div id="signInStatus" class="status-mini"></div>
+      </div>
+    </div>
+
+    <div id="modalImportFolder" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="importFolderTitle">
+      <div class="modal-card no-drag" style="max-width: 920px;">
+        <h2 id="importFolderTitle">Import from folder</h2>
+        <p class="modal-muted">Map files to lanes, preview deterministic layout, then stage and seal.</p>
+        <div id="importMappingWarnings" class="status-mini"></div>
+        <div id="importMappingList" class="modal-signin-steps" style="max-height: 220px; overflow: auto;"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;">
+          <label style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="importPublishNow" />
+            Set as Current Build for everyone
+          </label>
+          <input id="importCommitMessage" type="text" placeholder="Import commit note" style="flex:1;" />
+        </div>
+        <div id="importDeterministicPreview" class="modal-signin-steps" style="max-height:180px; overflow:auto; margin-top:12px;"></div>
+        <div class="btn-row">
+          <button type="button" class="btn-ghost" id="btnImportCancel">Cancel</button>
+          <button type="button" class="btn-secondary" id="btnImportRescan">Rescan folder</button>
+          <button type="button" class="btn-primary" id="btnImportSeal">Stage and seal</button>
+        </div>
       </div>
     </div>
 

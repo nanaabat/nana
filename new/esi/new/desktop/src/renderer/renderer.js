@@ -34,6 +34,35 @@ async function sha256HexString(input) {
   return hexFromArrayBuffer(digest);
 }
 
+/**
+ * Desktop auth exchange. Current main returns { ok, status, … } without throwing on 409.
+ * Older packaged builds used `return postJson(...)` and threw on 409; the renderer then saw
+ * "Error invoking remote method …" and stopped polling. Map those messages back to status 409.
+ */
+async function invokeDesktopExchangeAuth(payload) {
+  try {
+    const res = await window.esiDesktopApi.exchangeAuth(payload);
+    if (res && typeof res.ok === "boolean") return res;
+    if (res?.token) return { ok: true, token: res.token, user_id: res.user_id, token_type: res.token_type };
+    return { ok: false, status: 0, error: "Unexpected exchange response", details: null };
+  } catch (e) {
+    const msg = String(e?.message ?? e);
+    if (/handoff not complete yet|not complete yet/i.test(msg)) {
+      return { ok: false, status: 409, error: msg, details: null };
+    }
+    if (/Invalid or expired exchange key/i.test(msg)) {
+      return { ok: false, status: 401, error: msg, details: null };
+    }
+    if (/Request failed:\s*500|status code 500|Failed to exchange desktop auth|Failed to finalize desktop auth/i.test(msg)) {
+      return { ok: false, status: 500, error: msg, details: null };
+    }
+    if (/Request failed:\s*400|status code 400|exchange_key is required/i.test(msg)) {
+      return { ok: false, status: 400, error: msg, details: null };
+    }
+    throw e;
+  }
+}
+
 async function sha256HexBytes(buffer) {
   const digest = await crypto.subtle.digest("SHA-256", buffer);
   return hexFromArrayBuffer(digest);
@@ -78,10 +107,14 @@ function folderNameForCommittedTab(primaryFile) {
 const state = {
   deviceId: getOrCreateDeviceId(),
   exchangeKey: null,
+  /** Last desktop handoff URL from POST /api/desktop/auth/start — reopen if the user is already signed in on the web. */
+  pendingDesktopAuthUrl: null,
   token: null,
   userId: null,
   projectId: null,
   folderLabel: null,
+  /** Set when using native folder dialog (main process); optional. */
+  folderPath: null,
   projects: [],
   tabs: [],
   activeTabId: null,
@@ -90,7 +123,43 @@ const state = {
   webAppReleaseDate: null,
   userDisplayName: null,
   userEmail: null,
+  /** TIME MACHINE / GET /api/projects */
+  projectsLoading: false,
+  projectsError: null,
+  /** True while waiting for web ↔ desktop token exchange after opening the browser */
+  pendingWebSignIn: false,
+  /** From GET /api/me — drives Import folder and other OOO-gated UI. */
+  oooEntitlements: null,
+  importWizard: {
+    folderPath: null,
+    folderName: null,
+    scannedFiles: [],
+    mappedFiles: [],
+    warnings: [],
+    deterministicPreview: [],
+    commitIntentId: null,
+  },
 };
+
+/** Min app SemVer for collaboration titlebar (invite / team chat). */
+const COLLAB_MIN_VERSION = "0.7.12";
+let desktopAppVersion = null;
+
+function semverGte(version, minimum) {
+  const parse = (s) =>
+    String(s)
+      .replace(/^v/i, "")
+      .split(/[.\-+]/)
+      .slice(0, 3)
+      .map((x) => parseInt(x, 10) || 0);
+  const a = parse(version);
+  const b = parse(minimum);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] || 0) > (b[i] || 0)) return true;
+    if ((a[i] || 0) < (b[i] || 0)) return false;
+  }
+  return true;
+}
 
 function persistState() {
   if (state.token) localStorage.setItem(LS_TOKEN, state.token);
@@ -155,11 +224,38 @@ function persistProfile() {
   }
 }
 
+/** True if OOO module is allowed for this deployment (from /api/me). Missing payload = legacy server, treat as all on. */
+function desktopOooModuleEnabled(moduleId) {
+  const e = state.oooEntitlements;
+  if (!e || !Array.isArray(e.modules)) return true;
+  return e.modules.includes(moduleId);
+}
+
+function syncOooEntitlementChrome() {
+  const mapOk = Boolean(state.token) && desktopOooModuleEnabled("OOO-MAP-1");
+  for (const id of ["welcomeImportFolder", "btnExplorerImportFolder"]) {
+    const el = $(id);
+    if (!el) continue;
+    el.disabled = !mapOk;
+    el.classList.toggle("is-ooo-gated", !mapOk);
+    el.title = mapOk
+      ? ""
+      : "Import folder needs OOO-MAP-1. This site’s API entitlements do not include it (org admin: ESI_OOO_ENABLED_MODULES).";
+  }
+  const rescan = $("btnImportRescan");
+  if (rescan) {
+    rescan.disabled = !mapOk;
+    rescan.classList.toggle("is-ooo-gated", !mapOk);
+  }
+}
+
 async function refreshWebProfile() {
   if (!state.token) {
     state.userDisplayName = null;
     state.userEmail = null;
+    state.oooEntitlements = null;
     persistProfile();
+    syncOooEntitlementChrome();
     return;
   }
   try {
@@ -167,14 +263,23 @@ async function refreshWebProfile() {
     if (res?.ok) {
       state.userDisplayName = res.displayName?.trim() || null;
       state.userEmail = res.email?.trim() || null;
+      if (res.ooo_entitlements && Array.isArray(res.ooo_entitlements.modules)) {
+        state.oooEntitlements = res.ooo_entitlements;
+      } else {
+        state.oooEntitlements = null;
+      }
       persistProfile();
+    } else {
+      state.oooEntitlements = null;
     }
   } catch {
     /* keep cached labels */
   }
+  syncOooEntitlementChrome();
 }
 
 function accountStatusLabel() {
+  if (state.pendingWebSignIn) return "Connecting to Esi web…";
   if (!state.token) return "Not signed in";
   if (state.userDisplayName) return state.userDisplayName;
   if (state.userEmail) return state.userEmail;
@@ -290,7 +395,9 @@ async function refreshTitlebarMaximizeState() {
 
 async function getWebBase() {
   try {
-    return (await window.esiDesktopApi.getWebBaseUrl()) || "";
+    const u = await window.esiDesktopApi.getWebBaseUrl();
+    if (u == null || u === "") return "";
+    return String(u).trim().replace(/\/+$/, "");
   } catch {
     return "";
   }
@@ -298,31 +405,142 @@ async function getWebBase() {
 
 async function apiFetch(path, init = {}) {
   const base = await getWebBase();
+  if (!base) {
+    return new Response(JSON.stringify({ error: "web_base_not_configured" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
   const url = `${base.replace(/\/+$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
   const headers = { ...(init.headers || {}) };
   if (state.token) headers.Authorization = `Bearer ${state.token}`;
   return fetch(url, { ...init, headers });
 }
 
+async function apiJson(path, init = {}) {
+  const res = await apiFetch(path, init);
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg =
+      typeof json?.error === "string" && json.error.trim()
+        ? json.error.trim()
+        : `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
+  return json;
+}
+
 async function refreshProjectList() {
   if (!state.token) {
     state.projects = [];
+    state.projectsLoading = false;
+    state.projectsError = null;
     renderProjectList();
     renderWelcomeRecent();
     renderLayoutSidebarProjects();
+    syncProjectsToolbar();
     return;
   }
+  state.projectsLoading = true;
+  state.projectsError = null;
+  renderProjectList();
+  syncProjectsToolbar();
   try {
     const res = await apiFetch("/api/projects", { method: "GET" });
-    const data = await res.json().catch(() => []);
-    if (!res.ok) throw new Error(data?.error || "Failed to list projects");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg =
+        typeof data?.error === "string" && data.error.trim()
+          ? data.error.trim()
+          : `Could not load projects (${res.status})`;
+      throw new Error(msg);
+    }
     state.projects = Array.isArray(data) ? data : [];
-  } catch {
+    state.projectsError = null;
+  } catch (e) {
     state.projects = [];
+    state.projectsError = e?.message ?? String(e);
+  } finally {
+    state.projectsLoading = false;
   }
   renderProjectList();
   renderWelcomeRecent();
   renderLayoutSidebarProjects();
+  syncProjectsToolbar();
+}
+
+let projectsSyncIntervalId = null;
+let projectsSyncLastMs = 0;
+
+function startProjectsSyncLoop() {
+  if (projectsSyncIntervalId) return;
+
+  // Keep TIME MACHINE's project list in sync with the web app while signed in.
+  // This is intentionally lightweight: no polling while signed out, and we avoid
+  // overlapping refreshes.
+  projectsSyncIntervalId = setInterval(() => {
+    if (!state.token) return;
+    if (state.projectsLoading) return;
+
+    const now = Date.now();
+    // Avoid hammering the API if the UI triggers refresh concurrently.
+    if (now - projectsSyncLastMs < 8000) return;
+    projectsSyncLastMs = now;
+    void refreshProjectList();
+  }, 15000);
+}
+
+function syncProjectsToolbar() {
+  const btn = $("btnRefreshProjects");
+  const search = $("accountSearchProjects");
+  const signedIn = Boolean(state.token);
+  if (btn) {
+    btn.hidden = !signedIn;
+    btn.disabled = state.projectsLoading;
+    btn.classList.toggle("is-loading", state.projectsLoading);
+  }
+  if (search) {
+    search.disabled = !signedIn;
+    search.placeholder = signedIn ? "Search projects" : "Sign in to search";
+    search.title = signedIn ? "Filter loaded projects" : "Sign in first — projects load from the web API";
+  }
+}
+
+/** Compact API base + optional reachability (public /api/desktop/info). */
+async function updateAccountBackendIndicator() {
+  const line = $("accountConnectionLine");
+  const textEl = $("accountConnectionText");
+  const dot = $("accountConnectionDot");
+  if (!line || !textEl) return;
+  const base = await getWebBase();
+  if (!base) {
+    line.hidden = false;
+    textEl.textContent = "Set web API URL (ESI_WEB_BASE_URL or esi-web-config.json)";
+    line.classList.remove("account-connection--ok", "account-connection--warn");
+    line.classList.add("account-connection--bad");
+    if (dot) dot.className = "account-dot account-dot--bad";
+    return;
+  }
+  const host = base.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  line.hidden = false;
+  textEl.textContent = `API ${host}`;
+  line.classList.remove("account-connection--bad", "account-connection--ok", "account-connection--warn");
+  if (dot) dot.className = "account-dot";
+  try {
+    const res = await apiFetch("/api/desktop/info", { method: "GET" });
+    if (res.ok) {
+      line.classList.add("account-connection--ok");
+      if (dot) dot.className = "account-dot account-dot--ok";
+    } else {
+      line.classList.add("account-connection--warn");
+      textEl.textContent = `API ${host} · HTTP ${res.status}`;
+      if (dot) dot.className = "account-dot account-dot--warn";
+    }
+  } catch {
+    line.classList.add("account-connection--warn");
+    textEl.textContent = `API ${host} · unreachable`;
+    if (dot) dot.className = "account-dot account-dot--warn";
+  }
 }
 
 function renderWelcomeRecent() {
@@ -340,7 +558,8 @@ function renderWelcomeRecent() {
   if (state.projects.length === 0) {
     const div = document.createElement("div");
     div.className = "welcome-recent-empty";
-    div.textContent = "No projects yet. Create one in the Esi web app — it will show up after refresh.";
+    div.textContent =
+      "No projects yet. Create one in the Esi web app — it should sync automatically.";
     list.appendChild(div);
     return;
   }
@@ -362,20 +581,83 @@ function renderWelcomeRecent() {
 function renderProjectList() {
   elProjectList.innerHTML = "";
   if (!state.token) {
+    const wrap = document.createElement("div");
+    wrap.className = "tm-empty tm-empty-signin";
     const p = document.createElement("p");
-    p.className = "tm-empty";
     p.textContent =
-      "Sign in to load projects from the web app. The same list appears here and on esi web.";
-    elProjectList.appendChild(p);
+      "Projects load from the same Esi web API you sign into. Connect your account to sync TIME MACHINE.";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-primary";
+    btn.textContent = "Sign in to Esi";
+    btn.addEventListener("click", () => void sidebarStartSignInFlow());
+    wrap.appendChild(p);
+    wrap.appendChild(btn);
+    elProjectList.appendChild(wrap);
     syncMenuDisabledStates();
+    syncProjectsToolbar();
+    return;
+  }
+  if (state.projectsLoading) {
+    const wrap = document.createElement("div");
+    wrap.className = "tm-state-loading";
+    const sp = document.createElement("span");
+    sp.className = "tm-spinner";
+    sp.setAttribute("aria-hidden", "true");
+    const tx = document.createElement("span");
+    tx.textContent = "Loading projects…";
+    wrap.appendChild(sp);
+    wrap.appendChild(tx);
+    elProjectList.appendChild(wrap);
+    syncMenuDisabledStates();
+    syncProjectsToolbar();
+    return;
+  }
+  if (state.projectsError) {
+    const wrap = document.createElement("div");
+    wrap.className = "tm-state-error";
+    const p = document.createElement("p");
+    p.className = "tm-error-msg";
+    p.textContent = state.projectsError;
+    const row = document.createElement("div");
+    row.className = "tm-error-actions";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "btn-primary";
+    retry.textContent = "Retry";
+    retry.addEventListener("click", () => void refreshProjectList());
+    const openWeb = document.createElement("button");
+    openWeb.type = "button";
+    openWeb.className = "btn-ghost";
+    openWeb.textContent = "Open web";
+    openWeb.addEventListener("click", () => void openWebAppEntry());
+    row.appendChild(retry);
+    row.appendChild(openWeb);
+    wrap.appendChild(p);
+    wrap.appendChild(row);
+    elProjectList.appendChild(wrap);
+    syncMenuDisabledStates();
+    syncProjectsToolbar();
     return;
   }
   if (state.projects.length === 0) {
+    const wrap = document.createElement("div");
+    wrap.className = "tm-empty tm-empty-signedin";
     const p = document.createElement("p");
-    p.className = "tm-empty";
-    p.textContent = "No projects yet. Create one on the web, then refresh.";
-    elProjectList.appendChild(p);
+    p.textContent = "No projects yet. Create one in the web app, then refresh (↻) or open the site below.";
+    const row = document.createElement("div");
+    row.className = "tm-empty-actions";
+    const ow = document.createElement("button");
+    ow.type = "button";
+    ow.className = "btn-ghost";
+    ow.textContent = "Open web app";
+    ow.addEventListener("click", () => void openWebAppEntry());
+    row.appendChild(ow);
+    wrap.appendChild(p);
+    wrap.appendChild(row);
+    elProjectList.appendChild(wrap);
     syncMenuDisabledStates();
+    syncProjectsToolbar();
     return;
   }
   for (const p of state.projects) {
@@ -391,6 +673,7 @@ function renderProjectList() {
     elProjectList.appendChild(div);
   }
   syncMenuDisabledStates();
+  syncProjectsToolbar();
 }
 
 function selectWebProject(projectId) {
@@ -407,6 +690,11 @@ function selectWebProject(projectId) {
 async function refreshDesktopInfo() {
   try {
     const info = await window.esiDesktopApi.getInfo();
+    if (info?.ok === false && info?.error === "web_base_not_configured") {
+      appVersionLabel.innerHTML = `Echo … <span class="chev">▼</span>`;
+      desktopVersion.textContent = "Web: set API base (CI installer or esi-web-config.json)";
+      return;
+    }
     const version = info?.app?.version ?? null;
     const releaseDate = info?.app?.releaseDate ?? null;
     if (version) {
@@ -660,6 +948,90 @@ function updateAccountChrome() {
   updatePairingVisibility();
   updateCommitChromeEnabled();
   syncMenuDisabledStates();
+  updateCollabTitlebarChrome();
+  syncProjectsToolbar();
+  void updateAccountBackendIndicator();
+}
+
+function updateCollabTitlebarChrome() {
+  const btnInvite = $("btnTitlebarInvite");
+  const btnChat = $("btnTitlebarTeamChat");
+  if (!btnInvite || !btnChat) return;
+  const signedIn = Boolean(state.token);
+  const ver = desktopAppVersion;
+  const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
+  const ready = signedIn && versionOk;
+  for (const btn of [btnInvite, btnChat]) {
+    btn.classList.toggle("tb-collab-muted", !ready);
+    btn.classList.toggle("tb-collab-ready", ready);
+  }
+  if (!signedIn) {
+    btnInvite.title = `Invite collaborators — sign in and use Esi Desktop ${COLLAB_MIN_VERSION}+`;
+    btnChat.title = `Team chat — sign in and use Esi Desktop ${COLLAB_MIN_VERSION}+`;
+  } else if (!versionOk) {
+    const v = ver || "unknown";
+    btnInvite.title = `Invite requires Esi Desktop ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
+    btnChat.title = `Team chat requires Esi Desktop ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
+  } else {
+    btnInvite.title =
+      "Invite collaborators — not available on your current plan (manage billing on the web)";
+    btnChat.title =
+      "Team chat — not available on your current plan (manage billing on the web)";
+  }
+}
+
+function handleTitlebarInvite() {
+  const signedIn = Boolean(state.token);
+  const ver = desktopAppVersion;
+  const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
+  if (!signedIn) {
+    window.alert(
+      `Sign in to invite collaborators.\n\nUse Esi Desktop ${COLLAB_MIN_VERSION} or newer.`
+    );
+    return;
+  }
+  if (!versionOk) {
+    window.alert(
+      `This build is ${ver || "unknown"}. Update to Esi Desktop ${COLLAB_MIN_VERSION} or newer to use collaboration invites.`
+    );
+    return;
+  }
+  window.alert(
+    [
+      "Collaboration invites aren’t available on your current plan.",
+      "",
+      "When your team is on a plan that includes shared projects, you’ll invite collaborators from here.",
+      "",
+      "Plan details aren’t shown in the desktop app yet — manage billing on the web.",
+    ].join("\n")
+  );
+}
+
+function handleTitlebarTeamChat() {
+  const signedIn = Boolean(state.token);
+  const ver = desktopAppVersion;
+  const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
+  if (!signedIn) {
+    window.alert(
+      `Sign in to use team chat.\n\nUse Esi Desktop ${COLLAB_MIN_VERSION} or newer.`
+    );
+    return;
+  }
+  if (!versionOk) {
+    window.alert(
+      `This build is ${ver || "unknown"}. Update to Esi Desktop ${COLLAB_MIN_VERSION} or newer for team chat.`
+    );
+    return;
+  }
+  window.alert(
+    [
+      "Team chat isn’t available on your current plan.",
+      "",
+      "When your plan includes it, conversation will open from here.",
+      "",
+      "Plan details aren’t shown in the desktop app yet — manage billing on the web.",
+    ].join("\n")
+  );
 }
 
 function setAccountSidebar(open) {
@@ -668,18 +1040,51 @@ function setAccountSidebar(open) {
   syncBookChrome();
 }
 
-async function pollForExchangeToken({ exchangeKey, intervalMs = 2000, timeoutMs = 300000 }) {
+async function pollForExchangeToken({
+  exchangeKey,
+  intervalMs = 2000,
+  timeoutMs = 300000,
+  onTick,
+} = {}) {
   const start = Date.now();
+  let attempt = 0;
   while (Date.now() - start < timeoutMs) {
-    try {
-      const res = await window.esiDesktopApi.exchangeAuth({ exchange_key: exchangeKey });
-      if (res?.token) return res;
-    } catch {
-      /* waiting */
+    const res = await invokeDesktopExchangeAuth({ exchange_key: exchangeKey });
+    if (res?.ok && res.token) {
+      return { token: res.token, user_id: res.user_id };
+    }
+    if (res?.ok === false) {
+      /* 409 must come before >= 400 (409 is also >= 400) */
+      if (res.status === 409) {
+        /* Handoff not finished yet — keep polling */
+      } else if (res.status === 401) {
+        throw new Error(
+          "Server could not find this sign-in session (wrong or expired key). Use the same Web base URL in this app as in the browser (Settings / ESI_WEB_BASE_URL). Try Start sign-in again."
+        );
+      } else if (res.status >= 400) {
+        const detail =
+          res.details && typeof res.details === "object" && res.details.details
+            ? String(res.details.details)
+            : "";
+        throw new Error(
+          [res.error || `Exchange failed (${res.status})`, detail].filter(Boolean).join(" ")
+        );
+      }
+    }
+    attempt += 1;
+    if (typeof onTick === "function") {
+      const sec = Math.round((Date.now() - start) / 1000);
+      const handoffPending =
+        res?.ok === false && res.status === 409 && res.details && typeof res.details === "object"
+          ? res.details.status
+          : null;
+      onTick(sec, handoffPending);
     }
     await sleep(intervalMs);
   }
-  throw new Error("Timed out waiting for desktop auth exchange");
+  throw new Error(
+    "Timed out waiting for desktop auth exchange. Finish sign-in in the browser on the same site as this app, then use Finish connecting. Ensure Supabase Auth → Redirect URLs includes …/auth/callback for that host."
+  );
 }
 
 function openSignInModal() {
@@ -689,6 +1094,126 @@ function openSignInModal() {
 
 function closeSignInModal() {
   elModalSignIn.classList.add("hidden");
+}
+
+function openImportModal() {
+  $("modalImportFolder")?.classList.remove("hidden");
+}
+
+function closeImportModal() {
+  $("modalImportFolder")?.classList.add("hidden");
+}
+
+function renderImportWizard() {
+  const list = $("importMappingList");
+  const warn = $("importMappingWarnings");
+  const tree = $("importDeterministicPreview");
+  if (!list || !warn || !tree) return;
+  list.innerHTML = "";
+  tree.innerHTML = "";
+  warn.textContent = state.importWizard.warnings.join(" | ");
+  for (const f of state.importWizard.mappedFiles) {
+    const row = document.createElement("div");
+    row.style.cssText =
+      "display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);";
+    const left = document.createElement("span");
+    left.textContent = `${f.relative_path} (${Math.round((f.confidence || 0) * 100)}%)`;
+    const right = document.createElement("div");
+    for (const lane of ["model", "drawings", "presentation", "other"]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = f.lane === lane ? "btn-secondary" : "btn-ghost";
+      b.textContent = lane;
+      b.style.marginLeft = "4px";
+      b.addEventListener("click", () => {
+        f.lane = lane;
+        renderImportWizard();
+      });
+      right.appendChild(b);
+    }
+    row.appendChild(left);
+    row.appendChild(right);
+    list.appendChild(row);
+  }
+  for (const row of state.importWizard.deterministicPreview) {
+    const div = document.createElement("div");
+    div.textContent = `${row.source} -> ${row.target}`;
+    tree.appendChild(div);
+  }
+}
+
+async function runImportFolderScanAndStage() {
+  if (!desktopOooModuleEnabled("OOO-MAP-1")) {
+    commitStatus.textContent =
+      "Import folder is disabled: this deployment’s OOO entitlements do not include OOO-MAP-1.";
+    return;
+  }
+  if (!state.projectId) {
+    commitStatus.textContent = "Select a project before import.";
+    return;
+  }
+  const picked = await window.esiDesktopApi.scanProjectFolder
+    ? await (async () => {
+        const p = await window.esiDesktopApi.pickProjectFolder();
+        if (!p || p.canceled || !p.folderPath) return null;
+        const scan = await window.esiDesktopApi.scanProjectFolder({
+          folderPath: p.folderPath,
+          maxFiles: 1500,
+        });
+        return { p, scan };
+      })()
+    : null;
+  if (!picked) return;
+  state.importWizard.folderPath = picked.p.folderPath;
+  state.importWizard.folderName = picked.p.folderName || null;
+  const files = Array.isArray(picked.scan?.files) ? picked.scan.files : [];
+  state.importWizard.scannedFiles = files;
+
+  const staged = await apiJson(`/api/projects/${state.projectId}/import/stage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      source_folder_name: state.importWizard.folderName,
+      files,
+    }),
+  });
+  state.importWizard.commitIntentId = staged.commit_intent_id || null;
+  state.importWizard.mappedFiles = Array.isArray(staged.files) ? staged.files : [];
+  state.importWizard.warnings = Array.isArray(staged.warnings) ? staged.warnings : [];
+  state.importWizard.deterministicPreview = Array.isArray(staged.deterministic_preview)
+    ? staged.deterministic_preview
+    : [];
+  $("importCommitMessage").value =
+    `Import folder ${state.importWizard.folderName || ""}`.trim() || "Import folder";
+  openImportModal();
+  renderImportWizard();
+}
+
+async function handleImportSeal() {
+  if (!state.projectId || !state.importWizard.commitIntentId) return;
+  const publishNow = Boolean($("importPublishNow")?.checked);
+  const commitMessage = ($("importCommitMessage")?.value || "Import folder").trim();
+  const res = await apiJson(`/api/projects/${state.projectId}/import/seal`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      commit_intent_id: state.importWizard.commitIntentId,
+      commit_message: commitMessage,
+      publish_now: publishNow,
+    }),
+  });
+  closeImportModal();
+  commitStatus.textContent = publishNow
+    ? "Import sealed and published as Current Build."
+    : "Import sealed. Lane heads updated.";
+  if (res?.state?.id) appendCommitToList(commitMessage);
+  await refreshProjectList();
+}
+
+/** Sidebar icon + TIME MACHINE empty state: open modal and run the same OAuth handoff as “Start sign-in”. */
+async function sidebarStartSignInFlow() {
+  openSignInModal();
+  await handleStartSignIn();
 }
 
 async function handleStartSignIn() {
@@ -702,29 +1227,90 @@ async function handleStartSignIn() {
   state.exchangeKey = exchangeKey;
   const exchangeKeyHash = await sha256HexString(exchangeKey);
 
-  signInStatus.textContent = "Opening browser…";
-  const { authUrl } = await window.esiDesktopApi.startAuth({
-    device_id: state.deviceId,
-    exchange_key_hash: exchangeKeyHash,
-  });
-
-  signInStatus.textContent = "Complete sign-in in the browser. Waiting for sync…";
-  await window.open(authUrl, "_blank", "noopener,noreferrer");
+  let authUrl;
+  try {
+    signInStatus.textContent = "Contacting Esi web…";
+    const res = await window.esiDesktopApi.startAuth({
+      device_id: state.deviceId,
+      exchange_key_hash: exchangeKeyHash,
+    });
+    authUrl = res?.authUrl || res?.auth_url;
+    if (!authUrl || typeof authUrl !== "string") {
+      throw new Error("Server did not return authUrl. Check Web/API base (see Settings or docs).");
+    }
+    state.pendingDesktopAuthUrl = authUrl;
+  } catch (e) {
+    const base = await getWebBase().catch(() => "");
+    const hint = base
+      ? ` Check that the Esi web app is running and reachable at ${base} (ESI_WEB_BASE_URL or esi-web-config.json).`
+      : " Set ESI_WEB_BASE_URL or %APPDATA%\\Esi\\esi-web-config.json.";
+    signInStatus.textContent = `Sign-in failed: ${e?.message ?? e}.${hint}`;
+    return;
+  }
 
   try {
-    const res = await pollForExchangeToken({ exchangeKey });
+    signInStatus.textContent = "Opening your default browser…";
+    // Must use system browser (not window.open) so OAuth + cookies match the live site and finalize can run.
+    await window.esiDesktopApi.openExternal(authUrl);
+  } catch (e) {
+    signInStatus.textContent = `Could not open browser: ${e?.message ?? e}`;
+    return;
+  }
+
+  state.pendingWebSignIn = true;
+  updateAccountChrome();
+  signInStatus.textContent = "Complete sign-in in the browser. Waiting for sync…";
+  try {
+    const res = await pollForExchangeToken({
+      exchangeKey,
+      onTick: (sec, handoffStatus) => {
+        const extra =
+          handoffStatus && typeof handoffStatus === "string"
+            ? ` Server: ${handoffStatus}.`
+            : "";
+        signInStatus.textContent = `Waiting for the web app to finish linking this session… (${sec}s). If you’re already signed in, click “Finish connecting”.${extra}`;
+      },
+    });
     state.token = res.token;
     state.userId = res.user_id ?? null;
     persistState();
-    signInStatus.textContent = "Connected. Loading profile from web…";
+    signInStatus.textContent = "Sign-in complete. Loading profile…";
     await refreshWebProfile();
-    signInStatus.textContent = "Connected. Loading projects from web…";
+    signInStatus.textContent = "Sign-in complete. Loading projects…";
     closeSignInModal();
+    state.pendingDesktopAuthUrl = null;
     await refreshProjectList();
     updateAccountChrome();
     signInStatus.textContent = "";
   } catch (e) {
-    signInStatus.textContent = `Sign-in failed: ${e?.message ?? e}`;
+    const base = await getWebBase().catch(() => "");
+    const hint = base
+      ? ` Use the browser tab for ${base.replace(/^https?:\/\//, "")} and ensure Supabase redirect URLs include ${base}/auth/callback.`
+      : "";
+    signInStatus.textContent = `Sign-in failed: ${e?.message ?? e}.${hint}`;
+  } finally {
+    state.pendingWebSignIn = false;
+    updateAccountChrome();
+  }
+}
+
+/**
+ * Re-open the same handoff URL as "Start sign-in". If the user is already signed in on the web,
+ * the server redirects to `/api/desktop/auth/finalize` and the desktop poll can complete.
+ */
+async function handleFinishDesktopConnect() {
+  const url = state.pendingDesktopAuthUrl;
+  if (!url || typeof url !== "string") {
+    signInStatus.textContent = "Start sign-in first, then use this if you’re already logged in on the web.";
+    return;
+  }
+  signInStatus.textContent = "Opening connection page in your browser…";
+  try {
+    await window.esiDesktopApi.openExternal(url);
+    signInStatus.textContent =
+      "Complete the connection in the browser (one short page). This app will keep waiting for sync…";
+  } catch (e) {
+    signInStatus.textContent = `Could not open browser: ${e?.message ?? e}`;
   }
 }
 
@@ -765,13 +1351,19 @@ async function handleClaimPairing() {
 
 function resetToSignIn() {
   state.exchangeKey = null;
+  state.pendingWebSignIn = false;
+  state.pendingDesktopAuthUrl = null;
   state.token = null;
   state.userId = null;
   state.userDisplayName = null;
   state.userEmail = null;
+  state.oooEntitlements = null;
   state.projectId = null;
   state.folderLabel = null;
+  state.folderPath = null;
   state.projects = [];
+  state.projectsLoading = false;
+  state.projectsError = null;
   localStorage.removeItem(LS_TOKEN);
   localStorage.removeItem(LS_PROJECT);
   localStorage.removeItem(LS_PROFILE);
@@ -809,6 +1401,7 @@ function resetToSignIn() {
   renderProjectList();
   renderWelcomeRecent();
   updateAccountChrome();
+  syncOooEntitlementChrome();
   setCommitPanelOpen(false);
 }
 
@@ -912,8 +1505,35 @@ async function handleCreateCommit() {
   }
 }
 
-function triggerFolderPicker() {
+async function triggerFolderPicker() {
+  if (typeof window.esiDesktopApi?.pickProjectFolder === "function") {
+    try {
+      const r = await window.esiDesktopApi.pickProjectFolder();
+      if (!r || r.canceled) return;
+      if (r.folderPath) {
+        state.folderPath = r.folderPath;
+        state.folderLabel = r.folderName || pathBasenameOnly(r.folderPath);
+        if (statusFolderHint) {
+          statusFolderHint.textContent = state.folderLabel
+            ? `Folder: ${state.folderLabel}`
+            : "Link a folder to commit files";
+        }
+        setStatusDraftFromFolder();
+        return;
+      }
+    } catch (e) {
+      commitStatus.textContent = `Folder picker failed: ${e?.message ?? e}`;
+    }
+  }
+  state.folderPath = null;
   $("folderPicker").click();
+}
+
+function pathBasenameOnly(p) {
+  if (typeof p !== "string" || !p.trim()) return null;
+  const s = p.replace(/[/\\]+$/, "");
+  const parts = s.split(/[/\\]/);
+  return parts[parts.length - 1] || null;
 }
 
 function onFolderPicked() {
@@ -922,27 +1542,81 @@ function onFolderPicked() {
     const rel = files[0].webkitRelativePath || files[0].name || "";
     const seg = String(rel).split("/")[0];
     state.folderLabel = seg || null;
+    state.folderPath = null;
     statusFolderHint.textContent = seg ? `Folder: ${seg}` : "Link a folder to commit files";
     setStatusDraftFromFolder();
   }
 }
 
 async function openProjectOnWeb(pathSuffix) {
+  const p =
+    typeof pathSuffix === "string" && pathSuffix.startsWith("/")
+      ? pathSuffix
+      : `/${String(pathSuffix || "").replace(/^\/+/, "")}`;
+  try {
+    if (typeof window.esiDesktopApi?.openWebPath === "function") {
+      await window.esiDesktopApi.openWebPath({ path: p });
+      return;
+    }
+  } catch (e) {
+    commitStatus.textContent = `Open web failed: ${e?.message ?? e}`;
+    return;
+  }
   const base = await getWebBase();
   if (!base) return;
   const clean = base.replace(/\/+$/, "");
-  let url = clean;
-  if (pathSuffix) url += pathSuffix;
-  await window.esiDesktopApi.openExternal(url);
+  try {
+    await window.esiDesktopApi.openExternal(`${clean}${p}`);
+  } catch (e) {
+    commitStatus.textContent = `Open web failed: ${e?.message ?? e}`;
+  }
 }
 
 /** Opens the live web app entry: sign-in when logged out, dashboard when connected (same host as API/auth). */
 async function openWebAppEntry() {
+  const path = state.token ? "/dashboard" : "/login";
+  try {
+    if (typeof window.esiDesktopApi?.openWebPath === "function") {
+      await window.esiDesktopApi.openWebPath({ path });
+      return;
+    }
+  } catch (e) {
+    const el = $("commitStatus") || signInStatus;
+    if (el) el.textContent = `Open web failed: ${e?.message ?? e}`;
+    return;
+  }
   const base = await getWebBase();
-  if (!base) return;
+  if (!base) {
+    const el = $("commitStatus") || signInStatus;
+    if (el) el.textContent = "Web base URL missing. Set ESI_WEB_BASE_URL or %APPDATA%\\Esi\\esi-web-config.json";
+    return;
+  }
   const clean = base.replace(/\/+$/, "");
-  const suffix = state.token ? "/dashboard" : "/login";
-  await window.esiDesktopApi.openExternal(`${clean}${suffix}`);
+  try {
+    await window.esiDesktopApi.openExternal(`${clean}${path}`);
+  } catch (e) {
+    const el = $("commitStatus") || signInStatus;
+    if (el) el.textContent = `Open web failed: ${e?.message ?? e}`;
+  }
+}
+
+/** Welcome / home: "New commit" — sign-in + project checks before opening the composer. */
+function handleWelcomeNewCommit() {
+  if (!state.token) {
+    openSignInModal();
+    if (commitStatus) commitStatus.textContent = "Sign in to push commits to your project.";
+    return;
+  }
+  if (!state.projectId) {
+    setAccountSidebar(true);
+    if (commitStatus) {
+      commitStatus.textContent =
+        "Select a project in TIME MACHINE (sidebar), then attach files and push.";
+    }
+    openCommitPanel(true);
+    return;
+  }
+  openCommitPanel(true);
 }
 
 async function handleTileHistory() {
@@ -1857,6 +2531,7 @@ function initExplorerSidebarUi() {
   bindToggle("explorerToggleTimeline", "explorerSectionTimeline");
 
   $("btnExplorerOpenFolder")?.addEventListener("click", () => triggerFolderPicker());
+  $("btnExplorerImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
   $("btnExplorerCloneRepo")?.addEventListener("click", async () => {
     commitStatus.textContent = "Clone repository: use Git locally or open the web app for team repos.";
     await openWebAppEntry();
@@ -2000,7 +2675,23 @@ function bindWindowControls() {
   });
 }
 
+/** Home tiles — must bind even if other controls are missing from the DOM (bindUi used to throw and skip these). */
+function bindWelcomeHomeActions() {
+  $("welcomeLinkFolder")?.addEventListener("click", () => void triggerFolderPicker());
+  $("welcomeImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
+  $("welcomeOpenWeb")?.addEventListener("click", () => void openWebAppEntry());
+  $("welcomeNewCommit")?.addEventListener("click", handleWelcomeNewCommit);
+  $("welcomeOpenSettings")?.addEventListener("click", () => {
+    alert("Settings: use the web app for account details. Desktop preferences (dock side, panel) are saved automatically.");
+  });
+  $("welcomeOpenHelp")?.addEventListener("click", async () => {
+    await openWebAppEntry();
+  });
+}
+
 function bindUi() {
+  bindWelcomeHomeActions();
+
   $("btnAccountSidebar").addEventListener("click", () => setAccountSidebar(true));
   $("btnCloseAccountSidebar").addEventListener("click", () => setAccountSidebar(false));
 
@@ -2075,6 +2766,10 @@ function bindUi() {
   $("tbNewCommit").addEventListener("click", () => openCommitPanel(true));
   $("btnSidebarNewCommit").addEventListener("click", () => {
     setAccountSidebar(false);
+    if (!state.token) {
+      void sidebarStartSignInFlow();
+      return;
+    }
     openCommitPanel(true);
   });
 
@@ -2085,7 +2780,7 @@ function bindUi() {
     setCommitPanelOpen(false);
   });
   $("btnHeaderTabHistory").addEventListener("click", () => handleTileHistory());
-  $("btnHeaderTabMore").addEventListener("click", () => {
+  $("btnHeaderTabMore")?.addEventListener("click", () => {
     alert("More actions: coming soon (open web, settings).");
   });
 
@@ -2135,34 +2830,35 @@ function bindUi() {
     }, 4000);
   });
 
-  $("btnStartSignIn").addEventListener("click", handleStartSignIn);
-  $("btnSidebarSignIn").addEventListener("click", () => openSignInModal());
-  $("btnOpenLatest").addEventListener("click", refreshDesktopInfo);
-  $("btnRefreshVersion").addEventListener("click", refreshDesktopInfo);
+  $("btnStartSignIn").addEventListener("click", () => void handleStartSignIn());
+  $("btnSidebarSignIn").addEventListener("click", () => void sidebarStartSignInFlow());
+  $("btnFinishDesktopConnect").addEventListener("click", () => void handleFinishDesktopConnect());
+  $("btnRefreshVersion")?.addEventListener("click", refreshDesktopInfo);
   $("btnClaimPairing").addEventListener("click", handleClaimPairing);
   $("btnCreateCommit").addEventListener("click", handleCreateCommit);
   $("btnSignOut").addEventListener("click", resetToSignIn);
+  $("btnImportCancel")?.addEventListener("click", closeImportModal);
+  $("btnImportRescan")?.addEventListener("click", () => void runImportFolderScanAndStage());
+  $("btnImportSeal")?.addEventListener("click", () => void handleImportSeal());
 
   $("btnOpenWeb").addEventListener("click", async () => {
-    await openWebAppEntry();
+    try {
+      await openWebAppEntry();
+    } catch (e) {
+      commitStatus.textContent = `Open web failed: ${e?.message ?? e}`;
+    }
   });
+
+  $("btnRefreshProjects")?.addEventListener("click", () => void refreshProjectList());
+
+  $("statusFolderHint")?.addEventListener("click", () => void triggerFolderPicker());
 
   $("filesCountLabel")?.addEventListener("click", () => $("btnPickPrimary")?.click());
   $("btnChooseFolder").addEventListener("click", triggerFolderPicker);
-  $("welcomeLinkFolder")?.addEventListener("click", triggerFolderPicker);
   $("folderPicker").addEventListener("change", onFolderPicked);
 
   $("btnPickPrimary").addEventListener("click", () => $("primaryFile").click());
   $("btnPickPreview").addEventListener("click", () => $("previewFile").click());
-  $("welcomeOpenWeb")?.addEventListener("click", handleTileHistory);
-  $("welcomeNewCommit")?.addEventListener("click", () => openCommitPanel(true));
-  $("welcomeOpenSettings")?.addEventListener("click", () => {
-    alert("Settings: use the web app for account details. Desktop preferences (dock side, panel) are saved automatically.");
-  });
-  $("welcomeOpenHelp")?.addEventListener("click", async () => {
-    await openWebAppEntry();
-  });
-
   $("primaryFile").addEventListener("change", updateFilesCountLabel);
   $("previewFile").addEventListener("change", updateFilesCountLabel);
 
@@ -2217,6 +2913,9 @@ function bindUi() {
     if (state.token) openCommitPanel(false);
   });
 
+  $("btnTitlebarInvite")?.addEventListener("click", handleTitlebarInvite);
+  $("btnTitlebarTeamChat")?.addEventListener("click", handleTitlebarTeamChat);
+
   initPanelResizers();
 }
 
@@ -2226,6 +2925,10 @@ loadPersistedProfile();
 loadPersistedTabs();
 bindWindowControls();
 bindUi();
+renderProjectList();
+syncProjectsToolbar();
+void updateAccountBackendIndicator();
+updateCollabTitlebarChrome();
 loadBottomTerminalPreference();
 applyBottomTerminalHeightFromStorage();
 
@@ -2255,13 +2958,19 @@ loadActiveTabToDom();
 loadCommitPanelPreference();
 void (async () => {
   const el = $("composerBuildStamp");
-  if (!el || typeof window.esiDesktopApi?.getAppVersion !== "function") return;
+  if (typeof window.esiDesktopApi?.getAppVersion !== "function") {
+    updateCollabTitlebarChrome();
+    return;
+  }
   try {
     const v = await window.esiDesktopApi.getAppVersion();
-    el.textContent = `UI ${v} · chat-style composer`;
+    desktopAppVersion = v;
+    if (el) el.textContent = `UI ${v} · chat-style composer`;
   } catch {
-    el.textContent = "chat-style composer";
+    desktopAppVersion = null;
+    if (el) el.textContent = "chat-style composer";
   }
+  updateCollabTitlebarChrome();
 })();
 applyCommitDockSide();
 applyCommitPanelWidthFromStorage();
@@ -2270,5 +2979,6 @@ void (async () => {
   await refreshWebProfile();
   updateAccountChrome();
   await refreshProjectList();
+  startProjectsSyncLoop();
   await refreshOpenWebTooltips();
 })();
