@@ -1,0 +1,15 @@
+/** OOO licensable module majors (see docs/ooo-module-registry.md). */
+
+export const OOO_MODULE_IDS = [
+  "OOO-COMMIT-1",
+  "OOO-MAP-1",
+  "OOO-FILE-1",
+  "OOO-SIDECAR-1",
+  "OOO-PTR-1",
+  "OOO-EXPORT-1",
+  "OOO-MERGE-1",
+] as const;
+
+export type OOOModuleId = (typeof OOO_MODULE_IDS)[number];
+
+export const DEFAULT_ENABLED_OOO_MODULES: OOOModuleId[] = [...OOO_MODULE_IDS];

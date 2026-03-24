@@ -1,0 +1,213 @@
+openapi: 3.0.3
+info:
+  title: Esi OOO APIs (v1 draft)
+  description: |
+    Headless-oriented contract subset for OOO modules. All JSON responses SHOULD include `X-Request-Id`
+    (echoed from `X-Request-Id` request header or generated). Errors use a stable `code` field.
+    See docs/ooo-module-registry.md and docs/ooo-bundle-matrix.md.
+  version: "0.1.0"
+
+servers:
+  - url: https://esi-test.vercel.app
+    description: esi-test (example)
+  - url: http://localhost:3000
+    description: Local
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    ApiError:
+      type: object
+      required: [error, code, request_id]
+      properties:
+        error:
+          type: string
+          description: Human-readable message
+        code:
+          type: string
+          description: Stable machine-readable code
+        module:
+          type: string
+          example: OOO-MAP-1
+        request_id:
+          type: string
+        details:
+          description: Optional structured detail
+    MeResponse:
+      type: object
+      properties:
+        ownerHandle:
+          type: string
+        email:
+          type: string
+        displayName:
+          type: string
+        ooo_entitlements:
+          type: object
+          properties:
+            modules:
+              type: array
+              items:
+                type: string
+                example: OOO-COMMIT-1
+            bundle_hint:
+              type: string
+              nullable: true
+            source:
+              type: string
+              enum: [env, default]
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/me:
+    get:
+      summary: Current user + OOO entitlements
+      description: Requires session (browser cookie) or Bearer token where supported.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/projects/{projectId}/import/stage:
+    post:
+      summary: Stage folder scan → lane mapping (OOO-MAP-1)
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source_folder_name:
+                  type: string
+                  nullable: true
+                files:
+                  type: array
+                  items:
+                    type: object
+                    required: [relative_path, filename]
+                    properties:
+                      relative_path:
+                        type: string
+                      filename:
+                        type: string
+                      sidecar_lane_hint:
+                        type: string
+                        enum: [model, drawings, presentation, other]
+                        nullable: true
+      responses:
+        "200":
+          description: Staged intent + preview
+        "403":
+          description: Module disabled (OOO-MAP-1)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Unauthorized
+
+  /api/projects/{projectId}/import/seal:
+    post:
+      summary: Seal import intent (OOO-MAP-1, OOO-COMMIT-1, OOO-PTR-1)
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [commit_intent_id]
+              properties:
+                commit_intent_id:
+                  type: string
+                  format: uuid
+                commit_message:
+                  type: string
+                publish_now:
+                  type: boolean
+      responses:
+        "200":
+          description: New state + pointer updates
+        "403":
+          description: Module disabled
+        "401":
+          description: Unauthorized
+
+  /api/states/{stateId}/export-manifest:
+    get:
+      summary: Manifest + pointers (OOO-EXPORT-1)
+      parameters:
+        - name: stateId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: Manifest payload
+        "403":
+          description: Module disabled (OOO-EXPORT-1)
+        "401":
+          description: Unauthorized
+
+  /api/states/{stateId}/restore-to-workspace:
+    get:
+      summary: Deterministic workspace path plan (OOO-FILE-1)
+      parameters:
+        - name: stateId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: Target paths + signed URLs where available
+        "403":
+          description: Module disabled (OOO-FILE-1)
+        "401":
+          description: Unauthorized

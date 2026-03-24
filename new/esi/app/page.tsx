@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { getCurrentUser } from "@/lib/auth/session";
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
+import { getOOOEntitlements } from "@/lib/ooo/entitlements";
 
 /**
  * Landing welcome page. Cursor-style entry: left-aligned hero, Begin + See How It Works.
@@ -10,7 +11,7 @@ import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
  */
 export default async function LandingPage() {
   const user = await getCurrentUser();
-  const initialMe = user ? navUserPayloadFromUser(user) : null;
+  const initialMe = user ? navUserPayloadFromUser(user, getOOOEntitlements()) : null;
   const primaryCtaHref = initialMe ? "/dashboard" : "/login";
   const primaryCtaLabel = initialMe ? "Open app" : "Begin";
   const corePoints = [
