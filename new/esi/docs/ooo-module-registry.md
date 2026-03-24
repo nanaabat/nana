@@ -2,6 +2,8 @@
 
 Organizations can license **capability modules** independently of the **desktop/web UI** and independently of bundled **model version names** (Moment, Echo, Trace, …). This file is the canonical list of sellable engines.
 
+**Machine-readable registry:** `GET /api/ooo/engine-manifest` returns JSON derived from `lib/ooo/module-ids.ts` (the code source of truth). When you add or bump an engine module, update `module-ids.ts` and redeploy; the endpoint reflects it automatically.
+
 ## 1) Three namespaces (do not mix)
 
 | Namespace | What it versions | Example |

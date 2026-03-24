@@ -4,7 +4,7 @@ import { createCommitState } from "@/lib/db/states";
 import { getImportIntent, markImportIntentSealed, updateProjectPointers } from "@/lib/db/import-intents";
 import type { LaneKey } from "@/lib/import/lane-mapping";
 import { jsonError, jsonForbiddenModule, jsonOk } from "@/lib/api/http-error";
-import { getOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
+import { getEffectiveOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
 
 function laneHeadsFromMappedFiles(stateId: string, files: Array<{ lane: LaneKey }>) {
   const out: Partial<Record<LaneKey, string>> = {};
@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!user)
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
 
-  const ent = getOOOEntitlements();
+  const ent = await getEffectiveOOOEntitlements(user.id);
   if (!isModuleEnabled(ent, "OOO-MAP-1") || !isModuleEnabled(ent, "OOO-COMMIT-1")) {
     return jsonForbiddenModule(request, "OOO-MAP-1");
   }

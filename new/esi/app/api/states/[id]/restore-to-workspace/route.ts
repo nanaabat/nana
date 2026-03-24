@@ -2,7 +2,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getStateById } from "@/lib/db/states";
 import { getProjectById } from "@/lib/db/projects";
 import { jsonError, jsonForbiddenModule, jsonOk } from "@/lib/api/http-error";
-import { getOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
+import { getEffectiveOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
 
 function slugify(s: string): string {
   return String(s)
@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!user)
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
 
-  const ent = getOOOEntitlements();
+  const ent = await getEffectiveOOOEntitlements(user.id);
   if (!isModuleEnabled(ent, "OOO-FILE-1")) {
     return jsonForbiddenModule(request, "OOO-FILE-1");
   }

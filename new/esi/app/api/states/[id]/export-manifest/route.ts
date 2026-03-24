@@ -3,14 +3,14 @@ import { getStateById } from "@/lib/db/states";
 import { getProjectById } from "@/lib/db/projects";
 import { getProjectPointers } from "@/lib/db/import-intents";
 import { jsonError, jsonForbiddenModule, jsonOk } from "@/lib/api/http-error";
-import { getOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
+import { getEffectiveOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   if (!user)
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
 
-  const ent = getOOOEntitlements();
+  const ent = await getEffectiveOOOEntitlements(user.id);
   if (!isModuleEnabled(ent, "OOO-EXPORT-1")) {
     return jsonForbiddenModule(request, "OOO-EXPORT-1");
   }

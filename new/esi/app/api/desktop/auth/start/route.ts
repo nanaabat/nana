@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/db/server";
-import crypto from "node:crypto";
 import { env } from "@/config/env";
+import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 
 function normalizeOrigin(requestUrl: string): string {
   try {
@@ -9,10 +9,6 @@ function normalizeOrigin(requestUrl: string): string {
   } catch {
     return env.NEXT_PUBLIC_APP_URL;
   }
-}
-
-function sha256Hex(input: string): string {
-  return crypto.createHash("sha256").update(input, "utf8").digest("hex");
 }
 
 export async function POST(request: Request) {
@@ -26,13 +22,7 @@ export async function POST(request: Request) {
 
   const deviceId = String(body.device_id);
   const exchangeKeyHash = String(body.exchange_key_hash);
-
-  // Best-effort sanity: if a client accidentally sends a raw key, we can hash it and still work.
-  // (If they already send a hash, hashing will change it, so we do not auto-detect beyond length.)
-  const effectiveExchangeKeyHash =
-    exchangeKeyHash.length === 64 && /^[a-f0-9]{64}$/i.test(exchangeKeyHash)
-      ? exchangeKeyHash.toLowerCase()
-      : sha256Hex(exchangeKeyHash);
+  const effectiveExchangeKeyHash = normalizeDesktopExchangeKeyHash(exchangeKeyHash);
 
   const origin = normalizeOrigin(request.url);
 

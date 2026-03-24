@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 
 function sha256Hex(input: string): string {
   return crypto.createHash("sha256").update(input, "utf8").digest("hex");
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
   }
 
   const exchangeKey = String(body.exchange_key);
-  const exchangeKeyHash = sha256Hex(exchangeKey);
+  const exchangeKeyHash = normalizeDesktopExchangeKeyHash(sha256Hex(exchangeKey));
 
   const supabase = await createSupabaseServerClient();
 

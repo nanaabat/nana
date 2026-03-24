@@ -55,8 +55,17 @@ See `package.json`. Console logs the version on startup.
 
 ## OOO versioning (preview)
 
-The commit composer includes an **OOO** dropdown with codenames (**Moment**, **Echo**, **Trace**, **Snapshot**, **Chronicle**). See **[docs/OOO.md](./docs/OOO.md)** for the working definition and future versioning models.
+The commit composer includes an **OOO** dropdown with codenames (**Moment**, **Echo**, **Trace**, **Snapshot**, **Chronicle**).
+See **[docs/OOO.md](./docs/OOO.md)** for the working codename definition (desktop behavior today).
+For the beta, see:
+- **[OOO Versioning Strategy](../../docs/ooo-versioning-strategy.md)**
+- **[OOO Technical Architecture](../../docs/ooo-technical-architecture.md)**
+- **[OOO Beta Team Playbook](../../docs/ooo-beta-team-playbook.md)**
 
 ## Commands (2D/3D + UI)
 
 All Explorer quick commands and slash commands are registered in **`src/renderer/commands-registry.js`**. Which actions are **live / stub / blocked** (and why) is documented in **[docs/COMMANDS.md](./docs/COMMANDS.md)**.
+
+For the UI capability matrix (Title Bar, Task/Tool Bar, Status Bar, Commit Panel, Toggle Panels) mapped to backend readiness for 2D/3D versioning, see **[docs/FEATURE_CHARACTERISTICS_2D_3D.md](./docs/FEATURE_CHARACTERISTICS_2D_3D.md)**.
+
+For a concise mapping of desktop features to the larger product workflow (identity, project context, commit/versioning, release reliability), see **[docs/DESKTOP_FEATURES_REFERENCE.md](./docs/DESKTOP_FEATURES_REFERENCE.md)**.

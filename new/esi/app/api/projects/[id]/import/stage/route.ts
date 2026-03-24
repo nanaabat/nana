@@ -4,7 +4,7 @@ import { createImportIntent } from "@/lib/db/import-intents";
 import { mapFileToLane, normalizeExtension, type LaneKey } from "@/lib/import/lane-mapping";
 import { buildDeterministicLayout } from "@/lib/import/workspace-layout";
 import { jsonError, jsonForbiddenModule, jsonOk } from "@/lib/api/http-error";
-import { getOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
+import { getEffectiveOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
 
 type ScanFile = { relative_path: string; filename: string; sidecar_lane_hint?: LaneKey | null };
 
@@ -13,7 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!user)
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
 
-  const ent = getOOOEntitlements();
+  const ent = await getEffectiveOOOEntitlements(user.id);
   if (!isModuleEnabled(ent, "OOO-MAP-1")) {
     return jsonForbiddenModule(request, "OOO-MAP-1");
   }

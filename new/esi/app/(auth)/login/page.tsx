@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
@@ -34,6 +35,18 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     }
 
     redirect(next);
+  }
+
+  // Desktop handoff: set cookie on the server so it exists before OAuth redirects away.
+  // Client-only useEffect was easy to race (user clicks Google before the cookie was set).
+  if (desktopExchangeKeyHash) {
+    const cookieStore = await cookies();
+    cookieStore.set("esi_desktop_exchange_key_hash", desktopExchangeKeyHash, {
+      path: "/",
+      maxAge: 30 * 60,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    });
   }
 
   return (
