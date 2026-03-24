@@ -111,14 +111,14 @@ export function ProjectMemoryPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError((data as { error?: string }).error ?? "Failed to load timeline");
+        setError((data as { error?: string }).error ?? "Failed to load Chronicle");
         setStates([]);
         return;
       }
       setError(null);
       setStates(data as StateWithFile[]);
     } catch {
-      setError("Failed to load timeline");
+      setError("Failed to load Chronicle");
       setStates([]);
     } finally {
       setLoading(false);
@@ -551,7 +551,7 @@ export function ProjectMemoryPanel({
 
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
           <Button variant="secondary" onClick={() => void loadStates()} disabled={loading}>
-            Refresh timeline
+            Refresh Chronicle
           </Button>
           <Button onClick={() => void submitCommit()} disabled={submitting}>
             {submitting ? "Saving state…" : states.length === 0 ? "Add first commit" : "Create commit"}
@@ -619,9 +619,9 @@ export function ProjectMemoryPanel({
       <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-[var(--esi-text)]">Timeline</h2>
+            <h2 className="text-lg font-semibold text-[var(--esi-text)]">Chronicle</h2>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              Every commit becomes a state in this project&apos;s memory.
+              Every commit becomes a state in this vault&apos;s memory.
             </p>
           </div>
           {compareIds.length > 0 && (
@@ -632,13 +632,13 @@ export function ProjectMemoryPanel({
         </div>
 
         {loading ? (
-          <div className="mt-4 text-sm text-[var(--esi-text-muted)]">Loading timeline…</div>
+          <div className="mt-4 text-sm text-[var(--esi-text-muted)]">Loading Chronicle…</div>
         ) : states.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-5">
             <p className="text-sm font-medium text-[var(--esi-text)]">No memory yet</p>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              This project exists, but nothing has been recorded yet. Add the first commit
-              above to make the timeline real.
+              This vault exists, but nothing has been recorded yet. Add the first commit
+              above to make the Chronicle real.
             </p>
           </div>
         ) : (

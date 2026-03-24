@@ -28,10 +28,10 @@ export default function ProjectPage() {
         setProject(data);
         setError(null);
       } else {
-        setError("Project not found");
+        setError("Vault not found");
       }
     } catch {
-      setError("Failed to load project");
+      setError("Failed to load vault");
     } finally {
       setLoading(false);
     }
@@ -66,7 +66,7 @@ export default function ProjectPage() {
   }, [loadProject]);
 
   async function handleDelete() {
-    if (!id || !confirm("Delete this project? You can create a new one afterward.")) return;
+    if (!id || !confirm("Delete this vault? You can create a new one afterward.")) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/projects/${id}`, { method: "DELETE" });
@@ -77,7 +77,7 @@ export default function ProjectPage() {
       const data = await res.json();
       setError(data.error ?? "Failed to delete");
     } catch {
-      setError("Failed to delete project");
+      setError("Failed to delete vault");
     } finally {
       setDeleting(false);
     }
@@ -94,9 +94,9 @@ export default function ProjectPage() {
   if (error || !project) {
     return (
       <div className="esi-project-overview">
-        <p className="text-[var(--esi-error)]">{error ?? "Project not found"}</p>
+        <p className="text-[var(--esi-error)]">{error ?? "Vault not found"}</p>
         <Link href="/projects" className="mt-4 inline-block text-sm text-[var(--esi-accent)] hover:underline">
-          ← Back to projects
+          ← Back to vaults
         </Link>
       </div>
     );
@@ -112,10 +112,10 @@ export default function ProjectPage() {
           role="status"
         >
           <p className="text-sm font-medium text-[var(--esi-text)]">
-            Project created
+            Vault created
           </p>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            This page is home for your design history—like a new empty repo on GitHub.
+            This page is home for your Chronicle—like a new empty vault on day one.
             Next you&apos;ll add files here from the browser.
           </p>
         </div>
@@ -138,23 +138,23 @@ export default function ProjectPage() {
             onClick={handleDelete}
             disabled={deleting}
           >
-            {deleting ? "Deleting…" : "Delete project"}
+            {deleting ? "Deleting…" : "Delete vault"}
           </Button>
         </div>
       </div>
 
       <div className="mt-6 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
         <p className="text-sm font-medium text-[var(--esi-text)]">
-          Connect your work (like linking a repo on GitHub)
+          Connect your work (like linking a remote vault)
         </p>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
           <li>
-            <strong className="text-[var(--esi-text)]">Bookmark this project</strong> — it
+            <strong className="text-[var(--esi-text)]">Bookmark this vault</strong> — it
             lives at this URL only for you until you share it.
           </li>
           <li>
-            <strong className="text-[var(--esi-text)]">Copy link</strong> — same idea as a
-            GitHub repo URL.
+            <strong className="text-[var(--esi-text)]">Copy link</strong> — your vault&apos;s
+            shareable address.
             <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
               {projectUrl ? (
                 <code className="block max-w-full flex-1 break-all rounded bg-[var(--esi-bg)] px-2 py-1.5 text-xs text-[var(--esi-text-muted)]">
@@ -168,14 +168,14 @@ export default function ProjectPage() {
                 onClick={copyProjectLink}
                 disabled={!projectUrl}
               >
-                {linkCopied ? "Copied" : "Copy project link"}
+                {linkCopied ? "Copied" : "Copy vault link"}
               </Button>
             </div>
           </li>
           <li>
-            <strong className="text-[var(--esi-text)]">Add files</strong> — On GitHub you{" "}
-            <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">git push</code>. Here,
-            your first upload will create a <strong>state</strong> on this project (Illustrator,
+            <strong className="text-[var(--esi-text)]">Add files</strong> — In classic Git you{" "}
+            <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">git push</code>. In OOO,
+            your first upload will create a <strong>state</strong> on this vault (Illustrator,
             InDesign, Rhino, etc.). The button above is next to build.
           </li>
         </ol>

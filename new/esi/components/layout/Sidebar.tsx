@@ -7,7 +7,7 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview" },
-  { href: "/projects", label: "Projects" },
+  { href: "/projects", label: "Vaults" },
   { href: "/activity", label: "Activity" },
   { href: "/billing", label: "Billing & Plan" },
   { href: "/settings", label: "Settings" },

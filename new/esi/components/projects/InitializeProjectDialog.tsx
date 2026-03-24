@@ -46,7 +46,7 @@ export function InitializeProjectDialog({
 
   const titleError = useMemo(() => {
     if (!touched) return undefined;
-    if (!title.trim()) return "Project name is required.";
+    if (!title.trim()) return "Vault name is required.";
     if (title.trim().length < 2) return "Name is too short.";
     return undefined;
   }, [title, touched]);
@@ -63,7 +63,7 @@ export function InitializeProjectDialog({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Create a new project"
+      aria-label="Create a new vault"
     >
       <div className="w-full max-w-xl rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] shadow-2xl">
         {/* Header: title + intro */}
@@ -71,10 +71,10 @@ export function InitializeProjectDialog({
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-xl font-semibold text-[var(--esi-text)]">
-                Create a new project
+                Create a new vault
               </h2>
               <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-                Projects contain your states (drafts and commits) and the files you link to each state. Have work elsewhere? You’ll add it as states in this project.
+                A vault holds your states (drafts and commits) and the files you link to each state. Have work elsewhere? You’ll add it as states in this vault.
               </p>
               <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
                 Required fields are marked with an asterisk (*).
@@ -102,7 +102,7 @@ export function InitializeProjectDialog({
               </div>
               <div>
                 <Input
-                  label="Project name *"
+                  label="Vault name *"
                   placeholder="e.g. brand-identity-2025"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -110,7 +110,7 @@ export function InitializeProjectDialog({
                   error={titleError}
                 />
                 <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-                  Good project names are short and memorable. How about{" "}
+                  Good vault names are short and memorable. How about{" "}
                   <button
                     type="button"
                     onClick={() => setTitle(suggestion)}
@@ -169,7 +169,7 @@ export function InitializeProjectDialog({
                 </div>
               </div>
               <p className="text-xs text-[var(--esi-text-muted)]">
-                {projectLimitLabel}: up to 5 projects. You can upgrade later for more.
+                {projectLimitLabel}: up to 5 vaults. You can upgrade later for more.
               </p>
             </div>
           </section>
@@ -204,14 +204,14 @@ export function InitializeProjectDialog({
                     href={`/projects/${existingProject.id}`}
                     className="text-sm font-medium text-[var(--esi-accent)] hover:underline"
                   >
-                    Open your project &quot;{existingProject.title || "Untitled"}&quot; →
+                    Open your vault &quot;{existingProject.title || "Untitled"}&quot; →
                   </a>
                 ) : (
                   <a
                     href="/projects"
                     className="text-sm font-medium text-[var(--esi-accent)] hover:underline"
                   >
-                    Open Projects page →
+                    Open Vaults page →
                   </a>
                 )}
               </div>
@@ -250,7 +250,7 @@ export function InitializeProjectDialog({
             }}
             className="bg-[var(--esi-success)] text-white hover:opacity-90"
           >
-            {loading ? "Creating…" : "Create project"}
+            {loading ? "Creating…" : "Create vault"}
           </Button>
         </div>
       </div>

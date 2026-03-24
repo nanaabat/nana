@@ -2450,6 +2450,16 @@
         background: rgba(255, 255, 255, 0.08);
         border-color: rgba(255, 255, 255, 0.12);
       }
+      /* Defaults: model lane + Moment; hide picker UI until workflows need it. */
+      .composer-engine-pills--hidden {
+        display: none !important;
+      }
+      .tm-folder-context {
+        margin: 0 0 12px;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
       .composer-pill--lane {
         padding-right: 8px;
         gap: 4px;
@@ -3390,6 +3400,11 @@
         color: var(--accent-text);
         font-weight: 500;
       }
+      .status-muted {
+        color: var(--dim);
+        font-weight: 400;
+        opacity: 0.92;
+      }
       .status-sep {
         color: var(--border-strong);
         margin: 0 4px;
@@ -3513,6 +3528,175 @@
         outline: none;
         box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
       }
+      /* Create project modal — same structure / tone as web CreateProjectForm (esi-test) */
+      .modal-card--wide {
+        max-width: 640px;
+        max-height: min(92vh, 900px);
+        overflow-y: auto;
+      }
+      .cp-lead {
+        margin: 0 0 10px 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .cp-required-note {
+        margin: 0 0 18px 0;
+        font-size: 11px;
+        color: var(--dim);
+      }
+      .cp-block {
+        margin-bottom: 22px;
+      }
+      .cp-section-title {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 0 0 12px 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        letter-spacing: -0.02em;
+      }
+      .cp-num {
+        color: var(--dim);
+        font-weight: 600;
+      }
+      .cp-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03);
+        padding: 18px 20px;
+      }
+      .cp-label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .cp-label--mt {
+        margin-top: 14px;
+      }
+      .cp-input,
+      .cp-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg-deep);
+        color: var(--text);
+        font-size: 13px;
+        font-family: inherit;
+        outline: none;
+      }
+      .cp-input:focus,
+      .cp-textarea:focus {
+        border-color: var(--border-focus);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .cp-textarea {
+        resize: vertical;
+        min-height: 88px;
+      }
+      .cp-hint {
+        margin: 0;
+        font-size: 11px;
+        color: var(--dim);
+      }
+      .cp-hint--dim {
+        margin-top: 14px;
+      }
+      .cp-hint strong {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .cp-vis-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .cp-vis-btn {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .cp-vis-btn:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+      }
+      .cp-vis-btn.is-active {
+        border-color: rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+      }
+      .cp-error {
+        margin: 0 0 12px 0;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(248, 113, 113, 0.4);
+        background: rgba(248, 113, 113, 0.08);
+        font-size: 12px;
+        color: var(--text);
+      }
+      .cp-error.hidden {
+        display: none !important;
+      }
+      .cp-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 8px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border);
+      }
+      .btn-create-project {
+        padding: 0 18px;
+        min-width: 140px;
+        height: 36px;
+        border-radius: 8px;
+        border: 1px solid #16a34a;
+        background: #22c55e;
+        color: #052e16;
+        font-weight: 600;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .btn-create-project:hover:not(:disabled) {
+        filter: brightness(1.05);
+      }
+      .btn-create-project:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .welcome-cta-card--primary {
+        border-color: rgba(34, 197, 94, 0.35);
+        background: rgba(34, 197, 94, 0.07);
+      }
+      .welcome-cta-card--primary:hover {
+        border-color: rgba(34, 197, 94, 0.55);
+        background: rgba(34, 197, 94, 0.1);
+      }
+      .welcome-flow-hint {
+        max-width: 520px;
+        margin: 0 auto 8px;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--dim);
+      }
+
       .status-mini {
         font-size: 11px;
         color: var(--muted);
@@ -3556,7 +3740,7 @@
   <body>
     <header class="titlebar">
       <div class="titlebar-left no-drag">
-        <button type="button" class="tb-icon" id="btnAccountSidebar" title="Account &amp; projects" aria-label="Open account sidebar">
+        <button type="button" class="tb-icon" id="btnAccountSidebar" title="Account &amp; vaults" aria-label="Open account sidebar">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="4" y="5" width="6" height="14" rx="1" />
             <line x1="13" y1="7" x2="19" y2="7" />
@@ -3569,9 +3753,10 @@
             <button type="button" class="menubar-trigger" id="menuTriggerFile" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelFile">File</button>
             <div class="menu-panel hidden no-drag" id="menuPanelFile" role="menu" aria-hidden="true">
               <button type="button" class="menu-item" role="menuitem" data-action="file-new-commit-tab">New commit tab</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-new-project">New vault…</button>
               <button type="button" class="menu-item" role="menuitem" data-action="file-open-folder">Open folder…</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="file-open-web-project">Open project on web</button>
-              <div class="menu-label">Recent projects</div>
+              <button type="button" class="menu-item" role="menuitem" data-action="file-open-web-project">Open vault on web</button>
+              <div class="menu-label">Recent vaults</div>
               <div id="menuFileRecent" class="menu-sub-list" role="presentation"></div>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item" role="menuitem" data-action="file-close-tab" id="menuFileCloseTab">Close commit tab</button>
@@ -3607,7 +3792,7 @@
               <button type="button" class="menu-item" role="menuitem" data-action="sel-lane" data-lane="presentation">presentation</button>
               <button type="button" class="menu-item" role="menuitem" data-action="sel-lane" data-lane="other">other</button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="sel-focus-project">Reveal project in sidebar</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="sel-focus-project">Reveal vault in sidebar</button>
             </div>
           </div>
           <div class="menu-root">
@@ -3630,10 +3815,10 @@
               <button type="button" class="menu-item" role="menuitem" data-action="go-back">Back <span class="menu-kbd">‹</span></button>
               <button type="button" class="menu-item" role="menuitem" data-action="go-forward">Forward <span class="menu-kbd">›</span></button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="go-web-project">Open current project on web</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="go-web-project">Open current vault on web</button>
               <button type="button" class="menu-item" role="menuitem" data-action="go-web-home">Open Esi home</button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item menu-item-soon" role="menuitem" disabled title="Coming soon">Go to state on timeline…</button>
+              <button type="button" class="menu-item menu-item-soon" role="menuitem" disabled title="Coming soon">Go to state on Chronicle…</button>
             </div>
           </div>
           <div class="menu-root">
@@ -3642,7 +3827,7 @@
               <button type="button" class="menu-item" role="menuitem" data-action="commit-new">New commit <span class="menu-kbd">+ tab</span></button>
               <button type="button" class="menu-item" role="menuitem" data-action="commit-open-panel">Open commit panel</button>
               <div class="menu-sep"></div>
-              <button type="button" class="menu-item" role="menuitem" data-action="commit-submit">Submit to timeline</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="commit-submit">Submit to Chronicle</button>
               <div class="menu-sep"></div>
               <div class="menu-label">Lane</div>
               <button type="button" class="menu-item" role="menuitem" data-action="commit-lane" data-lane="model">model</button>
@@ -3657,11 +3842,11 @@
             </div>
           </div>
           <div class="menu-root">
-            <button type="button" class="menubar-trigger" id="menuTriggerTimeline" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelTimeline">Timeline</button>
+            <button type="button" class="menubar-trigger" id="menuTriggerTimeline" aria-expanded="false" aria-haspopup="true" aria-controls="menuPanelTimeline">Chronicle</button>
             <div class="menu-panel hidden no-drag" id="menuPanelTimeline" role="menu" aria-hidden="true">
-              <button type="button" class="menu-item" role="menuitem" data-action="tl-refresh">Refresh projects</button>
-              <button type="button" class="menu-item" role="menuitem" data-action="tl-open-web">Open timeline on web</button>
-              <div class="menu-label">Select project</div>
+              <button type="button" class="menu-item" role="menuitem" data-action="tl-refresh">Refresh vaults</button>
+              <button type="button" class="menu-item" role="menuitem" data-action="tl-open-web">Open Chronicle on web</button>
+              <div class="menu-label">Select vault</div>
               <div id="menuTimelineProjects" class="menu-sub-list" role="presentation"></div>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item menu-item-soon" role="menuitem" disabled title="Coming soon">Compare with previous state…</button>
@@ -3729,7 +3914,7 @@
         <button type="button" class="tb-icon" id="tbNavFwd" title="Forward">›</button>
         <div class="tb-search-wrap" id="tbSearchWrap" role="search">
           <span class="search-glyph" aria-hidden="true">⌕</span>
-          <input type="search" class="tb-search" id="tbSearch" placeholder="Search" autocomplete="off" aria-label="Search recent projects" />
+          <input type="search" class="tb-search" id="tbSearch" placeholder="Search" autocomplete="off" aria-label="Search recent vaults" />
         </div>
       </div>
       <span class="titlebar-sep" aria-hidden="true"></span>
@@ -3773,7 +3958,7 @@
           </div>
           <div class="account-search-wrap">
             <span class="account-search-glyph" aria-hidden="true">⌕</span>
-            <input type="search" class="account-search-input" id="accountSearchProjects" placeholder="Search projects" autocomplete="off" />
+            <input type="search" class="account-search-input" id="accountSearchProjects" placeholder="Search vaults" autocomplete="off" />
           </div>
           <div class="account-scroll">
             <div>
@@ -3783,8 +3968,8 @@
                   type="button"
                   class="account-refresh-btn"
                   id="btnRefreshProjects"
-                  title="Refresh projects from web API"
-                  aria-label="Refresh projects"
+                  title="Refresh vaults from web API"
+                  aria-label="Refresh vaults"
                   hidden
                 >
                   ↻
@@ -3793,7 +3978,7 @@
               <div id="projectTimelineList" class="tm-list"></div>
             </div>
             <div class="hidden" id="blockPairingSidebar">
-              <div class="tm-label">PAIR PROJECT</div>
+              <div class="tm-label">PAIR VAULT</div>
               <p class="tm-empty" style="margin-bottom: 8px">Paste the code from the Esi web app to bind this device.</p>
               <input id="pairingCode" class="pairing-input" placeholder="Pairing code" autocomplete="off" />
               <div class="btn-row">
@@ -3825,7 +4010,7 @@
               <div class="commit-panel-header-actions">
                 <button type="button" class="tb-icon" id="btnHeaderTabAdd" title="New commit" aria-label="New commit">+</button>
                 <button type="button" class="tb-icon" id="btnDockCommitSide" title="Move panel to right" aria-label="Dock commit panel on the other side">⇄</button>
-                <button type="button" class="tb-icon" id="btnHeaderTabHistory" title="Open project on web">◷</button>
+                <button type="button" class="tb-icon" id="btnHeaderTabHistory" title="Open vault on web">◷</button>
                 <button type="button" class="tb-icon" id="btnTabClosePane" title="Hide commit panel">×</button>
               </div>
             </div>
@@ -3842,7 +4027,7 @@
                         <span class="composer-ref-chev" aria-hidden="true">›</span>
                         <span id="filesCountLabelText">&gt; 0 Files</span>
                       </button>
-                      <button type="button" class="composer-ico-btn composer-ref-folder" id="btnChooseFolder" title="Choose project folder" aria-label="Choose folder">
+                      <button type="button" class="composer-ico-btn composer-ref-folder" id="btnChooseFolder" title="Choose vault folder" aria-label="Choose folder">
                         <span class="ico-folder-mini" aria-hidden="true"></span>
                       </button>
                       <input id="folderPicker" type="file" webkitdirectory directory multiple />
@@ -3880,27 +4065,29 @@
                     </div>
                     <div class="composer-bottom-bar composer-ref-footer no-drag">
                       <div class="composer-bottom-left">
-                        <div class="composer-pill composer-pill--lane composer-pill--agent" title="Layer — which lane this push uses (OOO mapping TBD)">
-                          <span class="composer-pill-ico" aria-hidden="true">∞</span>
-                          <span class="composer-pill-agent-label">Layer</span>
-                          <select id="laneKey" class="composer-pill-select" aria-label="Layer / lane">
-                            <option value="model">Model</option>
-                            <option value="drawings">Drawings</option>
-                            <option value="presentation">Presentation</option>
-                            <option value="other">Other</option>
-                          </select>
-                          <span class="composer-pill-chev" aria-hidden="true">⌄</span>
-                        </div>
-                        <div class="composer-pill composer-pill--auto composer-pill--ooo" title="OOO — versioning codename (see docs/OOO.md)">
-                          <span class="composer-pill-auto-label composer-pill-ooo-label">OOO</span>
-                          <select id="oooVersion" class="composer-pill-select composer-pill-select--ooo" aria-label="OOO versioning codename">
-                            <option value="moment">Moment</option>
-                            <option value="echo">Echo</option>
-                            <option value="trace">Trace</option>
-                            <option value="snapshot">Snapshot</option>
-                            <option value="chronicle">Chronicle</option>
-                          </select>
-                          <span class="composer-pill-chev" aria-hidden="true">⌄</span>
+                        <div class="composer-engine-pills--hidden" aria-hidden="true">
+                          <div class="composer-pill composer-pill--lane composer-pill--agent" title="Lane for this commit (import mapping uses its own heuristics)">
+                            <span class="composer-pill-ico" aria-hidden="true">∞</span>
+                            <span class="composer-pill-agent-label">Lane</span>
+                            <select id="laneKey" class="composer-pill-select" aria-label="Workspace lane" tabindex="-1">
+                              <option value="model">3D / CAD</option>
+                              <option value="drawings">Drawings</option>
+                              <option value="presentation">Presentation</option>
+                              <option value="other">Other</option>
+                            </select>
+                            <span class="composer-pill-chev" aria-hidden="true">⌄</span>
+                          </div>
+                          <div class="composer-pill composer-pill--auto composer-pill--ooo" title="Internal bundle label (not shown in composer)">
+                            <span class="composer-pill-auto-label composer-pill-ooo-label">Bundle</span>
+                            <select id="oooVersion" class="composer-pill-select composer-pill-select--ooo" aria-label="Bundle label" tabindex="-1">
+                              <option value="moment">Moment</option>
+                              <option value="echo">Echo</option>
+                              <option value="trace">Trace</option>
+                              <option value="snapshot">Snapshot</option>
+                              <option value="chronicle">Chronicle</option>
+                            </select>
+                            <span class="composer-pill-chev" aria-hidden="true">⌄</span>
+                          </div>
                         </div>
                       </div>
                       <div class="composer-bottom-right composer-ref-tools">
@@ -3957,12 +4144,27 @@
                     <button type="button" id="welcomeOpenHelp">Help</button>
                   </div>
                 </div>
+                <p class="welcome-flow-hint">
+                  Create a vault first (same flow as the web app), then import a folder or push commits.
+                </p>
                 <div class="welcome-cta-row cursor-style">
+                  <button type="button" class="welcome-cta-card cursor-card welcome-cta-card--primary" id="welcomeCreateProject">
+                    <span class="cta-icon cursor-icon">
+                      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" opacity="0.35"/><path d="M12 8v8M8 12h8"/></svg>
+                    </span>
+                    <span class="cta-label">Create vault</span>
+                  </button>
+                  <button type="button" class="welcome-cta-card cursor-card" id="welcomeImportFolder">
+                    <span class="cta-icon cursor-icon">
+                      <svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/><path d="M12 11v6M9 14h6"/></svg>
+                    </span>
+                    <span class="cta-label">Import folder</span>
+                  </button>
                   <button type="button" class="welcome-cta-card cursor-card" id="welcomeLinkFolder">
                     <span class="cta-icon cursor-icon">
                       <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" /></svg>
                     </span>
-                    <span class="cta-label">Open project</span>
+                    <span class="cta-label">Link folder</span>
                   </button>
                   <button type="button" class="welcome-cta-card cursor-card" id="welcomeOpenWeb">
                     <span class="cta-icon cursor-icon">
@@ -3976,14 +4178,8 @@
                     </span>
                     <span class="cta-label">New commit</span>
                   </button>
-                  <button type="button" class="welcome-cta-card cursor-card" id="welcomeImportFolder">
-                    <span class="cta-icon cursor-icon">
-                      <svg viewBox="0 0 24 24"><path d="M4 7h6l2 2h8v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z"/><path d="M12 11v6M9 14h6"/></svg>
-                    </span>
-                    <span class="cta-label">Import folder</span>
-                  </button>
                 </div>
-                <div class="welcome-recent-head">Recent projects</div>
+                <div class="welcome-recent-head">Recent vaults</div>
                 <div id="welcomeRecentList" class="welcome-recent-list" role="list"></div>
                 <div class="recent-section welcome-recent-commits">
                   <div class="recent-title">Recent commits</div>
@@ -4056,7 +4252,7 @@
             />
             <button type="button" class="layout-new-agent no-drag" id="btnLayoutNewCommit">+ New commit</button>
             <div>
-              <div class="layout-section-label">PROJECTS</div>
+              <div class="layout-section-label">VAULTS</div>
               <div id="layoutSidebarProjectsList" class="tm-list"></div>
             </div>
 
@@ -4092,13 +4288,14 @@
                 <span>NO FOLDER OPENED</span>
               </button>
               <div class="explorer-section-body" id="explorerBodyNoFolder">
+                <p class="explorer-muted">Create a vault on the Welcome screen (same as esi-test web), then import a folder into that vault.</p>
                 <p class="explorer-muted">You have not yet opened a folder.</p>
                 <p class="explorer-muted">You can clone a repository locally.</p>
                 <div class="explorer-btn-row">
                   <button type="button" class="explorer-btn-primary" id="btnExplorerOpenFolder">Open folder</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerImportFolder">Import folder</button>
                   <button type="button" class="explorer-btn-primary" id="btnExplorerCloneRepo">Clone repository</button>
-                  <button type="button" class="explorer-btn-primary" id="btnExplorerOpenWeb">Open project on web</button>
+                  <button type="button" class="explorer-btn-primary" id="btnExplorerOpenWeb">Open vault on web</button>
                 </div>
                 <p class="explorer-muted">
                   Git, pairing, and timeline sync:
@@ -4129,24 +4326,24 @@
               <div class="explorer-section-head-row">
                 <button type="button" class="explorer-section-head" id="explorerToggleTimeline" aria-expanded="false" style="flex: 1; padding-right: 0">
                   <span class="explorer-chev" aria-hidden="true">▼</span>
-                  <span>TIMELINE</span>
+                  <span>CHRONICLE</span>
                 </button>
                 <div class="explorer-timeline-tools">
-                  <button type="button" id="btnExplorerTimelineRefresh" title="Refresh projects">↻</button>
+                  <button type="button" id="btnExplorerTimelineRefresh" title="Refresh vaults">↻</button>
                   <button type="button" id="btnExplorerTimelineFilter" title="Filter (soon)">⏷</button>
                   <button type="button" id="btnExplorerTimelineMore" title="More">⋯</button>
                 </div>
               </div>
               <div class="explorer-section-body">
-                <p class="explorer-muted">The active editor cannot provide timeline information.</p>
+                <p class="explorer-muted">The active editor cannot provide Chronicle information.</p>
                 <p class="explorer-muted">
-                  Moments and states sync from the web timeline when you’re signed in. Use
-                  <strong style="color: var(--text)">Refresh</strong> or open the project on the web.
+                  Moments and states sync from the web Chronicle when you’re signed in. Use
+                  <strong style="color: var(--text)">Refresh</strong> or open the vault on the web.
                 </p>
                 <ul class="explorer-cmd-list">
                   <li data-explorer-cmd="refresh">Pull latest states from web</li>
                   <li data-explorer-cmd="commit">Record a design commit (side panel)</li>
-                  <li data-explorer-cmd="history">Scrub history by lane (filter — soon)</li>
+                  <li data-explorer-cmd="history">Scrub Chronicle by lane (filter — soon)</li>
                 </ul>
               </div>
             </div>
@@ -4158,24 +4355,26 @@
 
     <div class="info-strip">
       <span class="ico-clock" aria-hidden="true"></span>
-      <span id="statusMoments">0 moments on timeline</span>
+      <span id="statusMoments">0 moments on Chronicle</span>
       <span>·</span>
-      <button type="button" class="folder-hint-btn" id="statusFolderHint" title="Choose project folder">
+      <button type="button" class="folder-hint-btn" id="statusFolderHint" title="Choose vault folder">
         Link a folder to commit files
       </button>
     </div>
 
     <footer class="statusbar no-drag">
       <div class="statusbar-left">
-        <svg class="branch-ico svg-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path fill="currentColor" d="M4 3a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm0 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm7.5-6.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM5.5 4.2v1.1c.85.35 1.45 1.18 1.45 2.15s-.6 1.8-1.45 2.15v1.1a3.5 3.5 0 0 0 2.95-3.25h1.55a1.5 1.5 0 1 0 0-1h-1.55A3.5 3.5 0 0 0 5.5 4.2z"/>
-        </svg>
-        <span class="status-accent" id="statusLane">main</span>
-        <span class="status-sep">|</span>
         <svg class="folder-ico svg-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
           <path fill="currentColor" d="M2 4a1 1 0 0 1 1-1h3.38a1 1 0 0 1 .89.55L8 5h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
         </svg>
+        <span class="status-muted" title="Folder you linked for commits">Folder</span>
         <span class="status-accent" id="statusDraftLabel">Time machine draft</span>
+        <span class="status-sep">|</span>
+        <svg class="branch-ico svg-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" title="Workspace lane (design track)">
+          <path fill="currentColor" d="M4 3a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm0 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm7.5-6.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM5.5 4.2v1.1c.85.35 1.45 1.18 1.45 2.15s-.6 1.8-1.45 2.15v1.1a3.5 3.5 0 0 0 2.95-3.25h1.55a1.5 1.5 0 1 0 0-1h-1.55A3.5 3.5 0 0 0 5.5 4.2z"/>
+        </svg>
+        <span class="status-muted">Lane</span>
+        <span class="status-accent" id="statusLane">3D / CAD</span>
       </div>
       <div class="statusbar-mid" id="desktopVersion">Web: …</div>
       <div class="statusbar-right">
@@ -4203,10 +4402,68 @@
       </div>
     </div>
 
+    <div id="modalCreateProject" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="createProjectHeading">
+      <div class="modal-card modal-card--wide no-drag">
+        <h2 id="createProjectHeading">Create a new vault</h2>
+        <p class="cp-lead">
+          A vault holds your states (drafts and commits) and the files you attach to each state. You add design files when you
+          create states—mirrors the web app’s vault setup.
+        </p>
+        <p class="cp-lead">
+          After you create the vault, import a folder or add commits from this desktop app.
+        </p>
+        <p class="cp-required-note">Required fields are marked with an asterisk (*).</p>
+
+        <section class="cp-block">
+          <h3 class="cp-section-title"><span class="cp-num">1</span> General</h3>
+          <div class="cp-card">
+            <label class="cp-label" for="createProjectTitleInput">Vault name *</label>
+            <input
+              class="cp-input"
+              id="createProjectTitleInput"
+              type="text"
+              placeholder="e.g. spring-2026-pavilion"
+              autocomplete="off"
+            />
+            <label class="cp-label cp-label--mt" for="createProjectDescription">Description</label>
+            <textarea
+              class="cp-textarea"
+              id="createProjectDescription"
+              placeholder="Short summary for cards and lists (optional)"
+              rows="4"
+            ></textarea>
+            <p class="cp-hint" id="createProjectDescCount">0 / 200 words</p>
+          </div>
+        </section>
+
+        <section class="cp-block">
+          <h3 class="cp-section-title"><span class="cp-num">2</span> Configuration</h3>
+          <div class="cp-card">
+            <span class="cp-label">Choose visibility *</span>
+            <p class="cp-hint" style="margin-bottom: 0">Choose who can see this vault and (later) contribute states.</p>
+            <input type="hidden" id="createProjectVisibility" value="private" />
+            <div class="cp-vis-row" id="createProjectVisRow">
+              <button type="button" class="cp-vis-btn is-active" data-vis="private">Private</button>
+              <button type="button" class="cp-vis-btn" data-vis="unlisted">Unlisted</button>
+              <button type="button" class="cp-vis-btn" data-vis="public">Public</button>
+            </div>
+            <p class="cp-hint cp-hint--dim">Matches <strong>esi-test</strong> — create here, then import or commit.</p>
+          </div>
+        </section>
+
+        <div id="createProjectError" class="cp-error hidden" role="alert"></div>
+
+        <div class="cp-footer">
+          <button type="button" class="btn-ghost" id="btnCreateProjectCancel">Cancel</button>
+          <button type="button" class="btn-create-project" id="btnCreateProjectSubmit">Create vault</button>
+        </div>
+      </div>
+    </div>
+
     <div id="modalImportFolder" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="importFolderTitle">
       <div class="modal-card no-drag" style="max-width: 920px;">
-        <h2 id="importFolderTitle">Import from folder</h2>
-        <p class="modal-muted">Map files to lanes, preview deterministic layout, then stage and seal.</p>
+        <h2 id="importFolderTitle">Import folder into vault</h2>
+        <p class="modal-muted">Map files to lanes, preview layout, then seal — same pipeline as the web after you have a vault.</p>
         <div id="importMappingWarnings" class="status-mini"></div>
         <div id="importMappingList" class="modal-signin-steps" style="max-height: 220px; overflow: auto;"></div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;">

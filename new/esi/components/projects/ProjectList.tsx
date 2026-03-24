@@ -30,35 +30,35 @@ export function ProjectList({
           id="esi-project-list-heading"
           className="esi-project-list__title text-lg font-semibold text-[var(--esi-text)]"
         >
-          Your worlds
+          Your vaults
         </h2>
         {canCreateProject && createProjectHref ? (
           <Link href={createProjectHref} className={createBtnClass}>
-            Create project
+            Create vault
           </Link>
         ) : (
           <Button variant="primary" onClick={onCreateProject} disabled={!canCreateProject}>
-            Create project
+            Create vault
           </Button>
         )}
       </div>
       {!canCreateProject && (
         <p className="esi-project-list__limit mt-2 text-sm text-[var(--esi-text-muted)]">
-          You&apos;ve reached your project limit. Upgrade to add more.
+          You&apos;ve reached your vault limit. Upgrade to add more.
         </p>
       )}
       {projects.length === 0 ? (
         <div className="esi-project-list__empty mt-6 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center">
           <p className="text-[var(--esi-text-muted)]">
-            No projects yet. Create your first world to start tracking states.
+            No vaults yet. Create your first to start tracking states in your Chronicle.
           </p>
           {canCreateProject && createProjectHref ? (
             <Link href={createProjectHref} className={`${createBtnClass} mt-4`}>
-              Create project
+              Create vault
             </Link>
           ) : (
             <Button variant="primary" className="mt-4" onClick={onCreateProject}>
-              Create project
+              Create vault
             </Button>
           )}
         </div>

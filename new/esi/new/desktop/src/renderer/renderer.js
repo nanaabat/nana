@@ -104,6 +104,14 @@ function folderNameForCommittedTab(primaryFile) {
   return null;
 }
 
+/** Status bar copy for `lane_key` (avoids “model” reading like an AI model name). */
+const LANE_DISPLAY_LABEL = {
+  model: "3D / CAD",
+  drawings: "Drawings",
+  presentation: "Presentation",
+  other: "Other",
+};
+
 const state = {
   deviceId: getOrCreateDeviceId(),
   exchangeKey: null,
@@ -452,7 +460,7 @@ async function refreshProjectList() {
       const msg =
         typeof data?.error === "string" && data.error.trim()
           ? data.error.trim()
-          : `Could not load projects (${res.status})`;
+          : `Could not load vaults (${res.status})`;
       throw new Error(msg);
     }
     state.projects = Array.isArray(data) ? data : [];
@@ -501,8 +509,8 @@ function syncProjectsToolbar() {
   }
   if (search) {
     search.disabled = !signedIn;
-    search.placeholder = signedIn ? "Search projects" : "Sign in to search";
-    search.title = signedIn ? "Filter loaded projects" : "Sign in first — projects load from the web API";
+    search.placeholder = signedIn ? "Search vaults" : "Sign in to search";
+    search.title = signedIn ? "Filter loaded vaults" : "Sign in first — vaults load from the web API";
   }
 }
 
@@ -551,7 +559,7 @@ function renderWelcomeRecent() {
     const div = document.createElement("div");
     div.className = "welcome-recent-empty";
     div.textContent =
-      "Sign in to list your web projects here. Open the account rail (left), then Start sign-in.";
+      "Sign in to list your web vaults here. Open the account rail (left), then Start sign-in.";
     list.appendChild(div);
     return;
   }
@@ -559,7 +567,7 @@ function renderWelcomeRecent() {
     const div = document.createElement("div");
     div.className = "welcome-recent-empty";
     div.textContent =
-      "No projects yet. Create one in the Esi web app — it should sync automatically.";
+      "No vaults yet. Create one in the Esi web app — it should sync automatically.";
     list.appendChild(div);
     return;
   }
@@ -585,7 +593,7 @@ function renderProjectList() {
     wrap.className = "tm-empty tm-empty-signin";
     const p = document.createElement("p");
     p.textContent =
-      "Projects load from the same Esi web API you sign into. Connect your account to sync TIME MACHINE.";
+      "Vaults load from the same Esi web API you sign into. Connect your account to sync TIME MACHINE.";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn-primary";
@@ -605,7 +613,7 @@ function renderProjectList() {
     sp.className = "tm-spinner";
     sp.setAttribute("aria-hidden", "true");
     const tx = document.createElement("span");
-    tx.textContent = "Loading projects…";
+    tx.textContent = "Loading vaults…";
     wrap.appendChild(sp);
     wrap.appendChild(tx);
     elProjectList.appendChild(wrap);
@@ -618,12 +626,23 @@ function renderProjectList() {
     wrap.className = "tm-state-error";
     const p = document.createElement("p");
     p.className = "tm-error-msg";
-    p.textContent = state.projectsError;
+    const unauth = /unauthorized/i.test(state.projectsError);
+    p.textContent = unauth
+      ? "Session expired or not accepted by the server. Use the same web URL as in the header, then sign in again."
+      : state.projectsError;
     const row = document.createElement("div");
     row.className = "tm-error-actions";
+    if (unauth) {
+      const again = document.createElement("button");
+      again.type = "button";
+      again.className = "btn-primary";
+      again.textContent = "Sign in again";
+      again.addEventListener("click", () => void signInAgainFromApiAuthFailure());
+      row.appendChild(again);
+    }
     const retry = document.createElement("button");
     retry.type = "button";
-    retry.className = "btn-primary";
+    retry.className = unauth ? "btn-ghost" : "btn-primary";
     retry.textContent = "Retry";
     retry.addEventListener("click", () => void refreshProjectList());
     const openWeb = document.createElement("button");
@@ -634,6 +653,12 @@ function renderProjectList() {
     row.appendChild(retry);
     row.appendChild(openWeb);
     wrap.appendChild(p);
+    if (state.folderLabel) {
+      const folderLine = document.createElement("p");
+      folderLine.className = "tm-folder-context";
+      folderLine.textContent = `Linked folder on this device: “${state.folderLabel}” — pick a vault again after you’re signed in.`;
+      wrap.appendChild(folderLine);
+    }
     wrap.appendChild(row);
     elProjectList.appendChild(wrap);
     syncMenuDisabledStates();
@@ -644,7 +669,7 @@ function renderProjectList() {
     const wrap = document.createElement("div");
     wrap.className = "tm-empty tm-empty-signedin";
     const p = document.createElement("p");
-    p.textContent = "No projects yet. Create one in the web app, then refresh (↻) or open the site below.";
+    p.textContent = "No vaults yet. Create one in the web app, then refresh (↻) or open the site below.";
     const row = document.createElement("div");
     row.className = "tm-empty-actions";
     const ow = document.createElement("button");
@@ -903,19 +928,20 @@ function updateFilesCountLabel() {
 }
 
 function updateLaneStatus() {
-  const lane = $("laneKey")?.value || "main";
-  statusLane.textContent = lane;
+  const lane = $("laneKey")?.value || "model";
+  const label = LANE_DISPLAY_LABEL[lane] || lane;
+  statusLane.textContent = label;
   const tab = getActiveTab();
   if (tab) tab.laneKey = lane;
 }
 
 function updateMomentsCount() {
   const n = commitsList.querySelectorAll("li").length;
-  statusMoments.textContent = `${n} moment${n === 1 ? "" : "s"} on timeline`;
+  statusMoments.textContent = `${n} moment${n === 1 ? "" : "s"} on Chronicle`;
 }
 
 function setStatusDraftFromFolder() {
-  const draft = state.folderLabel || "Time machine draft";
+  const draft = state.folderLabel || "—";
   statusDraftLabel.textContent = draft;
 }
 
@@ -930,7 +956,7 @@ function updateCommitChromeEnabled() {
   $("btnCreateCommit").disabled = !ok;
   if (!ok) {
     commitStatus.textContent = state.token
-      ? "Select a project in TIME MACHINE or claim a pairing code."
+      ? "Select a vault in TIME MACHINE or claim a pairing code."
       : "";
   }
 }
@@ -1000,7 +1026,7 @@ function handleTitlebarInvite() {
     [
       "Collaboration invites aren’t available on your current plan.",
       "",
-      "When your team is on a plan that includes shared projects, you’ll invite collaborators from here.",
+      "When your team is on a plan that includes shared vaults, you’ll invite collaborators from here.",
       "",
       "Plan details aren’t shown in the desktop app yet — manage billing on the web.",
     ].join("\n")
@@ -1096,6 +1122,128 @@ function closeSignInModal() {
   elModalSignIn.classList.add("hidden");
 }
 
+/** Aligned with web `CreateProjectForm` / POST /api/projects. */
+const CREATE_PROJECT_DESC_MAX_WORDS = 200;
+
+function countWordsRaw(s) {
+  return String(s || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+function closeCreateProjectModal() {
+  $("modalCreateProject")?.classList.add("hidden");
+}
+
+function updateCreateProjectVisButtons() {
+  const val = $("createProjectVisibility")?.value || "private";
+  document.querySelectorAll("#createProjectVisRow .cp-vis-btn").forEach((b) => {
+    b.classList.toggle("is-active", b.dataset.vis === val);
+  });
+}
+
+function updateCreateProjectFormState() {
+  const n = countWordsRaw($("createProjectDescription")?.value || "");
+  const countEl = $("createProjectDescCount");
+  if (countEl) {
+    countEl.textContent = `${n} / ${CREATE_PROJECT_DESC_MAX_WORDS} words`;
+    countEl.style.color = n > CREATE_PROJECT_DESC_MAX_WORDS ? "#f87171" : "";
+  }
+  const title = ($("createProjectTitleInput")?.value || "").trim();
+  const sub = $("btnCreateProjectSubmit");
+  if (sub) sub.disabled = title.length < 2 || n > CREATE_PROJECT_DESC_MAX_WORDS;
+}
+
+function openCreateProjectModal() {
+  if (!state.token) {
+    openSignInModal();
+    if (commitStatus) commitStatus.textContent = "Sign in to create a vault.";
+    return;
+  }
+  const err = $("createProjectError");
+  if (err) {
+    err.classList.add("hidden");
+    err.textContent = "";
+  }
+  const titleInput = $("createProjectTitleInput");
+  const desc = $("createProjectDescription");
+  const vis = $("createProjectVisibility");
+  if (titleInput) titleInput.value = "";
+  if (desc) desc.value = "";
+  if (vis) vis.value = "private";
+  updateCreateProjectVisButtons();
+  updateCreateProjectFormState();
+  $("modalCreateProject")?.classList.remove("hidden");
+  setTimeout(() => titleInput?.focus(), 80);
+}
+
+async function submitCreateProject() {
+  const titleInput = $("createProjectTitleInput");
+  const descInput = $("createProjectDescription");
+  const visInput = $("createProjectVisibility");
+  const title = (titleInput?.value || "").trim();
+  const description = (descInput?.value || "").trim();
+  const visibility = visInput?.value || "private";
+  const errEl = $("createProjectError");
+  if (title.length < 2) {
+    if (errEl) {
+      errEl.classList.remove("hidden");
+      errEl.textContent = "Vault name is required—at least 2 characters (same as the web app).";
+    }
+    return;
+  }
+  if (countWordsRaw(description) > CREATE_PROJECT_DESC_MAX_WORDS) {
+    if (errEl) {
+      errEl.classList.remove("hidden");
+      errEl.textContent = `Description must be ${CREATE_PROJECT_DESC_MAX_WORDS} words or fewer.`;
+    }
+    return;
+  }
+  const sub = $("btnCreateProjectSubmit");
+  if (sub) sub.disabled = true;
+  if (errEl) {
+    errEl.classList.add("hidden");
+    errEl.textContent = "";
+  }
+  try {
+    const res = await apiFetch("/api/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        description: description || undefined,
+        visibility,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg =
+        typeof data.error === "string" && data.error.trim()
+          ? data.error.trim()
+          : `Could not create vault (${res.status})`;
+      throw new Error(msg);
+    }
+    const project = data.project;
+    if (!project?.id) throw new Error("Invalid response from server.");
+    state.projectId = project.id;
+    persistState();
+    closeCreateProjectModal();
+    await refreshProjectList();
+    selectWebProject(project.id);
+    if (commitStatus) {
+      commitStatus.textContent = `Vault “${project.title || title}” created. Import a folder or add a commit when ready.`;
+    }
+  } catch (e) {
+    if (errEl) {
+      errEl.classList.remove("hidden");
+      errEl.textContent = e?.message ?? String(e);
+    }
+  } finally {
+    updateCreateProjectFormState();
+  }
+}
+
 function openImportModal() {
   $("modalImportFolder")?.classList.remove("hidden");
 }
@@ -1148,8 +1296,17 @@ async function runImportFolderScanAndStage() {
       "Import folder is disabled: this deployment’s OOO entitlements do not include OOO-MAP-1.";
     return;
   }
+  if (!state.token) {
+    if (commitStatus) commitStatus.textContent = "Sign in to import a folder.";
+    openSignInModal();
+    return;
+  }
   if (!state.projectId) {
-    commitStatus.textContent = "Select a project before import.";
+    if (commitStatus) {
+      commitStatus.textContent =
+        "Create a vault first (same as esi-test web), then import your folder.";
+    }
+    openCreateProjectModal();
     return;
   }
   const picked = await window.esiDesktopApi.scanProjectFolder
@@ -1208,6 +1365,24 @@ async function handleImportSeal() {
     : "Import sealed. Lane heads updated.";
   if (res?.state?.id) appendCommitToList(commitMessage);
   await refreshProjectList();
+}
+
+/** Clear stale bearer session (e.g. 401 on /api/projects) without wiping linked folder. */
+async function signInAgainFromApiAuthFailure() {
+  state.token = null;
+  state.userId = null;
+  state.oooEntitlements = null;
+  state.projectId = null;
+  state.projects = [];
+  state.projectsError = null;
+  state.projectsLoading = false;
+  localStorage.removeItem(LS_TOKEN);
+  localStorage.removeItem(LS_PROJECT);
+  localStorage.removeItem(LS_PROFILE);
+  persistState();
+  updateAccountChrome();
+  await refreshProjectList();
+  await sidebarStartSignInFlow();
 }
 
 /** Sidebar icon + TIME MACHINE empty state: open modal and run the same OAuth handoff as “Start sign-in”. */
@@ -1276,7 +1451,7 @@ async function handleStartSignIn() {
     persistState();
     signInStatus.textContent = "Sign-in complete. Loading profile…";
     await refreshWebProfile();
-    signInStatus.textContent = "Sign-in complete. Loading projects…";
+    signInStatus.textContent = "Sign-in complete. Loading vaults…";
     closeSignInModal();
     state.pendingDesktopAuthUrl = null;
     await refreshProjectList();
@@ -1339,7 +1514,7 @@ async function handleClaimPairing() {
     if (!res?.project_id) throw new Error("No project_id returned.");
     state.projectId = res.project_id;
     persistState();
-    pairingStatus.textContent = "Paired with web project.";
+    pairingStatus.textContent = "Paired with web vault.";
     $("pairingCode").value = "";
     await refreshProjectList();
     updateAccountChrome();
@@ -1432,7 +1607,7 @@ function escapeHtml(s) {
 async function handleCreateCommit() {
   saveDomToActiveTab();
   if (!state.projectId) {
-    commitStatus.textContent = "Choose a project (sidebar) or pair with a code.";
+    commitStatus.textContent = "Choose a vault (sidebar) or pair with a code.";
     return;
   }
   const commitMessage = ($("composerBody")?.value || "").trim();
@@ -1486,7 +1661,7 @@ async function handleCreateCommit() {
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json?.error ?? "Commit upload failed");
 
-    commitStatus.textContent = "Committed — visible on web timeline.";
+    commitStatus.textContent = "Committed — visible on web Chronicle.";
     appendCommitToList(commitMessage);
     const body = $("composerBody");
     if (body) body.value = "";
@@ -1604,14 +1779,14 @@ async function openWebAppEntry() {
 function handleWelcomeNewCommit() {
   if (!state.token) {
     openSignInModal();
-    if (commitStatus) commitStatus.textContent = "Sign in to push commits to your project.";
+    if (commitStatus) commitStatus.textContent = "Sign in to push commits to your vault.";
     return;
   }
   if (!state.projectId) {
     setAccountSidebar(true);
     if (commitStatus) {
       commitStatus.textContent =
-        "Select a project in TIME MACHINE (sidebar), then attach files and push.";
+        "Select a vault in TIME MACHINE (sidebar), then attach files and push.";
     }
     openCommitPanel(true);
     return;
@@ -1661,7 +1836,7 @@ function setExplorerSubview(sub) {
   elLayoutSidebar.dataset.explorerSubview = next;
   const label = $("explorerSubviewLabel");
   if (label) {
-    label.textContent = next === EXPLORER_SUB_FULL ? "Outline · timeline" : "No folder";
+    label.textContent = next === EXPLORER_SUB_FULL ? "Outline · Chronicle" : "No folder";
   }
   const ext = $("explorerExtendedBlock");
   if (ext) ext.classList.toggle("hidden", next !== EXPLORER_SUB_FULL);
@@ -1764,7 +1939,7 @@ function openWelcomeFromBook() {
   } catch {
     /* ignore */
   }
-  commitStatus.textContent = "Home — open project, web, or new commit below.";
+  commitStatus.textContent = "Home — open vault, web, or new commit below.";
   syncBookChrome();
 }
 
@@ -1988,7 +2163,7 @@ function renderLayoutSidebarProjects() {
   if (!state.token) {
     const p = document.createElement("p");
     p.className = "tm-empty";
-    p.textContent = "Sign in to load projects.";
+    p.textContent = "Sign in to load vaults.";
     list.appendChild(p);
     return;
   }
@@ -1996,7 +2171,7 @@ function renderLayoutSidebarProjects() {
   if (state.projects.length === 0) {
     const p = document.createElement("p");
     p.className = "tm-empty";
-    p.textContent = "No projects yet. Create one on the web.";
+    p.textContent = "No vaults yet. Create one on the web.";
     list.appendChild(p);
     return;
   }
@@ -2024,7 +2199,7 @@ function populateMenuProjectList(container) {
   if (!state.token || state.projects.length === 0) {
     const p = document.createElement("p");
     p.style.cssText = "padding:4px 14px 8px;font-size:11px;color:var(--dim);margin:0;";
-    p.textContent = state.token ? "No projects yet. Create one on the web." : "Sign in to list projects.";
+    p.textContent = state.token ? "No vaults yet. Create one on the web." : "Sign in to list vaults.";
     container.appendChild(p);
     return;
   }
@@ -2200,7 +2375,7 @@ function showShortcutsHelp() {
       "Commit note: start a line with /help, /ooo, /lane, /2d, /3d then Enter",
       "(blocked/stub commands are documented in docs/COMMANDS.md).",
       "",
-      "Title bar: + new commit, panels, search recent projects on home.",
+      "Title bar: + new commit, panels, search recent vaults on home.",
     ].join("\n")
   );
 }
@@ -2224,6 +2399,10 @@ function dispatchAppMenuAction(action, el) {
     case "file-new-commit-tab":
       closeAllAppMenus();
       openCommitPanel(true);
+      break;
+    case "file-new-project":
+      closeAllAppMenus();
+      openCreateProjectModal();
       break;
     case "file-open-folder":
       closeAllAppMenus();
@@ -2550,13 +2729,13 @@ function initExplorerSidebarUi() {
 
   $("btnExplorerTimelineRefresh")?.addEventListener("click", () => {
     refreshProjectList();
-    commitStatus.textContent = "Refreshed projects from web.";
+    commitStatus.textContent = "Refreshed vaults from web.";
   });
   $("btnExplorerTimelineFilter")?.addEventListener("click", () => {
-    commitStatus.textContent = "Lane filter on timeline: coming soon.";
+    commitStatus.textContent = "Lane filter on Chronicle: coming soon.";
   });
   $("btnExplorerTimelineMore")?.addEventListener("click", () => {
-    commitStatus.textContent = "More timeline actions: open the project on the web.";
+    commitStatus.textContent = "More Chronicle actions: open the vault on the web.";
   });
 
   document.querySelectorAll("#layoutSidebarPanelExplorer [data-explorer-cmd]").forEach((el) => {
@@ -2574,7 +2753,7 @@ function initExplorerSidebarUi() {
         handleTileHistory();
       } else if (cmd === "refresh") {
         refreshProjectList();
-        commitStatus.textContent = msg || "Refreshed projects.";
+        commitStatus.textContent = msg || "Refreshed vaults.";
       } else if (cmd === "commit") {
         setLayoutSidebarOpen(false);
         openCommitPanel(false);
@@ -2677,6 +2856,7 @@ function bindWindowControls() {
 
 /** Home tiles — must bind even if other controls are missing from the DOM (bindUi used to throw and skip these). */
 function bindWelcomeHomeActions() {
+  $("welcomeCreateProject")?.addEventListener("click", () => openCreateProjectModal());
   $("welcomeLinkFolder")?.addEventListener("click", () => void triggerFolderPicker());
   $("welcomeImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
   $("welcomeOpenWeb")?.addEventListener("click", () => void openWebAppEntry());
@@ -2686,6 +2866,21 @@ function bindWelcomeHomeActions() {
   });
   $("welcomeOpenHelp")?.addEventListener("click", async () => {
     await openWebAppEntry();
+  });
+
+  $("btnCreateProjectCancel")?.addEventListener("click", () => closeCreateProjectModal());
+  $("btnCreateProjectSubmit")?.addEventListener("click", () => void submitCreateProject());
+  $("createProjectVisRow")?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".cp-vis-btn[data-vis]");
+    if (!btn) return;
+    const vis = $("createProjectVisibility");
+    if (vis) vis.value = btn.dataset.vis || "private";
+    updateCreateProjectVisButtons();
+  });
+  $("createProjectDescription")?.addEventListener("input", () => updateCreateProjectFormState());
+  $("createProjectTitleInput")?.addEventListener("input", () => updateCreateProjectFormState());
+  $("modalCreateProject")?.addEventListener("click", (e) => {
+    if (e.target === $("modalCreateProject")) closeCreateProjectModal();
   });
 }
 
