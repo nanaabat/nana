@@ -13,6 +13,15 @@ export const env = {
   NEXT_PUBLIC_APP_URL: getEnv("NEXT_PUBLIC_APP_URL") || "http://localhost:3000",
   NEXT_PUBLIC_SUPABASE_URL: getEnv("NEXT_PUBLIC_SUPABASE_URL"),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+  /** Server-only: optional; improves desktop sign-in handoff (finalize) on some RLS setups. */
+  SUPABASE_SERVICE_ROLE_KEY: getEnv("SUPABASE_SERVICE_ROLE_KEY"),
+  /**
+   * Comma-separated OOO module majors (e.g. OOO-COMMIT-1,OOO-MAP-1).
+   * Empty = all modules enabled (see lib/ooo/entitlements.ts).
+   */
+  ESI_OOO_ENABLED_MODULES: getEnv("ESI_OOO_ENABLED_MODULES"),
+  /** Optional bundle label for /api/me (e.g. echo). */
+  ESI_OOO_BUNDLE_HINT: getEnv("ESI_OOO_BUNDLE_HINT"),
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: getEnv(
     "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
   ),

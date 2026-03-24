@@ -20,6 +20,24 @@ function isAppRoute(pathname: string): boolean {
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next({ request });
 
+  const pathname = request.nextUrl.pathname;
+
+  // Desktop handoff: set cookie on /login?desktop_exchange_key_hash=... before OAuth / callback.
+  // (Previously lived in middleware.ts; Next 16 uses proxy.ts only.)
+  if (pathname === "/login") {
+    const hash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
+    if (hash) {
+      response.cookies.set({
+        name: "esi_desktop_exchange_key_hash",
+        value: hash,
+        path: "/",
+        maxAge: 30 * 60,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      });
+    }
+  }
+
   try {
     const supabase = createSupabaseMiddlewareClient(request, response);
 
@@ -30,7 +48,6 @@ export async function proxy(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     const isLoggedIn = Boolean(user);
-    const pathname = request.nextUrl.pathname;
 
     const isLoginPage = pathname === "/login";
     const isAuthCallback = pathname.startsWith("/auth/");
@@ -43,7 +60,14 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
+    // Do NOT send desktop sign-in users to /dashboard — they must hit finalize first.
     if (isLoginPage && isLoggedIn) {
+      const desktopHash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
+      if (desktopHash) {
+        const finalize = new URL("/api/desktop/auth/finalize", request.url);
+        finalize.searchParams.set("exchange_key_hash", desktopHash);
+        return NextResponse.redirect(finalize);
+      }
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
   } catch {

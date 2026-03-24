@@ -8,6 +8,12 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   claimPairing: (payload) => ipcRenderer.invoke("esiDesktop.claimPairing", payload),
   fetchWebProfile: (payload) => ipcRenderer.invoke("esiDesktop.fetchWebProfile", payload),
   openExternal: (url) => ipcRenderer.invoke("esiDesktop.openExternal", url),
+  /** Open Esi web app at a path on the configured API host (e.g. /dashboard, /projects/x). */
+  openWebPath: (payload) => ipcRenderer.invoke("esiDesktop.openWebPath", payload),
+  /** Native folder picker; returns { canceled, folderPath, folderName }. */
+  pickProjectFolder: () => ipcRenderer.invoke("esiDesktop.pickProjectFolder"),
+  /** Recursively scan a folder and return relative file list for import mapping. */
+  scanProjectFolder: (payload) => ipcRenderer.invoke("esiDesktop.scanProjectFolder", payload),
   /* send() is more reliable than invoke() for title-bar clicks in some Electron + frameless builds */
   windowMinimize: () => {
     ipcRenderer.send("esi-desktop:window-command", "minimize");

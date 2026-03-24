@@ -2,11 +2,17 @@
  * Supabase Auth callback. Handles magic link and OAuth redirects.
  * Supabase redirects here after sign-in; we exchange code for session and redirect to dashboard.
  * See docs/esi-begin-and-beta-auth-plan.md.
+ *
+ * Desktop handoff: after `exchangeCodeForSession`, we finalize in-process when possible so the
+ * session cookie is fully applied before updating `desktop_auth_requests` (avoids a race where
+ * a separate GET /api/desktop/auth/finalize saw no session).
  */
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { finalizeDesktopAuthRequest } from "@/lib/desktop/finalize-desktop-auth";
+import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -19,20 +25,32 @@ export async function GET(request: Request) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
 
       if (!error) {
-        // Desktop sign-in handoff: if the login page set a short-lived cookie
-        // with the exchange hash, complete the handoff by redirecting to
-        // `/api/desktop/auth/finalize`.
         const cookieStore = await cookies();
-        const desktopExchangeKeyHash =
-          cookieStore.get("esi_desktop_exchange_key_hash")?.value ?? null;
+        const raw = cookieStore.get("esi_desktop_exchange_key_hash")?.value ?? null;
+        let desktopExchangeKeyHash: string | null = null;
+        if (raw) {
+          try {
+            desktopExchangeKeyHash = decodeURIComponent(raw);
+          } catch {
+            desktopExchangeKeyHash = raw;
+          }
+        }
 
         if (desktopExchangeKeyHash) {
           cookieStore.delete("esi_desktop_exchange_key_hash");
-          return NextResponse.redirect(
-            `${origin}/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(
-              desktopExchangeKeyHash
-            )}`
-          );
+
+          const fin = await finalizeDesktopAuthRequest(supabase, desktopExchangeKeyHash);
+          if (!fin.ok) {
+            // 409 = no pending row (wrong/expired key). Web sign-in still succeeded; desktop must start again.
+            if (fin.status === 409) {
+              /* fall through to dashboard */
+            } else {
+              const normalized = normalizeDesktopExchangeKeyHash(desktopExchangeKeyHash);
+              return NextResponse.redirect(
+                `${origin}/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(normalized)}`
+              );
+            }
+          }
         }
 
         return NextResponse.redirect(`${origin}${next}`);

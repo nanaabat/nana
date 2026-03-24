@@ -47,6 +47,34 @@ npm run release:win:prepare
 # dist/ contains installer + latest.yml — upload manually only if not using CI
 ```
 
+### Preflight checks (recommended before push)
+
+From `new/esi`:
+
+```bash
+npm run desktop:preflight:test
+```
+
+This validates the live `esi-test` desktop contract quickly:
+
+- `/api/desktop/info`
+- x64 updater feed (`latest.yml`) structure (`version` + `path`)
+- referenced installer + `.blockmap`
+- `/api/desktop/download/windows`
+- auth/pairing route behavior (empty-payload/unauth expected statuses)
+
+Optional full check (test + main parity/version guard):
+
+```bash
+npm run desktop:preflight
+```
+
+Override URLs/timeouts if needed:
+
+```bash
+TEST_ESI_WEB_BASE_URL=https://esi-test.vercel.app MAIN_ESI_WEB_BASE_URL=https://esi-main.vercel.app DESKTOP_GATES_TIMEOUT_MS=30000 npm run desktop:preflight
+```
+
 ## 3. One-liner checklist
 
 1. `git checkout staging && git pull`

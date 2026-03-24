@@ -129,6 +129,18 @@ export function ProjectMemoryPanel({
     void loadStates();
   }, [loadStates]);
 
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void loadStates();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [loadStates]);
+
   const compareStates = useMemo(
     () => states.filter((s) => compareIds.includes(s.id)).slice(0, 2),
     [states, compareIds]

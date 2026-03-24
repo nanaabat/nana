@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { env } from "@/config/env";
+import { finalizeDesktopAuthRequest } from "@/lib/desktop/finalize-desktop-auth";
 
 function normalizeOrigin(requestUrl: string): string {
   try {
@@ -10,50 +11,7 @@ function normalizeOrigin(requestUrl: string): string {
   }
 }
 
-type FinalizeInput =
-  | { exchange_key_hash?: string }
-  | null;
-
-async function finalize(exchangeKeyHash: string) {
-  const supabase = await createSupabaseServerClient();
-
-  const user = await supabase.auth.getUser();
-  const sessionRes = await supabase.auth.getSession();
-  const session = sessionRes.data?.session ?? null;
-
-  const userId = user.data.user?.id ?? null;
-  if (!userId || !user.data.user) {
-    return { ok: false as const, status: 401, error: "Unauthorized (missing user session)" };
-  }
-
-  const displayName =
-    (user.data.user.user_metadata as Record<string, unknown> | undefined)?.name ??
-    (user.data.user.user_metadata as Record<string, unknown> | undefined)?.full_name ??
-    user.data.user.email ??
-    null;
-
-  const token = session?.access_token ?? null;
-
-  const { error } = await supabase
-    .from("desktop_auth_requests")
-    .update({
-      user_id: userId,
-      user_email: user.data.user.email ?? null,
-      user_display_name: displayName,
-      status: "authenticated",
-      authenticated_at: new Date().toISOString(),
-      // Expected to be present (added by our desktop-table restore migration).
-      supabase_access_token: token,
-    })
-    .eq("exchange_key_hash", exchangeKeyHash)
-    .eq("status", "pending");
-
-  if (error) {
-    return { ok: false as const, status: 500, error: error.message };
-  }
-
-  return { ok: true as const, status: 200 };
-}
+type FinalizeInput = { exchange_key_hash?: string } | null;
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as FinalizeInput;
@@ -62,7 +20,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "exchange_key_hash is required" }, { status: 400 });
   }
 
-  const result = await finalize(exchangeKeyHash);
+  const supabase = await createSupabaseServerClient();
+  const result = await finalizeDesktopAuthRequest(supabase, exchangeKeyHash);
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
@@ -70,7 +29,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
-// Convenience for OAuth redirect flows: allow browser redirect to call `GET` on the same endpoint.
+/** Convenience for OAuth redirect flows: browser redirect to call finalize with GET. */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const exchangeKeyHash = url.searchParams.get("exchange_key_hash") ?? "";
@@ -78,7 +37,8 @@ export async function GET(request: Request) {
     return new Response("Missing exchange_key_hash", { status: 400 });
   }
 
-  const result = await finalize(exchangeKeyHash);
+  const supabase = await createSupabaseServerClient();
+  const result = await finalizeDesktopAuthRequest(supabase, exchangeKeyHash);
   const origin = normalizeOrigin(request.url);
 
   if (!result.ok) {
@@ -86,8 +46,12 @@ export async function GET(request: Request) {
   }
 
   return new Response(
-    `<html><body><h3>Sign-in complete.</h3><p>You can close this window and return to the desktop app.</p><script>setTimeout(()=>{try{window.close()}catch(e){}}, 500);</script><p>${origin}</p></body></html>`,
+    `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Esi Desktop — connected</title></head><body style="font-family:system-ui,sans-serif;background:#111;color:#eee;padding:2rem;max-width:28rem;margin:2rem auto;">
+<h2 style="margin:0 0 0.5rem;">You’re connected</h2>
+<p style="color:#aaa;line-height:1.5;margin:0 0 1rem;">You can close this tab and return to <strong>Esi Desktop</strong>.</p>
+<p style="font-size:12px;color:#666;margin:0;">${origin}</p>
+<script>setTimeout(function(){try{window.close()}catch(e){}},800);</script>
+</body></html>`,
     { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
   );
 }
-
