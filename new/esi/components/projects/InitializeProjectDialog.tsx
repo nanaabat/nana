@@ -248,7 +248,6 @@ export function InitializeProjectDialog({
                 setLoading(false);
               }
             }}
-            className="bg-[var(--esi-success)] text-white hover:opacity-90"
           >
             {loading ? "Creating…" : "Create project"}
           </Button>

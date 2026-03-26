@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { ProjectMemoryPanel } from "@/components/projects/ProjectMemoryPanel";
+import { VaultQuickSetup } from "@/components/projects/VaultQuickSetup";
+import { VaultLinkStrip } from "@/components/projects/VaultLinkStrip";
 import type { ProjectWithMeta } from "@/types/project";
 
 export default function ProjectPage() {
@@ -16,7 +18,6 @@ export default function ProjectPage() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justCreated, setJustCreated] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
   const [origin, setOrigin] = useState("");
 
   const loadProject = useCallback(async () => {
@@ -51,15 +52,6 @@ export default function ProjectPage() {
       window.history.replaceState({}, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
     }
   }, []);
-
-  const copyProjectLink = useCallback(() => {
-    if (!id || !origin) return;
-    const url = `${origin}/projects/${id}`;
-    void navigator.clipboard.writeText(url).then(() => {
-      setLinkCopied(true);
-      setTimeout(() => setLinkCopied(false), 2000);
-    });
-  }, [id, origin]);
 
   useEffect(() => {
     void loadProject();
@@ -103,20 +95,20 @@ export default function ProjectPage() {
   }
 
   const projectUrl = id && origin ? `${origin}/projects/${id}` : "";
+  const showQuickSetup = project.state_count === 0;
+  const ownerLabel = project.owner_slug || "you";
 
   return (
     <div className="esi-project-overview">
       {justCreated && (
         <div
-          className="mb-6 rounded-xl border border-[var(--esi-success)]/40 bg-[var(--esi-success)]/10 px-4 py-3"
+          className="mb-6 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-4 py-3"
           role="status"
         >
-          <p className="text-sm font-medium text-[var(--esi-text)]">
-            Project created
-          </p>
+          <p className="text-sm font-medium text-[var(--esi-text)]">Vault created</p>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            This page is home for your design history—like a new empty repo on GitHub.
-            Next you&apos;ll add files here from the browser.
+            Follow <strong className="text-[var(--esi-text)]">OOO quick setup</strong> below:
+            remote address, optional OOO CLI, and Esi Desktop folder bind.
           </p>
         </div>
       )}
@@ -143,46 +135,20 @@ export default function ProjectPage() {
         </div>
       </div>
 
-      <div className="mt-6 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
-        <p className="text-sm font-medium text-[var(--esi-text)]">
-          Connect your work (like linking a repo on GitHub)
-        </p>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
-          <li>
-            <strong className="text-[var(--esi-text)]">Bookmark this project</strong> — it
-            lives at this URL only for you until you share it.
-          </li>
-          <li>
-            <strong className="text-[var(--esi-text)]">Copy link</strong> — same idea as a
-            GitHub repo URL.
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-              {projectUrl ? (
-                <code className="block max-w-full flex-1 break-all rounded bg-[var(--esi-bg)] px-2 py-1.5 text-xs text-[var(--esi-text-muted)]">
-                  {projectUrl}
-                </code>
-              ) : null}
-              <Button
-                type="button"
-                variant="secondary"
-                className="shrink-0 self-start text-xs sm:text-sm"
-                onClick={copyProjectLink}
-                disabled={!projectUrl}
-              >
-                {linkCopied ? "Copied" : "Copy project link"}
-              </Button>
-            </div>
-          </li>
-          <li>
-            <strong className="text-[var(--esi-text)]">Add files</strong> — On GitHub you{" "}
-            <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">git push</code>. Here,
-            your first upload will create a <strong>state</strong> on this project (Illustrator,
-            InDesign, Rhino, etc.). The button above is next to build.
-          </li>
-        </ol>
-        <p className="mt-4 text-xs text-[var(--esi-text-muted)]">
-          Details: <code className="text-[0.7rem]">docs/esi-mvp-connect-work-after-create.md</code>
-        </p>
-      </div>
+      {showQuickSetup && projectUrl ? (
+        <div className="mt-6">
+          <VaultQuickSetup
+            vaultTitle={project.title}
+            vaultId={project.id}
+            webOrigin={origin}
+            vaultUrl={projectUrl}
+            ownerLabel={ownerLabel}
+            slug={project.slug}
+          />
+        </div>
+      ) : projectUrl ? (
+        <VaultLinkStrip vaultUrl={projectUrl} vaultId={project.id} />
+      ) : null}
 
       <ProjectMemoryPanel projectId={project.id} onProjectChanged={() => void loadProject()} />
     </div>
