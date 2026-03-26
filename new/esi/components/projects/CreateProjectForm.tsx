@@ -405,7 +405,7 @@ export function CreateProjectForm() {
           variant="primary"
           disabled={submitting || descOver || !title.trim()}
           onClick={submit}
-          className="min-w-[160px] bg-[var(--esi-success)] text-white hover:opacity-90"
+          className="min-w-[160px]"
         >
           {submitting ? "Creating…" : "Create vault"}
         </Button>
