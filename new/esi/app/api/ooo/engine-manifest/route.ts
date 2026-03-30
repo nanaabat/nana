@@ -2,7 +2,7 @@ import { jsonOk } from "@/lib/api/http-error";
 import { buildOOOEngineManifest } from "@/lib/ooo/engine-manifest";
 
 /**
- * Public registry of OOO engine module IDs (same data as `lib/ooo/module-ids.ts`).
+ * Public registry of OOO engine module IDs + named bundle pins (`named_bundles[]`; `echo_models[]` mirror).
  * Deployments and CI should treat this URL as the canonical JSON for “which engines exist.”
  */
 export async function GET(request: Request) {

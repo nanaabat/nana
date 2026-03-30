@@ -92,7 +92,7 @@ export function CreateProjectForm() {
   const derivedSlug = useMemo(() => {
     if (slugTouched && slugCustom.trim()) return slugify(slugCustom);
     if (title.trim()) return slugify(title);
-    return "project-name";
+    return "vault-name";
   }, [title, slugCustom, slugTouched]);
 
   const wordCount = useMemo(() => countWords(description.trim()), [description]);
@@ -100,7 +100,7 @@ export function CreateProjectForm() {
 
   const titleError = useMemo(() => {
     if (!touched) return undefined;
-    if (!title.trim()) return "Project name is required.";
+    if (!title.trim()) return "Vault name is required.";
     if (title.trim().length < 2) return "At least 2 characters.";
     return undefined;
   }, [title, touched]);
@@ -127,7 +127,7 @@ export function CreateProjectForm() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Could not create project.");
+        setError(data.error ?? "Could not create vault.");
         return;
       }
       router.push(`/projects/${data.project.id}?created=1`);
@@ -158,15 +158,15 @@ export function CreateProjectForm() {
     <div className="esi-create-project mx-auto max-w-3xl">
       <div className="mb-8 border-b border-[var(--esi-border)] pb-8">
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--esi-text)]">
-          Create a new project
+          Create a new vault
         </h1>
         <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-          Projects hold your states (drafts and commits) and the files you attach to each
-          state. You add Illustrator, InDesign, Rhino, and other files when you create
-          states—not on this page.
+          A <strong className="text-[var(--esi-text)]">vault</strong> is your OOO home for states (drafts and commits) and the files you attach to each
+          state. Add Illustrator, InDesign, Rhino, and other files when you record
+          commits—not on this page.
         </p>
         <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-          After you create the project, you&apos;ll land on its timeline to add the first
+          After you create the vault, you&apos;ll open its <strong className="text-[var(--esi-text)]">Chronicle</strong> (timeline) to add the first
           commit: one primary source file plus an optional preview export.
         </p>
         <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
@@ -200,12 +200,12 @@ export function CreateProjectForm() {
               <span className="text-[var(--esi-text-muted)]">{derivedSlug}</span>
             </div>
             <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-              Public path when your project is public (handle comes from your account).
+              Public path when your vault is public (handle comes from your account).
             </p>
           </div>
 
           <Input
-            label="Project name *"
+            label="Vault name *"
             placeholder="e.g. spring-2026-pavilion"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -239,7 +239,7 @@ export function CreateProjectForm() {
               }}
             />
             <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-              Leave blank to generate from the project name. Letters, numbers, and hyphens
+              Leave blank to generate from the vault name. Letters, numbers, and hyphens
               only.
             </p>
           </div>
@@ -279,7 +279,7 @@ export function CreateProjectForm() {
               Choose visibility <span className="text-[var(--esi-error)]">*</span>
             </label>
             <p className="mb-2 text-xs text-[var(--esi-text-muted)]">
-              Choose who can see this project and (later) contribute states.
+              Choose who can see this vault and (later) contribute states.
             </p>
             <div className="flex flex-wrap gap-2">
               {(["private", "unlisted", "public"] as const).map((v) => (
@@ -348,7 +348,7 @@ export function CreateProjectForm() {
             {readmeEnabled && (
               <textarea
                 className="mt-3 w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none"
-                placeholder="What should someone know when they open this project?"
+                placeholder="What should someone know when they open this vault?"
                 value={readme}
                 onChange={(e) => setReadme(e.target.value)}
                 rows={6}
@@ -361,7 +361,7 @@ export function CreateProjectForm() {
               License
             </label>
             <p className="mb-2 text-xs text-[var(--esi-text-muted)]">
-              How others may use your work when the project is shared publicly.
+              How others may use your work when the vault is shared publicly.
             </p>
             <select
               className="w-full max-w-md rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2.5 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none"
@@ -376,8 +376,8 @@ export function CreateProjectForm() {
             </select>
           </div>
 
-          <p className="text-xs text-[var(--esi-text-muted)]">
-            Free plan: up to {planLimits.free.projects} projects.
+            <p className="text-xs text-[var(--esi-text-muted)]">
+            Free plan: up to {planLimits.free.projects} vaults.
           </p>
         </div>
       </section>
@@ -388,7 +388,7 @@ export function CreateProjectForm() {
           role="alert"
         >
           <p className="text-sm font-medium text-[var(--esi-text)]">
-            Could not create project
+            Could not create vault
           </p>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">{error}</p>
         </div>
@@ -407,7 +407,7 @@ export function CreateProjectForm() {
           onClick={submit}
           className="min-w-[160px]"
         >
-          {submitting ? "Creating…" : "Create project"}
+          {submitting ? "Creating…" : "Create vault"}
         </Button>
       </div>
     </div>

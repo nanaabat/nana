@@ -54,4 +54,3 @@ export function VaultLinkStrip({ vaultUrl, vaultId }: VaultLinkStripProps) {
     </div>
   );
 }
-

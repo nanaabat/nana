@@ -5,8 +5,8 @@ import { AppShell } from "./AppShell";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Overview",
-  "/projects": "Projects",
-  "/projects/new": "New project",
+  "/projects": "Vaults",
+  "/projects/new": "New vault",
   "/activity": "Activity",
   "/billing": "Billing & Plan",
   "/settings": "Settings",
@@ -14,8 +14,8 @@ const PAGE_TITLES: Record<string, string> = {
 
 function getPageTitle(pathname: string): string {
   if (pathname in PAGE_TITLES) return PAGE_TITLES[pathname];
-  if (pathname === "/projects/new") return "New project";
-  if (pathname.startsWith("/projects/")) return "Project";
+  if (pathname === "/projects/new") return "New vault";
+  if (pathname.startsWith("/projects/")) return "Vault";
   return "Overview";
 }
 

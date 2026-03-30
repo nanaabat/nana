@@ -2,7 +2,18 @@
 
 Organizations can license **capability modules** independently of the **desktop/web UI** and independently of bundled **model version names** (Moment, Echo, Trace, …). This file is the canonical list of sellable engines.
 
-**Machine-readable registry:** `GET /api/ooo/engine-manifest` returns JSON derived from `lib/ooo/module-ids.ts` (the code source of truth). When you add or bump an engine module, update `module-ids.ts` and redeploy; the endpoint reflects it automatically.
+**Machine-readable registry:** `GET /api/ooo/engine-manifest` returns JSON derived from `lib/ooo/module-ids.ts` and `lib/ooo/echo-model.ts`, including **`named_bundles[]`** (and `echo_models[]` for compatibility). Each named bundle uses **`OOO-<NAME>-r<revision>`**; module majors inside the bundle are independent (`MAP-v2` can pair with `PTR-v1`).
+
+## 0) Named bundle revision vs module majors
+
+- **Module:** `OOO-<PILLAR>-<major>` — bumps only on breaking contract changes; majors **need not match** across pillars.  
+- **Named bundle (e.g. Echo):** **`OOO-ECHO-rN`** — **monotonic revision per bundle name**; bumps **+1** whenever **any** pin or membership for that bundle changes (one release = one step even if four modules moved).
+
+Echo’s current pins (example): **`OOO-ECHO-r1`** — `FS-v1 + COMMIT-v1 + MAP-v1 + PTR-v1 (+ MERGE-v1 optional)`. Legacy alias: `OOO-ECHO-v1` = `OOO-ECHO-r1`.
+
+Full rules (1 vs N modules, shared modules across Echo/Moment): [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md).  
+Echo pillar table: [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md).  
+Designer **pulse** names when specific pillars bump: [`docs/ooo-pulse-codenames.md`](ooo-pulse-codenames.md).
 
 ## 1) Three namespaces (do not mix)
 

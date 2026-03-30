@@ -14,6 +14,16 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   pickProjectFolder: () => ipcRenderer.invoke("esiDesktop.pickProjectFolder"),
   /** Recursively scan a folder and return relative file list for import mapping. */
   scanProjectFolder: (payload) => ipcRenderer.invoke("esiDesktop.scanProjectFolder", payload),
+  /** Write README.md (or relativePath) under folderPath; set overwrite true to replace existing. */
+  writeReadmeInFolder: (payload) => ipcRenderer.invoke("esiDesktop.writeReadmeInFolder", payload),
+  readTextFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readTextFileInFolder", payload),
+  openPathInShell: (payload) => ipcRenderer.invoke("esiDesktop.openPathInShell", payload),
+  pickAndCopyFilesIntoFolder: (payload) => ipcRenderer.invoke("esiDesktop.pickAndCopyFilesIntoFolder", payload),
+  /**
+   * Bind a local folder to the currently selected vault for OOO tooling.
+   * Writes/updates `${folderPath}/.ooo/config.json`.
+   */
+  bindOooFolder: (payload) => ipcRenderer.invoke("esiDesktop.bindOooFolder", payload),
   /* send() is more reliable than invoke() for title-bar clicks in some Electron + frameless builds */
   windowMinimize: () => {
     ipcRenderer.send("esi-desktop:window-command", "minimize");
@@ -30,6 +40,33 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   getAppVersion: () => ipcRenderer.invoke("esiDesktop.getAppVersion"),
   adjustZoom: (delta) => ipcRenderer.invoke("esiDesktop.adjustZoom", delta),
   resetZoom: () => ipcRenderer.invoke("esiDesktop.resetZoom"),
+  terminalStart: (payload) => ipcRenderer.invoke("esiDesktop.terminal.start", payload),
+  terminalInput: (payload) => ipcRenderer.invoke("esiDesktop.terminal.input", payload),
+  terminalKill: () => ipcRenderer.invoke("esiDesktop.terminal.kill"),
+  onTerminalReady: (fn) => {
+    const channel = "esi-desktop:terminal-ready";
+    const handler = (_event, payload) => {
+      if (typeof fn === "function") fn(payload || {});
+    };
+    ipcRenderer.on(channel, handler);
+    return () => ipcRenderer.removeListener(channel, handler);
+  },
+  onTerminalData: (fn) => {
+    const channel = "esi-desktop:terminal-data";
+    const handler = (_event, payload) => {
+      if (typeof fn === "function") fn(payload || {});
+    };
+    ipcRenderer.on(channel, handler);
+    return () => ipcRenderer.removeListener(channel, handler);
+  },
+  onTerminalExit: (fn) => {
+    const channel = "esi-desktop:terminal-exit";
+    const handler = (_event, payload) => {
+      if (typeof fn === "function") fn(payload || {});
+    };
+    ipcRenderer.on(channel, handler);
+    return () => ipcRenderer.removeListener(channel, handler);
+  },
   onComposerDraft: (fn) => {
     ipcRenderer.on("esi-desktop:composer-draft", (_event, text) => fn(text));
   },

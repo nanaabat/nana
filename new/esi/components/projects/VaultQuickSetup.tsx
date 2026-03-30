@@ -275,4 +275,3 @@ export function VaultQuickSetup({
     </section>
   );
 }
-

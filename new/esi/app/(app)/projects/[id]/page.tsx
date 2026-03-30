@@ -29,10 +29,10 @@ export default function ProjectPage() {
         setProject(data);
         setError(null);
       } else {
-        setError("Project not found");
+        setError("Vault not found");
       }
     } catch {
-      setError("Failed to load project");
+      setError("Failed to load vault");
     } finally {
       setLoading(false);
     }
@@ -57,8 +57,23 @@ export default function ProjectPage() {
     void loadProject();
   }, [loadProject]);
 
+  /** Count visits to public/unlisted vault pages (owner session counts once per tab session). */
+  useEffect(() => {
+    if (!project || !id) return;
+    if (project.visibility !== "public" && project.visibility !== "unlisted") return;
+    const k = `esi_public_view_${id}`;
+    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(k)) return;
+    void fetch(`/api/public/projects/${id}/view`, { method: "POST" }).then(() => {
+      try {
+        sessionStorage.setItem(k, "1");
+      } catch {
+        /* quota / private mode */
+      }
+    });
+  }, [project, id]);
+
   async function handleDelete() {
-    if (!id || !confirm("Delete this project? You can create a new one afterward.")) return;
+    if (!id || !confirm("Delete this vault? You can create a new one afterward.")) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/projects/${id}`, { method: "DELETE" });
@@ -69,7 +84,7 @@ export default function ProjectPage() {
       const data = await res.json();
       setError(data.error ?? "Failed to delete");
     } catch {
-      setError("Failed to delete project");
+      setError("Failed to delete vault");
     } finally {
       setDeleting(false);
     }
@@ -86,9 +101,9 @@ export default function ProjectPage() {
   if (error || !project) {
     return (
       <div className="esi-project-overview">
-        <p className="text-[var(--esi-error)]">{error ?? "Project not found"}</p>
+        <p className="text-[var(--esi-error)]">{error ?? "Vault not found"}</p>
         <Link href="/projects" className="mt-4 inline-block text-sm text-[var(--esi-accent)] hover:underline">
-          ← Back to projects
+          ← Back to vaults
         </Link>
       </div>
     );
@@ -130,7 +145,7 @@ export default function ProjectPage() {
             onClick={handleDelete}
             disabled={deleting}
           >
-            {deleting ? "Deleting…" : "Delete project"}
+            {deleting ? "Deleting…" : "Delete vault"}
           </Button>
         </div>
       </div>

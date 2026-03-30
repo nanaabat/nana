@@ -189,9 +189,9 @@ export default function DashboardPage() {
       wellDone: ["Well done.", "Strong week.", "Great pace.", "Keep it alive."],
       exceptional: ["Exceptional consistency.", "You’re on a roll.", "This is craft.", "Elite rhythm."],
       empty: [
-        "Initialize your first project to start your timeline.",
-        "Start a world. Then make your first commit.",
-        "Your timeline starts with one commit.",
+        "Initialize your first vault to start your Chronicle.",
+        "Start a vault. Then make your first commit.",
+        "Your Chronicle starts with one commit.",
       ],
       none: [
         "Make your first commit to start tracking progress.",
@@ -253,7 +253,7 @@ export default function DashboardPage() {
               {activityTotal.toLocaleString()}
             </p>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              Days with commits or new projects
+              Days with commits or new vaults
             </p>
           </div>
 

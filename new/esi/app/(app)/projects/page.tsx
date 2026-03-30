@@ -86,7 +86,7 @@ export default function ProjectsPage() {
           href="/projects/new"
           className="text-sm font-medium text-[var(--esi-accent)] hover:underline"
         >
-          + New project
+          + New vault
         </Link>
       </div>
       <ProjectList

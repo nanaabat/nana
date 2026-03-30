@@ -18,16 +18,17 @@ This doc defines **OOO** as the shared mental model we’ll use across desktop a
 OOO itself is currently a **working name**. The meaning will evolve, but we will standardize the vocabulary now so your beta team can work consistently.
 
 ## 3) The OOO model versions (codenames)
-OOO uses codenames as **model version names** (similar to platform release naming).
-These are **not fixed semantics yet**. They are version labels for selectable versioning models.
+OOO uses codenames in **two layers** — don’t mix them:
 
-| Codename (model version name) | Current meaning |
+1. **Product tiers / SKUs** (what you buy): **Moment**, **Trace**, **Echo**, … — see [`docs/ooo-bundle-matrix.md`](ooo-bundle-matrix.md).
+2. **Pulse codenames** (what **bumped** this release): **Moment**, **Trace**, **Echo**, **Atlas**, **Confluence**, … — same *words* can appear in both layers with different meanings. Example: **Trace pulse** = FS+COMMIT+MAP bumped together; **Trace tier** = audit-heavy SKU. Full map + rules: [`docs/ooo-pulse-codenames.md`](ooo-pulse-codenames.md).
+
+| Codename (tier / SKU) | Current meaning |
 |---|---|
-| **Moment** | Working label only (meaning still being defined) |
-| **Echo** | Working label only (meaning still being defined) |
-| **Trace** | Working label only (meaning still being defined) |
-| **Snapshot** | Working label only (meaning still being defined) |
-| **Chronicle** | Working label only (meaning still being defined) |
+| **Moment** | Minimal tier in bundle matrix (often COMMIT-only emphasis) |
+| **Echo** | Named bundle **`OOO-ECHO-r1`** (FS + COMMIT + MAP + PTR [+ MERGE]); revision bumps when any pin changes — [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md), pillar table [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md) |
+| **Trace** | Audit-heavy tier (SKU) — not the same as **Trace pulse** |
+| **Snapshot / Chronicle** | Tier placeholders in matrix; **Chronicle** is also **UI** word for history — pulse names avoid duplicating that (use **Confluence** for MAP+MERGE bumps) |
 
 Model-version rollout policy:
 - Not all model versions are enabled at once.
