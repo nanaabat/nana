@@ -13,3 +13,6 @@ hardware/firmware/build
 hardware/firmware/.pio
 hardware/**/.cache
 hardware/**/backup
+
+.worktrees/
+
