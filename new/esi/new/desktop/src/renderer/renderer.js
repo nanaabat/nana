@@ -4327,6 +4327,26 @@ async function handleImportSeal() {
   await refreshProjectList();
 }
 
+/**
+ * Context for failed desktop sign-in. Redirect/callback hints help OAuth issues; they confuse when the
+ * real problem is missing DB columns (migrations not applied on esi-test Supabase).
+ */
+function hintForDesktopSignInFailure(errMessage, baseUrl) {
+  const msg = String(errMessage || "");
+  if (
+    /column|schema cache|does not exist|relation\b|migration|PGRST|supabase_refresh_token|desktop_auth_requests/i.test(
+      msg
+    )
+  ) {
+    return baseUrl
+      ? ` Fix: apply Supabase migrations on the database used by ${baseUrl.replace(/^https?:\/\//, "")} (e.g. add column supabase_refresh_token).`
+      : " Fix: apply Supabase migrations for desktop auth on the server database.";
+  }
+  return baseUrl
+    ? ` Use the browser tab for ${baseUrl.replace(/^https?:\/\//, "")} and ensure Supabase redirect URLs include ${baseUrl}/auth/callback.`
+    : "";
+}
+
 /** Recover auth (401) without explicit sign-out. */
 async function signInAgainFromApiAuthFailure(options = {}) {
   if (authRecoveryInFlight) return;
@@ -4416,10 +4436,8 @@ async function handleStartSignIn() {
     signInStatus.textContent = "";
   } catch (e) {
     const base = await getWebBase().catch(() => "");
-    const hint = base
-      ? ` Use the browser tab for ${base.replace(/^https?:\/\//, "")} and ensure Supabase redirect URLs include ${base}/auth/callback.`
-      : "";
-    signInStatus.textContent = `Sign-in failed: ${e?.message ?? e}.${hint}`;
+    const hint = hintForDesktopSignInFailure(e?.message, base);
+    signInStatus.textContent = `Sign-in failed: ${e?.message ?? e}${hint ? `.${hint}` : ""}`;
   } finally {
     state.pendingWebSignIn = false;
     updateAccountChrome();
