@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   // We expect desktop_auth_requests to have been finalized already (browser signed in).
   const { data, error } = await supabase
     .from("desktop_auth_requests")
-    .select("id,status,user_id,supabase_access_token")
+    .select("id,status,user_id,supabase_access_token,supabase_refresh_token")
     .eq("exchange_key_hash", exchangeKeyHash)
     .maybeSingle();
 
@@ -65,9 +65,11 @@ export async function POST(request: Request) {
     );
   }
 
-  // Desktop uses this token in `Authorization: Bearer <token>` for subsequent API calls.
+  // Desktop uses access token in `Authorization: Bearer <token>`; refresh token is stored locally
+  // to renew JWTs via POST /api/desktop/auth/refresh (see route next to this file).
   return NextResponse.json({
     token: data.supabase_access_token,
+    refresh_token: data.supabase_refresh_token ?? null,
     token_type: "Bearer",
     user_id: data.user_id,
   });

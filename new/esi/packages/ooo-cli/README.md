@@ -20,7 +20,7 @@ node bin/ooo.js init --web-origin https://esi-test.vercel.app
 
 ## Commands
 
-- `ooo init [--web-origin <url>]` — write `.ooo/config.json` (does not overwrite).
+- `ooo init [--web-origin <url>]` — write `.ooo/config.json` (does not overwrite). Includes `bundle_id` (`OOO-ECHO-r1`), `bundle_revision`, and `echo_components`; see `docs/ooo-bundle-revisioning.md`.
 - `ooo version`
 - `ooo help`
 

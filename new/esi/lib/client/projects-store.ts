@@ -63,6 +63,21 @@ function normalizeStoredProject(x: unknown): ProjectWithMeta | null {
         : null,
     state_count: o.state_count,
     storage_bytes: o.storage_bytes,
+    fork_parent_id: typeof o.fork_parent_id === "string" ? o.fork_parent_id : null,
+    star_count: typeof o.star_count === "number" ? o.star_count : 0,
+    public_page_visits: typeof o.public_page_visits === "number" ? o.public_page_visits : 0,
+    fork_count: typeof o.fork_count === "number" ? o.fork_count : 0,
+    starred_by_me: typeof o.starred_by_me === "boolean" ? o.starred_by_me : undefined,
+    watch_level:
+      o.watch_level === "participating" ||
+      o.watch_level === "all" ||
+      o.watch_level === "ignore" ||
+      o.watch_level === "custom"
+        ? o.watch_level
+        : undefined,
+    watch_custom_events: Array.isArray(o.watch_custom_events)
+      ? o.watch_custom_events.map((x) => String(x))
+      : undefined,
   };
 }
 
@@ -122,6 +137,11 @@ export function createLocalProject(input: {
     last_state_at: null,
     state_count: 0,
     storage_bytes: 0,
+    fork_parent_id: null,
+    star_count: 0,
+    public_page_visits: 0,
+    fork_count: 0,
+    starred_by_me: false,
   };
 }
 

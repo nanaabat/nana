@@ -24,7 +24,9 @@ export async function finalizeDesktopAuthRequest(
   }
 
   const sessionRes = await supabase.auth.getSession();
-  const token = sessionRes.data?.session?.access_token ?? null;
+  const session = sessionRes.data?.session ?? null;
+  const token = session?.access_token ?? null;
+  const refreshToken = session?.refresh_token ?? null;
 
   const displayName =
     (user.user_metadata as Record<string, unknown> | undefined)?.name ??
@@ -39,6 +41,7 @@ export async function finalizeDesktopAuthRequest(
     status: "authenticated" as const,
     authenticated_at: new Date().toISOString(),
     supabase_access_token: token,
+    supabase_refresh_token: refreshToken,
   };
 
   const admin = createSupabaseServiceRoleClient();

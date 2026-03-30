@@ -43,6 +43,9 @@ These tables are **product intent**, not a promise that every cell is shipped on
 
 ### Tier: **Echo** (beta competition team — collaboration spine)
 
+**Bundle id:** `OOO-ECHO-r1` (legacy `OOO-ECHO-v1`) — `FS-v1 + COMMIT-v1 + MAP-v1 + PTR-v1 (+ MERGE-v1 optional)`  
+Bump policy: [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md); pillar table: [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md).
+
 | Module | Included |
 |--------|----------|
 | OOO-COMMIT-1 | Yes |

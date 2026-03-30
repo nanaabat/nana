@@ -4,17 +4,18 @@
  */
 
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { planLimits } from "@/lib/constants/plans";
 import { DESCRIPTION_MAX_WORDS } from "@/lib/constants/project-create";
 import { ownerSlugFromEmail, ownerSlugFromUserMetadata, slugify } from "@/lib/utils/slug";
 import type { PlanSlug } from "@/types/user";
-import type { Project, ProjectWithMeta } from "@/types/project";
-import type { User } from "@supabase/supabase-js";
+import type { Project, ProjectWithMeta, WatchLevel } from "@/types/project";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 const DEFAULT_PLAN: PlanSlug = "free";
 
 const PROJECT_SELECT =
-  "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes";
+  "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count";
 
 function normalizeProjectRow(row: Record<string, unknown>): Project {
   return {
@@ -45,7 +46,79 @@ function normalizeProjectWithMetaRow(row: Record<string, unknown>): ProjectWithM
       typeof row.storage_bytes === "number"
         ? row.storage_bytes
         : Number(row.storage_bytes ?? 0),
+    fork_parent_id: row.fork_parent_id != null ? String(row.fork_parent_id) : null,
+    star_count: typeof row.star_count === "number" ? row.star_count : Number(row.star_count ?? 0),
+    public_page_visits:
+      typeof row.public_page_visits === "number"
+        ? row.public_page_visits
+        : Number(row.public_page_visits ?? 0),
+    fork_count: typeof row.fork_count === "number" ? row.fork_count : Number(row.fork_count ?? 0),
   };
+}
+
+const ALLOWED_WATCH_CUSTOM_EVENTS = new Set([
+  "commits",
+  "stars",
+  "forks",
+  "releases",
+  "comments",
+  "mentions",
+]);
+
+function parseWatchLevel(raw: string | null | undefined): WatchLevel {
+  if (raw === "all" || raw === "ignore" || raw === "custom" || raw === "participating") return raw;
+  return "participating";
+}
+
+export function normalizeWatchCustomEvents(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((x) => String(x).toLowerCase().trim())
+    .filter((k) => ALLOWED_WATCH_CUSTOM_EVENTS.has(k));
+}
+
+async function enrichProjectStarredByMe(
+  supabase: SupabaseClient,
+  project: ProjectWithMeta,
+  userId: string
+): Promise<ProjectWithMeta> {
+  const { data } = await supabase
+    .from("project_stars")
+    .select("project_id")
+    .eq("project_id", project.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  return { ...project, starred_by_me: Boolean(data) };
+}
+
+async function enrichProjectWatchSettings(
+  supabase: SupabaseClient,
+  project: ProjectWithMeta,
+  userId: string
+): Promise<ProjectWithMeta> {
+  const { data } = await supabase
+    .from("project_watch_subscriptions")
+    .select("level, custom_events")
+    .eq("project_id", project.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!data) return project;
+  const row = data as { level: string; custom_events: unknown };
+  return {
+    ...project,
+    watch_level: parseWatchLevel(row.level),
+    watch_custom_events: normalizeWatchCustomEvents(row.custom_events),
+  };
+}
+
+async function enrichProjectSessionMeta(
+  supabase: SupabaseClient,
+  project: ProjectWithMeta,
+  userId: string
+): Promise<ProjectWithMeta> {
+  let p = await enrichProjectStarredByMe(supabase, project, userId);
+  p = await enrichProjectWatchSettings(supabase, p, userId);
+  return p;
 }
 
 function publicOwnerHandle(user: User): string {
@@ -65,6 +138,8 @@ export async function createProject(
     readme?: string | null;
     template_key?: string | null;
     slugOverride?: string | null;
+    /** When set, this vault is a fork of the given project id (increments parent fork_count). */
+    forkParentId?: string | null;
   }
 ): Promise<{ project: ProjectWithMeta } | { limitReached: true; existing: ProjectWithMeta[] }> {
   const ownerId = user.id;
@@ -99,12 +174,19 @@ export async function createProject(
         license,
         readme,
         template_key,
+        fork_parent_id: input.forkParentId?.trim() || null,
       })
       .select(PROJECT_SELECT)
       .single();
 
     if (!error && data) {
-      return { project: normalizeProjectWithMetaRow(data as Record<string, unknown>) };
+      return {
+        project: await enrichProjectSessionMeta(
+          supabase,
+          normalizeProjectWithMetaRow(data as Record<string, unknown>),
+          ownerId
+        ),
+      };
     }
     if (error?.code === "23505" || /unique|duplicate/i.test(error?.message ?? "")) {
       continue;
@@ -127,7 +209,8 @@ export async function getProjectById(
     .single();
 
   if (error || !data) return null;
-  return normalizeProjectWithMetaRow(data as Record<string, unknown>);
+  const base = normalizeProjectWithMetaRow(data as Record<string, unknown>);
+  return enrichProjectSessionMeta(supabase, base, ownerId);
 }
 
 export async function deleteProject(projectId: string, ownerId: string): Promise<boolean> {
@@ -154,7 +237,282 @@ export async function listProjectsForUser(ownerId: string): Promise<ProjectWithM
   }
 
   const rows = (data ?? []) as Record<string, unknown>[];
-  return rows.map(normalizeProjectWithMetaRow);
+  const projects = rows.map(normalizeProjectWithMetaRow);
+  if (projects.length === 0) return [];
+  const ids = projects.map((p) => p.id);
+  const { data: starRows } = await supabase
+    .from("project_stars")
+    .select("project_id")
+    .eq("user_id", ownerId)
+    .in("project_id", ids);
+  const starred = new Set(
+    (starRows ?? []).map((r) => String((r as { project_id: string }).project_id))
+  );
+  const { data: watchRows } = await supabase
+    .from("project_watch_subscriptions")
+    .select("project_id, level, custom_events")
+    .eq("user_id", ownerId)
+    .in("project_id", ids);
+  const watchMap = new Map<
+    string,
+    { level: WatchLevel; custom_events: string[] }
+  >();
+  for (const r of watchRows ?? []) {
+    const row = r as { project_id: string; level: string; custom_events: unknown };
+    watchMap.set(row.project_id, {
+      level: parseWatchLevel(row.level),
+      custom_events: normalizeWatchCustomEvents(row.custom_events),
+    });
+  }
+  return projects.map((p) => {
+    const w = watchMap.get(p.id);
+    return {
+      ...p,
+      starred_by_me: starred.has(p.id),
+      ...(w
+        ? { watch_level: w.level, watch_custom_events: w.custom_events }
+        : {}),
+    };
+  });
+}
+
+async function toggleProjectStarWithClient(
+  projectId: string,
+  userId: string,
+  client: SupabaseClient
+): Promise<{ starred: boolean; star_count: number } | null> {
+  const { data: src, error: srcErr } = await client
+    .from("projects")
+    .select("id, owner_id, visibility")
+    .eq("id", projectId)
+    .maybeSingle();
+  if (srcErr || !src) return null;
+  const row = src as { id: string; owner_id: string; visibility: string };
+  const canStar =
+    row.owner_id === userId || row.visibility === "public" || row.visibility === "unlisted";
+  if (!canStar) return null;
+
+  const { data: existing, error: exErr } = await client
+    .from("project_stars")
+    .select("project_id")
+    .eq("project_id", projectId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (exErr) throw new Error(exErr.message);
+  const wasStarred = Boolean(existing);
+
+  if (wasStarred) {
+    const { error: delErr } = await client
+      .from("project_stars")
+      .delete()
+      .eq("project_id", projectId)
+      .eq("user_id", userId);
+    if (delErr) throw new Error(delErr.message);
+  } else {
+    const { error: insErr } = await client
+      .from("project_stars")
+      .insert({ project_id: projectId, user_id: userId });
+    if (insErr) throw new Error(insErr.message);
+  }
+
+  const { data: cnt, error: cntErr } = await client
+    .from("projects")
+    .select("star_count")
+    .eq("id", projectId)
+    .single();
+  if (cntErr) throw new Error(cntErr.message);
+  const star_count = typeof cnt?.star_count === "number" ? cnt.star_count : Number(cnt?.star_count ?? 0);
+  return { starred: !wasStarred, star_count };
+}
+
+function parseToggleStarRpcPayload(rpcData: unknown): { starred: boolean; star_count: number } | null {
+  let raw: unknown = rpcData;
+  if (typeof raw === "string") {
+    try {
+      raw = JSON.parse(raw) as unknown;
+    } catch {
+      return null;
+    }
+  }
+  if (raw == null || typeof raw !== "object") return null;
+  const row = raw as { starred?: unknown; star_count?: unknown };
+  if (typeof row.starred !== "boolean") return null;
+  return {
+    starred: row.starred,
+    star_count: typeof row.star_count === "number" ? row.star_count : Number(row.star_count ?? 0),
+  };
+}
+
+/**
+ * Toggles star for the verified user id. Order: service role (bypasses RLS, set SUPABASE_SERVICE_ROLE_KEY on the server),
+ * then RPC `toggle_project_star`, then user-scoped Supabase client.
+ */
+export async function toggleProjectStar(
+  projectId: string,
+  userId: string
+): Promise<{ starred: boolean; star_count: number } | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (admin) {
+    return toggleProjectStarWithClient(projectId, userId, admin);
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data: rpcData, error: rpcError } = await supabase.rpc("toggle_project_star", {
+    p_project_id: projectId,
+  });
+
+  const parsed = !rpcError ? parseToggleStarRpcPayload(rpcData) : null;
+  if (parsed) return parsed;
+
+  if (rpcError) {
+    const msg = rpcError.message ?? "";
+    const missingFn =
+      /toggle_project_star|function .* does not exist|42883|PGRST202/i.test(msg) ||
+      rpcError.code === "42883";
+    if (!missingFn) {
+      throw new Error(msg);
+    }
+  } else if (rpcData === null || rpcData === undefined) {
+    return null;
+  }
+
+  return toggleProjectStarWithClient(projectId, userId, supabase);
+}
+
+export async function listMyForksOfProject(
+  ownerId: string,
+  parentProjectId: string
+): Promise<ProjectWithMeta[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select(PROJECT_SELECT)
+    .eq("owner_id", ownerId)
+    .eq("fork_parent_id", parentProjectId)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as Record<string, unknown>[];
+  const projects = rows.map(normalizeProjectWithMetaRow);
+  if (projects.length === 0) return [];
+  return Promise.all(projects.map((p) => enrichProjectSessionMeta(supabase, p, ownerId)));
+}
+
+export async function createProjectFork(
+  user: User,
+  parentProjectId: string,
+  input: {
+    title: string;
+    description?: string;
+    visibility?: "private" | "unlisted" | "public";
+  }
+): Promise<
+  | { project: ProjectWithMeta }
+  | { limitReached: true; existing: ProjectWithMeta[] }
+  | { error: string }
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data: parent, error: pErr } = await supabase
+    .from("projects")
+    .select("id, owner_id, visibility, title")
+    .eq("id", parentProjectId)
+    .maybeSingle();
+  if (pErr || !parent) return { error: "Vault not found" };
+  const row = parent as { id: string; owner_id: string; visibility: string; title: string };
+  const canFork =
+    row.owner_id === user.id || row.visibility === "public" || row.visibility === "unlisted";
+  if (!canFork) return { error: "You do not have permission to fork this vault" };
+
+  const title = input.title?.trim();
+  if (!title || title.length < 2) {
+    return { error: "Vault name is required and must be at least 2 characters" };
+  }
+  const visibility = input.visibility ?? "private";
+  const description =
+    input.description?.trim() || `Fork of ${row.title}`;
+
+  return createProject(user, {
+    title,
+    description,
+    visibility,
+    forkParentId: parentProjectId,
+  });
+}
+
+async function canUserAccessProjectForWatch(
+  supabase: SupabaseClient,
+  projectId: string,
+  userId: string
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("projects")
+    .select("owner_id, visibility")
+    .eq("id", projectId)
+    .maybeSingle();
+  if (!data) return false;
+  const row = data as { owner_id: string; visibility: string };
+  return row.owner_id === userId || row.visibility === "public" || row.visibility === "unlisted";
+}
+
+export async function getProjectWatchSubscription(
+  projectId: string,
+  userId: string
+): Promise<{ level: WatchLevel; custom_events: string[] } | null> {
+  const supabase = await createSupabaseServerClient();
+  const ok = await canUserAccessProjectForWatch(supabase, projectId, userId);
+  if (!ok) return null;
+  const { data } = await supabase
+    .from("project_watch_subscriptions")
+    .select("level, custom_events")
+    .eq("project_id", projectId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!data) return { level: "participating", custom_events: [] };
+  const row = data as { level: string; custom_events: unknown };
+  return {
+    level: parseWatchLevel(row.level),
+    custom_events: normalizeWatchCustomEvents(row.custom_events),
+  };
+}
+
+export async function upsertProjectWatchSubscription(
+  projectId: string,
+  userId: string,
+  input: { level: WatchLevel; custom_events?: string[] }
+): Promise<{ level: WatchLevel; custom_events: string[] } | null> {
+  const supabase = await createSupabaseServerClient();
+  const ok = await canUserAccessProjectForWatch(supabase, projectId, userId);
+  if (!ok) return null;
+
+  const level = input.level;
+  let custom_events: string[] = [];
+  if (level === "custom") {
+    if (input.custom_events !== undefined) {
+      custom_events = normalizeWatchCustomEvents(input.custom_events);
+    } else {
+      const { data: prev } = await supabase
+        .from("project_watch_subscriptions")
+        .select("custom_events")
+        .eq("project_id", projectId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      custom_events = normalizeWatchCustomEvents(
+        (prev as { custom_events?: unknown } | null)?.custom_events
+      );
+    }
+  }
+
+  const { error } = await supabase.from("project_watch_subscriptions").upsert(
+    {
+      project_id: projectId,
+      user_id: userId,
+      level,
+      custom_events,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "project_id,user_id" }
+  );
+  if (error) throw new Error(error.message);
+  return { level, custom_events };
 }
 
 export { DESCRIPTION_MAX_WORDS };

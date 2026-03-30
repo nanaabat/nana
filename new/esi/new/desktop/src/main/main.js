@@ -1,6 +1,7 @@
 const path = require("path");
 const fs = require("fs");
 const util = require("util");
+const { spawn } = require("child_process");
 const {
   app,
   BrowserWindow,
@@ -246,8 +247,65 @@ const HUD_BOUNDS_FILE = () => path.join(app.getPath("userData"), "esi-commit-hud
 let mainWindow;
 let commitHudWindow;
 let tray;
+let terminalProc = null;
 /** When true, the next main window `close` event should really close (titlebar ✕), not hide to tray. */
 let mainWindowAllowRealClose = false;
+
+function sendTerminalEvent(channel, payload) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    mainWindow.webContents.send(channel, payload);
+  } catch {
+    /* ignore renderer delivery errors */
+  }
+}
+
+function stopTerminal() {
+  if (!terminalProc) return;
+  try {
+    terminalProc.kill();
+  } catch {
+    /* ignore */
+  }
+  terminalProc = null;
+}
+
+function startTerminal(cwdMaybe) {
+  const cwd =
+    typeof cwdMaybe === "string" && cwdMaybe.trim() && fs.existsSync(cwdMaybe)
+      ? cwdMaybe.trim()
+      : app.getPath("home");
+  stopTerminal();
+  const shellExe = process.platform === "win32" ? "powershell.exe" : "bash";
+  const shellArgs =
+    process.platform === "win32"
+      ? ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass"]
+      : ["-l"];
+  const proc = spawn(shellExe, shellArgs, {
+    cwd,
+    env: { ...process.env, TERM: "xterm-256color" },
+    windowsHide: true,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  terminalProc = proc;
+  proc.stdout.setEncoding("utf8");
+  proc.stderr.setEncoding("utf8");
+  proc.stdout.on("data", (chunk) => {
+    sendTerminalEvent("esi-desktop:terminal-data", { stream: "stdout", data: String(chunk || "") });
+  });
+  proc.stderr.on("data", (chunk) => {
+    sendTerminalEvent("esi-desktop:terminal-data", { stream: "stderr", data: String(chunk || "") });
+  });
+  proc.on("exit", (code, signal) => {
+    if (terminalProc === proc) terminalProc = null;
+    sendTerminalEvent("esi-desktop:terminal-exit", { code: Number.isInteger(code) ? code : null, signal: signal || null });
+  });
+  proc.on("error", (err) => {
+    sendTerminalEvent("esi-desktop:terminal-data", { stream: "stderr", data: `[terminal] ${err?.message || err}\n` });
+  });
+  sendTerminalEvent("esi-desktop:terminal-ready", { cwd, shell: shellExe });
+  return { cwd, shell: shellExe };
+}
 
 /** Old builds wrote this; deleting avoids confusion. Does not stop a running old .exe — see scripts/stop-old-esi.ps1 */
 function removeLegacyBubbleArtifacts() {
@@ -636,6 +694,7 @@ app.on("window-all-closed", () => {
 
 app.on("before-quit", () => {
   app.isQuitting = true;
+  stopTerminal();
 });
 
 function sendComposerDraftToMain(text) {
@@ -728,6 +787,21 @@ ipcMain.handle("esiDesktop.appQuit", () => {
 });
 
 ipcMain.handle("esiDesktop.getAppVersion", () => app.getVersion());
+ipcMain.handle("esiDesktop.terminal.start", async (_event, { cwd } = {}) => startTerminal(cwd));
+ipcMain.handle("esiDesktop.terminal.input", async (_event, { data } = {}) => {
+  if (!terminalProc || !terminalProc.stdin || terminalProc.killed) return { ok: false, error: "not_running" };
+  const text = typeof data === "string" ? data : "";
+  try {
+    terminalProc.stdin.write(text);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e?.message || String(e) };
+  }
+});
+ipcMain.handle("esiDesktop.terminal.kill", async () => {
+  stopTerminal();
+  return { ok: true };
+});
 
 ipcMain.handle("esiDesktop.adjustZoom", (_event, delta) => {
   if (!mainWindow) return 0;
@@ -869,6 +943,16 @@ ipcMain.handle("esiDesktop.scanProjectFolder", async (_event, { folderPath, maxF
   if (!root) throw new Error("folderPath is required");
   const limit = Number.isFinite(Number(maxFiles)) ? Math.max(20, Math.min(5000, Number(maxFiles))) : 1500;
   const out = [];
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return {
+      ok: true,
+      folderPath: root,
+      folderName: path.basename(root),
+      files: [],
+      truncated: false,
+      missing: true,
+    };
+  }
 
   function walk(dir) {
     if (out.length >= limit) return;
@@ -890,6 +974,17 @@ ipcMain.handle("esiDesktop.scanProjectFolder", async (_event, { folderPath, maxF
   }
 
   walk(root);
+
+  const rootReadmeNames = ["README.md", "readme.md", "Readme.md", "README.txt", "README.markdown", "readme.markdown"];
+  for (const name of rootReadmeNames) {
+    const full = path.join(root, name);
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue;
+    const rel = name.replace(/\\/g, "/");
+    const dup = out.some((x) => String(x.relative_path || "").replace(/\\/g, "/") === rel);
+    if (!dup) out.push({ relative_path: rel, filename: path.basename(full) });
+    break;
+  }
+
   return {
     ok: true,
     folderPath: root,
@@ -898,6 +993,275 @@ ipcMain.handle("esiDesktop.scanProjectFolder", async (_event, { folderPath, maxF
     truncated: out.length >= limit,
   };
 });
+
+/** Write a README (or other text file) inside a linked project folder; path must stay under folderPath. */
+ipcMain.handle("esiDesktop.writeReadmeInFolder", async (_event, payload = {}) => {
+  const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
+  if (!root) return { ok: false, error: "folderPath_required" };
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return { ok: false, error: "folder_not_found" };
+  }
+  const rootAbs = path.resolve(root);
+  const relRaw = String(payload.relativePath || "README.md").replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!relRaw || relRaw.includes("..")) return { ok: false, error: "invalid_relative_path" };
+  const dest = path.normalize(path.join(rootAbs, relRaw));
+  const relCheck = path.relative(rootAbs, dest);
+  if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
+    return { ok: false, error: "path_escape" };
+  }
+  const overwrite = Boolean(payload.overwrite);
+  if (fs.existsSync(dest) && !overwrite) {
+    return { ok: false, error: "exists", filePath: dest };
+  }
+  const text = typeof payload.content === "string" ? payload.content : "";
+  try {
+    fs.writeFileSync(dest, text, "utf8");
+  } catch (e) {
+    return { ok: false, error: e?.code || "write_failed", message: e?.message || String(e) };
+  }
+  return { ok: true, filePath: dest };
+});
+
+/** Read a UTF-8 text file under folderPath (same path rules as write). */
+ipcMain.handle("esiDesktop.readTextFileInFolder", async (_event, payload = {}) => {
+  const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
+  if (!root) return { ok: false, error: "folderPath_required" };
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return { ok: false, error: "folder_not_found" };
+  }
+  const rootAbs = path.resolve(root);
+  const relRaw = String(payload.relativePath || "README.md").replace(/\\/g, "/").replace(/^\/+/, "");
+  if (!relRaw || relRaw.includes("..")) return { ok: false, error: "invalid_relative_path" };
+  const dest = path.normalize(path.join(rootAbs, relRaw));
+  const relCheck = path.relative(rootAbs, dest);
+  if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
+    return { ok: false, error: "path_escape" };
+  }
+  if (!fs.existsSync(dest)) return { ok: false, error: "not_found" };
+  const st = fs.statSync(dest);
+  if (!st.isFile()) return { ok: false, error: "not_a_file" };
+  try {
+    const content = fs.readFileSync(dest, "utf8");
+    return { ok: true, content, filePath: dest };
+  } catch (e) {
+    return { ok: false, error: e?.code || "read_failed", message: e?.message || String(e) };
+  }
+});
+
+/** Open a folder or file in the system file manager (Explorer / Finder). */
+ipcMain.handle("esiDesktop.openPathInShell", async (_event, { targetPath } = {}) => {
+  const p = typeof targetPath === "string" ? targetPath.trim() : "";
+  if (!p) return { ok: false, error: "path_required" };
+  try {
+    const err = await shell.openPath(p);
+    if (err) {
+      return {
+        ok: false,
+        error: "open_failed",
+        message: typeof err === "string" ? err : String(err),
+      };
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e?.code || "open_failed", message: e?.message || String(e) };
+  }
+});
+
+/** Native multi-file picker, then copy basenames into folderPath (overwrite allowed). */
+ipcMain.handle("esiDesktop.pickAndCopyFilesIntoFolder", async (_event, { folderPath } = {}) => {
+  const root = typeof folderPath === "string" ? folderPath.trim() : "";
+  if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return { ok: false, error: "folder_not_found" };
+  }
+  const w = BrowserWindow.getFocusedWindow() || mainWindow;
+  if (!w || w.isDestroyed()) return { ok: false, error: "no_window" };
+  const r = await dialog.showOpenDialog(w, {
+    title: "Choose files to copy into the linked vault folder",
+    properties: ["openFile", "multiSelections"],
+    buttonLabel: "Copy into vault",
+  });
+  if (r.canceled || !r.filePaths?.length) return { ok: false, canceled: true };
+  const rootAbs = path.resolve(root);
+  const copied = [];
+  const failed = [];
+  for (const fp of r.filePaths) {
+    const absSrc = path.resolve(fp);
+    if (!fs.existsSync(absSrc) || !fs.statSync(absSrc).isFile()) {
+      failed.push(path.basename(fp));
+      continue;
+    }
+    const base = path.basename(absSrc);
+    const dest = path.normalize(path.join(rootAbs, base));
+    const relCheck = path.relative(rootAbs, dest);
+    if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
+      failed.push(base);
+      continue;
+    }
+    try {
+      fs.copyFileSync(absSrc, dest);
+      copied.push(base);
+    } catch {
+      failed.push(base);
+    }
+  }
+  return { ok: copied.length > 0, copied, failed, canceled: false };
+});
+
+/** Branches auto-seeded in an earlier desktop build; stripped on bind so only `main` + user branches remain. */
+const LEGACY_OOO_BRANCH_KEYS = ["feat/ai-integration", "production", "staging"];
+
+function collaborationBlockFromDesktop({ ownerUserId, viewerUserId }) {
+  const o = ownerUserId != null && String(ownerUserId).trim() ? String(ownerUserId).trim() : null;
+  const v = viewerUserId != null && String(viewerUserId).trim() ? String(viewerUserId).trim() : null;
+  let hint = null;
+  if (o && v) hint = v === o ? "owner" : "collaborator";
+  return {
+    schema_version: 0,
+    owner_user_id: o,
+    last_viewer_user_id: v,
+    desktop_role_hint: hint,
+  };
+}
+
+function mergeBlockDefault() {
+  return {
+    schema_version: 0,
+    pending_into: null,
+    notes:
+      "Reserved for OOO branch merge (e.g. feature branch → main). Filled when the merge command and review flow ship.",
+  };
+}
+
+function sanitizeBranchRootsMap(obj) {
+  const src = obj && typeof obj === "object" && !Array.isArray(obj) ? { ...obj } : {};
+  for (const k of LEGACY_OOO_BRANCH_KEYS) delete src[k];
+  if (!Object.prototype.hasOwnProperty.call(src, "main")) src.main = "";
+  return src;
+}
+
+function buildOooEchoConfig({ webOrigin, vaultId, vaultTitle, vaultSlug, ownerUserId, viewerUserId }) {
+  // Keep this aligned with `packages/ooo-cli`'s `ooo init` output (Echo bundle pins),
+  // so desktop "binding" behaves like CLI init + `vault.id` assignment.
+  const cleanWeb = typeof webOrigin === "string" ? webOrigin.trim().replace(/\/+$/, "") : "";
+  return {
+    schema_version: 1,
+    vocabulary: "ooo-v1",
+    bundle_id: "OOO-ECHO-r1",
+    bundle_code: "OOO-ECHO",
+    bundle_revision: 1,
+    echo_model_legacy: "OOO-ECHO-v1",
+    echo_components: {
+      fs: "FS-v1",
+      commit: "COMMIT-v1",
+      map: "MAP-v1",
+      ptr: "PTR-v1",
+    },
+    vault: {
+      id: vaultId ?? null,
+      title: vaultTitle ?? null,
+      slug: vaultSlug ?? null,
+      /** OOO working-branch name; feature branches + merge flow will extend this. */
+      working_branch: "main",
+    },
+    web_origin: cleanWeb || null,
+    /** Default git-style branch name for OOO working-branch UI. */
+    branch_default: "main",
+    /** Only `main` until the user adds branches (desktop UI or manual edit). */
+    branch_roots: { main: "" },
+    tags: [],
+    collaboration: collaborationBlockFromDesktop({ ownerUserId, viewerUserId }),
+    merge: mergeBlockDefault(),
+    note:
+      "Desktop bind wrote .ooo/config.json (local anchor) for this vault. CLI-compatible; edit with care.",
+  };
+}
+
+ipcMain.handle(
+  "esiDesktop.bindOooFolder",
+  async (_event, { folderPath, vaultId, vaultTitle, vaultSlug, webOrigin, rebind, ownerUserId, viewerUserId } = {}) => {
+    const root = typeof folderPath === "string" ? folderPath.trim() : "";
+    const vId = typeof vaultId === "string" ? vaultId.trim() : "";
+    const canRebind = Boolean(rebind);
+    const cleanWeb = typeof webOrigin === "string" ? webOrigin.trim() : "";
+
+    if (!root) return { ok: false, error: "folderPath_required" };
+    if (!vId) return { ok: false, error: "vaultId_required" };
+
+    const oooDir = path.join(root, ".ooo");
+    const configPath = path.join(oooDir, "config.json");
+    const created = !fs.existsSync(configPath);
+
+    if (created) {
+      fs.mkdirSync(oooDir, { recursive: true });
+      const cfg = buildOooEchoConfig({
+        webOrigin: cleanWeb,
+        vaultId: vId,
+        vaultTitle: vaultTitle ?? null,
+        vaultSlug: vaultSlug ?? null,
+        ownerUserId,
+        viewerUserId,
+      });
+      fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2), "utf8");
+      return { ok: true, created: true, updatedVaultId: vId, existingVaultId: null };
+    }
+
+    // Validate existing config then update (or refuse if bound to a different vault).
+    let existing = null;
+    try {
+      existing = JSON.parse(fs.readFileSync(configPath, "utf8"));
+    } catch (e) {
+      if (!canRebind) {
+        return { ok: false, error: "ooo_config_invalid_json", details: String(e?.message ?? e) };
+      }
+    }
+
+    const existingVaultId = existing?.vault?.id ?? null;
+    if (existingVaultId && existingVaultId !== vId && !canRebind) {
+      return {
+        ok: false,
+        error: "vault_bound_to_different_vault",
+        existingVaultId,
+      };
+    }
+
+    const next = existing && typeof existing === "object" ? existing : {};
+    const prevVault = existing?.vault && typeof existing.vault === "object" ? existing.vault : {};
+    const prevBranch =
+      typeof prevVault.working_branch === "string" && prevVault.working_branch.trim()
+        ? prevVault.working_branch.trim()
+        : "main";
+    next.vault = {
+      id: vId,
+      title: vaultTitle ?? null,
+      slug: vaultSlug ?? null,
+      working_branch: prevBranch,
+    };
+    next.branch_roots = sanitizeBranchRootsMap(existing?.branch_roots);
+    if (!next.branch_default) next.branch_default = existing?.branch_default || "main";
+    if (!Array.isArray(next.tags)) next.tags = Array.isArray(existing?.tags) ? existing.tags : [];
+    const prevCollab = existing?.collaboration && typeof existing.collaboration === "object" ? existing.collaboration : {};
+    const ownerSnap =
+      ownerUserId != null && String(ownerUserId).trim()
+        ? String(ownerUserId).trim()
+        : prevCollab.owner_user_id ?? null;
+    next.collaboration = collaborationBlockFromDesktop({
+      ownerUserId: ownerSnap,
+      viewerUserId,
+    });
+    next.merge =
+      existing?.merge && typeof existing.merge === "object"
+        ? { ...mergeBlockDefault(), ...existing.merge }
+        : mergeBlockDefault();
+    next.web_origin =
+      typeof cleanWeb === "string" && cleanWeb.trim() ? cleanWeb.trim().replace(/\/+$/, "") : null;
+    if (!next.vocabulary) next.vocabulary = "ooo-v1";
+    if (!next.schema_version) next.schema_version = 1;
+
+    fs.mkdirSync(oooDir, { recursive: true });
+    fs.writeFileSync(configPath, JSON.stringify(next, null, 2), "utf8");
+    return { ok: true, created: false, updatedVaultId: vId, existingVaultId };
+  }
+);
 
 ipcMain.handle("esiDesktop.startAuth", async (_event, { device_id, exchange_key_hash }) => {
   const url = `${requireWebBaseUrl()}/api/desktop/auth/start`;

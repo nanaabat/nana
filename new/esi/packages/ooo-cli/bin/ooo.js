@@ -49,6 +49,19 @@ function initCmd(argv) {
   const config = {
     schema_version: 1,
     vocabulary: "ooo-v1",
+    /** Canonical Echo bundle instance; match GET /api/ooo/engine-manifest named_bundles[].id */
+    bundle_id: "OOO-ECHO-r1",
+    bundle_code: "OOO-ECHO",
+    bundle_revision: 1,
+    /** @deprecated Same as bundle_id r1 */
+    echo_model_legacy: "OOO-ECHO-v1",
+    echo_components: {
+      fs: "FS-v1",
+      commit: "COMMIT-v1",
+      map: "MAP-v1",
+      ptr: "PTR-v1",
+      merge: "MERGE-v1",
+    },
     vault: {
       id: null,
       title: null,
@@ -56,7 +69,7 @@ function initCmd(argv) {
     },
     web_origin: String(webOrigin || "").replace(/\/+$/, "") || null,
     note:
-      "Set vault.id after creating a vault on Esi web; desktop import uses the same API session.",
+      "Set vault.id after creating a vault on Esi web; desktop import uses the same API session. Bundle + module version rules: docs/ooo-bundle-revisioning.md",
   };
 
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2), "utf8");

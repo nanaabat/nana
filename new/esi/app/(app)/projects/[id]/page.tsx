@@ -57,6 +57,21 @@ export default function ProjectPage() {
     void loadProject();
   }, [loadProject]);
 
+  /** Count visits to public/unlisted vault pages (owner session counts once per tab session). */
+  useEffect(() => {
+    if (!project || !id) return;
+    if (project.visibility !== "public" && project.visibility !== "unlisted") return;
+    const k = `esi_public_view_${id}`;
+    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(k)) return;
+    void fetch(`/api/public/projects/${id}/view`, { method: "POST" }).then(() => {
+      try {
+        sessionStorage.setItem(k, "1");
+      } catch {
+        /* quota / private mode */
+      }
+    });
+  }, [project, id]);
+
   async function handleDelete() {
     if (!id || !confirm("Delete this vault? You can create a new one afterward.")) return;
     setDeleting(true);

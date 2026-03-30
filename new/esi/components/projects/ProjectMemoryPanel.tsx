@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { CommitComposerShell } from "@/components/projects/CommitComposerShell";
 import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
 import { formatBytes, formatRelativeTime } from "@/lib/utils/format";
 import { sha256Hex } from "@/lib/utils/hash";
@@ -101,6 +102,13 @@ export function ProjectMemoryPanel({
   const [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState<string | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
+  const primaryInputRef = useRef<HTMLInputElement | null>(null);
+  const previewInputRef = useRef<HTMLInputElement | null>(null);
+  const folderSectionRef = useRef<HTMLDivElement | null>(null);
+  /** Visual parity with desktop composer (not sent with state API yet). */
+  const [echoTier, setEchoTier] = useState<
+    "moment" | "echo" | "trace" | "snapshot" | "chronicle"
+  >("echo");
 
   const loadStates = useCallback(async () => {
     setLoading(true);
@@ -307,6 +315,46 @@ export function ProjectMemoryPanel({
     setFolderError(null);
   }
 
+  const composerFilesCount = useMemo(() => {
+    if (folderFiles.length > 0) return folderFiles.length;
+    let n = 0;
+    if (primaryFile) n += 1;
+    if (previewFile) n += 1;
+    return n;
+  }, [folderFiles.length, primaryFile, previewFile]);
+
+  const contextThumbUrl = useMemo(() => {
+    const pick =
+      previewFile && previewFile.type.startsWith("image/")
+        ? previewFile
+        : primaryFile && primaryFile.type.startsWith("image/")
+          ? primaryFile
+          : null;
+    if (!pick) return null;
+    return URL.createObjectURL(pick);
+  }, [previewFile, primaryFile]);
+
+  useEffect(() => {
+    return () => {
+      if (contextThumbUrl) URL.revokeObjectURL(contextThumbUrl);
+    };
+  }, [contextThumbUrl]);
+
+  function handleComposerUndoAll() {
+    setCommitMessage("");
+    setPrimaryFile(null);
+    setPreviewFile(null);
+    clearFolderSelection();
+  }
+
+  function handleComposerKeepAll() {
+    /* Draft stays — parity with desktop “Keep All”. */
+  }
+
+  function handleComposerReview() {
+    folderSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
     <div className="mt-8 space-y-6">
       <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
@@ -333,7 +381,10 @@ export function ProjectMemoryPanel({
           onChange={handleFolderPicked}
         />
 
-        <div className="mt-5 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
+        <div
+          ref={folderSectionRef}
+          className="mt-5 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-sm font-medium text-[var(--esi-text)]">
@@ -419,44 +470,198 @@ export function ProjectMemoryPanel({
           )}
         </div>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
-          <div className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
-                Commit message *
-              </label>
-              <textarea
-                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none"
-                rows={3}
-                placeholder="e.g. Midreview diagrams aligned to Rhino v2"
-                value={commitMessage}
-                onChange={(e) => setCommitMessage(e.target.value)}
-              />
-            </div>
+        <input
+          ref={primaryInputRef}
+          type="file"
+          className="hidden"
+          accept=".3dm,.ai,.psd,.indd,.pdf,.png,.jpg,.jpeg"
+          onChange={(e) => setPrimaryFile(e.target.files?.[0] ?? null)}
+        />
+        <input
+          ref={previewInputRef}
+          type="file"
+          className="hidden"
+          accept=".png,.jpg,.jpeg,.pdf"
+          onChange={(e) => setPreviewFile(e.target.files?.[0] ?? null)}
+        />
 
-            <div>
-              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
-                Lane
-              </label>
-              <select
-                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none"
-                value={laneKey}
-                onChange={(e) => setLaneKey(e.target.value as StateLaneKey)}
-              >
-                {LANE_OPTIONS.map((lane) => (
-                  <option key={lane.value} value={lane.value}>
-                    {lane.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="mt-5">
+          <CommitComposerShell
+            fileCountLabel={`> ${composerFilesCount} Files`}
+            onUndoAll={handleComposerUndoAll}
+            onKeepAll={handleComposerKeepAll}
+            onReview={handleComposerReview}
+            echoControl={
+              <div className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[var(--esi-surface-elevated)] px-2 py-1">
+                <span className="text-xs font-semibold text-[var(--esi-text)]">Echo</span>
+                <div className="relative inline-flex items-center">
+                  <select
+                    className="appearance-none rounded border border-white/[0.06] bg-[var(--esi-bg)] py-0.5 pl-1.5 pr-6 text-[11px] font-medium text-[var(--esi-text)] hover:bg-white/[0.06] focus:outline-none focus:ring-1 focus:ring-[var(--esi-accent)]"
+                    aria-label="Echo bundle tier"
+                    value={echoTier}
+                    onChange={(e) =>
+                      setEchoTier(e.target.value as typeof echoTier)
+                    }
+                  >
+                    <option value="moment">Moment</option>
+                    <option value="echo">Echo</option>
+                    <option value="trace">Trace</option>
+                    <option value="snapshot">Snapshot</option>
+                    <option value="chronicle">Chronicle</option>
+                  </select>
+                  <span
+                    className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[10px] text-[var(--esi-text-muted)]"
+                    aria-hidden="true"
+                  >
+                    ▾
+                  </span>
+                </div>
+              </div>
+            }
+            contextThumb={
+              contextThumbUrl ? (
+                <img
+                  src={contextThumbUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : undefined
+            }
+            footerLeft={
+              <>
+                <div className="inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-white/[0.04] py-1 pl-2 pr-1 text-[11px] font-medium text-[var(--esi-text)]">
+                  <span className="text-[var(--esi-text-muted)]" aria-hidden="true">
+                    ∞
+                  </span>
+                  <span className="text-[var(--esi-text)]">Agent</span>
+                  <select
+                    className="max-w-[120px] cursor-pointer border-0 bg-transparent py-0.5 text-[11px] font-medium text-[var(--esi-text)] focus:outline-none focus:ring-0"
+                    value={laneKey}
+                    onChange={(e) => setLaneKey(e.target.value as StateLaneKey)}
+                    aria-label="Lane"
+                  >
+                    {LANE_OPTIONS.map((lane) => (
+                      <option key={lane.value} value={lane.value}>
+                        {lane.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-[9px] text-[var(--esi-text-muted)]" aria-hidden="true">
+                    ⌄
+                  </span>
+                </div>
+                <div className="inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-white/[0.04] py-1 pl-2 pr-1 text-[11px]">
+                  <span className="text-[var(--esi-text-muted)]">Auto</span>
+                  <select
+                    className="max-w-[88px] cursor-pointer border-0 bg-transparent py-0.5 text-[11px] font-medium text-[var(--esi-text)] focus:outline-none focus:ring-0"
+                    value={echoTier}
+                    onChange={(e) =>
+                      setEchoTier(e.target.value as typeof echoTier)
+                    }
+                    aria-label="Auto tier"
+                  >
+                    <option value="moment">Moment</option>
+                    <option value="echo">Echo</option>
+                    <option value="trace">Trace</option>
+                    <option value="snapshot">Snapshot</option>
+                    <option value="chronicle">Chronicle</option>
+                  </select>
+                  <span className="text-[9px] text-[var(--esi-text-muted)]" aria-hidden="true">
+                    ⌄
+                  </span>
+                </div>
+              </>
+            }
+            footerRight={
+              <>
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] text-[var(--esi-text-muted)] hover:bg-white/[0.06] hover:text-[var(--esi-text)]"
+                  title="Refresh Chronicle"
+                  onClick={() => void loadStates()}
+                  disabled={loading}
+                >
+                  <span className="text-xs" aria-hidden="true">
+                    ↻
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] text-[var(--esi-text-muted)] hover:bg-white/[0.06] hover:text-[var(--esi-text)]"
+                  title="Primary source file"
+                  onClick={() => primaryInputRef.current?.click()}
+                >
+                  <span className="text-xs" aria-hidden="true">
+                    ⧉
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] text-[var(--esi-text-muted)] hover:bg-white/[0.06] hover:text-[var(--esi-text)]"
+                  title="Preview image"
+                  onClick={() => previewInputRef.current?.click()}
+                >
+                  <span className="text-xs" aria-hidden="true">
+                    🖼
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--esi-text)] text-[var(--esi-bg)] hover:opacity-90 disabled:opacity-50"
+                  title={submitting ? "Saving…" : "Create commit"}
+                  disabled={submitting}
+                  onClick={() => void submitCommit()}
+                >
+                  <span className="text-sm leading-none" aria-hidden="true">
+                    ↑
+                  </span>
+                </button>
+              </>
+            }
+            usageHint="Commit size and storage follow your plan. Primary file is required before send."
+          >
+            <textarea
+              className="min-h-[120px] w-full resize-y rounded-lg border border-white/[0.06] bg-[#121212] px-3 py-3 pb-12 text-sm leading-relaxed text-[var(--esi-text)] placeholder:text-[var(--esi-text-muted)] focus:border-[var(--esi-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--esi-accent)]"
+              rows={4}
+              placeholder="Plan, @ for context, / for commands"
+              value={commitMessage}
+              onChange={(e) => setCommitMessage(e.target.value)}
+            />
+            {(primaryFile || previewFile) && (
+              <p className="mt-2 text-[11px] text-[var(--esi-text-muted)]">
+                {primaryFile && (
+                  <span>
+                    Primary:{" "}
+                    <span className="text-[var(--esi-text)]">
+                      {primaryFile.name} · {formatBytes(primaryFile.size)}
+                    </span>
+                  </span>
+                )}
+                {primaryFile && previewFile ? " · " : null}
+                {previewFile && (
+                  <span>
+                    Preview:{" "}
+                    <span className="text-[var(--esi-text)]">
+                      {previewFile.name} · {formatBytes(previewFile.size)}
+                    </span>
+                  </span>
+                )}
+              </p>
+            )}
+          </CommitComposerShell>
+        </div>
 
+        <details className="mt-5 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
+          <summary className="cursor-pointer text-sm font-medium text-[var(--esi-text)]">
+            Lineage &amp; source state
+          </summary>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
                 Source state
               </label>
               <select
-                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none"
+                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none"
                 value={parentStateId}
                 onChange={(e) => setParentStateId(e.target.value)}
               >
@@ -472,13 +677,12 @@ export function ProjectMemoryPanel({
                 New commits continue from the current state by default when one exists.
               </p>
             </div>
-
             <div>
               <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
                 Relationship
               </label>
               <select
-                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-3 py-2 text-sm text-[var(--esi-text)] focus:border-[var(--esi-accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 value={lineageType}
                 onChange={(e) => setLineageType(e.target.value as StateLineageType)}
                 disabled={!parentStateId}
@@ -495,47 +699,7 @@ export function ProjectMemoryPanel({
               </p>
             </div>
           </div>
-
-          <div className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
-                Primary source file *
-              </label>
-              <input
-                type="file"
-                className="block w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)]"
-                onChange={(e) => setPrimaryFile(e.target.files?.[0] ?? null)}
-              />
-              <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-                Rhino, Illustrator, InDesign, Photoshop, PDF, PNG, JPG.
-              </p>
-              {primaryFile && (
-                <p className="mt-1 text-xs text-[var(--esi-text)]">
-                  {primaryFile.name} · {formatBytes(primaryFile.size)}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label className="mb-1 block text-sm text-[var(--esi-text-muted)]">
-                Preview file (optional)
-              </label>
-              <input
-                type="file"
-                className="block w-full rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text)]"
-                onChange={(e) => setPreviewFile(e.target.files?.[0] ?? null)}
-              />
-              <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-                Add PNG/PDF/JPG preview export for compare and quick browsing.
-              </p>
-              {previewFile && (
-                <p className="mt-1 text-xs text-[var(--esi-text)]">
-                  {previewFile.name} · {formatBytes(previewFile.size)}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
+        </details>
 
         {error && (
           <div className="mt-4">
@@ -549,12 +713,22 @@ export function ProjectMemoryPanel({
           </div>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
-          <Button variant="secondary" onClick={() => void loadStates()} disabled={loading}>
-            Refresh Chronicle
-          </Button>
-          <Button onClick={() => void submitCommit()} disabled={submitting}>
-            {submitting ? "Saving state…" : states.length === 0 ? "Add first commit" : "Create commit"}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-[var(--esi-text-muted)]">
+            Tip: the ↑ button in the composer saves your state. Lineage options are in the
+            section above.
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void submitCommit()}
+            disabled={submitting}
+          >
+            {submitting
+              ? "Saving state…"
+              : states.length === 0
+                ? "Add first commit (button)"
+                : "Create commit (button)"}
           </Button>
         </div>
       </section>

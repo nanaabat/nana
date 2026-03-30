@@ -48,3 +48,9 @@ When something breaks, prefer **in-app recovery** (retry, refresh, link to help)
 ---
 
 See `packages/ooo-cli/README.md` for install and commands.
+
+## Echo engine stack version
+
+The **Echo** bundle is **`OOO-ECHO-r1`** (revision counter; legacy alias **`OOO-ECHO-v1`**) with component pins (FS, COMMIT, MAP, PTR; MERGE optional). Module majors can diverge (e.g. `MAP-v2` + `PTR-v1`); **any** pin change bumps **r** by +1 per deploy. Rules: [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md). Pillars: [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md). API: `GET /api/ooo/engine-manifest` (`named_bundles`, `echo_models`).
+
+**Pulse names** (fun labels when MAP / PTR / … bumps): [`docs/ooo-pulse-codenames.md`](ooo-pulse-codenames.md) — separate from **Chronicle** as timeline language.
