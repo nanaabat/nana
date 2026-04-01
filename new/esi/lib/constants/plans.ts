@@ -37,3 +37,10 @@ export const planLabels: Record<PlanSlug, string> = {
   plus: "Plus",
   pro: "Pro",
 };
+
+/** Total storage quota per account (bytes) for desktop/web usage meter. */
+export const planStorageBytes: Record<PlanSlug, number> = {
+  free: 5 * 1024 * 1024 * 1024, // 5 GB
+  plus: 100 * 1024 * 1024 * 1024, // 100 GB
+  pro: 1024 * 1024 * 1024 * 1024, // 1 TB
+};

@@ -57,5 +57,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         sha256: f.sha256,
         signed_url: f.signed_url ?? null,
       })) ?? [],
+    preview_job: state.preview_job ?? null,
   });
 }

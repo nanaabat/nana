@@ -38,6 +38,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# supabase local CLI cache
+/supabase/.temp/
+
 # Electron desktop app (new/esi/new/desktop)
 new/desktop/node_modules/
 new/desktop/dist/

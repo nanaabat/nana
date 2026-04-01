@@ -15,11 +15,221 @@ const LS_PROFILE = "esi_desktop_me";
 const LS_VAULT_FOLDER_PATHS = "esi_desktop_vault_folder_paths";
 /** Open vault tab order (project ids) — restored after vault list loads. */
 const LS_CENTER_VAULT_TABS = "esi_desktop_center_vault_tabs";
+/** General settings: telemetry tier (share | minimal | none). */
+const LS_DESKTOP_SHARE_DATA = "esi_desktop_share_data_level";
+/** Suppressed “don’t ask again” dialogs — remove keys with this prefix to re-show prompts. */
+const LS_DIALOG_SUPPRESS_PREFIX = "esi_dialog_suppress_";
+const LS_GEN_SYNC_LAYOUTS = "esi_desktop_gen_sync_layouts";
+const LS_GEN_STATUS_BAR = "esi_desktop_gen_status_bar";
+const LS_GEN_AUTO_HIDE_EDITOR = "esi_desktop_gen_auto_hide_editor";
+const LS_GEN_SYS_NOTIF = "esi_desktop_gen_sys_notif";
+const LS_GEN_TRAY = "esi_desktop_gen_tray";
+const LS_GEN_COMPLETION_SOUND = "esi_desktop_gen_completion_sound";
+/** Agent settings (full JSON blob). */
+const LS_AGENT_PREFS = "esi_desktop_agent_prefs";
+const LS_MODEL_PREFS = "esi_desktop_model_prefs";
+const LS_TAB_PREFS = "esi_desktop_tab_prefs";
+/** Rules / skills UI: filter pill (all | user | esi). */
+const LS_DESKTOP_RSS_FILTER = "esi_desktop_rss_filter";
+const LS_DESKTOP_RSS_THIRD_PARTY = "esi_desktop_rss_third_party_import";
+const LS_DESKTOP_TOOLS_BROWSER = "esi_desktop_tools_browser_automation";
+const LS_DESKTOP_TOOLS_LOCALHOST = "esi_desktop_tools_localhost_links";
+const LS_DESKTOP_HOOKS_LOG = "esi_desktop_hooks_execution_log";
+const LS_DESKTOP_INDEXING_PREFS = "esi_desktop_indexing_prefs";
+const LS_DESKTOP_NETWORK_HTTP = "esi_desktop_network_http_mode";
+const LS_DESKTOP_BETA_CHANNEL = "esi_desktop_beta_update_channel";
+const LS_DESKTOP_BETA_RPC = "esi_desktop_beta_rpc_tracer";
 const COMMIT_PANEL_W_MIN = 280;
 const COMMIT_PANEL_W_MAX = 560;
 const BOTTOM_TERM_H_MIN = 120;
 const BOTTOM_TERM_H_MAX = 720;
 const PUSH_HISTORY_CAP = 80;
+
+/** Hosted Esi web app docs entry (Next `app/docs`; welcome is the default landing). */
+const ESI_WEB_DOCS_PATH = "/docs/get-started/welcome";
+
+/** Shipped OOO tiers exposed in the desktop picker (API may still store other codenames from older clients). */
+const OOO_TAB_VALUES = new Set(["auto", "none", "echo"]);
+
+/** Picker + Chronicle labels (echo → OOO-ECHO-1). */
+const OOO_PICKER_META = {
+  auto: { main: "Auto", sub: "Efficiency" },
+  echo: { main: "OOO-ECHO-1", sub: "Current release" },
+  none: { main: "None", sub: "No OOO tag" },
+};
+
+const OOO_COMMIT_LIST_LABEL = {
+  auto: "Auto",
+  none: "None",
+  echo: "OOO-ECHO-1",
+};
+
+function syncIntentComposerChrome() {
+  const body = $("composerBody");
+  const intent = $("composerIntent");
+  const mode = intent?.value === "commit" ? "commit" : "ask";
+  if (body) {
+    body.placeholder =
+      mode === "commit"
+        ? "Write a commit message for this vault…"
+        : "Ask a question about this vault…";
+  }
+}
+
+/** Labels for the Cursor-style intent dropdown (matches OOO panel chrome). */
+const INTENT_PICKER_META = {
+  commit: { main: "Commit", sub: "Vault timeline note" },
+  ask: { main: "Ask", sub: "Question-first" },
+};
+
+function syncComposerIntentPickerFromSelect() {
+  const sel = $("composerIntent");
+  const label = $("composerIntentTriggerLabel");
+  if (!sel) return;
+  const v = sel.value === "ask" ? "ask" : "commit";
+  const meta = INTENT_PICKER_META[v];
+  if (label) label.textContent = meta?.main ?? v;
+  document.querySelectorAll("#composerIntentList .intent-mode-row").forEach((row) => {
+    const on = row.dataset.value === v;
+    row.classList.toggle("is-selected", on);
+    row.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  syncIntentComposerChrome();
+}
+
+function closeComposerIntentPanel() {
+  $("composerIntentPanel")?.classList.add("hidden");
+  $("composerIntentTrigger")?.setAttribute("aria-expanded", "false");
+}
+
+function openComposerIntentPanel() {
+  const p = $("composerIntentPanel");
+  if (!p) return;
+  closeOooModelsPanel();
+  p.classList.remove("hidden");
+  $("composerIntentTrigger")?.setAttribute("aria-expanded", "true");
+}
+
+function bindComposerIntentPicker() {
+  const trig = $("composerIntentTrigger");
+  const panel = $("composerIntentPanel");
+  const wrap = $("composerIntentWrap");
+  if (!trig || !panel || !wrap) return;
+
+  trig.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (panel.classList.contains("hidden")) openComposerIntentPanel();
+    else closeComposerIntentPanel();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!wrap.contains(e.target)) closeComposerIntentPanel();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!$("composerIntentPanel")?.classList.contains("hidden")) closeComposerIntentPanel();
+  });
+
+  panel.querySelectorAll(".intent-mode-row").forEach((row) => {
+    row.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const val = row.dataset.value;
+      if (!val) return;
+      const sel = $("composerIntent");
+      if (sel) {
+        sel.value = val;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      syncComposerIntentPickerFromSelect();
+      closeComposerIntentPanel();
+    });
+  });
+}
+
+function syncOooPickerFromSelect() {
+  const sel = $("oooVersion");
+  const label = $("oooVersionTriggerLabel");
+  if (!sel) return;
+  const v = sel.value || "auto";
+  const meta = OOO_PICKER_META[v];
+  if (label) label.textContent = meta?.main ?? v;
+  document.querySelectorAll("#oooModelsList .ooo-models-row").forEach((row) => {
+    const on = row.dataset.value === v;
+    row.classList.toggle("is-selected", on);
+    row.setAttribute("aria-selected", on ? "true" : "false");
+  });
+}
+
+function closeOooModelsPanel() {
+  $("oooModelsPanel")?.classList.add("hidden");
+  const t = $("oooVersionTrigger");
+  if (t) t.setAttribute("aria-expanded", "false");
+}
+
+function openOooModelsPanel() {
+  const p = $("oooModelsPanel");
+  if (!p) return;
+  closeComposerIntentPanel();
+  p.classList.remove("hidden");
+  $("oooVersionTrigger")?.setAttribute("aria-expanded", "true");
+  const s = $("oooModelsSearch");
+  if (s) {
+    s.value = "";
+    filterOooModelsRows("");
+    s.focus();
+  }
+}
+
+function filterOooModelsRows(q) {
+  const low = String(q || "").trim().toLowerCase();
+  document.querySelectorAll("#oooModelsList .ooo-models-row").forEach((row) => {
+    const text = (row.textContent || "").toLowerCase();
+    row.classList.toggle("hidden", Boolean(low) && !text.includes(low));
+  });
+}
+
+function bindOooModelsPicker() {
+  const trig = $("oooVersionTrigger");
+  const panel = $("oooModelsPanel");
+  const wrap = $("oooModelsWrap");
+  const search = $("oooModelsSearch");
+  if (!trig || !panel || !wrap) return;
+
+  trig.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (panel.classList.contains("hidden")) {
+      closeComposerIntentPanel();
+      openOooModelsPanel();
+    } else closeOooModelsPanel();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!wrap.contains(e.target)) closeOooModelsPanel();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!$("oooModelsPanel")?.classList.contains("hidden")) closeOooModelsPanel();
+  });
+
+  search?.addEventListener("input", () => filterOooModelsRows(search.value));
+
+  panel.querySelectorAll(".ooo-models-row").forEach((row) => {
+    row.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const val = row.dataset.value;
+      if (!val) return;
+      const sel = $("oooVersion");
+      if (sel) {
+        sel.value = val;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      syncOooPickerFromSelect();
+      closeOooModelsPanel();
+    });
+  });
+}
 
 /** Revoked when preview/primary image attachment changes. */
 let composerThumbObjectUrl = null;
@@ -119,6 +329,37 @@ function folderNameForCommittedTab(primaryFile) {
   return null;
 }
 
+function relativePathForCommittedFile(file) {
+  const raw = String(file?.webkitRelativePath || file?.name || "").replace(/\\/g, "/").trim();
+  if (!raw || raw.includes("..")) return "";
+  return raw.replace(/^\/+/, "").slice(0, 500);
+}
+
+function isBranchAttributionDebugEnabled() {
+  try {
+    const ls = String(localStorage.getItem("esi_debug_branch_attribution") || "").trim().toLowerCase();
+    if (ls === "1" || ls === "true" || ls === "on") return true;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const p = new URLSearchParams(window.location.search || "");
+    const q = String(p.get("debugBranchAttribution") || "").trim().toLowerCase();
+    return q === "1" || q === "true" || q === "on";
+  } catch {
+    return false;
+  }
+}
+
+function setBranchAttributionDebugEnabled(on) {
+  try {
+    if (on) localStorage.setItem("esi_debug_branch_attribution", "1");
+    else localStorage.removeItem("esi_debug_branch_attribution");
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Status bar copy for `lane_key` (avoids “model” reading like an AI model name). */
 const LANE_DISPLAY_LABEL = {
   model: "3D / CAD",
@@ -153,6 +394,10 @@ const state = {
   pendingWebSignIn: false,
   /** From GET /api/me — drives Import folder and other OOO-gated UI. */
   oooEntitlements: null,
+  /** From GET /api/me usage payload */
+  usage: null,
+  /** From GET /api/me — free | plus | pro */
+  plan: null,
   importWizard: {
     folderPath: null,
     folderName: null,
@@ -206,7 +451,8 @@ function persistState() {
           snapshot: t.snapshot || "",
           message: t.message || "",
           laneKey: t.laneKey,
-          oooVersion: t.oooVersion || "moment",
+          composerIntent: t.composerIntent === "ask" ? "ask" : "commit",
+          oooVersion: t.oooVersion || "auto",
         }))
       )
     );
@@ -263,7 +509,7 @@ function desktopOooModuleEnabled(moduleId) {
 
 function syncOooEntitlementChrome() {
   const mapOk = Boolean(state.token) && desktopOooModuleEnabled("OOO-MAP-1");
-  for (const id of ["welcomeImportFolder", "btnExplorerImportFolder"]) {
+  for (const id of ["btnExplorerImportFolder"]) {
     const el = $(id);
     if (!el) continue;
     el.disabled = !mapOk;
@@ -284,6 +530,8 @@ async function refreshWebProfile() {
     state.userDisplayName = null;
     state.userEmail = null;
     state.oooEntitlements = null;
+    state.usage = null;
+    state.plan = null;
     persistProfile();
     syncOooEntitlementChrome();
     return;
@@ -293,6 +541,15 @@ async function refreshWebProfile() {
     if (res?.ok) {
       state.userDisplayName = res.displayName?.trim() || null;
       state.userEmail = res.email?.trim() || null;
+      state.usage =
+        res.usage && typeof res.usage === "object"
+          ? {
+              storage_used_bytes: Number(res.usage.storage_used_bytes || 0),
+              storage_limit_bytes: Number(res.usage.storage_limit_bytes || 0),
+            }
+          : null;
+      const rawPlan = String(res.plan || "free").trim().toLowerCase();
+      state.plan = ["free", "plus", "pro"].includes(rawPlan) ? rawPlan : "free";
       if (res.ooo_entitlements && Array.isArray(res.ooo_entitlements.modules)) {
         state.oooEntitlements = res.ooo_entitlements;
       } else {
@@ -306,6 +563,106 @@ async function refreshWebProfile() {
     /* keep cached labels */
   }
   syncOooEntitlementChrome();
+  await loadDesktopPreferencesFromServer();
+}
+
+let desktopPrefsFlushTimer = null;
+
+function syncDesktopPrivacyCheckFromSelect() {
+  const sel = $("desktopSettingsShareDataSelect");
+  const icon = $("desktopSettingsPrivacyCheckIcon");
+  if (!sel || !icon) return;
+  const off = sel.value === "none";
+  icon.classList.toggle("is-off", off);
+  icon.textContent = off ? "" : "✓";
+}
+
+function scheduleDesktopPreferencesSave() {
+  if (!state.token) return;
+  if (desktopPrefsFlushTimer) clearTimeout(desktopPrefsFlushTimer);
+  desktopPrefsFlushTimer = setTimeout(() => {
+    desktopPrefsFlushTimer = null;
+    void flushDesktopPreferencesToServer();
+  }, 400);
+}
+
+function syncDesktopGenToggleFromStorage(id, key) {
+  const el = $(id);
+  if (!el) return;
+  const v = localStorage.getItem(key);
+  if (v === "1") el.checked = true;
+  else if (v === "0") el.checked = false;
+}
+
+function readDesktopPreferencesPayload() {
+  const shareEl = $("desktopSettingsShareDataSelect");
+  let shareData = localStorage.getItem(LS_DESKTOP_SHARE_DATA) || "share";
+  if (shareEl && ["share", "minimal", "none"].includes(shareEl.value)) shareData = shareEl.value;
+  const readGen = (id, key, defTrue) => {
+    const el = $(id);
+    if (el) return Boolean(el.checked);
+    const v = localStorage.getItem(key);
+    if (v === "1") return true;
+    if (v === "0") return false;
+    return defTrue;
+  };
+  return {
+    share_data: shareData,
+    sync_layouts: readGen("desktopSettingsSyncLayoutsToggle", LS_GEN_SYNC_LAYOUTS, true),
+    status_bar: readGen("desktopSettingsStatusBarToggle", LS_GEN_STATUS_BAR, true),
+    auto_hide_editor: readGen("desktopSettingsAutoHideEditorToggle", LS_GEN_AUTO_HIDE_EDITOR, false),
+    system_notifications: readGen("desktopSettingsSysNotifToggle", LS_GEN_SYS_NOTIF, true),
+    tray_icon: readGen("desktopSettingsTrayToggle", LS_GEN_TRAY, true),
+    completion_sound: readGen("desktopSettingsCompletionSoundToggle", LS_GEN_COMPLETION_SOUND, false),
+  };
+}
+
+async function flushDesktopPreferencesToServer() {
+  if (!state.token) return;
+  try {
+    await apiJson("/api/me/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preferences: readDesktopPreferencesPayload() }),
+    });
+  } catch {
+    /* offline — localStorage remains source of truth until next sync */
+  }
+}
+
+function applyDesktopPreferencesFromServer(prefs) {
+  if (!prefs || typeof prefs !== "object") return;
+  const p = prefs;
+  const share = String(p.share_data || "").trim().toLowerCase();
+  if (share === "share" || share === "minimal" || share === "none") {
+    localStorage.setItem(LS_DESKTOP_SHARE_DATA, share);
+    const sel = $("desktopSettingsShareDataSelect");
+    if (sel) sel.value = share;
+  }
+  function applyBool(key, lsKey, id) {
+    if (typeof p[key] !== "boolean") return;
+    localStorage.setItem(lsKey, p[key] ? "1" : "0");
+    const el = $(id);
+    if (el) el.checked = p[key];
+  }
+  applyBool("sync_layouts", LS_GEN_SYNC_LAYOUTS, "desktopSettingsSyncLayoutsToggle");
+  applyBool("status_bar", LS_GEN_STATUS_BAR, "desktopSettingsStatusBarToggle");
+  applyBool("auto_hide_editor", LS_GEN_AUTO_HIDE_EDITOR, "desktopSettingsAutoHideEditorToggle");
+  applyBool("system_notifications", LS_GEN_SYS_NOTIF, "desktopSettingsSysNotifToggle");
+  applyBool("tray_icon", LS_GEN_TRAY, "desktopSettingsTrayToggle");
+  applyBool("completion_sound", LS_GEN_COMPLETION_SOUND, "desktopSettingsCompletionSoundToggle");
+  syncDesktopPrivacyCheckFromSelect();
+}
+
+async function loadDesktopPreferencesFromServer() {
+  if (!state.token) return;
+  try {
+    const json = await apiJson("/api/me/preferences", { method: "GET" });
+    const prefs = json?.preferences && typeof json.preferences === "object" ? json.preferences : null;
+    if (prefs) applyDesktopPreferencesFromServer(prefs);
+  } catch {
+    /* keep local */
+  }
 }
 
 function accountStatusLabel() {
@@ -352,7 +709,8 @@ function loadPersistedTabs() {
           snapshot: t.snapshot || "",
           message: t.message || "",
           laneKey: t.laneKey || "model",
-          oooVersion: t.oooVersion || "moment",
+          composerIntent: t.composerIntent === "ask" ? "ask" : "commit",
+          oooVersion: t.oooVersion || "auto",
         }));
         state.activeTabId = localStorage.getItem(LS_ACTIVE_TAB) || state.tabs[0].id;
         return;
@@ -368,7 +726,8 @@ function loadPersistedTabs() {
       snapshot: "",
       message: "",
       laneKey: "model",
-      oooVersion: "moment",
+      composerIntent: "commit",
+      oooVersion: "auto",
     },
   ];
   state.activeTabId = state.tabs[0].id;
@@ -390,6 +749,8 @@ const statusLane = $("statusLane");
 const statusMoments = $("statusMoments");
 const statusFolderHint = $("statusFolderHint");
 const statusDraftLabel = $("statusDraftLabel");
+const STATUS_FOLDER_DEFAULT = "No folder linked";
+const statusProjectContext = $("statusProjectContext");
 const recentEmpty = $("recentEmpty");
 const commitsList = $("commitsList");
 const accountStatus = $("accountStatus");
@@ -533,7 +894,7 @@ async function refreshProjectList() {
     restoreCenterVaultTabs();
   } catch (e) {
     const msg = e?.message ?? String(e);
-    // Keep existing projects on transient failures so vault UI (incl. star) does not vanish.
+    // Keep existing projects on transient failures so vault UI (incl. stars) does not vanish.
     if (/unauthorized|401/i.test(msg)) {
       state.projects = [];
     }
@@ -545,10 +906,16 @@ async function refreshProjectList() {
   renderWelcomeRecent();
   renderLayoutSidebarProjects();
   syncProjectsToolbar();
+  if (centerStage.activeProjectId && state.token) {
+    void reconcileBranchPointersForProject(centerStage.activeProjectId).catch(() => null);
+  }
 }
 
 let projectsSyncIntervalId = null;
 let projectsSyncLastMs = 0;
+let folderSyncIntervalId = null;
+const folderSyncLastByProjectId = Object.create(null);
+let liveWatchedFolderPath = "";
 
 function startProjectsSyncLoop() {
   if (projectsSyncIntervalId) return;
@@ -566,6 +933,119 @@ function startProjectsSyncLoop() {
     projectsSyncLastMs = now;
     void refreshProjectList();
   }, 15000);
+}
+
+function startFolderSyncLoop() {
+  if (folderSyncIntervalId) return;
+  // Auto-detect local file changes (e.g. Rhino saves) for the active vault tab.
+  folderSyncIntervalId = setInterval(() => {
+    if (document.hidden) return;
+    if (centerStage.active !== "project" || !centerStage.activeProjectId) return;
+    const pid = centerStage.activeProjectId;
+    const preview = projectFolderPreviewById[pid] || null;
+    const root = String(preview?.folderPath || preview?.vaultRootPath || "").trim();
+    if (!root) return;
+    const now = Date.now();
+    const last = Number(folderSyncLastByProjectId[pid] || 0);
+    if (now - last < 7000) return;
+    folderSyncLastByProjectId[pid] = now;
+    void refreshProjectFolderPreview(pid).catch(() => null);
+  }, 4000);
+}
+
+async function ensureLiveFolderWatchForProject(projectId) {
+  if (!projectId || !window.esiDesktopApi?.watchProjectFolder) return;
+  const preview = projectFolderPreviewById[projectId] || null;
+  const root = String(preview?.folderPath || preview?.vaultRootPath || "").trim();
+  if (!root || root === liveWatchedFolderPath) return;
+  const res = await window.esiDesktopApi.watchProjectFolder({ folderPath: root }).catch(() => null);
+  if (res?.ok) liveWatchedFolderPath = String(res.folderPath || root);
+}
+
+async function reconcileBranchPointersForProject(projectId) {
+  const pid = String(projectId || "").trim();
+  if (!pid || !state.token) return;
+  const vaultRoot = getVaultLinkedPath(pid);
+  if (!vaultRoot) return;
+  const api = window.esiDesktopApi;
+  if (!api?.readTextFileInFolder || !api?.writeReadmeInFolder) return;
+
+  const statesRes = await apiFetch(`/api/projects/${pid}/states`, { method: "GET" }).catch(() => null);
+  const statesJson = statesRes ? await statesRes.json().catch(() => ({})) : null;
+  const states = Array.isArray(statesJson) ? statesJson : [];
+  const idSet = new Set(
+    states
+      .map((s) => (s && typeof s === "object" ? String(s.id || "").trim() : ""))
+      .filter((id) => Boolean(id))
+  );
+  if (!idSet.size && !pendingBranchPointerByProjectId[pid]) return;
+
+  invalidateOooConfigCache(vaultRoot);
+  const cfgRes = await api.readTextFileInFolder({ folderPath: vaultRoot, relativePath: ".ooo/config.json" });
+  let cfg;
+  if (cfgRes?.ok && typeof cfgRes.content === "string") {
+    try {
+      cfg = ensureCfgBranchRoots(JSON.parse(cfgRes.content));
+    } catch {
+      cfg = ensureCfgBranchRoots({});
+    }
+  } else {
+    cfg = ensureCfgBranchRoots({});
+  }
+
+  cfg.branch_roots = sanitizeBranchRootsFromCfg(cfg.branch_roots);
+  cfg.branch_pointers = sanitizeBranchPointersFromCfg(cfg.branch_pointers);
+  cfg.branch_meta = sanitizeBranchMetaFromCfg(cfg.branch_meta);
+  let changed = false;
+
+  for (const bn of Object.keys(cfg.branch_roots || {})) {
+    if (!Object.prototype.hasOwnProperty.call(cfg.branch_pointers, bn)) {
+      cfg.branch_pointers[bn] = null;
+      changed = true;
+    }
+    if (!Object.prototype.hasOwnProperty.call(cfg.branch_meta, bn)) {
+      cfg.branch_meta[bn] = { seed_head: null, first_commit_pending_fork: false };
+      changed = true;
+    }
+    const ptr = cfg.branch_pointers[bn];
+    const ptrId = ptr == null ? "" : String(ptr).trim();
+    if (ptrId && !idSet.has(ptrId)) {
+      cfg.branch_pointers[bn] = null;
+      changed = true;
+    }
+  }
+
+  const pending = pendingBranchPointerByProjectId[pid];
+  if (pending && typeof pending === "object") {
+    const bn = String(pending.branch || "").trim();
+    const sid = String(pending.stateId || "").trim();
+    if (bn && sid && idSet.has(sid)) {
+      if (!Object.prototype.hasOwnProperty.call(cfg.branch_roots, bn)) cfg.branch_roots[bn] = "";
+      cfg.branch_pointers[bn] = sid;
+      if (!Object.prototype.hasOwnProperty.call(cfg.branch_meta, bn)) {
+        cfg.branch_meta[bn] = { seed_head: null, first_commit_pending_fork: false };
+      }
+      cfg.branch_meta[bn].first_commit_pending_fork = false;
+      changed = true;
+      delete pendingBranchPointerByProjectId[pid];
+    }
+  }
+
+  if (!changed) return;
+  const writeRes = await api.writeReadmeInFolder({
+    folderPath: vaultRoot,
+    relativePath: ".ooo/config.json",
+    content: JSON.stringify(cfg, null, 2),
+    overwrite: true,
+  });
+  if (writeRes?.ok) {
+    invalidateOooConfigCache(vaultRoot);
+    await loadOooConfigParsed(vaultRoot).catch(() => null);
+    if (centerStage.activeProjectId === pid) {
+      void populateVaultBranchPanel(pid);
+      renderProjectTab(pid);
+    }
+  }
 }
 
 function syncProjectsToolbar() {
@@ -808,11 +1288,12 @@ function selectWebProject(projectId) {
 }
 
 /** Same DELETE /api/projects/:id as the web app. */
-async function deleteWebProject(projectId) {
+async function deleteWebProject(projectId, options = {}) {
   const proj = state.projects.find((p) => p.id === projectId);
   const title = proj?.title || "this vault";
+  const skipConfirm = Boolean(options && options.skipConfirm);
   if (
-    !confirm(
+    !skipConfirm && !confirm(
       `Delete vault “${title}”? This cannot be undone. You can create a new vault afterward.`
     )
   ) {
@@ -948,24 +1429,92 @@ function saveDomToActiveTab() {
   tab.message = text;
   tab.snapshot = "";
   tab.laneKey = $("laneKey").value;
+  const intentEl = $("composerIntent");
+  if (intentEl) tab.composerIntent = intentEl.value === "ask" ? "ask" : "commit";
   const oooEl = $("oooVersion");
   if (oooEl) tab.oooVersion = oooEl.value;
   persistState();
 }
 
-/** Cursor-style composer: grow/shrink with content (min/max px). */
-const COMPOSER_TEXT_MIN_PX = 112;
+/** Commit composer: initial height matches home-scale text (11px / 1.5); grows with content up to max. */
+const COMPOSER_TEXT_MIN_PX = 66;
 const COMPOSER_TEXT_MAX_PX = 320;
 
 function syncComposerTextareaHeight() {
   const ta = $("composerBody");
   const chrome = $("commitChrome");
-  if (!ta || !chrome?.classList.contains("composer-ref")) return;
+  if (!ta || !chrome?.classList.contains("commit-panel-composer")) return;
   ta.style.height = "auto";
   const sh = ta.scrollHeight;
   const h = Math.min(COMPOSER_TEXT_MAX_PX, Math.max(COMPOSER_TEXT_MIN_PX, sh));
   ta.style.height = `${h}px`;
   ta.style.overflowY = sh > COMPOSER_TEXT_MAX_PX ? "auto" : "hidden";
+}
+
+/** Server snapshot for vault “context pressure” (GET /api/projects/:id/composer-context). */
+let composerContextServer = null;
+let composerContextFetchedAt = 0;
+let composerContextFetchedForProject = null;
+
+const COMPOSER_CONTEXT_RING_R = 14;
+const COMPOSER_CONTEXT_FETCH_MIN_MS = 4000;
+
+function syncComposerContextRingVisual() {
+  const ring = $("composerContextRing");
+  const btn = $("composerContextBtn");
+  if (!ring || !btn) return;
+  const draftChars = ($("composerBody")?.value || "").length;
+  const budget = Number(composerContextServer?.budget_chars ?? 128000);
+  const baseUsed = Number(composerContextServer?.used_chars ?? 0);
+  const effective = baseUsed + draftChars;
+  const pct = budget > 0 ? Math.min(100, Math.round((effective / budget) * 100)) : 0;
+  const C = 2 * Math.PI * COMPOSER_CONTEXT_RING_R;
+  ring.setAttribute("stroke-dasharray", `${C}`);
+  ring.setAttribute("stroke-dashoffset", String(C * (1 - pct / 100)));
+  const d2 = composerContextServer?.dimension_mix?.d2 ?? 0.5;
+  const d3 = composerContextServer?.dimension_mix?.d3 ?? 0.5;
+  const line = `Vault context ~${pct}% full (2D ${Math.round(d2 * 100)}% · 3D ${Math.round(d3 * 100)}% mix).`;
+  btn.title = line;
+  btn.setAttribute("aria-label", line);
+}
+
+async function refreshComposerContextGauge(force = false) {
+  if (!state.token || !state.projectId) {
+    composerContextServer = null;
+    composerContextFetchedForProject = null;
+    syncComposerContextRingVisual();
+    return;
+  }
+  const now = Date.now();
+  const sameProject = composerContextFetchedForProject === state.projectId;
+  if (
+    !force &&
+    sameProject &&
+    now - composerContextFetchedAt < COMPOSER_CONTEXT_FETCH_MIN_MS
+  ) {
+    syncComposerContextRingVisual();
+    return;
+  }
+  try {
+    const base = await getWebBase();
+    const url = `${base.replace(/\/+$/, "")}/api/projects/${state.projectId}/composer-context`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${state.token}` } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    composerContextServer = {
+      budget_chars: Number(data.budget_chars ?? 128000),
+      used_chars: Number(data.used_chars ?? 0),
+      dimension_mix: {
+        d2: Number(data.dimension_mix?.d2 ?? 0.5),
+        d3: Number(data.dimension_mix?.d3 ?? 0.5),
+      },
+    };
+    composerContextFetchedAt = Date.now();
+    composerContextFetchedForProject = state.projectId;
+  } catch {
+    composerContextServer = null;
+  }
+  syncComposerContextRingVisual();
 }
 
 function loadActiveTabToDom() {
@@ -982,12 +1531,23 @@ function loadActiveTabToDom() {
     }
   }
   $("laneKey").value = tab.laneKey;
+  const intentEl = $("composerIntent");
+  if (intentEl) {
+    intentEl.value = tab.composerIntent === "ask" ? "ask" : "commit";
+  }
   const oooEl = $("oooVersion");
   if (oooEl) {
-    const v = tab.oooVersion || "moment";
-    oooEl.value = [...oooEl.options].some((o) => o.value === v) ? v : "moment";
+    let v = tab.oooVersion || "auto";
+    if (!OOO_TAB_VALUES.has(v)) v = "auto";
+    oooEl.value = v;
   }
-  requestAnimationFrame(() => syncComposerTextareaHeight());
+  syncOooPickerFromSelect();
+  syncComposerIntentPickerFromSelect();
+  syncComposerFilesFromActiveTab();
+  requestAnimationFrame(() => {
+    syncComposerTextareaHeight();
+    syncComposerContextRingVisual();
+  });
 }
 
 function syncCommitPanelTitle() {
@@ -1079,7 +1639,8 @@ function addCommitTab() {
     snapshot: "",
     message: "",
     laneKey: $("laneKey").value || "model",
-    oooVersion: $("oooVersion")?.value || "moment",
+    composerIntent: $("composerIntent")?.value === "ask" ? "ask" : "commit",
+    oooVersion: $("oooVersion")?.value || "auto",
   };
   state.tabs.push(tab);
   state.activeTabId = tab.id;
@@ -1118,6 +1679,72 @@ function openCommitPanel(newTabToo) {
   }, 50);
 }
 
+function ensureTabFilesByIntent(tab) {
+  if (!tab) return;
+  if (!tab.filesByIntent) {
+    tab.filesByIntent = {
+      commit: { primaryFile: null, previewFile: null },
+      ask: { primaryFile: null, previewFile: null },
+    };
+  }
+}
+
+function intentKeyForActiveTab() {
+  const tab = getActiveTab();
+  return tab?.composerIntent === "ask" ? "ask" : "commit";
+}
+
+function getIntentFilesForActiveTab() {
+  const tab = getActiveTab();
+  ensureTabFilesByIntent(tab);
+  const k = intentKeyForActiveTab();
+  return tab.filesByIntent[k];
+}
+
+function clearComposerFileInputsUi() {
+  const pf = $("primaryFile");
+  const pr = $("previewFile");
+  if (pf) pf.value = "";
+  if (pr) pr.value = "";
+}
+
+function syncComposerFilesFromActiveTab() {
+  clearComposerFileInputsUi();
+  updateFilesCountLabel();
+}
+
+function openComposerFilesDrawerExpanded() {
+  const drawer = $("composerFilesDrawer");
+  if (!drawer) return;
+  drawer.classList.remove("hidden");
+  drawer.classList.remove("is-collapsed");
+  $("filesCountLabel")?.classList.add("is-open");
+  renderComposerFilesDrawer();
+}
+
+function collapseComposerFilesDrawer() {
+  const drawer = $("composerFilesDrawer");
+  if (!drawer) return;
+  drawer.classList.remove("hidden");
+  drawer.classList.add("is-collapsed");
+  $("filesCountLabel")?.classList.remove("is-open");
+  renderComposerFilesDrawer();
+}
+
+function toggleComposerFilesDrawer() {
+  const drawer = $("composerFilesDrawer");
+  if (!drawer) return;
+  if (drawer.classList.contains("hidden") || drawer.classList.contains("is-collapsed")) {
+    openComposerFilesDrawerExpanded();
+  } else {
+    collapseComposerFilesDrawer();
+  }
+}
+
+function syncComposerFilesDrawerTop() {
+  // No-op: drawer now lives in normal document flow above the composer card.
+}
+
 function updateComposerContextThumb() {
   const thumb = $("composerContextThumb");
   if (!thumb) return;
@@ -1125,8 +1752,7 @@ function updateComposerContextThumb() {
     URL.revokeObjectURL(composerThumbObjectUrl);
     composerThumbObjectUrl = null;
   }
-  const primaryFile = $("primaryFile")?.files?.[0];
-  const previewFile = $("previewFile")?.files?.[0];
+  const { primaryFile, previewFile } = getIntentFilesForActiveTab();
   const pick =
     previewFile && previewFile.type.startsWith("image/")
       ? previewFile
@@ -1150,14 +1776,75 @@ function updateComposerContextThumb() {
 }
 
 function updateFilesCountLabel() {
-  const primaryFile = $("primaryFile").files?.[0];
-  const previewFile = $("previewFile").files?.[0];
+  const { primaryFile, previewFile } = getIntentFilesForActiveTab();
   const n = (primaryFile ? 1 : 0) + (previewFile ? 1 : 0);
   const el = $("filesCountLabelText");
   if (el) {
     el.textContent = n === 0 ? "> 0 Files" : n === 1 ? "> 1 File" : `> ${n} Files`;
   }
+  renderComposerFilesDrawer();
+  syncComposerMetaStrip();
   updateComposerContextThumb();
+}
+
+function renderComposerFilesDrawer() {
+  const list = $("composerFilesList");
+  if (!list) return;
+  const { primaryFile, previewFile } = getIntentFilesForActiveTab();
+  const n = (primaryFile ? 1 : 0) + (previewFile ? 1 : 0);
+  const countEl = $("composerFilesDrawerCount");
+  if (countEl) {
+    countEl.textContent = n === 1 ? "~ 1 File" : `~ ${n} Files`;
+  }
+  const rows = [];
+  const rowHtml = (file, role) => {
+    const kb = Math.max(1, Math.round((Number(file?.size || 0) || 0) / 1024));
+    return `<div class="composer-file-row"><div class="composer-file-meta"><div class="composer-file-name">${escapeHtml(
+      String(file?.name || "")
+    )}</div><div class="composer-file-sub">${escapeHtml(role)} · ${escapeHtml(String(kb))} KB</div></div><button type="button" class="composer-file-remove" data-remove-role="${escapeHtml(
+      role
+    )}">Remove</button></div>`;
+  };
+  if (primaryFile) rows.push(rowHtml(primaryFile, "Primary"));
+  if (previewFile) rows.push(rowHtml(previewFile, "Preview"));
+  list.innerHTML = rows.length
+    ? rows.join("")
+    : `<div class="composer-files-empty">No files selected yet.</div>`;
+}
+
+function syncComposerMetaStrip() {
+  const usageEl = $("composerMetaUsage");
+  const usageStrip = $("composerUsageStrip");
+  const pid = state.projectId;
+  const project = Array.isArray(state.projects) ? state.projects.find((p) => p.id === pid) : null;
+  const branch = pid ? getProjectArtifactUi(pid).workingBranch || "main" : "main";
+  const statusVault = $("statusVaultLabel");
+  const statusBranch = $("statusBranchLabel");
+  const folderPathForProject = pid ? getActiveScanFolderPath(pid) : null;
+  const folderLabelForProject = folderPathForProject
+    ? pathBasenameOnly(folderPathForProject)
+    : state.folderLabel || STATUS_FOLDER_DEFAULT;
+  if (statusVault) statusVault.textContent = project?.title || "—";
+  if (statusBranch) statusBranch.textContent = branch;
+  if (statusDraftLabel) statusDraftLabel.textContent = folderLabelForProject || STATUS_FOLDER_DEFAULT;
+  if (statusProjectContext) statusProjectContext.classList.toggle("hidden", !Boolean(pid));
+  // Real storage usage from /api/me (fallback to local estimate if unavailable).
+  if (usageEl) {
+    let pct = 0;
+    const used = Number(state.usage?.storage_used_bytes || 0);
+    const limit = Number(state.usage?.storage_limit_bytes || 0);
+    if (limit > 0) pct = Math.min(100, Math.round((used / limit) * 100));
+    else {
+      const count = commitsList?.querySelectorAll("li")?.length || 0;
+      pct = Math.min(100, Math.round((count / 25) * 100));
+    }
+    usageEl.textContent = `@  You've used ${pct}% of your included total usage`;
+  }
+  if (usageStrip) {
+    usageStrip.textContent = state.token
+      ? "Enter submits commit. Shift+Enter adds a new line. Ctrl/⌘+Enter also submits."
+      : "Sign in, open your vault on the web, then link this folder here so pushes land in the same Chronicle.";
+  }
 }
 
 function updateLaneStatus() {
@@ -1174,8 +1861,9 @@ function updateMomentsCount() {
 }
 
 function setStatusDraftFromFolder() {
-  const draft = state.folderLabel || "—";
+  const draft = state.folderLabel || STATUS_FOLDER_DEFAULT;
   statusDraftLabel.textContent = draft;
+  syncComposerMetaStrip();
 }
 
 function updatePairingVisibility() {
@@ -1191,6 +1879,10 @@ function updateCommitChromeEnabled() {
     commitStatus.textContent = state.token
       ? "Select a vault in TIME MACHINE or claim a pairing code."
       : "";
+    composerContextServer = null;
+    syncComposerContextRingVisual();
+  } else {
+    void refreshComposerContextGauge();
   }
 }
 
@@ -1204,6 +1896,7 @@ function updateAccountChrome() {
       elAccountAvatar.classList.add("hidden");
     }
   }
+  renderDesktopSettingsPlanPane();
   updatePairingVisibility();
   updateCommitChromeEnabled();
   syncMenuDisabledStates();
@@ -1381,14 +2074,18 @@ function setCenterStageChromeVisible(on) {
 
 // Center stage tabs (Cursor-like): Home + Create vault + multiple Vault tabs.
 const centerStage = {
-  active: "home", // "home" | "createVault" | "project"
+  active: "home", // "home" | "createVault" | "project" | "settings" | "marketplace"
   createVisible: false,
+  settingsVisible: false,
+  marketplaceVisible: false,
   projectTabIds: /** @type {string[]} */ ([]),
   activeProjectId: null,
 };
 const projectFolderPreviewById = Object.create(null);
 /** Parsed `.ooo/config.json` by absolute vault root path (invalidated on branch / config writes). */
 const oooConfigCacheByVaultRoot = new Map();
+/** Retry pointer writes when local config write failed after server commit succeeded. */
+const pendingBranchPointerByProjectId = Object.create(null);
 
 /** Removed from config on load/bind; were auto-seeded in a prior desktop build. */
 const LEGACY_OOO_BRANCH_KEYS = ["feat/ai-integration", "production", "staging"];
@@ -1404,9 +2101,52 @@ function sanitizeBranchRootsFromCfg(raw) {
   return src;
 }
 
+function sanitizeBranchPointersFromCfg(raw) {
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? { ...raw } : {};
+  const out = {};
+  for (const [k, v] of Object.entries(src)) {
+    const key = String(k || "").trim();
+    if (!key) continue;
+    if (v == null || v === "") {
+      out[key] = null;
+      continue;
+    }
+    out[key] = String(v).trim() || null;
+  }
+  if (!Object.prototype.hasOwnProperty.call(out, "main")) out.main = null;
+  return out;
+}
+
+function sanitizeBranchMetaFromCfg(raw) {
+  const src = raw && typeof raw === "object" && !Array.isArray(raw) ? { ...raw } : {};
+  const out = {};
+  for (const [k, v] of Object.entries(src)) {
+    const key = String(k || "").trim();
+    if (!key) continue;
+    const row = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    const seed = row.seed_head == null ? null : String(row.seed_head || "").trim() || null;
+    out[key] = {
+      seed_head: seed,
+      first_commit_pending_fork: Boolean(row.first_commit_pending_fork),
+    };
+  }
+  if (!Object.prototype.hasOwnProperty.call(out, "main")) {
+    out.main = { seed_head: null, first_commit_pending_fork: false };
+  }
+  return out;
+}
+
 function ensureCfgBranchRoots(cfg) {
   const o = cfg && typeof cfg === "object" && !Array.isArray(cfg) ? cfg : {};
   o.branch_roots = sanitizeBranchRootsFromCfg(o.branch_roots);
+  o.branch_pointers = sanitizeBranchPointersFromCfg(o.branch_pointers);
+  o.branch_meta = sanitizeBranchMetaFromCfg(o.branch_meta);
+  for (const k of Object.keys(o.branch_roots || {})) {
+    if (!Object.prototype.hasOwnProperty.call(o.branch_pointers, k)) o.branch_pointers[k] = null;
+    if (!Object.prototype.hasOwnProperty.call(o.branch_meta, k)) {
+      o.branch_meta[k] = { seed_head: null, first_commit_pending_fork: false };
+    }
+  }
   if (!o.branch_default || typeof o.branch_default !== "string") o.branch_default = "main";
   if (!Array.isArray(o.tags)) o.tags = [];
   o.vault = o.vault && typeof o.vault === "object" ? o.vault : {};
@@ -1502,6 +2242,20 @@ function branchScanRelFromCfg(cfg, branchName) {
   if (raw && typeof raw === "object" && typeof raw.scan_root === "string") raw = raw.scan_root;
   if (typeof raw !== "string") raw = "";
   return normalizeBranchScanRel(raw);
+}
+
+function branchPointerFromCfg(cfg, branchName) {
+  const map = cfg?.branch_pointers && typeof cfg.branch_pointers === "object" ? cfg.branch_pointers : {};
+  const raw = map?.[branchName];
+  if (raw == null || raw === "") return null;
+  const id = String(raw).trim();
+  return id || null;
+}
+
+function branchWantsForkLineage(cfg, branchName) {
+  const map = cfg?.branch_meta && typeof cfg.branch_meta === "object" ? cfg.branch_meta : {};
+  const m = map?.[branchName];
+  return Boolean(m && typeof m === "object" && m.first_commit_pending_fork);
 }
 
 async function loadOooConfigParsed(vaultRoot) {
@@ -1649,7 +2403,7 @@ function applyLinkedFolderForVault(projectId) {
     state.folderPath = path;
     state.folderLabel = label || pathBasenameOnly(path);
     if (statusFolderHint) {
-      statusFolderHint.textContent = state.folderLabel ? `Folder: ${state.folderLabel}` : "Link a folder to commit files";
+      statusFolderHint.textContent = state.folderLabel ? `Folder: ${state.folderLabel}` : "Choose working folder";
     }
     setStatusDraftFromFolder();
     return;
@@ -1657,7 +2411,7 @@ function applyLinkedFolderForVault(projectId) {
   state.folderPath = null;
   state.folderLabel = null;
   if (statusFolderHint) {
-    statusFolderHint.textContent = "Link a folder to commit files";
+    statusFolderHint.textContent = "Choose working folder";
   }
   setStatusDraftFromFolder();
 }
@@ -1695,6 +2449,16 @@ function colorUsageAtIndex(i) {
 const vaultMapViewByProjectId = Object.create(null);
 const vaultSelectionByProjectId = Object.create(null);
 const projectArtifactUiByProjectId = Object.create(null);
+const gitSnapshotByProjectId = Object.create(null);
+const gitSnapshotReqByProjectId = Object.create(null);
+const stateBranchMetaByProjectId = Object.create(null);
+const stateBranchMetaReqByProjectId = Object.create(null);
+const pullRequestUiByProjectId = Object.create(null);
+const replayUiByProjectId = Object.create(null);
+const replayCapabilitiesByProjectId = Object.create(null);
+const replayReadinessByProjectId = Object.create(null);
+const vaultSettingsByProjectId = Object.create(null);
+const vaultCollaboratorsByProjectId = Object.create(null);
 
 function getProjectArtifactUi(projectId) {
   if (!projectArtifactUiByProjectId[projectId]) {
@@ -1711,6 +2475,10 @@ function getProjectArtifactUi(projectId) {
       readmeEditorBaseline: "",
       /** OOO working branch; persisted in .ooo/config.json as vault.working_branch when bound. */
       workingBranch: "main",
+      /** Vault hub tab (Code = vault contents). */
+      vaultHubTab: "code",
+      /** Settings pane: general | collaborators | branches */
+      settingsPane: "general",
     };
   }
   const u = projectArtifactUiByProjectId[projectId];
@@ -1720,7 +2488,1211 @@ function getProjectArtifactUi(projectId) {
   if (u.readmeEditorRelPath === undefined) u.readmeEditorRelPath = "README.md";
   if (u.readmeEditorBaseline === undefined) u.readmeEditorBaseline = "";
   if (u.workingBranch === undefined) u.workingBranch = "main";
+  if (u.vaultHubTab === undefined) u.vaultHubTab = "code";
+  if (u.settingsPane === undefined) u.settingsPane = "general";
   return u;
+}
+
+const VAULT_HUB_TAB_KEYS = [
+  "code",
+  "issues",
+  "pull_requests",
+  "actions",
+  "projects",
+  "security",
+  "insights",
+  "settings",
+];
+
+function normalizeVaultHubTab(tab) {
+  const t = String(tab || "").trim();
+  return VAULT_HUB_TAB_KEYS.includes(t) ? t : "code";
+}
+
+const VAULT_HUB_PANEL_IDS = {
+  code: "vaultHubPanelCode",
+  issues: "vaultHubPanelIssues",
+  pull_requests: "vaultHubPanelPullRequests",
+  actions: "vaultHubPanelActions",
+  projects: "vaultHubPanelProjects",
+  security: "vaultHubPanelSecurity",
+  insights: "vaultHubPanelInsights",
+  settings: "vaultHubPanelSettings",
+};
+
+function syncVaultHubUi(projectId, shellPage) {
+  const hubNav = $("vaultHubNav");
+  const artifactUi = getProjectArtifactUi(projectId);
+  const hub = normalizeVaultHubTab(artifactUi.vaultHubTab);
+  artifactUi.vaultHubTab = hub;
+  const onContents = shellPage === "contents";
+  if (hubNav) {
+    hubNav.classList.toggle("hidden", !onContents);
+    hubNav.querySelectorAll("[data-vault-hub]").forEach((btn) => {
+      const k = btn.getAttribute("data-vault-hub");
+      const active = k === hub;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+  if (onContents && hub !== "code") {
+    artifactUi.mapContentSplit = false;
+  }
+  for (const [key, id] of Object.entries(VAULT_HUB_PANEL_IDS)) {
+    const el = $(id);
+    if (!el) continue;
+    const show = onContents && hub === key;
+    el.classList.toggle("hidden", !show);
+    el.setAttribute("aria-hidden", show ? "false" : "true");
+  }
+  const settingsInput = $("vaultHubSettingsNameInput");
+  if (settingsInput && onContents && hub === "settings") {
+    const p = state.projects.find((x) => x.id === projectId);
+    settingsInput.value = p?.title || "";
+  }
+  const dbgStatus = $("vaultBranchDebugStatus");
+  const dbgBtn = $("vaultBranchDebugToggleBtn");
+  if (dbgStatus && dbgBtn && onContents && hub === "settings") {
+    const on = isBranchAttributionDebugEnabled();
+    dbgStatus.textContent = on
+      ? "Attribution debug is on (path_state / filename_state / active_branch)."
+      : "Attribution debug is off.";
+    dbgBtn.textContent = on ? "Disable branch debug" : "Enable branch debug";
+    dbgBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  if (onContents && hub === "pull_requests") {
+    void refreshPullRequestsPanel(projectId);
+  }
+  if (onContents && hub === "insights") {
+    void refreshReplayPanel(projectId);
+  }
+  if (onContents && hub === "settings") {
+    void renderVaultSettingsPanel(projectId);
+  }
+  if (onContents && hub === "security") {
+    void renderVaultSecurityPanel(projectId);
+  }
+}
+
+function setVaultSettingsPane(projectId, pane) {
+  if (!projectId) return;
+  const ui = getProjectArtifactUi(projectId);
+  const allowed = new Set([
+    "general",
+    "collaborators",
+    "branches",
+    "tags",
+    "rules",
+    "actions",
+    "runners",
+    "oidc",
+    "models",
+    "webhooks",
+    "environments",
+    "pages",
+    "advanced_security",
+    "deploy_keys",
+    "secrets_actions",
+    "secrets_codespaces",
+    "secrets_dependabot",
+    "github_apps",
+    "email_notifications",
+  ]);
+  ui.settingsPane = allowed.has(pane) ? pane : "general";
+  void renderVaultSettingsPanel(projectId);
+}
+
+async function fetchVaultCollaborators(projectId) {
+  if (!projectId || !state.token) return { role: "none", collaborators: [] };
+  const json = await apiJson(`/api/projects/${projectId}/collaborators`, { method: "GET" });
+  return {
+    role: String(json?.role || "none"),
+    collaborators: Array.isArray(json?.collaborators) ? json.collaborators : [],
+  };
+}
+
+function collaboratorInitials(userId) {
+  const t = String(userId || "").trim();
+  if (!t) return "?";
+  const parts = t.split(/[-_\s]+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase();
+  return t.slice(0, 2).toUpperCase();
+}
+
+function normalizeCollaboratorRole(role) {
+  const r = String(role || "").trim().toLowerCase();
+  return ["maintainer", "reviewer", "contributor", "viewer"].includes(r) ? r : "viewer";
+}
+
+function getVaultSettingsRecord(projectId) {
+  return vaultSettingsByProjectId[projectId] && typeof vaultSettingsByProjectId[projectId] === "object"
+    ? vaultSettingsByProjectId[projectId]
+    : {};
+}
+
+function getRepoSecretsFromSettings(s) {
+  const rs = s?.repository_secrets;
+  if (!rs || typeof rs !== "object") return { actions: [], codespaces: [], dependabot: [] };
+  return {
+    actions: Array.isArray(rs.actions) ? rs.actions : [],
+    codespaces: Array.isArray(rs.codespaces) ? rs.codespaces : [],
+    dependabot: Array.isArray(rs.dependabot) ? rs.dependabot : [],
+  };
+}
+
+function getAdvancedSecurityFromSettings(s) {
+  const a = s?.advanced_security && typeof s.advanced_security === "object" ? s.advanced_security : {};
+  return {
+    dependency_graph: Boolean(a.dependency_graph),
+    dependabot_alerts: Boolean(a.dependabot_alerts),
+    dependabot_security_updates: Boolean(a.dependabot_security_updates),
+    dependabot_grouped_security: Boolean(a.dependabot_grouped_security),
+    dependabot_version_updates: Boolean(a.dependabot_version_updates),
+    dependabot_self_hosted_runners: Boolean(a.dependabot_self_hosted_runners),
+    security_policy_enabled: Boolean(a.security_policy_enabled),
+    security_policy_body: String(a.security_policy_body || ""),
+    code_scanning_enabled: Boolean(a.code_scanning_enabled),
+  };
+}
+
+async function renderVaultSecurityPanel(projectId) {
+  if (!projectId || centerStage.activeProjectId !== projectId) return;
+  const msgEl = $("vaultSecurityPanelMsg");
+  if (msgEl) msgEl.textContent = "";
+  const hint = $("vaultSecurityOverviewHint");
+  try {
+    const json = await apiJson(`/api/projects/${projectId}/settings`, { method: "GET" });
+    vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+  } catch (e) {
+    if (hint) hint.textContent = "Could not load security settings.";
+    if (msgEl) msgEl.textContent = e instanceof Error ? e.message : "Failed to load settings.";
+    return;
+  }
+  const sec = getAdvancedSecurityFromSettings(vaultSettingsByProjectId[projectId] || {});
+  if (hint) hint.textContent = "Security overview for this project (stored in Esi project settings).";
+  const polBadge = $("vaultSecurityPolicyBadge");
+  if (polBadge) polBadge.textContent = sec.security_policy_enabled ? "(Enabled)" : "(Disabled)";
+  const depBadge = $("vaultSecurityDependabotBadge");
+  if (depBadge) depBadge.textContent = sec.dependabot_alerts ? "(Enabled)" : "(Disabled)";
+  const scanBadge = $("vaultSecurityCodeScanBadge");
+  if (scanBadge) scanBadge.textContent = sec.code_scanning_enabled ? "(Enabled)" : "(Disabled)";
+  const btnPol = $("vaultSecurityBtnTogglePolicy");
+  if (btnPol) btnPol.textContent = sec.security_policy_enabled ? "Edit security policy" : "Set up a security policy";
+  const btnDep = $("vaultSecurityBtnToggleDependabot");
+  if (btnDep) btnDep.textContent = sec.dependabot_alerts ? "Disable dependency alerts" : "Enable dependency alerts";
+  const btnScan = $("vaultSecurityBtnToggleCodeScan");
+  if (btnScan) btnScan.textContent = sec.code_scanning_enabled ? "Disable code scanning" : "Enable code scanning";
+  const body = $("vaultSecurityPolicyBody");
+  if (body && document.activeElement !== body) body.value = sec.security_policy_body;
+  $("vaultSecurityPolicyEditor")?.classList.add("hidden");
+}
+
+function renderVaultWebhooksList(s) {
+  const mount = $("vaultSettingsWebhooksList");
+  if (!mount) return;
+  const hooks = Array.isArray(s.webhooks) ? s.webhooks : [];
+  if (!hooks.length) {
+    mount.innerHTML = `<p class="cp-hint">No webhooks configured.</p>`;
+    return;
+  }
+  mount.innerHTML = hooks
+    .map((h, i) => {
+      const url = escapeHtml(String(h?.url || ""));
+      const name = escapeHtml(String(h?.name || ""));
+      const label = name ? `${name} · ${url}` : url;
+      return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span class="cp-hint">${label}</span><button type="button" class="btn-ghost btn-ghost--compact" data-vault-webhook-remove="${i}">Remove</button></div>`;
+    })
+    .join("");
+}
+
+function renderVaultDeployKeysList(s) {
+  const mount = $("vaultSettingsDeployKeysList");
+  if (!mount) return;
+  const keys = Array.isArray(s.deploy_keys) ? s.deploy_keys : [];
+  if (!keys.length) {
+    mount.innerHTML = `<p class="cp-hint">There are no deploy keys for this project.</p>`;
+    return;
+  }
+  mount.innerHTML = keys
+    .map((k, i) => {
+      const title = escapeHtml(String(k?.title || ""));
+      const fp = escapeHtml(String(k?.fingerprint || ""));
+      return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span class="cp-hint">${title}${fp ? ` · ${fp}` : ""}</span><button type="button" class="btn-ghost btn-ghost--compact" data-vault-deploy-key-remove="${i}">Remove</button></div>`;
+    })
+    .join("");
+}
+
+function renderVaultSecretRows(mountId, listKey, dataRemoveAttr) {
+  const mount = $(mountId);
+  if (!mount) return;
+  const s = getVaultSettingsRecord(centerStage.activeProjectId || "");
+  const rs = getRepoSecretsFromSettings(s);
+  const arr = Array.isArray(rs[listKey]) ? rs[listKey] : [];
+  if (!arr.length) {
+    mount.innerHTML = `<p class="cp-hint">This project has no secrets recorded.</p>`;
+    return;
+  }
+  mount.innerHTML = arr
+    .map((row, i) => {
+      const name = escapeHtml(String(row?.name || ""));
+      const updated = row?.updated_at ? escapeHtml(String(row.updated_at)) : "";
+      return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span class="cp-hint">${name}${updated ? ` · ${updated}` : ""}</span><button type="button" class="btn-ghost btn-ghost--compact" ${dataRemoveAttr}="${i}">Remove</button></div>`;
+    })
+    .join("");
+}
+
+function renderVaultGitHubAppsList(s) {
+  const mount = $("vaultSettingsGitHubAppsList");
+  if (!mount) return;
+  const apps = Array.isArray(s.github_apps) ? s.github_apps : [];
+  if (!apps.length) {
+    mount.innerHTML = `<p class="cp-hint">No apps recorded yet.</p>`;
+    return;
+  }
+  mount.innerHTML = apps
+    .map((a, i) => {
+      const name = escapeHtml(String(a?.name || ""));
+      const dev = escapeHtml(String(a?.developer || ""));
+      return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span class="cp-hint">${name}${dev ? ` · ${dev}` : ""}</span><button type="button" class="btn-ghost btn-ghost--compact" data-vault-gh-app-remove="${i}">Remove</button></div>`;
+    })
+    .join("");
+}
+
+async function renderVaultSettingsPanel(projectId) {
+  if (!projectId || centerStage.activeProjectId !== projectId) return;
+  const ui = getProjectArtifactUi(projectId);
+  const pane = ui.settingsPane || "general";
+  const msgEl = $("vaultSettingsMsg");
+  const paneGeneral = $("vaultSettingsPaneGeneral");
+  const paneCollab = $("vaultSettingsPaneCollaborators");
+  const paneBranches = $("vaultSettingsPaneBranches");
+  const paneTags = $("vaultSettingsPaneTags");
+  const paneRules = $("vaultSettingsPaneRules");
+  const paneActions = $("vaultSettingsPaneActions");
+  const paneRunners = $("vaultSettingsPaneRunners");
+  const paneOidc = $("vaultSettingsPaneOidc");
+  const paneModels = $("vaultSettingsPaneModels");
+  const paneWebhooks = $("vaultSettingsPaneWebhooks");
+  const paneEnvironments = $("vaultSettingsPaneEnvironments");
+  const panePages = $("vaultSettingsPanePages");
+  const paneAdvSec = $("vaultSettingsPaneAdvancedSecurity");
+  const paneDeployKeys = $("vaultSettingsPaneDeployKeys");
+  const paneSecAct = $("vaultSettingsPaneSecretsActions");
+  const paneSecCs = $("vaultSettingsPaneSecretsCodespaces");
+  const paneSecDep = $("vaultSettingsPaneSecretsDependabot");
+  const paneGhApps = $("vaultSettingsPaneGitHubApps");
+  const paneEmail = $("vaultSettingsPaneEmailNotifications");
+  if (paneGeneral) paneGeneral.classList.toggle("hidden", pane !== "general");
+  if (paneCollab) paneCollab.classList.toggle("hidden", pane !== "collaborators");
+  if (paneBranches) paneBranches.classList.toggle("hidden", pane !== "branches");
+  if (paneTags) paneTags.classList.toggle("hidden", pane !== "tags");
+  if (paneRules) paneRules.classList.toggle("hidden", pane !== "rules");
+  if (paneActions) paneActions.classList.toggle("hidden", pane !== "actions");
+  if (paneRunners) paneRunners.classList.toggle("hidden", pane !== "runners");
+  if (paneOidc) paneOidc.classList.toggle("hidden", pane !== "oidc");
+  if (paneModels) paneModels.classList.toggle("hidden", pane !== "models");
+  if (paneWebhooks) paneWebhooks.classList.toggle("hidden", pane !== "webhooks");
+  if (paneEnvironments) paneEnvironments.classList.toggle("hidden", pane !== "environments");
+  if (panePages) panePages.classList.toggle("hidden", pane !== "pages");
+  if (paneAdvSec) paneAdvSec.classList.toggle("hidden", pane !== "advanced_security");
+  if (paneDeployKeys) paneDeployKeys.classList.toggle("hidden", pane !== "deploy_keys");
+  if (paneSecAct) paneSecAct.classList.toggle("hidden", pane !== "secrets_actions");
+  if (paneSecCs) paneSecCs.classList.toggle("hidden", pane !== "secrets_codespaces");
+  if (paneSecDep) paneSecDep.classList.toggle("hidden", pane !== "secrets_dependabot");
+  if (paneGhApps) paneGhApps.classList.toggle("hidden", pane !== "github_apps");
+  if (paneEmail) paneEmail.classList.toggle("hidden", pane !== "email_notifications");
+  $("vaultSettingsTabGeneral")?.classList.toggle("is-active", pane === "general");
+  $("vaultSettingsTabCollaborators")?.classList.toggle("is-active", pane === "collaborators");
+  $("vaultSettingsTabBranches")?.classList.toggle("is-active", pane === "branches");
+  $("vaultSettingsTabTags")?.classList.toggle("is-active", pane === "tags");
+  $("vaultSettingsTabRules")?.classList.toggle("is-active", pane === "rules");
+  $("vaultSettingsTabActions")?.classList.toggle("is-active", pane === "actions");
+  $("vaultSettingsTabRunners")?.classList.toggle("is-active", pane === "runners");
+  $("vaultSettingsTabOidc")?.classList.toggle("is-active", pane === "oidc");
+  $("vaultSettingsTabModels")?.classList.toggle("is-active", pane === "models");
+  $("vaultSettingsTabWebhooks")?.classList.toggle("is-active", pane === "webhooks");
+  $("vaultSettingsTabEnvironments")?.classList.toggle("is-active", pane === "environments");
+  $("vaultSettingsTabPages")?.classList.toggle("is-active", pane === "pages");
+  $("vaultSettingsTabAdvancedSecurity")?.classList.toggle("is-active", pane === "advanced_security");
+  $("vaultSettingsTabDeployKeys")?.classList.toggle("is-active", pane === "deploy_keys");
+  $("vaultSettingsTabSecretsActions")?.classList.toggle("is-active", pane === "secrets_actions");
+  $("vaultSettingsTabSecretsCodespaces")?.classList.toggle("is-active", pane === "secrets_codespaces");
+  $("vaultSettingsTabSecretsDependabot")?.classList.toggle("is-active", pane === "secrets_dependabot");
+  $("vaultSettingsTabGitHubApps")?.classList.toggle("is-active", pane === "github_apps");
+  $("vaultSettingsTabEmailNotifications")?.classList.toggle("is-active", pane === "email_notifications");
+
+  const project = state.projects.find((p) => p.id === projectId) || null;
+  const nameInput = $("vaultHubSettingsNameInput");
+  if (nameInput && pane === "general") {
+    if (document.activeElement !== nameInput) nameInput.value = String(project?.title || "");
+    nameInput.readOnly = false;
+  }
+  const settingsState = vaultSettingsByProjectId[projectId] || null;
+  if (!settingsState) {
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, { method: "GET" });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+    } catch {
+      vaultSettingsByProjectId[projectId] = {};
+    }
+  }
+  const s = vaultSettingsByProjectId[projectId] || {};
+  const setCb = (id, key, dflt = false) => {
+    const el = $(id);
+    if (el) el.checked = s[key] == null ? dflt : Boolean(s[key]);
+  };
+  const setVal = (id, key, dflt = "") => {
+    const el = $(id);
+    if (el && document.activeElement !== el) el.value = s[key] == null ? dflt : String(s[key]);
+  };
+  if (pane === "general") {
+    setVal("vaultSettingsDefaultBranchInput", "default_branch", "main");
+    setCb("vaultSettingsAllowMergeCommit", "allow_merge_commit", true);
+    setCb("vaultSettingsAllowSquashMerge", "allow_squash_merge", true);
+    setCb("vaultSettingsAllowRebaseMerge", "allow_rebase_merge", true);
+    setCb("vaultSettingsAllowAutoMerge", "allow_auto_merge", false);
+    setCb("vaultSettingsAutoDeleteHeads", "auto_delete_head_branches", false);
+    setCb("vaultSettingsSuggestUpdatePr", "always_suggest_update_pr_branches", false);
+    setCb("vaultSettingsReleaseImmutability", "release_immutability", false);
+    setCb("vaultSettingsBranchProtection", "branch_protection_enabled", false);
+    setCb("vaultSettingsRequireSignoff", "require_signoff_web_commits", false);
+    setCb("vaultSettingsAllowCommitComments", "allow_commit_comments", true);
+    setCb("vaultSettingsIncludeLfsArchives", "include_git_lfs_in_archives", false);
+    setCb("vaultSettingsAutoCloseIssues", "auto_close_issues_with_merged_pr", true);
+    setCb("vaultSettingsFeatureWiki", "feature_wiki", false);
+    setCb("vaultSettingsFeatureIssues", "feature_issues", true);
+    setCb("vaultSettingsFeatureProjects", "feature_projects", true);
+    setCb("vaultSettingsFeaturePullRequests", "feature_pull_requests", true);
+    setCb("vaultSettingsFeatureDiscussions", "feature_discussions", false);
+    setCb("vaultSettingsFeatureSponsorships", "feature_sponsorships", false);
+    setVal("vaultSettingsVisibilitySelect", "_visibility", String(project?.visibility || "private"));
+    const visibilityHint = $("vaultSettingsVisibilityHint");
+    if (visibilityHint) visibilityHint.textContent = `This project is currently ${String(project?.visibility || "private")}.`;
+    const archived = Boolean(s.archived);
+    const archiveHint = $("vaultSettingsArchiveHint");
+    if (archiveHint) {
+      archiveHint.textContent = archived
+        ? "This project is archived and read-only."
+        : "Mark this project as archived and read-only.";
+    }
+    const archiveBtn = $("vaultSettingsSaveArchiveBtn");
+    if (archiveBtn) archiveBtn.textContent = archived ? "Unarchive this project" : "Archive this project";
+    const disableBranchBtn = $("vaultSettingsDisableBranchProtectionBtn");
+    if (disableBranchBtn) disableBranchBtn.disabled = !Boolean(s.branch_protection_enabled);
+  }
+  if (pane === "rules") {
+    setCb("vaultSettingsRuleBlockMainMerges", "rule_block_main_merges", false);
+    setCb("vaultSettingsRuleRequireLinearHistory", "rule_require_linear_history", false);
+  }
+  if (pane === "actions") {
+    const actionsPolicy = String(s.actions_policy || "all");
+    if ($("vaultSettingsActionsPolicyAll")) $("vaultSettingsActionsPolicyAll").checked = actionsPolicy === "all";
+    if ($("vaultSettingsActionsPolicyDisabled")) $("vaultSettingsActionsPolicyDisabled").checked = actionsPolicy === "disabled";
+    if ($("vaultSettingsActionsPolicySelected")) $("vaultSettingsActionsPolicySelected").checked = actionsPolicy === "selected";
+    setCb("vaultSettingsActionsRequirePinnedSha", "actions_require_pinned_sha", false);
+    setVal("vaultSettingsActionsRetentionDays", "actions_artifact_retention_days", "90");
+    setCb("vaultSettingsActionsForkPrWorkflows", "actions_allow_fork_pr_workflows", false);
+    const wfPerms = String(s.actions_workflow_permissions || "read");
+    if ($("vaultSettingsActionsWorkflowPermsReadWrite")) $("vaultSettingsActionsWorkflowPermsReadWrite").checked = wfPerms === "read_write";
+    if ($("vaultSettingsActionsWorkflowPermsRead")) $("vaultSettingsActionsWorkflowPermsRead").checked = wfPerms !== "read_write";
+    setCb("vaultSettingsActionsCanApprovePr", "actions_can_approve_pull_requests", false);
+  }
+  if (pane === "runners") {
+    setCb("vaultSettingsRunnersEnabled", "runners_enabled", false);
+  }
+  if (pane === "oidc") {
+    setCb("vaultSettingsOidcUseDefaultSub", "oidc_use_default_sub", true);
+  }
+  if (pane === "models") {
+    const mode = String(s.models_mode || "disabled").toLowerCase() === "enabled" ? "enabled" : "disabled";
+    const sel = $("vaultSettingsModelsMode");
+    if (sel) sel.value = mode;
+  }
+  if (pane === "webhooks") {
+    renderVaultWebhooksList(s);
+  }
+  if (pane === "environments") {
+    const envs = Array.isArray(s.deployment_environments) ? s.deployment_environments : [];
+    const ta = $("vaultSettingsEnvironmentsText");
+    if (ta && document.activeElement !== ta) ta.value = envs.join("\n");
+  }
+  if (pane === "pages") {
+    const pe = $("vaultSettingsPagesEnabled");
+    if (pe) pe.checked = Boolean(s.pages_enabled);
+    const note = $("vaultSettingsPagesNote");
+    if (note && document.activeElement !== note) note.value = s.pages_note != null ? String(s.pages_note) : "";
+  }
+  if (pane === "advanced_security") {
+    const a = s.advanced_security && typeof s.advanced_security === "object" ? s.advanced_security : {};
+    const sec = (k, id) => {
+      const el = $(id);
+      if (el) el.checked = Boolean(a[k]);
+    };
+    sec("dependency_graph", "vaultSettingsSecDepGraph");
+    sec("dependabot_alerts", "vaultSettingsSecDepAlerts");
+    sec("dependabot_security_updates", "vaultSettingsSecDepSecUpdates");
+    sec("dependabot_grouped_security", "vaultSettingsSecDepGrouped");
+    sec("dependabot_version_updates", "vaultSettingsSecDepVersionUpdates");
+    sec("dependabot_self_hosted_runners", "vaultSettingsSecDepSelfHosted");
+    sec("security_policy_enabled", "vaultSettingsSecPolicyEnabled");
+    sec("code_scanning_enabled", "vaultSettingsSecCodeScanning");
+    const spb = $("vaultSettingsSecurityPolicyBody");
+    if (spb && document.activeElement !== spb) spb.value = String(a.security_policy_body || "");
+  }
+  if (pane === "deploy_keys") {
+    renderVaultDeployKeysList(s);
+  }
+  if (pane === "secrets_actions") {
+    renderVaultSecretRows("vaultSettingsSecretsActionsList", "actions", "data-secret-actions-remove");
+  }
+  if (pane === "secrets_codespaces") {
+    renderVaultSecretRows("vaultSettingsSecretsCodespacesList", "codespaces", "data-secret-codespaces-remove");
+  }
+  if (pane === "secrets_dependabot") {
+    renderVaultSecretRows("vaultSettingsSecretsDependabotList", "dependabot", "data-secret-dependabot-remove");
+  }
+  if (pane === "github_apps") {
+    renderVaultGitHubAppsList(s);
+  }
+  if (pane === "email_notifications") {
+    const en = s.email_notifications && typeof s.email_notifications === "object" ? s.email_notifications : {};
+    const addr = $("vaultSettingsEmailAddresses");
+    if (addr && document.activeElement !== addr) addr.value = String(en.addresses || "");
+    const appr = $("vaultSettingsEmailApprovedHeader");
+    if (appr && document.activeElement !== appr) appr.value = String(en.approved_header || "");
+    const act = $("vaultSettingsEmailActive");
+    if (act) act.checked = Boolean(en.active);
+  }
+  const dbgStatus = $("vaultBranchDebugStatus");
+  const dbgBtn = $("vaultBranchDebugToggleBtn");
+  if (dbgStatus && dbgBtn && pane === "general") {
+    const on = isBranchAttributionDebugEnabled();
+    dbgStatus.textContent = on
+      ? "Attribution debug is on (path_state / filename_state / active_branch)."
+      : "Attribution debug is off.";
+    dbgBtn.textContent = on ? "Disable branch debug" : "Enable branch debug";
+  }
+
+  if (pane === "collaborators") {
+    const mount = $("vaultSettingsCollaboratorsList");
+    const sum = $("vaultSettingsCollaboratorsSummary");
+    const q = String($("vaultSettingsCollaboratorSearch")?.value || "").trim().toLowerCase();
+    const typeFilter = String($("vaultSettingsCollaboratorTypeFilter")?.value || "all").trim().toLowerCase();
+    if (mount) {
+      if (!Array.isArray(vaultCollaboratorsByProjectId[projectId])) {
+        mount.innerHTML = `<p class="cp-hint">Loading collaborators…</p>`;
+        try {
+          const data = await fetchVaultCollaborators(projectId);
+          vaultCollaboratorsByProjectId[projectId] = data.collaborators || [];
+        } catch (e) {
+          mount.innerHTML = `<p class="cp-hint">${escapeHtml(e instanceof Error ? e.message : "Failed to load collaborators.")}</p>`;
+          if (sum) sum.textContent = "Failed to load direct access.";
+          return;
+        }
+      }
+      const all = Array.isArray(vaultCollaboratorsByProjectId[projectId]) ? vaultCollaboratorsByProjectId[projectId] : [];
+      const rowsData = all.filter((c) => {
+        const uid = String(c?.user_id || "").toLowerCase();
+        const role = normalizeCollaboratorRole(c?.role);
+        const passType = typeFilter === "all" ? true : role === typeFilter;
+        const passSearch = !q ? true : uid.includes(q) || role.includes(q);
+        return passType && passSearch;
+      });
+      if (sum) {
+        const total = all.length;
+        sum.textContent = `${total} collaborator${total === 1 ? "" : "s"} with direct access.`;
+      }
+      const rows = rowsData.map((c) => {
+        const uid = String(c.user_id || "");
+        const role = normalizeCollaboratorRole(c.role);
+        const initials = collaboratorInitials(uid);
+        return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span style="width:24px;height:24px;border-radius:999px;background:var(--bg-surface);display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)">${escapeHtml(initials)}</span>
+            <div style="min-width:0">
+              <div class="cp-label" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px">${escapeHtml(uid)}</div>
+              <div class="cp-hint" style="margin:0">${escapeHtml(role)}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <select class="cp-input" style="max-width:140px" data-settings-collab-role="${escapeHtml(uid)}">
+              <option value="maintainer"${role === "maintainer" ? " selected" : ""}>maintainer</option>
+              <option value="reviewer"${role === "reviewer" ? " selected" : ""}>reviewer</option>
+              <option value="contributor"${role === "contributor" ? " selected" : ""}>contributor</option>
+              <option value="viewer"${role === "viewer" ? " selected" : ""}>viewer</option>
+            </select>
+            <button type="button" class="btn-ghost btn-ghost--compact" data-settings-remove-collab="${escapeHtml(uid)}">Remove</button>
+          </div>
+        </div>`;
+      });
+      mount.innerHTML = rows.length ? rows.join("") : `<p class="cp-hint">No collaborators match current filters.</p>`;
+    }
+  }
+
+  if (pane === "branches") {
+    const mount = $("vaultSettingsBranchesList");
+    if (mount) {
+      const vaultRoot = getVaultLinkedPath(projectId);
+      if (!vaultRoot) {
+        mount.innerHTML = `<p class="cp-hint">Link a folder to manage branches.</p>`;
+      } else {
+        const cfg = await loadOooConfigParsed(vaultRoot);
+        const names = Object.keys(cfg?.branch_roots || {}).sort((a, b) => a.localeCompare(b));
+        const active = String(getProjectArtifactUi(projectId).workingBranch || "main");
+        const rows = names.map((name) => {
+          const pointer = branchPointerFromCfg(cfg, name);
+          const rel = branchScanRelFromCfg(cfg, name);
+          const suffix = pointer ? `head ${pointer.slice(0, 8)}` : "head empty";
+          return `<div class="cp-row" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span class="cp-hint">${escapeHtml(name)}${name === active ? " (active)" : ""} · ${escapeHtml(rel || ".")} · ${escapeHtml(suffix)}</span><button type="button" class="btn-ghost btn-ghost--compact" data-settings-switch-branch="${escapeHtml(name)}"${name === active ? " disabled" : ""}>Switch</button></div>`;
+        });
+        mount.innerHTML = rows.length ? rows.join("") : `<p class="cp-hint">No branches found.</p>`;
+      }
+    }
+  }
+
+  if (msgEl && !msgEl.textContent) msgEl.textContent = "";
+}
+
+function getPullRequestUi(projectId) {
+  if (!pullRequestUiByProjectId[projectId]) {
+    pullRequestUiByProjectId[projectId] = {
+      loading: false,
+      role: "none",
+      items: [],
+      selectedId: null,
+      detail: null,
+      detailLoading: false,
+      msg: "",
+      filterSource: "",
+      filterTarget: "",
+    };
+  }
+  return pullRequestUiByProjectId[projectId];
+}
+
+function getReplayUi(projectId) {
+  if (!replayUiByProjectId[projectId]) {
+    replayUiByProjectId[projectId] = {
+      loading: false,
+      mode: "moments", // moments | events | decisions | outcomes | episodes | constraints
+      filter: "",
+      items: [],
+      selectedId: null,
+      msg: "",
+      assessmentsByEventId: Object.create(null),
+      assessmentSummaryByEventId: Object.create(null),
+    };
+  }
+  return replayUiByProjectId[projectId];
+}
+
+async function detectReplayCapabilities(projectId) {
+  if (!projectId || !state.token) return null;
+  if (replayCapabilitiesByProjectId[projectId]) return replayCapabilitiesByProjectId[projectId];
+  const caps = {
+    moments: false,
+    events: false,
+    decisions: false,
+    outcomes: false,
+    episodes: false,
+    constraints: false,
+  };
+  const checks = [
+    ["moments", `/api/projects/${projectId}/replay/moments?limit=1`],
+    ["events", `/api/projects/${projectId}/replay/events?limit=1`],
+    ["decisions", `/api/projects/${projectId}/replay/decisions?limit=1`],
+    ["outcomes", `/api/projects/${projectId}/replay/outcomes?limit=1`],
+    ["episodes", `/api/projects/${projectId}/replay/episodes?limit=1`],
+    ["constraints", `/api/projects/${projectId}/constraints?limit=1`],
+  ];
+  const readiness = {
+    moments: { stage: "public" },
+    events: { stage: "hidden" },
+    decisions: { stage: "hidden" },
+    outcomes: { stage: "hidden" },
+    episodes: { stage: "hidden" },
+    constraints: { stage: "hidden" },
+  };
+  for (const [k, url] of checks) {
+    try {
+      const json = await apiJson(url, { method: "GET" });
+      const fr = json?.feature_readiness && typeof json.feature_readiness === "object" ? json.feature_readiness : null;
+      const stage = String(fr?.stage || (k === "moments" ? "public" : "hidden")).toLowerCase();
+      readiness[k] = { stage };
+      // Testing rule: allow internal modes to be visible; only hidden is blocked.
+      caps[k] = k === "moments" ? true : stage !== "hidden";
+    } catch {
+      caps[k] = false;
+      readiness[k] = { stage: k === "moments" ? "public" : "hidden" };
+    }
+  }
+  replayCapabilitiesByProjectId[projectId] = caps;
+  replayReadinessByProjectId[projectId] = readiness;
+  return caps;
+}
+
+async function loadReplayEventAssessments(projectId, eventId) {
+  if (!projectId || !eventId) return [];
+  const ui = getReplayUi(projectId);
+  const key = String(eventId || "").trim();
+  if (!key) return [];
+  if (ui.assessmentsByEventId[key]) return ui.assessmentsByEventId[key];
+  try {
+    const json = await apiJson(`/api/projects/${projectId}/events/${encodeURIComponent(key)}/assessments`, {
+      method: "GET",
+    });
+    const rows = Array.isArray(json?.assessments) ? json.assessments : [];
+    ui.assessmentsByEventId[key] = rows;
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
+async function loadReplayEventAssessmentSummaries(projectId, eventIds) {
+  if (!projectId || !Array.isArray(eventIds) || !eventIds.length) return;
+  const ids = eventIds.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 200);
+  if (!ids.length) return;
+  const ui = getReplayUi(projectId);
+  try {
+    const json = await apiJson(
+      `/api/projects/${projectId}/events/assessments/summary?event_ids=${encodeURIComponent(ids.join(","))}`,
+      { method: "GET" }
+    );
+    const summaries = json?.summaries && typeof json.summaries === "object" ? json.summaries : {};
+    ui.assessmentSummaryByEventId = {
+      ...ui.assessmentSummaryByEventId,
+      ...summaries,
+    };
+  } catch {
+    // non-blocking
+  }
+}
+
+async function refreshReplayPanel(projectId) {
+  if (!projectId || !state.token) return;
+  const ui = getReplayUi(projectId);
+  ui.loading = true;
+  try {
+    const caps = (await detectReplayCapabilities(projectId)) || {
+      moments: false,
+      events: false,
+      decisions: false,
+      outcomes: false,
+      episodes: false,
+      constraints: false,
+    };
+    if (!caps[ui.mode]) {
+      const requestedMode = String(ui.mode || "");
+      const requestedStage = String(replayReadinessByProjectId[projectId]?.[requestedMode]?.stage || "");
+      ui.mode = "moments";
+      if ($("replayModeSelect")) $("replayModeSelect").value = "moments";
+      if (requestedStage === "hidden") {
+        ui.msg = "This replay mode is hidden until minimum data quality is reached.";
+      }
+    }
+    const endpoint =
+      ui.mode === "events"
+        ? `/api/projects/${projectId}/replay/events?limit=250`
+        : ui.mode === "decisions"
+          ? `/api/projects/${projectId}/replay/decisions?limit=250`
+          : ui.mode === "outcomes"
+            ? `/api/projects/${projectId}/replay/outcomes?limit=250`
+            : ui.mode === "episodes"
+              ? `/api/projects/${projectId}/replay/episodes?limit=200`
+              : ui.mode === "constraints"
+                ? `/api/projects/${projectId}/constraints?limit=250`
+          : `/api/projects/${projectId}/replay/moments?limit=200`;
+    let json;
+    try {
+      json = await apiJson(endpoint, { method: "GET" });
+    } catch (firstErr) {
+      const msg = firstErr instanceof Error ? firstErr.message : String(firstErr || "");
+      const notFound = /404|not found|Request failed \(404\)/i.test(msg);
+      const replaySpecificMode = ui.mode !== "moments";
+      if (notFound && replaySpecificMode) {
+        // Backend may not have the new replay mode routes yet.
+        ui.mode = "moments";
+        if ($("replayModeSelect")) $("replayModeSelect").value = "moments";
+        json = await apiJson(`/api/projects/${projectId}/replay/moments?limit=200`, { method: "GET" });
+        ui.msg =
+          "Replay mode endpoint is not available on this server yet. Showing Moments fallback.";
+      } else {
+        if (notFound && ui.mode === "moments") {
+          // Full replay API missing on server: synthesize moments from states.
+          const states = await apiJson(`/api/projects/${projectId}/states`, { method: "GET" });
+          const rows = Array.isArray(states) ? states : [];
+          json = {
+            moments: rows.map((s) => ({
+              id: String(s.id || ""),
+              created_at: String(s.created_at || ""),
+              commit_message: s.commit_message ? String(s.commit_message) : null,
+              lane_key: s.lane_key ? String(s.lane_key) : null,
+              parent_state_id: s.parent_state_id ? String(s.parent_state_id) : null,
+              branch_name: s.branch_name ? String(s.branch_name) : "main",
+              current: Boolean(s.current),
+              ooo_version: s.ooo_version ? String(s.ooo_version) : null,
+            })),
+          };
+          ui.msg =
+            "Replay APIs are not deployed on this server yet. Showing timeline moments from states fallback.";
+        } else {
+          throw firstErr;
+        }
+      }
+    }
+    const rows =
+      ui.mode === "events"
+        ? json?.events
+        : ui.mode === "decisions"
+          ? json?.decisions
+          : ui.mode === "outcomes"
+            ? json?.outcomes
+            : ui.mode === "episodes"
+              ? json?.episodes
+              : ui.mode === "constraints"
+                ? json?.constraints
+              : json?.moments;
+    ui.items = Array.isArray(rows) ? rows : [];
+    if (!ui.selectedId && ui.items.length) ui.selectedId = String(ui.items[0].id || "");
+    if (ui.selectedId && !ui.items.some((x) => String(x.id || "") === ui.selectedId)) {
+      ui.selectedId = ui.items[0] ? String(ui.items[0].id || "") : null;
+    }
+    if (!ui.msg) ui.msg = "";
+    if (ui.mode === "events" && ui.items.length) {
+      const eventIds = ui.items.map((x) => x.id).filter(Boolean);
+      void loadReplayEventAssessmentSummaries(projectId, eventIds).then(() => renderReplayPanel(projectId));
+    }
+  } catch (e) {
+    ui.msg = mapReplayUiErrorMessage(e instanceof Error ? e.message : "Failed to load replay.");
+  } finally {
+    ui.loading = false;
+    renderReplayPanel(projectId);
+  }
+}
+
+function mapReplayUiErrorMessage(raw) {
+  const msg = String(raw || "").trim();
+  if (!msg) return "Replay is temporarily unavailable. Please retry.";
+  if (/infinite recursion detected in policy|project_collaborators/i.test(msg)) {
+    return "Access policy error in project collaborators. Ask an owner/admin to repair RLS policy configuration.";
+  }
+  if (/unauthorized|jwt|token|401/i.test(msg)) return "Your session expired. Please sign in again.";
+  if (/permission|forbidden|403/i.test(msg)) return "You do not have permission for this replay action.";
+  if (/relation .* does not exist|schema cache|PGRST/i.test(msg)) {
+    return "Replay schema is not fully deployed yet in this environment.";
+  }
+  if (/not found|404/i.test(msg)) return "Replay mode is not available yet on this server. Try Moments.";
+  if (/timeout|network|fetch|502|503|504|service unavailable/i.test(msg)) {
+    return "Network/server issue while loading replay. Please retry.";
+  }
+  return msg.length > 240 ? `${msg.slice(0, 240)}...` : msg;
+}
+
+function renderReplayPanel(projectId) {
+  if (!projectId || centerStage.activeProjectId !== projectId) return;
+  const ui = getReplayUi(projectId);
+  const msgEl = $("replayPanelMsg");
+  const listEl = $("replayList");
+  const detailEl = $("replayDetail");
+  if (!listEl || !detailEl) return;
+  if (msgEl) msgEl.textContent = ui.msg || "";
+  const modeSel = $("replayModeSelect");
+  const caps = replayCapabilitiesByProjectId[projectId] || null;
+  const readiness = replayReadinessByProjectId[projectId] || null;
+  if (modeSel) {
+    if (modeSel.value !== ui.mode) modeSel.value = ui.mode;
+    Array.from(modeSel.options || []).forEach((opt) => {
+      const mode = String(opt.value || "");
+      const visible = mode === "moments" || !caps ? true : Boolean(caps[mode]);
+      const stage = readiness?.[mode]?.stage ? String(readiness[mode].stage) : mode === "moments" ? "public" : "hidden";
+      opt.disabled = !visible;
+      opt.hidden = !visible;
+      const baseLabel = `${mode.charAt(0).toUpperCase()}${mode.slice(1)}`;
+      opt.textContent = stage === "internal" ? `${baseLabel} (internal)` : baseLabel;
+      opt.title =
+        stage === "internal"
+          ? "Collecting real data internally; use for testing."
+          : stage === "hidden"
+            ? "Not ready yet."
+            : "";
+    });
+  }
+  const filterNeedle = String(ui.filter || "").trim().toLowerCase();
+  const filtered = (ui.items || []).filter((x) => {
+    if (!filterNeedle) return true;
+    const hay = JSON.stringify(x || {}).toLowerCase();
+    return hay.includes(filterNeedle);
+  });
+  listEl.innerHTML = "";
+  if (!filtered.length) {
+    listEl.innerHTML = `<p class="cp-hint" style="padding:8px">No replay records for this mode yet.</p>`;
+  } else {
+    for (const row of filtered) {
+      const id = String(row.id || "");
+      const active = id === ui.selectedId;
+      const title =
+        ui.mode === "moments"
+          ? String(row.commit_message || "Untitled moment")
+          : String(row.title || row.event_name || "Replay event");
+      const subtitle =
+        ui.mode === "moments"
+          ? `${String(row.branch_name || "main")} · ${String(row.lane_key || "other")}`
+          : ui.mode === "outcomes"
+            ? `${String(row.outcome_type || "outcome")} · ${String(row.impact_scope || "scope")}`
+            : ui.mode === "episodes"
+              ? `${String(row.phase || "phase")} · ${String(row.confidence_status || "inferred")}`
+              : ui.mode === "constraints"
+                ? `${String(row.constraint_type || "constraint")} · ${String(row.severity || "medium")} · ${Boolean(row.active) ? "active" : "inactive"}`
+          : `${String(row.actor_type || "human")} · ${String(row.lane_key || "n/a")}`;
+      const when = String(row.created_at || row.happened_at || "");
+      const heat =
+        ui.mode === "events"
+          ? (() => {
+              const s = ui.assessmentSummaryByEventId[String(row.id || "")] || null;
+              if (!s || !s.total) return `<span class="cp-hint" style="font-size:10px">no assessments</span>`;
+              const concern = s.concern || {};
+              const sentiment = s.sentiment || {};
+              const perf = Number(concern.performance || 0);
+              const cost = Number(concern.cost || 0);
+              const safe = Number(concern.safety || 0);
+              const neg = Number(sentiment.negative || 0);
+              const pos = Number(sentiment.positive || 0);
+              return `<span class="cp-hint" style="font-size:10px">assess ${s.total} · perf ${perf} · cost ${cost} · safety ${safe} · +${pos}/-${neg}</span>`;
+            })()
+          : "";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `artifact-drawing-item${active ? " is-active" : ""}`;
+      button.setAttribute("data-replay-open", id);
+      button.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><strong style="font-size:12px">${escapeHtml(
+        title
+      )}</strong><span class="cp-hint" style="font-size:11px">${escapeHtml(
+        ageLabelFromMs(new Date(when || Date.now()).getTime())
+      )}</span></div>
+      <div class="cp-hint" style="margin-top:4px">${escapeHtml(subtitle)}</div>
+      <div style="margin-top:3px">${heat}</div>`;
+      listEl.appendChild(button);
+    }
+  }
+  const sel = filtered.find((x) => String(x.id || "") === String(ui.selectedId || "")) || null;
+  if (!sel) {
+    detailEl.innerHTML = `<p class="cp-hint" style="padding:8px">Select a replay row to inspect details.</p>`;
+    return;
+  }
+  const payload =
+    ui.mode === "moments"
+      ? {
+          lane_key: sel.lane_key || null,
+          parent_state_id: sel.parent_state_id || null,
+          branch_name: sel.branch_name || null,
+          current: Boolean(sel.current),
+          ooo_version: sel.ooo_version || null,
+        }
+      : ui.mode === "constraints"
+        ? {
+            title: sel.title || null,
+            description: sel.description || null,
+            constraint_type: sel.constraint_type || null,
+            severity: sel.severity || null,
+            source: sel.source || null,
+            active: Boolean(sel.active),
+            value_json: sel.value_json && typeof sel.value_json === "object" ? sel.value_json : {},
+          }
+      : (sel.payload || {});
+  let assessments = [];
+  if (ui.mode === "events" && sel?.id) {
+    const eventId = String(sel.id);
+    assessments = ui.assessmentsByEventId[eventId] || [];
+    if (!ui.assessmentsByEventId[eventId]) {
+      void loadReplayEventAssessments(projectId, eventId).then(() => renderReplayPanel(projectId));
+    }
+  }
+  const assessmentRows =
+    ui.mode === "events"
+      ? assessments
+          .map(
+            (a) =>
+              `<div style="padding:6px 0;border-bottom:1px solid var(--esi-border)">
+                <div style="display:flex;justify-content:space-between;gap:8px">
+                  <strong style="font-size:12px">${escapeHtml(String(a.perspective || "other"))} · ${escapeHtml(
+                String(a.concern_class || "other")
+              )}</strong>
+                  <span class="cp-hint" style="font-size:11px">${escapeHtml(String(a.sentiment || "neutral"))} · ${escapeHtml(
+                String(a.confidence_status || "inferred")
+              )}</span>
+                </div>
+                <div class="cp-hint" style="margin-top:2px">${escapeHtml(String(a.summary || ""))}</div>
+              </div>`
+          )
+          .join("")
+      : "";
+  const createBlock =
+    ui.mode === "constraints"
+      ? `<div class="cp-block" style="margin-top:10px">
+          <p class="cp-label" style="margin:0 0 6px">Add constraint</p>
+          <div style="display:grid;grid-template-columns:1fr 140px;gap:6px">
+            <input id="replayNewConstraintType" class="cp-input" placeholder="constraint type (budget, performance, safety...)" />
+            <select id="replayNewConstraintSeverity" class="cp-input">
+              <option value="medium">medium</option><option value="low">low</option><option value="high">high</option><option value="critical">critical</option>
+            </select>
+          </div>
+          <input id="replayNewConstraintTitle" class="cp-input" placeholder="title" style="margin-top:6px" />
+          <input id="replayNewConstraintDescription" class="cp-input" placeholder="description (optional)" style="margin-top:6px" />
+          <div style="display:flex;justify-content:flex-end;margin-top:6px"><button type="button" class="btn-ghost" data-replay-action="add-constraint">Add constraint</button></div>
+        </div>`
+      : ui.mode === "outcomes"
+        ? `<div class="cp-block" style="margin-top:10px">
+            <p class="cp-label" style="margin:0 0 6px">Add outcome</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <select id="replayNewOutcomeType" class="cp-input">
+                <option value="success">success</option><option value="failure">failure</option><option value="regression">regression</option><option value="blocked">blocked</option><option value="rollback">rollback</option><option value="adopted">adopted</option><option value="rejected">rejected</option>
+              </select>
+              <select id="replayNewOutcomeImpact" class="cp-input">
+                <option value="geometry">geometry</option><option value="performance">performance</option><option value="cost">cost</option><option value="schedule">schedule</option><option value="safety">safety</option><option value="experience">experience</option><option value="manufacturing">manufacturing</option><option value="other">other</option>
+              </select>
+            </div>
+            <input id="replayNewOutcomeSummary" class="cp-input" placeholder="summary" style="margin-top:6px" />
+            <div style="display:flex;justify-content:flex-end;margin-top:6px"><button type="button" class="btn-ghost" data-replay-action="add-outcome">Add outcome</button></div>
+          </div>`
+        : ui.mode === "episodes"
+          ? `<div class="cp-block" style="margin-top:10px">
+              <p class="cp-label" style="margin:0 0 6px">Add episode</p>
+              <select id="replayNewEpisodePhase" class="cp-input">
+                <option value="exploration">exploration</option><option value="convergence">convergence</option><option value="detailing">detailing</option><option value="validation">validation</option><option value="release">release</option><option value="regression">regression</option>
+              </select>
+              <input id="replayNewEpisodeTitle" class="cp-input" placeholder="title" style="margin-top:6px" />
+              <input id="replayNewEpisodeSummary" class="cp-input" placeholder="summary" style="margin-top:6px" />
+              <div style="display:flex;justify-content:flex-end;margin-top:6px"><button type="button" class="btn-ghost" data-replay-action="add-episode">Add episode</button></div>
+            </div>`
+          : ui.mode === "events"
+            ? `<div class="cp-block" style="margin-top:10px">
+                <p class="cp-label" style="margin:0 0 6px">Event assessments (multi-perspective)</p>
+                <div style="max-height:110px;overflow:auto">${assessmentRows || `<p class="cp-hint">No assessments yet.</p>`}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+                  <select id="replayAssessPerspective" class="cp-input">
+                    <option value="architect">architect</option><option value="engineer">engineer</option><option value="client">client</option><option value="artist">artist</option><option value="producer">producer</option><option value="manufacturing">manufacturing</option><option value="system">system</option><option value="agent">agent</option><option value="other">other</option>
+                  </select>
+                  <select id="replayAssessConcernClass" class="cp-input">
+                    <option value="aesthetic">aesthetic</option><option value="functional">functional</option><option value="performance">performance</option><option value="cost">cost</option><option value="manufacturability">manufacturability</option><option value="emotional">emotional</option><option value="safety">safety</option><option value="schedule">schedule</option><option value="other">other</option>
+                  </select>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+                  <select id="replayAssessSentiment" class="cp-input">
+                    <option value="neutral">neutral</option><option value="positive">positive</option><option value="negative">negative</option><option value="mixed">mixed</option>
+                  </select>
+                  <select id="replayAssessConfidence" class="cp-input">
+                    <option value="inferred">inferred</option><option value="confirmed">confirmed</option><option value="uncertain">uncertain</option><option value="conflicting">conflicting</option>
+                  </select>
+                </div>
+                <input id="replayAssessSummary" class="cp-input" placeholder="assessment summary" style="margin-top:6px" />
+                <div style="display:flex;justify-content:flex-end;margin-top:6px"><button type="button" class="btn-ghost" data-replay-action="add-assessment">Add assessment</button></div>
+              </div>`
+          : "";
+  detailEl.innerHTML = `<h4 style="margin:0 0 6px;font-size:14px">${escapeHtml(
+    ui.mode === "moments" ? String(sel.commit_message || "Moment") : String(sel.title || sel.event_name || "Event")
+  )}</h4>
+  <p class="cp-hint" style="margin:0 0 8px">id: ${escapeHtml(String(sel.id || ""))}</p>
+  <pre style="margin:0;font-size:11px;white-space:pre-wrap;background:var(--esi-surface-elevated);border:1px solid var(--esi-border);border-radius:8px;padding:10px">${escapeHtml(
+    JSON.stringify(payload, null, 2)
+  )}</pre>${createBlock}`;
+}
+
+function prRoleCanOpen(role) {
+  return role === "owner" || role === "maintainer" || role === "contributor";
+}
+function prRoleCanReview(role) {
+  return role === "owner" || role === "maintainer" || role === "reviewer";
+}
+function prRoleCanMerge(role) {
+  return role === "owner" || role === "maintainer";
+}
+
+async function refreshPullRequestsPanel(projectId) {
+  if (!projectId || !state.token) return;
+  const ui = getPullRequestUi(projectId);
+  ui.loading = true;
+  try {
+    const json = await apiJson(`/api/projects/${projectId}/pull-requests`, { method: "GET" });
+    ui.role = String(json?.role || "none");
+    ui.items = Array.isArray(json?.pull_requests) ? json.pull_requests : [];
+    if (!ui.selectedId && ui.items.length) ui.selectedId = String(ui.items[0].id || "");
+    if (ui.selectedId && !ui.items.some((x) => String(x.id || "") === ui.selectedId)) {
+      ui.selectedId = ui.items[0] ? String(ui.items[0].id || "") : null;
+      ui.detail = null;
+    }
+    if (ui.selectedId) {
+      await loadPullRequestDetail(projectId, ui.selectedId);
+    }
+    ui.msg = "";
+  } catch (e) {
+    ui.msg = e instanceof Error ? e.message : "Failed to load reviews.";
+  } finally {
+    ui.loading = false;
+    renderPullRequestsPanel(projectId);
+  }
+}
+
+async function loadPullRequestDetail(projectId, prId) {
+  if (!projectId || !prId) return;
+  const ui = getPullRequestUi(projectId);
+  ui.detailLoading = true;
+  try {
+    const json = await apiJson(`/api/projects/${projectId}/pull-requests/${prId}`, { method: "GET" });
+    ui.detail = json || null;
+    ui.msg = "";
+  } catch (e) {
+    ui.msg = e instanceof Error ? e.message : "Failed to load review details.";
+  } finally {
+    ui.detailLoading = false;
+    renderPullRequestsPanel(projectId);
+  }
+}
+
+function renderPullRequestsPanel(projectId) {
+  if (!projectId || centerStage.activeProjectId !== projectId) return;
+  const mountMsg = $("prPanelMsg");
+  const listEl = $("prList");
+  const detailEl = $("prDetail");
+  if (!listEl || !detailEl) return;
+  const ui = getPullRequestUi(projectId);
+  if (mountMsg) {
+    mountMsg.textContent = ui.msg || "";
+  }
+  const openAllowed = prRoleCanOpen(ui.role);
+  const createBtn = $("btnCreatePullRequest");
+  if (createBtn) createBtn.disabled = !openAllowed || ui.loading;
+
+  listEl.innerHTML = "";
+  const sourceNeedle = String(ui.filterSource || "").trim().toLowerCase();
+  const targetNeedle = String(ui.filterTarget || "").trim().toLowerCase();
+  const filteredItems = (ui.items || []).filter((pr) => {
+    const s = String(pr.source_branch || "").toLowerCase();
+    const t = String(pr.target_branch || "").toLowerCase();
+    if (sourceNeedle && !s.includes(sourceNeedle)) return false;
+    if (targetNeedle && !t.includes(targetNeedle)) return false;
+    return true;
+  });
+  if (!filteredItems.length) {
+    listEl.innerHTML = `<p class="cp-hint" style="padding:8px">No reviews yet.</p>`;
+  } else {
+    for (const pr of filteredItems) {
+      const id = String(pr.id || "");
+      const active = id === ui.selectedId;
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = `artifact-drawing-item${active ? " is-active" : ""}`;
+      row.setAttribute("data-pr-open", id);
+      row.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:12px">${escapeHtml(
+        String(pr.title || "Untitled review")
+      )}</strong><span class="cp-hint" style="font-size:11px">${escapeHtml(String(pr.status || "open"))}</span></div>
+      <div class="cp-hint" style="margin-top:4px">${escapeHtml(String(pr.source_branch || "main"))} → ${escapeHtml(
+        String(pr.target_branch || "main")
+      )} · ${escapeHtml(ageLabelFromMs(new Date(String(pr.updated_at || Date.now())).getTime()))}</div>`;
+      listEl.appendChild(row);
+    }
+  }
+
+  if (ui.detailLoading) {
+    detailEl.innerHTML = `<p class="cp-hint" style="padding:8px">Loading review…</p>`;
+    return;
+  }
+  const detail = ui.detail?.pr || null;
+  if (!detail) {
+    detailEl.innerHTML = `<p class="cp-hint" style="padding:8px">Select a review to open.</p>`;
+    return;
+  }
+  const reviews = Array.isArray(ui.detail?.reviews) ? ui.detail.reviews : [];
+  const comments = Array.isArray(ui.detail?.comments) ? ui.detail.comments : [];
+  const assignments = Array.isArray(ui.detail?.assignments) ? ui.detail.assignments : [];
+  const checks = Array.isArray(ui.detail?.checks) ? ui.detail.checks : [];
+  const role = String(ui.detail?.role || ui.role || "none");
+  const canReview = prRoleCanReview(role);
+  const canMerge = prRoleCanMerge(role);
+  const canAssign = canMerge;
+  const reviewRows = reviews
+    .map(
+      (r) =>
+        `<div style="padding:6px 0;border-bottom:1px solid var(--esi-border)"><div style="display:flex;justify-content:space-between;gap:8px"><strong style="font-size:12px">${escapeHtml(
+          String(r.decision || "commented")
+        )}</strong><span class="cp-hint" style="font-size:11px">${escapeHtml(
+          ageLabelFromMs(new Date(String(r.created_at || Date.now())).getTime())
+        )}</span></div><div class="cp-hint" style="margin-top:2px">${escapeHtml(String(r.body || ""))}</div></div>`
+    )
+    .join("");
+  const commentRows = comments
+    .map(
+      (c) =>
+        `<div style="padding:6px 0;border-bottom:1px solid var(--esi-border)"><div class="cp-hint" style="font-size:11px">${escapeHtml(
+          ageLabelFromMs(new Date(String(c.created_at || Date.now())).getTime())
+        )}</div><div style="font-size:12px">${escapeHtml(String(c.body || ""))}</div></div>`
+    )
+    .join("");
+  const assignmentRows = assignments
+    .map(
+      (a) =>
+        `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--esi-border)">
+          <span style="font-size:12px">${escapeHtml(String(a.reviewer_user_id || ""))}</span>
+          <button type="button" class="btn-ghost btn-ghost--compact" data-pr-action="unassign" data-reviewer-id="${escapeHtml(String(
+            a.reviewer_user_id || ""
+          ))}" ${canAssign ? "" : "disabled"}>Remove</button>
+        </div>`
+    )
+    .join("");
+  const checkRows = checks
+    .map((c) => {
+      const st = String(c.status || "warn");
+      const sev = String(c.severity || "warning");
+      const badge = st === "pass" ? "PASS" : st === "fail" ? "FAIL" : "WARN";
+      return `<div style="padding:6px 0;border-bottom:1px solid var(--esi-border)">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+          <strong style="font-size:12px">${escapeHtml(String(c.check_name || "check"))}</strong>
+          <span class="cp-hint" style="font-size:11px">${escapeHtml(badge)} · ${escapeHtml(sev)}</span>
+        </div>
+        <div class="cp-hint" style="margin-top:2px">${escapeHtml(String(c.summary || ""))}</div>
+      </div>`;
+    })
+    .join("");
+  detailEl.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+    <h4 style="margin:0;font-size:14px">${escapeHtml(String(detail.title || "Untitled review"))}</h4>
+    <span class="cp-hint" style="font-size:11px">${escapeHtml(String(detail.status || "open"))}</span>
+  </div>
+  <p class="cp-hint" style="margin:6px 0 8px">${escapeHtml(String(detail.source_branch || "main"))} → ${escapeHtml(
+    String(detail.target_branch || "main")
+  )}</p>
+  <p style="margin:0 0 8px;font-size:12px">${escapeHtml(String(detail.description || ""))}</p>
+  <div class="cp-block" style="margin:8px 0">
+    <p class="cp-label" style="margin:0 0 4px">Design checks</p>
+    <div style="max-height:120px;overflow:auto">${checkRows || `<p class="cp-hint">No checks yet.</p>`}</div>
+  </div>
+  <div class="cp-block" style="margin:8px 0">
+    <p class="cp-label" style="margin:0 0 4px">Assigned reviewers</p>
+    <div style="max-height:90px;overflow:auto">${assignmentRows || `<p class="cp-hint">No assigned reviewers.</p>`}</div>
+    <div style="display:flex;gap:6px;margin-top:6px">
+      <input id="prAssignReviewerUserId" class="cp-input" placeholder="Reviewer user id" />
+      <button type="button" class="btn-ghost" data-pr-action="assign" ${canAssign ? "" : "disabled"}>Assign</button>
+    </div>
+  </div>
+  <div class="cp-block" style="margin:8px 0">
+    <p class="cp-label" style="margin:0 0 4px">Discussion</p>
+    <div style="max-height:120px;overflow:auto">${commentRows || `<p class="cp-hint">No comments yet.</p>`}</div>
+    <textarea id="prCommentBody" class="cp-textarea" rows="2" placeholder="Add a review comment…" style="margin-top:6px"></textarea>
+    <div style="display:flex;justify-content:flex-end;margin-top:6px"><button type="button" class="btn-ghost" data-pr-action="comment" ${
+      canReview || role === "contributor" || role === "viewer" || role === "owner" || role === "maintainer" ? "" : "disabled"
+    }>Comment</button></div>
+  </div>
+  <div class="cp-block" style="margin:8px 0">
+    <p class="cp-label" style="margin:0 0 4px">Reviews</p>
+    <div style="max-height:120px;overflow:auto">${reviewRows || `<p class="cp-hint">No reviews yet.</p>`}</div>
+    <textarea id="prReviewBody" class="cp-textarea" rows="2" placeholder="Review note (optional)" style="margin-top:6px"></textarea>
+    <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px">
+      <button type="button" class="btn-ghost" data-pr-action="approve" ${canReview ? "" : "disabled"}>Approve</button>
+      <button type="button" class="btn-ghost" data-pr-action="changes" ${canReview ? "" : "disabled"}>Request changes</button>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:flex-end">
+    <button type="button" class="btn-primary" data-pr-action="merge" ${canMerge ? "" : "disabled"}>Merge review</button>
+  </div>`;
 }
 
 /** Absolute path to the bound vault folder (never a branch subfolder). */
@@ -1746,6 +3718,12 @@ function resolveVaultShellPage(projectId) {
     return "contents";
   }
   if (!hasLinkedFolder) {
+    // User can open "Vault contents" without a linked folder — show empty map / placeholders until they bind one.
+    if (ui.preferSetup) return "setup";
+    if (ui.shellPage === "contents") {
+      ui.preferSetup = false;
+      return "contents";
+    }
     ui.preferSetup = false;
     return "setup";
   }
@@ -1775,16 +3753,49 @@ function buildPathTreeFromPaths(paths) {
   return root;
 }
 
-function renderVaultPathTreeHtml(node, laneKey, parentPath = "") {
+function ageLabelFromMs(epochMs) {
+  const t = Number(epochMs || 0);
+  if (!Number.isFinite(t) || t <= 0) return "now";
+  const deltaSec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+  if (deltaSec < 60) return `${deltaSec}s ago`;
+  const mins = Math.floor(deltaSec / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}mo ago`;
+  const years = Math.floor(days / 365);
+  return `${years}y ago`;
+}
+
+function renderVaultPathTreeHtml(
+  node,
+  laneKey,
+  parentPath = "",
+  gitByPath = null,
+  fileFallbackByPath = null,
+  depth = 0,
+  branchName = "main"
+) {
   const chunks = [];
   const dirs = [...node.children.keys()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
   for (const d of dirs) {
     const dirPath = parentPath ? `${parentPath}/${d}` : d;
-    const sub = renderVaultPathTreeHtml(node.children.get(d), laneKey, dirPath);
+    const sub = renderVaultPathTreeHtml(
+      node.children.get(d),
+      laneKey,
+      dirPath,
+      gitByPath,
+      fileFallbackByPath,
+      depth + 1,
+      branchName
+    );
     chunks.push(
       `<li class="tm-tree-item tm-tree-item--dir"><div class="tm-tree-row" data-node-type="dir" data-lane="${escapeHtml(
         laneKey
-      )}" data-node-path="${escapeHtml(dirPath)}"><span class="tm-tree-rail" aria-hidden="true"></span><span class="tm-tree-folder">${escapeHtml(
+      )}" data-node-path="${escapeHtml(dirPath)}" style="--tree-depth:${depth}"><span class="tm-tree-rail" aria-hidden="true"></span><span class="tm-tree-folder">${escapeHtml(
         d
       )}</span></div>${sub}</li>`
     );
@@ -1793,16 +3804,95 @@ function renderVaultPathTreeHtml(node, laneKey, parentPath = "") {
     a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
   );
   for (const f of files) {
+    const meta = gitByPath?.[f.fullPath] || null;
+    const fallback = fileFallbackByPath?.[f.fullPath] || null;
+    const msg = meta?.message ? escapeHtml(meta.message) : escapeHtml(fallback?.message || "No commits yet");
+    const when = meta?.time ? escapeHtml(meta.time) : escapeHtml(fallback?.time || "now");
+    const commitBranch = String(fallback?.branch_name || branchName || "main").trim() || "main";
+    const branchChip = `<span class="tm-tree-branch-chip">${escapeHtml(commitBranch)}</span>`;
+    const debugLine =
+      isBranchAttributionDebugEnabled() && fallback?.branch_source
+        ? `<span class="tm-tree-branch-debug">${escapeHtml(String(fallback.branch_source))}</span>`
+        : "";
     chunks.push(
       `<li class="tm-tree-item tm-tree-item--file"><div class="tm-tree-row" data-node-type="file" data-lane="${escapeHtml(
         laneKey
-      )}" data-node-path="${escapeHtml(f.fullPath)}"><span class="tm-tree-node" aria-hidden="true"></span><span class="tm-tree-file" title="${escapeHtml(
+      )}" data-node-path="${escapeHtml(f.fullPath)}" style="--tree-depth:${depth}"><span class="tm-tree-node" aria-hidden="true"></span><span class="tm-tree-file" title="${escapeHtml(
         f.fullPath
-      )}">${escapeHtml(f.name)}</span></div></li>`
+      )}">${escapeHtml(f.name)}</span><span class="tm-tree-commit-msg" title="${msg}"><span class="tm-tree-commit-msg-wrap">${branchChip}${debugLine}<span class="tm-tree-commit-msg-text">${msg}</span></span></span><span class="tm-tree-commit-time">${when}</span></div></li>`
     );
   }
   if (!chunks.length) return "";
   return `<ul class="tm-tree-list">${chunks.join("")}</ul>`;
+}
+
+function laneLatestCommitMeta(paths, gitByPath) {
+  let best = null;
+  for (const p of paths || []) {
+    const m = gitByPath?.[p];
+    if (!m || !m.epoch) continue;
+    if (!best || m.epoch > best.epoch) best = m;
+  }
+  return best;
+}
+
+async function refreshProjectStateBranchMeta(projectId, { force = false } = {}) {
+  if (!projectId || !state.token) return null;
+  const existing = stateBranchMetaByProjectId[projectId] || null;
+  const now = Date.now();
+  if (!force && existing && now - Number(existing.fetchedAt || 0) < 20000) return existing;
+  if (stateBranchMetaReqByProjectId[projectId]) return stateBranchMetaReqByProjectId[projectId];
+
+  const req = (async () => {
+    const res = await apiFetch(`/api/projects/${projectId}/states`, { method: "GET" });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof json?.error === "string" ? json.error : `Failed to fetch states (${res.status})`);
+    const rows = Array.isArray(json) ? json : [];
+    const laneLatestBranchByLane = Object.create(null);
+    const fileLatestBranchByName = Object.create(null);
+    const fileLatestBranchByRelPath = Object.create(null);
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const branch = String(row.branch_name || "").trim();
+      if (!branch) continue;
+      const lane = String(row.lane_key || "").trim();
+      if (lane && !laneLatestBranchByLane[lane]) laneLatestBranchByLane[lane] = branch;
+      const originalFilename = String(row.original_filename || "").trim();
+      if (originalFilename) {
+        const key = originalFilename.toLowerCase();
+        if (!fileLatestBranchByName[key]) fileLatestBranchByName[key] = branch;
+      }
+      const files = Array.isArray(row.files) ? row.files : [];
+      for (const f of files) {
+        const rel = String(f?.source_relative_path || "").replace(/\\/g, "/").trim();
+        if (rel) {
+          const relKey = rel.toLowerCase();
+          if (!fileLatestBranchByRelPath[relKey]) fileLatestBranchByRelPath[relKey] = branch;
+        }
+        const n = String(f?.original_filename || "").trim();
+        if (!n) continue;
+        const key = n.toLowerCase();
+        if (!fileLatestBranchByName[key]) fileLatestBranchByName[key] = branch;
+      }
+    }
+    const out = {
+      fetchedAt: Date.now(),
+      laneLatestBranchByLane,
+      fileLatestBranchByName,
+      fileLatestBranchByRelPath,
+    };
+    stateBranchMetaByProjectId[projectId] = out;
+    if (centerStage.active === "project" && centerStage.activeProjectId === projectId) {
+      renderProjectTab(projectId);
+    }
+    return out;
+  })()
+    .catch(() => existing || null)
+    .finally(() => {
+      stateBranchMetaReqByProjectId[projectId] = null;
+    });
+  stateBranchMetaReqByProjectId[projectId] = req;
+  return req;
 }
 
 function getVaultMapView(projectId) {
@@ -1884,10 +3974,14 @@ async function populateVaultBranchPanel(projectId) {
     .map((name) => {
       const isActive = name === active;
       const isDef = name === defaultBr;
+      const pointer = branchPointerFromCfg(cfg, name);
       let relRaw = roots[name];
       if (relRaw && typeof relRaw === "object" && typeof relRaw.scan_root === "string") relRaw = relRaw.scan_root;
       const relDisp = normalizeBranchScanRel(typeof relRaw === "string" ? relRaw : "");
       const pathHint = relDisp ? `<span class="vault-branch-path-hint">${escapeHtml(relDisp)}</span>` : "";
+      const ptrHint = pointer
+        ? `<span class="vault-branch-path-hint">head ${escapeHtml(pointer.slice(0, 8))}</span>`
+        : `<span class="vault-branch-path-hint">head empty</span>`;
       return `<button type="button" class="vault-branch-row${isActive ? " is-active" : ""}" data-branch-pick="${escapeHtml(
         name
       )}" role="menuitem">
@@ -1895,6 +3989,7 @@ async function populateVaultBranchPanel(projectId) {
       <span class="vault-branch-name">${escapeHtml(name)}</span>
       ${isDef ? `<span class="vault-branch-badge">default</span>` : ""}
       ${pathHint}
+      ${ptrHint}
     </button>`;
     });
   mount.innerHTML = rows.length ? rows.join("") : `<div class="vault-branch-empty">No matching branches.</div>`;
@@ -1909,7 +4004,7 @@ async function populateVaultBranchPanel(projectId) {
   if (pol) {
     const collab = getVaultCollaborationDesktop(projectId);
     const base =
-      "Add branches with New branch… or edit branch_roots in .ooo/config.json. Only main exists until you do.";
+      "Branches are cheap pointers (no file copy): New branch starts at current head, and each commit moves only that branch head.";
     const merge =
       " Merging will use branch → target (e.g. main) via OOO merge.pending_into when that command exists.";
     const collabLine = collab.isCollaborator
@@ -1941,8 +4036,14 @@ async function switchVaultWorkingBranch(projectId, branchName) {
     cfg = ensureCfgBranchRoots({});
   }
   cfg.branch_roots = sanitizeBranchRootsFromCfg(cfg.branch_roots);
+  cfg.branch_pointers = sanitizeBranchPointersFromCfg(cfg.branch_pointers);
+  cfg.branch_meta = sanitizeBranchMetaFromCfg(cfg.branch_meta);
   if (!Object.prototype.hasOwnProperty.call(cfg.branch_roots, bn)) {
     cfg.branch_roots[bn] = "";
+  }
+  if (!Object.prototype.hasOwnProperty.call(cfg.branch_pointers, bn)) cfg.branch_pointers[bn] = null;
+  if (!Object.prototype.hasOwnProperty.call(cfg.branch_meta, bn)) {
+    cfg.branch_meta[bn] = { seed_head: null, first_commit_pending_fork: false };
   }
   cfg.vault.working_branch = bn;
   getProjectArtifactUi(projectId).workingBranch = bn;
@@ -2006,7 +4107,16 @@ async function vaultRepoPromptCreateBranch() {
     cfg = ensureCfgBranchRoots({});
   }
   cfg.branch_roots = sanitizeBranchRootsFromCfg(cfg.branch_roots);
+  cfg.branch_pointers = sanitizeBranchPointersFromCfg(cfg.branch_pointers);
+  cfg.branch_meta = sanitizeBranchMetaFromCfg(cfg.branch_meta);
+  const currentWorking =
+    typeof cfg?.vault?.working_branch === "string" && cfg.vault.working_branch.trim()
+      ? cfg.vault.working_branch.trim()
+      : "main";
+  const sourceHead = branchPointerFromCfg(cfg, currentWorking);
   cfg.branch_roots[rawName] = scanRel;
+  cfg.branch_pointers[rawName] = sourceHead;
+  cfg.branch_meta[rawName] = { seed_head: sourceHead, first_commit_pending_fork: Boolean(sourceHead) };
   cfg.vault.working_branch = rawName;
   getProjectArtifactUi(pid).workingBranch = rawName;
   const writeRes = await api.writeReadmeInFolder({
@@ -2029,6 +4139,46 @@ async function vaultRepoPromptCreateBranch() {
     commitStatus.textContent = collab.isCollaborator
       ? `Created branch “${rawName}”. (Collaborator — future merge flows will align with the vault owner.)`
       : `Created branch “${rawName}”.`;
+  }
+}
+
+async function moveBranchPointerForProject(projectId, branchName, stateId) {
+  const vaultRoot = getVaultLinkedPath(projectId);
+  const bn = String(branchName || "").trim() || "main";
+  const sid = String(stateId || "").trim();
+  if (!vaultRoot || !sid) return;
+  const api = window.esiDesktopApi;
+  if (!api?.readTextFileInFolder || !api?.writeReadmeInFolder) return;
+  invalidateOooConfigCache(vaultRoot);
+  const res = await api.readTextFileInFolder({ folderPath: vaultRoot, relativePath: ".ooo/config.json" });
+  let cfg;
+  if (res?.ok && typeof res.content === "string") {
+    try {
+      cfg = ensureCfgBranchRoots(JSON.parse(res.content));
+    } catch {
+      cfg = ensureCfgBranchRoots({});
+    }
+  } else {
+    cfg = ensureCfgBranchRoots({});
+  }
+  cfg.branch_roots = sanitizeBranchRootsFromCfg(cfg.branch_roots);
+  cfg.branch_pointers = sanitizeBranchPointersFromCfg(cfg.branch_pointers);
+  cfg.branch_meta = sanitizeBranchMetaFromCfg(cfg.branch_meta);
+  if (!Object.prototype.hasOwnProperty.call(cfg.branch_roots, bn)) cfg.branch_roots[bn] = "";
+  cfg.branch_pointers[bn] = sid;
+  if (!Object.prototype.hasOwnProperty.call(cfg.branch_meta, bn)) {
+    cfg.branch_meta[bn] = { seed_head: null, first_commit_pending_fork: false };
+  }
+  cfg.branch_meta[bn].first_commit_pending_fork = false;
+  const writeRes = await api.writeReadmeInFolder({
+    folderPath: vaultRoot,
+    relativePath: ".ooo/config.json",
+    content: JSON.stringify(cfg, null, 2),
+    overwrite: true,
+  });
+  if (writeRes?.ok) {
+    invalidateOooConfigCache(vaultRoot);
+    await loadOooConfigParsed(vaultRoot).catch(() => null);
   }
 }
 
@@ -2284,7 +4434,7 @@ function buildRelatedPaths(allPaths, targetPath, laneKey) {
   return out.sort((a, b) => b.score - a.score || a.rel.localeCompare(b.rel)).slice(0, 6).map((x) => x.rel);
 }
 
-function renderVaultInspectorHtml(projectId, grouped, selectedPath) {
+function renderVaultInspectorHtml(projectId, grouped, selectedPath, fileFallbackByPath = null, laneDebug = null) {
   const selection = selectedPath || null;
   if (!selection) {
     return `<div class="vault-inspector-empty">Click any node to inspect it, preview related artifacts, and reconnect faster.</div>`;
@@ -2300,6 +4450,24 @@ function renderVaultInspectorHtml(projectId, grouped, selectedPath) {
         .map((p) => `<li><button type="button" class="vault-related-btn" data-related-path="${escapeHtml(p)}">${escapeHtml(p)}</button></li>`)
         .join("")}</ul>`
     : `<div class="vault-related-empty">No strong related artifacts yet.</div>`;
+  let debugHtml = "";
+  if (isBranchAttributionDebugEnabled()) {
+    const fb = fileFallbackByPath?.[selection] || null;
+    const lane = laneForPreviewPath(selection);
+    const laneBranch = String(laneDebug?.branchByLane?.[lane] || "").trim();
+    const laneSource = String(laneDebug?.sourceByLane?.[lane] || "").trim();
+    const fileBranch = String(fb?.branch_name || "").trim();
+    const fileSource = String(fb?.branch_source || "").trim();
+    const fileRel = String(fb?.branch_rel_key || "").trim();
+    const fileName = String(fb?.branch_name_key || "").trim();
+    debugHtml = `<div class="vault-inspector-section"><div class="vault-inspector-section-title">Branch attribution debug</div><ul class="vault-related-list"><li><span class="vault-related-empty">file_branch=${escapeHtml(
+      fileBranch || "n/a"
+    )} · source=${escapeHtml(fileSource || "n/a")}</span></li><li><span class="vault-related-empty">file_rel=${escapeHtml(
+      fileRel || "n/a"
+    )} · file_name_key=${escapeHtml(fileName || "n/a")}</span></li><li><span class="vault-related-empty">lane_branch=${escapeHtml(
+      laneBranch || "n/a"
+    )} · lane_source=${escapeHtml(laneSource || "n/a")}</span></li></ul></div>`;
+  }
 
   return [
     `<div class="vault-inspector-card">`,
@@ -2310,18 +4478,28 @@ function renderVaultInspectorHtml(projectId, grouped, selectedPath) {
       projectId
     )}</span></div>`,
     `<div class="vault-inspector-section"><div class="vault-inspector-section-title">Reconnect</div>${relHtml}</div>`,
+    debugHtml,
     `<div class="vault-inspector-foot">Tip: keep related items similarly named (model/plan/sheet) for stronger auto-linking.</div>`,
     `</div>`,
   ].join("");
 }
 
-function renderVaultLaneMapHtml(grouped, projectId) {
+function renderVaultLaneMapHtml(grouped, projectId, fileFallbackByPath = null) {
   const view = getVaultMapView(projectId);
   const zoom = normalizeMapZoom(view.zoom);
   const filter = view.laneFilter || "all";
   const q = String(view.searchQuery || "")
     .trim()
     .toLowerCase();
+  const gitByPath = gitSnapshotByProjectId[projectId]?.fileMeta || null;
+  const branchMeta = stateBranchMetaByProjectId[projectId] || null;
+  const laneBranchMap =
+    branchMeta?.laneLatestBranchByLane && typeof branchMeta.laneLatestBranchByLane === "object"
+      ? branchMeta.laneLatestBranchByLane
+      : {};
+  const activeBranchName = getProjectArtifactUi(projectId).workingBranch || "main";
+  const laneDebugByLane = Object.create(null);
+  const laneSourceByLane = Object.create(null);
   const parts = [];
   for (const laneKey of VAULT_LANE_ORDER) {
     const arr = grouped[laneKey] || [];
@@ -2329,22 +4507,92 @@ function renderVaultLaneMapHtml(grouped, projectId) {
     if (filter !== "all" && filter !== laneKey) continue;
     const filtered = q ? arr.filter((p) => String(p).toLowerCase().includes(q)) : arr;
     if (!filtered.length) continue;
-    const treeHtml = renderVaultPathTreeHtml(buildPathTreeFromPaths(filtered), laneKey);
+    const treeHtml = renderVaultPathTreeHtml(
+      buildPathTreeFromPaths(filtered),
+      laneKey,
+      "",
+      gitByPath,
+      fileFallbackByPath,
+      0,
+      activeBranchName
+    );
     if (!treeHtml) continue;
     const isOpen = view.openLanes.includes(laneKey);
     const label = VAULT_LANE_LABEL[laneKey] || laneKey;
     const countLabel = q && filtered.length !== arr.length ? `${filtered.length} / ${arr.length}` : String(arr.length);
+    const laneMeta = laneLatestCommitMeta(arr, gitByPath);
+    const laneMsg = laneMeta?.message ? escapeHtml(laneMeta.message) : "No commits yet";
+    const laneTime = laneMeta?.time ? escapeHtml(laneMeta.time) : "";
+    const laneBranch = String(laneBranchMap?.[laneKey] || activeBranchName || "main").trim() || "main";
+    const laneSource = laneBranchMap?.[laneKey] ? "lane_state" : "active_branch";
+    laneDebugByLane[laneKey] = laneBranch;
+    laneSourceByLane[laneKey] = laneSource;
+    const laneBranchChip = `<span class="vault-lane-branch-chip">${escapeHtml(laneBranch)}</span>`;
+    const laneDebugChip = isBranchAttributionDebugEnabled()
+      ? `<span class="vault-lane-branch-debug">${escapeHtml(laneSource)}</span>`
+      : "";
     parts.push(
       `<details class="vault-lane-details vault-lane-branch--${laneKey}" data-lane-key="${escapeHtml(laneKey)}"${isOpen ? " open" : ""}><summary class="vault-lane-summary"><span class="vault-lane-dot" aria-hidden="true"></span><span class="vault-lane-title">${escapeHtml(
         label
-      )}</span><span class="vault-lane-count">${escapeHtml(countLabel)}</span></summary><div class="vault-lane-branch-body">${treeHtml}</div></details>`
+      )}</span><span class="vault-lane-latest-msg" title="${laneMsg}"><span class="vault-lane-latest-msg-wrap">${laneBranchChip}${laneDebugChip}<span class="vault-lane-latest-msg-text">${laneMsg}</span></span></span><span class="vault-lane-latest-time">${laneTime}</span><span class="vault-lane-count">${escapeHtml(countLabel)}</span></summary><div class="vault-lane-branch-body">${treeHtml}</div></details>`
     );
   }
-  return parts.length
+  const html = parts.length
     ? `<div class="vault-folder-map-stage" style="--vault-map-scale:${zoom}"><div class="vault-folder-map" role="tree">${parts.join(
         ""
       )}</div></div>`
     : "";
+  return { html, laneDebug: { branchByLane: laneDebugByLane, sourceByLane: laneSourceByLane } };
+}
+
+async function refreshProjectGitSnapshot(projectId, { force = false } = {}) {
+  if (!projectId || !window.esiDesktopApi?.getGitSnapshot) return null;
+  const existing = gitSnapshotByProjectId[projectId] || null;
+  const now = Date.now();
+  if (!force && existing && now - Number(existing.fetchedAt || 0) < 20000) {
+    return existing;
+  }
+  if (gitSnapshotReqByProjectId[projectId]) return gitSnapshotReqByProjectId[projectId];
+
+  const preview = projectFolderPreviewById[projectId] || null;
+  const scanRoot = String(preview?.folderPath || "").trim();
+  const files = Array.isArray(preview?.files) ? preview.files : [];
+  const relativePaths = files
+    .map((f) => String(f?.relative_path || f?.filename || ""))
+    .filter(Boolean)
+    .slice(0, 1000);
+  if (!scanRoot || !relativePaths.length) {
+    gitSnapshotByProjectId[projectId] = null;
+    return null;
+  }
+
+  const req = window.esiDesktopApi
+    .getGitSnapshot({ folderPath: scanRoot, relativePaths, maxCommits: 400 })
+    .then((res) => {
+      const ok = Boolean(res?.ok);
+      const next = ok
+        ? {
+            commitCount: Number(res.commitCount || 0),
+            latest: res.latest || null,
+            fileMeta: res.fileMeta && typeof res.fileMeta === "object" ? res.fileMeta : {},
+            fetchedAt: Date.now(),
+          }
+        : null;
+      gitSnapshotByProjectId[projectId] = next;
+      if (centerStage.activeProjectId === projectId) {
+        rerenderActiveProjectMap();
+      }
+      return next;
+    })
+    .catch(() => {
+      gitSnapshotByProjectId[projectId] = null;
+      return null;
+    })
+    .finally(() => {
+      delete gitSnapshotReqByProjectId[projectId];
+    });
+  gitSnapshotReqByProjectId[projectId] = req;
+  return req;
 }
 
 /** VS Code–style tab strip icons (14×16 viewBox, currentColor). */
@@ -2352,7 +4600,145 @@ const CENTER_STAGE_TAB_ICONS = {
   home: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M2 7.5L8 2l6 5.5V14a1 1 0 01-1 1h-4v-4H7v4H3a1 1 0 01-1-1V7.5z"/></svg>`,
   vault: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 4h4l1 1h7v9h-12V4z"/></svg>`,
   create: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 3v10M3 8h10"/></svg>`,
+  settings: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/><path d="M9.45 1.8l.24.8.8.24a2 2 0 011.27 1.27l.24.8.8.24a2 2 0 010 3.7l-.8.24-.24.8a2 2 0 01-1.27 1.27l-.8.24-.24.8a2 2 0 01-3.7 0l-.24-.8-.8-.24a2 2 0 01-1.27-1.27l-.24-.8-.8-.24a2 2 0 010-3.7l.8-.24.24-.8A2 2 0 015.85 2.84l.8-.24.24-.8a2 2 0 013.7 0z"/></svg>`,
+  marketplace: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 5.5h2l1-2h5l1 2h2.5a1 1 0 011 1v7.5a1 1 0 01-1 1h-11a1 1 0 01-1-1V6.5a1 1 0 011-1z"/><path d="M2.5 7.5h11" opacity="0.5"/></svg>`,
 };
+
+const ESI_PLAN_LABELS = { free: "Free", plus: "Plus", pro: "Pro" };
+const ESI_PLAN_PRICES = { free: "$0", plus: "$33.33", pro: "$111.11" };
+
+function formatBytesShort(n) {
+  const x = Number(n) || 0;
+  if (x < 1024) return `${Math.round(x)} B`;
+  const u = ["KB", "MB", "GB", "TB"];
+  let v = x / 1024;
+  let i = 0;
+  while (v >= 1024 && i < u.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${u[i]}`;
+}
+
+function daysUntilNextMonthFirst() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return Math.max(1, Math.ceil((next.getTime() - now.getTime()) / 86400000));
+}
+
+function desktopPlanResetLine() {
+  const next = new Date();
+  next.setMonth(next.getMonth() + 1);
+  next.setDate(1);
+  const d = daysUntilNextMonthFirst();
+  const label = next.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return `Resets on ${label} (${d} days)`;
+}
+
+function desktopUpgradeOffer(plan) {
+  if (plan === "free") {
+    return {
+      name: "Plus",
+      price: `${ESI_PLAN_PRICES.plus}/mo`,
+      desc: "More storage, more vaults, and stronger collaboration.",
+    };
+  }
+  if (plan === "plus") {
+    return {
+      name: "Pro",
+      price: `${ESI_PLAN_PRICES.pro}/mo`,
+      desc: "Maximum included storage and vault limits for serious work.",
+    };
+  }
+  return {
+    name: "Pro+",
+    price: "—",
+    desc: "Unlock higher limits, add-ons, and team features.",
+  };
+}
+
+function renderDesktopSettingsPlanPane() {
+  const plan = state.token ? state.plan || "free" : "free";
+  const label = ESI_PLAN_LABELS[plan] || "Free";
+  const price = ESI_PLAN_PRICES[plan] ?? ESI_PLAN_PRICES.free;
+  const up = desktopUpgradeOffer(plan);
+
+  const nameEl = $("desktopSettingsPlanCurrentName");
+  const priceEl = $("desktopSettingsPlanCurrentPrice");
+  const resetEl = $("desktopSettingsPlanReset");
+  const kickerEl = $("desktopSettingsPlanIncludedKicker");
+  const pctEl = $("desktopSettingsPlanUsagePct");
+  const barEl = $("desktopSettingsPlanUsageBar");
+  const storageLine = $("desktopSettingsPlanStorageLine");
+  const usageSummary = $("desktopSettingsPlanUsageSummary");
+  const upName = $("desktopSettingsPlanUpgradeName");
+  const upPrice = $("desktopSettingsPlanUpgradePrice");
+  const upDesc = $("desktopSettingsPlanUpgradeDesc");
+  const upBtn = $("desktopSettingsPlanUpgradeBtn");
+  const sidebarPlan = $("desktopSettingsPlan");
+
+  if (sidebarPlan) {
+    sidebarPlan.textContent = state.token ? `${label} plan` : "—";
+  }
+  if (!state.token) {
+    if (nameEl) nameEl.textContent = "—";
+    if (priceEl) priceEl.textContent = "";
+    if (resetEl) resetEl.textContent = "Sign in to see billing cycle.";
+    if (kickerEl) kickerEl.textContent = "Included storage";
+  } else {
+    if (nameEl) nameEl.textContent = label;
+    if (priceEl) priceEl.textContent = `${price}/mo`;
+    if (resetEl) resetEl.textContent = desktopPlanResetLine();
+    if (kickerEl) kickerEl.textContent = `Included in ${label}`;
+  }
+  if (upName) upName.textContent = up.name;
+  if (upPrice) upPrice.textContent = up.price === "—" ? "—" : up.price;
+  if (upDesc) upDesc.textContent = up.desc;
+  if (upBtn) {
+    upBtn.disabled = !state.token;
+    upBtn.textContent = plan === "pro" ? "View add-ons" : "Upgrade";
+  }
+  const manageBtn = $("desktopSettingsPlanManageBtn");
+  if (manageBtn) manageBtn.disabled = !state.token;
+
+  const used = Number(state.usage?.storage_used_bytes || 0);
+  const limit = Number(state.usage?.storage_limit_bytes || 0);
+  let pct = 0;
+  if (limit > 0) pct = Math.min(100, Math.round((used / limit) * 100));
+  if (pctEl) pctEl.textContent = `${pct}%`;
+  if (barEl) {
+    barEl.style.width = `${pct}%`;
+  }
+  const storageText =
+    state.token && limit > 0
+      ? `${formatBytesShort(used)} of ${formatBytesShort(limit)}`
+      : state.token
+        ? "—"
+        : "Sign in to see usage.";
+  if (storageLine) storageLine.textContent = storageText;
+  if (usageSummary) {
+    usageSummary.textContent = state.token
+      ? `Storage — ${pct}% of included quota`
+      : "Sign in to see usage.";
+  }
+}
+
+async function renderDesktopSettingsView() {
+  const emailEl = $("desktopSettingsUserEmail");
+  if (emailEl) emailEl.textContent = state.userEmail || state.userDisplayName || "Signed-in user";
+  renderDesktopSettingsPlanPane();
+  setDesktopSettingsPane("general");
+}
+
+function setDesktopSettingsPane(pane) {
+  const key = String(pane || "general").trim() || "general";
+  document.querySelectorAll("[data-settings-pane]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.getAttribute("data-settings-pane") === key);
+  });
+  document.querySelectorAll("[data-settings-section]").forEach((sec) => {
+    sec.classList.toggle("hidden", sec.getAttribute("data-settings-section") !== key);
+  });
+}
 
 const PROJECT_LANE_EXTS = {
   model: new Set([".3dm", ".obj", ".fbx"]),
@@ -2440,6 +4826,7 @@ async function refreshProjectFolderPreview(projectId, folderPathMaybe) {
   }
   const files = Array.isArray(scan?.files) ? scan.files : [];
   setProjectFolderPreview(projectId, scanPath, files, vaultRoot);
+  void ensureLiveFolderWatchForProject(projectId);
   applyLinkedFolderForVault(projectId);
   if (centerStage.active === "project" && centerStage.activeProjectId === projectId) {
     renderProjectTab(projectId);
@@ -2592,7 +4979,7 @@ async function saveVaultWatchLevel(projectId, level, customEvents) {
     }
     renderVaultEngagementToolbar(projectId);
     if (centerStage.activeProjectId === projectId) renderProjectTab(projectId);
-    if (commitStatus) commitStatus.textContent = "Watch setting saved.";
+    if (commitStatus) commitStatus.textContent = "Notification settings saved.";
   } catch (e) {
     if (commitStatus) commitStatus.textContent = e?.message ?? String(e);
   }
@@ -2722,7 +5109,7 @@ function openVaultForkModal(parentProjectId) {
   const ownerEl = $("vaultForkOwnerDisplay");
   const visSel = $("vaultForkVisibilitySelect");
   const branchCb = $("vaultForkBranchOnly");
-  if (titleIn) titleIn.value = (p?.slug || p?.title || "fork").replace(/\s+/g, "-").slice(0, 80);
+  if (titleIn) titleIn.value = (p?.slug || p?.title || "copy").replace(/\s+/g, "-").slice(0, 80);
   if (descIn) descIn.value = "";
   if (ownerEl) ownerEl.textContent = state.userDisplayName || state.userEmail || "You";
   if (visSel) visSel.value = "private";
@@ -2747,7 +5134,7 @@ async function submitVaultForkModal() {
     return;
   }
   try {
-    await apiJson(`/api/projects/${parentId}/fork`, {
+    const json = await apiJson(`/api/projects/${parentId}/fork`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -2758,9 +5145,11 @@ async function submitVaultForkModal() {
     });
     hideVaultForkModal();
     closeVaultEngMenus();
-    if (commitStatus) commitStatus.textContent = "Fork created.";
+    if (commitStatus) commitStatus.textContent = "Vault copy created.";
     await refreshProjectList();
-    renderCenterStage();
+    const newProjectId = json?.project?.id || null;
+    if (newProjectId) selectWebProject(newProjectId);
+    else renderCenterStage();
   } catch (e) {
     if (commitStatus) commitStatus.textContent = e?.message ?? String(e);
   }
@@ -2770,7 +5159,7 @@ async function loadVaultForkMenuList(projectId) {
   const body = $("vaultForkListBody");
   if (!body) return;
   if (!state.token) {
-    body.innerHTML = `<div class="vault-eng-empty">Sign in to list forks.</div>`;
+    body.innerHTML = `<div class="vault-eng-empty">Sign in to list your copies.</div>`;
     return;
   }
   body.innerHTML = `<div class="vault-eng-empty">Loading…</div>`;
@@ -2780,7 +5169,7 @@ async function loadVaultForkMenuList(projectId) {
     if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
     const forks = Array.isArray(data?.forks) ? data.forks : [];
     if (!forks.length) {
-      body.innerHTML = `<div class="vault-eng-empty">You don&apos;t have any forks of this vault.</div>`;
+      body.innerHTML = `<div class="vault-eng-empty">You don&apos;t have any copies of this vault yet.</div>`;
       return;
     }
     body.innerHTML = forks
@@ -2849,6 +5238,46 @@ function vaultVisibilityBadgeClass(vis) {
   return "vault-vis-badge vault-vis--private";
 }
 
+/** Shorten a UUID for compact display; keep full string in tooltips. */
+function shortenUuidDisplay(id) {
+  const s = String(id || "").trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return s;
+  return `${s.slice(0, 8)}…${s.slice(-6)}`;
+}
+
+/** Replace UUID segments in a path with shortened form. */
+function shortenUuidInPath(path) {
+  return String(path || "").replace(
+    /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+    (m) => `${m.slice(0, 8)}…${m.slice(-6)}`
+  );
+}
+
+/** Host + path lines for the About “open on web” card (no raw UUID wall). */
+function formatAboutWebPresent(href) {
+  const raw = String(href || "").trim();
+  if (!raw) {
+    return { href: "#", title: "", host: "", pathLine: "", ready: false };
+  }
+  let abs = raw;
+  if (!/^https?:\/\//i.test(abs)) abs = `https://${abs}`;
+  try {
+    const u = new URL(abs);
+    const host = u.hostname;
+    const pathLine = shortenUuidInPath(`${u.pathname || "/"}${u.search || ""}`);
+    return { href: u.href, title: u.href, host, pathLine, ready: true };
+  } catch {
+    const stripped = raw.replace(/^https?:\/\//, "");
+    return {
+      href: /^https?:\/\//i.test(raw) ? raw : `https://${raw}`,
+      title: raw,
+      host: "",
+      pathLine: stripped,
+      ready: true,
+    };
+  }
+}
+
 function renderVaultEngagementToolbar(projectId) {
   const mount = $("vaultEngagementToolbar");
   if (!mount) return;
@@ -2864,17 +5293,17 @@ function renderVaultEngagementToolbar(projectId) {
   const icoBell = `<svg class="vault-gh-ico" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.25a4.25 4.25 0 0 0-4.25 4.06v2.9L2.5 11.5h11l-1.25-3.29V5.31A4.25 4.25 0 0 0 8 1.25zm-1.1 12.5h2.2a1.1 1.1 0 0 1-2.2 0z"/></svg>`;
   const icoBellSlash = `<svg class="vault-gh-ico" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2.28 1.22 1.22 2.28l12.5 12.5 1.06-1.06-1.1-1.1H14.5l-1.25-3.29V5.31A4.27 4.27 0 0 0 8 1.25c-.73 0-1.42.18-2.03.5l1.45 1.45c.18-.06.37-.1.58-.1a2.75 2.75 0 0 1 2.75 2.71v2.9l.35.92zM3.75 5.31v2.9L2.5 11.5h6.59L3.03 5.44A4.2 4.2 0 0 1 3.75 5.31zM6.9 13.75h2.2a1.1 1.1 0 0 1-2.2 0z"/></svg>`;
   let watchMainIcon = icoEye;
-  let watchMainLabel = "Watch";
+  let watchMainLabel = "Alerts";
   let watchMainClass = "";
   if (watchPref === "ignore") {
     watchMainIcon = icoBellSlash;
-    watchMainLabel = "Stop ignoring";
+    watchMainLabel = "Resume";
     watchMainClass = " vault-gh-split-main--watch-ignore";
   } else if (watchPref === "all") {
-    watchMainLabel = "Unwatch";
+    watchMainLabel = "All alerts";
   } else if (watchPref === "custom") {
     watchMainIcon = icoBell;
-    watchMainLabel = "Watching";
+    watchMainLabel = "Custom";
   }
   const icoFork = `<svg class="vault-gh-ico" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm0 9a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm7.5-6.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM5.5 4.2v1.1c.85.35 1.45 1.18 1.45 2.15s-.6 1.8-1.45 2.15v1.1a3.5 3.5 0 0 0 2.95-3.25h1.55a1.5 1.5 0 1 0 0-1h-1.55A3.5 3.5 0 0 0 5.5 4.2z"/></svg>`;
   const icoStar = starred
@@ -2883,9 +5312,9 @@ function renderVaultEngagementToolbar(projectId) {
   mount.innerHTML = `
     <div class="vault-engagement-inner">
       <div class="vault-eng-anchor">
-        <div class="vault-gh-split" role="group" aria-label="Watch">
+        <div class="vault-gh-split" role="group" aria-label="Notifications">
           <button type="button" class="vault-gh-split-main${watchMainClass}" id="vaultEngWatchBtn">${watchMainIcon}<span id="vaultEngWatchLabel">${escapeHtml(watchMainLabel)}</span><span class="vault-gh-count" id="vaultEngWatchCount">${escapeHtml(String(s.visitCount))}</span></button>
-          <button type="button" class="vault-gh-split-caret" id="vaultEngWatchMenuBtn" aria-label="Watch options">▾</button>
+          <button type="button" class="vault-gh-split-caret" id="vaultEngWatchMenuBtn" aria-label="Notification options">▾</button>
         </div>
         <div id="vaultEngWatchMenu" class="vault-eng-menu hidden" role="menu">
           <button type="button" class="vault-eng-menu-item" data-watch-mode="participating" role="menuitem">
@@ -2907,22 +5336,22 @@ function renderVaultEngagementToolbar(projectId) {
           </button>
           <div class="vault-eng-menu-divider"></div>
           <button type="button" class="vault-eng-menu-footer-btn" id="vaultEngWatchConfigureBtn" role="menuitem">Select events to notify…</button>
-          <p class="vault-eng-menu-foot">The number on the button counts <strong>public</strong> vault page opens (web). Watch level is saved to your account.</p>
+          <p class="vault-eng-menu-foot">The number on the button counts <strong>public</strong> vault page opens on the web. Your notification level is saved to your account.</p>
         </div>
       </div>
       <div class="vault-eng-anchor">
-        <div class="vault-gh-split" role="group" aria-label="Fork">
-          <button type="button" class="vault-gh-split-main" id="vaultEngForkBtn">${icoFork}<span>Fork</span><span class="vault-gh-count" id="vaultEngForkCount">${escapeHtml(String(s.forkCount))}</span></button>
-          <button type="button" class="vault-gh-split-caret" id="vaultEngForkMenuBtn" aria-label="Fork options">▾</button>
+        <div class="vault-gh-split" role="group" aria-label="Copies">
+          <button type="button" class="vault-gh-split-main" id="vaultEngForkBtn">${icoFork}<span>Copy</span><span class="vault-gh-count" id="vaultEngForkCount">${escapeHtml(String(s.forkCount))}</span></button>
+          <button type="button" class="vault-gh-split-caret" id="vaultEngForkMenuBtn" aria-label="Copy options">▾</button>
         </div>
         <div id="vaultEngForkMenu" class="vault-eng-menu vault-eng-menu--fork hidden" role="menu">
           <div class="vault-eng-menu-header">
-            <span>Existing forks</span>
+            <span>Your copies</span>
             <button type="button" class="vault-eng-menu-close" id="vaultEngForkMenuClose" aria-label="Close">×</button>
           </div>
           <div id="vaultForkListBody" class="vault-eng-fork-list"></div>
           <div class="vault-eng-menu-divider"></div>
-          <button type="button" class="vault-eng-menu-footer-btn" id="vaultEngForkCreateBtn" role="menuitem"><span class="vault-eng-plus">+</span> Create a new fork</button>
+          <button type="button" class="vault-eng-menu-footer-btn" id="vaultEngForkCreateBtn" role="menuitem"><span class="vault-eng-plus">+</span> Create a new copy</button>
         </div>
       </div>
       <div class="vault-eng-anchor">
@@ -2932,7 +5361,7 @@ function renderVaultEngagementToolbar(projectId) {
         </div>
         <div id="vaultEngStarMenu" class="vault-eng-menu hidden" role="menu">
           <button type="button" class="vault-eng-menu-item" id="vaultEngStarMenuToggle" role="menuitem">${escapeHtml(starred ? "Unstar this vault" : "Star this vault")}</button>
-          <p class="vault-eng-menu-foot">Total stars update from the server when you and others star this vault.</p>
+          <p class="vault-eng-menu-foot">The count updates from the server when you and others star this vault.</p>
         </div>
       </div>
     </div>`;
@@ -2998,8 +5427,10 @@ function renderProjectTab(projectId) {
   if (!elViewProject) return;
   const p = state.projects.find((x) => x.id === projectId) || null;
   const title = p?.title || "Vault";
+  const gitSnap = gitSnapshotByProjectId[projectId] || null;
+  const gitCommitMeta = gitSnap?.commitCount > 0 ? ` · ${gitSnap.commitCount} commits` : "";
   const meta = p
-    ? `${p.id}${p.slug ? ` · ${p.slug}` : ""}${typeof p.state_count === "number" ? ` · ${p.state_count} states` : ""}`
+    ? `${p.id}${p.slug ? ` · ${p.slug}` : ""}${typeof p.state_count === "number" ? ` · ${p.state_count} states` : ""}${gitCommitMeta}`
     : projectId;
   const headingText = $("projectTabHeadingText");
   const headingVis = $("projectVaultVisBadge");
@@ -3034,6 +5465,7 @@ function renderProjectTab(projectId) {
   const shellEl = $("projectTabShell");
   if (setupSection) setupSection.classList.toggle("hidden", shellPage !== "setup");
   if (contentsSection) contentsSection.classList.toggle("hidden", shellPage !== "contents");
+  syncVaultHubUi(projectId, shellPage);
   if (splitStage) splitStage.classList.add("hidden");
   if (mapPane) mapPane.classList.toggle("hidden", artifactUi.tab !== "map");
   if (drawingsPane) drawingsPane.classList.toggle("hidden", artifactUi.tab !== "drawings");
@@ -3235,7 +5667,7 @@ function renderProjectTab(projectId) {
         <ol class="readme-panel-steps">
           <li>${
             folderRoot
-              ? `Open <strong>Add README</strong> to write in the editor (like GitHub), then <strong>Commit changes</strong> to save and return here. Or copy the starter to the clipboard.`
+              ? `Open <strong>Add README</strong> to write in the editor, then <strong>Commit changes</strong> to save and return here. Or copy the starter to the clipboard.`
               : `Copy the Markdown starter, then save as <kbd>README.md</kbd> next to your files. Link a folder in Setup to use the editor on disk.`
           }</li>
           <li>If you change files outside the app, press <strong>Refresh</strong> in the vault map toolbar.</li>
@@ -3273,11 +5705,12 @@ function renderProjectTab(projectId) {
     const deployments = Array.isArray(state.pushHistory) ? state.pushHistory.length : 0;
     const contributorLabel = state.userDisplayName || state.userEmail || "Local designer";
     const aboutHref = webUrl || "";
-    const aboutText = aboutHref ? aboutHref.replace(/^https?:\/\//, "") : "Not published yet";
+    const webPres = formatAboutWebPresent(aboutHref);
+    const idDisplay = shortenUuidDisplay(projectId);
     const eng = getProjectEngagementStats(p);
     const starLine = `${eng.starCount} star${eng.starCount === 1 ? "" : "s"}`;
-    const watchLine = `${eng.visitCount} public page ${eng.visitCount === 1 ? "visit" : "visits"} (watch count)`;
-    const forkLine = `${eng.forkCount} fork${eng.forkCount === 1 ? "" : "s"}`;
+    const watchLine = `${eng.visitCount} public page ${eng.visitCount === 1 ? "visit" : "visits"}`;
+    const forkLine = `${eng.forkCount} ${eng.forkCount === 1 ? "copy" : "copies"}`;
     const stargazerHint = formatStargazerLine(p);
     const linkedLabel = linkedPath ? pathBasenameOnly(linkedPath) || linkedPath : "No folder linked";
     const packageLine = desktopOooModuleEnabled("OOO-MAP-1")
@@ -3291,20 +5724,92 @@ function renderProjectTab(projectId) {
           <h4 class="contents-meta-title">About</h4>
           <button type="button" class="contents-meta-gear" id="projectMetaAboutGear" title="Open vault on web">⚙</button>
         </div>
-        <p class="contents-meta-lead">Engagement mirrors GitHub: watch = traffic to your public page, fork = copies of this vault, star = saved by you and others.</p>
-        <ul class="contents-meta-list">
-          <li class="contents-meta-stat"><span class="contents-meta-stat-ico" aria-hidden="true">◎</span><span><strong>Visibility:</strong> <span class="${escapeHtml(visClass)}">${escapeHtml(vis)}</span></span></li>
-          <li><strong>Vault:</strong> ${escapeHtml(p?.title || "Vault")}</li>
-          <li><strong>ID:</strong> <code>${escapeHtml(projectId)}</code></li>
-          <li><strong>Linked folder:</strong> ${escapeHtml(linkedLabel)}</li>
-          <li class="contents-meta-stat"><span class="contents-meta-stat-ico" aria-hidden="true">🔗</span><span><strong>Web:</strong> <a class="contents-meta-link" id="projectMetaAboutLink" href="${escapeHtml(
-            aboutHref || "#"
-          )}" title="${escapeHtml(aboutHref || "Open vault on web")}">${escapeHtml(aboutText)}</a></span></li>
-          <li class="contents-meta-stat"><span class="contents-meta-stat-ico" aria-hidden="true">〰</span><span><a class="contents-meta-link" id="projectMetaActivityLink" href="${escapeHtml(aboutHref || "#")}" title="Opens the vault on the web">${aboutHref ? "Activity" : "Activity (sign in on web)"}</a></span></li>
-          <li class="contents-meta-stat"><span class="contents-meta-stat-ico" aria-hidden="true">☆</span><span>${escapeHtml(starLine)}${stargazerHint ? ` — ${escapeHtml(stargazerHint)}` : ""}</span></li>
-          <li class="contents-meta-stat"><span class="contents-meta-stat-ico" aria-hidden="true">◉</span><span>${escapeHtml(watchLine)}</span></li>
-          <li class="contents-meta-stat"><span class="contents-meta-stat-ico" aria-hidden="true">⎇</span><span>${escapeHtml(forkLine)}</span></li>
-          <li><strong>Sheets &amp; images:</strong> ${escapeHtml(String(presCount))} files (PDF, PNG, JPEG, WebP, TIFF)</li>
+        <p class="contents-meta-lead">Stars show appreciation. Alerts set how you’re notified. Copies are vaults created from this one. Visits count public page opens.</p>
+        <ul class="contents-meta-list contents-meta-list--about">
+          <li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico" aria-hidden="true">◇</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Vault</span>
+              <span class="contents-meta-kv-value contents-meta-kv-value--title">${escapeHtml(p?.title || "Vault")}</span>
+            </div>
+          </li>
+          <li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico" aria-hidden="true">◎</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Visibility</span>
+              <span class="contents-meta-kv-value"><span class="${escapeHtml(visClass)}">${escapeHtml(vis)}</span></span>
+            </div>
+          </li>
+          <li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico contents-meta-kv-ico--letter" aria-hidden="true">id</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Vault ID</span>
+              <code class="contents-meta-id" title="${escapeHtml(projectId)}">${escapeHtml(idDisplay)}</code>
+            </div>
+          </li>
+          <li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico" aria-hidden="true">⌂</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Linked folder</span>
+              <span class="contents-meta-kv-value">${escapeHtml(linkedLabel)}</span>
+            </div>
+          </li>
+          ${
+            webPres.ready
+              ? `<li class="contents-meta-kv contents-meta-kv--web">
+            <span class="contents-meta-kv-ico" aria-hidden="true">🔗</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Open on web</span>
+              <a class="contents-meta-web-card" id="projectMetaAboutLink" href="${escapeHtml(webPres.href)}" title="${escapeHtml(webPres.title)}" rel="noopener noreferrer">
+                <span class="contents-meta-web-host">${escapeHtml(webPres.host)}</span>
+                <span class="contents-meta-web-path">${escapeHtml(webPres.pathLine)}</span>
+              </a>
+            </div>
+          </li>`
+              : `<li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico" aria-hidden="true">🔗</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Web</span>
+              <span class="contents-meta-kv-value contents-meta-kv-value--muted">Not published yet</span>
+            </div>
+          </li>`
+          }
+          <li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico" aria-hidden="true">〰</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Activity</span>
+              <span class="contents-meta-kv-value"><a class="contents-meta-link contents-meta-link--inline" id="projectMetaActivityLink" href="${escapeHtml(aboutHref || "#")}" title="Open the vault on the web">${aboutHref ? "Open activity" : "Sign in on web for activity"}</a></span>
+            </div>
+          </li>
+          <li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico" aria-hidden="true">☆</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Stars</span>
+              <span class="contents-meta-kv-value">${escapeHtml(starLine)}${stargazerHint ? `<span class="contents-meta-kv-sub">${escapeHtml(stargazerHint)}</span>` : ""}</span>
+            </div>
+          </li>
+          <li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico" aria-hidden="true">◉</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Visits</span>
+              <span class="contents-meta-kv-value">${escapeHtml(watchLine)}</span>
+            </div>
+          </li>
+          <li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico" aria-hidden="true">⎇</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Copies</span>
+              <span class="contents-meta-kv-value">${escapeHtml(forkLine)}</span>
+            </div>
+          </li>
+          <li class="contents-meta-kv">
+            <span class="contents-meta-kv-ico" aria-hidden="true">▦</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Sheets &amp; images</span>
+              <span class="contents-meta-kv-value">${escapeHtml(String(presCount))} files</span>
+              <span class="contents-meta-file-types">PDF · PNG · JPEG · WebP · TIFF</span>
+            </div>
+          </li>
         </ul>
       </section>
       <section class="contents-meta-section">
@@ -3422,6 +5927,35 @@ function renderProjectTab(projectId) {
         const rel = f.relative_path || f.filename || "";
         grouped[laneForPreviewPath(rel)].push(rel);
       }
+      const branchMeta = stateBranchMetaByProjectId[projectId] || null;
+      const fileBranchByName =
+        branchMeta?.fileLatestBranchByName && typeof branchMeta.fileLatestBranchByName === "object"
+          ? branchMeta.fileLatestBranchByName
+          : {};
+      const fileBranchByRel =
+        branchMeta?.fileLatestBranchByRelPath && typeof branchMeta.fileLatestBranchByRelPath === "object"
+          ? branchMeta.fileLatestBranchByRelPath
+          : {};
+      const fileFallbackByPath = Object.create(null);
+      for (const f of files.slice(0, 400)) {
+        const rel = String(f?.relative_path || f?.filename || "").replace(/\\/g, "/");
+        if (!rel) continue;
+        const nameKey = String(pathBasenameOnly(rel) || "").toLowerCase();
+        const relKey = rel.toLowerCase();
+        const branchFromRel = String(fileBranchByRel?.[relKey] || "").trim();
+        const branchFromName = String(fileBranchByName?.[nameKey] || "").trim();
+        const derivedBranch = branchFromRel || branchFromName;
+        const branchSource = branchFromRel ? "path_state" : branchFromName ? "filename_state" : "active_branch";
+        fileFallbackByPath[rel] = {
+          message: "No commits yet",
+          time: ageLabelFromMs(f?.created_at_ms),
+          epoch: Number(f?.created_at_ms || 0),
+          branch_name: derivedBranch || null,
+          branch_source: branchSource,
+          branch_rel_key: relKey,
+          branch_name_key: nameKey,
+        };
+      }
       const mapView = getVaultMapView(projectId);
       const activeSel = vaultSelectionByProjectId[projectId] || Object.values(grouped).flat()[0] || null;
       vaultSelectionByProjectId[projectId] = activeSel;
@@ -3429,20 +5963,26 @@ function renderProjectTab(projectId) {
       const mapStats = $("projectMapStats");
       const q = String(mapView.searchQuery || "").trim();
       if (mapStats) {
+        const latestMsg = gitSnap?.latest?.message ? String(gitSnap.latest.message) : "";
+        const latestTime = gitSnap?.latest?.time ? String(gitSnap.latest.time) : "";
+        const latestPart = latestMsg ? ` · latest: ${latestMsg}${latestTime ? ` (${latestTime})` : ""}` : "";
         mapStats.textContent = q
-          ? `Showing matches · ${zoomPct}% (scan cap 400 files)`
-          : `${files.length} files · ${zoomPct}%`;
+          ? `Showing matches · ${zoomPct}% (scan cap 400 files)${latestPart}`
+          : `${files.length} files · ${zoomPct}%${latestPart}`;
       }
       const laneSel = $("projectMapLaneFilter");
       if (laneSel) laneSel.value = mapView.laneFilter || "all";
       const searchEl = $("projectMapSearch");
       if (searchEl) searchEl.value = mapView.searchQuery || "";
-      folderList.innerHTML = renderVaultLaneMapHtml(grouped, projectId);
+      const mapRender = renderVaultLaneMapHtml(grouped, projectId, fileFallbackByPath);
+      folderList.innerHTML = mapRender.html || "";
       if (!folderList.innerHTML.trim() && files.length) {
         folderList.innerHTML = `<div class="vault-map-no-match">No files match this search or lane filter. Clear the search box or choose <strong>All lanes</strong>.</div>`;
       }
       const inspector = $("projectTabInspector");
-      if (inspector) inspector.innerHTML = renderVaultInspectorHtml(projectId, grouped, activeSel);
+      if (inspector) {
+        inspector.innerHTML = renderVaultInspectorHtml(projectId, grouped, activeSel, fileFallbackByPath, mapRender.laneDebug);
+      }
 
       const drawingPaths = [...grouped.drawings, ...grouped.boards];
       if (!artifactUi.selectedDrawing || !drawingPaths.includes(artifactUi.selectedDrawing)) {
@@ -3559,6 +6099,8 @@ function renderProjectTab(projectId) {
       renderVaultMetaPanel(grouped, files.length, "", flatPaths);
       renderReadmeCard(allScanPaths.length ? allScanPaths : flatPaths);
     }
+    void refreshProjectGitSnapshot(projectId);
+    void refreshProjectStateBranchMeta(projectId);
   }
   void (async () => {
     const base = await getWebBase().catch(() => "");
@@ -3624,6 +6166,33 @@ function closeProjectTab(projectId) {
     centerStage.activeProjectId = null;
   }
   syncReadmeEditorShell(projectId);
+  renderCenterStage();
+}
+
+function closeSettingsTab() {
+  centerStage.settingsVisible = false;
+  if (centerStage.active === "settings") {
+    centerStage.active = "home";
+    centerStage.activeProjectId = null;
+  }
+  renderCenterStage();
+}
+
+function closeMarketplaceTab() {
+  centerStage.marketplaceVisible = false;
+  if (centerStage.active === "marketplace") {
+    if (centerStage.settingsVisible) {
+      centerStage.active = "settings";
+      centerStage.activeProjectId = null;
+    } else if (centerStage.projectTabIds.length > 0) {
+      const last = centerStage.projectTabIds[centerStage.projectTabIds.length - 1];
+      centerStage.active = "project";
+      centerStage.activeProjectId = last;
+    } else {
+      centerStage.active = "home";
+      centerStage.activeProjectId = null;
+    }
+  }
   renderCenterStage();
 }
 
@@ -3710,19 +6279,7 @@ function renderCenterStageTabs() {
     return btn;
   };
 
-  elCenterStageTabs.appendChild(
-    makeTab({
-      id: "centerTabHome",
-      label: "Home",
-      icon: "home",
-      active: centerStage.active === "home",
-      onClick: () => {
-        centerStage.active = "home";
-        centerStage.activeProjectId = null;
-        renderCenterStage();
-      },
-    })
-  );
+  // Home tab intentionally removed from visible tabs (Cursor-like minimal home surface).
 
   for (const pid of centerStage.projectTabIds) {
     const p = state.projects.find((x) => x.id === pid);
@@ -3754,6 +6311,30 @@ function renderCenterStageTabs() {
       })
     );
   }
+  if (centerStage.settingsVisible) {
+    elCenterStageTabs.appendChild(
+      makeTab({
+        id: "centerTabSettings",
+        label: "Settings",
+        icon: "settings",
+        active: centerStage.active === "settings",
+        onClick: () => setCenterStageView("settings"),
+        closable: () => closeSettingsTab(),
+      })
+    );
+  }
+  if (centerStage.marketplaceVisible) {
+    elCenterStageTabs.appendChild(
+      makeTab({
+        id: "centerTabMarketplace",
+        label: "Marketplace",
+        icon: "marketplace",
+        active: centerStage.active === "marketplace",
+        onClick: () => setCenterStageView("marketplace"),
+        closable: () => closeMarketplaceTab(),
+      })
+    );
+  }
 }
 
 function renderCenterStageViews() {
@@ -3766,7 +6347,9 @@ function renderCenterStageViews() {
   if (
     centerStage.active !== "home" &&
     centerStage.active !== "createVault" &&
-    centerStage.active !== "project"
+    centerStage.active !== "project" &&
+    centerStage.active !== "settings" &&
+    centerStage.active !== "marketplace"
   ) {
     centerStage.active = "home";
     centerStage.activeProjectId = null;
@@ -3793,25 +6376,32 @@ function renderCenterStageViews() {
 
   const home = $("viewHome");
   const create = $("viewCreateVault");
+  const settings = $("viewSettings");
+  const marketplace = $("viewMarketplace");
   const proj = $("viewProject");
   const mapPane = $("projectTabMapPane");
   const contentPane = $("projectTabContentPane");
   const drawingsPane = $("projectTabDrawingsPane");
   const singleMount = $("projectTabPanesGrid");
   const isProject = centerStage.active === "project" && Boolean(centerStage.activeProjectId);
+  if (centerStage.active === "project" && centerStage.activeProjectId) {
+    renderProjectTab(centerStage.activeProjectId);
+  }
   const artifactUi = isProject ? getProjectArtifactUi(centerStage.activeProjectId) : null;
   const splitOn = Boolean(artifactUi?.mapContentSplit);
 
   if (elCenterStageEditorSplit) elCenterStageEditorSplit.classList.toggle("hidden", !splitOn);
   if (home) home.classList.toggle("hidden", centerStage.active !== "home");
   if (create) create.classList.toggle("hidden", centerStage.active !== "createVault");
+  if (settings) settings.classList.toggle("hidden", centerStage.active !== "settings");
+  if (marketplace) marketplace.classList.toggle("hidden", centerStage.active !== "marketplace");
   if (proj) proj.classList.toggle("hidden", centerStage.active !== "project" || splitOn);
+  if (centerStage.active === "settings") void renderDesktopSettingsView();
 
   if (centerStage.active === "project" && centerStage.activeProjectId) {
     // Keep aria-labelledby consistent with the active tab id.
     const tabId = `centerTabProject-${centerStage.activeProjectId}`;
     if (proj) proj.setAttribute("aria-labelledby", tabId);
-    renderProjectTab(centerStage.activeProjectId);
     if (splitOn) {
       const splitVaultTitle = escapeHtml(
         state.projects.find((x) => x.id === centerStage.activeProjectId)?.title || "Vault"
@@ -3869,7 +6459,9 @@ function renderCenterStage() {
     const isProject = centerStage.active === "project" && Boolean(centerStage.activeProjectId);
     const ui = isProject ? getProjectArtifactUi(centerStage.activeProjectId) : null;
     const onVaultContentsPage =
-      isProject && resolveVaultShellPage(centerStage.activeProjectId) === "contents";
+      isProject &&
+      resolveVaultShellPage(centerStage.activeProjectId) === "contents" &&
+      normalizeVaultHubTab(ui?.vaultHubTab) === "code";
     elCenterStageSplitToggle.classList.toggle("hidden", !onVaultContentsPage);
     elCenterStageSplitToggle.classList.toggle("is-active", Boolean(ui?.mapContentSplit));
     elCenterStageSplitToggle.setAttribute("aria-pressed", ui?.mapContentSplit ? "true" : "false");
@@ -3880,13 +6472,151 @@ function renderCenterStage() {
   }
   if (elCenterStageSplitState) {
     const isProject = centerStage.active === "project" && Boolean(centerStage.activeProjectId);
-    const onVaultContentsPage =
-      isProject && resolveVaultShellPage(centerStage.activeProjectId) === "contents";
     const ui = isProject ? getProjectArtifactUi(centerStage.activeProjectId) : null;
+    const onVaultContentsPage =
+      isProject &&
+      resolveVaultShellPage(centerStage.activeProjectId) === "contents" &&
+      normalizeVaultHubTab(ui?.vaultHubTab) === "code";
     elCenterStageSplitState.classList.toggle("hidden", !onVaultContentsPage);
     elCenterStageSplitState.textContent = ui?.mapContentSplit ? "Mode: split map/content" : "Mode: single";
   }
   renderCenterStageViews();
+}
+
+const DESKTOP_MARKETPLACE_FEATURED = [
+  { title: "Datadog", desc: "Use Datadog directly in…", ico: "dd" },
+  { title: "Slack", desc: "Slack MCP server. Search channels, send…", ico: "sl" },
+  { title: "Figma", desc: "Plugin that includes the Figma MCP ser…", ico: "fg" },
+  { title: "Linear", desc: "Issues, projects, and cycles for your…", ico: "ln" },
+];
+
+const DESKTOP_MARKETPLACE_INFRA = [
+  { title: "Encore", desc: "Build backends in TypeScript and Go wit…", ico: "en" },
+  { title: "Firebase", desc: "The official Firebase Esi plugin. Prot…", ico: "fb" },
+  { title: "AWS Amplify", desc: "Build full-stack apps with AWS Amplify …", ico: "amp" },
+  { title: "AWS Serverless", desc: "Design, build, deploy, test, and debug s…", ico: "srv" },
+  { title: "AWS Migration", desc: "Assess and migrate workloads to AWS…", ico: "neutral" },
+  { title: "Amazon Location Service", desc: "Maps, places, and geofences for apps…", ico: "neutral" },
+  { title: "MongoDB", desc: "Atlas clusters and data explorer…", ico: "mg" },
+  { title: "Render", desc: "Deploy web services and databases…", ico: "neutral" },
+  { title: "JFrog", desc: "Artifacts, security, and pipelines…", ico: "neutral" },
+  { title: "PagerDuty", desc: "Incident response and on-call…", ico: "neutral" },
+  { title: "PlanetScale", desc: "Serverless MySQL branching workflows…", ico: "neutral" },
+  { title: "Redis", desc: "Cache, streams, and real-time data…", ico: "neutral" },
+  { title: "Clerk", desc: "Authentication and user management…", ico: "neutral" },
+  { title: "Browserbase Functions", desc: "Headless browser automation…", ico: "neutral" },
+  { title: "Neon Postgres", desc: "Serverless Postgres with branching…", ico: "neutral" },
+  { title: "AWS Deployments", desc: "CI/CD and infrastructure deployment…", ico: "amp" },
+  { title: "Vercel", desc: "Preview deployments and edge config…", ico: "vc" },
+  { title: "Sentry", desc: "Error monitoring and performance…", ico: "st" },
+  { title: "Browserstack", desc: "Cross-browser testing automation…", ico: "neutral" },
+  { title: "Cloudflare", desc: "Workers, DNS, and security at the edge…", ico: "neutral" },
+  { title: "Convex", desc: "Reactive backend and real-time sync…", ico: "neutral" },
+];
+
+let desktopMarketplaceSidebarFilter = "all";
+let desktopMarketplaceCatalogRendered = false;
+
+function makeDesktopMarketplaceCard(item) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "esi-settings-plugin-card desktop-settings-marketplace-item esi-mp-card";
+  btn.dataset.mpSidebar = item.sidebar;
+  const ico = item.ico || "neutral";
+  btn.innerHTML = `<span class="esi-settings-plugin-card-ico esi-settings-plugin-card-ico--${ico}" aria-hidden="true"></span><span class="esi-settings-plugin-card-body"><span class="esi-settings-plugin-card-title"></span><span class="esi-settings-plugin-card-desc"></span></span><span class="esi-settings-plugin-card-chev" aria-hidden="true">›</span>`;
+  const titleEl = btn.querySelector(".esi-settings-plugin-card-title");
+  const descEl = btn.querySelector(".esi-settings-plugin-card-desc");
+  if (titleEl) titleEl.textContent = item.title;
+  if (descEl) descEl.textContent = item.desc;
+  btn.addEventListener("click", () => void openProjectOnWeb("/settings"));
+  return btn;
+}
+
+function syncDesktopMarketplaceSearchFilter() {
+  const root = $("viewMarketplace");
+  if (!root) return;
+  const q = ($("desktopMpSearch")?.value || "").trim().toLowerCase();
+  const unmapped = ["data", "productivity", "payments", "orchestration"].includes(desktopMarketplaceSidebarFilter);
+
+  const sections = root.querySelectorAll(".esi-mp-section[data-mp-sidebar]");
+  if (unmapped) {
+    sections.forEach((s) => s.classList.add("hidden"));
+    return;
+  }
+
+  root.querySelectorAll(".esi-mp-card").forEach((card) => {
+    const t = card.textContent.toLowerCase();
+    const matchQ = !q || t.includes(q);
+    const side = card.dataset.mpSidebar || "";
+    let matchCat = true;
+    if (desktopMarketplaceSidebarFilter === "featured") matchCat = side === "featured";
+    else if (desktopMarketplaceSidebarFilter === "infrastructure") matchCat = side === "infrastructure";
+    card.classList.toggle("hidden", !(matchQ && matchCat));
+  });
+
+  sections.forEach((sec) => {
+    const side = sec.getAttribute("data-mp-sidebar") || "";
+    const sectionWanted =
+      desktopMarketplaceSidebarFilter === "all" ||
+      (desktopMarketplaceSidebarFilter === "featured" && side === "featured") ||
+      (desktopMarketplaceSidebarFilter === "infrastructure" && side === "infrastructure");
+    const hasVisible = [...sec.querySelectorAll(".esi-mp-card")].some((c) => !c.classList.contains("hidden"));
+    sec.classList.toggle("hidden", !sectionWanted || !hasVisible);
+  });
+}
+
+function applyDesktopMarketplaceSidebarFilter(filter) {
+  desktopMarketplaceSidebarFilter = filter;
+  const root = $("viewMarketplace");
+  if (!root) return;
+  root.querySelectorAll(".esi-mp-nav-btn[data-mp-filter]").forEach((b) => {
+    b.classList.toggle("is-active", (b.getAttribute("data-mp-filter") || "") === filter);
+  });
+  const empty = $("desktopMpCategoryEmpty");
+  const unmapped = ["data", "productivity", "payments", "orchestration"].includes(filter);
+  if (empty) empty.classList.toggle("hidden", !unmapped);
+  syncDesktopMarketplaceSearchFilter();
+}
+
+function ensureDesktopMarketplaceCatalogRendered() {
+  const mount = $("desktopMpBrowseMount");
+  if (!mount || desktopMarketplaceCatalogRendered) {
+    syncDesktopMarketplaceSearchFilter();
+    return;
+  }
+  desktopMarketplaceCatalogRendered = true;
+
+  const feat = document.createElement("section");
+  feat.className = "esi-mp-section";
+  feat.dataset.mpSidebar = "featured";
+  const ft = document.createElement("h3");
+  ft.className = "esi-mp-section-title";
+  ft.textContent = "Featured";
+  const fg = document.createElement("div");
+  fg.className = "esi-settings-plugins-grid";
+  DESKTOP_MARKETPLACE_FEATURED.forEach((it) => {
+    fg.appendChild(makeDesktopMarketplaceCard({ ...it, sidebar: "featured" }));
+  });
+  feat.appendChild(ft);
+  feat.appendChild(fg);
+
+  const infra = document.createElement("section");
+  infra.className = "esi-mp-section";
+  infra.dataset.mpSidebar = "infrastructure";
+  const it = document.createElement("h3");
+  it.className = "esi-mp-section-title";
+  it.textContent = "Infrastructure";
+  const ig = document.createElement("div");
+  ig.className = "esi-settings-plugins-grid";
+  DESKTOP_MARKETPLACE_INFRA.forEach((row) => {
+    ig.appendChild(makeDesktopMarketplaceCard({ ...row, sidebar: "infrastructure" }));
+  });
+  infra.appendChild(it);
+  infra.appendChild(ig);
+
+  mount.appendChild(feat);
+  mount.appendChild(infra);
+  applyDesktopMarketplaceSidebarFilter(desktopMarketplaceSidebarFilter);
 }
 
 /** Backward-compatible API used throughout the file. */
@@ -3901,6 +6631,21 @@ function setCenterStageView(mode) {
   if (mode === "home") {
     centerStage.active = "home";
     centerStage.activeProjectId = null;
+    renderCenterStage();
+    return;
+  }
+  if (mode === "settings") {
+    centerStage.settingsVisible = true;
+    centerStage.active = "settings";
+    centerStage.activeProjectId = null;
+    renderCenterStage();
+    return;
+  }
+  if (mode === "marketplace") {
+    centerStage.marketplaceVisible = true;
+    centerStage.active = "marketplace";
+    centerStage.activeProjectId = null;
+    ensureDesktopMarketplaceCatalogRendered();
     renderCenterStage();
     return;
   }
@@ -4392,11 +7137,22 @@ async function handleStartSignIn() {
     }
     state.pendingDesktopAuthUrl = authUrl;
   } catch (e) {
+    const rawDetail =
+      (e && typeof e === "object" && (e.details?.details || e.details?.error || e.details?.message)) ||
+      "";
+    const detailText = String(rawDetail || "");
+    const missingDesktopAuthTable =
+      /desktop_auth_requests/i.test(detailText) && /(schema cache|does not exist|relation)/i.test(detailText);
     const base = await getWebBase().catch(() => "");
     const hint = base
       ? ` Check that the Esi web app is running and reachable at ${base} (ESI_WEB_BASE_URL or esi-web-config.json).`
       : " Set ESI_WEB_BASE_URL or %APPDATA%\\Esi\\esi-web-config.json.";
-    signInStatus.textContent = `Sign-in failed: ${e?.message ?? e}.${hint}`;
+    if (missingDesktopAuthTable) {
+      signInStatus.textContent =
+        "Sign-in is blocked by backend migration state: missing table `public.desktop_auth_requests`. Apply Supabase migrations `20260321090000_restore_desktop_tables.sql` and `20260325120000_desktop_auth_refresh_token.sql`, then retry.";
+    } else {
+      signInStatus.textContent = `Sign-in failed: ${e?.message ?? e}.${hint}`;
+    }
     return;
   }
 
@@ -4531,7 +7287,8 @@ function resetToSignIn() {
       snapshot: "",
       message: "",
       laneKey: "model",
-      oooVersion: "moment",
+      composerIntent: "commit",
+      oooVersion: "auto",
     },
   ];
   state.activeTabId = state.tabs[0].id;
@@ -4551,7 +7308,9 @@ function resetToSignIn() {
   recentEmpty.classList.remove("hidden");
   updateFilesCountLabel();
   updateMomentsCount();
-  statusFolderHint.textContent = "Link a folder to commit files";
+  statusFolderHint.textContent = "Choose working folder";
+  $("composerFilesDrawer")?.classList.remove("hidden");
+  $("composerFilesDrawer")?.classList.add("is-collapsed");
   setStatusDraftFromFolder();
   renderProjectList();
   renderWelcomeRecent();
@@ -4566,19 +7325,26 @@ function resetToSignIn() {
 }
 
 function pickFiles() {
-  const primaryFile = $("primaryFile").files?.[0] ?? null;
-  const previewFile = $("previewFile").files?.[0] ?? null;
-  return { primaryFile, previewFile };
+  const { primaryFile, previewFile: explicitPreviewFile } = getIntentFilesForActiveTab();
+  // Auto-first policy: when user does not select a preview, use the primary file as the preview payload.
+  // This guarantees compare context is always captured at commit time, even for non-image binaries.
+  const autoPreviewFromPrimary = Boolean(primaryFile && !explicitPreviewFile);
+  const previewFile = explicitPreviewFile || (autoPreviewFromPrimary ? primaryFile : null);
+  return { primaryFile, previewFile, autoPreviewFromPrimary };
 }
 
-function appendCommitToList(message) {
+function appendCommitToList(message, oooVersion = "") {
   recentEmpty.classList.add("hidden");
   commitsList.classList.remove("hidden");
   const li = document.createElement("li");
   const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  li.innerHTML = `<strong>${escapeHtml(message)}</strong> · ${t}`;
+  const rawOoo = String(oooVersion || "").trim().toLowerCase();
+  const oooLabel = rawOoo ? OOO_COMMIT_LIST_LABEL[rawOoo] || rawOoo : "";
+  const oooTag = oooLabel ? ` · OOO ${escapeHtml(oooLabel)}` : "";
+  li.innerHTML = `<strong>${escapeHtml(message)}</strong>${oooTag} · ${t}`;
   commitsList.insertBefore(li, commitsList.firstChild);
   updateMomentsCount();
+  syncComposerMetaStrip();
 }
 
 function escapeHtml(s) {
@@ -4658,7 +7424,7 @@ async function handleCreateCommit() {
     commitStatus.textContent = "Add a commit note in the composer first.";
     return;
   }
-  const { primaryFile, previewFile } = pickFiles();
+  const { primaryFile, previewFile, autoPreviewFromPrimary } = pickFiles();
   if (!primaryFile) {
     commitStatus.textContent = "Choose a primary file.";
     return;
@@ -4666,30 +7432,59 @@ async function handleCreateCommit() {
 
   commitStatus.textContent = "Hashing files…";
   try {
+    if (autoPreviewFromPrimary) {
+      commitStatus.textContent = "Auto preview captured from primary file.";
+    }
     const [primaryHash, previewHash] = await Promise.all([
       (async () => {
         const buf = await primaryFile.arrayBuffer();
         return sha256HexBytes(buf);
       })(),
-      previewFile
+      previewFile && previewFile !== primaryFile
         ? (async () => {
             const buf = await previewFile.arrayBuffer();
             return sha256HexBytes(buf);
           })()
-        : Promise.resolve(""),
+        : Promise.resolve(primaryFile ? "same_as_primary" : ""),
     ]);
 
     const laneKey = $("laneKey").value;
-    const oooVersion = $("oooVersion")?.value || "moment";
+    const oooVersion = $("oooVersion")?.value || "auto";
+    const composerIntent = $("composerIntent")?.value === "ask" ? "ask" : "commit";
+    let activeBranchName = "main";
+    let branchParentStateId = null;
+    let branchLineageType = "continues";
+    const vaultRootForBranch = state.projectId ? getVaultLinkedPath(state.projectId) : "";
+    if (state.projectId && vaultRootForBranch) {
+      const ui = getProjectArtifactUi(state.projectId);
+      const cfg = await loadOooConfigParsed(vaultRootForBranch).catch(() => ensureCfgBranchRoots({}));
+      activeBranchName =
+        (typeof ui?.workingBranch === "string" && ui.workingBranch.trim()) ||
+        (typeof cfg?.vault?.working_branch === "string" && cfg.vault.working_branch.trim()) ||
+        "main";
+      branchParentStateId = branchPointerFromCfg(cfg, activeBranchName);
+      branchLineageType = branchWantsForkLineage(cfg, activeBranchName) && branchParentStateId ? "forks_from" : "continues";
+    }
     const form = new FormData();
     form.append("commit_message", commitMessage);
+    form.append("branch_name", activeBranchName);
     form.append("lane_key", laneKey);
     form.append("ooo_version", oooVersion);
+    form.append("composer_intent", composerIntent);
+    if (branchParentStateId) {
+      form.append("parent_state_id", branchParentStateId);
+      form.append("lineage_type", branchLineageType);
+      form.append("expected_parent_state_id", branchParentStateId);
+    }
     form.append("primary_file", primaryFile);
     form.append("primary_sha256", primaryHash);
+    const primaryRel = relativePathForCommittedFile(primaryFile);
+    if (primaryRel) form.append("primary_relative_path", primaryRel);
     if (previewFile) {
       form.append("preview_file", previewFile);
-      form.append("preview_sha256", previewHash);
+      form.append("preview_sha256", previewFile === primaryFile ? primaryHash : previewHash);
+      const previewRel = relativePathForCommittedFile(previewFile);
+      if (previewRel) form.append("preview_relative_path", previewRel);
     }
 
     const base = await getWebBase();
@@ -4702,10 +7497,53 @@ async function handleCreateCommit() {
       body: form,
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.error ?? "Commit upload failed");
+    if (!res.ok) {
+      if (res.status === 409) {
+        const conflict = json?.conflict || {};
+        const actual = String(conflict?.actual_parent_state_id || "").trim();
+        const current = String(conflict?.current_state_id || "").trim();
+        throw new Error(
+          json?.error ||
+            `Base changed before commit. Latest: ${actual || current || "unknown"}. Refresh and retry or fork.`
+        );
+      }
+      throw new Error(json?.error ?? "Commit upload failed");
+    }
+
+    const createdStateId = String(json?.state?.id || "");
+    if (createdStateId) {
+      if (state.projectId) {
+        const moved = await moveBranchPointerForProject(state.projectId, activeBranchName, createdStateId)
+          .then(() => true)
+          .catch(() => false);
+        if (!moved) {
+          pendingBranchPointerByProjectId[state.projectId] = { branch: activeBranchName, stateId: createdStateId };
+        }
+      }
+      void apiJson(`/api/states/${createdStateId}/preview/process`, { method: "POST" }).catch(() => null);
+      void apiJson("/api/preview/worker/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ limit: 6 }),
+      }).catch(() => null);
+      const activePreview = projectFolderPreviewById[state.projectId] || null;
+      const autoFolderPath = String(
+        activePreview?.folderPath || activePreview?.vaultRootPath || state.folderPath || ""
+      ).trim();
+      if (autoFolderPath && window.esiDesktopApi?.autoSubmitNativePreviewForState && state.token) {
+        void window.esiDesktopApi
+          .autoSubmitNativePreviewForState({
+            stateId: createdStateId,
+            token: state.token,
+            folderPath: autoFolderPath,
+          })
+          .catch(() => null);
+      }
+    }
 
     commitStatus.textContent = "Committed — visible on web Chronicle.";
-    appendCommitToList(commitMessage);
+    appendCommitToList(commitMessage, oooVersion);
+    void refreshComposerContextGauge(true);
     const body = $("composerBody");
     if (body) body.value = "";
     syncComposerTextareaHeight();
@@ -4718,6 +7556,7 @@ async function handleCreateCommit() {
     persistState();
     renderCommitTabs();
     await refreshProjectList();
+    if (state.projectId) void populateVaultBranchPanel(state.projectId);
   } catch (e) {
     commitStatus.textContent = `Commit failed: ${e?.message ?? e}`;
   }
@@ -4784,7 +7623,7 @@ async function triggerFolderPicker(options = {}) {
         if (statusFolderHint) {
           statusFolderHint.textContent = state.folderLabel
             ? `Folder: ${state.folderLabel}`
-            : "Link a folder to commit files";
+            : "Choose working folder";
         }
         setStatusDraftFromFolder();
         if (state.projectId && state.token) {
@@ -4816,7 +7655,7 @@ async function triggerFolderPicker(options = {}) {
                 ensureProjectTab(quickSetupVaultId);
                 setActiveProject(quickSetupVaultId);
               }
-              // GitHub-like expectation: after binding, offer to bring the folder into the vault.
+              // After binding, offer to bring the folder into the vault.
               // We stage an import (preview) and let the user seal/publish explicitly.
               if (window.esiDesktopApi?.scanProjectFolder) {
                 const ok = window.confirm(
@@ -4860,7 +7699,7 @@ function onFolderPicked() {
     const seg = String(rel).split("/")[0];
     state.folderLabel = seg || null;
     state.folderPath = null;
-    statusFolderHint.textContent = seg ? `Folder: ${seg}` : "Link a folder to commit files";
+    statusFolderHint.textContent = seg ? `Folder: ${seg}` : "Choose working folder";
     setStatusDraftFromFolder();
   }
 }
@@ -4935,6 +7774,122 @@ function handleWelcomeNewCommit() {
     return;
   }
   openCommitPanel(true);
+}
+
+function handleWelcomeOpenVault() {
+  setCenterStageView("home");
+  setCommitPanelOpen(false);
+  closeAllAppMenus();
+  setAccountSidebar(false);
+  openVaultOpenModal();
+}
+
+function openVaultCloneModal() {
+  const modal = $("vaultCloneModal");
+  if (!modal) return;
+  if (!state.token) {
+    openSignInModal();
+    if (commitStatus) commitStatus.textContent = "Sign in to clone a vault.";
+    return;
+  }
+  modal.classList.remove("hidden");
+  const q = $("vaultCloneSearchInput");
+  if (q) q.value = "";
+  renderVaultCloneList();
+}
+
+function openVaultOpenModal() {
+  const modal = $("vaultOpenModal");
+  if (!modal) return;
+  if (!state.token) {
+    openSignInModal();
+    if (commitStatus) commitStatus.textContent = "Sign in to open your vault projects.";
+    return;
+  }
+  modal.classList.remove("hidden");
+  const q = $("vaultOpenSearchInput");
+  if (q) q.value = "";
+  renderVaultOpenList();
+}
+
+function hideVaultOpenModal() {
+  $("vaultOpenModal")?.classList.add("hidden");
+}
+
+function renderVaultOpenList() {
+  const mount = $("vaultOpenListMount");
+  if (!mount) return;
+  const q = ($("vaultOpenSearchInput")?.value || "").trim().toLowerCase();
+
+  const projects = Array.isArray(state.projects) ? state.projects : [];
+  const filtered = q
+    ? projects.filter((p) => String(p.title || "").toLowerCase().includes(q))
+    : projects;
+
+  if (filtered.length === 0) {
+    mount.innerHTML = `<div class="tm-empty" style="padding: 16px;">No vaults match your search.</div>`;
+    return;
+  }
+
+  mount.innerHTML = filtered
+    .map((p) => {
+      const title = p.title || "Untitled";
+      const meta = `/projects/${p.id}`;
+      return `
+        <div class="vault-clone-row" role="listitem">
+          <div class="vault-clone-row-main">
+            <div class="vault-clone-row-title">${escapeHtml(title)}</div>
+            <div class="vault-clone-row-meta">${escapeHtml(meta)}</div>
+          </div>
+          <button type="button" class="btn-primary btn-clone-vault" data-open-project-id="${escapeHtml(
+            String(p.id)
+          )}">
+            Open
+          </button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function hideVaultCloneModal() {
+  $("vaultCloneModal")?.classList.add("hidden");
+}
+
+function renderVaultCloneList() {
+  const mount = $("vaultCloneListMount");
+  if (!mount) return;
+  const q = ($("vaultCloneSearchInput")?.value || "").trim().toLowerCase();
+
+  const projects = Array.isArray(state.projects) ? state.projects : [];
+  const filtered = q
+    ? projects.filter((p) => String(p.title || "").toLowerCase().includes(q))
+    : projects;
+
+  if (filtered.length === 0) {
+    mount.innerHTML = `<div class="tm-empty" style="padding: 16px;">No vaults match your search.</div>`;
+    return;
+  }
+
+  mount.innerHTML = filtered
+    .map((p) => {
+      const title = p.title || "Untitled";
+      const slug = p.slug ? ` · ${p.slug}` : "";
+      return `
+        <div class="vault-clone-row" role="listitem">
+          <div class="vault-clone-row-main">
+            <div class="vault-clone-row-title">${escapeHtml(title)}</div>
+            <div class="vault-clone-row-meta">${escapeHtml(`/projects/${p.id}${slug}`)}</div>
+          </div>
+          <button type="button" class="btn-primary btn-clone-vault" data-clone-parent-id="${escapeHtml(
+            String(p.id)
+          )}">
+            Clone
+          </button>
+        </div>
+      `;
+    })
+    .join("");
 }
 
 async function handleTileHistory() {
@@ -5378,8 +8333,8 @@ function initPanelResizers() {
   const handle = $("commitSideResizeHandle");
   const dock = $("bottomTerminalDock");
   const termHandle = $("bottomTerminalResizeHandle");
-  /** Matches `.commit-workspace-splitter` width when open (between panel and center). */
-  const COMMIT_SPLITTER_PX = 12;
+  /** Matches `--commit-splitter-w` / `.commit-workspace-splitter` when panel is open. */
+  const COMMIT_SPLITTER_PX = 2;
 
   if (handle && main && panel) {
     handle.addEventListener(
@@ -5612,7 +8567,8 @@ function closeAllCommitTabsToOne() {
       snapshot: "",
       message: "",
       laneKey: lane,
-      oooVersion: $("oooVersion")?.value || "moment",
+      composerIntent: $("composerIntent")?.value === "ask" ? "ask" : "commit",
+      oooVersion: $("oooVersion")?.value || "auto",
     },
   ];
   state.activeTabId = state.tabs[0].id;
@@ -5954,7 +8910,7 @@ function dispatchAppMenuAction(action, el) {
       break;
     case "help-docs":
       closeAllAppMenus();
-      openProjectOnWeb("/docs");
+      openProjectOnWeb(ESI_WEB_DOCS_PATH);
       break;
     case "help-shortcuts":
       closeAllAppMenus();
@@ -6035,40 +8991,41 @@ function setTitleSearchComposerFocused(on) {
 /** `/command` on a line + Enter — status-only until backends exist (see commands-registry.js). */
 function handleComposerSlashEnter(e) {
   const ta = $("composerBody");
-  if (!ta || !document.getElementById("commitChrome")?.classList.contains("composer-ref")) return;
+  if (!ta || !document.getElementById("commitChrome")?.classList.contains("commit-panel-composer")) return false;
   const start = ta.selectionStart;
   const before = ta.value.slice(0, start);
   const lineStart = before.lastIndexOf("\n") + 1;
   const line = ta.value.slice(lineStart, start).trim();
-  if (!line.startsWith("/")) return;
+  if (!line.startsWith("/")) return false;
   const rest = line.slice(1).trim();
   const cmd = rest.split(/\s+/)[0] || "";
-  if (!cmd) return;
+  if (!cmd) return false;
   e.preventDefault();
   const R = window.ESI_COMMANDS;
   const low = cmd.toLowerCase();
   if (low === "help") {
     commitStatus.textContent =
       "Slash: /help · /ooo · /lane · /2d · /3d — blocked/stub = no or partial desktop backend. See docs/COMMANDS.md";
-    return;
+    return true;
   }
   if (low === "ooo" || low === "version") {
     commitStatus.textContent =
       "OOO codenames: Moment, Echo, Trace, Snapshot, Chronicle — see docs/OOO.md";
-    return;
+    return true;
   }
   if (low === "lane") {
     setLayoutSidebarOpen(false);
     openCommitPanel(false);
     setTimeout(() => $("laneKey")?.focus(), 80);
     commitStatus.textContent = R?.explorerMessage?.("lane") || "Pick a lane.";
-    return;
+    return true;
   }
   if (low === "2d" || low === "3d") {
     commitStatus.textContent = R?.explorerMessage?.(low) || "";
-    return;
+    return true;
   }
   commitStatus.textContent = `Unknown /${cmd} — try /help`;
+  return true;
 }
 
 function initExplorerSidebarUi() {
@@ -6089,11 +9046,12 @@ function initExplorerSidebarUi() {
   $("btnExplorerOpenFolder")?.addEventListener("click", () => triggerFolderPicker());
   $("btnExplorerImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
   $("btnExplorerCloneRepo")?.addEventListener("click", async () => {
-    commitStatus.textContent = "Clone repository: use Git locally or open the web app for team repos.";
+    commitStatus.textContent = "Clone project: use your local toolchain or open the Esi web app for team vaults.";
     await openWebAppEntry();
   });
   $("btnExplorerOpenWeb")?.addEventListener("click", () => handleTileHistory());
-  $("btnExplorerDocs")?.addEventListener("click", () => openProjectOnWeb("/docs"));
+  $("btnExplorerDocs")?.addEventListener("click", () => openProjectOnWeb(ESI_WEB_DOCS_PATH));
+  $("desktopSettingsDocsOpenWeb")?.addEventListener("click", () => void openProjectOnWeb(ESI_WEB_DOCS_PATH));
 
   $("btnExplorerSubviewPrev")?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -6234,12 +9192,10 @@ function bindWindowControls() {
 /** Home tiles — must bind even if other controls are missing from the DOM (bindUi used to throw and skip these). */
 function bindWelcomeHomeActions() {
   $("welcomeCreateProject")?.addEventListener("click", () => openCreateProjectModal());
-  $("welcomeLinkFolder")?.addEventListener("click", () => void triggerFolderPicker());
-  $("welcomeImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());
-  $("welcomeOpenWeb")?.addEventListener("click", () => void openWebAppEntry());
-  $("welcomeNewCommit")?.addEventListener("click", handleWelcomeNewCommit);
+  $("welcomeOpenWeb")?.addEventListener("click", () => handleWelcomeOpenVault());
+  $("welcomeNewCommit")?.addEventListener("click", () => openVaultCloneModal());
   $("welcomeOpenSettings")?.addEventListener("click", () => {
-    alert("Settings: use the web app for account details. Desktop preferences (dock side, panel) are saved automatically.");
+    setCenterStageView("settings");
   });
   $("welcomeOpenHelp")?.addEventListener("click", async () => {
     await openWebAppEntry();
@@ -6248,6 +9204,31 @@ function bindWelcomeHomeActions() {
   $("btnCreateProjectCancel")?.addEventListener("click", () => closeCreateProjectModal());
   $("btnCreateProjectSubmit")?.addEventListener("click", () => void submitCreateProject());
   bindVaultQuickSetupUi();
+
+  // Clone vault modal: pick a vault to fork/copy into your account.
+  $("vaultCloneCancelBtn")?.addEventListener("click", () => hideVaultCloneModal());
+  $("vaultCloneSearchInput")?.addEventListener("input", () => renderVaultCloneList());
+  $("vaultCloneListMount")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-clone-parent-id]");
+    if (!btn) return;
+    const parentId = String(btn.getAttribute("data-clone-parent-id") || "");
+    if (!parentId) return;
+    hideVaultCloneModal();
+    openVaultForkModal(parentId);
+  });
+
+  // Open vault modal.
+  $("vaultOpenCancelBtn")?.addEventListener("click", () => hideVaultOpenModal());
+  $("vaultOpenSearchInput")?.addEventListener("input", () => renderVaultOpenList());
+  $("vaultOpenListMount")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-open-project-id]");
+    if (!btn) return;
+    const pid = String(btn.getAttribute("data-open-project-id") || "");
+    if (!pid) return;
+    hideVaultOpenModal();
+    selectWebProject(pid);
+  });
+
   $("createProjectVisRow")?.addEventListener("click", (e) => {
     const btn = e.target.closest(".cp-vis-btn[data-vis]");
     if (!btn) return;
@@ -6290,6 +9271,791 @@ function bindVaultEngagementClickDelegation() {
       void desktopToggleVaultStar(pid);
     }
   });
+}
+
+const DEFAULT_AGENT_PREFS = {
+  autoRunMode: "run_everything",
+  autoApprovedTransitions: "",
+  browserProtection: false,
+  mcpProtection: false,
+  defaultLocation: "pane",
+  textSize: "default",
+  autoClearChat: true,
+  submitCtrlEnter: false,
+  maxTabCount: 5,
+  maxTabMode: "custom",
+  queueMessages: "queue_after_current",
+  usageSummary: "auto",
+  agentAutocomplete: true,
+  agentReviewOnCommit: false,
+  reviewIncludeSubmodules: true,
+  reviewIncludeUntracked: true,
+  defaultApproach: "quick",
+  webSearch: true,
+  autoAcceptWebSearch: false,
+  webFetch: true,
+  hierarchicalIgnore: false,
+  ignoreSymlinks: false,
+  inlineDiffs: true,
+  jumpNextDiff: true,
+  autoFormatFinish: false,
+  legacyTerminal: false,
+  toolbarSelection: true,
+  autoParseLinks: false,
+  themedDiffBg: true,
+  terminalHint: true,
+  terminalPreviewBox: false,
+  collapseAutoRun: true,
+  voiceSubmitKeywords: ["submit"],
+  commitAttribution: true,
+  prAttribution: true,
+};
+
+function loadAgentPrefs() {
+  try {
+    const raw = localStorage.getItem(LS_AGENT_PREFS);
+    if (!raw) return { ...DEFAULT_AGENT_PREFS };
+    const j = JSON.parse(raw);
+    if (!j || typeof j !== "object") return { ...DEFAULT_AGENT_PREFS };
+    return { ...DEFAULT_AGENT_PREFS, ...j };
+  } catch {
+    return { ...DEFAULT_AGENT_PREFS };
+  }
+}
+
+function saveAgentPrefs(prefs) {
+  try {
+    localStorage.setItem(LS_AGENT_PREFS, JSON.stringify(prefs));
+  } catch {
+    /* ignore */
+  }
+}
+
+function readVoiceKeywordsFromDom() {
+  const wrap = $("desktopAgentVoiceTags");
+  if (!wrap) return [];
+  return Array.from(wrap.querySelectorAll(".esi-settings-agent-tag"))
+    .map((el) => String(el.dataset.word || "").trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function collectAgentPrefsFromDom() {
+  const p = loadAgentPrefs();
+  const num = (id, fallback) => {
+    const n = Number($(id)?.value);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  return {
+    ...p,
+    autoRunMode: String($("desktopAgentAutoRunMode")?.value || DEFAULT_AGENT_PREFS.autoRunMode),
+    autoApprovedTransitions: String($("desktopAgentAutoApprovedTransitions")?.value || ""),
+    browserProtection: Boolean($("desktopAgentBrowserProtection")?.checked),
+    mcpProtection: Boolean($("desktopAgentMcpProtection")?.checked),
+    defaultLocation: String($("desktopAgentDefaultLocation")?.value || "pane"),
+    textSize: String($("desktopAgentTextSize")?.value || "default"),
+    autoClearChat: Boolean($("desktopAgentAutoClearChat")?.checked),
+    submitCtrlEnter: Boolean($("desktopAgentSubmitCtrlEnter")?.checked),
+    maxTabCount: num("desktopAgentMaxTabCount", DEFAULT_AGENT_PREFS.maxTabCount),
+    maxTabMode: String($("desktopAgentMaxTabMode")?.value || "custom"),
+    queueMessages: String($("desktopAgentQueueMessages")?.value || DEFAULT_AGENT_PREFS.queueMessages),
+    usageSummary: String($("desktopAgentUsageSummary")?.value || "auto"),
+    agentAutocomplete: Boolean($("desktopAgentAutocomplete")?.checked),
+    agentReviewOnCommit: Boolean($("desktopAgentReviewOnCommit")?.checked),
+    reviewIncludeSubmodules: Boolean($("desktopAgentReviewSubmodules")?.checked),
+    reviewIncludeUntracked: Boolean($("desktopAgentReviewUntracked")?.checked),
+    defaultApproach: String($("desktopAgentDefaultApproach")?.value || "quick"),
+    webSearch: Boolean($("desktopAgentWebSearch")?.checked),
+    autoAcceptWebSearch: Boolean($("desktopAgentAutoAcceptWebSearch")?.checked),
+    webFetch: Boolean($("desktopAgentWebFetch")?.checked),
+    hierarchicalIgnore: Boolean($("desktopAgentHierarchicalIgnore")?.checked),
+    ignoreSymlinks: Boolean($("desktopAgentIgnoreSymlinks")?.checked),
+    inlineDiffs: Boolean($("desktopAgentInlineDiffs")?.checked),
+    jumpNextDiff: Boolean($("desktopAgentJumpNextDiff")?.checked),
+    autoFormatFinish: Boolean($("desktopAgentAutoFormatFinish")?.checked),
+    legacyTerminal: Boolean($("desktopAgentLegacyTerminal")?.checked),
+    toolbarSelection: Boolean($("desktopAgentToolbarSelection")?.checked),
+    autoParseLinks: Boolean($("desktopAgentAutoParseLinks")?.checked),
+    themedDiffBg: Boolean($("desktopAgentThemedDiffBg")?.checked),
+    terminalHint: Boolean($("desktopAgentTerminalHint")?.checked),
+    terminalPreviewBox: Boolean($("desktopAgentTerminalPreviewBox")?.checked),
+    collapseAutoRun: Boolean($("desktopAgentCollapseAutoRun")?.checked),
+    voiceSubmitKeywords: readVoiceKeywordsFromDom(),
+    commitAttribution: Boolean($("desktopAgentCommitAttribution")?.checked),
+    prAttribution: Boolean($("desktopAgentPrAttribution")?.checked),
+  };
+}
+
+function persistAgentPrefsFromDom() {
+  saveAgentPrefs(collectAgentPrefsFromDom());
+}
+
+function applyAgentPrefsToDom(prefs) {
+  const set = (id, val) => {
+    const el = $(id);
+    if (el && "value" in el) el.value = String(val ?? "");
+  };
+  const setCb = (id, val) => {
+    const el = $(id);
+    if (el) el.checked = Boolean(val);
+  };
+  set("desktopAgentAutoRunMode", prefs.autoRunMode);
+  if ($("desktopAgentAutoApprovedTransitions")) $("desktopAgentAutoApprovedTransitions").value = String(prefs.autoApprovedTransitions ?? "");
+  setCb("desktopAgentBrowserProtection", prefs.browserProtection);
+  setCb("desktopAgentMcpProtection", prefs.mcpProtection);
+  set("desktopAgentDefaultLocation", prefs.defaultLocation);
+  set("desktopAgentTextSize", prefs.textSize);
+  setCb("desktopAgentAutoClearChat", prefs.autoClearChat);
+  setCb("desktopAgentSubmitCtrlEnter", prefs.submitCtrlEnter);
+  if ($("desktopAgentMaxTabCount")) $("desktopAgentMaxTabCount").value = String(Math.max(1, Math.min(99, Number(prefs.maxTabCount) || 5)));
+  set("desktopAgentMaxTabMode", prefs.maxTabMode);
+  set("desktopAgentQueueMessages", prefs.queueMessages);
+  set("desktopAgentUsageSummary", prefs.usageSummary);
+  setCb("desktopAgentAutocomplete", prefs.agentAutocomplete);
+  setCb("desktopAgentReviewOnCommit", prefs.agentReviewOnCommit);
+  setCb("desktopAgentReviewSubmodules", prefs.reviewIncludeSubmodules);
+  setCb("desktopAgentReviewUntracked", prefs.reviewIncludeUntracked);
+  set("desktopAgentDefaultApproach", prefs.defaultApproach);
+  setCb("desktopAgentWebSearch", prefs.webSearch);
+  setCb("desktopAgentAutoAcceptWebSearch", prefs.autoAcceptWebSearch);
+  setCb("desktopAgentWebFetch", prefs.webFetch);
+  setCb("desktopAgentHierarchicalIgnore", prefs.hierarchicalIgnore);
+  setCb("desktopAgentIgnoreSymlinks", prefs.ignoreSymlinks);
+  setCb("desktopAgentInlineDiffs", prefs.inlineDiffs);
+  setCb("desktopAgentJumpNextDiff", prefs.jumpNextDiff);
+  setCb("desktopAgentAutoFormatFinish", prefs.autoFormatFinish);
+  setCb("desktopAgentLegacyTerminal", prefs.legacyTerminal);
+  setCb("desktopAgentToolbarSelection", prefs.toolbarSelection);
+  setCb("desktopAgentAutoParseLinks", prefs.autoParseLinks);
+  setCb("desktopAgentThemedDiffBg", prefs.themedDiffBg);
+  setCb("desktopAgentTerminalHint", prefs.terminalHint);
+  setCb("desktopAgentTerminalPreviewBox", prefs.terminalPreviewBox);
+  setCb("desktopAgentCollapseAutoRun", prefs.collapseAutoRun);
+  setCb("desktopAgentCommitAttribution", prefs.commitAttribution);
+  setCb("desktopAgentPrAttribution", prefs.prAttribution);
+}
+
+function renderAgentVoiceTags() {
+  const wrap = $("desktopAgentVoiceTags");
+  const input = $("desktopAgentVoiceTagInput");
+  if (!wrap || !input) return;
+  const prefs = loadAgentPrefs();
+  let words = Array.isArray(prefs.voiceSubmitKeywords) ? prefs.voiceSubmitKeywords.map((x) => String(x).trim().toLowerCase()).filter(Boolean) : ["submit"];
+  words = [...new Set(words)];
+  wrap.querySelectorAll(".esi-settings-agent-tag").forEach((el) => el.remove());
+  words.forEach((w) => {
+    if (!w || /\s/.test(w)) return;
+    const span = document.createElement("span");
+    span.className = "esi-settings-agent-tag";
+    span.dataset.word = w;
+    span.appendChild(document.createTextNode(w));
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("aria-label", `Remove ${w}`);
+    btn.appendChild(document.createTextNode("×"));
+    btn.addEventListener("click", () => {
+      const next = loadAgentPrefs();
+      const rest = (next.voiceSubmitKeywords || []).filter((x) => String(x).toLowerCase() !== w);
+      next.voiceSubmitKeywords = rest;
+      saveAgentPrefs(next);
+      renderAgentVoiceTags();
+    });
+    span.appendChild(document.createTextNode(" "));
+    span.appendChild(btn);
+    wrap.insertBefore(span, input);
+  });
+}
+
+function initDesktopAgentSettings() {
+  const root = document.querySelector("[data-settings-section='agents']");
+  if (!root) return;
+  applyAgentPrefsToDom(loadAgentPrefs());
+  renderAgentVoiceTags();
+  const onChange = () => persistAgentPrefsFromDom();
+  root.querySelectorAll("select").forEach((el) => el.addEventListener("change", onChange));
+  root.querySelectorAll('input[type="checkbox"]').forEach((el) => el.addEventListener("change", onChange));
+  root.querySelectorAll('input[type="number"]').forEach((el) => el.addEventListener("change", onChange));
+  $("desktopAgentAutoApprovedTransitions")?.addEventListener("input", onChange);
+  const voiceIn = $("desktopAgentVoiceTagInput");
+  if (voiceIn) {
+    voiceIn.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const raw = String(voiceIn.value || "").trim().toLowerCase();
+      voiceIn.value = "";
+      if (!raw || /\s/.test(raw)) return;
+      const next = loadAgentPrefs();
+      const arr = [...new Set([...(next.voiceSubmitKeywords || []).map((x) => String(x).toLowerCase()), raw])];
+      next.voiceSubmitKeywords = arr;
+      saveAgentPrefs(next);
+      renderAgentVoiceTags();
+    });
+  }
+}
+
+const DESKTOP_MODEL_IDS = [
+  "premium",
+  "composer_2",
+  "composer_2_fast",
+  "gpt_53_codex",
+  "gpt_54",
+  "sonnet_46",
+  "opus_46",
+  "opus_45",
+  "composer_15",
+  "gpt_53_codex_low",
+  "gpt_53_codex_low_fast",
+];
+
+const DEFAULT_MODEL_PREFS = {
+  premium: true,
+  composer_2: true,
+  composer_2_fast: true,
+  gpt_53_codex: true,
+  gpt_54: true,
+  sonnet_46: true,
+  opus_46: true,
+  opus_45: true,
+  composer_15: false,
+  gpt_53_codex_low: false,
+  gpt_53_codex_low_fast: false,
+};
+
+function loadModelPrefs() {
+  try {
+    const raw = localStorage.getItem(LS_MODEL_PREFS);
+    if (!raw) return { ...DEFAULT_MODEL_PREFS };
+    const j = JSON.parse(raw);
+    if (!j || typeof j !== "object") return { ...DEFAULT_MODEL_PREFS };
+    return { ...DEFAULT_MODEL_PREFS, ...j };
+  } catch {
+    return { ...DEFAULT_MODEL_PREFS };
+  }
+}
+
+function saveModelPrefs(p) {
+  try {
+    localStorage.setItem(LS_MODEL_PREFS, JSON.stringify(p));
+  } catch {
+    /* ignore */
+  }
+}
+
+function applyModelPrefsToDom(prefs) {
+  DESKTOP_MODEL_IDS.forEach((id) => {
+    const el = document.querySelector(`#desktopModelsList .desktop-model-toggle[data-model-id="${id}"]`);
+    if (el) el.checked = Boolean(prefs[id]);
+  });
+}
+
+function collectModelPrefsFromDom() {
+  const out = { ...loadModelPrefs() };
+  DESKTOP_MODEL_IDS.forEach((id) => {
+    const el = document.querySelector(`#desktopModelsList .desktop-model-toggle[data-model-id="${id}"]`);
+    if (el) out[id] = Boolean(el.checked);
+  });
+  return out;
+}
+
+function filterDesktopModelsList() {
+  const q = String($("desktopModelsSearch")?.value || "").trim().toLowerCase();
+  document.querySelectorAll("#desktopModelsList .esi-settings-models-row").forEach((row) => {
+    const hay = String(row.dataset.modelSearch || "").toLowerCase();
+    row.classList.toggle("hidden-by-search", Boolean(q) && !hay.includes(q));
+  });
+}
+
+function initDesktopModelsSettings() {
+  if (!$("desktopModelsList")) return;
+  applyModelPrefsToDom(loadModelPrefs());
+  filterDesktopModelsList();
+  $("desktopModelsList")?.querySelectorAll(".desktop-model-toggle").forEach((el) => {
+    el.addEventListener("change", () => saveModelPrefs(collectModelPrefsFromDom()));
+  });
+  $("desktopModelsSearch")?.addEventListener("input", filterDesktopModelsList);
+  $("desktopModelsRefreshBtn")?.addEventListener("click", () => {
+    applyModelPrefsToDom(loadModelPrefs());
+    filterDesktopModelsList();
+  });
+  $("desktopModelsViewAll")?.addEventListener("click", () => void openProjectOnWeb("/settings"));
+  $("desktopModelsApiKeysOpen")?.addEventListener("click", () => void openProjectOnWeb("/settings"));
+}
+
+const DEFAULT_TAB_PREFS = {
+  esiTab: true,
+  partialAccepts: false,
+  suggestionsInComments: true,
+  whitespaceOnlySuggestions: false,
+  imports: true,
+  autoImportPython: false,
+};
+
+function loadTabPrefs() {
+  try {
+    const raw = localStorage.getItem(LS_TAB_PREFS);
+    if (!raw) return { ...DEFAULT_TAB_PREFS };
+    const j = JSON.parse(raw);
+    if (!j || typeof j !== "object") return { ...DEFAULT_TAB_PREFS };
+    return { ...DEFAULT_TAB_PREFS, ...j };
+  } catch {
+    return { ...DEFAULT_TAB_PREFS };
+  }
+}
+
+function saveTabPrefs(p) {
+  try {
+    localStorage.setItem(LS_TAB_PREFS, JSON.stringify(p));
+  } catch {
+    /* ignore */
+  }
+}
+
+function applyTabPrefsToDom(p) {
+  if ($("desktopTabEsiTab")) $("desktopTabEsiTab").checked = Boolean(p.esiTab);
+  if ($("desktopTabPartialAccepts")) $("desktopTabPartialAccepts").checked = Boolean(p.partialAccepts);
+  if ($("desktopTabSuggestionsComments")) $("desktopTabSuggestionsComments").checked = Boolean(p.suggestionsInComments);
+  if ($("desktopTabWhitespaceSuggestions")) $("desktopTabWhitespaceSuggestions").checked = Boolean(p.whitespaceOnlySuggestions);
+  if ($("desktopTabImports")) $("desktopTabImports").checked = Boolean(p.imports);
+  if ($("desktopTabAutoImportPython")) $("desktopTabAutoImportPython").checked = Boolean(p.autoImportPython);
+}
+
+function collectTabPrefsFromDom() {
+  return {
+    esiTab: Boolean($("desktopTabEsiTab")?.checked),
+    partialAccepts: Boolean($("desktopTabPartialAccepts")?.checked),
+    suggestionsInComments: Boolean($("desktopTabSuggestionsComments")?.checked),
+    whitespaceOnlySuggestions: Boolean($("desktopTabWhitespaceSuggestions")?.checked),
+    imports: Boolean($("desktopTabImports")?.checked),
+    autoImportPython: Boolean($("desktopTabAutoImportPython")?.checked),
+  };
+}
+
+function initDesktopTabSettings() {
+  const root = document.querySelector("[data-settings-section='tab']");
+  if (!root) return;
+  applyTabPrefsToDom(loadTabPrefs());
+  const persist = () => saveTabPrefs(collectTabPrefsFromDom());
+  root.querySelectorAll('input[type="checkbox"]').forEach((el) => el.addEventListener("change", persist));
+}
+
+function initDesktopCloudAgentsSettings() {
+  $("desktopCloudAgentsManageBtn")?.addEventListener("click", () => void openProjectOnWeb("/settings"));
+  $("desktopCloudAgentsSlackBtn")?.addEventListener("click", () => void openProjectOnWeb("/settings"));
+}
+
+function loadDesktopRssPrefs() {
+  let filter = "all";
+  try {
+    const f = localStorage.getItem(LS_DESKTOP_RSS_FILTER);
+    if (f === "user" || f === "esi" || f === "all") filter = f;
+  } catch {
+    /* ignore */
+  }
+  let thirdParty = true;
+  try {
+    const v = localStorage.getItem(LS_DESKTOP_RSS_THIRD_PARTY);
+    if (v !== null) thirdParty = v !== "0" && v !== "false";
+  } catch {
+    /* ignore */
+  }
+  return { filter, thirdParty };
+}
+
+function loadDesktopToolsPrefs() {
+  let browserAutomation = "off";
+  try {
+    const v = localStorage.getItem(LS_DESKTOP_TOOLS_BROWSER);
+    if (v === "on") browserAutomation = "on";
+  } catch {
+    /* ignore */
+  }
+  let localhostLinks = true;
+  try {
+    const v = localStorage.getItem(LS_DESKTOP_TOOLS_LOCALHOST);
+    if (v !== null) localhostLinks = v !== "0" && v !== "false";
+  } catch {
+    /* ignore */
+  }
+  return { browserAutomation, localhostLinks };
+}
+
+function loadDesktopHooksLogLines() {
+  try {
+    const raw = localStorage.getItem(LS_DESKTOP_HOOKS_LOG);
+    if (!raw) return [];
+    const j = JSON.parse(raw);
+    return Array.isArray(j) ? j.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDesktopHooksLogLines(lines) {
+  try {
+    localStorage.setItem(LS_DESKTOP_HOOKS_LOG, JSON.stringify(lines));
+  } catch {
+    /* ignore */
+  }
+}
+
+function renderDesktopHooksLog() {
+  const body = $("desktopHooksLogBody");
+  const clearBtn = $("desktopHooksClearLogBtn");
+  const lines = loadDesktopHooksLogLines();
+  if (!body) return;
+  if (!lines.length) {
+    body.className = "esi-settings-hooks-placeholder";
+    body.textContent = "No hook executions yet";
+    if (clearBtn) {
+      clearBtn.disabled = true;
+      clearBtn.setAttribute("aria-disabled", "true");
+    }
+    return;
+  }
+  body.className = "esi-settings-hooks-log-body";
+  body.replaceChildren();
+  for (const line of lines) {
+    const row = document.createElement("div");
+    row.className = "esi-settings-hooks-log-line";
+    row.textContent = line;
+    body.appendChild(row);
+  }
+  if (clearBtn) {
+    clearBtn.disabled = false;
+    clearBtn.removeAttribute("aria-disabled");
+  }
+}
+
+function initDesktopPluginsRulesToolsHooks() {
+  document.querySelectorAll(".desktop-settings-browse-marketplace").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setCenterStageView("marketplace");
+    });
+  });
+  document.querySelectorAll(".desktop-settings-plugin-suggested").forEach((btn) => {
+    btn.addEventListener("click", () => void openProjectOnWeb("/settings"));
+  });
+
+  const rssRoot = document.querySelector("[data-settings-section='rules']");
+  if (rssRoot) {
+    const rssPrefs = loadDesktopRssPrefs();
+    const pills = rssRoot.querySelectorAll("[data-rss-filter]");
+    const applyRssFilter = (filter) => {
+      const f = filter === "user" || filter === "esi" ? filter : "all";
+      pills.forEach((p) => {
+        const on = (p.getAttribute("data-rss-filter") || "") === f;
+        p.classList.toggle("is-active", on);
+        p.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      try {
+        localStorage.setItem(LS_DESKTOP_RSS_FILTER, f);
+      } catch {
+        /* ignore */
+      }
+    };
+    applyRssFilter(rssPrefs.filter);
+    pills.forEach((p) => {
+      p.addEventListener("click", () => applyRssFilter(p.getAttribute("data-rss-filter") || "all"));
+    });
+
+    const thirdEl = $("desktopRssThirdPartyImport");
+    if (thirdEl) {
+      thirdEl.checked = Boolean(rssPrefs.thirdParty);
+      thirdEl.addEventListener("change", () => {
+        try {
+          localStorage.setItem(LS_DESKTOP_RSS_THIRD_PARTY, thirdEl.checked ? "1" : "0");
+        } catch {
+          /* ignore */
+        }
+      });
+    }
+
+    rssRoot.querySelectorAll("button.esi-settings-gen-btn").forEach((b) => {
+      b.addEventListener("click", () => void openProjectOnWeb("/settings"));
+    });
+  }
+
+  const toolsPrefs = loadDesktopToolsPrefs();
+  const browserSel = $("desktopToolsBrowserAutomation");
+  const browserDesc = $("desktopToolsBrowserAutomationDesc");
+  const syncBrowserDesc = () => {
+    if (!browserDesc) return;
+    browserDesc.textContent =
+      browserSel?.value === "on"
+        ? "The agent may control a browser tab when needed."
+        : "Browser automation disabled";
+  };
+  if (browserSel) {
+    browserSel.value = toolsPrefs.browserAutomation === "on" ? "on" : "off";
+    syncBrowserDesc();
+    browserSel.addEventListener("change", () => {
+      try {
+        localStorage.setItem(LS_DESKTOP_TOOLS_BROWSER, browserSel.value === "on" ? "on" : "off");
+      } catch {
+        /* ignore */
+      }
+      syncBrowserDesc();
+    });
+  }
+  const localhostEl = $("desktopToolsLocalhostLinks");
+  if (localhostEl) {
+    localhostEl.checked = Boolean(toolsPrefs.localhostLinks);
+    localhostEl.addEventListener("change", () => {
+      try {
+        localStorage.setItem(LS_DESKTOP_TOOLS_LOCALHOST, localhostEl.checked ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+  $("desktopToolsAddMcpBtn")?.addEventListener("click", () => void openProjectOnWeb("/settings"));
+
+  renderDesktopHooksLog();
+  $("desktopHooksClearLogBtn")?.addEventListener("click", () => {
+    saveDesktopHooksLogLines([]);
+    renderDesktopHooksLog();
+  });
+}
+
+function initDesktopMarketplaceSettings() {
+  const root = $("viewMarketplace");
+  if (!root) return;
+  root.querySelectorAll(".esi-mp-nav-btn[data-mp-filter]").forEach((b) => {
+    b.addEventListener("click", () => {
+      applyDesktopMarketplaceSidebarFilter(b.getAttribute("data-mp-filter") || "all");
+    });
+  });
+  $("desktopMpSearch")?.addEventListener("input", () => syncDesktopMarketplaceSearchFilter());
+  $("desktopMpDocsLink")?.addEventListener("click", () => void openProjectOnWeb(ESI_WEB_DOCS_PATH));
+}
+
+const DEFAULT_DESKTOP_INDEXING_PREFS = Object.freeze({
+  progressPct: 100,
+  fileCount: 328,
+  indexNewFolders: true,
+});
+
+function loadDesktopIndexingPrefs() {
+  try {
+    const raw = localStorage.getItem(LS_DESKTOP_INDEXING_PREFS);
+    if (!raw) return { ...DEFAULT_DESKTOP_INDEXING_PREFS };
+    const j = JSON.parse(raw);
+    if (!j || typeof j !== "object") return { ...DEFAULT_DESKTOP_INDEXING_PREFS };
+    const progressPct = Number(j.progressPct);
+    const fileCount = Number(j.fileCount);
+    return {
+      progressPct: Number.isFinite(progressPct)
+        ? Math.min(100, Math.max(0, progressPct))
+        : DEFAULT_DESKTOP_INDEXING_PREFS.progressPct,
+      fileCount: Number.isFinite(fileCount)
+        ? Math.max(0, Math.floor(fileCount))
+        : DEFAULT_DESKTOP_INDEXING_PREFS.fileCount,
+      indexNewFolders:
+        typeof j.indexNewFolders === "boolean" ? j.indexNewFolders : DEFAULT_DESKTOP_INDEXING_PREFS.indexNewFolders,
+    };
+  } catch {
+    return { ...DEFAULT_DESKTOP_INDEXING_PREFS };
+  }
+}
+
+function saveDesktopIndexingPrefs(p) {
+  try {
+    localStorage.setItem(LS_DESKTOP_INDEXING_PREFS, JSON.stringify(p));
+  } catch {
+    /* ignore */
+  }
+}
+
+function applyDesktopIndexingPrefsToDom(p) {
+  const pctEl = $("desktopIndexingProgressPct");
+  const fillEl = $("desktopIndexingProgressFill");
+  const filesEl = $("desktopIndexingFileCount");
+  const foldersEl = $("desktopIndexingNewFolders");
+  const pct = Math.min(100, Math.max(0, p.progressPct));
+  if (pctEl) {
+    pctEl.textContent = `${Math.round(pct)}%`;
+    pctEl.classList.toggle("is-idle", pct <= 0);
+  }
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (filesEl) filesEl.textContent = `${Math.max(0, Math.floor(p.fileCount))} files`;
+  if (foldersEl) foldersEl.checked = Boolean(p.indexNewFolders);
+}
+
+async function buildDesktopRequiredDomainsText() {
+  const lines = [];
+  let base = "";
+  try {
+    base = (await window.esiDesktopApi?.getWebBaseUrl?.()) || "";
+  } catch {
+    base = "";
+  }
+  if (!base) base = typeof terminalWebBase === "string" ? terminalWebBase : "";
+  const origin = String(base || "").replace(/\/+$/, "");
+  if (origin) {
+    lines.push(origin);
+    try {
+      const u = new URL(origin);
+      lines.push(u.hostname);
+      lines.push(`wss://${u.hostname}`);
+    } catch {
+      /* ignore */
+    }
+  }
+  lines.push("https://api.supabase.co");
+  lines.push("(your organization SSO / IdP host, if enabled)");
+  return [...new Set(lines.filter(Boolean))].join("\n");
+}
+
+function initDesktopIndexingNetworkBetaSettings() {
+  const applyIndexing = (patch) => {
+    const next = { ...loadDesktopIndexingPrefs(), ...patch };
+    saveDesktopIndexingPrefs(next);
+    applyDesktopIndexingPrefsToDom(next);
+  };
+  applyDesktopIndexingPrefsToDom(loadDesktopIndexingPrefs());
+
+  $("desktopIndexingSyncBtn")?.addEventListener("click", () => {
+    if (commitStatus) commitStatus.textContent = "Syncing codebase index…";
+    window.setTimeout(() => {
+      const cur = loadDesktopIndexingPrefs();
+      applyIndexing({
+        progressPct: 100,
+        fileCount: Math.max(cur.fileCount, DEFAULT_DESKTOP_INDEXING_PREFS.fileCount),
+      });
+      if (commitStatus) commitStatus.textContent = "Index sync complete.";
+    }, 600);
+  });
+
+  $("desktopIndexingDeleteBtn")?.addEventListener("click", () => {
+    if (!window.confirm("Delete the local codebase index metadata for this device?")) return;
+    applyIndexing({ progressPct: 0, fileCount: 0 });
+    if (commitStatus) commitStatus.textContent = "Index cleared.";
+  });
+
+  const foldersEl = $("desktopIndexingNewFolders");
+  foldersEl?.addEventListener("change", () => {
+    applyIndexing({ indexNewFolders: Boolean(foldersEl.checked) });
+  });
+
+  document.querySelectorAll(".desktop-indexing-cloud-link").forEach((el) => {
+    el.addEventListener("click", () => void openProjectOnWeb("/settings"));
+  });
+  document.querySelectorAll(".desktop-indexing-view-files-btn, .desktop-indexing-ignore-edit-btn").forEach((el) => {
+    el.addEventListener("click", () => void openProjectOnWeb("/settings"));
+  });
+  document.querySelectorAll(".desktop-indexing-add-doc-btn").forEach((el) => {
+    el.addEventListener("click", () => void openProjectOnWeb("/settings"));
+  });
+
+  let domainsShown = false;
+  let domainsCached = "";
+  const httpSel = $("desktopNetworkHttpMode");
+  if (httpSel) {
+    try {
+      const v = localStorage.getItem(LS_DESKTOP_NETWORK_HTTP);
+      httpSel.value = v === "http1" ? "http1" : "http2";
+    } catch {
+      httpSel.value = "http2";
+    }
+    httpSel.addEventListener("change", () => {
+      try {
+        localStorage.setItem(LS_DESKTOP_NETWORK_HTTP, httpSel.value === "http1" ? "http1" : "http2");
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+
+  const panel = $("desktopNetworkDomainsPanel");
+  const showBtn = $("desktopNetworkShowDomainsBtn");
+
+  async function ensureDomainsText() {
+    if (!domainsCached) domainsCached = await buildDesktopRequiredDomainsText();
+    return domainsCached;
+  }
+
+  $("desktopNetworkCopyDomainsBtn")?.addEventListener("click", async () => {
+    const text = await ensureDomainsText();
+    try {
+      await navigator.clipboard.writeText(text);
+      if (commitStatus) commitStatus.textContent = "Domains copied to clipboard.";
+    } catch {
+      if (commitStatus) commitStatus.textContent = "Could not copy domains.";
+    }
+  });
+
+  showBtn?.addEventListener("click", async () => {
+    if (!panel) return;
+    domainsShown = !domainsShown;
+    showBtn.textContent = domainsShown ? "Hide" : "Show";
+    panel.classList.toggle("hidden", !domainsShown);
+    if (domainsShown) {
+      panel.textContent = await ensureDomainsText();
+    }
+  });
+
+  $("desktopNetworkRunDiagnosticBtn")?.addEventListener("click", async () => {
+    if (commitStatus) commitStatus.textContent = "Running network diagnostic…";
+    let base = "";
+    try {
+      base = (await window.esiDesktopApi?.getWebBaseUrl?.()) || "";
+    } catch {
+      base = "";
+    }
+    if (!base) base = typeof terminalWebBase === "string" ? terminalWebBase : "";
+    const origin = String(base || "").replace(/\/+$/, "");
+    if (!origin) {
+      if (commitStatus) commitStatus.textContent = "No web base URL configured.";
+      return;
+    }
+    const ac = new AbortController();
+    const tid = window.setTimeout(() => ac.abort(), 12000);
+    try {
+      const r = await fetch(`${origin}/`, { method: "GET", signal: ac.signal, cache: "no-store" });
+      window.clearTimeout(tid);
+      if (commitStatus) {
+        commitStatus.textContent = r.ok
+          ? `Reachable (HTTP ${r.status}).`
+          : `Responded with HTTP ${r.status}.`;
+      }
+    } catch {
+      window.clearTimeout(tid);
+      if (commitStatus) commitStatus.textContent = "Diagnostic failed — check proxy, firewall, or VPN.";
+    }
+  });
+
+  const betaSel = $("desktopBetaUpdateAccess");
+  if (betaSel) {
+    try {
+      const v = localStorage.getItem(LS_DESKTOP_BETA_CHANNEL);
+      betaSel.value = v === "early" ? "early" : "default";
+    } catch {
+      betaSel.value = "default";
+    }
+    betaSel.addEventListener("change", () => {
+      try {
+        localStorage.setItem(LS_DESKTOP_BETA_CHANNEL, betaSel.value === "early" ? "early" : "default");
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+
+  const rpcEl = $("desktopBetaRpcTracer");
+  if (rpcEl) {
+    try {
+      const v = localStorage.getItem(LS_DESKTOP_BETA_RPC);
+      rpcEl.checked = v === "1" || v === "true";
+    } catch {
+      rpcEl.checked = false;
+    }
+    rpcEl.addEventListener("change", () => {
+      try {
+        localStorage.setItem(LS_DESKTOP_BETA_RPC, rpcEl.checked ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+    });
+  }
 }
 
 function bindUi() {
@@ -6403,6 +10169,7 @@ function bindUi() {
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     ui.preferSetup = false;
     ui.shellPage = "contents";
+    ui.vaultHubTab = "code";
     ui.tab = "map";
     rerenderActiveProjectMap();
   });
@@ -6417,6 +10184,7 @@ function bindUi() {
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     ui.preferSetup = false;
     ui.shellPage = "contents";
+    ui.vaultHubTab = "code";
     ui.mapContentSplit = false;
     ui.tab = "map";
     rerenderActiveProjectMap();
@@ -6426,6 +10194,7 @@ function bindUi() {
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     ui.preferSetup = false;
     ui.shellPage = "contents";
+    ui.vaultHubTab = "code";
     ui.mapContentSplit = false;
     ui.tab = "drawings";
     rerenderActiveProjectMap();
@@ -6435,9 +10204,1233 @@ function bindUi() {
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     ui.preferSetup = false;
     ui.shellPage = "contents";
+    ui.vaultHubTab = "code";
     ui.mapContentSplit = false;
     ui.tab = "content";
     rerenderActiveProjectMap();
+  });
+  $("vaultHubNav")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-vault-hub]");
+    if (!btn || !centerStage.activeProjectId) return;
+    const tab = btn.getAttribute("data-vault-hub");
+    if (!tab) return;
+    if (tab === "settings") {
+      setCenterStageView("settings");
+      return;
+    }
+    const ui = getProjectArtifactUi(centerStage.activeProjectId);
+    const next = normalizeVaultHubTab(tab);
+    if (normalizeVaultHubTab(ui.vaultHubTab) === next) return;
+    ui.vaultHubTab = next;
+    renderCenterStage();
+  });
+  $("vaultSettingsTabGeneral")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "general");
+  });
+  $("vaultSettingsTabCollaborators")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "collaborators");
+  });
+  $("vaultSettingsTabBranches")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "branches");
+  });
+  $("vaultSettingsTabTags")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "tags");
+  });
+  $("vaultSettingsTabRules")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "rules");
+  });
+  $("vaultSettingsTabActions")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "actions");
+  });
+  $("vaultSettingsTabRunners")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "runners");
+  });
+  $("vaultSettingsTabOidc")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "oidc");
+  });
+  $("vaultSettingsTabModels")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "models");
+  });
+  $("vaultSettingsTabWebhooks")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "webhooks");
+  });
+  $("vaultSettingsTabEnvironments")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "environments");
+  });
+  $("vaultSettingsTabPages")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "pages");
+  });
+  $("vaultSettingsTabAdvancedSecurity")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "advanced_security");
+  });
+  $("vaultSettingsTabDeployKeys")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "deploy_keys");
+  });
+  $("vaultSettingsTabSecretsActions")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "secrets_actions");
+  });
+  $("vaultSettingsTabSecretsCodespaces")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "secrets_codespaces");
+  });
+  $("vaultSettingsTabSecretsDependabot")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "secrets_dependabot");
+  });
+  $("vaultSettingsTabGitHubApps")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "github_apps");
+  });
+  $("vaultSettingsTabEmailNotifications")?.addEventListener("click", () => {
+    if (!centerStage.activeProjectId) return;
+    setVaultSettingsPane(centerStage.activeProjectId, "email_notifications");
+  });
+  $("vaultHubSettingsSaveNameBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const name = String($("vaultHubSettingsNameInput")?.value || "").trim();
+    if (!name) {
+      if (msgEl) msgEl.textContent = "Enter a vault name.";
+      return;
+    }
+    try {
+      const json = await apiJson(`/api/projects/${projectId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: name }),
+      });
+      const p = state.projects.find((x) => x.id === projectId);
+      if (p && json?.project?.title) p.title = String(json.project.title);
+      if (msgEl) msgEl.textContent = "Vault name saved.";
+      renderCenterStage();
+    } catch (e) {
+      if (msgEl) msgEl.textContent = e instanceof Error ? e.message : "Failed to save vault name.";
+    }
+  });
+  $("vaultSettingsSaveGeneralBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const readCb = (id, dflt = false) => Boolean($(id)?.checked ?? dflt);
+    const settingsPayload = {
+      default_branch: String($("vaultSettingsDefaultBranchInput")?.value || "main").trim() || "main",
+      allow_merge_commit: readCb("vaultSettingsAllowMergeCommit", true),
+      allow_squash_merge: readCb("vaultSettingsAllowSquashMerge", true),
+      allow_rebase_merge: readCb("vaultSettingsAllowRebaseMerge", true),
+      allow_auto_merge: readCb("vaultSettingsAllowAutoMerge"),
+      auto_delete_head_branches: readCb("vaultSettingsAutoDeleteHeads"),
+      always_suggest_update_pr_branches: readCb("vaultSettingsSuggestUpdatePr"),
+      release_immutability: readCb("vaultSettingsReleaseImmutability"),
+      branch_protection_enabled: readCb("vaultSettingsBranchProtection"),
+      require_signoff_web_commits: readCb("vaultSettingsRequireSignoff"),
+      allow_commit_comments: readCb("vaultSettingsAllowCommitComments", true),
+      include_git_lfs_in_archives: readCb("vaultSettingsIncludeLfsArchives"),
+      auto_close_issues_with_merged_pr: readCb("vaultSettingsAutoCloseIssues", true),
+      feature_wiki: readCb("vaultSettingsFeatureWiki"),
+      feature_issues: readCb("vaultSettingsFeatureIssues", true),
+      feature_projects: readCb("vaultSettingsFeatureProjects", true),
+      feature_pull_requests: readCb("vaultSettingsFeaturePullRequests", true),
+      feature_discussions: readCb("vaultSettingsFeatureDiscussions"),
+      feature_sponsorships: readCb("vaultSettingsFeatureSponsorships"),
+    };
+    if (!settingsPayload.allow_merge_commit && !settingsPayload.allow_squash_merge && !settingsPayload.allow_rebase_merge) {
+      if (msgEl) msgEl.textContent = "Enable at least one merge method (merge, squash, or rebase).";
+      return;
+    }
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: settingsPayload }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : settingsPayload;
+      if (msgEl) msgEl.textContent = "Project settings saved.";
+      await renderVaultSettingsPanel(projectId);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save project settings.";
+    }
+  });
+  $("vaultSettingsSaveVisibilityBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const visibility = String($("vaultSettingsVisibilitySelect")?.value || "private").trim();
+    try {
+      const json = await apiJson(`/api/projects/${projectId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visibility }),
+      });
+      const p = state.projects.find((x) => x.id === projectId);
+      if (p) p.visibility = visibility;
+      if (msgEl) msgEl.textContent = "Visibility updated.";
+      renderCenterStage();
+      if (json?.project?.title && p) p.title = String(json.project.title);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to update visibility.";
+    }
+  });
+  $("vaultSettingsSaveArchiveBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const curr = vaultSettingsByProjectId[projectId] && typeof vaultSettingsByProjectId[projectId] === "object"
+      ? vaultSettingsByProjectId[projectId]
+      : {};
+    const archived = !Boolean(curr.archived);
+    const actionLabel = archived ? "archive" : "unarchive";
+    if (!confirm(`Are you sure you want to ${actionLabel} this project?`)) return;
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { archived } }),
+      });
+      const prev = vaultSettingsByProjectId[projectId] && typeof vaultSettingsByProjectId[projectId] === "object" ? vaultSettingsByProjectId[projectId] : {};
+      vaultSettingsByProjectId[projectId] = { ...prev, archived, ...(json?.settings && typeof json.settings === "object" ? json.settings : {}) };
+      if (msgEl) msgEl.textContent = archived ? "Vault archived." : "Vault unarchived.";
+      await renderVaultSettingsPanel(projectId);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to update archive state.";
+    }
+  });
+  $("vaultSettingsDisableBranchProtectionBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const curr = vaultSettingsByProjectId[projectId] && typeof vaultSettingsByProjectId[projectId] === "object"
+      ? vaultSettingsByProjectId[projectId]
+      : {};
+    if (!curr.branch_protection_enabled) {
+      if (msgEl) msgEl.textContent = "Branch protection is already disabled.";
+      return;
+    }
+    if (!confirm("Disable branch protection rules for this project?")) return;
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { branch_protection_enabled: false } }),
+      });
+      const prev = vaultSettingsByProjectId[projectId] && typeof vaultSettingsByProjectId[projectId] === "object" ? vaultSettingsByProjectId[projectId] : {};
+      vaultSettingsByProjectId[projectId] = {
+        ...prev,
+        branch_protection_enabled: false,
+        ...(json?.settings && typeof json.settings === "object" ? json.settings : {}),
+      };
+      if (msgEl) msgEl.textContent = "Branch protection rules disabled.";
+      await renderVaultSettingsPanel(projectId);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to disable branch protection.";
+    }
+  });
+  $("vaultSettingsTransferBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const targetUserId = String($("vaultSettingsTransferUserId")?.value || "").trim();
+    if (!targetUserId) {
+      if (msgEl) msgEl.textContent = "Enter target collaborator user ID for transfer.";
+      return;
+    }
+    try {
+      await apiJson(`/api/projects/${projectId}/settings/transfer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target_user_id: targetUserId }),
+      });
+      if (msgEl) msgEl.textContent = "Ownership transferred.";
+      if ($("vaultSettingsTransferUserId")) $("vaultSettingsTransferUserId").value = "";
+      await refreshProjectList();
+      renderCenterStage();
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to transfer ownership.";
+    }
+  });
+  $("vaultSettingsDeleteVaultBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const project = state.projects.find((p) => p.id === projectId);
+    const title = project?.title || "this vault";
+    if (!confirm(`Delete project "${title}"? This cannot be undone.`)) return;
+    try {
+      await deleteWebProject(projectId, { skipConfirm: true });
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to delete project.";
+    }
+  });
+  $("vaultSettingsSaveRulesBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          settings: {
+            rule_block_main_merges: Boolean($("vaultSettingsRuleBlockMainMerges")?.checked),
+            rule_require_linear_history: Boolean($("vaultSettingsRuleRequireLinearHistory")?.checked),
+          },
+        }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Rules saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save rules.";
+    }
+  });
+  $("vaultSettingsSaveActionsBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const actions_policy = $("vaultSettingsActionsPolicyDisabled")?.checked
+      ? "disabled"
+      : $("vaultSettingsActionsPolicySelected")?.checked
+        ? "selected"
+        : "all";
+    const actions_workflow_permissions = $("vaultSettingsActionsWorkflowPermsReadWrite")?.checked ? "read_write" : "read";
+    const retention = Math.max(1, Math.min(400, Number($("vaultSettingsActionsRetentionDays")?.value || 90)));
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          settings: {
+            actions_policy,
+            actions_require_pinned_sha: Boolean($("vaultSettingsActionsRequirePinnedSha")?.checked),
+            actions_artifact_retention_days: retention,
+            actions_allow_fork_pr_workflows: Boolean($("vaultSettingsActionsForkPrWorkflows")?.checked),
+            actions_workflow_permissions,
+            actions_can_approve_pull_requests: Boolean($("vaultSettingsActionsCanApprovePr")?.checked),
+          },
+        }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Actions settings saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save actions settings.";
+    }
+  });
+  $("vaultSettingsSaveRunnersBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { runners_enabled: Boolean($("vaultSettingsRunnersEnabled")?.checked) } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Runner settings saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save runner settings.";
+    }
+  });
+  $("vaultSettingsSaveOidcBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { oidc_use_default_sub: Boolean($("vaultSettingsOidcUseDefaultSub")?.checked) } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "OIDC settings saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save OIDC settings.";
+    }
+  });
+  $("vaultSettingsSaveModelsBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const models_mode = String($("vaultSettingsModelsMode")?.value || "disabled") === "enabled" ? "enabled" : "disabled";
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { models_mode } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Models settings saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save models settings.";
+    }
+  });
+  $("vaultSettingsWebhookAddBtn")?.addEventListener("click", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const url = String($("vaultSettingsWebhookUrlIn")?.value || "").trim();
+    if (!url) return;
+    const name = String($("vaultSettingsWebhookNameIn")?.value || "").trim();
+    const prev = { ...getVaultSettingsRecord(projectId) };
+    if (!Array.isArray(prev.webhooks)) prev.webhooks = [];
+    prev.webhooks.push({ url, name: name || null, active: true });
+    vaultSettingsByProjectId[projectId] = prev;
+    if ($("vaultSettingsWebhookUrlIn")) $("vaultSettingsWebhookUrlIn").value = "";
+    if ($("vaultSettingsWebhookNameIn")) $("vaultSettingsWebhookNameIn").value = "";
+    renderVaultWebhooksList(prev);
+  });
+  $("vaultSettingsWebhooksList")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-vault-webhook-remove]");
+    if (!btn || !centerStage.activeProjectId) return;
+    const projectId = centerStage.activeProjectId;
+    const idx = Number(btn.getAttribute("data-vault-webhook-remove"));
+    if (Number.isNaN(idx)) return;
+    const prev = { ...getVaultSettingsRecord(projectId) };
+    if (!Array.isArray(prev.webhooks)) return;
+    prev.webhooks.splice(idx, 1);
+    vaultSettingsByProjectId[projectId] = prev;
+    renderVaultWebhooksList(prev);
+  });
+  $("vaultSettingsSaveWebhooksBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const hooks = Array.isArray(getVaultSettingsRecord(projectId).webhooks) ? getVaultSettingsRecord(projectId).webhooks : [];
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { webhooks: hooks } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Webhooks saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save webhooks.";
+    }
+  });
+  $("vaultSettingsSaveEnvironmentsBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const raw = String($("vaultSettingsEnvironmentsText")?.value || "");
+    const deployment_environments = raw
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { deployment_environments } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Environments saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save environments.";
+    }
+  });
+  $("vaultSettingsSavePagesBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          settings: {
+            pages_enabled: Boolean($("vaultSettingsPagesEnabled")?.checked),
+            pages_note: String($("vaultSettingsPagesNote")?.value || "").trim() || null,
+          },
+        }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Pages settings saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save Pages settings.";
+    }
+  });
+  $("vaultSettingsSaveAdvancedSecurityBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const advanced_security = {
+      dependency_graph: Boolean($("vaultSettingsSecDepGraph")?.checked),
+      dependabot_alerts: Boolean($("vaultSettingsSecDepAlerts")?.checked),
+      dependabot_security_updates: Boolean($("vaultSettingsSecDepSecUpdates")?.checked),
+      dependabot_grouped_security: Boolean($("vaultSettingsSecDepGrouped")?.checked),
+      dependabot_version_updates: Boolean($("vaultSettingsSecDepVersionUpdates")?.checked),
+      dependabot_self_hosted_runners: Boolean($("vaultSettingsSecDepSelfHosted")?.checked),
+      security_policy_enabled: Boolean($("vaultSettingsSecPolicyEnabled")?.checked),
+      security_policy_body: String($("vaultSettingsSecurityPolicyBody")?.value || ""),
+      code_scanning_enabled: Boolean($("vaultSettingsSecCodeScanning")?.checked),
+    };
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { advanced_security } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Advanced Security saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save Advanced Security.";
+    }
+  });
+  $("vaultSettingsDeployKeyAddBtn")?.addEventListener("click", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const title = String($("vaultSettingsDeployKeyTitleIn")?.value || "").trim();
+    if (!title) return;
+    const fingerprint = String($("vaultSettingsDeployKeyFpIn")?.value || "").trim();
+    const prev = { ...getVaultSettingsRecord(projectId) };
+    if (!Array.isArray(prev.deploy_keys)) prev.deploy_keys = [];
+    const id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `dk_${Date.now()}`;
+    prev.deploy_keys.push({ id, title, fingerprint: fingerprint || null });
+    vaultSettingsByProjectId[projectId] = prev;
+    if ($("vaultSettingsDeployKeyTitleIn")) $("vaultSettingsDeployKeyTitleIn").value = "";
+    if ($("vaultSettingsDeployKeyFpIn")) $("vaultSettingsDeployKeyFpIn").value = "";
+    renderVaultDeployKeysList(prev);
+  });
+  $("vaultSettingsDeployKeysList")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-vault-deploy-key-remove]");
+    if (!btn || !centerStage.activeProjectId) return;
+    const projectId = centerStage.activeProjectId;
+    const idx = Number(btn.getAttribute("data-vault-deploy-key-remove"));
+    if (Number.isNaN(idx)) return;
+    const prev = { ...getVaultSettingsRecord(projectId) };
+    if (!Array.isArray(prev.deploy_keys)) return;
+    prev.deploy_keys.splice(idx, 1);
+    vaultSettingsByProjectId[projectId] = prev;
+    renderVaultDeployKeysList(prev);
+  });
+  $("vaultSettingsSaveDeployKeysBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const keys = Array.isArray(getVaultSettingsRecord(projectId).deploy_keys) ? getVaultSettingsRecord(projectId).deploy_keys : [];
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { deploy_keys: keys } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Deploy keys saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save deploy keys.";
+    }
+  });
+  function patchRepoSecretsPartial(projectId, partial) {
+    const prev = { ...getVaultSettingsRecord(projectId) };
+    const rs = getRepoSecretsFromSettings(prev);
+    const merged = { ...rs, ...partial };
+    prev.repository_secrets = merged;
+    return prev;
+  }
+  $("vaultSettingsSecretActionAddBtn")?.addEventListener("click", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const name = String($("vaultSettingsSecretActionNameIn")?.value || "").trim().toUpperCase().replace(/\s+/g, "_");
+    if (!name) return;
+    const rs = getRepoSecretsFromSettings(getVaultSettingsRecord(projectId));
+    rs.actions.push({ name, updated_at: new Date().toISOString() });
+    vaultSettingsByProjectId[projectId] = patchRepoSecretsPartial(projectId, { actions: rs.actions });
+    if ($("vaultSettingsSecretActionNameIn")) $("vaultSettingsSecretActionNameIn").value = "";
+    renderVaultSecretRows("vaultSettingsSecretsActionsList", "actions", "data-secret-actions-remove");
+  });
+  $("vaultSettingsSecretsActionsList")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-secret-actions-remove]");
+    if (!btn || !centerStage.activeProjectId) return;
+    const idx = Number(btn.getAttribute("data-secret-actions-remove"));
+    if (Number.isNaN(idx)) return;
+    const projectId = centerStage.activeProjectId;
+    const rs = getRepoSecretsFromSettings(getVaultSettingsRecord(projectId));
+    rs.actions.splice(idx, 1);
+    vaultSettingsByProjectId[projectId] = patchRepoSecretsPartial(projectId, { actions: rs.actions });
+    renderVaultSecretRows("vaultSettingsSecretsActionsList", "actions", "data-secret-actions-remove");
+  });
+  $("vaultSettingsSaveSecretsActionsBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const rs = getRepoSecretsFromSettings(getVaultSettingsRecord(projectId));
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { repository_secrets: rs } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Actions secrets saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save secrets.";
+    }
+  });
+  $("vaultSettingsSecretCodespaceAddBtn")?.addEventListener("click", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const name = String($("vaultSettingsSecretCodespaceNameIn")?.value || "").trim().toUpperCase().replace(/\s+/g, "_");
+    if (!name) return;
+    const rs = getRepoSecretsFromSettings(getVaultSettingsRecord(projectId));
+    rs.codespaces.push({ name, updated_at: new Date().toISOString() });
+    vaultSettingsByProjectId[projectId] = patchRepoSecretsPartial(projectId, { codespaces: rs.codespaces });
+    if ($("vaultSettingsSecretCodespaceNameIn")) $("vaultSettingsSecretCodespaceNameIn").value = "";
+    renderVaultSecretRows("vaultSettingsSecretsCodespacesList", "codespaces", "data-secret-codespaces-remove");
+  });
+  $("vaultSettingsSecretsCodespacesList")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-secret-codespaces-remove]");
+    if (!btn || !centerStage.activeProjectId) return;
+    const idx = Number(btn.getAttribute("data-secret-codespaces-remove"));
+    if (Number.isNaN(idx)) return;
+    const projectId = centerStage.activeProjectId;
+    const rs = getRepoSecretsFromSettings(getVaultSettingsRecord(projectId));
+    rs.codespaces.splice(idx, 1);
+    vaultSettingsByProjectId[projectId] = patchRepoSecretsPartial(projectId, { codespaces: rs.codespaces });
+    renderVaultSecretRows("vaultSettingsSecretsCodespacesList", "codespaces", "data-secret-codespaces-remove");
+  });
+  $("vaultSettingsSaveSecretsCodespacesBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const rs = getRepoSecretsFromSettings(getVaultSettingsRecord(projectId));
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { repository_secrets: rs } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Codespaces secrets saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save secrets.";
+    }
+  });
+  $("vaultSettingsSecretDependabotAddBtn")?.addEventListener("click", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const name = String($("vaultSettingsSecretDependabotNameIn")?.value || "").trim().toUpperCase().replace(/\s+/g, "_");
+    if (!name) return;
+    const rs = getRepoSecretsFromSettings(getVaultSettingsRecord(projectId));
+    rs.dependabot.push({ name, updated_at: new Date().toISOString() });
+    vaultSettingsByProjectId[projectId] = patchRepoSecretsPartial(projectId, { dependabot: rs.dependabot });
+    if ($("vaultSettingsSecretDependabotNameIn")) $("vaultSettingsSecretDependabotNameIn").value = "";
+    renderVaultSecretRows("vaultSettingsSecretsDependabotList", "dependabot", "data-secret-dependabot-remove");
+  });
+  $("vaultSettingsSecretsDependabotList")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-secret-dependabot-remove]");
+    if (!btn || !centerStage.activeProjectId) return;
+    const idx = Number(btn.getAttribute("data-secret-dependabot-remove"));
+    if (Number.isNaN(idx)) return;
+    const projectId = centerStage.activeProjectId;
+    const rs = getRepoSecretsFromSettings(getVaultSettingsRecord(projectId));
+    rs.dependabot.splice(idx, 1);
+    vaultSettingsByProjectId[projectId] = patchRepoSecretsPartial(projectId, { dependabot: rs.dependabot });
+    renderVaultSecretRows("vaultSettingsSecretsDependabotList", "dependabot", "data-secret-dependabot-remove");
+  });
+  $("vaultSettingsSaveSecretsDependabotBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const rs = getRepoSecretsFromSettings(getVaultSettingsRecord(projectId));
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { repository_secrets: rs } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Dependency automation secrets saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save secrets.";
+    }
+  });
+  $("vaultSettingsGitHubAppAddBtn")?.addEventListener("click", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const name = String($("vaultSettingsGitHubAppNameIn")?.value || "").trim();
+    if (!name) return;
+    const developer = String($("vaultSettingsGitHubAppDevIn")?.value || "").trim();
+    const prev = { ...getVaultSettingsRecord(projectId) };
+    if (!Array.isArray(prev.github_apps)) prev.github_apps = [];
+    prev.github_apps.push({ name, developer: developer || null });
+    vaultSettingsByProjectId[projectId] = prev;
+    if ($("vaultSettingsGitHubAppNameIn")) $("vaultSettingsGitHubAppNameIn").value = "";
+    if ($("vaultSettingsGitHubAppDevIn")) $("vaultSettingsGitHubAppDevIn").value = "";
+    renderVaultGitHubAppsList(prev);
+  });
+  $("vaultSettingsGitHubAppsList")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-vault-gh-app-remove]");
+    if (!btn || !centerStage.activeProjectId) return;
+    const idx = Number(btn.getAttribute("data-vault-gh-app-remove"));
+    if (Number.isNaN(idx)) return;
+    const projectId = centerStage.activeProjectId;
+    const prev = { ...getVaultSettingsRecord(projectId) };
+    if (!Array.isArray(prev.github_apps)) return;
+    prev.github_apps.splice(idx, 1);
+    vaultSettingsByProjectId[projectId] = prev;
+    renderVaultGitHubAppsList(prev);
+  });
+  $("vaultSettingsSaveGitHubAppsBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const apps = Array.isArray(getVaultSettingsRecord(projectId).github_apps) ? getVaultSettingsRecord(projectId).github_apps : [];
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { github_apps: apps } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Connected integrations saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save connected integrations.";
+    }
+  });
+  $("vaultSettingsSaveEmailNotificationsBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const email_notifications = {
+      addresses: String($("vaultSettingsEmailAddresses")?.value || ""),
+      approved_header: String($("vaultSettingsEmailApprovedHeader")?.value || ""),
+      active: Boolean($("vaultSettingsEmailActive")?.checked),
+    };
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { email_notifications } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = "Email notifications saved.";
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to save email notifications.";
+    }
+  });
+  async function patchVaultHubAdvancedSecurity(projectId, partial, okMsg) {
+    const msgEl = $("vaultSecurityPanelMsg");
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: { advanced_security: partial } }),
+      });
+      vaultSettingsByProjectId[projectId] = json?.settings && typeof json.settings === "object" ? json.settings : {};
+      if (msgEl) msgEl.textContent = okMsg || "Saved.";
+      await renderVaultSecurityPanel(projectId);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Save failed.";
+    }
+  }
+  $("vaultSecurityBtnTogglePolicy")?.addEventListener("click", () => {
+    const ed = $("vaultSecurityPolicyEditor");
+    if (!ed) return;
+    const open = ed.classList.contains("hidden");
+    if (open) ed.classList.remove("hidden");
+    else ed.classList.add("hidden");
+  });
+  $("vaultSecurityBtnCancelPolicy")?.addEventListener("click", () => {
+    $("vaultSecurityPolicyEditor")?.classList.add("hidden");
+  });
+  $("vaultSecurityBtnSavePolicy")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const raw = String($("vaultSecurityPolicyBody")?.value || "");
+    const trimmed = raw.trim();
+    await patchVaultHubAdvancedSecurity(
+      projectId,
+      {
+        security_policy_enabled: trimmed.length > 0,
+        security_policy_body: raw,
+      },
+      "Security policy saved."
+    );
+    $("vaultSecurityPolicyEditor")?.classList.add("hidden");
+  });
+  $("vaultSecurityBtnToggleDependabot")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const sec = getAdvancedSecurityFromSettings(getVaultSettingsRecord(projectId));
+    await patchVaultHubAdvancedSecurity(projectId, { dependabot_alerts: !sec.dependabot_alerts }, "Dependency alerts updated.");
+  });
+  $("vaultSecurityBtnToggleCodeScan")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const sec = getAdvancedSecurityFromSettings(getVaultSettingsRecord(projectId));
+    await patchVaultHubAdvancedSecurity(projectId, { code_scanning_enabled: !sec.code_scanning_enabled }, "Code scanning updated.");
+  });
+  $("vaultSecurityCodeScanLearnMore")?.addEventListener("click", async (e) => {
+    e.preventDefault();
+    try {
+      const base = await getWebBase();
+      const clean = String(base || "").replace(/\/$/, "");
+      if (clean && window.esiDesktopApi?.openExternal) {
+        await window.esiDesktopApi.openExternal(`${clean}/legal/terms`);
+      }
+    } catch {
+      /* ignore */
+    }
+  });
+  $("vaultBranchDebugToggleBtn")?.addEventListener("click", () => {
+    const on = !isBranchAttributionDebugEnabled();
+    setBranchAttributionDebugEnabled(on);
+    if (centerStage.activeProjectId) {
+      const projectId = centerStage.activeProjectId;
+      stateBranchMetaByProjectId[projectId] = null;
+      void refreshProjectStateBranchMeta(projectId, { force: true });
+      void renderVaultSettingsPanel(projectId);
+      renderCenterStage();
+    }
+  });
+  $("desktopSettingsNav")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-settings-pane]");
+    if (!btn) return;
+    const pane = btn.getAttribute("data-settings-pane") || "general";
+    if (pane === "marketplace") {
+      setCenterStageView("marketplace");
+      return;
+    }
+    setDesktopSettingsPane(pane);
+  });
+  $("desktopSettingsOpenExternalBtn")?.addEventListener("click", () => {
+    void openProjectOnWeb("/settings");
+  });
+  $("desktopSettingsPlanManageBtn")?.addEventListener("click", () => {
+    void openProjectOnWeb("/settings");
+  });
+  $("desktopSettingsPlanUpgradeBtn")?.addEventListener("click", () => {
+    void openProjectOnWeb("/settings");
+  });
+  $("desktopSettingsEditorOpenBtn")?.addEventListener("click", () => {
+    void openProjectOnWeb("/settings");
+  });
+  $("desktopSettingsShortcutsOpenBtn")?.addEventListener("click", () => {
+    void openProjectOnWeb("/settings");
+  });
+  $("desktopSettingsResetDialogsBtn")?.addEventListener("click", () => {
+    try {
+      const keys = Object.keys(localStorage).filter((k) => k.startsWith(LS_DIALOG_SUPPRESS_PREFIX));
+      keys.forEach((k) => localStorage.removeItem(k));
+      if (commitStatus) {
+        commitStatus.textContent = keys.length
+          ? `Reset ${keys.length} dialog preference(s).`
+          : "No suppressed dialogs to reset.";
+      }
+    } catch {
+      if (commitStatus) commitStatus.textContent = "Could not reset dialog preferences.";
+    }
+  });
+
+  function bindDesktopGenToggle(id, key) {
+    const el = $(id);
+    if (!el) return;
+    syncDesktopGenToggleFromStorage(id, key);
+    el.addEventListener("change", () => {
+      localStorage.setItem(key, el.checked ? "1" : "0");
+      scheduleDesktopPreferencesSave();
+    });
+  }
+
+  const shareSel = $("desktopSettingsShareDataSelect");
+  if (shareSel) {
+    const raw = localStorage.getItem(LS_DESKTOP_SHARE_DATA);
+    if (raw === "share" || raw === "minimal" || raw === "none") shareSel.value = raw;
+    syncDesktopPrivacyCheckFromSelect();
+    shareSel.addEventListener("change", () => {
+      localStorage.setItem(LS_DESKTOP_SHARE_DATA, shareSel.value);
+      syncDesktopPrivacyCheckFromSelect();
+      scheduleDesktopPreferencesSave();
+    });
+  }
+
+  bindDesktopGenToggle("desktopSettingsSyncLayoutsToggle", LS_GEN_SYNC_LAYOUTS);
+  bindDesktopGenToggle("desktopSettingsStatusBarToggle", LS_GEN_STATUS_BAR);
+  bindDesktopGenToggle("desktopSettingsAutoHideEditorToggle", LS_GEN_AUTO_HIDE_EDITOR);
+  bindDesktopGenToggle("desktopSettingsSysNotifToggle", LS_GEN_SYS_NOTIF);
+  bindDesktopGenToggle("desktopSettingsTrayToggle", LS_GEN_TRAY);
+  bindDesktopGenToggle("desktopSettingsCompletionSoundToggle", LS_GEN_COMPLETION_SOUND);
+
+  $("desktopSettingsLogOutBtn")?.addEventListener("click", () => {
+    if (state.token) resetToSignIn();
+    closeSettingsTab();
+  });
+  $("vaultSettingsRefreshCollaboratorsBtn")?.addEventListener("click", async () => {
+    if (!centerStage.activeProjectId) return;
+    vaultCollaboratorsByProjectId[centerStage.activeProjectId] = null;
+    await renderVaultSettingsPanel(centerStage.activeProjectId);
+  });
+  $("vaultSettingsAddPeopleToggleBtn")?.addEventListener("click", () => {
+    const panel = $("vaultSettingsAddPeoplePanel");
+    if (!panel) return;
+    panel.classList.toggle("hidden");
+  });
+  $("vaultSettingsCollaboratorSearch")?.addEventListener("input", () => {
+    if (!centerStage.activeProjectId) return;
+    void renderVaultSettingsPanel(centerStage.activeProjectId);
+  });
+  $("vaultSettingsCollaboratorTypeFilter")?.addEventListener("change", () => {
+    if (!centerStage.activeProjectId) return;
+    void renderVaultSettingsPanel(centerStage.activeProjectId);
+  });
+  $("vaultSettingsAddCollaboratorBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    const userId = String($("vaultSettingsCollaboratorUserId")?.value || "").trim();
+    const role = String($("vaultSettingsCollaboratorRole")?.value || "viewer").trim();
+    if (!userId) {
+      if (msgEl) msgEl.textContent = "Enter collaborator user ID.";
+      return;
+    }
+    try {
+      await apiJson(`/api/projects/${projectId}/collaborators`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, role }),
+      });
+      vaultCollaboratorsByProjectId[projectId] = null;
+      if (msgEl) msgEl.textContent = "Collaborator updated.";
+      if ($("vaultSettingsCollaboratorUserId")) $("vaultSettingsCollaboratorUserId").value = "";
+      await renderVaultSettingsPanel(projectId);
+    } catch (e) {
+      if (msgEl) msgEl.textContent = e instanceof Error ? e.message : "Failed to update collaborator.";
+    }
+  });
+  $("vaultSettingsCollaboratorsList")?.addEventListener("click", async (e) => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const btn = e.target?.closest?.("[data-settings-remove-collab]");
+    if (!btn) return;
+    const userId = String(btn.getAttribute("data-settings-remove-collab") || "").trim();
+    if (!userId) return;
+    const msgEl = $("vaultSettingsMsg");
+    try {
+      await apiJson(`/api/projects/${projectId}/collaborators/${encodeURIComponent(userId)}`, { method: "DELETE" });
+      vaultCollaboratorsByProjectId[projectId] = null;
+      if (msgEl) msgEl.textContent = "Collaborator removed.";
+      await renderVaultSettingsPanel(projectId);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to remove collaborator.";
+    }
+  });
+  $("vaultSettingsCollaboratorsList")?.addEventListener("change", async (e) => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const sel = e.target?.closest?.("[data-settings-collab-role]");
+    if (!sel) return;
+    const userId = String(sel.getAttribute("data-settings-collab-role") || "").trim();
+    const role = String(sel.value || "viewer").trim();
+    if (!userId) return;
+    const msgEl = $("vaultSettingsMsg");
+    try {
+      await apiJson(`/api/projects/${projectId}/collaborators`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: userId, role }),
+      });
+      vaultCollaboratorsByProjectId[projectId] = null;
+      if (msgEl) msgEl.textContent = `Role updated for ${userId}.`;
+      await renderVaultSettingsPanel(projectId);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to update collaborator role.";
+    }
+  });
+  $("vaultSettingsRefreshBranchesBtn")?.addEventListener("click", async () => {
+    if (!centerStage.activeProjectId) return;
+    await renderVaultSettingsPanel(centerStage.activeProjectId);
+  });
+  $("vaultSettingsCreateBranchBtn")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const msgEl = $("vaultSettingsMsg");
+    try {
+      await createVaultBranchForProject(projectId);
+      if (msgEl) msgEl.textContent = "Branch created.";
+      await renderVaultSettingsPanel(projectId);
+      renderCenterStage();
+    } catch (e) {
+      if (msgEl) msgEl.textContent = e instanceof Error ? e.message : "Failed to create branch.";
+    }
+  });
+  $("vaultSettingsBranchesList")?.addEventListener("click", async (e) => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const btn = e.target?.closest?.("[data-settings-switch-branch]");
+    if (!btn) return;
+    const branchName = String(btn.getAttribute("data-settings-switch-branch") || "").trim();
+    if (!branchName) return;
+    const msgEl = $("vaultSettingsMsg");
+    try {
+      await switchVaultWorkingBranch(projectId, branchName);
+      if (msgEl) msgEl.textContent = `Switched to branch "${branchName}".`;
+      await renderVaultSettingsPanel(projectId);
+      renderCenterStage();
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "Failed to switch branch.";
+    }
+  });
+  $("btnCreatePullRequest")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const source_branch = String($("prSourceBranch")?.value || "").trim();
+    const target_branch = String($("prTargetBranch")?.value || "main").trim() || "main";
+    const title = String($("prTitle")?.value || "").trim();
+    const description = String($("prDescription")?.value || "").trim();
+    if (!source_branch || !title) {
+      const m = $("prPanelMsg");
+      if (m) m.textContent = "Enter source branch and title.";
+      return;
+    }
+    try {
+      await apiJson(`/api/projects/${projectId}/pull-requests`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source_branch, target_branch, title, description }),
+      });
+      if ($("prTitle")) $("prTitle").value = "";
+      if ($("prDescription")) $("prDescription").value = "";
+      await refreshPullRequestsPanel(projectId);
+    } catch (e) {
+      const m = $("prPanelMsg");
+      if (m) m.textContent = e instanceof Error ? e.message : "Failed to create review.";
+    }
+  });
+  $("replayModeSelect")?.addEventListener("change", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const ui = getReplayUi(projectId);
+    const next = String($("replayModeSelect")?.value || "moments").trim();
+    ui.mode =
+      next === "events" || next === "decisions" || next === "outcomes" || next === "episodes" || next === "constraints"
+        ? next
+        : "moments";
+    ui.selectedId = null;
+    await refreshReplayPanel(projectId);
+  });
+  $("replayFilterInput")?.addEventListener("input", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const ui = getReplayUi(projectId);
+    ui.filter = String($("replayFilterInput")?.value || "");
+    renderReplayPanel(projectId);
+  });
+  $("btnReplayRefresh")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    await refreshReplayPanel(projectId);
+  });
+  $("btnReplaySeed")?.addEventListener("click", async () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const ui = getReplayUi(projectId);
+    const msgEl = $("replayPanelMsg");
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/replay/seed`, { method: "POST" });
+      const seeded = Array.isArray(json?.seeded) ? json.seeded.length : 0;
+      const skipped = Array.isArray(json?.skipped) ? json.skipped.length : 0;
+      ui.msg = `Seeded replay memory (${seeded} inserted, ${skipped} skipped).`;
+      if (msgEl) msgEl.textContent = ui.msg;
+      await refreshReplayPanel(projectId);
+    } catch (err) {
+      const msg = mapReplayUiErrorMessage(err instanceof Error ? err.message : "Failed to seed replay memory.");
+      ui.msg = msg;
+      if (msgEl) msgEl.textContent = msg;
+    }
+  });
+  $("replayList")?.addEventListener("click", (e) => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const btn = e.target?.closest?.("[data-replay-open]");
+    if (!btn) return;
+    const id = String(btn.getAttribute("data-replay-open") || "").trim();
+    if (!id) return;
+    const ui = getReplayUi(projectId);
+    ui.selectedId = id;
+    if (ui.mode === "events") {
+      void loadReplayEventAssessments(projectId, id).then(() => renderReplayPanel(projectId));
+      return;
+    }
+    renderReplayPanel(projectId);
+  });
+  $("replayDetail")?.addEventListener("click", async (e) => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const btn = e.target?.closest?.("[data-replay-action]");
+    if (!btn) return;
+    const action = String(btn.getAttribute("data-replay-action") || "").trim();
+    const ui = getReplayUi(projectId);
+    const msgEl = $("replayPanelMsg");
+    try {
+      if (action === "add-constraint") {
+        const constraint_type = String($("replayNewConstraintType")?.value || "").trim();
+        const title = String($("replayNewConstraintTitle")?.value || "").trim();
+        const description = String($("replayNewConstraintDescription")?.value || "").trim();
+        const severity = String($("replayNewConstraintSeverity")?.value || "medium").trim();
+        await apiJson(`/api/projects/${projectId}/constraints`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ constraint_type, title, description, severity }),
+        });
+      } else if (action === "add-outcome") {
+        const outcome_type = String($("replayNewOutcomeType")?.value || "success").trim();
+        const impact_scope = String($("replayNewOutcomeImpact")?.value || "other").trim();
+        const summary = String($("replayNewOutcomeSummary")?.value || "").trim();
+        await apiJson(`/api/projects/${projectId}/replay/outcomes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ outcome_type, impact_scope, summary }),
+        });
+      } else if (action === "add-episode") {
+        const phase = String($("replayNewEpisodePhase")?.value || "exploration").trim();
+        const title = String($("replayNewEpisodeTitle")?.value || "").trim();
+        const summary = String($("replayNewEpisodeSummary")?.value || "").trim();
+        await apiJson(`/api/projects/${projectId}/replay/episodes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phase, title, summary }),
+        });
+      } else if (action === "add-assessment") {
+        const eventId = String(ui.selectedId || "").trim();
+        if (!eventId) throw new Error("Select an event first.");
+        const perspective = String($("replayAssessPerspective")?.value || "other").trim();
+        const concern_class = String($("replayAssessConcernClass")?.value || "other").trim();
+        const sentiment = String($("replayAssessSentiment")?.value || "neutral").trim();
+        const confidence_status = String($("replayAssessConfidence")?.value || "inferred").trim();
+        const summary = String($("replayAssessSummary")?.value || "").trim();
+        await apiJson(`/api/projects/${projectId}/events/${encodeURIComponent(eventId)}/assessments`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ perspective, concern_class, sentiment, confidence_status, summary }),
+        });
+        ui.assessmentsByEventId[eventId] = [];
+        const rows = await loadReplayEventAssessments(projectId, eventId);
+        ui.assessmentsByEventId[eventId] = rows;
+      }
+      if (msgEl) msgEl.textContent = "";
+      await refreshReplayPanel(projectId);
+      ui.selectedId = null;
+    } catch (err) {
+      if (msgEl) {
+        msgEl.textContent = mapReplayUiErrorMessage(err instanceof Error ? err.message : "Replay action failed.");
+      }
+    }
+  });
+  $("prFilterSourceBranch")?.addEventListener("input", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const ui = getPullRequestUi(projectId);
+    ui.filterSource = String($("prFilterSourceBranch")?.value || "");
+    renderPullRequestsPanel(projectId);
+  });
+  $("prFilterTargetBranch")?.addEventListener("input", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const ui = getPullRequestUi(projectId);
+    ui.filterTarget = String($("prFilterTargetBranch")?.value || "");
+    renderPullRequestsPanel(projectId);
+  });
+  $("btnPrFilterClear")?.addEventListener("click", () => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const ui = getPullRequestUi(projectId);
+    ui.filterSource = "";
+    ui.filterTarget = "";
+    if ($("prFilterSourceBranch")) $("prFilterSourceBranch").value = "";
+    if ($("prFilterTargetBranch")) $("prFilterTargetBranch").value = "";
+    renderPullRequestsPanel(projectId);
+  });
+  $("prList")?.addEventListener("click", async (e) => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const btn = e.target?.closest?.("[data-pr-open]");
+    if (!btn) return;
+    const prId = String(btn.getAttribute("data-pr-open") || "").trim();
+    if (!prId) return;
+    const ui = getPullRequestUi(projectId);
+    ui.selectedId = prId;
+    await loadPullRequestDetail(projectId, prId);
+  });
+  $("prDetail")?.addEventListener("click", async (e) => {
+    const projectId = centerStage.activeProjectId;
+    if (!projectId) return;
+    const actionEl = e.target?.closest?.("[data-pr-action]");
+    if (!actionEl) return;
+    const action = String(actionEl.getAttribute("data-pr-action") || "").trim();
+    const ui = getPullRequestUi(projectId);
+    const prId = String(ui.selectedId || "").trim();
+    if (!prId) return;
+    const msgEl = $("prPanelMsg");
+    try {
+      if (action === "comment") {
+        const body = String($("prCommentBody")?.value || "").trim();
+        if (!body) throw new Error("Comment cannot be empty.");
+        await apiJson(`/api/projects/${projectId}/pull-requests/${prId}/comments`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body }),
+        });
+      } else if (action === "approve" || action === "changes") {
+        const body = String($("prReviewBody")?.value || "").trim();
+        await apiJson(`/api/projects/${projectId}/pull-requests/${prId}/reviews`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            decision: action === "approve" ? "approved" : "changes_requested",
+            body,
+          }),
+        });
+      } else if (action === "merge") {
+        await apiJson(`/api/projects/${projectId}/pull-requests/${prId}/merge`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+      } else if (action === "assign") {
+        const reviewer_user_id = String($("prAssignReviewerUserId")?.value || "").trim();
+        if (!reviewer_user_id) throw new Error("Enter reviewer user id.");
+        await apiJson(`/api/projects/${projectId}/pull-requests/${prId}/assignments`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reviewer_user_id }),
+        });
+      } else if (action === "unassign") {
+        const reviewerId = String(actionEl.getAttribute("data-reviewer-id") || "").trim();
+        if (!reviewerId) throw new Error("Missing reviewer id.");
+        await apiJson(`/api/projects/${projectId}/pull-requests/${prId}/assignments/${encodeURIComponent(reviewerId)}`, {
+          method: "DELETE",
+        });
+      }
+      if (msgEl) msgEl.textContent = "";
+      await refreshPullRequestsPanel(projectId);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = err instanceof Error ? err.message : "PR action failed.";
+    }
+  });
+  $("vaultBranchDebugToggleBtn")?.addEventListener("click", () => {
+    const next = !isBranchAttributionDebugEnabled();
+    setBranchAttributionDebugEnabled(next);
+    const pid = centerStage.activeProjectId;
+    if (pid && centerStage.active === "project") {
+      renderProjectTab(pid);
+    }
   });
   $("projectTabSplitMapContent")?.addEventListener("click", () => {
     if (!centerStage.activeProjectId) return;
@@ -6625,28 +11618,18 @@ function bindUi() {
     /* voice — future */
   });
 
-  $("btnEchoVersions")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const panel = $("echoVersionsPanel");
-    const btn = $("btnEchoVersions");
-    if (!panel || !btn) return;
-    panel.classList.toggle("hidden");
-    btn.setAttribute("aria-expanded", String(!panel.classList.contains("hidden")));
-  });
-  document.addEventListener("click", (e) => {
-    const panel = $("echoVersionsPanel");
-    const btn = $("btnEchoVersions");
-    if (!panel || panel.classList.contains("hidden")) return;
-    if (e.target.closest("#btnEchoVersions") || e.target.closest("#echoVersionsPanel")) return;
-    panel.classList.add("hidden");
-    btn?.setAttribute("aria-expanded", "false");
-  });
+  // Echo dropdown removed from desktop composer UI (Vault/Branch live in status bar).
 
   $("btnComposerUndoAll")?.addEventListener("click", () => {
     const body = $("composerBody");
     if (body) body.value = "";
+    const files = getIntentFilesForActiveTab();
+    files.primaryFile = null;
+    files.previewFile = null;
+    clearComposerFileInputsUi();
     saveDomToActiveTab();
     syncComposerTextareaHeight();
+    updateFilesCountLabel();
     $("composerBody")?.focus();
   });
   $("btnComposerKeepAll")?.addEventListener("click", () => {
@@ -6659,6 +11642,7 @@ function bindUi() {
   });
   $("btnComposerReview")?.addEventListener("click", () => {
     $("composerBody")?.focus();
+    openComposerFilesDrawerExpanded();
     const el = $("commitStatus");
     if (el) el.textContent = "Review: check lane, files, and Echo — then push ↑";
     setTimeout(() => {
@@ -6701,14 +11685,51 @@ function bindUi() {
 
   $("statusFolderHint")?.addEventListener("click", () => void triggerFolderPicker());
 
-  $("filesCountLabel")?.addEventListener("click", () => $("btnPickPrimary")?.click());
-  $("btnChooseFolder").addEventListener("click", triggerFolderPicker);
-  $("folderPicker").addEventListener("change", onFolderPicked);
+  $("filesCountLabel")?.addEventListener("click", () => {
+    toggleComposerFilesDrawer();
+  });
+  document
+    .querySelector("#commitChrome .composer-ref-top-left")
+    ?.addEventListener("click", (e) => {
+      if ((e.target?.closest?.("#folderPicker") ?? null) !== null) return;
+      if (e.target?.closest?.("#filesCountLabel")) return;
+      toggleComposerFilesDrawer();
+    });
+  $("composerFilesDrawerHead")?.addEventListener("click", () => toggleComposerFilesDrawer());
+  $("btnComposerFilesClose")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    collapseComposerFilesDrawer();
+  });
+  $("composerFilesList")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-remove-role]");
+    if (!btn) return;
+    const role = String(btn.getAttribute("data-remove-role") || "").toLowerCase();
+    const files = getIntentFilesForActiveTab();
+    const pf = $("primaryFile");
+    const pr = $("previewFile");
+    if (role === "primary") {
+      files.primaryFile = null;
+      if (pf) pf.value = "";
+    } else if (role === "preview") {
+      files.previewFile = null;
+      if (pr) pr.value = "";
+    }
+    updateFilesCountLabel();
+  });
+  $("folderPicker")?.addEventListener("change", onFolderPicked);
 
   $("btnPickPrimary").addEventListener("click", () => $("primaryFile").click());
   $("btnPickPreview").addEventListener("click", () => $("previewFile").click());
-  $("primaryFile").addEventListener("change", updateFilesCountLabel);
-  $("previewFile").addEventListener("change", updateFilesCountLabel);
+  $("primaryFile").addEventListener("change", () => {
+    const files = getIntentFilesForActiveTab();
+    files.primaryFile = $("primaryFile")?.files?.[0] ?? null;
+    updateFilesCountLabel();
+  });
+  $("previewFile").addEventListener("change", () => {
+    const files = getIntentFilesForActiveTab();
+    files.previewFile = $("previewFile")?.files?.[0] ?? null;
+    updateFilesCountLabel();
+  });
 
   $("laneKey").addEventListener("change", () => {
     updateLaneStatus();
@@ -6717,23 +11738,36 @@ function bindUi() {
   $("oooVersion")?.addEventListener("change", () => {
     saveDomToActiveTab();
   });
-
+  $("composerIntent")?.addEventListener("change", () => {
+    syncComposerIntentPickerFromSelect();
+    saveDomToActiveTab();
+    syncComposerFilesFromActiveTab();
+  });
   $("composerBody")?.addEventListener("input", () => {
     saveDomToActiveTab();
     syncComposerTextareaHeight();
+    syncComposerContextRingVisual();
   });
   $("composerBody")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      const ta = $("composerBody");
+      if (!(ta?.value || "").trim()) return;
       e.preventDefault();
       const btn = $("btnCreateCommit");
       if (btn && !btn.disabled) handleCreateCommit();
       return;
     }
     if (e.key === "Enter" && !e.shiftKey) {
-      handleComposerSlashEnter(e);
+      const handled = handleComposerSlashEnter(e);
+      if (handled) return;
+      const ta = $("composerBody");
+      const text = (ta?.value || "").trim();
+      if (!text) return;
+      e.preventDefault();
+      const btn = $("btnCreateCommit");
+      if (btn && !btn.disabled) handleCreateCommit();
     }
   });
-
   $("tbSearch")?.addEventListener("input", () => {
     const q = ($("tbSearch").value || "").trim().toLowerCase();
     document.querySelectorAll("#welcomeRecentList .welcome-recent-row").forEach((row) => {
@@ -6765,6 +11799,40 @@ function bindUi() {
   $("btnTitlebarTeamChat")?.addEventListener("click", handleTitlebarTeamChat);
 
   initPanelResizers();
+
+  window.addEventListener("resize", () => {
+    syncComposerTextareaHeight();
+    syncComposerFilesDrawerTop();
+  });
+
+  bindComposerIntentPicker();
+  bindOooModelsPicker();
+  syncComposerIntentPickerFromSelect();
+  syncOooPickerFromSelect();
+  collapseComposerFilesDrawer();
+  if (typeof window.esiDesktopApi?.onFolderChanged === "function") {
+    window.esiDesktopApi.onFolderChanged((payload) => {
+      const pid = centerStage.activeProjectId;
+      if (!pid) return;
+      const preview = projectFolderPreviewById[pid] || null;
+      const root = String(preview?.folderPath || preview?.vaultRootPath || "").trim();
+      const eventRoot = String(payload?.folderPath || "").trim();
+      if (!root || !eventRoot || root.toLowerCase() !== eventRoot.toLowerCase()) return;
+      const now = Date.now();
+      const last = Number(folderSyncLastByProjectId[pid] || 0);
+      if (now - last < 1200) return;
+      folderSyncLastByProjectId[pid] = now;
+      void refreshProjectFolderPreview(pid).catch(() => null);
+    });
+  }
+
+  initDesktopAgentSettings();
+  initDesktopModelsSettings();
+  initDesktopTabSettings();
+  initDesktopCloudAgentsSettings();
+  initDesktopPluginsRulesToolsHooks();
+  initDesktopIndexingNetworkBetaSettings();
+  initDesktopMarketplaceSettings();
 }
 
 // --- Init ---
@@ -6794,6 +11862,8 @@ if (typeof window.esiDesktopApi?.onWindowMaximized === "function") {
   window.esiDesktopApi.onWindowMaximized((max) => setTitlebarMaximized(max));
 }
 refreshTitlebarMaximizeState();
+updateFilesCountLabel();
+syncComposerMetaStrip();
 
 if (typeof window.esiDesktopApi?.onComposerDraft === "function") {
   window.esiDesktopApi.onComposerDraft((text) => {
@@ -6841,5 +11911,6 @@ void (async () => {
   updateAccountChrome();
   await refreshProjectList();
   startProjectsSyncLoop();
+startFolderSyncLoop();
   await refreshOpenWebTooltips();
 })();

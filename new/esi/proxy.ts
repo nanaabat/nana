@@ -68,7 +68,13 @@ export async function proxy(request: NextRequest) {
         finalize.searchParams.set("exchange_key_hash", desktopHash);
         return NextResponse.redirect(finalize);
       }
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+      const after =
+        request.nextUrl.searchParams.get("redirect")?.trim() ||
+        request.nextUrl.searchParams.get("next")?.trim() ||
+        "";
+      const safe =
+        after.startsWith("/") && !after.startsWith("//") ? after : "/dashboard";
+      return NextResponse.redirect(new URL(safe, request.url));
     }
   } catch {
     // If anything fails, allow request to continue rather than 500.

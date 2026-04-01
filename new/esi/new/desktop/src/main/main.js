@@ -1,7 +1,7 @@
 const path = require("path");
 const fs = require("fs");
 const util = require("util");
-const { spawn } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
 const {
   app,
   BrowserWindow,
@@ -248,6 +248,9 @@ let mainWindow;
 let commitHudWindow;
 let tray;
 let terminalProc = null;
+let folderWatcher = null;
+let watchedFolderPath = "";
+let lastFolderEventMs = 0;
 /** When true, the next main window `close` event should really close (titlebar ✕), not hide to tray. */
 let mainWindowAllowRealClose = false;
 
@@ -268,6 +271,64 @@ function stopTerminal() {
     /* ignore */
   }
   terminalProc = null;
+}
+
+function stopFolderWatch() {
+  if (!folderWatcher) return;
+  try {
+    folderWatcher.close();
+  } catch {
+    /* ignore */
+  }
+  folderWatcher = null;
+  watchedFolderPath = "";
+}
+
+function sendFolderChangedEvent(payload) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    mainWindow.webContents.send("esi-desktop:folder-changed", payload || {});
+  } catch {
+    /* ignore renderer delivery errors */
+  }
+}
+
+function startFolderWatch(folderPathRaw) {
+  const root = typeof folderPathRaw === "string" ? folderPathRaw.trim() : "";
+  if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return { ok: false, error: "folder_not_found" };
+  }
+  const normalized = path.resolve(root);
+  if (folderWatcher && watchedFolderPath === normalized) {
+    return { ok: true, folderPath: normalized, alreadyWatching: true };
+  }
+  stopFolderWatch();
+  try {
+    const watcher = fs.watch(
+      normalized,
+      { recursive: process.platform === "win32" || process.platform === "darwin" },
+      (eventType, filename) => {
+        const now = Date.now();
+        if (now - lastFolderEventMs < 700) return;
+        lastFolderEventMs = now;
+        sendFolderChangedEvent({
+          folderPath: normalized,
+          eventType: String(eventType || ""),
+          relativePath: filename ? String(filename).replace(/\\/g, "/") : "",
+          at: now,
+        });
+      }
+    );
+    watcher.on("error", () => {
+      stopFolderWatch();
+    });
+    folderWatcher = watcher;
+    watchedFolderPath = normalized;
+    return { ok: true, folderPath: normalized, alreadyWatching: false };
+  } catch (e) {
+    stopFolderWatch();
+    return { ok: false, error: e?.code || "watch_failed", message: e?.message || String(e) };
+  }
 }
 
 function startTerminal(cwdMaybe) {
@@ -695,6 +756,7 @@ app.on("window-all-closed", () => {
 app.on("before-quit", () => {
   app.isQuitting = true;
   stopTerminal();
+  stopFolderWatch();
 });
 
 function sendComposerDraftToMain(text) {
@@ -854,6 +916,14 @@ ipcMain.handle("esiDesktop.fetchWebProfile", async (_event, { token } = {}) => {
       displayName: typeof json.displayName === "string" ? json.displayName : "",
       email: typeof json.email === "string" ? json.email : "",
       ownerHandle: typeof json.ownerHandle === "string" ? json.ownerHandle : "",
+      plan: typeof json.plan === "string" ? json.plan : "free",
+      usage:
+        json.usage && typeof json.usage === "object"
+          ? {
+              storage_used_bytes: Number(json.usage.storage_used_bytes || 0),
+              storage_limit_bytes: Number(json.usage.storage_limit_bytes || 0),
+            }
+          : null,
       ooo_entitlements: oooEntitlements,
     };
   } catch (e) {
@@ -965,10 +1035,15 @@ ipcMain.handle("esiDesktop.scanProjectFolder", async (_event, { folderPath, maxF
         continue;
       }
       if (!e.isFile()) continue;
+      const st = fs.statSync(full);
       const rel = path.relative(root, full).replace(/\\/g, "/");
       out.push({
         relative_path: rel,
         filename: path.basename(full),
+        created_at_ms:
+          Number.isFinite(st.birthtimeMs) && st.birthtimeMs > 0
+            ? Math.floor(st.birthtimeMs)
+            : Math.floor(st.mtimeMs || Date.now()),
       });
     }
   }
@@ -981,7 +1056,17 @@ ipcMain.handle("esiDesktop.scanProjectFolder", async (_event, { folderPath, maxF
     if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue;
     const rel = name.replace(/\\/g, "/");
     const dup = out.some((x) => String(x.relative_path || "").replace(/\\/g, "/") === rel);
-    if (!dup) out.push({ relative_path: rel, filename: path.basename(full) });
+    if (!dup) {
+      const st = fs.statSync(full);
+      out.push({
+        relative_path: rel,
+        filename: path.basename(full),
+        created_at_ms:
+          Number.isFinite(st.birthtimeMs) && st.birthtimeMs > 0
+            ? Math.floor(st.birthtimeMs)
+            : Math.floor(st.mtimeMs || Date.now()),
+      });
+    }
     break;
   }
 
@@ -991,6 +1076,248 @@ ipcMain.handle("esiDesktop.scanProjectFolder", async (_event, { folderPath, maxF
     folderName: path.basename(root),
     files: out,
     truncated: out.length >= limit,
+  };
+});
+
+function detectMimeFromExt(filePath) {
+  const ext = String(path.extname(String(filePath || "") || "").toLowerCase());
+  if (ext === ".png") return "image/png";
+  if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
+  if (ext === ".webp") return "image/webp";
+  if (ext === ".bmp") return "image/bmp";
+  if (ext === ".gif") return "image/gif";
+  if (ext === ".tif" || ext === ".tiff") return "image/tiff";
+  if (ext === ".svg") return "image/svg+xml";
+  return "application/octet-stream";
+}
+
+function inferViewportMetadataFromFilename(nameRaw) {
+  const name = String(nameRaw || "").toLowerCase();
+  let viewMode = "rendered";
+  if (name.includes("wire")) viewMode = "wireframe";
+  else if (name.includes("ghost")) viewMode = "ghosted";
+  else if (name.includes("shade")) viewMode = "shaded";
+  else if (name.includes("render")) viewMode = "rendered";
+  let renderEngine = "native";
+  if (name.includes("vray") || name.includes("v-ray")) renderEngine = "vray";
+  else if (name.includes("lumion")) renderEngine = "lumion";
+  else if (name.includes("enscape")) renderEngine = "enscape";
+  else if (name.includes("cycles")) renderEngine = "cycles";
+  else if (name.includes("eevee")) renderEngine = "eevee";
+  return { viewMode, renderEngine };
+}
+
+function findRecentPreviewCandidate(folderPath, maxFiles = 4000) {
+  const root = typeof folderPath === "string" ? folderPath.trim() : "";
+  if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) return null;
+  const allowed = new Set([".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".svg"]);
+  const now = Date.now();
+  const recencyCutoffMs = now - 5 * 60 * 1000; // last 5 minutes by default
+  function scanDirForRecent(dirPath, options = {}) {
+    const {
+      max = maxFiles,
+      skipDotOoo = true,
+    } = options;
+    let seen = 0;
+    let best = null;
+    function walk(dir) {
+      if (seen >= max) return;
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const e of entries) {
+        if (seen >= max) break;
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) {
+          const low = e.name.toLowerCase();
+          if (low === ".git" || low === "node_modules") continue;
+          if (skipDotOoo && low === ".ooo") continue;
+          walk(full);
+          continue;
+        }
+        if (!e.isFile()) continue;
+        seen += 1;
+        const ext = path.extname(e.name).toLowerCase();
+        if (!allowed.has(ext)) continue;
+        let st;
+        try {
+          st = fs.statSync(full);
+        } catch {
+          continue;
+        }
+        const mtime = Number(st.mtimeMs || 0);
+        if (!Number.isFinite(mtime) || mtime < recencyCutoffMs) continue;
+        if (!best || mtime > best.mtimeMs) best = { fullPath: full, mtimeMs: mtime, fileName: e.name };
+      }
+    }
+    walk(dirPath);
+    return best;
+  }
+
+  // Priority 1: deterministic plugin/desktop captures under .ooo/previews
+  const preferredDir = path.join(root, ".ooo", "previews");
+  if (fs.existsSync(preferredDir) && fs.statSync(preferredDir).isDirectory()) {
+    const preferred = scanDirForRecent(preferredDir, { max: Math.min(2000, maxFiles), skipDotOoo: false });
+    if (preferred) return preferred;
+  }
+  // Priority 2: fallback to the whole vault folder.
+  return scanDirForRecent(root, { max: maxFiles, skipDotOoo: true });
+}
+
+ipcMain.handle("esiDesktop.autoSubmitNativePreviewForState", async (_event, payload = {}) => {
+  const stateId = typeof payload.stateId === "string" ? payload.stateId.trim() : "";
+  const token = typeof payload.token === "string" ? payload.token.trim() : "";
+  const folderPath = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
+  if (!stateId) return { ok: false, error: "state_id_required" };
+  if (!token) return { ok: false, error: "token_required" };
+  if (!folderPath) return { ok: false, error: "folder_path_required" };
+
+  const picked = findRecentPreviewCandidate(folderPath);
+  if (!picked?.fullPath) return { ok: false, skipped: true, reason: "no_recent_preview_candidate" };
+
+  let fileBytes;
+  try {
+    fileBytes = fs.readFileSync(picked.fullPath);
+  } catch (e) {
+    return { ok: false, error: "read_failed", message: e?.message || String(e) };
+  }
+  const mimeType = detectMimeFromExt(picked.fullPath);
+  const meta = inferViewportMetadataFromFilename(picked.fileName);
+  const base = requireWebBaseUrl();
+  const url = `${base}/api/states/${encodeURIComponent(stateId)}/preview/native`;
+
+  const form = new FormData();
+  form.append("preview_file", new Blob([fileBytes], { type: mimeType }), picked.fileName);
+  form.append("view_mode", meta.viewMode);
+  form.append("render_engine", meta.renderEngine);
+  form.append("source_surface", "desktop-folder-watch");
+  form.append("camera_name", "auto-detected");
+
+  const res = await net.fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "User-Agent": `EsiDesktop/${app.getVersion()} (Electron; Windows)`,
+    },
+    body: form,
+  });
+  const text = await res.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  if (!res.ok) {
+    return {
+      ok: false,
+      error: "native_preview_upload_failed",
+      status: res.status,
+      details: json || text,
+    };
+  }
+  return {
+    ok: true,
+    stateId,
+    sourceFile: picked.fileName,
+    viewMode: meta.viewMode,
+    renderEngine: meta.renderEngine,
+    response: json || {},
+  };
+});
+
+ipcMain.handle("esiDesktop.watchProjectFolder", async (_event, { folderPath } = {}) => {
+  return startFolderWatch(folderPath);
+});
+
+ipcMain.handle("esiDesktop.unwatchProjectFolder", async () => {
+  stopFolderWatch();
+  return { ok: true };
+});
+
+/** Git snapshot for vault map UI (latest per-file commit + repo commit count). */
+ipcMain.handle("esiDesktop.getGitSnapshot", async (_event, { folderPath, relativePaths, maxCommits } = {}) => {
+  const root = typeof folderPath === "string" ? folderPath.trim() : "";
+  if (!root) return { ok: false, error: "folderPath_required" };
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return { ok: false, error: "folder_not_found" };
+  }
+
+  const wanted = Array.isArray(relativePaths)
+    ? relativePaths
+        .map((p) => String(p || "").replace(/\\/g, "/").replace(/^\/+/, "").trim())
+        .filter((p) => p && !p.includes(".."))
+        .slice(0, 1200)
+    : [];
+  const wantedSet = new Set(wanted);
+
+  const runGit = (args) =>
+    spawnSync("git", args, {
+      cwd: root,
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 12000,
+      maxBuffer: 8 * 1024 * 1024,
+    });
+
+  const inside = runGit(["rev-parse", "--is-inside-work-tree"]);
+  if (inside.status !== 0 || !String(inside.stdout || "").toLowerCase().includes("true")) {
+    return { ok: false, error: "not_git_repo" };
+  }
+
+  const countRes = runGit(["rev-list", "--count", "HEAD"]);
+  const commitCount = Number.parseInt(String(countRes.stdout || "0").trim(), 10) || 0;
+
+  const latestRes = runGit(["log", "-1", "--date=relative", "--pretty=format:%ct%x1f%s%x1f%cr"]);
+  let latest = null;
+  if (latestRes.status === 0) {
+    const [epochRaw, messageRaw, timeRaw] = String(latestRes.stdout || "").split("\x1f");
+    latest = {
+      epoch: Number.parseInt(String(epochRaw || "0"), 10) || 0,
+      message: String(messageRaw || "").trim(),
+      time: String(timeRaw || "").trim(),
+    };
+  }
+
+  const limit = Number.isFinite(Number(maxCommits))
+    ? Math.max(20, Math.min(1000, Number(maxCommits)))
+    : 300;
+  const fileMeta = Object.create(null);
+  if (wanted.length) {
+    const logRes = runGit([
+      "log",
+      `-${limit}`,
+      "--date=relative",
+      "--pretty=format:%ct%x1f%s%x1f%cr",
+      "--name-only",
+      "--",
+      ...wanted,
+    ]);
+    if (logRes.status === 0) {
+      let current = null;
+      const lines = String(logRes.stdout || "").split(/\r?\n/);
+      for (const rawLine of lines) {
+        const line = String(rawLine || "");
+        if (!line.trim()) continue;
+        if (line.includes("\x1f")) {
+          const [epochRaw, messageRaw, timeRaw] = line.split("\x1f");
+          current = {
+            epoch: Number.parseInt(String(epochRaw || "0"), 10) || 0,
+            message: String(messageRaw || "").trim(),
+            time: String(timeRaw || "").trim(),
+          };
+          continue;
+        }
+        const rel = line.replace(/\\/g, "/").replace(/^\/+/, "").trim();
+        if (!rel || !current || !wantedSet.has(rel) || fileMeta[rel]) continue;
+        fileMeta[rel] = current;
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    commitCount,
+    latest,
+    fileMeta,
   };
 });
 
@@ -1139,6 +1466,42 @@ function sanitizeBranchRootsMap(obj) {
   return src;
 }
 
+function sanitizeBranchPointersMap(obj) {
+  const src = obj && typeof obj === "object" && !Array.isArray(obj) ? { ...obj } : {};
+  const out = {};
+  for (const [k, v] of Object.entries(src)) {
+    const key = String(k || "").trim();
+    if (!key) continue;
+    if (v == null || v === "") {
+      out[key] = null;
+      continue;
+    }
+    const id = String(v).trim();
+    out[key] = id || null;
+  }
+  if (!Object.prototype.hasOwnProperty.call(out, "main")) out.main = null;
+  return out;
+}
+
+function sanitizeBranchMetaMap(obj) {
+  const src = obj && typeof obj === "object" && !Array.isArray(obj) ? { ...obj } : {};
+  const out = {};
+  for (const [k, v] of Object.entries(src)) {
+    const key = String(k || "").trim();
+    if (!key) continue;
+    const row = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    const seed = row.seed_head == null ? null : String(row.seed_head || "").trim() || null;
+    out[key] = {
+      seed_head: seed,
+      first_commit_pending_fork: Boolean(row.first_commit_pending_fork),
+    };
+  }
+  if (!Object.prototype.hasOwnProperty.call(out, "main")) {
+    out.main = { seed_head: null, first_commit_pending_fork: false };
+  }
+  return out;
+}
+
 function buildOooEchoConfig({ webOrigin, vaultId, vaultTitle, vaultSlug, ownerUserId, viewerUserId }) {
   // Keep this aligned with `packages/ooo-cli`'s `ooo init` output (Echo bundle pins),
   // so desktop "binding" behaves like CLI init + `vault.id` assignment.
@@ -1168,6 +1531,10 @@ function buildOooEchoConfig({ webOrigin, vaultId, vaultTitle, vaultSlug, ownerUs
     branch_default: "main",
     /** Only `main` until the user adds branches (desktop UI or manual edit). */
     branch_roots: { main: "" },
+    /** Cheap branch pointers: branch name -> latest state id (null until first commit). */
+    branch_pointers: { main: null },
+    /** Branch metadata for lineage semantics, including first-commit forks_from. */
+    branch_meta: { main: { seed_head: null, first_commit_pending_fork: false } },
     tags: [],
     collaboration: collaborationBlockFromDesktop({ ownerUserId, viewerUserId }),
     merge: mergeBlockDefault(),
@@ -1237,6 +1604,14 @@ ipcMain.handle(
       working_branch: prevBranch,
     };
     next.branch_roots = sanitizeBranchRootsMap(existing?.branch_roots);
+    next.branch_pointers = sanitizeBranchPointersMap(existing?.branch_pointers);
+    next.branch_meta = sanitizeBranchMetaMap(existing?.branch_meta);
+    for (const k of Object.keys(next.branch_roots || {})) {
+      if (!Object.prototype.hasOwnProperty.call(next.branch_pointers, k)) next.branch_pointers[k] = null;
+      if (!Object.prototype.hasOwnProperty.call(next.branch_meta, k)) {
+        next.branch_meta[k] = { seed_head: null, first_commit_pending_fork: false };
+      }
+    }
     if (!next.branch_default) next.branch_default = existing?.branch_default || "main";
     if (!Array.isArray(next.tags)) next.tags = Array.isArray(existing?.tags) ? existing.tags : [];
     const prevCollab = existing?.collaboration && typeof existing.collaboration === "object" ? existing.collaboration : {};

@@ -18,6 +18,7 @@ Relevant planning docs:
 - [`new/esi/docs/esi-mvp-state-versioning-restore-and-compare.md`](new/esi/docs/esi-mvp-state-versioning-restore-and-compare.md)
 - [`new/esi/docs/esi-mvp-multi-device-divergence-and-conflict-policy.md`](new/esi/docs/esi-mvp-multi-device-divergence-and-conflict-policy.md)
 - [`new/esi/new/desktop/docs/FEATURE_CHARACTERISTICS_2D_3D.md`](new/esi/new/desktop/docs/FEATURE_CHARACTERISTICS_2D_3D.md)
+- [`docs/ooo-content-addressing-spec.md`](ooo-content-addressing-spec.md)
 
 ## 1) Canonical data model (what we version)
 
@@ -63,6 +64,21 @@ A **StateFile** is the immutable blob attached to a state:
 
 Implemented state file storage behavior:
 - [`new/esi/lib/db/states.ts`](new/esi/lib/db/states.ts)
+
+### 1.4 Content-addressing (CAS) contract for 2D/3D
+
+OOO will use content-based identity as the canonical storage primitive.
+
+- `blob_hash` (`sha256`) = exact bytes identity, integrity, and dedupe key.
+- `canonical_hash` (phased) = normalized-content identity for noisy export formats.
+- `semantic_hash` (phased) = compare/merge intelligence fingerprint.
+
+Path and filename are context, not identity:
+- persist `source_relative_path` for attribution and UX,
+- key actual content by hash.
+
+Full build contract and rollout:
+- [`docs/ooo-content-addressing-spec.md`](ooo-content-addressing-spec.md)
 
 ## 2) OOO integration: how model version names fit technically
 
@@ -249,6 +265,10 @@ This allows the timeline to show a true converge record.
   - project list updates after sign-in and after push
   - timeline reads are consistent with web truth (or implement desktop timeline read)
 - Document divergence warning behavior for stale bases and restore warnings.
+- Start content-addressing rollout:
+  - Phase A: path metadata + `sha256` integrity as canonical blob hash
+  - Phase B: `cas_objects` + exact dedupe
+  - Phase C/D: `canonical_hash` and `semantic_hash`
 
 ## 9) Rules ledger
 Canonical rule tracking lives in:

@@ -1,14 +1,14 @@
 import { Suspense } from "react";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { getCurrentUser } from "@/lib/auth/session";
 
 /**
- * Sign-in page. Begin and "Sign in" both lead here.
- * Beta: Supabase magic link + Google (see docs/esi-begin-and-beta-auth-plan.md).
- * UI: docs/esi-mvp-ui-requirements.md §11.
+ * Sign-in page. Do **not** call `getCurrentUser()` / `cookies()` here: Supabase SSR
+ * can refresh the session during `getUser()` and attempt cookie writes during the
+ * Server Components render, which throws in production ("error in the Server Components render").
+ *
+ * Redirects for already-signed-in users (including desktop finalize) are handled in
+ * `middleware.ts` → `proxy.ts` before this page runs.
  */
 type LoginPageProps = {
   searchParams: Promise<{
@@ -18,36 +18,7 @@ type LoginPageProps = {
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const params = await searchParams;
-  const next = params.next ?? "/dashboard";
-  const desktopExchangeKeyHash = params.desktop_exchange_key_hash ?? "";
-  const user = await getCurrentUser();
-
-  if (user) {
-    // If this login was initiated from the desktop app, complete the auth handoff
-    // immediately by calling `/api/desktop/auth/finalize`.
-    if (desktopExchangeKeyHash) {
-      redirect(
-        `/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(
-          desktopExchangeKeyHash
-        )}`
-      );
-    }
-
-    redirect(next);
-  }
-
-  // Desktop handoff: set cookie on the server so it exists before OAuth redirects away.
-  // Client-only useEffect was easy to race (user clicks Google before the cookie was set).
-  if (desktopExchangeKeyHash) {
-    const cookieStore = await cookies();
-    cookieStore.set("esi_desktop_exchange_key_hash", desktopExchangeKeyHash, {
-      path: "/",
-      maxAge: 30 * 60,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-    });
-  }
+  await searchParams;
 
   return (
     <div className="esi-login flex min-h-screen flex-col items-center justify-center bg-[var(--esi-bg)] px-4">

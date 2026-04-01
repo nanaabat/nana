@@ -12,7 +12,8 @@
     "desktop:preflight:test": "node scripts/desktop-preflight.mjs --mode test",
     "desktop:preflight:main": "node scripts/desktop-preflight.mjs --mode main",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "migrations:pending": "node scripts/check-pending-supabase-migrations.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.9.0",

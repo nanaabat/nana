@@ -8,6 +8,7 @@ import { formatBytes, formatRelativeTime } from "@/lib/utils/format";
 import { sha256Hex } from "@/lib/utils/hash";
 import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
 import type {
+  PreviewJobStatus,
   StateFile,
   StateLaneKey,
   StateLineageType,
@@ -39,6 +40,52 @@ function getInlinePreviewFile(state: StateWithFile): StateFile | null {
   return primary ?? null;
 }
 
+function getPreviewFiles(state: StateWithFile): StateFile[] {
+  return (state.files || []).filter((f) => f.artifact_role === "preview" && Boolean(f.signed_url));
+}
+
+function isTurntableFile(file: StateFile): boolean {
+  const n = String(file.original_filename || "").toLowerCase();
+  const m = String(file.mime_type || "").toLowerCase();
+  return n.includes("turntable") || m === "image/gif" || m.startsWith("video/");
+}
+
+function getTurntablePreview(state: StateWithFile): StateFile | null {
+  return getPreviewFiles(state).find((f) => isTurntableFile(f)) ?? null;
+}
+
+function getViewSetFiles(state: StateWithFile): StateFile[] {
+  const views = getPreviewFiles(state).filter((f) => {
+    const n = String(f.original_filename || "").toLowerCase();
+    return n.includes("preview-view-") || n.includes("view-iso") || n.includes("view-front") || n.includes("view-side") || n.includes("view-top");
+  });
+  const order = ["iso", "front", "side", "top"];
+  return views.sort((a, b) => {
+    const an = String(a.original_filename || "").toLowerCase();
+    const bn = String(b.original_filename || "").toLowerCase();
+    const ai = order.findIndex((k) => an.includes(k));
+    const bi = order.findIndex((k) => bn.includes(k));
+    const av = ai < 0 ? 99 : ai;
+    const bv = bi < 0 ? 99 : bi;
+    if (av !== bv) return av - bv;
+    return an.localeCompare(bn);
+  });
+}
+
+function previewNativeMeta(state: StateWithFile): { viewMode: string | null; engine: string | null } {
+  const m =
+    state.preview_job?.manifest &&
+    typeof state.preview_job.manifest === "object" &&
+    state.preview_job.manifest.native_capture &&
+    typeof state.preview_job.manifest.native_capture === "object"
+      ? (state.preview_job.manifest.native_capture as Record<string, unknown>)
+      : null;
+  return {
+    viewMode: typeof m?.view_mode === "string" ? m.view_mode : null,
+    engine: typeof m?.render_engine === "string" ? m.render_engine : null,
+  };
+}
+
 function getLineageLabel(lineageType: StateLineageType | null | undefined): string {
   switch (lineageType) {
     case "derived_from":
@@ -53,6 +100,44 @@ function getLineageLabel(lineageType: StateLineageType | null | undefined): stri
   }
 }
 
+function previewStatusMeta(status: PreviewJobStatus | null | undefined): {
+  label: string;
+  className: string;
+} {
+  switch (status) {
+    case "ready":
+      return {
+        label: "Preview ready",
+        className: "bg-[var(--esi-success)]/15 text-[var(--esi-success)]",
+      };
+    case "processing":
+      return {
+        label: "Preview processing",
+        className: "bg-[var(--esi-accent)]/15 text-[var(--esi-accent)]",
+      };
+    case "pending":
+      return {
+        label: "Preview pending",
+        className: "bg-[var(--esi-border)] text-[var(--esi-text-muted)]",
+      };
+    case "degraded":
+      return {
+        label: "Preview degraded",
+        className: "bg-amber-500/15 text-amber-400",
+      };
+    case "failed":
+      return {
+        label: "Preview failed",
+        className: "bg-red-500/15 text-red-400",
+      };
+    default:
+      return {
+        label: "Preview unknown",
+        className: "bg-[var(--esi-border)] text-[var(--esi-text-muted)]",
+      };
+  }
+}
+
 interface ProjectMemoryPanelProps {
   projectId: string;
   onProjectChanged?: () => void;
@@ -62,6 +147,113 @@ interface FolderPickedFile {
   id: string;
   path: string;
   file: File;
+}
+
+interface CasDebugFileRow {
+  id: string;
+  original_filename: string;
+  artifact_role: string;
+  source_relative_path: string | null;
+  hash_algo: string;
+  sha256: string;
+  canonical_hash: string | null;
+  semantic_hash: string | null;
+  cas_object_id: string | null;
+  storage_path: string;
+  resolved_storage_path: string;
+  resolution_source: "cas_object" | "state_file";
+}
+
+interface CasDebugStatePayload {
+  ok: boolean;
+  state_id: string;
+  total_files: number;
+  cas_linked_files: number;
+  files: CasDebugFileRow[];
+}
+
+interface AuditEventRow {
+  id: string;
+  event_type: string;
+  actor_user_id: string | null;
+  actor_type: string;
+  parent_state_id: string | null;
+  child_state_id: string | null;
+  lane_key: string | null;
+  ooo_version: string | null;
+  tool_name: string | null;
+  tool_version: string | null;
+  client_surface: string | null;
+  metadata: Record<string, unknown>;
+  happened_at: string;
+}
+
+interface StateAuditPayload {
+  ok: boolean;
+  state_id: string;
+  total: number;
+  events: AuditEventRow[];
+}
+
+interface MergeConflictItem {
+  path: string;
+  role: "primary" | "preview" | "other";
+  class: string;
+  requires_human: boolean;
+  recommended_choice: "left" | "right" | "base" | "auto";
+}
+
+interface MergeEnvelopeUi {
+  base_state_id: string | null;
+  left_state_id: string;
+  right_state_id: string;
+  risk: "low" | "medium" | "high";
+  auto_mergeable: boolean;
+  artifact_conflicts: MergeConflictItem[];
+  recommended_action: string;
+}
+
+interface MergePlanUi {
+  id: string;
+  status: string;
+  envelope: MergeEnvelopeUi;
+}
+
+interface StagingSetItemUi {
+  id: string;
+  relative_path: string;
+  operation: "added" | "modified" | "deleted" | "renamed" | "moved";
+  role_hint: "primary" | "preview" | "other";
+  staged: boolean;
+}
+
+interface StagingSetUi {
+  id: string;
+  project_id: string;
+  user_id: string;
+  status: string;
+  base_state_id: string | null;
+  intent_note: string | null;
+  items: StagingSetItemUi[];
+}
+
+interface StagingHistoryItemUi {
+  id: string;
+  status: "committed" | "discarded";
+  intent_note: string | null;
+  committed_state_id: string | null;
+  created_at: string;
+  updated_at: string;
+  staged_items_count: number;
+  total_items_count: number;
+}
+
+interface StagingSetDetailUi extends StagingSetUi {}
+
+interface PendingCommitConflict {
+  expectedParentStateId: string | null;
+  actualParentStateId: string | null;
+  currentStateId: string | null;
 }
 
 function getRelativeFilePath(file: File): string {
@@ -101,10 +293,38 @@ export function ProjectMemoryPanel({
   const [folderFiles, setFolderFiles] = useState<FolderPickedFile[]>([]);
   const [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState<string | null>(null);
+  const [casDebugByStateId, setCasDebugByStateId] = useState<
+    Record<string, CasDebugStatePayload | null | undefined>
+  >({});
+  const [casDebugLoadingByStateId, setCasDebugLoadingByStateId] = useState<
+    Record<string, boolean>
+  >({});
+  const [auditByStateId, setAuditByStateId] = useState<
+    Record<string, StateAuditPayload | null | undefined>
+  >({});
+  const [auditLoadingByStateId, setAuditLoadingByStateId] = useState<
+    Record<string, boolean>
+  >({});
+  const [pendingConflict, setPendingConflict] = useState<PendingCommitConflict | null>(null);
+  const [mergePlan, setMergePlan] = useState<MergePlanUi | null>(null);
+  const [mergeChoices, setMergeChoices] = useState<Record<string, "left" | "right" | "base">>({});
+  const [mergeLoading, setMergeLoading] = useState(false);
+  const [mergeResolving, setMergeResolving] = useState(false);
+  const [stagingSet, setStagingSet] = useState<StagingSetUi | null>(null);
+  const [stagingHistory, setStagingHistory] = useState<StagingHistoryItemUi[]>([]);
+  const [stagingHistoryPickId, setStagingHistoryPickId] = useState("");
+  const [stagingHistoryDetail, setStagingHistoryDetail] = useState<StagingSetDetailUi | null>(null);
+  const [stagingHistoryDetailLoading, setStagingHistoryDetailLoading] = useState(false);
+  const [stagingHistoryFilterText, setStagingHistoryFilterText] = useState("");
+  const [stagingHistoryFilterMode, setStagingHistoryFilterMode] = useState<"all" | "staged" | "unstaged">("all");
+  const [stagingSaving, setStagingSaving] = useState(false);
+  const [stagingActionLoading, setStagingActionLoading] = useState(false);
+  const [stagedPaths, setStagedPaths] = useState<Record<string, boolean>>({});
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const primaryInputRef = useRef<HTMLInputElement | null>(null);
   const previewInputRef = useRef<HTMLInputElement | null>(null);
   const folderSectionRef = useRef<HTMLDivElement | null>(null);
+  const previewWorkerLastKickRef = useRef(0);
   /** Visual parity with desktop composer (not sent with state API yet). */
   const [echoTier, setEchoTier] = useState<
     "moment" | "echo" | "trace" | "snapshot" | "chronicle"
@@ -133,9 +353,39 @@ export function ProjectMemoryPanel({
     }
   }, [projectId]);
 
+  const runPreviewWorker = useCallback(async () => {
+    try {
+      await fetch("/api/preview/worker/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ limit: 12 }),
+      });
+    } catch {
+      /* non-blocking */
+    }
+  }, []);
+
   useEffect(() => {
     void loadStates();
   }, [loadStates]);
+
+  useEffect(() => {
+    void loadStagingSet();
+  }, [projectId]);
+
+  useEffect(() => {
+    if (!states.length) return;
+    const needsWork = states.some((s) => {
+      const st = s.preview_job?.status;
+      return st === "pending" || st === "processing";
+    });
+    if (!needsWork) return;
+    const now = Date.now();
+    if (now - previewWorkerLastKickRef.current < 15000) return;
+    previewWorkerLastKickRef.current = now;
+    void runPreviewWorker().then(() => void loadStates());
+  }, [states, runPreviewWorker, loadStates]);
 
   useEffect(() => {
     const onVisible = () => {
@@ -201,6 +451,7 @@ export function ProjectMemoryPanel({
       if (parentStateId) {
         form.append("parent_state_id", parentStateId);
         form.append("lineage_type", lineageType);
+        form.append("expected_parent_state_id", parentStateId);
       }
       form.append("primary_file", primaryFile);
       form.append("primary_sha256", primaryHash);
@@ -208,13 +459,33 @@ export function ProjectMemoryPanel({
         form.append("preview_file", previewFile);
         form.append("preview_sha256", previewHash);
       }
-      const res = await fetch(`/api/projects/${projectId}/states`, {
+      const commitUrl = stagingSet?.id
+        ? `/api/projects/${projectId}/staging/${stagingSet.id}/commit`
+        : `/api/projects/${projectId}/states`;
+      const res = await fetch(commitUrl, {
         method: "POST",
         credentials: "include",
         body: form,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 409) {
+          const conflict = (data as { conflict?: Record<string, unknown> }).conflict || {};
+          const actual = String(conflict.actual_parent_state_id || "");
+          const expected = String(conflict.expected_parent_state_id || "");
+          const current = String(conflict.current_state_id || "");
+          if (actual) setParentStateId(actual);
+          setPendingConflict({
+            expectedParentStateId: expected || null,
+            actualParentStateId: actual || null,
+            currentStateId: current || null,
+          });
+          setError(
+            (data as { error?: string }).error ??
+              "Base changed before commit. Chronicle moved; review latest state and retry."
+          );
+          return;
+        }
         setError((data as { error?: string }).error ?? "Could not create commit");
         return;
       }
@@ -222,13 +493,190 @@ export function ProjectMemoryPanel({
       setPrimaryFile(null);
       setPreviewFile(null);
       setCompareIds([]);
+      setPendingConflict(null);
       await loadStates();
+      await loadStagingSet();
       onProjectChanged?.();
     } catch {
       setError("Upload failed. Try again.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function loadStagingSet() {
+    try {
+      const res = await fetch(`/api/projects/${projectId}/staging`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return;
+      const set = (data as { staging_set?: StagingSetUi | null }).staging_set || null;
+      const history = (data as { staging_history?: StagingHistoryItemUi[] }).staging_history || [];
+      setStagingSet(set);
+      setStagingHistory(history);
+      setStagingHistoryDetail(null);
+      setStagingHistoryFilterText("");
+      setStagingHistoryFilterMode("all");
+      setStagingHistoryPickId((prev) => {
+        if (prev && history.some((h) => h.id === prev)) return prev;
+        return history[0]?.id || "";
+      });
+      if (set?.items?.length) {
+        const next: Record<string, boolean> = {};
+        for (const it of set.items) {
+          next[String(it.relative_path || "").toLowerCase()] = Boolean(it.staged);
+        }
+        setStagedPaths(next);
+      }
+    } catch {
+      /* non-blocking */
+    }
+  }
+
+  async function saveStagingSet() {
+    setStagingSaving(true);
+    setError(null);
+    try {
+      const items = folderFiles.map((f) => {
+        const rel = String(f.path || "").replace(/\\/g, "/").trim();
+        const key = rel.toLowerCase();
+        const roleHint: "primary" | "preview" | "other" = isSameFile(primaryFile, f.file)
+          ? "primary"
+          : isSameFile(previewFile, f.file)
+            ? "preview"
+            : "other";
+        return {
+          relative_path: rel,
+          operation: "modified",
+          role_hint: roleHint,
+          staged: stagedPaths[key] !== false,
+        };
+      });
+      const res = await fetch(`/api/projects/${projectId}/staging`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          base_state_id: parentStateId || currentState?.id || null,
+          intent_note: commitMessage.trim() || null,
+          items,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not save staging set.");
+        return;
+      }
+      setStagingSet((data as { staging_set?: StagingSetUi | null }).staging_set || null);
+    } catch {
+      setError("Could not save staging set.");
+    } finally {
+      setStagingSaving(false);
+    }
+  }
+
+  async function discardStagingSet() {
+    if (!stagingSet?.id) return;
+    setStagingActionLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/staging/${stagingSet.id}/discard`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not discard staging set.");
+        return;
+      }
+      setStagedPaths({});
+      await loadStagingSet();
+    } catch {
+      setError("Could not discard staging set.");
+    } finally {
+      setStagingActionLoading(false);
+    }
+  }
+
+  async function reopenStagingSet() {
+    setStagingActionLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/staging/reopen`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          source_set_id: stagingHistoryPickId || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not reopen staging set.");
+        return;
+      }
+      await loadStagingSet();
+    } catch {
+      setError("Could not reopen staging set.");
+    } finally {
+      setStagingActionLoading(false);
+    }
+  }
+
+  async function loadStagingHistoryDetail() {
+    if (!stagingHistoryPickId) return;
+    setStagingHistoryDetailLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/staging/${stagingHistoryPickId}`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not load staging set details.");
+        return;
+      }
+      setStagingHistoryDetail((data as { staging_set?: StagingSetDetailUi | null }).staging_set || null);
+      setStagingHistoryFilterText("");
+      setStagingHistoryFilterMode("all");
+    } catch {
+      setError("Could not load staging set details.");
+    } finally {
+      setStagingHistoryDetailLoading(false);
+    }
+  }
+
+  function resolveConflictContinueFromLatest() {
+    const target =
+      pendingConflict?.actualParentStateId ||
+      pendingConflict?.currentStateId ||
+      currentState?.id ||
+      "";
+    if (!target) {
+      setError("Could not determine latest base state. Refresh Chronicle and retry.");
+      return;
+    }
+    setParentStateId(target);
+    setLineageType("continues");
+    setPendingConflict(null);
+    setError("Conflict resolved: commit will continue from latest base. Click Create commit again.");
+  }
+
+  function resolveConflictForkFromOldBase() {
+    const target = pendingConflict?.expectedParentStateId || "";
+    if (!target) {
+      setError("Could not determine original base state. Refresh Chronicle and retry.");
+      return;
+    }
+    setParentStateId(target);
+    setLineageType("forks_from");
+    setPendingConflict(null);
+    setError("Conflict resolved: commit will fork from previous base. Click Create commit again.");
   }
 
   async function markCurrent(stateId: string) {
@@ -270,6 +718,130 @@ export function ProjectMemoryPanel({
       if (prev.length >= 2) return [prev[1], stateId];
       return [...prev, stateId];
     });
+  }
+
+  async function loadCasDebug(stateId: string) {
+    setCasDebugLoadingByStateId((prev) => ({ ...prev, [stateId]: true }));
+    try {
+      const res = await fetch(`/api/states/${stateId}/cas`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not load CAS debug.");
+        setCasDebugByStateId((prev) => ({ ...prev, [stateId]: null }));
+        return;
+      }
+      setCasDebugByStateId((prev) => ({
+        ...prev,
+        [stateId]: data as CasDebugStatePayload,
+      }));
+    } catch {
+      setError("Could not load CAS debug.");
+      setCasDebugByStateId((prev) => ({ ...prev, [stateId]: null }));
+    } finally {
+      setCasDebugLoadingByStateId((prev) => ({ ...prev, [stateId]: false }));
+    }
+  }
+
+  async function loadAudit(stateId: string) {
+    setAuditLoadingByStateId((prev) => ({ ...prev, [stateId]: true }));
+    try {
+      const res = await fetch(`/api/states/${stateId}/audit`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not load audit trail.");
+        setAuditByStateId((prev) => ({ ...prev, [stateId]: null }));
+        return;
+      }
+      setAuditByStateId((prev) => ({ ...prev, [stateId]: data as StateAuditPayload }));
+    } catch {
+      setError("Could not load audit trail.");
+      setAuditByStateId((prev) => ({ ...prev, [stateId]: null }));
+    } finally {
+      setAuditLoadingByStateId((prev) => ({ ...prev, [stateId]: false }));
+    }
+  }
+
+  async function planMergeFromCompare() {
+    if (compareStates.length !== 2) {
+      setError("Select two states to create a merge plan.");
+      return;
+    }
+    setMergeLoading(true);
+    try {
+      const ordered = [...compareStates].sort(
+        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
+      const left = ordered[0];
+      const right = ordered[1];
+      const res = await fetch(`/api/projects/${projectId}/merge/plan`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          left_state_id: left.id,
+          right_state_id: right.id,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not plan merge.");
+        return;
+      }
+      const plan = (data as { merge_request?: MergePlanUi }).merge_request || null;
+      if (!plan) {
+        setError("Merge plan response was empty.");
+        return;
+      }
+      setMergePlan(plan);
+      const nextChoices: Record<string, "left" | "right" | "base"> = {};
+      for (const c of plan.envelope?.artifact_conflicts || []) {
+        const pick = c.recommended_choice;
+        nextChoices[c.path] = pick === "left" || pick === "right" || pick === "base" ? pick : "left";
+      }
+      setMergeChoices(nextChoices);
+    } catch {
+      setError("Could not plan merge.");
+    } finally {
+      setMergeLoading(false);
+    }
+  }
+
+  async function executeMergePlan() {
+    if (!mergePlan?.id) return;
+    setMergeResolving(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/merge/${mergePlan.id}/resolve`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          commit_message: `Merge integration: ${mergePlan.envelope.left_state_id.slice(0, 8)} + ${mergePlan.envelope.right_state_id.slice(0, 8)}`,
+          choices: mergeChoices,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError((data as { error?: string }).error ?? "Could not execute merge.");
+        return;
+      }
+      setMergePlan(null);
+      setMergeChoices({});
+      setCompareIds([]);
+      await loadStates();
+      onProjectChanged?.();
+    } catch {
+      setError("Could not execute merge.");
+    } finally {
+      setMergeResolving(false);
+    }
   }
 
   function openFolderPicker() {
@@ -424,6 +996,8 @@ export function ProjectMemoryPanel({
                 {visibleFolderFiles.map((item) => {
                   const primarySelected = isSameFile(primaryFile, item.file);
                   const previewSelected = isSameFile(previewFile, item.file);
+                  const stageKey = String(item.path || "").toLowerCase();
+                  const staged = stagedPaths[stageKey] !== false;
                   return (
                     <div
                       key={item.id}
@@ -436,6 +1010,19 @@ export function ProjectMemoryPanel({
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant={staged ? "primary" : "secondary"}
+                          className="text-xs"
+                          onClick={() =>
+                            setStagedPaths((prev) => ({
+                              ...prev,
+                              [stageKey]: !staged,
+                            }))
+                          }
+                        >
+                          {staged ? "Staged" : "Unstaged"}
+                        </Button>
                         <Button
                           type="button"
                           variant={primarySelected ? "primary" : "secondary"}
@@ -713,24 +1300,158 @@ export function ProjectMemoryPanel({
           </div>
         )}
 
+        {pendingConflict && (
+          <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+            <p className="text-sm font-medium text-amber-300">Resolve conflict</p>
+            <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+              Another commit moved the base while you were editing. Choose how this commit should proceed.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" onClick={resolveConflictContinueFromLatest}>
+                Continue from latest
+              </Button>
+              <Button type="button" variant="secondary" onClick={resolveConflictForkFromOldBase}>
+                Fork from old base
+              </Button>
+            </div>
+            <p className="mt-2 text-[11px] text-[var(--esi-text-muted)]">
+              expected: {pendingConflict.expectedParentStateId || "n/a"} · latest:{" "}
+              {pendingConflict.actualParentStateId || pendingConflict.currentStateId || "n/a"}
+            </p>
+          </div>
+        )}
+
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-[var(--esi-text-muted)]">
             Tip: the ↑ button in the composer saves your state. Lineage options are in the
             section above.
           </p>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => void submitCommit()}
-            disabled={submitting}
-          >
-            {submitting
-              ? "Saving state…"
-              : states.length === 0
-                ? "Add first commit (button)"
-                : "Create commit (button)"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void saveStagingSet()}
+              disabled={stagingSaving || stagingActionLoading}
+            >
+              {stagingSaving ? "Saving staging…" : "Save staging set"}
+            </Button>
+            {stagingSet?.id ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void discardStagingSet()}
+                disabled={stagingActionLoading || submitting}
+              >
+                {stagingActionLoading ? "Working…" : "Discard staging"}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void reopenStagingSet()}
+                disabled={stagingActionLoading || submitting}
+              >
+                {stagingActionLoading ? "Working…" : "Reopen last staging"}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void submitCommit()}
+              disabled={submitting || stagingActionLoading}
+            >
+              {submitting
+                ? "Saving state…"
+                : states.length === 0
+                  ? "Add first commit (button)"
+                  : stagingSet?.id
+                    ? "Commit staged set (button)"
+                    : "Create commit (button)"}
+            </Button>
+          </div>
         </div>
+        {stagingSet && (
+          <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
+            Staging set active · {(stagingSet.items || []).filter((i) => i.staged).length}/
+            {(stagingSet.items || []).length} staged · intent{" "}
+            {stagingSet.intent_note ? "saved" : "not saved"}
+          </p>
+        )}
+        {!stagingSet && stagingHistory.length > 0 && (
+          <div className="mt-2 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+            <label className="text-xs text-[var(--esi-text-muted)]" htmlFor="staging-history-select">
+              Reopen from history
+            </label>
+            <select
+              id="staging-history-select"
+              className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 py-1 text-xs text-[var(--esi-text)]"
+              value={stagingHistoryPickId}
+              onChange={(e) => setStagingHistoryPickId(e.target.value)}
+            >
+              {stagingHistory.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.status} · {h.staged_items_count}/{h.total_items_count} staged ·{" "}
+                  {formatRelativeTime(h.updated_at)} · {h.intent_note ? "intent" : "no intent"}
+                </option>
+              ))}
+            </select>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void loadStagingHistoryDetail()}
+                disabled={stagingHistoryDetailLoading || !stagingHistoryPickId}
+              >
+                {stagingHistoryDetailLoading ? "Loading…" : "View items"}
+              </Button>
+            </div>
+            {stagingHistoryDetail && (
+              <div className="max-h-44 overflow-auto rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface)] p-2">
+                <p className="text-[11px] text-[var(--esi-text-muted)]">
+                  {stagingHistoryDetail.status} · {(stagingHistoryDetail.items || []).length} items
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={stagingHistoryFilterText}
+                    onChange={(e) => setStagingHistoryFilterText(e.target.value)}
+                    placeholder="Filter by path..."
+                    className="min-w-[180px] flex-1 rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-2 py-1 text-xs text-[var(--esi-text)]"
+                  />
+                  <select
+                    value={stagingHistoryFilterMode}
+                    onChange={(e) =>
+                      setStagingHistoryFilterMode(
+                        (e.target.value as "all" | "staged" | "unstaged") || "all"
+                      )
+                    }
+                    className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-2 py-1 text-xs text-[var(--esi-text)]"
+                  >
+                    <option value="all">All</option>
+                    <option value="staged">Staged</option>
+                    <option value="unstaged">Unstaged</option>
+                  </select>
+                </div>
+                <div className="mt-1 space-y-1">
+                  {(stagingHistoryDetail.items || [])
+                    .filter((it) => {
+                      if (stagingHistoryFilterMode === "staged" && !it.staged) return false;
+                      if (stagingHistoryFilterMode === "unstaged" && it.staged) return false;
+                      const needle = stagingHistoryFilterText.trim().toLowerCase();
+                      if (!needle) return true;
+                      return String(it.relative_path || "").toLowerCase().includes(needle);
+                    })
+                    .slice(0, 80)
+                    .map((it) => (
+                      <p key={it.id} className="truncate text-xs text-[var(--esi-text)]">
+                        [{it.staged ? "staged" : "unstaged"}] {it.relative_path}
+                      </p>
+                    ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {compareStates.length === 2 && (
@@ -742,51 +1463,160 @@ export function ProjectMemoryPanel({
                 Compare two recorded moments side by side.
               </p>
             </div>
-            <Button variant="secondary" onClick={() => setCompareIds([])}>
-              Clear compare
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={() => void planMergeFromCompare()} disabled={mergeLoading}>
+                {mergeLoading ? "Planning…" : "Plan merge"}
+              </Button>
+              <Button variant="secondary" onClick={() => setCompareIds([])}>
+                Clear compare
+              </Button>
+            </div>
           </div>
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            {compareStates.map((state) => {
-              const preview = getInlinePreviewFile(state);
-              return (
-                <div
-                  key={state.id}
-                  className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
-                >
-                  <p className="text-sm font-medium text-[var(--esi-text)]">
-                    {state.commit_message || "Untitled state"}
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-                    {new Date(state.created_at).toLocaleString()} · {state.original_filename}
-                  </p>
-                  {preview?.signed_url ? (
-                    preview.mime_type.startsWith("image/") ? (
-                      <img
-                        src={preview.signed_url}
-                        alt={`Preview for ${state.commit_message || state.original_filename}`}
-                        className="mt-3 max-h-56 w-full rounded-lg border border-[var(--esi-border)] object-contain"
-                      />
-                    ) : preview.mime_type === "application/pdf" ? (
-                      <iframe
-                        src={preview.signed_url}
-                        title={`Preview for ${state.commit_message || state.original_filename}`}
-                        className="mt-3 h-72 w-full rounded-lg border border-[var(--esi-border)] bg-white"
-                      />
-                    ) : (
-                      <div className="mt-3 rounded-lg border border-dashed border-[var(--esi-border)] px-3 py-6 text-center text-xs text-[var(--esi-text-muted)]">
-                        Preview attached. Download it to inspect.
+          {mergePlan && (
+            <div className="mt-3 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-3">
+              <p className="text-sm font-medium text-[var(--esi-text)]">
+                Merge plan · risk {mergePlan.envelope.risk} · {mergePlan.envelope.auto_mergeable ? "auto-mergeable" : "needs review"}
+              </p>
+              <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+                base: {mergePlan.envelope.base_state_id || "none"} · left: {mergePlan.envelope.left_state_id} · right: {mergePlan.envelope.right_state_id}
+              </p>
+              <p className="mt-1 text-[11px] text-[var(--esi-text-muted)]">
+                For monolithic 3D `.obj` files, OOO attempts object-group auto-merge when left/right edits do not overlap.
+              </p>
+              {(mergePlan.envelope.artifact_conflicts || []).length > 0 && (
+                <div className="mt-3 space-y-2">
+                  {mergePlan.envelope.artifact_conflicts.map((c) => (
+                    <div key={c.path} className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="truncate text-xs text-[var(--esi-text)]">
+                          {c.path} · {c.role} · {c.class}
+                        </p>
+                        <select
+                          className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-2 py-1 text-xs text-[var(--esi-text)]"
+                          value={mergeChoices[c.path] || "left"}
+                          onChange={(e) =>
+                            setMergeChoices((prev) => ({
+                              ...prev,
+                              [c.path]: e.target.value as "left" | "right" | "base",
+                            }))
+                          }
+                        >
+                          <option value="left">left</option>
+                          <option value="right">right</option>
+                          <option value="base">base</option>
+                        </select>
                       </div>
-                    )
-                  ) : (
-                    <div className="mt-3 rounded-lg border border-dashed border-[var(--esi-border)] px-3 py-6 text-center text-xs text-[var(--esi-text-muted)]">
-                      No browser preview available.
                     </div>
-                  )}
+                  ))}
                 </div>
-              );
-            })}
-          </div>
+              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="primary" onClick={() => void executeMergePlan()} disabled={mergeResolving}>
+                  {mergeResolving ? "Merging…" : "Create integration state"}
+                </Button>
+                <Button variant="secondary" onClick={() => setMergePlan(null)} disabled={mergeResolving}>
+                  Dismiss plan
+                </Button>
+              </div>
+            </div>
+          )}
+          {(() => {
+            const ordered = [...compareStates].sort(
+              (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+            );
+            const before = ordered[0];
+            const after = ordered[1];
+            const beforeViews = getViewSetFiles(before);
+            const afterViews = getViewSetFiles(after);
+            const beforeInline = getInlinePreviewFile(before);
+            const afterInline = getInlinePreviewFile(after);
+            const beforeTurn = getTurntablePreview(before);
+            const afterTurn = getTurntablePreview(after);
+            const canonicalViewIds = ["iso", "front", "side", "top"];
+            const findByViewId = (files: StateFile[], viewId: string): StateFile | null =>
+              files.find((f) => String(f.original_filename || "").toLowerCase().includes(viewId)) ?? null;
+            return (
+              <div className="mt-4 space-y-4">
+                <div className="grid gap-4 lg:grid-cols-2">
+                  {[before, after].map((state, idx) => (
+                    <div
+                      key={state.id}
+                      className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-medium text-[var(--esi-text)]">
+                          {idx === 0 ? "Before" : "After"} · {state.commit_message || "Untitled state"}
+                        </p>
+                        {state.branch_name && (
+                          <span className="rounded-full border border-[var(--esi-border)] px-2 py-0.5 text-[11px] text-[var(--esi-text-muted)]">
+                            {state.branch_name}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
+                        {new Date(state.created_at).toLocaleString()} · {state.original_filename}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
+                  <p className="text-xs font-medium text-[var(--esi-text-muted)]">Aligned 3D views</p>
+                  <div className="mt-3 space-y-3">
+                    {canonicalViewIds.map((viewId) => {
+                      const bv = findByViewId(beforeViews, viewId);
+                      const av = findByViewId(afterViews, viewId);
+                      const bsrc = bv?.signed_url || beforeInline?.signed_url || "";
+                      const asrc = av?.signed_url || afterInline?.signed_url || "";
+                      return (
+                        <div key={viewId} className="rounded-lg border border-[var(--esi-border)] p-2">
+                          <p className="mb-2 text-[11px] uppercase tracking-wide text-[var(--esi-text-muted)]">{viewId}</p>
+                          <div className="grid gap-2 md:grid-cols-2">
+                            <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
+                              {bsrc ? (
+                                <img src={bsrc} alt={`Before ${viewId}`} className="h-44 w-full object-contain" />
+                              ) : (
+                                <div className="flex h-44 items-center justify-center text-xs text-[var(--esi-text-muted)]">No preview</div>
+                              )}
+                            </div>
+                            <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
+                              {asrc ? (
+                                <img src={asrc} alt={`After ${viewId}`} className="h-44 w-full object-contain" />
+                              ) : (
+                                <div className="flex h-44 items-center justify-center text-xs text-[var(--esi-text-muted)]">No preview</div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {(beforeTurn?.signed_url || afterTurn?.signed_url) && (
+                  <div className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
+                    <p className="text-xs font-medium text-[var(--esi-text-muted)]">Turntable compare</p>
+                    <div className="mt-2 grid gap-2 md:grid-cols-2">
+                      <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
+                        {beforeTurn?.signed_url ? (
+                          <img src={beforeTurn.signed_url} alt="Before turntable" className="h-52 w-full object-contain" />
+                        ) : (
+                          <div className="flex h-52 items-center justify-center text-xs text-[var(--esi-text-muted)]">No turntable</div>
+                        )}
+                      </div>
+                      <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
+                        {afterTurn?.signed_url ? (
+                          <img src={afterTurn.signed_url} alt="After turntable" className="h-52 w-full object-contain" />
+                        ) : (
+                          <div className="flex h-52 items-center justify-center text-xs text-[var(--esi-text-muted)]">No turntable</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </section>
       )}
 
@@ -842,6 +1672,28 @@ export function ProjectMemoryPanel({
                             {state.lane_key}
                           </span>
                         )}
+                        {state.branch_name && (
+                          <span className="rounded-full border border-[var(--esi-border)] px-2 py-0.5 text-xs text-[var(--esi-text-muted)]">
+                            {state.branch_name}
+                          </span>
+                        )}
+                        {state.preview_job?.status && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${previewStatusMeta(state.preview_job.status).className}`}
+                          >
+                            {previewStatusMeta(state.preview_job.status).label}
+                          </span>
+                        )}
+                        {previewNativeMeta(state).viewMode && (
+                          <span className="rounded-full border border-[var(--esi-border)] px-2 py-0.5 text-xs text-[var(--esi-text-muted)]">
+                            {previewNativeMeta(state).viewMode}
+                          </span>
+                        )}
+                        {previewNativeMeta(state).engine && (
+                          <span className="rounded-full border border-[var(--esi-border)] px-2 py-0.5 text-xs text-[var(--esi-text-muted)]">
+                            {previewNativeMeta(state).engine}
+                          </span>
+                        )}
                         <span className="text-xs text-[var(--esi-text-muted)]">
                           {formatRelativeTime(state.created_at)}
                         </span>
@@ -894,6 +1746,22 @@ export function ProjectMemoryPanel({
                       >
                         Mark current
                       </Button>
+                      <Button
+                        variant="secondary"
+                        className="text-xs"
+                        onClick={() => void loadCasDebug(state.id)}
+                        disabled={Boolean(casDebugLoadingByStateId[state.id])}
+                      >
+                        {casDebugLoadingByStateId[state.id] ? "CAS debug…" : "CAS debug"}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        className="text-xs"
+                        onClick={() => void loadAudit(state.id)}
+                        disabled={Boolean(auditLoadingByStateId[state.id])}
+                      >
+                        {auditLoadingByStateId[state.id] ? "Audit…" : "Audit trail"}
+                      </Button>
                     </div>
                   </div>
 
@@ -911,6 +1779,116 @@ export function ProjectMemoryPanel({
                         className="mt-3 h-72 w-full rounded-lg border border-[var(--esi-border)] bg-white"
                       />
                     ) : null)}
+
+                  {getTurntablePreview(state)?.signed_url && (
+                    <div className="mt-3">
+                      <p className="mb-1 text-xs text-[var(--esi-text-muted)]">Turntable</p>
+                      <img
+                        src={String(getTurntablePreview(state)?.signed_url || "")}
+                        alt={`Turntable for ${state.commit_message || state.original_filename}`}
+                        className="max-h-64 w-full rounded-lg border border-[var(--esi-border)] object-contain"
+                      />
+                    </div>
+                  )}
+
+                  {getViewSetFiles(state).length > 0 && (
+                    <div className="mt-3">
+                      <p className="mb-1 text-xs text-[var(--esi-text-muted)]">View set</p>
+                      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                        {getViewSetFiles(state).map((vf) => (
+                          <div key={vf.id} className="rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
+                            <img
+                              src={String(vf.signed_url || "")}
+                              alt={vf.original_filename}
+                              className="h-28 w-full rounded object-contain"
+                            />
+                            <p className="mt-1 truncate text-center text-[10px] text-[var(--esi-text-muted)]">
+                              {vf.original_filename}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {casDebugByStateId[state.id] && (
+                    <div className="mt-3 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-medium text-[var(--esi-text)]">CAS Debug</p>
+                        <p className="text-[11px] text-[var(--esi-text-muted)]">
+                          {casDebugByStateId[state.id]?.cas_linked_files ?? 0}/
+                          {casDebugByStateId[state.id]?.total_files ?? 0} linked
+                        </p>
+                      </div>
+                      <div className="mt-2 space-y-2">
+                        {(casDebugByStateId[state.id]?.files || []).map((f) => (
+                          <div
+                            key={f.id}
+                            className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-2"
+                          >
+                            <p className="truncate text-[11px] text-[var(--esi-text)]">
+                              {f.original_filename} · {f.artifact_role}
+                            </p>
+                            <p className="mt-1 truncate text-[10px] text-[var(--esi-text-muted)]">
+                              rel: {f.source_relative_path || "n/a"}
+                            </p>
+                            <p className="truncate text-[10px] text-[var(--esi-text-muted)]">
+                              source: {f.resolution_source} · cas: {f.cas_object_id || "none"}
+                            </p>
+                            <p className="truncate text-[10px] text-[var(--esi-text-muted)]">
+                              storage: {f.storage_path}
+                            </p>
+                            <p className="truncate text-[10px] text-[var(--esi-text-muted)]">
+                              resolved: {f.resolved_storage_path}
+                            </p>
+                            <p className="truncate text-[10px] text-[var(--esi-text-muted)]">
+                              sha256: {f.sha256}
+                            </p>
+                            {f.canonical_hash && (
+                              <p className="truncate text-[10px] text-[var(--esi-text-muted)]">
+                                canonical: {f.canonical_hash}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {auditByStateId[state.id] && (
+                    <div className="mt-3 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-medium text-[var(--esi-text)]">Audit Trail</p>
+                        <p className="text-[11px] text-[var(--esi-text-muted)]">
+                          {auditByStateId[state.id]?.total ?? 0} events
+                        </p>
+                      </div>
+                      <div className="mt-2 space-y-2">
+                        {(auditByStateId[state.id]?.events || []).slice(0, 12).map((ev) => (
+                          <div
+                            key={ev.id}
+                            className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-2"
+                          >
+                            <p className="text-[11px] text-[var(--esi-text)]">
+                              {ev.event_type} · {formatRelativeTime(ev.happened_at)}
+                            </p>
+                            <p className="mt-1 text-[10px] text-[var(--esi-text-muted)]">
+                              actor: {ev.actor_user_id || "unknown"} · lane: {ev.lane_key || "n/a"} · surface:{" "}
+                              {ev.client_surface || "n/a"}
+                            </p>
+                            <p className="truncate text-[10px] text-[var(--esi-text-muted)]">
+                              parent: {ev.parent_state_id || "n/a"} · child: {ev.child_state_id || "n/a"}
+                            </p>
+                            {"commit_message" in (ev.metadata || {}) && (
+                              <p className="truncate text-[10px] text-[var(--esi-text-muted)]">
+                                why: {String((ev.metadata as Record<string, unknown>).commit_message || "")}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </article>
               );
             })}
