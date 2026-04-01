@@ -1107,6 +1107,109 @@ function inferViewportMetadataFromFilename(nameRaw) {
   return { viewMode, renderEngine };
 }
 
+const OOO_PICK_EXTS = {
+  model: new Set([".3dm", ".step", ".stp", ".iges", ".igs", ".dwg", ".dxf"]),
+  drawings: new Set([".pdf", ".dwg", ".dxf", ".svg"]),
+  boards: new Set([".ai", ".indd", ".psd", ".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff"]),
+  image: new Set([".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".svg"]),
+};
+
+function laneForAutoPickPath(relativePath) {
+  const p = String(relativePath || "").toLowerCase();
+  const ext = String(path.extname(p || "").toLowerCase());
+  if (OOO_PICK_EXTS.model.has(ext)) return "model";
+  if (OOO_PICK_EXTS.drawings.has(ext)) return "drawings";
+  if (OOO_PICK_EXTS.boards.has(ext)) return "boards";
+  if (p.includes("render") || p.includes("export") || p.includes("anim")) return "renders";
+  if (p.includes("board") || p.includes("sheet") || p.includes("layout") || p.includes("presentation")) return "boards";
+  return "other";
+}
+
+function scoreAutoPickCandidate(relativePath, mtimeMs, laneKey, nowMs) {
+  const ext = String(path.extname(String(relativePath || "").toLowerCase()));
+  const lane = laneForAutoPickPath(relativePath);
+  const ageMs = Math.max(0, nowMs - Number(mtimeMs || 0));
+  const recencyMin = ageMs / 60000;
+  let score = 0;
+
+  // Strongly favor very recent saves (Rhino-style overwrite workflow).
+  if (recencyMin <= 1) score += 240;
+  else if (recencyMin <= 3) score += 180;
+  else if (recencyMin <= 10) score += 120;
+  else if (recencyMin <= 60) score += 60;
+  else if (recencyMin <= 360) score += 20;
+
+  if (OOO_PICK_EXTS.image.has(ext)) score += 30;
+  if (OOO_PICK_EXTS.model.has(ext)) score += 40;
+  if (OOO_PICK_EXTS.drawings.has(ext)) score += 25;
+  if (OOO_PICK_EXTS.boards.has(ext)) score += 18;
+
+  // Lane-aware boost: selected lane should get the best candidate first.
+  const lk = String(laneKey || "").toLowerCase();
+  if (lk === "model" && lane === "model") score += 110;
+  else if (lk === "drawings" && lane === "drawings") score += 110;
+  else if (lk === "boards" && lane === "boards") score += 110;
+  else if (lk === "renders" && lane === "renders") score += 90;
+
+  return { lane, score };
+}
+
+function gatherOooAutoPickCandidates(folderPath, laneKey, maxFiles = 3000, maxCandidates = 20) {
+  const root = typeof folderPath === "string" ? folderPath.trim() : "";
+  if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) return [];
+  const limitFiles = Number.isFinite(Number(maxFiles)) ? Math.max(50, Math.min(10000, Number(maxFiles))) : 3000;
+  const limitCandidates = Number.isFinite(Number(maxCandidates))
+    ? Math.max(1, Math.min(200, Number(maxCandidates)))
+    : 20;
+  const out = [];
+  const now = Date.now();
+  let seen = 0;
+
+  function walk(dir) {
+    if (seen >= limitFiles) return;
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const e of entries) {
+      if (seen >= limitFiles) break;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        const low = String(e.name || "").toLowerCase();
+        if (low === ".git" || low === "node_modules" || low === ".next" || low === "dist" || low === "build") continue;
+        if (low === ".ooo" && !full.toLowerCase().includes(`${path.sep}.ooo${path.sep}previews`)) continue;
+        walk(full);
+        continue;
+      }
+      if (!e.isFile()) continue;
+      seen += 1;
+      let st;
+      try {
+        st = fs.statSync(full);
+      } catch {
+        continue;
+      }
+      const rel = path.relative(root, full).replace(/\\/g, "/");
+      if (!rel || rel.includes("..")) continue;
+      const ext = String(path.extname(rel).toLowerCase());
+      // Only score design-relevant primary candidates.
+      if (!OOO_PICK_EXTS.model.has(ext) && !OOO_PICK_EXTS.drawings.has(ext) && !OOO_PICK_EXTS.boards.has(ext)) {
+        continue;
+      }
+      const mtimeMs = Math.floor(Number(st.mtimeMs || Date.now()));
+      const scored = scoreAutoPickCandidate(rel, mtimeMs, laneKey, now);
+      out.push({
+        relative_path: rel,
+        filename: path.basename(full),
+        modified_at_ms: mtimeMs,
+        lane: scored.lane,
+        score: scored.score,
+      });
+    }
+  }
+
+  walk(root);
+  out.sort((a, b) => Number(b.score || 0) - Number(a.score || 0) || Number(b.modified_at_ms || 0) - Number(a.modified_at_ms || 0));
+  return out.slice(0, limitCandidates);
+}
+
 function findRecentPreviewCandidate(folderPath, maxFiles = 4000) {
   const root = typeof folderPath === "string" ? folderPath.trim() : "";
   if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) return null;
@@ -1223,6 +1326,24 @@ ipcMain.handle("esiDesktop.autoSubmitNativePreviewForState", async (_event, payl
     response: json || {},
   };
 });
+
+/** OOO-native candidate selection for one-step commit primary attach (no git). */
+ipcMain.handle(
+  "esiDesktop.getOooAutoPickCandidates",
+  async (_event, { folderPath, laneKey, maxFiles, maxCandidates } = {}) => {
+    const root = typeof folderPath === "string" ? folderPath.trim() : "";
+    if (!root) return { ok: false, error: "folderPath_required" };
+    if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+      return { ok: false, error: "folder_not_found" };
+    }
+    try {
+      const candidates = gatherOooAutoPickCandidates(root, laneKey, maxFiles, maxCandidates);
+      return { ok: true, folderPath: root, candidates };
+    } catch (e) {
+      return { ok: false, error: "scan_failed", message: e?.message || String(e) };
+    }
+  }
+);
 
 ipcMain.handle("esiDesktop.watchProjectFolder", async (_event, { folderPath } = {}) => {
   return startFolderWatch(folderPath);
@@ -1370,6 +1491,42 @@ ipcMain.handle("esiDesktop.readTextFileInFolder", async (_event, payload = {}) =
   try {
     const content = fs.readFileSync(dest, "utf8");
     return { ok: true, content, filePath: dest };
+  } catch (e) {
+    return { ok: false, error: e?.code || "read_failed", message: e?.message || String(e) };
+  }
+});
+
+/** Read a binary file under folderPath and return base64 + metadata for renderer uploads. */
+ipcMain.handle("esiDesktop.readBinaryFileInFolder", async (_event, payload = {}) => {
+  const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
+  if (!root) return { ok: false, error: "folderPath_required" };
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return { ok: false, error: "folder_not_found" };
+  }
+  const rootAbs = path.resolve(root);
+  const relRaw = String(payload.relativePath || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim();
+  if (!relRaw || relRaw.includes("..")) return { ok: false, error: "invalid_relative_path" };
+  const dest = path.normalize(path.join(rootAbs, relRaw));
+  const relCheck = path.relative(rootAbs, dest);
+  if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
+    return { ok: false, error: "path_escape" };
+  }
+  if (!fs.existsSync(dest)) return { ok: false, error: "not_found" };
+  const st = fs.statSync(dest);
+  if (!st.isFile()) return { ok: false, error: "not_a_file" };
+  try {
+    const bytes = fs.readFileSync(dest);
+    return {
+      ok: true,
+      base64: bytes.toString("base64"),
+      filePath: dest,
+      filename: path.basename(dest),
+      mime: detectMimeFromExt(dest),
+      mtimeMs: Math.floor(Number(st.mtimeMs || Date.now())),
+    };
   } catch (e) {
     return { ok: false, error: e?.code || "read_failed", message: e?.message || String(e) };
   }

@@ -66,9 +66,13 @@ export function Sidebar({ userName, userEmail, planLabel }: SidebarProps) {
       <div className="esi-sidebar__footer flex flex-col gap-2 border-t border-[var(--esi-border)] p-3 text-xs text-[var(--esi-text-muted)]">
         <SignOutButton />
         <span>
-          <a href="#" className="hover:text-[var(--esi-text)]">Help</a>
+          <Link href="/docs/help" className="hover:text-[var(--esi-text)]">
+            Help
+          </Link>
           {" · "}
-          <a href="#" className="hover:text-[var(--esi-text)]">Docs</a>
+          <Link href="/docs/get-started/welcome" className="hover:text-[var(--esi-text)]">
+            Docs
+          </Link>
         </span>
       </div>
     </aside>

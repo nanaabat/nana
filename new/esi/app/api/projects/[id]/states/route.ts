@@ -125,8 +125,19 @@ export async function POST(
     );
   }
 
+  const primaryMode = String(form.get("primary_mode") ?? "").trim().toLowerCase();
   const primaryFile = form.get("primary_file");
-  if (!(primaryFile instanceof File) || primaryFile.size <= 0) {
+  const primaryHashAlgo = String(form.get("primary_hash_algo") ?? "sha256").trim().toLowerCase();
+  const primaryBlobHash = String(form.get("primary_blob_hash") ?? "").trim().toLowerCase();
+  const primaryByteSize = Number(form.get("primary_byte_size") ?? 0) || 0;
+  const primaryFilename = String(form.get("primary_filename") ?? "").trim();
+  const primaryMimeType = String(form.get("primary_mime_type") ?? "").trim();
+  const primaryAllowMissingBlob = String(form.get("primary_allow_missing_blob") ?? "").trim() === "1";
+  if (primaryMode === "cas_ref") {
+    if (primaryHashAlgo !== "sha256" || !primaryBlobHash) {
+      return NextResponse.json({ error: "Invalid primary CAS reference" }, { status: 400 });
+    }
+  } else if (!(primaryFile instanceof File) || primaryFile.size <= 0) {
     return NextResponse.json({ error: "Primary file is required" }, { status: 400 });
   }
 
@@ -154,11 +165,23 @@ export async function POST(
       parentStateId,
       expectedParentStateId,
       lineageType: (lineageType as StateLineageType) || null,
-      primaryFile: {
-        file: primaryFile,
-        sha256: primarySha || "pending",
-        sourceRelativePath: primaryRelativePath,
-      },
+      primaryFile:
+        primaryMode === "cas_ref"
+          ? {
+              file: null,
+              sha256: primaryBlobHash || primarySha || "pending",
+              hashAlgo: "sha256",
+              byteSize: primaryByteSize > 0 ? primaryByteSize : null,
+              filename: primaryFilename || null,
+              mimeType: primaryMimeType || null,
+              allowMissingBlob: primaryAllowMissingBlob,
+              sourceRelativePath: primaryRelativePath,
+            }
+          : {
+              file: primaryFile as File,
+              sha256: primarySha || "pending",
+              sourceRelativePath: primaryRelativePath,
+            },
       previewFile:
         previewFile instanceof File && previewFile.size > 0
           ? {

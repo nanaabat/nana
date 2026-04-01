@@ -385,8 +385,13 @@ export async function createCommitState(
     lineageType?: StateLineageType | null;
     oooVersion?: OooVersion | null;
     primaryFile: {
-      file: File;
+      file?: File | null;
       sha256: string;
+      hashAlgo?: "sha256" | null;
+      byteSize?: number | null;
+      filename?: string | null;
+      mimeType?: string | null;
+      allowMissingBlob?: boolean;
       sourceRelativePath?: string | null;
     };
     previewFile?: {
@@ -471,7 +476,18 @@ export async function createCommitState(
   const uploadedPaths: string[] = [];
   const createdCasObjectIds: string[] = [];
 
-  const primaryName = sanitizeFilename(input.primaryFile.file.name);
+  const primaryFileProvided = input.primaryFile.file instanceof File && input.primaryFile.file.size > 0;
+  const primaryFilename = String(
+    primaryFileProvided
+      ? input.primaryFile.file!.name
+      : input.primaryFile.filename || `artifact-${String(input.primaryFile.sha256 || "pending").slice(0, 12)}`
+  );
+  const primaryMimeType = String(
+    primaryFileProvided
+      ? input.primaryFile.file!.type || "application/octet-stream"
+      : input.primaryFile.mimeType || "application/octet-stream"
+  );
+  const primaryName = sanitizeFilename(primaryFilename);
   const primaryPath = `${user.id}/${input.projectId}/${stateId}/primary-${primaryName}`;
 
   const preview =
@@ -612,7 +628,7 @@ export async function createCommitState(
     sourceHash: string
   ): Promise<void> {
     const plan = buildPreviewPlan({
-      filename: input.primaryFile.file.name,
+      filename: primaryFilename,
       mimeType: primaryMime,
       laneKey: input.laneKey ?? null,
       sourceHash,
@@ -638,14 +654,66 @@ export async function createCommitState(
   }
 
   try {
-    const primaryBuffer = await input.primaryFile.file.arrayBuffer();
-    const primaryResolved = await resolveCasForUpload({
-      filename: input.primaryFile.file.name,
-      mimeType: input.primaryFile.file.type || "application/octet-stream",
-      bytes: primaryBuffer,
-      fallbackPath: primaryPath,
-      providedSha: input.primaryFile.sha256,
-    });
+    let primaryResolved: CasResolved;
+    if (primaryFileProvided) {
+      const primaryBuffer = await input.primaryFile.file!.arrayBuffer();
+      primaryResolved = await resolveCasForUpload({
+        filename: primaryFilename,
+        mimeType: primaryMimeType,
+        bytes: primaryBuffer,
+        fallbackPath: primaryPath,
+        providedSha: input.primaryFile.sha256,
+      });
+    } else {
+      const hashAlgo = String(input.primaryFile.hashAlgo || "sha256").trim().toLowerCase();
+      const blobHash = String(input.primaryFile.sha256 || "").trim().toLowerCase();
+      if (hashAlgo !== "sha256" || !blobHash || blobHash === "pending") {
+        throw new Error("Primary CAS reference is missing a valid sha256 hash.");
+      }
+      const expectedByteSize =
+        Number.isFinite(Number(input.primaryFile.byteSize)) && Number(input.primaryFile.byteSize) > 0
+          ? Number(input.primaryFile.byteSize)
+          : null;
+      const readQuery = supabase
+        .from("cas_objects")
+        .select("id, storage_path, byte_size")
+        .eq("owner_user_id", user.id)
+        .eq("hash_algo", "sha256")
+        .eq("blob_hash", blobHash)
+        .limit(1);
+      const { data: casRows, error: casErr } = await (expectedByteSize
+        ? readQuery.eq("byte_size", expectedByteSize)
+        : readQuery);
+      const casMsg = String(casErr?.message || "");
+      if (casErr && !/cas_objects|relation .* does not exist|schema cache|PGRST/i.test(casMsg)) {
+        throw new Error(casMsg);
+      }
+      const cas = Array.isArray(casRows) && casRows.length ? (casRows[0] as Record<string, unknown>) : null;
+      if (cas?.id && cas?.storage_path) {
+        primaryResolved = {
+          storagePath: String(cas.storage_path),
+          blobHash,
+          hashAlgo: "sha256",
+          byteSize: Number(cas.byte_size ?? expectedByteSize ?? 0),
+          casObjectId: String(cas.id),
+          canonicalHash: null,
+          semanticHash: null,
+        };
+      } else if (input.primaryFile.allowMissingBlob) {
+        // Hash-only checkpoint: immutable metadata edge even when blob upload is deferred.
+        primaryResolved = {
+          storagePath: `cas://sha256/${blobHash}`,
+          blobHash,
+          hashAlgo: "sha256",
+          byteSize: Number(expectedByteSize || 0),
+          casObjectId: null,
+          canonicalHash: null,
+          semanticHash: null,
+        };
+      } else {
+        throw new Error("CAS object for this primary hash was not found. Upload once, then commit by hash.");
+      }
+    }
 
     let previewResolved: CasResolved | null = null;
     if (preview && previewPath) {
@@ -728,15 +796,15 @@ export async function createCommitState(
         id: primaryFileId,
         state_id: stateId,
         storage_path: primaryResolved.storagePath,
-        original_filename: input.primaryFile.file.name,
+        original_filename: primaryFilename,
         source_relative_path: input.primaryFile.sourceRelativePath ?? null,
-        file_size_bytes: input.primaryFile.file.size,
+        file_size_bytes: Number(primaryResolved.byteSize || input.primaryFile.byteSize || 0),
         sha256: primaryResolved.blobHash,
         hash_algo: primaryResolved.hashAlgo,
         canonical_hash: primaryResolved.canonicalHash,
         semantic_hash: primaryResolved.semanticHash,
         cas_object_id: primaryResolved.casObjectId,
-        mime_type: input.primaryFile.file.type || "application/octet-stream",
+        mime_type: primaryMimeType,
         artifact_role: "primary" as const,
       },
     ];
@@ -776,12 +844,14 @@ export async function createCommitState(
     }
     if (insertFilesError) throw new Error(insertFilesError.message);
 
-    await enqueuePreviewJobBestEffort(
-      stateId,
-      primaryFileId,
-      input.primaryFile.file.type || "application/octet-stream",
-      primaryResolved.blobHash
-    );
+    if (!String(primaryResolved.storagePath || "").startsWith("cas://")) {
+      await enqueuePreviewJobBestEffort(
+        stateId,
+        primaryFileId,
+        primaryMimeType,
+        primaryResolved.blobHash
+      );
+    }
 
     const provenancePayload = {
       id: crypto.randomUUID(),

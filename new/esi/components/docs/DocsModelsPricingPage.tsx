@@ -24,6 +24,14 @@ export function DocsModelsPricingPage() {
         Esi routes requests to frontier models through a unified billing layer. Usage is drawn from plan allowances and
         optional on-demand pools; exact rates depend on the model and whether you use chat, composer, or API-style calls.
       </p>
+      <p className="docs-prose">
+        <strong>OOO vault models</strong> (Moment, Echo, Trace, Snapshot, Chronicle) are <strong>not</strong> the same as
+        the LLMs in the tables below — they name engine presets for checkpoints and lanes. See{" "}
+        <Link href="/docs/help" className="docs-inline-link">
+          Help &amp; support → OOO vault models
+        </Link>{" "}
+        and <code className="docs-model-spec-mono">GET /api/ooo/engine-manifest</code>.
+      </p>
 
       <h2 id="usage-pools">Usage pools</h2>
       <p className="docs-prose">

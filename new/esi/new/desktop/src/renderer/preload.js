@@ -14,12 +14,15 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   pickProjectFolder: () => ipcRenderer.invoke("esiDesktop.pickProjectFolder"),
   /** Recursively scan a folder and return relative file list for import mapping. */
   scanProjectFolder: (payload) => ipcRenderer.invoke("esiDesktop.scanProjectFolder", payload),
+  getOooAutoPickCandidates: (payload) => ipcRenderer.invoke("esiDesktop.getOooAutoPickCandidates", payload),
   autoSubmitNativePreviewForState: (payload) =>
     ipcRenderer.invoke("esiDesktop.autoSubmitNativePreviewForState", payload),
   watchProjectFolder: (payload) => ipcRenderer.invoke("esiDesktop.watchProjectFolder", payload),
   unwatchProjectFolder: () => ipcRenderer.invoke("esiDesktop.unwatchProjectFolder"),
   /** Git snapshot (latest commit metadata for files in a linked folder/repo). */
   getGitSnapshot: (payload) => ipcRenderer.invoke("esiDesktop.getGitSnapshot", payload),
+  /** Read a binary file under folderPath and return base64 payload for renderer File construction. */
+  readBinaryFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readBinaryFileInFolder", payload),
   /** Write README.md (or relativePath) under folderPath; set overwrite true to replace existing. */
   writeReadmeInFolder: (payload) => ipcRenderer.invoke("esiDesktop.writeReadmeInFolder", payload),
   readTextFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readTextFileInFolder", payload),

@@ -28,6 +28,8 @@ const LS_GEN_COMPLETION_SOUND = "esi_desktop_gen_completion_sound";
 /** Agent settings (full JSON blob). */
 const LS_AGENT_PREFS = "esi_desktop_agent_prefs";
 const LS_MODEL_PREFS = "esi_desktop_model_prefs";
+/** v2: OOO lens toggles only (was LLM placeholder list). */
+const LS_OOO_LENS_PREFS = "esi_desktop_ooo_lens_prefs";
 const LS_TAB_PREFS = "esi_desktop_tab_prefs";
 /** Rules / skills UI: filter pill (all | user | esi). */
 const LS_DESKTOP_RSS_FILTER = "esi_desktop_rss_filter";
@@ -321,7 +323,7 @@ function nextNewCommitTitle() {
 /** After a successful push: use linked folder name, or top folder from a relative file path. */
 function folderNameForCommittedTab(primaryFile) {
   if (state.folderLabel) return state.folderLabel;
-  const rel = primaryFile?.webkitRelativePath || "";
+  const rel = primaryFile?.__relativePath || primaryFile?.webkitRelativePath || "";
   if (rel) {
     const seg = String(rel).split("/")[0];
     if (seg) return seg;
@@ -330,9 +332,239 @@ function folderNameForCommittedTab(primaryFile) {
 }
 
 function relativePathForCommittedFile(file) {
-  const raw = String(file?.webkitRelativePath || file?.name || "").replace(/\\/g, "/").trim();
+  const raw = String(file?.__relativePath || file?.webkitRelativePath || file?.name || "")
+    .replace(/\\/g, "/")
+    .trim();
   if (!raw || raw.includes("..")) return "";
   return raw.replace(/^\/+/, "").slice(0, 500);
+}
+
+const COMMIT_PRIMARY_PREFERRED_EXTS = new Set([".3dm", ".ai", ".psd", ".indd", ".pdf", ".png", ".jpg", ".jpeg"]);
+const COMMIT_AUTOPICK_ALLOWED_EXTS = new Set([
+  ".3dm",
+  ".ai",
+  ".psd",
+  ".indd",
+  ".pdf",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".dwg",
+  ".dxf",
+  ".step",
+  ".stp",
+  ".iges",
+  ".igs",
+]);
+// Vercel serverless request bodies are capped (~4.5MB including multipart overhead).
+// Stay well under that for inline `primary_file` / `preview_file` bytes.
+const COMMIT_INLINE_UPLOAD_MAX_BYTES = 3 * 1024 * 1024;
+
+function pathExtLower(pathLike) {
+  const p = String(pathLike || "").toLowerCase();
+  const i = p.lastIndexOf(".");
+  return i >= 0 ? p.slice(i) : "";
+}
+
+function decodeBase64ToUint8Array(base64) {
+  const clean = String(base64 || "").trim();
+  if (!clean) return new Uint8Array(0);
+  const binary = atob(clean);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+let composerChatTimer = null;
+function setComposerChat(msg, ttlMs = 0) {
+  if (!composerChatStatus) return;
+  const text = String(msg || "").trim();
+  if (!text) {
+    composerChatStatus.textContent = "";
+    composerChatStatus.classList.add("hidden");
+    if (composerChatTimer) {
+      clearTimeout(composerChatTimer);
+      composerChatTimer = null;
+    }
+    return;
+  }
+  composerChatStatus.textContent = text;
+  composerChatStatus.classList.remove("hidden");
+  if (composerChatTimer) clearTimeout(composerChatTimer);
+  // Keep commit-stage status persistent by default (Cursor-like running transcript).
+  // We only auto-clear when a caller explicitly passes a positive TTL.
+  if (ttlMs > 0) {
+    composerChatTimer = setTimeout(() => {
+      if (composerChatStatus?.textContent === text) {
+        composerChatStatus.textContent = "";
+        composerChatStatus.classList.add("hidden");
+      }
+      composerChatTimer = null;
+    }, ttlMs);
+  }
+}
+
+function pickBestPrimaryRelativePath(fallbackFiles) {
+  const files = Array.isArray(fallbackFiles) ? [...fallbackFiles] : [];
+  files.sort((a, b) => Number(b?.created_at_ms || 0) - Number(a?.created_at_ms || 0));
+  const fromScan = files
+    .map((f) => String(f?.relative_path || "").replace(/\\/g, "/").replace(/^\/+/, "").trim())
+    .filter((p) => p && !p.includes(".."));
+  if (!fromScan.length) return "";
+  const preferred = fromScan.find((p) => COMMIT_PRIMARY_PREFERRED_EXTS.has(pathExtLower(p)));
+  return preferred || fromScan[0];
+}
+
+function isAutopickPrimaryCandidate(pathLike) {
+  const ext = pathExtLower(pathLike);
+  return COMMIT_AUTOPICK_ALLOWED_EXTS.has(ext);
+}
+
+/**
+ * PUT bytes to Supabase Storage via signed URL, then register cas_objects (see /api/cas/complete).
+ * Avoids Vercel 413 on the commit POST.
+ */
+async function uploadCasBlobViaPresigned(primaryFile, primaryHash, projectId) {
+  const size = Number(primaryFile?.size || 0);
+  if (!projectId || !primaryHash || !size) {
+    return { ok: false, error: "Missing project, hash, or file size" };
+  }
+  const presignRes = await apiFetch("/api/cas/upload-url", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      project_id: projectId,
+      hash_algo: "sha256",
+      blob_hash: String(primaryHash || "").trim().toLowerCase(),
+      byte_size: size,
+      mime_type: String(primaryFile.type || "application/octet-stream"),
+    }),
+  });
+  const presignJson = await presignRes.json().catch(() => ({}));
+  if (!presignRes.ok) {
+    const detail =
+      (typeof presignJson?.error === "string" && presignJson.error.trim()) || `Presign failed (${presignRes.status})`;
+    return { ok: false, error: detail };
+  }
+  if (presignJson?.exists) {
+    return { ok: true, skipped: true };
+  }
+  const signedUrl = presignJson?.signedUrl;
+  const token = presignJson?.token;
+  if (!signedUrl || !token) {
+    return { ok: false, error: "Invalid presign response (missing signedUrl/token)" };
+  }
+  const buf = await primaryFile.arrayBuffer();
+  const putRes = await fetch(signedUrl, {
+    method: "PUT",
+    body: buf,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": String(primaryFile.type || "application/octet-stream"),
+    },
+  });
+  if (!putRes.ok) {
+    const t = await putRes.text().catch(() => "");
+    return {
+      ok: false,
+      error: `Storage upload failed (${putRes.status}): ${t ? t.slice(0, 160) : "no body"}`,
+    };
+  }
+  const completeRes = await apiFetch("/api/cas/complete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      project_id: projectId,
+      hash_algo: "sha256",
+      blob_hash: String(primaryHash || "").trim().toLowerCase(),
+      byte_size: size,
+      mime_type: String(primaryFile.type || "application/octet-stream"),
+      filename: String(primaryFile.name || "artifact.bin").slice(0, 500),
+    }),
+  });
+  const completeJson = await completeRes.json().catch(() => ({}));
+  if (!completeRes.ok) {
+    const detail =
+      (typeof completeJson?.error === "string" && completeJson.error.trim()) ||
+      `CAS registration failed (${completeRes.status})`;
+    return { ok: false, error: detail };
+  }
+  return { ok: true, skipped: false };
+}
+
+async function resolvePrimaryCommitTransport(primaryFile, primaryHash) {
+  const size = Number(primaryFile?.size || 0);
+  if (!primaryFile || !primaryHash || size <= COMMIT_INLINE_UPLOAD_MAX_BYTES) {
+    return { mode: "inline", casExists: false };
+  }
+  // Above Vercel body limits: never send raw bytes in the commit POST — use CAS / hash-ref only.
+  const res = await apiFetch("/api/cas/lookup", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      hash_algo: "sha256",
+      blob_hash: String(primaryHash || "").trim().toLowerCase(),
+      byte_size: size,
+    }),
+  }).catch(() => null);
+  const json = res?.ok ? await res.json().catch(() => ({})) : {};
+  if (json?.exists) {
+    return { mode: "cas_ref", casExists: true };
+  }
+  // Hash-only checkpoint + optional deferred blob (same path as missing CAS on server).
+  return { mode: "cas_ref", casExists: false };
+}
+
+async function autoAttachPrimaryFromLinkedVault() {
+  if (!state.projectId) return { ok: false, reason: "no_project" };
+  const activePreview = projectFolderPreviewById[state.projectId] || null;
+  const root = String(activePreview?.folderPath || activePreview?.vaultRootPath || state.folderPath || "").trim();
+  if (!root) return { ok: false, reason: "no_linked_folder" };
+  const api = window.esiDesktopApi;
+  if (!api?.readBinaryFileInFolder) return { ok: false, reason: "api_unavailable" };
+
+  const laneKey = String($("laneKey")?.value || "other").trim().toLowerCase();
+  let relativePath = "";
+  const eventRel = String(lastChangedRelativeByProjectId[state.projectId] || "").replace(/\\/g, "/").replace(/^\/+/, "").trim();
+  if (eventRel && !eventRel.includes("..") && isAutopickPrimaryCandidate(eventRel)) {
+    relativePath = eventRel;
+  }
+  if (!relativePath && api?.getOooAutoPickCandidates) {
+    const picked = await api
+      .getOooAutoPickCandidates({
+        folderPath: root,
+        laneKey,
+        maxFiles: 1200,
+        maxCandidates: 8,
+      })
+      .catch(() => null);
+    if (picked?.ok && Array.isArray(picked.candidates) && picked.candidates.length) {
+      relativePath = String(picked.candidates[0]?.relative_path || "").trim();
+    }
+  }
+  if (!relativePath) {
+    relativePath = pickBestPrimaryRelativePath(activePreview?.files || []);
+  }
+  if (relativePath && !isAutopickPrimaryCandidate(relativePath)) {
+    relativePath = "";
+  }
+  if (!relativePath) return { ok: false, reason: "no_candidates" };
+
+  const raw = await api.readBinaryFileInFolder({ folderPath: root, relativePath }).catch(() => null);
+  if (!raw?.ok || !raw.base64) return { ok: false, reason: "read_failed" };
+
+  const bytes = decodeBase64ToUint8Array(raw.base64);
+  const filename = String(raw.filename || relativePath.split("/").pop() || "primary.bin");
+  const type = String(raw.mime || "application/octet-stream");
+  const mtime = Number(raw.mtimeMs || Date.now());
+  const file = new File([bytes], filename, { type, lastModified: mtime });
+  // Keep stable relative path for API payloads; webkitRelativePath is read-only on File in most runtimes.
+  file.__relativePath = relativePath;
+
+  const files = getIntentFilesForActiveTab();
+  files.primaryFile = file;
+  updateFilesCountLabel();
+  return { ok: true, relativePath };
 }
 
 function isBranchAttributionDebugEnabled() {
@@ -743,6 +975,7 @@ const elModalSignIn = $("modalSignIn");
 const signInStatus = $("signInStatus");
 const pairingStatus = $("pairingStatus");
 const commitStatus = $("commitStatus");
+const composerChatStatus = $("composerChatStatus");
 const desktopVersion = $("desktopVersion");
 const desktopOooPulse = $("desktopOooPulse");
 const statusLane = $("statusLane");
@@ -915,6 +1148,7 @@ let projectsSyncIntervalId = null;
 let projectsSyncLastMs = 0;
 let folderSyncIntervalId = null;
 const folderSyncLastByProjectId = Object.create(null);
+const lastChangedRelativeByProjectId = Object.create(null);
 let liveWatchedFolderPath = "";
 
 function startProjectsSyncLoop() {
@@ -3804,8 +4038,10 @@ function renderVaultPathTreeHtml(
     a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
   );
   for (const f of files) {
-    const meta = gitByPath?.[f.fullPath] || null;
-    const fallback = fileFallbackByPath?.[f.fullPath] || null;
+    const leaf = String(f.fullPath || "").split("/").filter(Boolean).pop() || "";
+    const meta =
+      gitByPath?.[f.fullPath] || (leaf ? gitByPath?.[leaf] : null) || null;
+    const fallback = fileFallbackByPath?.[f.fullPath] || (leaf ? fileFallbackByPath?.[leaf] : null) || null;
     const msg = meta?.message ? escapeHtml(meta.message) : escapeHtml(fallback?.message || "No commits yet");
     const when = meta?.time ? escapeHtml(meta.time) : escapeHtml(fallback?.time || "now");
     const commitBranch = String(fallback?.branch_name || branchName || "main").trim() || "main";
@@ -3829,11 +4065,62 @@ function renderVaultPathTreeHtml(
 function laneLatestCommitMeta(paths, gitByPath) {
   let best = null;
   for (const p of paths || []) {
-    const m = gitByPath?.[p];
+    const leaf = String(p || "").split("/").filter(Boolean).pop() || "";
+    const m = gitByPath?.[p] || (leaf ? gitByPath?.[leaf] : null);
     if (!m || !m.epoch) continue;
     if (!best || m.epoch > best.epoch) best = m;
   }
   return best;
+}
+
+/** Latest OOO/Chronicle commit message per relative path (from GET /api/projects/:id/states). */
+function buildOooFileMetaFromStates(states) {
+  const fileMeta = Object.create(null);
+  if (!Array.isArray(states)) return fileMeta;
+  for (const row of states) {
+    if (!row || typeof row !== "object") continue;
+    if (String(row.state_type || "") !== "commit") continue;
+    const msg = String(row.commit_message || "").trim() || "Commit";
+    const epoch = Math.floor((Date.parse(String(row.created_at || "")) || 0) / 1000);
+    const time = epoch ? ageLabelFromMs(epoch * 1000) : "—";
+    const files = Array.isArray(row.files) ? row.files : [];
+    for (const f of files) {
+      const rel = String(f?.source_relative_path || "")
+        .replace(/\\/g, "/")
+        .replace(/^\/+/, "")
+        .trim();
+      const base = String(f?.original_filename || "")
+        .replace(/\\/g, "/")
+        .split("/")
+        .pop()
+        .trim();
+      const keys = new Set();
+      if (rel) keys.add(rel);
+      if (base) keys.add(base);
+      if (rel) {
+        const leaf = rel.split("/").pop();
+        if (leaf) keys.add(leaf);
+      }
+      for (const key of keys) {
+        if (!key) continue;
+        if (fileMeta[key]) continue;
+        fileMeta[key] = { epoch, message: msg, time };
+      }
+    }
+  }
+  return fileMeta;
+}
+
+function mergePathCommitMeta(gitMeta, oooMeta) {
+  const out = { ...(gitMeta && typeof gitMeta === "object" ? gitMeta : {}) };
+  for (const [k, ooo] of Object.entries(oooMeta || {})) {
+    if (!ooo || typeof ooo !== "object") continue;
+    const g = out[k];
+    const ge = Number(g?.epoch || 0);
+    const oe = Number(ooo.epoch || 0);
+    if (!g || (oe && (!ge || oe > ge))) out[k] = ooo;
+  }
+  return out;
 }
 
 async function refreshProjectStateBranchMeta(projectId, { force = false } = {}) {
@@ -4546,7 +4833,7 @@ function renderVaultLaneMapHtml(grouped, projectId, fileFallbackByPath = null) {
 }
 
 async function refreshProjectGitSnapshot(projectId, { force = false } = {}) {
-  if (!projectId || !window.esiDesktopApi?.getGitSnapshot) return null;
+  if (!projectId) return null;
   const existing = gitSnapshotByProjectId[projectId] || null;
   const now = Date.now();
   if (!force && existing && now - Number(existing.fetchedAt || 0) < 20000) {
@@ -4561,32 +4848,68 @@ async function refreshProjectGitSnapshot(projectId, { force = false } = {}) {
     .map((f) => String(f?.relative_path || f?.filename || ""))
     .filter(Boolean)
     .slice(0, 1000);
-  if (!scanRoot || !relativePaths.length) {
-    gitSnapshotByProjectId[projectId] = null;
-    return null;
-  }
 
-  const req = window.esiDesktopApi
-    .getGitSnapshot({ folderPath: scanRoot, relativePaths, maxCommits: 400 })
-    .then((res) => {
-      const ok = Boolean(res?.ok);
-      const next = ok
-        ? {
-            commitCount: Number(res.commitCount || 0),
-            latest: res.latest || null,
-            fileMeta: res.fileMeta && typeof res.fileMeta === "object" ? res.fileMeta : {},
-            fetchedAt: Date.now(),
-          }
-        : null;
-      gitSnapshotByProjectId[projectId] = next;
-      if (centerStage.activeProjectId === projectId) {
-        rerenderActiveProjectMap();
+  const req = (async () => {
+    let gitRes = null;
+    if (scanRoot && relativePaths.length && window.esiDesktopApi?.getGitSnapshot) {
+      gitRes = await window.esiDesktopApi
+        .getGitSnapshot({ folderPath: scanRoot, relativePaths, maxCommits: 400 })
+        .catch(() => null);
+    }
+
+    let statesJson = [];
+    if (state.token) {
+      const statesRes = await apiFetch(`/api/projects/${projectId}/states`, { method: "GET" }).catch(() => null);
+      if (statesRes?.ok) {
+        const raw = await statesRes.json().catch(() => []);
+        statesJson = Array.isArray(raw) ? raw : [];
       }
-      return next;
-    })
+    }
+
+    const oooFileMeta = buildOooFileMetaFromStates(statesJson);
+    const oooCommitCount = statesJson.filter((s) => String(s?.state_type || "") === "commit").length;
+    let oooLatest = null;
+    for (const row of statesJson) {
+      if (String(row?.state_type || "") !== "commit") continue;
+      const epoch = Math.floor((Date.parse(String(row.created_at || "")) || 0) / 1000);
+      const msg = String(row.commit_message || "").trim();
+      if (epoch) {
+        oooLatest = { epoch, message: msg, time: ageLabelFromMs(epoch * 1000) };
+        break;
+      }
+    }
+
+    const gitOk = Boolean(gitRes?.ok);
+    const gitFileMeta =
+      gitOk && gitRes.fileMeta && typeof gitRes.fileMeta === "object" ? gitRes.fileMeta : {};
+    const mergedFileMeta = mergePathCommitMeta(gitFileMeta, oooFileMeta);
+
+    let commitCount = oooCommitCount;
+    if (gitOk) commitCount = Math.max(Number(gitRes.commitCount || 0), oooCommitCount);
+
+    let latest = oooLatest;
+    if (gitOk && gitRes.latest?.epoch) {
+      latest = gitRes.latest;
+      if (oooLatest && Number(oooLatest.epoch || 0) > Number(latest.epoch || 0)) latest = oooLatest;
+    }
+
+    const next = {
+      commitCount,
+      latest,
+      fileMeta: mergedFileMeta,
+      fetchedAt: Date.now(),
+      sources: { git: gitOk, ooo: Object.keys(oooFileMeta).length > 0 },
+    };
+
+    gitSnapshotByProjectId[projectId] = next;
+    if (centerStage.activeProjectId === projectId) {
+      rerenderActiveProjectMap();
+    }
+    return next;
+  })()
     .catch(() => {
-      gitSnapshotByProjectId[projectId] = null;
-      return null;
+      gitSnapshotByProjectId[projectId] = existing || null;
+      return existing || null;
     })
     .finally(() => {
       delete gitSnapshotReqByProjectId[projectId];
@@ -6483,86 +6806,11 @@ function renderCenterStage() {
   renderCenterStageViews();
 }
 
-const DESKTOP_MARKETPLACE_FEATURED = [
-  { title: "Datadog", desc: "Use Datadog directly in…", ico: "dd" },
-  { title: "Slack", desc: "Slack MCP server. Search channels, send…", ico: "sl" },
-  { title: "Figma", desc: "Plugin that includes the Figma MCP ser…", ico: "fg" },
-  { title: "Linear", desc: "Issues, projects, and cycles for your…", ico: "ln" },
-];
-
-const DESKTOP_MARKETPLACE_INFRA = [
-  { title: "Encore", desc: "Build backends in TypeScript and Go wit…", ico: "en" },
-  { title: "Firebase", desc: "The official Firebase Esi plugin. Prot…", ico: "fb" },
-  { title: "AWS Amplify", desc: "Build full-stack apps with AWS Amplify …", ico: "amp" },
-  { title: "AWS Serverless", desc: "Design, build, deploy, test, and debug s…", ico: "srv" },
-  { title: "AWS Migration", desc: "Assess and migrate workloads to AWS…", ico: "neutral" },
-  { title: "Amazon Location Service", desc: "Maps, places, and geofences for apps…", ico: "neutral" },
-  { title: "MongoDB", desc: "Atlas clusters and data explorer…", ico: "mg" },
-  { title: "Render", desc: "Deploy web services and databases…", ico: "neutral" },
-  { title: "JFrog", desc: "Artifacts, security, and pipelines…", ico: "neutral" },
-  { title: "PagerDuty", desc: "Incident response and on-call…", ico: "neutral" },
-  { title: "PlanetScale", desc: "Serverless MySQL branching workflows…", ico: "neutral" },
-  { title: "Redis", desc: "Cache, streams, and real-time data…", ico: "neutral" },
-  { title: "Clerk", desc: "Authentication and user management…", ico: "neutral" },
-  { title: "Browserbase Functions", desc: "Headless browser automation…", ico: "neutral" },
-  { title: "Neon Postgres", desc: "Serverless Postgres with branching…", ico: "neutral" },
-  { title: "AWS Deployments", desc: "CI/CD and infrastructure deployment…", ico: "amp" },
-  { title: "Vercel", desc: "Preview deployments and edge config…", ico: "vc" },
-  { title: "Sentry", desc: "Error monitoring and performance…", ico: "st" },
-  { title: "Browserstack", desc: "Cross-browser testing automation…", ico: "neutral" },
-  { title: "Cloudflare", desc: "Workers, DNS, and security at the edge…", ico: "neutral" },
-  { title: "Convex", desc: "Reactive backend and real-time sync…", ico: "neutral" },
-];
-
 let desktopMarketplaceSidebarFilter = "all";
 let desktopMarketplaceCatalogRendered = false;
 
-function makeDesktopMarketplaceCard(item) {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "esi-settings-plugin-card desktop-settings-marketplace-item esi-mp-card";
-  btn.dataset.mpSidebar = item.sidebar;
-  const ico = item.ico || "neutral";
-  btn.innerHTML = `<span class="esi-settings-plugin-card-ico esi-settings-plugin-card-ico--${ico}" aria-hidden="true"></span><span class="esi-settings-plugin-card-body"><span class="esi-settings-plugin-card-title"></span><span class="esi-settings-plugin-card-desc"></span></span><span class="esi-settings-plugin-card-chev" aria-hidden="true">›</span>`;
-  const titleEl = btn.querySelector(".esi-settings-plugin-card-title");
-  const descEl = btn.querySelector(".esi-settings-plugin-card-desc");
-  if (titleEl) titleEl.textContent = item.title;
-  if (descEl) descEl.textContent = item.desc;
-  btn.addEventListener("click", () => void openProjectOnWeb("/settings"));
-  return btn;
-}
-
 function syncDesktopMarketplaceSearchFilter() {
-  const root = $("viewMarketplace");
-  if (!root) return;
-  const q = ($("desktopMpSearch")?.value || "").trim().toLowerCase();
-  const unmapped = ["data", "productivity", "payments", "orchestration"].includes(desktopMarketplaceSidebarFilter);
-
-  const sections = root.querySelectorAll(".esi-mp-section[data-mp-sidebar]");
-  if (unmapped) {
-    sections.forEach((s) => s.classList.add("hidden"));
-    return;
-  }
-
-  root.querySelectorAll(".esi-mp-card").forEach((card) => {
-    const t = card.textContent.toLowerCase();
-    const matchQ = !q || t.includes(q);
-    const side = card.dataset.mpSidebar || "";
-    let matchCat = true;
-    if (desktopMarketplaceSidebarFilter === "featured") matchCat = side === "featured";
-    else if (desktopMarketplaceSidebarFilter === "infrastructure") matchCat = side === "infrastructure";
-    card.classList.toggle("hidden", !(matchQ && matchCat));
-  });
-
-  sections.forEach((sec) => {
-    const side = sec.getAttribute("data-mp-sidebar") || "";
-    const sectionWanted =
-      desktopMarketplaceSidebarFilter === "all" ||
-      (desktopMarketplaceSidebarFilter === "featured" && side === "featured") ||
-      (desktopMarketplaceSidebarFilter === "infrastructure" && side === "infrastructure");
-    const hasVisible = [...sec.querySelectorAll(".esi-mp-card")].some((c) => !c.classList.contains("hidden"));
-    sec.classList.toggle("hidden", !sectionWanted || !hasVisible);
-  });
+  /* Catalog is "coming soon" — no searchable cards. */
 }
 
 function applyDesktopMarketplaceSidebarFilter(filter) {
@@ -6573,49 +6821,29 @@ function applyDesktopMarketplaceSidebarFilter(filter) {
     b.classList.toggle("is-active", (b.getAttribute("data-mp-filter") || "") === filter);
   });
   const empty = $("desktopMpCategoryEmpty");
-  const unmapped = ["data", "productivity", "payments", "orchestration"].includes(filter);
-  if (empty) empty.classList.toggle("hidden", !unmapped);
-  syncDesktopMarketplaceSearchFilter();
+  if (empty) empty.classList.add("hidden");
 }
 
 function ensureDesktopMarketplaceCatalogRendered() {
   const mount = $("desktopMpBrowseMount");
   if (!mount || desktopMarketplaceCatalogRendered) {
-    syncDesktopMarketplaceSearchFilter();
     return;
   }
   desktopMarketplaceCatalogRendered = true;
-
-  const feat = document.createElement("section");
-  feat.className = "esi-mp-section";
-  feat.dataset.mpSidebar = "featured";
-  const ft = document.createElement("h3");
-  ft.className = "esi-mp-section-title";
-  ft.textContent = "Featured";
-  const fg = document.createElement("div");
-  fg.className = "esi-settings-plugins-grid";
-  DESKTOP_MARKETPLACE_FEATURED.forEach((it) => {
-    fg.appendChild(makeDesktopMarketplaceCard({ ...it, sidebar: "featured" }));
-  });
-  feat.appendChild(ft);
-  feat.appendChild(fg);
-
-  const infra = document.createElement("section");
-  infra.className = "esi-mp-section";
-  infra.dataset.mpSidebar = "infrastructure";
-  const it = document.createElement("h3");
-  it.className = "esi-mp-section-title";
-  it.textContent = "Infrastructure";
-  const ig = document.createElement("div");
-  ig.className = "esi-settings-plugins-grid";
-  DESKTOP_MARKETPLACE_INFRA.forEach((row) => {
-    ig.appendChild(makeDesktopMarketplaceCard({ ...row, sidebar: "infrastructure" }));
-  });
-  infra.appendChild(it);
-  infra.appendChild(ig);
-
-  mount.appendChild(feat);
-  mount.appendChild(infra);
+  mount.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "esi-mp-coming-soon";
+  wrap.setAttribute("role", "status");
+  const title = document.createElement("p");
+  title.className = "esi-mp-coming-soon-title";
+  title.textContent = "Coming soon!";
+  const desc = document.createElement("p");
+  desc.className = "esi-mp-coming-soon-desc";
+  desc.textContent =
+    "The Esi Marketplace is not live yet — no third-party plugin listings to browse. Use Documentation for MCP and customization; installs will appear here in a future release.";
+  wrap.appendChild(title);
+  wrap.appendChild(desc);
+  mount.appendChild(wrap);
   applyDesktopMarketplaceSidebarFilter(desktopMarketplaceSidebarFilter);
 }
 
@@ -7301,6 +7529,7 @@ function resetToSignIn() {
   $("previewFile").value = "";
   $("folderPicker").value = "";
   commitStatus.textContent = "";
+  setComposerChat("");
   pairingStatus.textContent = "";
   signInStatus.textContent = "";
   commitsList.innerHTML = "";
@@ -7424,16 +7653,34 @@ async function handleCreateCommit() {
     commitStatus.textContent = "Add a commit note in the composer first.";
     return;
   }
-  const { primaryFile, previewFile, autoPreviewFromPrimary } = pickFiles();
-  if (!primaryFile) {
-    commitStatus.textContent = "Choose a primary file.";
-    return;
+  let picked = pickFiles();
+  if (!picked.primaryFile) {
+    commitStatus.textContent = "Looking for changed files in linked vault…";
+    setComposerChat("Looking for changed files in linked vault…");
+    const auto = await autoAttachPrimaryFromLinkedVault();
+    if (!auto.ok) {
+      commitStatus.textContent = "Choose a primary file.";
+      setComposerChat("No recent OOO change found. Attach a primary file once, then Enter works.");
+      if (state.projectId) void refreshProjectFolderPreview(state.projectId).catch(() => null);
+      return;
+    }
+    picked = pickFiles();
+    if (!picked.primaryFile) {
+      commitStatus.textContent = "Choose a primary file.";
+      setComposerChat("No valid OOO candidate found. Pick a primary file and retry.");
+      return;
+    }
+    commitStatus.textContent = `Auto-selected primary: ${auto.relativePath}`;
+    setComposerChat(`Auto-selected primary: ${auto.relativePath}`);
   }
+  const { primaryFile, previewFile, autoPreviewFromPrimary } = picked;
 
   commitStatus.textContent = "Hashing files…";
+  setComposerChat("Hashing files…");
   try {
     if (autoPreviewFromPrimary) {
       commitStatus.textContent = "Auto preview captured from primary file.";
+      setComposerChat("Auto preview captured from primary file.");
     }
     const [primaryHash, previewHash] = await Promise.all([
       (async () => {
@@ -7465,6 +7712,15 @@ async function handleCreateCommit() {
       branchParentStateId = branchPointerFromCfg(cfg, activeBranchName);
       branchLineageType = branchWantsForkLineage(cfg, activeBranchName) && branchParentStateId ? "forks_from" : "continues";
     }
+    let blobMaterialized = false;
+    const primarySz = Number(primaryFile?.size || 0);
+    if (state.projectId && primarySz > COMMIT_INLINE_UPLOAD_MAX_BYTES) {
+      setComposerChat("Uploading artifact to storage (direct)…");
+      const up = await uploadCasBlobViaPresigned(primaryFile, primaryHash, state.projectId);
+      if (!up.ok) throw new Error(up.error || "Direct storage upload failed");
+      blobMaterialized = !up.skipped;
+    }
+    const primaryTransport = await resolvePrimaryCommitTransport(primaryFile, primaryHash);
     const form = new FormData();
     form.append("commit_message", commitMessage);
     form.append("branch_name", activeBranchName);
@@ -7476,27 +7732,62 @@ async function handleCreateCommit() {
       form.append("lineage_type", branchLineageType);
       form.append("expected_parent_state_id", branchParentStateId);
     }
-    form.append("primary_file", primaryFile);
+    if (primaryTransport.mode === "inline") {
+      form.append("primary_file", primaryFile);
+    } else {
+      form.append("primary_mode", "cas_ref");
+      form.append("primary_hash_algo", "sha256");
+      form.append("primary_blob_hash", primaryHash);
+      form.append("primary_byte_size", String(Number(primaryFile?.size || 0)));
+      form.append("primary_filename", String(primaryFile?.name || "primary.bin"));
+      form.append("primary_mime_type", String(primaryFile?.type || "application/octet-stream"));
+      {
+        const blobKnown = Boolean(primaryTransport.casExists || blobMaterialized);
+        form.append("primary_allow_missing_blob", blobKnown ? "0" : "1");
+        if (!blobKnown) {
+          setComposerChat("Creating hash-only checkpoint for large file (blob upload deferred).");
+        }
+      }
+    }
     form.append("primary_sha256", primaryHash);
     const primaryRel = relativePathForCommittedFile(primaryFile);
     if (primaryRel) form.append("primary_relative_path", primaryRel);
     if (previewFile) {
-      form.append("preview_file", previewFile);
-      form.append("preview_sha256", previewFile === primaryFile ? primaryHash : previewHash);
       const previewRel = relativePathForCommittedFile(previewFile);
+      const previewIsPrimary = previewFile === primaryFile || autoPreviewFromPrimary;
+      const previewBytes = Number(previewFile.size || 0);
+      const previewTooBig = !previewIsPrimary && previewBytes > COMMIT_INLINE_UPLOAD_MAX_BYTES;
+      // Avoid duplicating a large binary in multipart payload (primary + preview copy),
+      // which can push us over server body limits and trigger 413.
+      if (!previewIsPrimary && !previewTooBig) {
+        form.append("preview_file", previewFile);
+      }
+      form.append("preview_sha256", previewIsPrimary ? primaryHash : previewHash);
       if (previewRel) form.append("preview_relative_path", previewRel);
+      if (previewIsPrimary) {
+        form.append("preview_source", "primary_file");
+      }
     }
 
     const base = await getWebBase();
     const url = `${base.replace(/\/+$/, "")}/api/projects/${state.projectId}/states`;
 
     commitStatus.textContent = "Uploading…";
+    setComposerChat("Uploading commit to OOO…");
     const res = await fetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${state.token}` },
       body: form,
     });
-    const json = await res.json().catch(() => ({}));
+    const rawText = await res.text().catch(() => "");
+    let json = {};
+    if (rawText) {
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        json = {};
+      }
+    }
     if (!res.ok) {
       if (res.status === 409) {
         const conflict = json?.conflict || {};
@@ -7507,7 +7798,11 @@ async function handleCreateCommit() {
             `Base changed before commit. Latest: ${actual || current || "unknown"}. Refresh and retry or fork.`
         );
       }
-      throw new Error(json?.error ?? "Commit upload failed");
+      const detail =
+        (typeof json?.error === "string" && json.error.trim()) ||
+        (typeof json?.message === "string" && json.message.trim()) ||
+        (rawText ? rawText.slice(0, 180) : "");
+      throw new Error(detail ? `Commit upload failed (${res.status}): ${detail}` : `Commit upload failed (${res.status}).`);
     }
 
     const createdStateId = String(json?.state?.id || "");
@@ -7542,6 +7837,7 @@ async function handleCreateCommit() {
     }
 
     commitStatus.textContent = "Committed — visible on web Chronicle.";
+    setComposerChat("Committed. OOO preview capture is running.");
     appendCommitToList(commitMessage, oooVersion);
     void refreshComposerContextGauge(true);
     const body = $("composerBody");
@@ -7556,9 +7852,14 @@ async function handleCreateCommit() {
     persistState();
     renderCommitTabs();
     await refreshProjectList();
-    if (state.projectId) void populateVaultBranchPanel(state.projectId);
+    if (state.projectId) {
+      void refreshProjectGitSnapshot(state.projectId, { force: true });
+      void refreshProjectStateBranchMeta(state.projectId, { force: true });
+      void populateVaultBranchPanel(state.projectId);
+    }
   } catch (e) {
     commitStatus.textContent = `Commit failed: ${e?.message ?? e}`;
+    setComposerChat(`Commit failed: ${e?.message ?? e}`);
   }
 }
 
@@ -9492,41 +9793,29 @@ function initDesktopAgentSettings() {
   }
 }
 
-const DESKTOP_MODEL_IDS = [
-  "premium",
-  "composer_2",
-  "composer_2_fast",
-  "gpt_53_codex",
-  "gpt_54",
-  "sonnet_46",
-  "opus_46",
-  "opus_45",
-  "composer_15",
-  "gpt_53_codex_low",
-  "gpt_53_codex_low_fast",
-];
+/** OOO vault timeline lens IDs (desktop settings UI); not LLM model IDs. */
+const DESKTOP_MODEL_IDS = ["ooo_moment", "ooo_echo", "ooo_trace", "ooo_snapshot", "ooo_chronicle"];
 
 const DEFAULT_MODEL_PREFS = {
-  premium: true,
-  composer_2: true,
-  composer_2_fast: true,
-  gpt_53_codex: true,
-  gpt_54: true,
-  sonnet_46: true,
-  opus_46: true,
-  opus_45: true,
-  composer_15: false,
-  gpt_53_codex_low: false,
-  gpt_53_codex_low_fast: false,
+  ooo_moment: true,
+  ooo_echo: true,
+  ooo_trace: true,
+  ooo_snapshot: false,
+  ooo_chronicle: false,
 };
 
 function loadModelPrefs() {
   try {
-    const raw = localStorage.getItem(LS_MODEL_PREFS);
+    const raw =
+      localStorage.getItem(LS_OOO_LENS_PREFS) || localStorage.getItem(LS_MODEL_PREFS);
     if (!raw) return { ...DEFAULT_MODEL_PREFS };
     const j = JSON.parse(raw);
     if (!j || typeof j !== "object") return { ...DEFAULT_MODEL_PREFS };
-    return { ...DEFAULT_MODEL_PREFS, ...j };
+    const next = { ...DEFAULT_MODEL_PREFS };
+    DESKTOP_MODEL_IDS.forEach((id) => {
+      if (typeof j[id] === "boolean") next[id] = j[id];
+    });
+    return next;
   } catch {
     return { ...DEFAULT_MODEL_PREFS };
   }
@@ -9534,7 +9823,11 @@ function loadModelPrefs() {
 
 function saveModelPrefs(p) {
   try {
-    localStorage.setItem(LS_MODEL_PREFS, JSON.stringify(p));
+    const slim = {};
+    DESKTOP_MODEL_IDS.forEach((id) => {
+      if (typeof p[id] === "boolean") slim[id] = p[id];
+    });
+    localStorage.setItem(LS_OOO_LENS_PREFS, JSON.stringify(slim));
   } catch {
     /* ignore */
   }
@@ -9548,7 +9841,7 @@ function applyModelPrefsToDom(prefs) {
 }
 
 function collectModelPrefsFromDom() {
-  const out = { ...loadModelPrefs() };
+  const out = { ...DEFAULT_MODEL_PREFS };
   DESKTOP_MODEL_IDS.forEach((id) => {
     const el = document.querySelector(`#desktopModelsList .desktop-model-toggle[data-model-id="${id}"]`);
     if (el) out[id] = Boolean(el.checked);
@@ -9576,7 +9869,7 @@ function initDesktopModelsSettings() {
     applyModelPrefsToDom(loadModelPrefs());
     filterDesktopModelsList();
   });
-  $("desktopModelsViewAll")?.addEventListener("click", () => void openProjectOnWeb("/settings"));
+  $("desktopModelsViewAll")?.addEventListener("click", () => void openProjectOnWeb("/docs/help#ooo-models"));
   $("desktopModelsApiKeysOpen")?.addEventListener("click", () => void openProjectOnWeb("/settings"));
 }
 
@@ -9726,15 +10019,6 @@ function renderDesktopHooksLog() {
 }
 
 function initDesktopPluginsRulesToolsHooks() {
-  document.querySelectorAll(".desktop-settings-browse-marketplace").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      setCenterStageView("marketplace");
-    });
-  });
-  document.querySelectorAll(".desktop-settings-plugin-suggested").forEach((btn) => {
-    btn.addEventListener("click", () => void openProjectOnWeb("/settings"));
-  });
-
   const rssRoot = document.querySelector("[data-settings-section='rules']");
   if (rssRoot) {
     const rssPrefs = loadDesktopRssPrefs();
@@ -11822,6 +12106,10 @@ function bindUi() {
       const last = Number(folderSyncLastByProjectId[pid] || 0);
       if (now - last < 1200) return;
       folderSyncLastByProjectId[pid] = now;
+      const rel = String(payload?.relativePath || "").replace(/\\/g, "/").replace(/^\/+/, "").trim();
+      if (rel && !rel.includes("..")) {
+        lastChangedRelativeByProjectId[pid] = rel;
+      }
       void refreshProjectFolderPreview(pid).catch(() => null);
     });
   }

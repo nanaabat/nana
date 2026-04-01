@@ -5,6 +5,7 @@ import { DocsPluginsPage } from "@/components/docs/DocsPluginsPage";
 import { DocsStubPage } from "@/components/docs/DocsStubPage";
 import { DocsModelsPricingPage } from "@/components/docs/DocsModelsPricingPage";
 import { DocsQuickstartPage } from "@/components/docs/DocsQuickstartPage";
+import { DocsHelpPage } from "@/components/docs/DocsHelpPage";
 import { DocsWelcomePage } from "@/components/docs/DocsWelcomePage";
 import { getModelDetailDoc } from "@/lib/docs/model-detail-registry";
 
@@ -50,6 +51,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: "Plugins, marketplace, MCP servers, rules, and skills for Esi.",
     };
   }
+  if (path === "help") {
+    return {
+      title: "Help & support — Esi Docs",
+      description: "OOO vault models vs AI assistants, vaults, billing, and what is not shipped yet.",
+    };
+  }
   const title = path
     .split("/")
     .pop()
@@ -89,6 +96,10 @@ export default async function DocsSlugPage({ params }: Props) {
 
   if (path === "customizing/plugins") {
     return <DocsPluginsPage />;
+  }
+
+  if (path === "help") {
+    return <DocsHelpPage />;
   }
 
   return <DocsStubPage path={path} />;
