@@ -2,10 +2,26 @@
 
 import type { DocsTocItem } from "./DocsArticle";
 
-export function DocsToc({ items, title }: { items: DocsTocItem[]; title: string }) {
+export function DocsToc({
+  items,
+  title,
+  tocHeading = "On this page",
+}: {
+  items: DocsTocItem[];
+  title: string;
+  tocHeading?: string;
+}) {
   return (
-    <aside className="docs-toc" aria-label="On this page">
-      <p className="docs-toc-heading">On this page</p>
+    <aside className="docs-toc" aria-label={tocHeading}>
+      <p
+        className={
+          tocHeading === "Start here" || tocHeading === "Next steps"
+            ? "docs-toc-heading docs-toc-heading--sentence"
+            : "docs-toc-heading"
+        }
+      >
+        {tocHeading}
+      </p>
       <ul>
         {items.map((item) => (
           <li key={item.id}>
