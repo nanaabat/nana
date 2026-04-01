@@ -429,21 +429,40 @@ async function uploadCasBlobViaPresigned(primaryFile, primaryHash, projectId) {
   if (!projectId || !primaryHash || !size) {
     return { ok: false, error: "Missing project, hash, or file size" };
   }
-  const presignRes = await apiFetch("/api/cas/upload-url", {
+  const presignBody = JSON.stringify({
+    project_id: projectId,
+    hash_algo: "sha256",
+    blob_hash: String(primaryHash || "").trim().toLowerCase(),
+    byte_size: size,
+    mime_type: String(primaryFile.type || "application/octet-stream"),
+  });
+  let presignRes = await apiFetch("/api/cas/presign", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      project_id: projectId,
-      hash_algo: "sha256",
-      blob_hash: String(primaryHash || "").trim().toLowerCase(),
-      byte_size: size,
-      mime_type: String(primaryFile.type || "application/octet-stream"),
-    }),
+    body: presignBody,
   });
-  const presignJson = await presignRes.json().catch(() => ({}));
+  if (presignRes.status === 404) {
+    presignRes = await apiFetch("/api/cas/upload-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: presignBody,
+    });
+  }
+  const presignRaw = await presignRes.text().catch(() => "");
+  let presignJson = {};
+  if (presignRaw) {
+    try {
+      presignJson = JSON.parse(presignRaw);
+    } catch {
+      presignJson = {};
+    }
+  }
   if (!presignRes.ok) {
+    const fromApi = typeof presignJson?.error === "string" && presignJson.error.trim();
     const detail =
-      (typeof presignJson?.error === "string" && presignJson.error.trim()) || `Presign failed (${presignRes.status})`;
+      fromApi ||
+      (presignRaw && !/^\s*</.test(presignRaw) ? presignRaw.trim().slice(0, 200) : "") ||
+      `Presign failed (${presignRes.status})`;
     return { ok: false, error: detail };
   }
   if (presignJson?.exists) {

@@ -39,7 +39,10 @@ export async function POST(request: Request) {
 
   const project = await getProjectById(projectId, user.id);
   if (!project) {
-    return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    return NextResponse.json(
+      { error: "Project not found or you are not the vault owner." },
+      { status: 400 }
+    );
   }
 
   const objectPath = casBlobStorageObjectPath(user.id, blobHash);
