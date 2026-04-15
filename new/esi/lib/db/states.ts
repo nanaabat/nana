@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createHash } from "node:crypto";
 import type {
   OooVersion,
@@ -159,8 +160,21 @@ function shouldSignFileForWebPreview(file: StateFile): boolean {
   return isOtherRolePreviewImageArtifact(file);
 }
 
-async function signInlineAssetUrls(states: StateWithFile[]): Promise<StateWithFile[]> {
+export async function createSignedUrlForStoragePath(effectiveStoragePath: string): Promise<string | null> {
   const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.storage
+    .from(STORAGE_BUCKET)
+    .createSignedUrl(effectiveStoragePath, 60 * 15);
+  if (data?.signedUrl) return data.signedUrl;
+  const service = createSupabaseServiceRoleClient();
+  if (!service) return null;
+  const { data: dataSr } = await service.storage
+    .from(STORAGE_BUCKET)
+    .createSignedUrl(effectiveStoragePath, 60 * 15);
+  return dataSr?.signedUrl ?? null;
+}
+
+async function signInlineAssetUrls(states: StateWithFile[]): Promise<StateWithFile[]> {
   const out: StateWithFile[] = [];
   for (const state of states) {
     const files = await Promise.all(
@@ -169,12 +183,10 @@ async function signInlineAssetUrls(states: StateWithFile[]): Promise<StateWithFi
         if (!shouldSign) return file;
         const effectiveStoragePath = String(file.resolved_storage_path || file.storage_path || "");
         if (!effectiveStoragePath) return file;
-        const { data } = await supabase.storage
-          .from(STORAGE_BUCKET)
-          .createSignedUrl(effectiveStoragePath, 60 * 15);
+        const signedUrl = await createSignedUrlForStoragePath(effectiveStoragePath);
         return {
           ...file,
-          signed_url: data?.signedUrl ?? null,
+          signed_url: signedUrl,
         };
       })
     );
@@ -372,7 +384,6 @@ export async function getSignedDownloadUrl(
   stateId: string,
   role: StateArtifactRole = "primary"
 ): Promise<{ url: string; filename: string } | null> {
-  const supabase = await createSupabaseServerClient();
   const state = await getStateById(stateId);
   if (!state) return null;
   const file =
@@ -381,15 +392,11 @@ export async function getSignedDownloadUrl(
   if (!file) return null;
   const effectiveStoragePath = String(file.resolved_storage_path || file.storage_path || "").trim();
   if (!effectiveStoragePath) return null;
-  const { data, error } = await supabase.storage
-    .from(STORAGE_BUCKET)
-    .createSignedUrl(effectiveStoragePath, 60 * 5, {
-      download: file.original_filename,
-    });
-  if (error || !data?.signedUrl) {
-    throw new Error(error?.message ?? "Failed to create download URL");
+  const url = await createSignedUrlForStoragePath(effectiveStoragePath);
+  if (!url) {
+    throw new Error("Failed to create download URL");
   }
-  return { url: data.signedUrl, filename: file.original_filename };
+  return { url, filename: file.original_filename };
 }
 
 export async function createCommitState(

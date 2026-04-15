@@ -35,15 +35,47 @@ function getStateTitle(state: StateWithFile): string {
   return state.commit_message?.trim() || state.original_filename || "Untitled state";
 }
 
+function fileHasResolvableStorage(f: StateFile): boolean {
+  return Boolean(
+    String(f.resolved_storage_path || f.storage_path || "").trim() || String(f.cas_object_id || "").trim()
+  );
+}
+
+function looksLikeRasterImage(f: StateFile): boolean {
+  const m = String(f.mime_type || "").toLowerCase();
+  if (m.startsWith("image/")) return true;
+  const n = String(f.original_filename || "").toLowerCase();
+  return /\.(png|jpe?g|webp|gif)$/i.test(n);
+}
+
+/** Same-origin URL for <img> / diff when signed_url is missing but storage exists. */
+function fileWebDisplayUrl(state: StateWithFile, file: StateFile | null | undefined): string {
+  if (!file) return "";
+  if (file.signed_url) return file.signed_url;
+  if (file.id && state.id && fileHasResolvableStorage(file)) {
+    return `/api/states/${state.id}/files/${file.id}`;
+  }
+  return "";
+}
+
 function getInlinePreviewFile(state: StateWithFile): StateFile | null {
-  const preview = state.files?.find((file) => file.artifact_role === "preview" && file.signed_url);
+  const preview = state.files?.find(
+    (file) => file.artifact_role === "preview" && (file.signed_url || fileHasResolvableStorage(file))
+  );
   if (preview) return preview;
-  const primary = state.files?.find((file) => file.artifact_role === "primary" && file.signed_url);
+  const primary = state.files?.find(
+    (file) =>
+      file.artifact_role === "primary" &&
+      file.signed_url &&
+      (file.mime_type.startsWith("image/") || file.mime_type === "application/pdf")
+  );
   return primary ?? null;
 }
 
 function getPreviewFiles(state: StateWithFile): StateFile[] {
-  return (state.files || []).filter((f) => f.artifact_role === "preview" && Boolean(f.signed_url));
+  return (state.files || []).filter(
+    (f) => f.artifact_role === "preview" && (Boolean(f.signed_url) || fileHasResolvableStorage(f))
+  );
 }
 
 function isTurntableFile(file: StateFile): boolean {
@@ -70,13 +102,13 @@ function fileMatchesCanonicalView(filename: string, viewId: string): boolean {
   return new RegExp(`(^|[^a-z0-9])${v}([^a-z0-9]|$)`, "i").test(n);
 }
 
-/** Raster previews we can show in the browser: signed images, not primary CAD, not turntable. */
+/** Raster previews: non-primary image attachments (signed URL or resolvable via /api/states/.../files/). */
 function listRasterPreviewFiles(state: StateWithFile): StateFile[] {
   return (state.files || []).filter((f) => {
-    if (!f.signed_url) return false;
-    if (!String(f.mime_type || "").startsWith("image/")) return false;
     if (f.artifact_role === "primary") return false;
     if (isTurntableFile(f)) return false;
+    if (!looksLikeRasterImage(f)) return false;
+    if (!f.signed_url && !fileHasResolvableStorage(f)) return false;
     return true;
   });
 }
@@ -113,7 +145,7 @@ function hasAlignedMultiViewData(before: StateWithFile, after: StateWithFile): b
 
 function bestFlatPreviewFile(state: StateWithFile): StateFile | null {
   const inline = getInlinePreviewFile(state);
-  if (inline?.signed_url) return inline;
+  if (inline && (inline.signed_url || fileHasResolvableStorage(inline))) return inline;
   const r = listRasterPreviewFiles(state);
   return r[0] ?? null;
 }
@@ -1713,8 +1745,8 @@ export function ProjectMemoryPanel({
             const afterTurn = getTurntablePreview(after);
             const pastFlat = bestFlatPreviewFile(before);
             const presentFlat = bestFlatPreviewFile(after);
-            const pastUrl = pastFlat?.signed_url || "";
-            const presentUrl = presentFlat?.signed_url || "";
+            const pastUrl = fileWebDisplayUrl(before, pastFlat);
+            const presentUrl = fileWebDisplayUrl(after, presentFlat);
             const showAligned = hasAlignedMultiViewData(before, after);
             return (
               <div className="mt-4 space-y-4">
@@ -1879,8 +1911,8 @@ export function ProjectMemoryPanel({
                       {CANONICAL_VIEW_IDS.map((viewId) => {
                         const bv = findViewFile(beforeViews, viewId);
                         const av = findViewFile(afterViews, viewId);
-                        const bsrc = bv?.signed_url || "";
-                        const asrc = av?.signed_url || "";
+                        const bsrc = fileWebDisplayUrl(before, bv);
+                        const asrc = fileWebDisplayUrl(after, av);
                         const label = viewId.toUpperCase();
                         return (
                           <div key={viewId} className="rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] p-3">
@@ -1941,32 +1973,40 @@ export function ProjectMemoryPanel({
                   </div>
                 )}
 
-                {(beforeTurn?.signed_url || afterTurn?.signed_url) && (
+                {(fileWebDisplayUrl(before, beforeTurn) || fileWebDisplayUrl(after, afterTurn)) && (
                   <div className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
                     <p className="text-xs font-medium text-[var(--esi-text-muted)]">Turntable compare</p>
                     <div className="mt-2 grid gap-2 md:grid-cols-3">
                       <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-past-border)] bg-[var(--esi-surface)] p-1">
                         <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-compare-past-border)]">Past</p>
-                        {beforeTurn?.signed_url ? (
-                          <img src={beforeTurn.signed_url} alt="Past turntable" className="h-52 w-full object-contain" />
+                        {fileWebDisplayUrl(before, beforeTurn) ? (
+                          <img
+                            src={fileWebDisplayUrl(before, beforeTurn)}
+                            alt="Past turntable"
+                            className="h-52 w-full object-contain"
+                          />
                         ) : (
                           <div className="flex h-52 items-center justify-center text-xs text-[var(--esi-text-muted)]">No turntable</div>
                         )}
                       </div>
                       <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-present-border)] bg-[var(--esi-surface)] p-1">
                         <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-compare-present-border)]">Present</p>
-                        {afterTurn?.signed_url ? (
-                          <img src={afterTurn.signed_url} alt="Present turntable" className="h-52 w-full object-contain" />
+                        {fileWebDisplayUrl(after, afterTurn) ? (
+                          <img
+                            src={fileWebDisplayUrl(after, afterTurn)}
+                            alt="Present turntable"
+                            className="h-52 w-full object-contain"
+                          />
                         ) : (
                           <div className="flex h-52 items-center justify-center text-xs text-[var(--esi-text-muted)]">No turntable</div>
                         )}
                       </div>
                       <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
                         <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-text-muted)]">Difference</p>
-                        {beforeTurn?.signed_url && afterTurn?.signed_url ? (
+                        {fileWebDisplayUrl(before, beforeTurn) && fileWebDisplayUrl(after, afterTurn) ? (
                           <ComparePastPresentDiff
-                            pastUrl={beforeTurn.signed_url}
-                            presentUrl={afterTurn.signed_url}
+                            pastUrl={fileWebDisplayUrl(before, beforeTurn)}
+                            presentUrl={fileWebDisplayUrl(after, afterTurn)}
                             canvasClassName="h-52"
                           />
                         ) : (
@@ -2134,26 +2174,27 @@ export function ProjectMemoryPanel({
                     </div>
                   </div>
 
-                  {preview?.signed_url &&
+                  {preview &&
+                    fileWebDisplayUrl(state, preview) &&
                     (preview.mime_type.startsWith("image/") ? (
                       <img
-                        src={preview.signed_url}
+                        src={fileWebDisplayUrl(state, preview)}
                         alt={`Preview for ${state.commit_message || state.original_filename}`}
                         className="mt-3 max-h-60 w-full rounded-lg border border-[var(--esi-border)] object-contain"
                       />
                     ) : preview.mime_type === "application/pdf" ? (
                       <iframe
-                        src={preview.signed_url}
+                        src={fileWebDisplayUrl(state, preview)}
                         title={`Preview for ${state.commit_message || state.original_filename}`}
                         className="mt-3 h-72 w-full rounded-lg border border-[var(--esi-border)] bg-white"
                       />
                     ) : null)}
 
-                  {getTurntablePreview(state)?.signed_url && (
+                  {getTurntablePreview(state) && fileWebDisplayUrl(state, getTurntablePreview(state)!) && (
                     <div className="mt-3">
                       <p className="mb-1 text-xs text-[var(--esi-text-muted)]">Turntable</p>
                       <img
-                        src={String(getTurntablePreview(state)?.signed_url || "")}
+                        src={fileWebDisplayUrl(state, getTurntablePreview(state)!)}
                         alt={`Turntable for ${state.commit_message || state.original_filename}`}
                         className="max-h-64 w-full rounded-lg border border-[var(--esi-border)] object-contain"
                       />
@@ -2167,7 +2208,7 @@ export function ProjectMemoryPanel({
                         {getViewSetFiles(state).map((vf) => (
                           <div key={vf.id} className="rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
                             <img
-                              src={String(vf.signed_url || "")}
+                              src={fileWebDisplayUrl(state, vf)}
                               alt={vf.original_filename}
                               className="h-28 w-full rounded object-contain"
                             />
