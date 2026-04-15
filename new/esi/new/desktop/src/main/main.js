@@ -1,7 +1,7 @@
 const path = require("path");
 const fs = require("fs");
 const util = require("util");
-const { spawn, spawnSync } = require("child_process");
+const { spawn } = require("child_process");
 const {
   app,
   BrowserWindow,
@@ -145,38 +145,25 @@ function parseAppUrlFromEnvFile(text) {
   return null;
 }
 
-function detectGitBranchForDev(webRoot) {
-  try {
-    // new/esi/new/desktop/src/main -> new/esi ; git root is usually one level above (nana)
-    const repoRoot = path.resolve(webRoot, "../..");
-    const headPath = path.join(repoRoot, ".git", "HEAD");
-    if (!fs.existsSync(headPath)) return null;
-    const head = String(fs.readFileSync(headPath, "utf8") || "").trim();
-    const m = head.match(/^ref:\s+refs\/heads\/(.+)$/);
-    if (m && m[1]) return m[1].trim();
-  } catch {
-    /* best-effort only */
-  }
-  return null;
-}
-
 /**
  * Dev convenience: if desktop runs from repo without explicit env, read web URL from
  * monorepo env files (new/esi/.env*.local) before localhost fallback.
+ *
+ * Channel preference (which file to try first) comes from ESI_DESKTOP_CHANNEL only — no Git.
+ * Example: `set ESI_DESKTOP_CHANNEL=staging` then run the app to prefer `.env.test.local`.
  */
 function readMonorepoEnvWebBaseUrl() {
   if (app.isPackaged) return null;
   try {
     const webRoot = path.resolve(__dirname, "../../../../");
     const envChannel = String(process.env.ESI_DESKTOP_CHANNEL || "").trim().toLowerCase();
-    const branch = detectGitBranchForDev(webRoot);
 
     // Prefer channel-specific files first so staging/main dev flows use the right host.
     const preferred = [];
-    if (envChannel === "test" || envChannel === "staging" || branch === "staging") {
+    if (envChannel === "test" || envChannel === "staging") {
       preferred.push(".env.test.local");
     }
-    if (envChannel === "main" || envChannel === "prod" || branch === "main" || branch === "master") {
+    if (envChannel === "main" || envChannel === "prod") {
       preferred.push(".env.main.local");
     }
     const candidates = [
@@ -1354,94 +1341,6 @@ ipcMain.handle("esiDesktop.unwatchProjectFolder", async () => {
   return { ok: true };
 });
 
-/** Git snapshot for vault map UI (latest per-file commit + repo commit count). */
-ipcMain.handle("esiDesktop.getGitSnapshot", async (_event, { folderPath, relativePaths, maxCommits } = {}) => {
-  const root = typeof folderPath === "string" ? folderPath.trim() : "";
-  if (!root) return { ok: false, error: "folderPath_required" };
-  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
-    return { ok: false, error: "folder_not_found" };
-  }
-
-  const wanted = Array.isArray(relativePaths)
-    ? relativePaths
-        .map((p) => String(p || "").replace(/\\/g, "/").replace(/^\/+/, "").trim())
-        .filter((p) => p && !p.includes(".."))
-        .slice(0, 1200)
-    : [];
-  const wantedSet = new Set(wanted);
-
-  const runGit = (args) =>
-    spawnSync("git", args, {
-      cwd: root,
-      encoding: "utf8",
-      windowsHide: true,
-      timeout: 12000,
-      maxBuffer: 8 * 1024 * 1024,
-    });
-
-  const inside = runGit(["rev-parse", "--is-inside-work-tree"]);
-  if (inside.status !== 0 || !String(inside.stdout || "").toLowerCase().includes("true")) {
-    return { ok: false, error: "not_git_repo" };
-  }
-
-  const countRes = runGit(["rev-list", "--count", "HEAD"]);
-  const commitCount = Number.parseInt(String(countRes.stdout || "0").trim(), 10) || 0;
-
-  const latestRes = runGit(["log", "-1", "--date=relative", "--pretty=format:%ct%x1f%s%x1f%cr"]);
-  let latest = null;
-  if (latestRes.status === 0) {
-    const [epochRaw, messageRaw, timeRaw] = String(latestRes.stdout || "").split("\x1f");
-    latest = {
-      epoch: Number.parseInt(String(epochRaw || "0"), 10) || 0,
-      message: String(messageRaw || "").trim(),
-      time: String(timeRaw || "").trim(),
-    };
-  }
-
-  const limit = Number.isFinite(Number(maxCommits))
-    ? Math.max(20, Math.min(1000, Number(maxCommits)))
-    : 300;
-  const fileMeta = Object.create(null);
-  if (wanted.length) {
-    const logRes = runGit([
-      "log",
-      `-${limit}`,
-      "--date=relative",
-      "--pretty=format:%ct%x1f%s%x1f%cr",
-      "--name-only",
-      "--",
-      ...wanted,
-    ]);
-    if (logRes.status === 0) {
-      let current = null;
-      const lines = String(logRes.stdout || "").split(/\r?\n/);
-      for (const rawLine of lines) {
-        const line = String(rawLine || "");
-        if (!line.trim()) continue;
-        if (line.includes("\x1f")) {
-          const [epochRaw, messageRaw, timeRaw] = line.split("\x1f");
-          current = {
-            epoch: Number.parseInt(String(epochRaw || "0"), 10) || 0,
-            message: String(messageRaw || "").trim(),
-            time: String(timeRaw || "").trim(),
-          };
-          continue;
-        }
-        const rel = line.replace(/\\/g, "/").replace(/^\/+/, "").trim();
-        if (!rel || !current || !wantedSet.has(rel) || fileMeta[rel]) continue;
-        fileMeta[rel] = current;
-      }
-    }
-  }
-
-  return {
-    ok: true,
-    commitCount,
-    latest,
-    fileMeta,
-  };
-});
-
 /** Write a README (or other text file) inside a linked project folder; path must stay under folderPath. */
 ipcMain.handle("esiDesktop.writeReadmeInFolder", async (_event, payload = {}) => {
   const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
@@ -1796,8 +1695,25 @@ ipcMain.handle(
 );
 
 ipcMain.handle("esiDesktop.startAuth", async (_event, { device_id, exchange_key_hash }) => {
-  const url = `${requireWebBaseUrl()}/api/desktop/auth/start`;
-  return postJson(url, { device_id, exchange_key_hash });
+  try {
+    const url = `${requireWebBaseUrl()}/api/desktop/auth/start`;
+    const json = await postJson(url, { device_id, exchange_key_hash });
+    return {
+      ok: true,
+      authUrl: json.authUrl ?? json.auth_url ?? null,
+      auth_url: json.auth_url ?? json.authUrl ?? null,
+      expiresAt: json.expiresAt ?? null,
+      exchange_key_hash: json.exchange_key_hash ?? null,
+    };
+  } catch (err) {
+    const status = typeof err.status === "number" ? err.status : 0;
+    return {
+      ok: false,
+      status,
+      error: String(err.message || err).slice(0, 4000),
+      details: ipcSafeJsonClone(err.details),
+    };
+  }
 });
 
 function ipcSafeJsonClone(value) {
@@ -1821,8 +1737,30 @@ ipcMain.handle("esiDesktop.exchangeAuth", async (_event, { exchange_key }) => {
     return {
       ok: true,
       token: json.token ?? null,
+      refresh_token: json.refresh_token ?? null,
       token_type: json.token_type ?? null,
       user_id: json.user_id ?? null,
+    };
+  } catch (err) {
+    const status = typeof err.status === "number" ? err.status : 0;
+    return {
+      ok: false,
+      status,
+      error: String(err.message || err).slice(0, 4000),
+      details: ipcSafeJsonClone(err.details),
+    };
+  }
+});
+
+ipcMain.handle("esiDesktop.refreshAuth", async (_event, { refresh_token }) => {
+  try {
+    const url = `${requireWebBaseUrl()}/api/desktop/auth/refresh`;
+    const json = await postJson(url, { refresh_token });
+    return {
+      ok: true,
+      token: json.token ?? null,
+      refresh_token: json.refresh_token ?? null,
+      token_type: json.token_type ?? null,
     };
   } catch (err) {
     const status = typeof err.status === "number" ? err.status : 0;

@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { CommitComposerShell } from "@/components/projects/CommitComposerShell";
 import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
+import { ComparePastPresentDiff } from "@/components/projects/ComparePastPresentDiff";
 import { formatBytes, formatRelativeTime } from "@/lib/utils/format";
 import { sha256Hex } from "@/lib/utils/hash";
 import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
@@ -84,6 +86,31 @@ function previewNativeMeta(state: StateWithFile): { viewMode: string | null; eng
     viewMode: typeof m?.view_mode === "string" ? m.view_mode : null,
     engine: typeof m?.render_engine === "string" ? m.render_engine : null,
   };
+}
+
+function matchStateForDesktopFileHint(
+  states: StateWithFile[],
+  hint: string
+): StateWithFile | null {
+  const normalized = hint.trim().replace(/\\/g, "/");
+  if (!normalized) return null;
+  const baseLower = (normalized.split("/").pop() || "").toLowerCase();
+  const fullLower = normalized.toLowerCase();
+  for (const s of states) {
+    const of = (s.original_filename || "").toLowerCase();
+    if (of && (of === baseLower || fullLower.endsWith("/" + of) || fullLower.endsWith(of))) {
+      return s;
+    }
+    for (const f of s.files || []) {
+      const sp = String(f.source_relative_path || "")
+        .replace(/\\/g, "/")
+        .toLowerCase();
+      const fn = String(f.original_filename || "").toLowerCase();
+      if (fn && fn === baseLower) return s;
+      if (sp && (sp === fullLower || sp.endsWith("/" + baseLower))) return s;
+    }
+  }
+  return null;
 }
 
 function getLineageLabel(lineageType: StateLineageType | null | undefined): string {
@@ -279,6 +306,7 @@ export function ProjectMemoryPanel({
   projectId,
   onProjectChanged,
 }: ProjectMemoryPanelProps) {
+  const router = useRouter();
   const [states, setStates] = useState<StateWithFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -325,6 +353,10 @@ export function ProjectMemoryPanel({
   const previewInputRef = useRef<HTMLInputElement | null>(null);
   const folderSectionRef = useRef<HTMLDivElement | null>(null);
   const previewWorkerLastKickRef = useRef(0);
+  const consumedDesktopChronicleRef = useRef(false);
+  const pendingFileScrollRef = useRef<string | null>(null);
+  const [chronicleFromDesktop, setChronicleFromDesktop] = useState(false);
+  const [chronicleHighlightStateId, setChronicleHighlightStateId] = useState<string | null>(null);
   /** Visual parity with desktop composer (not sent with state API yet). */
   const [echoTier, setEchoTier] = useState<
     "moment" | "echo" | "trace" | "snapshot" | "chronicle"
@@ -367,6 +399,13 @@ export function ProjectMemoryPanel({
   }, []);
 
   useEffect(() => {
+    consumedDesktopChronicleRef.current = false;
+    pendingFileScrollRef.current = null;
+    setChronicleFromDesktop(false);
+    setChronicleHighlightStateId(null);
+  }, [projectId]);
+
+  useEffect(() => {
     void loadStates();
   }, [loadStates]);
 
@@ -398,6 +437,42 @@ export function ProjectMemoryPanel({
       window.removeEventListener("focus", onVisible);
     };
   }, [loadStates]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || loading || consumedDesktopChronicleRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const hasIntent = params.get("chronicle") === "1" || params.get("from") === "desktop";
+    if (!hasIntent) return;
+    consumedDesktopChronicleRef.current = true;
+    pendingFileScrollRef.current = params.get("file");
+    setChronicleFromDesktop(true);
+    const next = new URLSearchParams(params);
+    next.delete("chronicle");
+    next.delete("from");
+    next.delete("file");
+    const q = next.toString();
+    router.replace(`${window.location.pathname}${q ? `?${q}` : ""}`, { scroll: false });
+    requestAnimationFrame(() => {
+      document.getElementById("esi-chronicle")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, [loading, router]);
+
+  useEffect(() => {
+    if (loading) return;
+    const hint = pendingFileScrollRef.current;
+    if (!hint) return;
+    if (states.length === 0) {
+      pendingFileScrollRef.current = null;
+      return;
+    }
+    const match = matchStateForDesktopFileHint(states, hint);
+    pendingFileScrollRef.current = null;
+    if (!match) return;
+    setChronicleHighlightStateId(match.id);
+    requestAnimationFrame(() => {
+      document.getElementById(`esi-state-${match.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [loading, states]);
 
   const compareStates = useMemo(
     () => states.filter((s) => compareIds.includes(s.id)).slice(0, 2),
@@ -459,6 +534,36 @@ export function ProjectMemoryPanel({
         form.append("preview_file", previewFile);
         form.append("preview_sha256", previewHash);
       }
+
+      function normProjectPath(p: string) {
+        return p.replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
+      }
+      const primaryRelKey = normProjectPath(getRelativeFilePath(primaryFile));
+      const previewRelKey = previewFile ? normProjectPath(getRelativeFilePath(previewFile)) : "";
+
+      let otherIdx = 0;
+      if (stagingSet?.items?.length) {
+        for (const it of stagingSet.items) {
+          if (!it.staged) continue;
+          const rel = String(it.relative_path || "").trim();
+          if (!rel) continue;
+          const kn = normProjectPath(rel);
+          if (kn === primaryRelKey || (previewRelKey && kn === previewRelKey)) continue;
+          const picked = folderFiles.find((f) => normProjectPath(f.path) === kn);
+          if (!picked?.file) {
+            setError(`Staged file is not in the selected folder: ${rel}`);
+            setSubmitting(false);
+            return;
+          }
+          const oh = await sha256Hex(picked.file);
+          form.append(`other_${otherIdx}_file`, picked.file);
+          form.append(`other_${otherIdx}_sha256`, oh);
+          form.append(`other_${otherIdx}_relative_path`, rel.replace(/\\/g, "/"));
+          otherIdx += 1;
+        }
+      }
+      form.append("other_count", String(otherIdx));
+
       const commitUrl = stagingSet?.id
         ? `/api/projects/${projectId}/staging/${stagingSet.id}/commit`
         : `/api/projects/${projectId}/states`;
@@ -713,6 +818,7 @@ export function ProjectMemoryPanel({
   }
 
   function toggleCompare(stateId: string) {
+    setChronicleHighlightStateId(null);
     setCompareIds((prev) => {
       if (prev.includes(stateId)) return prev.filter((id) => id !== stateId);
       if (prev.length >= 2) return [prev[1], stateId];
@@ -929,6 +1035,33 @@ export function ProjectMemoryPanel({
 
   return (
     <div className="mt-8 space-y-6">
+      {chronicleFromDesktop && (
+        <div
+          className="rounded-xl border border-[var(--esi-accent)]/35 bg-[var(--esi-accent)]/10 px-4 py-3"
+          role="status"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-[var(--esi-text)]">
+                Chronicle from Esi Desktop
+              </p>
+              <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+                This page loaded your vault&apos;s Chronicle. Select up to two states below and use{" "}
+                <span className="text-[var(--esi-text)]">Compare</span> for side‑by‑side previews and
+                turntable diff; after two are selected, the compare panel appears above this list.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              className="shrink-0 text-xs"
+              onClick={() => setChronicleFromDesktop(false)}
+            >
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      )}
       <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -1455,12 +1588,16 @@ export function ProjectMemoryPanel({
       </section>
 
       {compareStates.length === 2 && (
-        <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+        <section
+          id="esi-compare-states"
+          className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5"
+        >
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-[var(--esi-text)]">Compare states</h2>
               <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-                Compare two recorded moments side by side.
+                Past and present are labeled and color-coded; the diff map highlights additions (green),
+                deletions (red), and other changes (amber).
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -1537,15 +1674,60 @@ export function ProjectMemoryPanel({
               files.find((f) => String(f.original_filename || "").toLowerCase().includes(viewId)) ?? null;
             return (
               <div className="mt-4 space-y-4">
+                <div
+                  className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-[11px] text-[var(--esi-text-muted)]"
+                  role="note"
+                >
+                  <span className="font-medium text-[var(--esi-text)]">Legend</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: "var(--esi-compare-past-border)" }}
+                    />
+                    Past (older)
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: "var(--esi-compare-present-border)" }}
+                    />
+                    Present (newer)
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: "var(--esi-compare-addition)" }}
+                    />
+                    Addition
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: "var(--esi-compare-deletion)" }}
+                    />
+                    Deletion
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: "var(--esi-compare-replaced)" }}
+                    />
+                    Changed (other)
+                  </span>
+                </div>
                 <div className="grid gap-4 lg:grid-cols-2">
                   {[before, after].map((state, idx) => (
                     <div
                       key={state.id}
-                      className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
+                      className={`rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4 ${
+                        idx === 0
+                          ? "border-l-4 border-l-[var(--esi-compare-past-border)]"
+                          : "border-l-4 border-l-[var(--esi-compare-present-border)]"
+                      }`}
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-medium text-[var(--esi-text)]">
-                          {idx === 0 ? "Before" : "After"} · {state.commit_message || "Untitled state"}
+                          {idx === 0 ? "Past" : "Present"} · {state.commit_message || "Untitled state"}
                         </p>
                         {state.branch_name && (
                           <span className="rounded-full border border-[var(--esi-border)] px-2 py-0.5 text-[11px] text-[var(--esi-text-muted)]">
@@ -1571,19 +1753,31 @@ export function ProjectMemoryPanel({
                       return (
                         <div key={viewId} className="rounded-lg border border-[var(--esi-border)] p-2">
                           <p className="mb-2 text-[11px] uppercase tracking-wide text-[var(--esi-text-muted)]">{viewId}</p>
-                          <div className="grid gap-2 md:grid-cols-2">
-                            <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
+                          <div className="grid gap-2 md:grid-cols-3">
+                            <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-past-border)] bg-[var(--esi-surface)] p-1">
+                              <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-compare-past-border)]">Past</p>
                               {bsrc ? (
-                                <img src={bsrc} alt={`Before ${viewId}`} className="h-44 w-full object-contain" />
+                                <img src={bsrc} alt={`Past ${viewId}`} className="h-44 w-full object-contain" />
+                              ) : (
+                                <div className="flex h-44 items-center justify-center text-xs text-[var(--esi-text-muted)]">No preview</div>
+                              )}
+                            </div>
+                            <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-present-border)] bg-[var(--esi-surface)] p-1">
+                              <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-compare-present-border)]">Present</p>
+                              {asrc ? (
+                                <img src={asrc} alt={`Present ${viewId}`} className="h-44 w-full object-contain" />
                               ) : (
                                 <div className="flex h-44 items-center justify-center text-xs text-[var(--esi-text-muted)]">No preview</div>
                               )}
                             </div>
                             <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
-                              {asrc ? (
-                                <img src={asrc} alt={`After ${viewId}`} className="h-44 w-full object-contain" />
+                              <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-text-muted)]">Difference</p>
+                              {bsrc && asrc ? (
+                                <ComparePastPresentDiff pastUrl={bsrc} presentUrl={asrc} />
                               ) : (
-                                <div className="flex h-44 items-center justify-center text-xs text-[var(--esi-text-muted)]">No preview</div>
+                                <div className="flex h-44 items-center justify-center text-xs text-[var(--esi-text-muted)]">
+                                  Need both previews
+                                </div>
                               )}
                             </div>
                           </div>
@@ -1596,19 +1790,35 @@ export function ProjectMemoryPanel({
                 {(beforeTurn?.signed_url || afterTurn?.signed_url) && (
                   <div className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
                     <p className="text-xs font-medium text-[var(--esi-text-muted)]">Turntable compare</p>
-                    <div className="mt-2 grid gap-2 md:grid-cols-2">
-                      <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
+                    <div className="mt-2 grid gap-2 md:grid-cols-3">
+                      <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-past-border)] bg-[var(--esi-surface)] p-1">
+                        <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-compare-past-border)]">Past</p>
                         {beforeTurn?.signed_url ? (
-                          <img src={beforeTurn.signed_url} alt="Before turntable" className="h-52 w-full object-contain" />
+                          <img src={beforeTurn.signed_url} alt="Past turntable" className="h-52 w-full object-contain" />
+                        ) : (
+                          <div className="flex h-52 items-center justify-center text-xs text-[var(--esi-text-muted)]">No turntable</div>
+                        )}
+                      </div>
+                      <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-present-border)] bg-[var(--esi-surface)] p-1">
+                        <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-compare-present-border)]">Present</p>
+                        {afterTurn?.signed_url ? (
+                          <img src={afterTurn.signed_url} alt="Present turntable" className="h-52 w-full object-contain" />
                         ) : (
                           <div className="flex h-52 items-center justify-center text-xs text-[var(--esi-text-muted)]">No turntable</div>
                         )}
                       </div>
                       <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
-                        {afterTurn?.signed_url ? (
-                          <img src={afterTurn.signed_url} alt="After turntable" className="h-52 w-full object-contain" />
+                        <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-text-muted)]">Difference</p>
+                        {beforeTurn?.signed_url && afterTurn?.signed_url ? (
+                          <ComparePastPresentDiff
+                            pastUrl={beforeTurn.signed_url}
+                            presentUrl={afterTurn.signed_url}
+                            canvasClassName="h-52"
+                          />
                         ) : (
-                          <div className="flex h-52 items-center justify-center text-xs text-[var(--esi-text-muted)]">No turntable</div>
+                          <div className="flex h-52 items-center justify-center text-xs text-[var(--esi-text-muted)]">
+                            Need both turntable previews
+                          </div>
                         )}
                       </div>
                     </div>
@@ -1620,7 +1830,7 @@ export function ProjectMemoryPanel({
         </section>
       )}
 
-      <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+      <section id="esi-chronicle" className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-[var(--esi-text)]">Chronicle</h2>
@@ -1657,7 +1867,12 @@ export function ProjectMemoryPanel({
               return (
                 <article
                   key={state.id}
-                  className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
+                  id={`esi-state-${state.id}`}
+                  className={`rounded-xl border bg-[var(--esi-surface-elevated)] p-4 ${
+                    chronicleHighlightStateId === state.id
+                      ? "border-[var(--esi-accent)] ring-2 ring-[var(--esi-accent)]/30"
+                      : "border-[var(--esi-border)]"
+                  }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>

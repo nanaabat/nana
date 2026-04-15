@@ -56,6 +56,12 @@
         --titlebar-h: 36px;
         --info-h: 26px;
         --statusbar-h: 26px;
+        /* OOO Chronicle compare (aligned with web `app/globals.css`) */
+        --esi-compare-past-border: #f87171;
+        --esi-compare-present-border: #34d399;
+        --esi-compare-addition: #22c55e;
+        --esi-compare-deletion: #ef4444;
+        --esi-compare-replaced: #eab308;
       }
 
       * {
@@ -1888,6 +1894,39 @@
       }
       .view-project {
         padding-bottom: 12px;
+      }
+      /* App / account Settings — not the vault (project) tab; distinct shell + padding */
+      .view-settings {
+        padding: 18px 20px 28px;
+        background: linear-gradient(180deg, rgba(14, 14, 18, 0.65) 0%, rgba(8, 8, 10, 0.35) 100%);
+        box-sizing: border-box;
+      }
+      .esi-settings-screen-head {
+        margin: 0 0 18px;
+        padding-bottom: 0;
+        border-bottom: 0;
+      }
+      .esi-settings-screen-kicker {
+        margin: 0 0 6px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      .esi-settings-screen-title {
+        margin: 0 0 6px;
+        font-size: 20px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        color: var(--text);
+      }
+      .esi-settings-screen-desc {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--muted);
+        max-width: 42em;
       }
       .view-create-vault {
         overflow-y: auto;
@@ -5270,16 +5309,102 @@
         min-height: 82px;
         box-shadow: none;
       }
+      /* Commit / status line — match Ask/help readability (Image 1 reference) */
       .composer-chat-status {
-        margin: 8px 10px 2px;
-        padding: 0;
+        margin: 8px 10px 6px;
+        padding: 0 2px 0 4px;
         border: 0;
         background: transparent;
-        color: var(--text);
+        color: #d1d1d1;
         font-family: var(--font-sans);
-        font-size: 13px;
-        font-weight: 500;
-        line-height: 1.35;
+        font-size: 15px;
+        font-weight: 400;
+        line-height: 1.55;
+      }
+      /* Ask/help: same typography + spacing as instruction blocks (Image 1) */
+      .composer-chat-status--help {
+        margin: 8px 10px 10px;
+        padding: 10px 12px 14px 14px;
+        max-height: min(46vh, 480px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        border-radius: 0;
+        border: 0;
+        background: rgba(18, 18, 18, 0.55);
+        box-shadow: none;
+        font-size: 15px;
+        font-weight: 400;
+        line-height: 1.55;
+        font-family: var(--font-sans);
+        color: #d1d1d1;
+      }
+      .composer-chat-status--help .readme-md-p {
+        margin: 0 0 1em;
+        color: #d1d1d1;
+      }
+      .composer-chat-status--help .readme-md-p:last-child {
+        margin-bottom: 0;
+      }
+      .composer-chat-status--help strong {
+        color: #ffffff;
+        font-weight: 600;
+      }
+      .composer-chat-status--help em {
+        color: #b8b8c0;
+        font-style: italic;
+      }
+      .composer-chat-status--help .readme-md-code {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 0;
+        color: #e8e8ec;
+      }
+      .composer-chat-status--help .readme-md-ol {
+        margin: 0.5em 0 1.1em;
+        padding-left: 1.35em;
+        color: #d1d1d1;
+      }
+      .composer-chat-status--help .readme-md-li--ol {
+        margin-bottom: 0.65em;
+        padding-left: 0.25em;
+        line-height: 1.55;
+      }
+      .composer-chat-status--help .readme-md-li--ol:last-child {
+        margin-bottom: 0;
+      }
+      .composer-chat-status--help .readme-md-ul {
+        margin: 0.5em 0 1.1em;
+        padding-left: 1.25em;
+        color: #d1d1d1;
+      }
+      .composer-chat-status--help .readme-md-li:not(.readme-md-li--ol) {
+        margin-bottom: 0.5em;
+        line-height: 1.55;
+      }
+      /* Blank lines in markdown → vertical rhythm (Image 1) */
+      .composer-chat-status--help br {
+        display: block;
+        margin-bottom: 0.65em;
+      }
+      .composer-chat-status--help .readme-md-h1,
+      .composer-chat-status--help .readme-md-h2,
+      .composer-chat-status--help .readme-md-h3 {
+        margin: 1.25em 0 0.65em;
+        font-size: 1.05em;
+        font-weight: 600;
+        color: #ffffff;
+        line-height: 1.4;
+      }
+      .composer-chat-status--help .readme-md-h1:first-child,
+      .composer-chat-status--help .readme-md-h2:first-child,
+      .composer-chat-status--help .readme-md-h3:first-child {
+        margin-top: 0;
+      }
+      .composer-chat-status--help .readme-md-hr {
+        display: none;
       }
       .composer-chat-status.hidden {
         display: none !important;
@@ -5795,6 +5920,163 @@
         margin-top: 0;
         min-height: 0;
       }
+      .commit-activity-log {
+        font-size: 10px;
+        line-height: 1.35;
+        color: var(--dim);
+        text-align: left;
+        margin-top: 6px;
+        padding: 6px 8px;
+        max-height: 88px;
+        overflow-y: auto;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .vault-inspector-preview-mount {
+        margin-top: 8px;
+        min-height: 120px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .vault-inspector-preview-mount .vault-preview-img {
+        max-width: 100%;
+        max-height: 220px;
+        object-fit: contain;
+      }
+      .vault-inspector-preview-mount .vault-preview-iframe {
+        width: 100%;
+        min-height: 200px;
+        border: 0;
+        background: #111;
+      }
+      .vault-preview-muted {
+        font-size: 11px;
+        color: var(--dim);
+        padding: 10px;
+        line-height: 1.4;
+      }
+
+      .vault-ooo-compare-mount {
+        margin-top: 8px;
+        min-height: 100px;
+      }
+      .ooo-compare-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        font-size: 10px;
+        color: var(--dim);
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        margin-bottom: 8px;
+      }
+      .ooo-compare-legend-title {
+        font-weight: 600;
+        color: var(--muted);
+        margin-right: 4px;
+      }
+      .ooo-compare-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        margin-right: 4px;
+        vertical-align: -0.5px;
+      }
+      .ooo-compare-dot--past {
+        background: var(--esi-compare-past-border);
+      }
+      .ooo-compare-dot--present {
+        background: var(--esi-compare-present-border);
+      }
+      .ooo-compare-dot--add {
+        background: var(--esi-compare-addition);
+      }
+      .ooo-compare-dot--del {
+        background: var(--esi-compare-deletion);
+      }
+      .ooo-compare-dot--other {
+        background: var(--esi-compare-replaced);
+      }
+      .ooo-compare-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      @media (min-width: 720px) {
+        .ooo-compare-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      .ooo-compare-cell {
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(0, 0, 0, 0.35);
+        padding: 6px;
+        min-height: 120px;
+      }
+      .ooo-compare-cell--past {
+        border-left: 4px solid var(--esi-compare-past-border);
+      }
+      .ooo-compare-cell--present {
+        border-left: 4px solid var(--esi-compare-present-border);
+      }
+      .ooo-compare-cell--diff {
+        border-left: 4px solid rgba(255, 255, 255, 0.12);
+      }
+      .ooo-compare-cell-label {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--dim);
+        margin-bottom: 4px;
+      }
+      .ooo-compare-cell--past .ooo-compare-cell-label {
+        color: var(--esi-compare-past-border);
+      }
+      .ooo-compare-cell--present .ooo-compare-cell-label {
+        color: var(--esi-compare-present-border);
+      }
+      .ooo-compare-img {
+        display: block;
+        width: 100%;
+        max-height: 180px;
+        object-fit: contain;
+        border-radius: 4px;
+      }
+      .ooo-compare-canvas-wrap {
+        position: relative;
+        min-height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ooo-compare-canvas {
+        display: block;
+        width: 100%;
+        max-height: 180px;
+        object-fit: contain;
+        border-radius: 4px;
+      }
+      .ooo-compare-caption {
+        font-size: 10px;
+        color: var(--dim);
+        margin-top: 4px;
+        line-height: 1.3;
+        word-break: break-word;
+      }
 
       /* —— Info strip + status —— */
       .info-strip {
@@ -6206,9 +6488,8 @@
         max-width: none;
         margin: 0 auto;
       }
-      /* .view-project-shell's max-width:none was overriding .esi-settings-shell — shell grew to 1180px so the
-         560px pane looked off-center with heavy dead space on the right. Pin the frame to 980px and center it. */
-      .view-create-vault-inner.esi-settings-shell.view-project-shell {
+      /* Settings view uses .view-settings-inner — not .view-project-shell (vault tab). */
+      .view-settings-inner.esi-settings-shell {
         width: min(100%, var(--esi-settings-shell-max-width));
         max-width: var(--esi-settings-shell-max-width);
         margin-left: auto;
@@ -6305,6 +6586,7 @@
         align-items: start;
         padding: 8px 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        contain: layout;
       }
       .contents-meta-list--about .contents-meta-kv:last-child {
         border-bottom: none;
@@ -6367,6 +6649,56 @@
         font-size: 11px;
         color: var(--dim);
         line-height: 1.35;
+      }
+      .contents-meta-kv--activity {
+        align-items: flex-start;
+      }
+      .contents-meta-kv-text--activity {
+        gap: 6px;
+      }
+      .contents-meta-activity-mount {
+        font-size: 11px;
+        line-height: 1.35;
+        max-height: 160px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        color: var(--muted);
+      }
+      .contents-meta-activity-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .contents-meta-activity-item {
+        display: grid;
+        grid-template-columns: 76px minmax(0, 1fr);
+        gap: 8px;
+        padding: 4px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .contents-meta-activity-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+      .contents-meta-activity-when {
+        font-size: 10px;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+      }
+      .contents-meta-activity-title {
+        font-size: 11px;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .contents-meta-activity-muted,
+      .contents-meta-activity-placeholder {
+        margin: 0;
+        font-size: 11px;
+        color: var(--dim);
+        line-height: 1.4;
       }
       .contents-meta-id {
         display: inline-block;
@@ -6473,6 +6805,7 @@
       .contents-meta-link--inline {
         word-break: normal;
         font-weight: 500;
+        text-decoration: none;
       }
       .contents-meta-link:hover {
         color: #c7def2;
@@ -7299,9 +7632,31 @@
         padding-left: 1.25em;
         color: var(--muted);
       }
+      .readme-editor-preview .readme-md-ol,
+      .readme-doc-body--vault .readme-md-ol {
+        margin: 0 0 12px;
+        padding-left: 1.35em;
+        color: var(--muted);
+      }
       .readme-editor-preview .readme-md-li,
       .readme-doc-body--vault .readme-md-li {
         margin-bottom: 4px;
+      }
+      .readme-editor-preview .readme-md-hr,
+      .readme-doc-body--vault .readme-md-hr {
+        margin: 16px 0;
+        border: none;
+        border-top: 1px solid var(--border);
+      }
+      .readme-editor-preview .readme-md-code,
+      .readme-doc-body--vault .readme-md-code {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: var(--text);
       }
       .readme-editor-preview strong,
       .readme-doc-body--vault strong {
@@ -8009,7 +8364,7 @@
       }
       .vault-map-layout {
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
         gap: 16px;
         align-items: start;
       }
@@ -8034,7 +8389,7 @@
           grid-template-columns: 1fr;
         }
         .vault-map-inspector {
-          order: -1;
+          order: 2;
         }
         .project-split-stage {
           grid-template-columns: 1fr;
@@ -8047,7 +8402,8 @@
         margin-top: 0;
       }
       .vault-map-inspector {
-        display: none;
+        display: block;
+        min-width: 0;
       }
       .vault-inspector-aside-title {
         font-size: 10px;
@@ -9448,8 +9804,8 @@
                               >
                                 <div class="ooo-models-panel-title">Composer mode</div>
                                 <p class="ooo-models-panel-hint">
-                                  <strong>Commit</strong> — vault timeline note (default). <strong>Ask</strong> — question-first
-                                  without pushing.
+                                  <strong>Commit</strong> — vault timeline note (default). <strong>Ask</strong> — short help
+                                  for using this desktop (what to click); works offline — not chat AI.
                                 </p>
                                 <div class="ooo-models-list" id="composerIntentList" role="listbox">
                                   <button type="button" class="ooo-models-row intent-mode-row" role="option" data-value="commit">
@@ -9459,7 +9815,7 @@
                                   </button>
                                   <button type="button" class="ooo-models-row intent-mode-row" role="option" data-value="ask">
                                     <span class="ooo-models-row-main">Ask</span>
-                                    <span class="ooo-models-row-sub">Question-first</span>
+                                    <span class="ooo-models-row-sub">Desktop help</span>
                                     <span class="ooo-models-check" aria-hidden="true">✓</span>
                                   </button>
                                 </div>
@@ -9597,6 +9953,7 @@
               </div>
               <div class="commit-dock no-drag">
                 <div id="commitStatus" class="commit-dock-status"></div>
+                <div id="commitActivityLog" class="commit-activity-log" aria-live="polite" hidden></div>
               </div>
             </div>
           </div>
@@ -9685,8 +10042,8 @@
               </div>
             </div>
           </div>
-            <div id="viewSettings" class="view view-project hidden" role="tabpanel" aria-labelledby="centerTabSettings">
-              <div class="view-create-vault-inner view-project-shell esi-settings-shell">
+            <div id="viewSettings" class="view view-settings hidden" role="tabpanel" aria-labelledby="centerTabSettings" aria-label="Application settings">
+              <div class="view-settings-inner esi-settings-shell">
                 <div class="esi-settings-grid">
                     <aside class="esi-settings-aside">
                       <div style="padding:8px 8px 10px;border-bottom:1px solid var(--border);margin-bottom:10px;display:flex;gap:10px;align-items:flex-start">
@@ -9720,6 +10077,13 @@
                       <div style="margin-top:6px"></div>
                     </aside>
                     <main class="esi-settings-main">
+                      <header class="esi-settings-screen-head">
+                        <p class="esi-settings-screen-kicker">Application</p>
+                        <h1 class="esi-settings-screen-title">Settings</h1>
+                        <p class="esi-settings-screen-desc">
+                          Your account, plan, and this desktop app — separate from each vault’s folder, map, and commits.
+                        </p>
+                      </header>
                       <section data-settings-section="general" class="esi-settings-gen">
                         <h2 class="esi-settings-title">General</h2>
                         <p class="esi-settings-gen-group-label">Manage account</p>
@@ -12284,6 +12648,7 @@
     </div>
 
     <script src="./commands-registry.js"></script>
+    <script src="./desktop-help.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>

@@ -8,7 +8,7 @@ export type StateSource =
   | "api_rhino"
   | "api_other";
 
-export type StateArtifactRole = "primary" | "preview";
+export type StateArtifactRole = "primary" | "preview" | "other";
 
 export type StateLaneKey = "model" | "drawings" | "presentation" | "other";
 

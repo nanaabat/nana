@@ -399,6 +399,17 @@ export async function createCommitState(
       sha256: string;
       sourceRelativePath?: string | null;
     } | null;
+    /** Additional vault paths included in this commit (OOO staging parity with Git index). */
+    otherArtifacts?: Array<{
+      file?: File | null;
+      sha256: string;
+      sourceRelativePath?: string | null;
+      hashAlgo?: "sha256" | null;
+      byteSize?: number | null;
+      filename?: string | null;
+      mimeType?: string | null;
+      allowMissingBlob?: boolean;
+    }>;
   }
 ): Promise<StateWithFile> {
   const supabase = await createSupabaseServerClient();
@@ -621,6 +632,61 @@ export async function createCommitState(
     };
   }
 
+  async function resolveCasReferenceFromHash(artifact: {
+    sha256: string;
+    hashAlgo?: string | null;
+    byteSize?: number | null;
+    allowMissingBlob?: boolean | undefined;
+  }): Promise<CasResolved> {
+    const hashAlgo = String(artifact.hashAlgo || "sha256").trim().toLowerCase();
+    const blobHash = String(artifact.sha256 || "").trim().toLowerCase();
+    if (hashAlgo !== "sha256" || !blobHash || blobHash === "pending") {
+      throw new Error("Bundled artifact CAS reference is missing a valid sha256 hash.");
+    }
+    const expectedByteSize =
+      Number.isFinite(Number(artifact.byteSize)) && Number(artifact.byteSize) > 0
+        ? Number(artifact.byteSize)
+        : null;
+    const readQuery = supabase
+      .from("cas_objects")
+      .select("id, storage_path, byte_size")
+      .eq("owner_user_id", user.id)
+      .eq("hash_algo", "sha256")
+      .eq("blob_hash", blobHash)
+      .limit(1);
+    const { data: casRows, error: casErr } = await (expectedByteSize
+      ? readQuery.eq("byte_size", expectedByteSize)
+      : readQuery);
+    const casMsg = String(casErr?.message || "");
+    if (casErr && !/cas_objects|relation .* does not exist|schema cache|PGRST/i.test(casMsg)) {
+      throw new Error(casMsg);
+    }
+    const cas = Array.isArray(casRows) && casRows.length ? (casRows[0] as Record<string, unknown>) : null;
+    if (cas?.id && cas?.storage_path) {
+      return {
+        storagePath: String(cas.storage_path),
+        blobHash,
+        hashAlgo: "sha256",
+        byteSize: Number(cas.byte_size ?? expectedByteSize ?? 0),
+        casObjectId: String(cas.id),
+        canonicalHash: null,
+        semanticHash: null,
+      };
+    }
+    if (artifact.allowMissingBlob) {
+      return {
+        storagePath: `cas://sha256/${blobHash}`,
+        blobHash,
+        hashAlgo: "sha256",
+        byteSize: Number(expectedByteSize || 0),
+        casObjectId: null,
+        canonicalHash: null,
+        semanticHash: null,
+      };
+    }
+    throw new Error("CAS object for bundled artifact hash was not found. Upload once, then commit by hash.");
+  }
+
   async function enqueuePreviewJobBestEffort(
     stateIdValue: string,
     primaryFileId: string,
@@ -727,6 +793,66 @@ export async function createCommitState(
       });
     }
 
+    const otherArtifactsInput = Array.isArray(input.otherArtifacts) ? input.otherArtifacts : [];
+    const otherFileRows: Array<{
+      id: string;
+      state_id: string;
+      storage_path: string;
+      original_filename: string;
+      source_relative_path?: string | null;
+      file_size_bytes: number;
+      sha256: string;
+      hash_algo?: string | null;
+      canonical_hash?: string | null;
+      semantic_hash?: string | null;
+      cas_object_id?: string | null;
+      mime_type: string;
+      artifact_role: "other";
+    }> = [];
+    const maxOther = 48;
+    for (let oi = 0; oi < otherArtifactsInput.length && oi < maxOther; oi++) {
+      const oa = otherArtifactsInput[oi];
+      const fallbackFilename =
+        (oa.file instanceof File && oa.file.name && oa.file.name.trim()) ||
+        String(oa.filename || "").trim() ||
+        `artifact-${oi}`;
+      const safeName = sanitizeFilename(fallbackFilename);
+      const otherPath = `${user.id}/${input.projectId}/${stateId}/other-${crypto.randomUUID()}-${safeName}`;
+      let or: CasResolved;
+      if (oa.file instanceof File && oa.file.size > 0) {
+        const buf = await oa.file.arrayBuffer();
+        or = await resolveCasForUpload({
+          filename: safeName,
+          mimeType: oa.file.type || "application/octet-stream",
+          bytes: buf,
+          fallbackPath: otherPath,
+          providedSha: oa.sha256,
+        });
+      } else {
+        or = await resolveCasReferenceFromHash({
+          sha256: oa.sha256,
+          hashAlgo: oa.hashAlgo,
+          byteSize: oa.byteSize,
+          allowMissingBlob: oa.allowMissingBlob,
+        });
+      }
+      otherFileRows.push({
+        id: crypto.randomUUID(),
+        state_id: stateId,
+        storage_path: or.storagePath,
+        original_filename: safeName,
+        source_relative_path: oa.sourceRelativePath ?? null,
+        file_size_bytes: Number(or.byteSize ?? oa.byteSize ?? 0),
+        sha256: or.blobHash,
+        hash_algo: or.hashAlgo,
+        canonical_hash: or.canonicalHash,
+        semantic_hash: or.semanticHash,
+        cas_object_id: or.casObjectId,
+        mime_type: String(oa.mimeType || (oa.file instanceof File ? oa.file.type : "") || "application/octet-stream"),
+        artifact_role: "other",
+      });
+    }
+
     const { error: unsetError } = await supabase
       .from("states")
       .update({ current: false })
@@ -790,7 +916,7 @@ export async function createCommitState(
       semantic_hash?: string | null;
       cas_object_id?: string | null;
       mime_type: string;
-      artifact_role: "primary" | "preview";
+      artifact_role: StateArtifactRole;
     }> = [
       {
         id: primaryFileId,
@@ -805,7 +931,7 @@ export async function createCommitState(
         semantic_hash: primaryResolved.semanticHash,
         cas_object_id: primaryResolved.casObjectId,
         mime_type: primaryMimeType,
-        artifact_role: "primary" as const,
+        artifact_role: "primary",
       },
     ];
 
@@ -823,8 +949,12 @@ export async function createCommitState(
         semantic_hash: previewResolved?.semanticHash || null,
         cas_object_id: previewResolved?.casObjectId || null,
         mime_type: preview.file.type || "application/octet-stream",
-        artifact_role: "preview" as const,
+        artifact_role: "preview",
       });
+    }
+
+    for (const row of otherFileRows) {
+      filesToInsert.push(row);
     }
 
     let { error: insertFilesError } = await supabase

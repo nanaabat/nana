@@ -6,6 +6,7 @@ import {
   isProjectMemorySchemaRelatedError,
   projectMemorySchemaErrorUserMessage,
 } from "@/lib/utils/db-setup";
+import { parseOtherArtifactsFromFormData } from "@/lib/ooo/parse-other-artifacts-form";
 import type { OooVersion, StateLaneKey, StateLineageType } from "@/types/state";
 
 const VALID_LANES: StateLaneKey[] = ["model", "drawings", "presentation", "other"];
@@ -155,6 +156,11 @@ export async function POST(
   const expectedParentStateIdRaw = String(form.get("expected_parent_state_id") ?? "").trim();
   const expectedParentStateId = expectedParentStateIdRaw || null;
 
+  const { otherArtifacts, error: otherParseErr } = parseOtherArtifactsFromFormData(form);
+  if (otherParseErr) {
+    return NextResponse.json({ error: otherParseErr }, { status: 400 });
+  }
+
   try {
     const state = await createCommitState(user, {
       projectId: id,
@@ -190,6 +196,7 @@ export async function POST(
               sourceRelativePath: previewRelativePath,
             }
           : null,
+      otherArtifacts: otherArtifacts.length ? otherArtifacts : undefined,
     });
     return NextResponse.json({ state });
   } catch (e) {

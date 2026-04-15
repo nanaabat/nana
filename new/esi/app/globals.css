@@ -28,6 +28,13 @@
   --esi-success: #22c55e;
   --esi-error: #ef4444;
   --esi-warning: #eab308;
+
+  /* Chronicle compare: past vs present (side labels + diff map) */
+  --esi-compare-past-border: #f87171;
+  --esi-compare-present-border: #34d399;
+  --esi-compare-addition: #22c55e;
+  --esi-compare-deletion: #ef4444;
+  --esi-compare-replaced: #eab308;
 }
 
 @theme inline {

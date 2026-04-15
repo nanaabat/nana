@@ -7,6 +7,7 @@ import {
   isProjectMemorySchemaRelatedError,
   projectMemorySchemaErrorUserMessage,
 } from "@/lib/utils/db-setup";
+import { parseOtherArtifactsFromFormData } from "@/lib/ooo/parse-other-artifacts-form";
 import type { OooVersion, StateLaneKey, StateLineageType } from "@/types/state";
 
 const VALID_LANES: StateLaneKey[] = ["model", "drawings", "presentation", "other"];
@@ -128,6 +129,55 @@ export async function POST(
     ? previewRelativePathRaw.replace(/^\/+/, "").slice(0, 500)
     : null;
 
+  const { otherArtifacts, error: otherParseErr } = parseOtherArtifactsFromFormData(form);
+  if (otherParseErr) {
+    return NextResponse.json({ error: otherParseErr }, { status: 400 });
+  }
+
+  const { data: stagedRows } = await supabase
+    .from("ooo_staged_items")
+    .select("relative_path, staged, operation")
+    .eq("staged_set_id", setId)
+    .eq("staged", true);
+  const norm = (p: string) =>
+    String(p || "")
+      .replace(/\\/g, "/")
+      .replace(/^\/+/, "")
+      .toLowerCase();
+  type StRow = { relative_path?: string; operation?: string };
+  const stagedNeedBlob = (stagedRows ?? []).filter(
+    (r) => String((r as StRow).operation || "modified") !== "deleted"
+  );
+  const stagedPathSet = new Set(stagedNeedBlob.map((r) => norm(String((r as StRow).relative_path || ""))));
+  const primaryNorm = primaryRelativePath ? norm(primaryRelativePath) : norm(primaryFile.name);
+  const previewNorm = previewRelativePath
+    ? norm(previewRelativePath)
+    : previewFile instanceof File && previewFile.size > 0
+      ? norm(previewFile.name)
+      : "";
+  for (const oa of otherArtifacts) {
+    const p = oa.sourceRelativePath ? norm(oa.sourceRelativePath) : "";
+    if (p && !stagedPathSet.has(p)) {
+      return NextResponse.json(
+        { error: `Bundled path is not in the staged set: ${oa.sourceRelativePath}` },
+        { status: 400 }
+      );
+    }
+  }
+  for (const sp of stagedPathSet) {
+    if (!sp || sp === primaryNorm || (previewNorm && sp === previewNorm)) continue;
+    const covered = otherArtifacts.some((oa) => (oa.sourceRelativePath ? norm(oa.sourceRelativePath) : "") === sp);
+    if (!covered) {
+      return NextResponse.json(
+        {
+          error:
+            "Every staged file must be included in the commit. Add the missing vault files to the bundle (or unstage them).",
+        },
+        { status: 400 }
+      );
+    }
+  }
+
   try {
     const state = await createCommitState(user, {
       projectId,
@@ -151,6 +201,7 @@ export async function POST(
               sourceRelativePath: previewRelativePath,
             }
           : null,
+      otherArtifacts: otherArtifacts.length ? otherArtifacts : undefined,
     });
 
     await supabase

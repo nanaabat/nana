@@ -1,6 +1,7 @@
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const LS_TOKEN = "esi_desktop_token";
+const LS_REFRESH_TOKEN = "esi_desktop_refresh_token";
 const LS_PROJECT = "esi_desktop_project_id";
 const LS_TABS = "esi_desktop_commit_tabs";
 const LS_ACTIVE_TAB = "esi_desktop_active_tab";
@@ -270,7 +271,15 @@ async function invokeDesktopExchangeAuth(payload) {
   try {
     const res = await window.esiDesktopApi.exchangeAuth(payload);
     if (res && typeof res.ok === "boolean") return res;
-    if (res?.token) return { ok: true, token: res.token, user_id: res.user_id, token_type: res.token_type };
+    if (res?.token) {
+      return {
+        ok: true,
+        token: res.token,
+        refresh_token: res.refresh_token ?? null,
+        user_id: res.user_id,
+        token_type: res.token_type,
+      };
+    }
     return { ok: false, status: 0, error: "Unexpected exchange response", details: null };
   } catch (e) {
     const msg = String(e?.message ?? e);
@@ -339,6 +348,13 @@ function relativePathForCommittedFile(file) {
   return raw.replace(/^\/+/, "").slice(0, 500);
 }
 
+function normRelPath(p) {
+  return String(p || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .toLowerCase();
+}
+
 const COMMIT_PRIMARY_PREFERRED_EXTS = new Set([".3dm", ".ai", ".psd", ".indd", ".pdf", ".png", ".jpg", ".jpeg"]);
 const COMMIT_AUTOPICK_ALLOWED_EXTS = new Set([
   ".3dm",
@@ -378,9 +394,11 @@ function decodeBase64ToUint8Array(base64) {
 let composerChatTimer = null;
 function setComposerChat(msg, ttlMs = 0) {
   if (!composerChatStatus) return;
+  composerChatStatus.classList.remove("composer-chat-status--help");
   const text = String(msg || "").trim();
   if (!text) {
     composerChatStatus.textContent = "";
+    composerChatStatus.innerHTML = "";
     composerChatStatus.classList.add("hidden");
     if (composerChatTimer) {
       clearTimeout(composerChatTimer);
@@ -388,6 +406,7 @@ function setComposerChat(msg, ttlMs = 0) {
     }
     return;
   }
+  composerChatStatus.innerHTML = "";
   composerChatStatus.textContent = text;
   composerChatStatus.classList.remove("hidden");
   if (composerChatTimer) clearTimeout(composerChatTimer);
@@ -397,11 +416,474 @@ function setComposerChat(msg, ttlMs = 0) {
     composerChatTimer = setTimeout(() => {
       if (composerChatStatus?.textContent === text) {
         composerChatStatus.textContent = "";
+        composerChatStatus.innerHTML = "";
         composerChatStatus.classList.add("hidden");
       }
       composerChatTimer = null;
     }, ttlMs);
   }
+}
+
+/** Rich HTML for Ask / help (markdown). Plain status lines use {@link setComposerChat}. */
+function setComposerChatHtml(html, ttlMs = 0) {
+  if (!composerChatStatus) return;
+  const h = String(html || "").trim();
+  composerChatStatus.classList.add("composer-chat-status--help");
+  if (!h) {
+    composerChatStatus.textContent = "";
+    composerChatStatus.innerHTML = "";
+    composerChatStatus.classList.remove("composer-chat-status--help");
+    composerChatStatus.classList.add("hidden");
+    if (composerChatTimer) {
+      clearTimeout(composerChatTimer);
+      composerChatTimer = null;
+    }
+    return;
+  }
+  composerChatStatus.innerHTML = h;
+  composerChatStatus.classList.remove("hidden");
+  if (composerChatTimer) clearTimeout(composerChatTimer);
+  if (ttlMs > 0) {
+    composerChatTimer = setTimeout(() => {
+      composerChatStatus.textContent = "";
+      composerChatStatus.innerHTML = "";
+      composerChatStatus.classList.remove("composer-chat-status--help");
+      composerChatStatus.classList.add("hidden");
+      composerChatTimer = null;
+    }, ttlMs);
+  }
+}
+
+let commitSubmitInFlight = false;
+let composerAskInFlight = false;
+/** Invalidates in-flight vault meta URL hydration when the project tab re-renders (stops Activity / About flicker). */
+let vaultMetaPanelAsyncGen = 0;
+/** Bumps when README preview starts loading; stale async must not overwrite body. */
+let readmeDocLoadGen = 0;
+/** Coalesces rapid duplicate meta/README/Activity hydrations (same vault + folder scan sig). */
+let vaultMetaHydrateTimer = null;
+let vaultMetaHydrateLastKey = null;
+const vaultActivityHtmlByProjectId = Object.create(null);
+
+function runDebouncedVaultMetaHydrate(projectId, fileSig, run) {
+  const key = `${projectId}|${fileSig}`;
+  const isRepeat = vaultMetaHydrateLastKey === key;
+  vaultMetaHydrateLastKey = key;
+  clearTimeout(vaultMetaHydrateTimer);
+  if (isRepeat) {
+    vaultMetaHydrateTimer = setTimeout(() => {
+      vaultMetaHydrateTimer = null;
+      if (centerStage.activeProjectId !== projectId) return;
+      run();
+    }, 160);
+  } else {
+    run();
+  }
+}
+
+function bumpVaultMetaAsyncAndHydrateUrl(projectId) {
+  vaultMetaPanelAsyncGen += 1;
+  const metaUrlGen = vaultMetaPanelAsyncGen;
+  const metaUrlProjectId = projectId;
+  void (async () => {
+    const base = await getWebBase().catch(() => "");
+    if (metaUrlGen !== vaultMetaPanelAsyncGen || metaUrlProjectId !== centerStage.activeProjectId) return;
+    const clean = String(base || "").replace(/\/+$/, "");
+    const url = clean ? `${clean}/projects/${projectId}` : "";
+    const addr = $("projectTabAddr");
+    if (addr) addr.textContent = url || projectId;
+    const webRow = $("projectMetaWebRow");
+    const urlPres = url ? formatAboutWebPresent(url) : null;
+    if (webRow && urlPres?.ready) {
+      webRow.className = "contents-meta-kv contents-meta-kv--web";
+      webRow.innerHTML = `
+            <span class="contents-meta-kv-ico" aria-hidden="true">🔗</span>
+            <div class="contents-meta-kv-text">
+              <span class="contents-meta-kv-label">Open on web</span>
+              <a class="contents-meta-web-card" id="projectMetaAboutLink" href="${escapeHtml(urlPres.href)}" title="${escapeHtml(urlPres.title)}" rel="noopener noreferrer">
+                <span class="contents-meta-web-host">${escapeHtml(urlPres.host)}</span>
+                <span class="contents-meta-web-path">${escapeHtml(urlPres.pathLine)}</span>
+              </a>
+            </div>
+          `;
+    }
+    const about = $("projectMetaAboutLink");
+    if (about && url) {
+      about.setAttribute("href", url);
+      about.setAttribute("title", url);
+      const hostEl = about.querySelector(".contents-meta-web-host");
+      const pathEl = about.querySelector(".contents-meta-web-path");
+      if (hostEl && pathEl) {
+        try {
+          const u = new URL(url);
+          hostEl.textContent = u.host;
+          pathEl.textContent = shortenUuidInPath(`${u.pathname || "/"}${u.search || ""}`);
+        } catch {
+          /* keep server-rendered template */
+        }
+      }
+    }
+    const act = $("projectMetaActivityLink");
+    if (act) {
+      if (url) {
+        act.setAttribute("href", url);
+        act.setAttribute("title", "Chronicle & activity — open this vault on the web");
+        act.textContent = "Open Chronicle on web";
+      } else {
+        act.setAttribute("href", "#");
+        act.setAttribute("title", "Open the full vault timeline on the web");
+        act.textContent = "Sign in — open Chronicle on web";
+      }
+    }
+    void refreshVaultMetaActivityPanel(metaUrlProjectId, metaUrlGen);
+  })();
+}
+let __vaultInspectorPreviewObjectUrl = null;
+
+function appendCommitActivityLine(line) {
+  const el = commitActivityLog || $("commitActivityLog");
+  if (!el) return;
+  const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const lineText = `${t} — ${String(line || "").trim()}`;
+  el.hidden = false;
+  const prev = el.textContent || "";
+  el.textContent = prev ? `${prev}\n${lineText}` : lineText;
+  el.scrollTop = el.scrollHeight;
+}
+
+function lastCommitFpStorageKey(projectId) {
+  return `esi_desktop_last_commit_fp_${projectId}`;
+}
+
+function readLastCommitFingerprint(projectId) {
+  try {
+    const raw = localStorage.getItem(lastCommitFpStorageKey(projectId));
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function writeLastCommitFingerprint(projectId, fingerprint, stateId) {
+  try {
+    localStorage.setItem(
+      lastCommitFpStorageKey(projectId),
+      JSON.stringify({ fingerprint, at: Date.now(), stateId: stateId || null })
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Load local preview for vault map inspector (2D raster/PDF; 3D shows guidance). */
+function hydrateVaultInspectorPreview(projectId, relativePath) {
+  const mount = $("vaultInspectorPreviewMount");
+  if (!mount) return;
+  if (__vaultInspectorPreviewObjectUrl) {
+    try {
+      URL.revokeObjectURL(__vaultInspectorPreviewObjectUrl);
+    } catch {
+      /* ignore */
+    }
+    __vaultInspectorPreviewObjectUrl = null;
+  }
+  if (!relativePath || !/\.[a-z0-9]+$/i.test(String(relativePath))) {
+    mount.innerHTML = `<div class="vault-preview-muted">Select a file in the map to preview.</div>`;
+    return;
+  }
+  const scanRoot = getActiveScanFolderPath(projectId);
+  if (!scanRoot) {
+    mount.innerHTML = `<div class="vault-preview-muted">Link a folder (status bar) to preview local files.</div>`;
+    return;
+  }
+  if (!window.esiDesktopApi?.readBinaryFileInFolder) {
+    mount.innerHTML = `<div class="vault-preview-muted">Desktop file read is unavailable in this build.</div>`;
+    return;
+  }
+  const rel = String(relativePath).replace(/\\/g, "/").replace(/^\/+/, "");
+  mount.innerHTML = `<div class="vault-preview-muted">Loading preview…</div>`;
+  void window.esiDesktopApi.readBinaryFileInFolder({ folderPath: scanRoot, relativePath: rel }).then((raw) => {
+    if (!mount.isConnected) return;
+    if (!raw?.ok || !raw.base64) {
+      mount.innerHTML = `<div class="vault-preview-muted">Could not read this path from the linked folder.</div>`;
+      return;
+    }
+    const ext = pathExtLower(rel);
+    const bytes = decodeBase64ToUint8Array(raw.base64);
+    const mime = String(raw.mime || "application/octet-stream");
+    const blob = new Blob([bytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    __vaultInspectorPreviewObjectUrl = url;
+    if ([".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"].includes(ext)) {
+      mount.innerHTML = `<div class="vault-preview-frame" style="padding:8px"><img src="${url}" alt="" class="vault-preview-img"/></div>`;
+      return;
+    }
+    if (ext === ".pdf") {
+      mount.innerHTML = `<iframe class="vault-preview-iframe" title="PDF preview" src="${url}"></iframe>`;
+      return;
+    }
+    if ([".3dm", ".rvt", ".dwg", ".dxf", ".skp", ".ifc", ".obj", ".fbx", ".step", ".stp"].includes(ext)) {
+      mount.innerHTML = `<div class="vault-preview-muted">3D/CAD (${ext.slice(1)}) — previews and compare run on the web after you commit. Use <strong>Chronicle & compare (web)</strong> above, or open the file locally.</div>`;
+      return;
+    }
+    if ([".ai", ".psd", ".indd"].includes(ext)) {
+      mount.innerHTML = `<div class="vault-preview-muted">Adobe ${ext.slice(1).toUpperCase()} — use exported PDF/PNG for inline preview, or open the file locally.</div>`;
+      return;
+    }
+    mount.innerHTML = `<div class="vault-preview-muted">No inline preview for ${ext || "this type"}. Open locally or view on the web after commit.</div>`;
+  });
+}
+
+/** Chronicle file row path key (matches `buildOooFileMetaFromStates`). */
+function oooFileRelNorm(f) {
+  return normRelPath(String(f?.source_relative_path || "").replace(/^\/+/, ""));
+}
+
+function oooStateTouchesRelativePath(state, selNorm) {
+  const leaf = selNorm.split("/").pop() || "";
+  const leafLower = leaf.toLowerCase();
+  const files = state.files || [];
+  for (const f of files) {
+    const r = oooFileRelNorm(f);
+    if (r && r === selNorm) return true;
+    const bn = String(f.original_filename || "")
+      .replace(/\\/g, "/")
+      .split("/")
+      .pop()
+      .toLowerCase();
+    if (bn && bn === leafLower) return true;
+  }
+  return false;
+}
+
+/** Prefer signed image URL for the selected path; else any image preview in the state. */
+function oooChronicleImageUrlForPath(state, selNorm) {
+  const files = state.files || [];
+  const matchPath = (f) => oooFileRelNorm(f) === selNorm;
+  const tryRasterUrl = (f) => {
+    if (!f?.signed_url) return "";
+    const mt = String(f.mime_type || "").toLowerCase();
+    return mt.startsWith("image/") ? String(f.signed_url) : "";
+  };
+  const direct = files.find(matchPath);
+  if (direct) {
+    const u = tryRasterUrl(direct);
+    if (u) return u;
+  }
+  const previews = files.filter((f) => f.artifact_role === "preview");
+  for (const f of previews) {
+    const u = tryRasterUrl(f);
+    if (u) return u;
+  }
+  for (const f of files) {
+    const u = tryRasterUrl(f);
+    if (u) return u;
+  }
+  return "";
+}
+
+/**
+ * Latest two Chronicle commits that include this path → { pastUrl, presentUrl, ... }.
+ * URLs are raster images only (same contract as web compare).
+ */
+function findOooChroniclePastPresentPair(states, selection) {
+  const selNorm = normRelPath(selection);
+  const hits = [];
+  for (const row of states) {
+    if (!row || typeof row !== "object") continue;
+    if (String(row.state_type || "") !== "commit") continue;
+    if (!oooStateTouchesRelativePath(row, selNorm)) continue;
+    const url = oooChronicleImageUrlForPath(row, selNorm);
+    const t = Date.parse(String(row.created_at || "")) || 0;
+    hits.push({
+      state: row,
+      url,
+      t,
+      msg: String(row.commit_message || "").trim() || "Commit",
+    });
+  }
+  hits.sort((a, b) => a.t - b.t);
+  if (hits.length < 2) return null;
+  const past = hits[hits.length - 2];
+  const present = hits[hits.length - 1];
+  return {
+    pastUrl: past.url,
+    presentUrl: present.url,
+    pastMsg: past.msg,
+    presentMsg: present.msg,
+  };
+}
+
+/** Pixel map: addition-leaning → green, deletion-leaning → red, else amber (aligned with web `ComparePastPresentDiff`). */
+function drawOooCompareDiffOnCanvas(canvas, pastImg, presentImg) {
+  const cw = Math.max(pastImg.width, presentImg.width);
+  const ch = Math.max(pastImg.height, presentImg.height);
+  const maxW = 560;
+  const scale = Math.min(1, maxW / cw);
+  const w = Math.max(1, Math.round(cw * scale));
+  const h = Math.max(1, Math.round(ch * scale));
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const c0 = document.createElement("canvas");
+  c0.width = cw;
+  c0.height = ch;
+  const x0 = c0.getContext("2d");
+  const c1 = document.createElement("canvas");
+  c1.width = cw;
+  c1.height = ch;
+  const x1 = c1.getContext("2d");
+  if (!x0 || !x1) return;
+  x0.drawImage(pastImg, 0, 0, cw, ch);
+  x1.drawImage(presentImg, 0, 0, cw, ch);
+  const d0 = x0.getImageData(0, 0, cw, ch);
+  const d1 = x1.getImageData(0, 0, cw, ch);
+  const out = ctx.createImageData(w, h);
+  const DIST = 28;
+  const LUM = 18;
+  const p0 = d0.data;
+  const p1 = d1.data;
+  const po = out.data;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const sx = Math.floor((x / w) * cw);
+      const sy = Math.floor((y / h) * ch);
+      const i = (sy * cw + sx) * 4;
+      const j = (y * w + x) * 4;
+      const r0 = p0[i],
+        g0 = p0[i + 1],
+        b0 = p0[i + 2],
+        a0 = p0[i + 3];
+      const r1 = p1[i],
+        g1 = p1[i + 1],
+        b1 = p1[i + 2],
+        a1 = p1[i + 3];
+      const dr = r1 - r0,
+        dg = g1 - g0,
+        db = b1 - b0,
+        da = a1 - a0;
+      const dist = Math.sqrt(dr * dr + dg * dg + db * db + da * da);
+      const l0 = r0 + g0 + b0 + a0 * 0.25;
+      const l1 = r1 + g1 + b1 + a1 * 0.25;
+      const deltaL = l1 - l0;
+      let R = 42,
+        G = 42,
+        B = 46,
+        A = 255;
+      if (dist < DIST) {
+        /* unchanged */
+      } else {
+        const strength = Math.min(1, dist / 120);
+        if (deltaL > LUM) {
+          R = Math.round(34 + (220 - 34) * (1 - strength * 0.35));
+          G = Math.round(197 + (255 - 197) * strength);
+          B = Math.round(94 + (160 - 94) * (1 - strength));
+        } else if (deltaL < -LUM) {
+          R = Math.round(239 * 0.85 + 40 * (1 - strength));
+          G = Math.round(68 + (120 - 68) * (1 - strength));
+          B = Math.round(68 + (90 - 68) * (1 - strength));
+        } else {
+          R = Math.round(234 - 40 * strength);
+          G = Math.round(179 - 20 * strength);
+          B = Math.round(8 + 40 * strength);
+        }
+      }
+      po[j] = R;
+      po[j + 1] = G;
+      po[j + 2] = B;
+      po[j + 3] = A;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+}
+
+let __vaultOooCompareGen = 0;
+
+function hydrateVaultOooCompare(projectId, relativePath) {
+  const mount = $("vaultOooCompareMount");
+  if (!mount) return;
+  const gen = ++__vaultOooCompareGen;
+  mount.innerHTML = "";
+
+  if (!relativePath || !/\.[a-z0-9]+$/i.test(String(relativePath))) {
+    mount.innerHTML = `<div class="vault-preview-muted">Select a file in the vault map to compare Chronicle versions.</div>`;
+    return;
+  }
+  if (!state.token) {
+    mount.innerHTML = `<div class="vault-preview-muted">Sign in to load past vs present previews from Chronicle.</div>`;
+    return;
+  }
+
+  void (async () => {
+    let snap = vaultSnapshotByProjectId[projectId];
+    if (!snap?.statesRows || !Array.isArray(snap.statesRows)) {
+      await refreshProjectVaultSnapshot(projectId, { force: true });
+      snap = vaultSnapshotByProjectId[projectId];
+    }
+    const states = snap?.statesRows;
+    if (gen !== __vaultOooCompareGen || !mount.isConnected) return;
+    if (!Array.isArray(states) || !states.length) {
+      mount.innerHTML = `<div class="vault-preview-muted">No Chronicle states yet for this vault.</div>`;
+      return;
+    }
+
+    const pair = findOooChroniclePastPresentPair(states, relativePath);
+    if (gen !== __vaultOooCompareGen || !mount.isConnected) return;
+    if (!pair) {
+      mount.innerHTML = `<div class="vault-preview-muted">Need at least two commits that include this file. Push another version, then reopen the inspector.</div>`;
+      return;
+    }
+    if (!pair.pastUrl || !pair.presentUrl) {
+      mount.innerHTML = `<div class="vault-preview-muted">Two Chronicle versions exist, but no signed <strong>image</strong> preview yet for this path. Attach a PNG/JPG preview on commit or use Chronicle on the web for PDF compare.</div>`;
+      return;
+    }
+
+    const esc = escapeHtml;
+    mount.innerHTML = [
+      `<div class="ooo-compare-grid">`,
+      `<div class="ooo-compare-cell ooo-compare-cell--past"><div class="ooo-compare-cell-label">Past</div>`,
+      `<img class="ooo-compare-img" src="${esc(pair.pastUrl)}" alt="Past Chronicle preview" crossorigin="anonymous" />`,
+      `<div class="ooo-compare-caption">${esc(pair.pastMsg)}</div></div>`,
+      `<div class="ooo-compare-cell ooo-compare-cell--present"><div class="ooo-compare-cell-label">Present</div>`,
+      `<img class="ooo-compare-img" src="${esc(pair.presentUrl)}" alt="Present Chronicle preview" crossorigin="anonymous" />`,
+      `<div class="ooo-compare-caption">${esc(pair.presentMsg)}</div></div>`,
+      `<div class="ooo-compare-cell ooo-compare-cell--diff"><div class="ooo-compare-cell-label">Difference</div>`,
+      `<div class="ooo-compare-canvas-wrap"><canvas id="vaultOooCompareCanvas" class="ooo-compare-canvas" width="2" height="2"></canvas>`,
+      `<div id="vaultOooCompareCanvasStatus" class="vault-preview-muted" style="display:none;padding:8px">Building diff…</div></div>`,
+      `<div class="ooo-compare-caption">Addition / deletion / other (see legend)</div></div>`,
+      `</div>`,
+    ].join("");
+
+    const canvas = $("vaultOooCompareCanvas");
+    const statusEl = $("vaultOooCompareCanvasStatus");
+    if (!canvas || !(canvas instanceof HTMLCanvasElement)) return;
+
+    const loadImg = (url) =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("load_failed"));
+        img.src = url;
+      });
+
+    if (statusEl) statusEl.style.display = "block";
+    try {
+      const [imgPast, imgPres] = await Promise.all([loadImg(pair.pastUrl), loadImg(pair.presentUrl)]);
+      if (gen !== __vaultOooCompareGen || !mount.isConnected) return;
+      if (statusEl) statusEl.style.display = "none";
+      drawOooCompareDiffOnCanvas(canvas, imgPast, imgPres);
+    } catch {
+      if (gen !== __vaultOooCompareGen || !mount.isConnected) return;
+      if (statusEl) {
+        statusEl.style.display = "block";
+        statusEl.textContent = "Could not build diff (network or CORS). Side-by-side previews still show Chronicle.";
+      }
+    }
+  })();
 }
 
 function pickBestPrimaryRelativePath(fallbackFiles) {
@@ -625,6 +1107,7 @@ const state = {
   /** Last desktop handoff URL from POST /api/desktop/auth/start — reopen if the user is already signed in on the web. */
   pendingDesktopAuthUrl: null,
   token: null,
+  refreshToken: null,
   userId: null,
   projectId: null,
   folderLabel: null,
@@ -669,6 +1152,7 @@ let vaultQuickAddrMode = "web";
 const COLLAB_MIN_VERSION = "0.7.12";
 let desktopAppVersion = null;
 let authRecoveryInFlight = false;
+let authRefreshInFlight = null;
 let forceCreateVaultSceneUntil = 0;
 
 function semverGte(version, minimum) {
@@ -690,6 +1174,8 @@ function semverGte(version, minimum) {
 function persistState() {
   if (state.token) localStorage.setItem(LS_TOKEN, state.token);
   else localStorage.removeItem(LS_TOKEN);
+  if (state.refreshToken) localStorage.setItem(LS_REFRESH_TOKEN, state.refreshToken);
+  else localStorage.removeItem(LS_REFRESH_TOKEN);
   if (state.projectId) localStorage.setItem(LS_PROJECT, state.projectId);
   else localStorage.removeItem(LS_PROJECT);
   try {
@@ -715,6 +1201,7 @@ function persistState() {
 
 function loadPersistedAuth() {
   state.token = localStorage.getItem(LS_TOKEN);
+  state.refreshToken = localStorage.getItem(LS_REFRESH_TOKEN);
   state.projectId = localStorage.getItem(LS_PROJECT);
 }
 
@@ -994,6 +1481,7 @@ const elModalSignIn = $("modalSignIn");
 const signInStatus = $("signInStatus");
 const pairingStatus = $("pairingStatus");
 const commitStatus = $("commitStatus");
+const commitActivityLog = $("commitActivityLog");
 const composerChatStatus = $("composerChatStatus");
 const desktopVersion = $("desktopVersion");
 const desktopOooPulse = $("desktopOooPulse");
@@ -1057,6 +1545,28 @@ async function getWebBase() {
   }
 }
 
+async function refreshDesktopAccessToken() {
+  if (!state.refreshToken || !window.esiDesktopApi?.refreshAuth) return false;
+  if (authRefreshInFlight) return authRefreshInFlight;
+  authRefreshInFlight = (async () => {
+    try {
+      const res = await window.esiDesktopApi.refreshAuth({ refresh_token: state.refreshToken });
+      if (!res?.ok || !res?.token) return false;
+      state.token = String(res.token);
+      if (typeof res.refresh_token === "string" && res.refresh_token.trim()) {
+        state.refreshToken = res.refresh_token.trim();
+      }
+      persistState();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      authRefreshInFlight = null;
+    }
+  })();
+  return authRefreshInFlight;
+}
+
 async function apiFetch(path, init = {}) {
   const base = await getWebBase();
   if (!base) {
@@ -1066,9 +1576,19 @@ async function apiFetch(path, init = {}) {
     });
   }
   const url = `${base.replace(/\/+$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
-  const headers = { ...(init.headers || {}) };
-  if (state.token) headers.Authorization = `Bearer ${state.token}`;
-  return fetch(url, { ...init, headers });
+  const callWithCurrentToken = () => {
+    const headers = { ...(init.headers || {}) };
+    if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    return fetch(url, { ...init, headers });
+  };
+  let res = await callWithCurrentToken();
+  if (res.status === 401 && state.token && state.refreshToken) {
+    const refreshed = await refreshDesktopAccessToken();
+    if (refreshed) {
+      res = await callWithCurrentToken();
+    }
+  }
+  return res;
 }
 
 async function apiJson(path, init = {}) {
@@ -2256,7 +2776,7 @@ async function pollForExchangeToken({
   while (Date.now() - start < timeoutMs) {
     const res = await invokeDesktopExchangeAuth({ exchange_key: exchangeKey });
     if (res?.ok && res.token) {
-      return { token: res.token, user_id: res.user_id };
+      return { token: res.token, refresh_token: res.refresh_token ?? null, user_id: res.user_id };
     }
     if (res?.ok === false) {
       /* 409 must come before >= 400 (409 is also >= 400) */
@@ -2702,8 +3222,8 @@ function colorUsageAtIndex(i) {
 const vaultMapViewByProjectId = Object.create(null);
 const vaultSelectionByProjectId = Object.create(null);
 const projectArtifactUiByProjectId = Object.create(null);
-const gitSnapshotByProjectId = Object.create(null);
-const gitSnapshotReqByProjectId = Object.create(null);
+const vaultSnapshotByProjectId = Object.create(null);
+const vaultSnapshotReqByProjectId = Object.create(null);
 const stateBranchMetaByProjectId = Object.create(null);
 const stateBranchMetaReqByProjectId = Object.create(null);
 const pullRequestUiByProjectId = Object.create(null);
@@ -4027,10 +4547,11 @@ function renderVaultPathTreeHtml(
   node,
   laneKey,
   parentPath = "",
-  gitByPath = null,
+  oooMetaByPath = null,
   fileFallbackByPath = null,
   depth = 0,
-  branchName = "main"
+  branchName = "main",
+  laneChronicleMeta = null
 ) {
   const chunks = [];
   const dirs = [...node.children.keys()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
@@ -4040,10 +4561,11 @@ function renderVaultPathTreeHtml(
       node.children.get(d),
       laneKey,
       dirPath,
-      gitByPath,
+      oooMetaByPath,
       fileFallbackByPath,
       depth + 1,
-      branchName
+      branchName,
+      laneChronicleMeta
     );
     chunks.push(
       `<li class="tm-tree-item tm-tree-item--dir"><div class="tm-tree-row" data-node-type="dir" data-lane="${escapeHtml(
@@ -4058,9 +4580,21 @@ function renderVaultPathTreeHtml(
   );
   for (const f of files) {
     const leaf = String(f.fullPath || "").split("/").filter(Boolean).pop() || "";
-    const meta =
-      gitByPath?.[f.fullPath] || (leaf ? gitByPath?.[leaf] : null) || null;
-    const fallback = fileFallbackByPath?.[f.fullPath] || (leaf ? fileFallbackByPath?.[leaf] : null) || null;
+    const nk = normRelPath(f.fullPath);
+    const pathMeta =
+      oooMetaByPath?.[nk] ||
+      oooMetaByPath?.[f.fullPath] ||
+      (leaf ? oooMetaByPath?.[normRelPath(leaf)] : null) ||
+      (leaf ? oooMetaByPath?.[leaf] : null) ||
+      null;
+    /** Prefer exact path in Chronicle; else latest commit for this vault lane (OOO checkpoint). */
+    const meta = pathMeta || laneChronicleMeta;
+    const fallback =
+      fileFallbackByPath?.[nk] ||
+      fileFallbackByPath?.[f.fullPath] ||
+      (leaf ? fileFallbackByPath?.[normRelPath(leaf)] : null) ||
+      (leaf ? fileFallbackByPath?.[leaf] : null) ||
+      null;
     const msg = meta?.message ? escapeHtml(meta.message) : escapeHtml(fallback?.message || "No commits yet");
     const when = meta?.time ? escapeHtml(meta.time) : escapeHtml(fallback?.time || "now");
     const commitBranch = String(fallback?.branch_name || branchName || "main").trim() || "main";
@@ -4081,11 +4615,16 @@ function renderVaultPathTreeHtml(
   return `<ul class="tm-tree-list">${chunks.join("")}</ul>`;
 }
 
-function laneLatestCommitMeta(paths, gitByPath) {
+function laneLatestCommitMeta(paths, oooMetaByPath) {
   let best = null;
   for (const p of paths || []) {
     const leaf = String(p || "").split("/").filter(Boolean).pop() || "";
-    const m = gitByPath?.[p] || (leaf ? gitByPath?.[leaf] : null);
+    const nk = normRelPath(p);
+    const m =
+      oooMetaByPath?.[nk] ||
+      oooMetaByPath?.[p] ||
+      (leaf ? oooMetaByPath?.[normRelPath(leaf)] : null) ||
+      (leaf ? oooMetaByPath?.[leaf] : null);
     if (!m || !m.epoch) continue;
     if (!best || m.epoch > best.epoch) best = m;
   }
@@ -4108,38 +4647,59 @@ function buildOooFileMetaFromStates(states) {
         .replace(/\\/g, "/")
         .replace(/^\/+/, "")
         .trim();
-      const base = String(f?.original_filename || "")
+      const baseName = String(f?.original_filename || "")
         .replace(/\\/g, "/")
         .split("/")
         .pop()
         .trim();
-      const keys = new Set();
-      if (rel) keys.add(rel);
-      if (base) keys.add(base);
-      if (rel) {
-        const leaf = rel.split("/").pop();
-        if (leaf) keys.add(leaf);
-      }
-      for (const key of keys) {
-        if (!key) continue;
-        if (fileMeta[key]) continue;
-        fileMeta[key] = { epoch, message: msg, time };
-      }
+      // One canonical key per artifact so duplicate leaf names in different folders don't steal the slot.
+      const key = normRelPath(rel || baseName);
+      if (!key) continue;
+      if (fileMeta[key]) continue;
+      fileMeta[key] = { epoch, message: msg, time };
     }
   }
   return fileMeta;
 }
 
-function mergePathCommitMeta(gitMeta, oooMeta) {
-  const out = { ...(gitMeta && typeof gitMeta === "object" ? gitMeta : {}) };
-  for (const [k, ooo] of Object.entries(oooMeta || {})) {
-    if (!ooo || typeof ooo !== "object") continue;
-    const g = out[k];
-    const ge = Number(g?.epoch || 0);
-    const oe = Number(ooo.epoch || 0);
-    if (!g || (oe && (!ge || oe > ge))) out[k] = ooo;
+/**
+ * Latest Chronicle commit per API `lane_key` (states are newest-first).
+ * Used when a commit lists only primary/other artifacts in `state_files` but the checkpoint still
+ * applies to the whole lane (same as lane header).
+ */
+function buildOooLaneLatestByLane(states) {
+  const byLane = Object.create(null);
+  if (!Array.isArray(states)) return byLane;
+  for (const row of states) {
+    if (!row || typeof row !== "object") continue;
+    if (String(row.state_type || "") !== "commit") continue;
+    const lk = String(row.lane_key || "").trim();
+    if (!lk) continue;
+    if (byLane[lk]) continue;
+    const epoch = Math.floor((Date.parse(String(row.created_at || "")) || 0) / 1000);
+    const message = String(row.commit_message || "").trim() || "Commit";
+    const time = epoch ? ageLabelFromMs(epoch * 1000) : "—";
+    byLane[lk] = { epoch, message, time };
   }
-  return out;
+  return byLane;
+}
+
+/** Map web/API lane_key (`presentation`) to vault UI lane (`boards`). */
+function oooLaneChronicleForVaultLane(byLane, laneKey) {
+  if (!byLane || !laneKey) return null;
+  const chain = {
+    model: ["model"],
+    drawings: ["drawings"],
+    boards: ["boards", "presentation"],
+    renders: ["renders"],
+    references: ["references"],
+    admin: ["admin"],
+    other: ["other"],
+  };
+  for (const k of chain[laneKey] || [laneKey]) {
+    if (byLane[k]) return byLane[k];
+  }
+  return null;
 }
 
 async function refreshProjectStateBranchMeta(projectId, { force = false } = {}) {
@@ -4366,7 +4926,6 @@ async function switchVaultWorkingBranch(projectId, branchName) {
   invalidateOooConfigCache(vaultRoot);
   await loadOooConfigParsed(vaultRoot);
   await refreshProjectFolderPreview(projectId);
-  renderProjectTab(projectId);
   if (commitStatus) commitStatus.textContent = `Switched to branch “${bn}”.`;
 }
 
@@ -4438,7 +4997,6 @@ async function vaultRepoPromptCreateBranch() {
   invalidateOooConfigCache(vaultRoot);
   await loadOooConfigParsed(vaultRoot);
   await refreshProjectFolderPreview(pid);
-  renderProjectTab(pid);
   void populateVaultBranchPanel(pid);
   const collab = getVaultCollaborationDesktop(pid);
   if (commitStatus) {
@@ -4540,7 +5098,6 @@ async function vaultRepoCreateNewFileForActiveVault() {
   }
   if (commitStatus) commitStatus.textContent = `Created ${clean}`;
   await refreshProjectFolderPreview(pid).catch(() => null);
-  renderProjectTab(pid);
 }
 
 async function vaultRepoUploadFilesForActiveVault() {
@@ -4569,7 +5126,6 @@ async function vaultRepoUploadFilesForActiveVault() {
     commitStatus.textContent = `Copied into vault folder: ${(res.copied || []).join(", ") || "ok"}`;
   }
   await refreshProjectFolderPreview(pid).catch(() => null);
-  renderProjectTab(pid);
 }
 
 let vaultRepoChromeUiBound = false;
@@ -4783,6 +5339,18 @@ function renderVaultInspectorHtml(projectId, grouped, selectedPath, fileFallback
     `<div class="vault-inspector-meta"><span>${escapeHtml(type === "file" ? `Type: ${ext || "unknown"}` : "Type: folder")}</span><span>Vault: ${escapeHtml(
       projectId
     )}</span></div>`,
+    `<div class="vault-inspector-section"><div class="vault-inspector-section-title">Local preview & compare</div>`,
+    `<p class="vault-preview-muted" style="margin:0 0 6px">2D (PDF, PNG, JPG): preview below when the folder is linked. 3D/CAD binaries are not rendered in the desktop shell — use Chronicle on the web for previews, turntable, and side‑by‑side compare after you commit.</p>`,
+    `<div id="vaultInspectorPreviewMount" class="vault-inspector-preview-mount"></div>`,
+    `<div class="vault-inspector-actions" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">`,
+    `<button type="button" class="btn-ghost btn-ghost--compact" data-vault-open-chronicle="${escapeHtml(projectId)}" data-vault-chronicle-path="${escapeHtml(selection)}">Chronicle & compare (web)</button>`,
+    type === "file"
+      ? `<button type="button" class="btn-ghost btn-ghost--compact" data-vault-open-local="${escapeHtml(selection)}">Open in Explorer</button>`
+      : "",
+    `</div></div>`,
+    type === "file"
+      ? `<div class="vault-inspector-section"><div class="vault-inspector-section-title">OOO Chronicle compare</div><p class="vault-preview-muted" style="margin:0 0 6px">Past vs present use the same color rules as the web app: <strong style="color:var(--esi-compare-past-border)">Past</strong> (older), <strong style="color:var(--esi-compare-present-border)">Present</strong> (newer), then a pixel difference map for raster previews.</p><div class="ooo-compare-legend" role="note"><span class="ooo-compare-legend-title">Legend</span><span><i class="ooo-compare-dot ooo-compare-dot--past"></i>Past</span><span><i class="ooo-compare-dot ooo-compare-dot--present"></i>Present</span><span><i class="ooo-compare-dot ooo-compare-dot--add"></i>Addition</span><span><i class="ooo-compare-dot ooo-compare-dot--del"></i>Deletion</span><span><i class="ooo-compare-dot ooo-compare-dot--other"></i>Other change</span></div><div id="vaultOooCompareMount" class="vault-ooo-compare-mount"></div></div>`
+      : "",
     `<div class="vault-inspector-section"><div class="vault-inspector-section-title">Reconnect</div>${relHtml}</div>`,
     debugHtml,
     `<div class="vault-inspector-foot">Tip: keep related items similarly named (model/plan/sheet) for stronger auto-linking.</div>`,
@@ -4797,7 +5365,9 @@ function renderVaultLaneMapHtml(grouped, projectId, fileFallbackByPath = null) {
   const q = String(view.searchQuery || "")
     .trim()
     .toLowerCase();
-  const gitByPath = gitSnapshotByProjectId[projectId]?.fileMeta || null;
+  const snap = vaultSnapshotByProjectId[projectId] || null;
+  const oooMetaByPath = snap?.fileMeta || null;
+  const chronicleByLane = snap?.laneLatestChronicle || null;
   const branchMeta = stateBranchMetaByProjectId[projectId] || null;
   const laneBranchMap =
     branchMeta?.laneLatestBranchByLane && typeof branchMeta.laneLatestBranchByLane === "object"
@@ -4813,20 +5383,22 @@ function renderVaultLaneMapHtml(grouped, projectId, fileFallbackByPath = null) {
     if (filter !== "all" && filter !== laneKey) continue;
     const filtered = q ? arr.filter((p) => String(p).toLowerCase().includes(q)) : arr;
     if (!filtered.length) continue;
+    const laneChronicle = oooLaneChronicleForVaultLane(chronicleByLane, laneKey);
     const treeHtml = renderVaultPathTreeHtml(
       buildPathTreeFromPaths(filtered),
       laneKey,
       "",
-      gitByPath,
+      oooMetaByPath,
       fileFallbackByPath,
       0,
-      activeBranchName
+      activeBranchName,
+      laneChronicle
     );
     if (!treeHtml) continue;
     const isOpen = view.openLanes.includes(laneKey);
     const label = VAULT_LANE_LABEL[laneKey] || laneKey;
     const countLabel = q && filtered.length !== arr.length ? `${filtered.length} / ${arr.length}` : String(arr.length);
-    const laneMeta = laneLatestCommitMeta(arr, gitByPath);
+    const laneMeta = laneLatestCommitMeta(arr, oooMetaByPath) || laneChronicle;
     const laneMsg = laneMeta?.message ? escapeHtml(laneMeta.message) : "No commits yet";
     const laneTime = laneMeta?.time ? escapeHtml(laneMeta.time) : "";
     const laneBranch = String(laneBranchMap?.[laneKey] || activeBranchName || "main").trim() || "main";
@@ -4851,31 +5423,16 @@ function renderVaultLaneMapHtml(grouped, projectId, fileFallbackByPath = null) {
   return { html, laneDebug: { branchByLane: laneDebugByLane, sourceByLane: laneSourceByLane } };
 }
 
-async function refreshProjectGitSnapshot(projectId, { force = false } = {}) {
+async function refreshProjectVaultSnapshot(projectId, { force = false } = {}) {
   if (!projectId) return null;
-  const existing = gitSnapshotByProjectId[projectId] || null;
+  const existing = vaultSnapshotByProjectId[projectId] || null;
   const now = Date.now();
   if (!force && existing && now - Number(existing.fetchedAt || 0) < 20000) {
     return existing;
   }
-  if (gitSnapshotReqByProjectId[projectId]) return gitSnapshotReqByProjectId[projectId];
-
-  const preview = projectFolderPreviewById[projectId] || null;
-  const scanRoot = String(preview?.folderPath || "").trim();
-  const files = Array.isArray(preview?.files) ? preview.files : [];
-  const relativePaths = files
-    .map((f) => String(f?.relative_path || f?.filename || ""))
-    .filter(Boolean)
-    .slice(0, 1000);
+  if (vaultSnapshotReqByProjectId[projectId]) return vaultSnapshotReqByProjectId[projectId];
 
   const req = (async () => {
-    let gitRes = null;
-    if (scanRoot && relativePaths.length && window.esiDesktopApi?.getGitSnapshot) {
-      gitRes = await window.esiDesktopApi
-        .getGitSnapshot({ folderPath: scanRoot, relativePaths, maxCommits: 400 })
-        .catch(() => null);
-    }
-
     let statesJson = [];
     if (state.token) {
       const statesRes = await apiFetch(`/api/projects/${projectId}/states`, { method: "GET" }).catch(() => null);
@@ -4886,6 +5443,7 @@ async function refreshProjectGitSnapshot(projectId, { force = false } = {}) {
     }
 
     const oooFileMeta = buildOooFileMetaFromStates(statesJson);
+    const laneLatestChronicle = buildOooLaneLatestByLane(statesJson);
     const oooCommitCount = statesJson.filter((s) => String(s?.state_type || "") === "commit").length;
     let oooLatest = null;
     for (const row of statesJson) {
@@ -4898,42 +5456,31 @@ async function refreshProjectGitSnapshot(projectId, { force = false } = {}) {
       }
     }
 
-    const gitOk = Boolean(gitRes?.ok);
-    const gitFileMeta =
-      gitOk && gitRes.fileMeta && typeof gitRes.fileMeta === "object" ? gitRes.fileMeta : {};
-    const mergedFileMeta = mergePathCommitMeta(gitFileMeta, oooFileMeta);
-
-    let commitCount = oooCommitCount;
-    if (gitOk) commitCount = Math.max(Number(gitRes.commitCount || 0), oooCommitCount);
-
-    let latest = oooLatest;
-    if (gitOk && gitRes.latest?.epoch) {
-      latest = gitRes.latest;
-      if (oooLatest && Number(oooLatest.epoch || 0) > Number(latest.epoch || 0)) latest = oooLatest;
-    }
-
     const next = {
-      commitCount,
-      latest,
-      fileMeta: mergedFileMeta,
+      commitCount: oooCommitCount,
+      latest: oooLatest,
+      fileMeta: oooFileMeta,
+      laneLatestChronicle,
       fetchedAt: Date.now(),
-      sources: { git: gitOk, ooo: Object.keys(oooFileMeta).length > 0 },
+      sources: { ooo: Object.keys(oooFileMeta).length > 0 },
+      /** Raw rows from `GET /api/projects/:id/states` — used for vault inspector OOO past vs present compare. */
+      statesRows: statesJson,
     };
 
-    gitSnapshotByProjectId[projectId] = next;
+    vaultSnapshotByProjectId[projectId] = next;
     if (centerStage.activeProjectId === projectId) {
       rerenderActiveProjectMap();
     }
     return next;
   })()
     .catch(() => {
-      gitSnapshotByProjectId[projectId] = existing || null;
+      vaultSnapshotByProjectId[projectId] = existing || null;
       return existing || null;
     })
     .finally(() => {
-      delete gitSnapshotReqByProjectId[projectId];
+      delete vaultSnapshotReqByProjectId[projectId];
     });
-  gitSnapshotReqByProjectId[projectId] = req;
+  vaultSnapshotReqByProjectId[projectId] = req;
   return req;
 }
 
@@ -5104,16 +5651,28 @@ function laneForPreviewPath(relativePath) {
   return "other";
 }
 
+function folderPreviewFileSig(files) {
+  if (!Array.isArray(files) || !files.length) return "0";
+  const parts = files.map((f) => {
+    const rel = String(f?.relative_path || f?.filename || "").replace(/\\/g, "/");
+    return `${rel}@${Number(f?.created_at_ms) || 0}`;
+  });
+  parts.sort();
+  return `${files.length}:${parts.join("|")}`.slice(0, 12000);
+}
+
 function setProjectFolderPreview(projectId, scanFolderPath, files, vaultRootPathOverride) {
   if (!projectId) return;
   const prev = projectFolderPreviewById[projectId] || {};
   const scan = String(scanFolderPath || "").trim() || null;
   const vaultRoot =
     String(vaultRootPathOverride || prev.vaultRootPath || scan || "").trim() || null;
+  const list = Array.isArray(files) ? files : [];
   projectFolderPreviewById[projectId] = {
     vaultRootPath: vaultRoot,
     folderPath: scan || vaultRoot,
-    files: Array.isArray(files) ? files : [],
+    files: list,
+    fileSig: folderPreviewFileSig(list),
     updatedAt: Date.now(),
   };
   if (vaultRoot) {
@@ -5157,6 +5716,7 @@ async function refreshProjectFolderPreview(projectId, folderPathMaybe) {
       vaultRootPath: null,
       folderPath: null,
       files: [],
+      fileSig: "0",
       updatedAt: Date.now(),
     };
     applyLinkedFolderForVault(projectId);
@@ -5167,11 +5727,14 @@ async function refreshProjectFolderPreview(projectId, folderPathMaybe) {
     return null;
   }
   const files = Array.isArray(scan?.files) ? scan.files : [];
+  const prevSig = String(prev.fileSig || "");
   setProjectFolderPreview(projectId, scanPath, files, vaultRoot);
+  const nextSig = String((projectFolderPreviewById[projectId] || {}).fileSig || "");
+  const skipMetaReadme = Boolean(prevSig && prevSig === nextSig);
   void ensureLiveFolderWatchForProject(projectId);
   applyLinkedFolderForVault(projectId);
   if (centerStage.active === "project" && centerStage.activeProjectId === projectId) {
-    renderProjectTab(projectId);
+    renderProjectTab(projectId, { skipMetaReadme });
   }
   renderCenterStageTabs();
   return { folderPath: scanPath, files, vaultRootPath: vaultRoot };
@@ -5620,6 +6183,124 @@ function formatAboutWebPresent(href) {
   }
 }
 
+function formatVaultActivityWhen(iso) {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "—";
+  }
+}
+
+function vaultActivityEventTitle(ev) {
+  const intent = ev?.intent != null ? String(ev.intent).trim() : "";
+  const name = ev?.event_name != null ? String(ev.event_name).trim() : "";
+  const kind = ev?.event_kind != null ? String(ev.event_kind).trim() : "";
+  const raw = intent || name || kind || "Event";
+  return raw.length > 140 ? `${raw.slice(0, 137)}…` : raw;
+}
+
+function vaultActivityMomentTitle(m) {
+  const msg = m?.commit_message != null ? String(m.commit_message).trim() : "";
+  if (msg) return msg.length > 140 ? `${msg.slice(0, 137)}…` : msg;
+  const lane = m?.lane_key != null ? String(m.lane_key).trim() : "";
+  return lane ? `Chronicle state · ${lane}` : "Chronicle state";
+}
+
+function setVaultActivityHtml(projectId, html) {
+  const next = String(html || "");
+  if (vaultActivityHtmlByProjectId[projectId] === next) return;
+  vaultActivityHtmlByProjectId[projectId] = next;
+  const mount = $("projectMetaActivityMount");
+  if (!mount) return;
+  if (projectId !== centerStage.activeProjectId) return;
+  if (mount.innerHTML === next) return;
+  mount.innerHTML = next;
+}
+
+function renderVaultActivityEventsHtml(events) {
+  const rows = (Array.isArray(events) ? events : []).slice(0, 15);
+  if (!rows.length) return `<p class="contents-meta-activity-muted">No events yet.</p>`;
+  return `<ul class="contents-meta-activity-list" role="list">${rows
+    .map((ev) => {
+      const when = formatVaultActivityWhen(ev?.happened_at);
+      const full = vaultActivityEventTitle(ev);
+      const title = escapeHtml(full);
+      return `<li class="contents-meta-activity-item"><span class="contents-meta-activity-when">${escapeHtml(when)}</span><span class="contents-meta-activity-title" title="${title}">${title}</span></li>`;
+    })
+    .join("")}</ul>`;
+}
+
+function renderVaultActivityMomentsHtml(moments) {
+  const rows = (Array.isArray(moments) ? moments : []).slice(0, 15);
+  if (!rows.length) return `<p class="contents-meta-activity-muted">No Chronicle states yet.</p>`;
+  return `<ul class="contents-meta-activity-list" role="list">${rows
+    .map((m) => {
+      const when = formatVaultActivityWhen(m?.created_at);
+      const full = vaultActivityMomentTitle(m);
+      const title = escapeHtml(full);
+      return `<li class="contents-meta-activity-item"><span class="contents-meta-activity-when">${escapeHtml(when)}</span><span class="contents-meta-activity-title" title="${title}">${title}</span></li>`;
+    })
+    .join("")}</ul>`;
+}
+
+async function refreshVaultMetaActivityPanel(projectId, genSnapshot) {
+  const mount = $("projectMetaActivityMount");
+  if (!mount) return;
+  if (genSnapshot !== vaultMetaPanelAsyncGen || projectId !== centerStage.activeProjectId) return;
+
+  if (!state.token) {
+    setVaultActivityHtml(projectId, `<p class="contents-meta-activity-muted">Sign in to load recent vault activity from Chronicle.</p>`);
+    return;
+  }
+
+  const base = await getWebBase().catch(() => "");
+  if (genSnapshot !== vaultMetaPanelAsyncGen || projectId !== centerStage.activeProjectId) return;
+  if (!String(base || "").trim()) {
+    setVaultActivityHtml(projectId, `<p class="contents-meta-activity-muted">Set the Esi web app URL (Settings) to load activity here.</p>`);
+    return;
+  }
+
+  try {
+    let events = [];
+    try {
+      const json = await apiJson(`/api/projects/${projectId}/replay/events?limit=15`, { method: "GET" });
+      if (genSnapshot !== vaultMetaPanelAsyncGen || projectId !== centerStage.activeProjectId) return;
+      events = Array.isArray(json?.events) ? json.events : [];
+    } catch (firstErr) {
+      const msg = firstErr instanceof Error ? firstErr.message : String(firstErr || "");
+      if (!/404|not found|Request failed \(404\)/i.test(msg)) throw firstErr;
+    }
+
+    if (events.length) {
+      setVaultActivityHtml(projectId, renderVaultActivityEventsHtml(events));
+      return;
+    }
+
+    const mj = await apiJson(`/api/projects/${projectId}/replay/moments?limit=15`, { method: "GET" });
+    if (genSnapshot !== vaultMetaPanelAsyncGen || projectId !== centerStage.activeProjectId) return;
+    const moments = Array.isArray(mj?.moments) ? mj.moments : [];
+    if (moments.length) {
+      setVaultActivityHtml(projectId, renderVaultActivityMomentsHtml(moments));
+      return;
+    }
+
+    setVaultActivityHtml(
+      projectId,
+      `<p class="contents-meta-activity-muted">No Chronicle activity yet. Commit from this desktop or open the timeline on the web.</p>`
+    );
+  } catch (e) {
+    if (genSnapshot !== vaultMetaPanelAsyncGen || projectId !== centerStage.activeProjectId) return;
+    const raw = e instanceof Error ? e.message : String(e || "Failed to load");
+    let friendly = raw;
+    if (/unauthorized|jwt|token|401/i.test(raw)) friendly = "Session expired — sign in again.";
+    else if (/503|web_base_not_configured/i.test(raw)) friendly = "Web app URL is not configured.";
+    else if (raw.length > 180) friendly = `${raw.slice(0, 177)}…`;
+    setVaultActivityHtml(projectId, `<p class="contents-meta-activity-muted">${escapeHtml(friendly)}</p>`);
+  }
+}
+
 function renderVaultEngagementToolbar(projectId) {
   const mount = $("vaultEngagementToolbar");
   if (!mount) return;
@@ -5765,14 +6446,15 @@ function renderVaultEngagementToolbar(projectId) {
   });
 }
 
-function renderProjectTab(projectId) {
+function renderProjectTab(projectId, opts = {}) {
   if (!elViewProject) return;
+  const skipMetaReadme = Boolean(opts.skipMetaReadme);
   const p = state.projects.find((x) => x.id === projectId) || null;
   const title = p?.title || "Vault";
-  const gitSnap = gitSnapshotByProjectId[projectId] || null;
-  const gitCommitMeta = gitSnap?.commitCount > 0 ? ` · ${gitSnap.commitCount} commits` : "";
+  const vaultSnap = vaultSnapshotByProjectId[projectId] || null;
+  const vaultCommitLine = vaultSnap?.commitCount > 0 ? ` · ${vaultSnap.commitCount} commits` : "";
   const meta = p
-    ? `${p.id}${p.slug ? ` · ${p.slug}` : ""}${typeof p.state_count === "number" ? ` · ${p.state_count} states` : ""}${gitCommitMeta}`
+    ? `${p.id}${p.slug ? ` · ${p.slug}` : ""}${typeof p.state_count === "number" ? ` · ${p.state_count} states` : ""}${vaultCommitLine}`
     : projectId;
   const headingText = $("projectTabHeadingText");
   const headingVis = $("projectVaultVisBadge");
@@ -5798,7 +6480,7 @@ function renderProjectTab(projectId) {
     headingVis.hidden = false;
   }
   if (metaEl) metaEl.textContent = meta;
-  if (addr) addr.textContent = ""; // filled async
+  if (addr && !skipMetaReadme) addr.textContent = ""; // filled in bumpVaultMetaAsyncAndHydrateUrl
   const artifactUi = getProjectArtifactUi(projectId);
   const shellPage = resolveVaultShellPage(projectId);
   artifactUi.shellPage = shellPage;
@@ -5948,6 +6630,8 @@ function renderProjectTab(projectId) {
             </div>
           </div>`;
     if (readmePath) {
+      readmeDocLoadGen += 1;
+      const readmeLoadGen = readmeDocLoadGen;
       const subFound = escapeHtml(
         `README found in your linked folder — documentation preview below.`
       );
@@ -5965,9 +6649,7 @@ function renderProjectTab(projectId) {
               }
             </div>
           </div>
-          <div class="readme-doc-body readme-doc-body--vault" id="readmeDocBody">
-            <div class="readme-doc-loading" id="readmeDocLoading">Loading README…</div>
-          </div>
+          <div class="readme-doc-body readme-doc-body--vault" id="readmeDocBody" aria-busy="true"></div>
         </div>`;
       $("projectReadmeCopyPath")?.addEventListener("click", () => {
         void navigator.clipboard.writeText(readmePath).then(() => {
@@ -5979,10 +6661,11 @@ function renderProjectTab(projectId) {
       });
       void (async () => {
         const bodyEl = $("readmeDocBody");
-        const loadEl = $("readmeDocLoading");
         if (!bodyEl) return;
+        if (readmeLoadGen !== readmeDocLoadGen) return;
         if (!folderRoot || !window.esiDesktopApi?.readTextFileInFolder) {
-          if (loadEl) loadEl.remove();
+          if (readmeLoadGen !== readmeDocLoadGen) return;
+          bodyEl.removeAttribute("aria-busy");
           bodyEl.innerHTML = `<p class="readme-md-p readme-md-muted">${escapeHtml(
             "Link a folder to load README text from disk."
           )}</p>`;
@@ -5992,7 +6675,8 @@ function renderProjectTab(projectId) {
           folderPath: folderRoot,
           relativePath: readmePath.replace(/\\/g, "/"),
         });
-        if (loadEl) loadEl.remove();
+        if (readmeLoadGen !== readmeDocLoadGen) return;
+        bodyEl.removeAttribute("aria-busy");
         if (res?.ok && typeof res.content === "string") {
           bodyEl.innerHTML = readmeMarkdownToDocHtml(res.content);
         } else {
@@ -6098,7 +6782,7 @@ function renderProjectTab(projectId) {
           </li>
           ${
             webPres.ready
-              ? `<li class="contents-meta-kv contents-meta-kv--web">
+              ? `<li class="contents-meta-kv contents-meta-kv--web" id="projectMetaWebRow">
             <span class="contents-meta-kv-ico" aria-hidden="true">🔗</span>
             <div class="contents-meta-kv-text">
               <span class="contents-meta-kv-label">Open on web</span>
@@ -6108,7 +6792,7 @@ function renderProjectTab(projectId) {
               </a>
             </div>
           </li>`
-              : `<li class="contents-meta-kv">
+              : `<li class="contents-meta-kv" id="projectMetaWebRow">
             <span class="contents-meta-kv-ico" aria-hidden="true">🔗</span>
             <div class="contents-meta-kv-text">
               <span class="contents-meta-kv-label">Web</span>
@@ -6116,11 +6800,15 @@ function renderProjectTab(projectId) {
             </div>
           </li>`
           }
-          <li class="contents-meta-kv">
+          <li class="contents-meta-kv contents-meta-kv--activity">
             <span class="contents-meta-kv-ico" aria-hidden="true">〰</span>
-            <div class="contents-meta-kv-text">
+            <div class="contents-meta-kv-text contents-meta-kv-text--activity">
               <span class="contents-meta-kv-label">Activity</span>
-              <span class="contents-meta-kv-value"><a class="contents-meta-link contents-meta-link--inline" id="projectMetaActivityLink" href="${escapeHtml(aboutHref || "#")}" title="Open the vault on the web">${aboutHref ? "Open activity" : "Sign in on web for activity"}</a></span>
+              <div id="projectMetaActivityMount" class="contents-meta-activity-mount" aria-live="polite">${
+                vaultActivityHtmlByProjectId[projectId] ||
+                `<p class="contents-meta-activity-muted">Loading recent activity…</p>`
+              }</div>
+              <a class="contents-meta-link contents-meta-link--inline" id="projectMetaActivityLink" href="${escapeHtml(aboutHref || "#")}" title="Open the full vault timeline on the web">${aboutHref ? "Open Chronicle on web" : "Sign in — open Chronicle on web"}</a>
             </div>
           </li>
           <li class="contents-meta-kv">
@@ -6251,8 +6939,14 @@ function renderProjectTab(projectId) {
       if (contentList) contentList.innerHTML = `<div class="vault-related-empty">No folder items yet.</div>`;
       if (contentMain) contentMain.innerHTML = `<div class="vault-inspector-empty">Select a folder or file from Vault map to inspect content.</div>`;
       if (contentAlt) contentAlt.innerHTML = "";
-      renderVaultMetaPanel({}, 0, "", []);
-      renderReadmeCard([]);
+      if (!skipMetaReadme) {
+        const fsig = (projectFolderPreviewById[projectId] || {}).fileSig || "0";
+        runDebouncedVaultMetaHydrate(projectId, fsig, () => {
+          renderVaultMetaPanel({}, 0, "", []);
+          renderReadmeCard([]);
+          bumpVaultMetaAsyncAndHydrateUrl(projectId);
+        });
+      }
     } else {
       folderEmpty.style.display = "none";
       folderList.style.display = "block";
@@ -6284,11 +6978,12 @@ function renderProjectTab(projectId) {
         if (!rel) continue;
         const nameKey = String(pathBasenameOnly(rel) || "").toLowerCase();
         const relKey = rel.toLowerCase();
+        const nk = normRelPath(rel);
         const branchFromRel = String(fileBranchByRel?.[relKey] || "").trim();
         const branchFromName = String(fileBranchByName?.[nameKey] || "").trim();
         const derivedBranch = branchFromRel || branchFromName;
         const branchSource = branchFromRel ? "path_state" : branchFromName ? "filename_state" : "active_branch";
-        fileFallbackByPath[rel] = {
+        const row = {
           message: "No commits yet",
           time: ageLabelFromMs(f?.created_at_ms),
           epoch: Number(f?.created_at_ms || 0),
@@ -6297,6 +6992,8 @@ function renderProjectTab(projectId) {
           branch_rel_key: relKey,
           branch_name_key: nameKey,
         };
+        fileFallbackByPath[rel] = row;
+        if (nk && nk !== rel) fileFallbackByPath[nk] = row;
       }
       const mapView = getVaultMapView(projectId);
       const activeSel = vaultSelectionByProjectId[projectId] || Object.values(grouped).flat()[0] || null;
@@ -6305,8 +7002,8 @@ function renderProjectTab(projectId) {
       const mapStats = $("projectMapStats");
       const q = String(mapView.searchQuery || "").trim();
       if (mapStats) {
-        const latestMsg = gitSnap?.latest?.message ? String(gitSnap.latest.message) : "";
-        const latestTime = gitSnap?.latest?.time ? String(gitSnap.latest.time) : "";
+        const latestMsg = vaultSnap?.latest?.message ? String(vaultSnap.latest.message) : "";
+        const latestTime = vaultSnap?.latest?.time ? String(vaultSnap.latest.time) : "";
         const latestPart = latestMsg ? ` · latest: ${latestMsg}${latestTime ? ` (${latestTime})` : ""}` : "";
         mapStats.textContent = q
           ? `Showing matches · ${zoomPct}% (scan cap 400 files)${latestPart}`
@@ -6324,6 +7021,8 @@ function renderProjectTab(projectId) {
       const inspector = $("projectTabInspector");
       if (inspector) {
         inspector.innerHTML = renderVaultInspectorHtml(projectId, grouped, activeSel, fileFallbackByPath, mapRender.laneDebug);
+        hydrateVaultInspectorPreview(projectId, activeSel);
+        hydrateVaultOooCompare(projectId, activeSel);
       }
 
       const drawingPaths = [...grouped.drawings, ...grouped.boards];
@@ -6438,36 +7137,25 @@ function renderProjectTab(projectId) {
       const allScanPaths = files
         .map((f) => String(f?.relative_path || f?.filename || "").replace(/\\/g, "/"))
         .filter(Boolean);
-      renderVaultMetaPanel(grouped, files.length, "", flatPaths);
-      renderReadmeCard(allScanPaths.length ? allScanPaths : flatPaths);
+      if (!skipMetaReadme) {
+        const fsig = (projectFolderPreviewById[projectId] || {}).fileSig || "0";
+        runDebouncedVaultMetaHydrate(projectId, fsig, () => {
+          renderVaultMetaPanel(grouped, files.length, "", flatPaths);
+          renderReadmeCard(allScanPaths.length ? allScanPaths : flatPaths);
+          bumpVaultMetaAsyncAndHydrateUrl(projectId);
+        });
+      }
     }
-    void refreshProjectGitSnapshot(projectId);
+    void refreshProjectVaultSnapshot(projectId);
     void refreshProjectStateBranchMeta(projectId);
   }
-  void (async () => {
-    const base = await getWebBase().catch(() => "");
-    const clean = String(base || "").replace(/\/+$/, "");
-    const url = clean ? `${clean}/projects/${projectId}` : "";
-    if (addr) addr.textContent = url || projectId;
-    const about = $("projectMetaAboutLink");
-    if (about && url) {
-      about.textContent = url.replace(/^https?:\/\//, "");
-      about.setAttribute("href", url);
-      about.setAttribute("title", url);
-    }
-    const act = $("projectMetaActivityLink");
-    if (act && url) {
-      act.setAttribute("href", url);
-      act.textContent = "Activity";
-    }
-  })();
   renderVaultEngagementToolbar(projectId);
   syncReadmeEditorShell(projectId);
 }
 
 function rerenderActiveProjectMap() {
   if (!centerStage.activeProjectId) return;
-  renderCenterStage();
+  renderCenterStage({ skipMetaReadme: true });
 }
 
 function adjustActiveProjectMapZoom(delta) {
@@ -6657,7 +7345,7 @@ function renderCenterStageTabs() {
     elCenterStageTabs.appendChild(
       makeTab({
         id: "centerTabSettings",
-        label: "Settings",
+        label: "App settings",
         icon: "settings",
         active: centerStage.active === "settings",
         onClick: () => setCenterStageView("settings"),
@@ -6679,7 +7367,7 @@ function renderCenterStageTabs() {
   }
 }
 
-function renderCenterStageViews() {
+function renderCenterStageViews(opts = {}) {
   if (Date.now() < forceCreateVaultSceneUntil) {
     ensureCreateTabVisible(true);
     centerStage.active = "createVault";
@@ -6727,7 +7415,7 @@ function renderCenterStageViews() {
   const singleMount = $("projectTabPanesGrid");
   const isProject = centerStage.active === "project" && Boolean(centerStage.activeProjectId);
   if (centerStage.active === "project" && centerStage.activeProjectId) {
-    renderProjectTab(centerStage.activeProjectId);
+    renderProjectTab(centerStage.activeProjectId, opts);
   }
   const artifactUi = isProject ? getProjectArtifactUi(centerStage.activeProjectId) : null;
   const splitOn = Boolean(artifactUi?.mapContentSplit);
@@ -6793,7 +7481,7 @@ function renderCenterStageViews() {
   }
 }
 
-function renderCenterStage() {
+function renderCenterStage(opts = {}) {
   const showChrome = centerStage.active !== "home";
   setCenterStageChromeVisible(showChrome);
   renderCenterStageTabs();
@@ -6822,7 +7510,7 @@ function renderCenterStage() {
     elCenterStageSplitState.classList.toggle("hidden", !onVaultContentsPage);
     elCenterStageSplitState.textContent = ui?.mapContentSplit ? "Mode: split map/content" : "Mode: single";
   }
-  renderCenterStageViews();
+  renderCenterStageViews(opts);
 }
 
 let desktopMarketplaceSidebarFilter = "all";
@@ -7378,6 +8066,27 @@ async function handleStartSignIn() {
       device_id: state.deviceId,
       exchange_key_hash: exchangeKeyHash,
     });
+    if (res && res.ok === false) {
+      const d = res.details;
+      const rawDetail =
+        (d && typeof d === "object" && (d.details || d.error || d.message)) || (typeof d === "string" ? d : "");
+      const detailText = String(rawDetail || JSON.stringify(d || ""));
+      const missingDesktopAuthTable =
+        /desktop_auth_requests/i.test(detailText) && /(schema cache|does not exist|relation)/i.test(detailText);
+      const base = await getWebBase().catch(() => "");
+      const reachHint = base
+        ? ` If this keeps happening, confirm ${base.replace(/^https?:\/\//, "")} is healthy and ESI_WEB_BASE_URL / esi-web-config.json point at the right deployment.`
+        : " Set ESI_WEB_BASE_URL or %APPDATA%\\Esi\\esi-web-config.json.";
+      const specialized = hintForDesktopSignInFailure(detailText || String(res.error || ""), base);
+      const suffix = specialized || reachHint;
+      if (missingDesktopAuthTable) {
+        signInStatus.textContent =
+          "Sign-in is blocked by backend migration state: missing table `public.desktop_auth_requests`. Apply Supabase migrations (e.g. `20260321090000_restore_desktop_tables.sql` and `20260325120000_desktop_auth_refresh_token.sql`) on the database used by this deployment, then retry.";
+      } else {
+        signInStatus.textContent = `Sign-in failed: ${res.error || "Request failed"}.${suffix}`;
+      }
+      return;
+    }
     authUrl = res?.authUrl || res?.auth_url;
     if (!authUrl || typeof authUrl !== "string") {
       throw new Error("Server did not return authUrl. Check Web/API base (see Settings or docs).");
@@ -7427,6 +8136,7 @@ async function handleStartSignIn() {
       },
     });
     state.token = res.token;
+    state.refreshToken = typeof res.refresh_token === "string" ? res.refresh_token : null;
     state.userId = res.user_id ?? null;
     persistState();
     signInStatus.textContent = "Sign-in complete. Loading profile…";
@@ -7437,6 +8147,9 @@ async function handleStartSignIn() {
     await refreshProjectList();
     updateAccountChrome();
     signInStatus.textContent = "";
+    if (centerStage.active === "project" && centerStage.activeProjectId) {
+      renderCenterStage();
+    }
   } catch (e) {
     const base = await getWebBase().catch(() => "");
     const hint = hintForDesktopSignInFailure(e?.message, base);
@@ -7507,6 +8220,7 @@ function resetToSignIn() {
   state.pendingWebSignIn = false;
   state.pendingDesktopAuthUrl = null;
   state.token = null;
+  state.refreshToken = null;
   state.userId = null;
   state.userDisplayName = null;
   state.userEmail = null;
@@ -7518,6 +8232,7 @@ function resetToSignIn() {
   state.projectsLoading = false;
   state.projectsError = null;
   localStorage.removeItem(LS_TOKEN);
+  localStorage.removeItem(LS_REFRESH_TOKEN);
   localStorage.removeItem(LS_PROJECT);
   localStorage.removeItem(LS_PROFILE);
   localStorage.removeItem(LS_TABS);
@@ -7603,19 +8318,47 @@ function escapeHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
-/** `**bold**` segments (safe: escape non-bold parts). */
+/** `**bold**` and `` `code` `` (safe: escape non-styled parts). */
 function readmeInlineMarkdownToHtml(s) {
-  const parts = String(s).split(/\*\*/);
-  return parts
-    .map((p, i) => (i % 2 === 1 ? `<strong>${escapeHtml(p)}</strong>` : escapeHtml(p)))
+  return String(s)
+    .split(/(`[^`]*`)/g)
+    .map((seg) => {
+      if (seg.startsWith("`") && seg.endsWith("`") && seg.length >= 2) {
+        return `<code class="readme-md-code">${escapeHtml(seg.slice(1, -1))}</code>`;
+      }
+      return seg
+        .split(/\*\*/)
+        .map((chunk, i) => (i % 2 === 1 ? `<strong>${escapeHtml(chunk)}</strong>` : escapeHtml(chunk)))
+        .join("");
+    })
+    .join("");
+}
+
+/** Inline markdown for Ask/help: bold, `code`, _italic_. */
+function helpInlineMarkdownToHtml(s) {
+  return String(s)
+    .split(/(`[^`]*`)/g)
+    .map((seg) => {
+      if (seg.startsWith("`") && seg.endsWith("`") && seg.length >= 2) {
+        return `<code class="readme-md-code">${escapeHtml(seg.slice(1, -1))}</code>`;
+      }
+      return seg
+        .split(/\*\*/)
+        .map((chunk, i) => {
+          if (i % 2 === 1) return `<strong>${escapeHtml(chunk)}</strong>`;
+          const escaped = escapeHtml(chunk);
+          return escaped.replace(/_([^_]+)_/g, "<em>$1</em>");
+        })
+        .join("");
+    })
     .join("");
 }
 
 /**
  * README Markdown → HTML for vault doc panel + editor preview (headings, lists, paragraphs, **bold**).
- * Keeps output safe (escape except controlled tags).
+ * `inlineRenderer` defaults to readme-only (no `_italic_`); use {@link helpInlineMarkdownToHtml} for Ask.
  */
-function readmeMarkdownToDocHtml(md) {
+function readmeMarkdownToDocHtml(md, inlineRenderer = readmeInlineMarkdownToHtml) {
   const lines = String(md || "").split(/\r?\n/);
   const chunks = [];
   let i = 0;
@@ -7623,18 +8366,31 @@ function readmeMarkdownToDocHtml(md) {
     const line = lines[i];
     const t = line.trimEnd();
     if (t.startsWith("# ")) {
-      chunks.push(`<h1 class="readme-md-h1">${readmeInlineMarkdownToHtml(t.slice(2))}</h1>`);
+      chunks.push(`<h1 class="readme-md-h1">${inlineRenderer(t.slice(2))}</h1>`);
       i++;
       continue;
     }
     if (t.startsWith("## ")) {
-      chunks.push(`<h2 class="readme-md-h2">${readmeInlineMarkdownToHtml(t.slice(3))}</h2>`);
+      chunks.push(`<h2 class="readme-md-h2">${inlineRenderer(t.slice(3))}</h2>`);
       i++;
       continue;
     }
     if (t.startsWith("### ")) {
-      chunks.push(`<h3 class="readme-md-h3">${readmeInlineMarkdownToHtml(t.slice(4))}</h3>`);
+      chunks.push(`<h3 class="readme-md-h3">${inlineRenderer(t.slice(4))}</h3>`);
       i++;
+      continue;
+    }
+    if (/^\d+\.\s/.test(t)) {
+      const items = [];
+      while (i < lines.length) {
+        const L = lines[i].trimEnd();
+        const m = L.match(/^\d+\.\s+(.*)$/);
+        if (m) {
+          items.push(`<li class="readme-md-li readme-md-li--ol">${inlineRenderer(m[1])}</li>`);
+          i++;
+        } else break;
+      }
+      chunks.push(`<ol class="readme-md-ol">${items.join("")}</ol>`);
       continue;
     }
     if (t.startsWith("- ") || t.startsWith("* ")) {
@@ -7642,11 +8398,16 @@ function readmeMarkdownToDocHtml(md) {
       while (i < lines.length) {
         const L = lines[i].trimEnd();
         if (L.startsWith("- ") || L.startsWith("* ")) {
-          items.push(`<li class="readme-md-li">${readmeInlineMarkdownToHtml(L.replace(/^[-*]\s+/, ""))}</li>`);
+          items.push(`<li class="readme-md-li">${inlineRenderer(L.replace(/^[-*]\s+/, ""))}</li>`);
           i++;
         } else break;
       }
       chunks.push(`<ul class="readme-md-ul">${items.join("")}</ul>`);
+      continue;
+    }
+    if (t === "—" || t === "---") {
+      chunks.push(`<hr class="readme-md-hr" />`);
+      i++;
       continue;
     }
     if (t.trim() === "") {
@@ -7654,46 +8415,128 @@ function readmeMarkdownToDocHtml(md) {
       i++;
       continue;
     }
-    chunks.push(`<p class="readme-md-p">${readmeInlineMarkdownToHtml(line)}</p>`);
+    chunks.push(`<p class="readme-md-p">${inlineRenderer(line)}</p>`);
     i++;
   }
   const out = chunks.join("");
   return out || `<p class="readme-md-p readme-md-muted">${escapeHtml("Nothing to preview.")}</p>`;
 }
 
+function composerHelpMarkdownToDocHtml(md) {
+  const compact = String(md || "")
+    .replace(/^\s*—\s*$/gm, "")
+    .replace(/\n[ \t]*\n[ \t]*\n+/g, "\n\n")
+    .trim();
+  return readmeMarkdownToDocHtml(compact, helpInlineMarkdownToHtml);
+}
+
+/** Ask mode — bundled `desktop-help.js` (offline). Same copy as `lib/composer/esi-local-ask.ts` on the server. */
+async function handleComposerAsk() {
+  saveDomToActiveTab();
+  if (composerAskInFlight || commitSubmitInFlight) {
+    setComposerChat("Wait for the current action to finish.");
+    return;
+  }
+  const text = ($("composerBody")?.value || "").trim();
+  if (!text) {
+    commitStatus.textContent = "Add a question first.";
+    return;
+  }
+
+  const proj = state.projectId ? state.projects.find((x) => x.id === state.projectId) : null;
+  const projectTitle = proj?.title || "No vault selected";
+  const projectIdForHelp = state.projectId || "local";
+
+  composerAskInFlight = true;
+  const btnAsk = $("btnCreateCommit");
+  if (btnAsk) btnAsk.disabled = true;
+  commitStatus.textContent = "Getting help…";
+  setComposerChat("Getting help…");
+  try {
+    const fn = window.getDesktopHelpReply;
+    const reply =
+      typeof fn === "function"
+        ? String(
+            fn({
+              userMessage: text,
+              projectTitle,
+              projectId: projectIdForHelp,
+              oooVersionLabel: $("oooVersion")?.value || "auto",
+            }) || ""
+          ).trim()
+        : "";
+    if (!reply) {
+      throw new Error("Desktop help unavailable (desktop-help.js not loaded).");
+    }
+    setComposerChatHtml(composerHelpMarkdownToDocHtml(reply));
+    commitStatus.textContent = "Ready.";
+    appendCommitActivityLine(`Ask: ${reply.slice(0, 200)}${reply.length > 200 ? "…" : ""}`);
+  } catch (e) {
+    const msg = String(e?.message || e);
+    commitStatus.textContent = `Could not load help: ${msg}`;
+    setComposerChat(msg);
+    appendCommitActivityLine(`Ask failed: ${msg.slice(0, 200)}`);
+  } finally {
+    composerAskInFlight = false;
+    if (btnAsk) btnAsk.disabled = false;
+    updateCommitChromeEnabled();
+  }
+}
+
+async function handleComposerPrimaryAction() {
+  saveDomToActiveTab();
+  if (intentKeyForActiveTab() === "ask") {
+    await handleComposerAsk();
+  } else {
+    await handleCreateCommit();
+  }
+}
+
 async function handleCreateCommit() {
   saveDomToActiveTab();
+  if (composerAskInFlight) {
+    appendCommitActivityLine("Ask is running — wait for it to finish.");
+    return;
+  }
+  if (commitSubmitInFlight) {
+    appendCommitActivityLine("Commit already in progress — wait for the current push to finish.");
+    return;
+  }
   if (!state.projectId) {
-    commitStatus.textContent = "Choose a vault (sidebar) or pair with a code.";
+    commitStatus.textContent = "Pick a vault first.";
     return;
   }
   const commitMessage = ($("composerBody")?.value || "").trim();
   if (!commitMessage) {
-    commitStatus.textContent = "Add a commit note in the composer first.";
+    commitStatus.textContent = "Add a short commit note first.";
     return;
   }
   let picked = pickFiles();
   if (!picked.primaryFile) {
-    commitStatus.textContent = "Looking for changed files in linked vault…";
-    setComposerChat("Looking for changed files in linked vault…");
+    commitStatus.textContent = "Looking for changed files…";
+    setComposerChat("Looking for changed files…");
     const auto = await autoAttachPrimaryFromLinkedVault();
     if (!auto.ok) {
       commitStatus.textContent = "Choose a primary file.";
-      setComposerChat("No recent OOO change found. Attach a primary file once, then Enter works.");
+      setComposerChat("No recent change found yet. Pick a primary file and try again.");
       if (state.projectId) void refreshProjectFolderPreview(state.projectId).catch(() => null);
       return;
     }
     picked = pickFiles();
     if (!picked.primaryFile) {
       commitStatus.textContent = "Choose a primary file.";
-      setComposerChat("No valid OOO candidate found. Pick a primary file and retry.");
+      setComposerChat("No valid primary candidate found. Pick a file and retry.");
       return;
     }
-    commitStatus.textContent = `Auto-selected primary: ${auto.relativePath}`;
-    setComposerChat(`Auto-selected primary: ${auto.relativePath}`);
+    commitStatus.textContent = `Primary selected: ${auto.relativePath}`;
+    setComposerChat(`Primary selected: ${auto.relativePath}`);
   }
   const { primaryFile, previewFile, autoPreviewFromPrimary } = picked;
 
+  commitSubmitInFlight = true;
+  const btnCreateCommitEl = $("btnCreateCommit");
+  if (btnCreateCommitEl) btnCreateCommitEl.disabled = true;
+  appendCommitActivityLine("Starting commit — hashing files…");
   commitStatus.textContent = "Hashing files…";
   setComposerChat("Hashing files…");
   try {
@@ -7788,11 +8631,91 @@ async function handleCreateCommit() {
       }
     }
 
+    let otherIdx = 0;
+    const maxOtherBundle = 40;
+    const bundleRoot = String(
+      projectFolderPreviewById[state.projectId]?.folderPath ||
+        projectFolderPreviewById[state.projectId]?.vaultRootPath ||
+        state.folderPath ||
+        ""
+    ).trim();
+    const primaryRelNorm = normRelPath(relativePathForCommittedFile(primaryFile));
+    const previewRelNorm = previewFile ? normRelPath(relativePathForCommittedFile(previewFile)) : "";
+    if (bundleRoot && window.esiDesktopApi?.getOooAutoPickCandidates && window.esiDesktopApi?.readBinaryFileInFolder) {
+      const laneKeyForBundle = String($("laneKey")?.value || "other").trim().toLowerCase();
+      const bundlePick = await window.esiDesktopApi
+        .getOooAutoPickCandidates({
+          folderPath: bundleRoot,
+          laneKey: laneKeyForBundle,
+          maxFiles: 1200,
+          maxCandidates: maxOtherBundle,
+        })
+        .catch(() => null);
+      if (bundlePick?.ok && Array.isArray(bundlePick.candidates)) {
+        for (const c of bundlePick.candidates) {
+          if (otherIdx >= maxOtherBundle) break;
+          const rel = String(c.relative_path || "").trim();
+          if (!rel || rel.includes("..")) continue;
+          const rn = normRelPath(rel);
+          if (rn === primaryRelNorm || (previewRelNorm && rn === previewRelNorm)) continue;
+          const raw = await window.esiDesktopApi
+            .readBinaryFileInFolder({ folderPath: bundleRoot, relativePath: rel })
+            .catch(() => null);
+          if (!raw?.ok || !raw.base64) continue;
+          const bytes = decodeBase64ToUint8Array(raw.base64);
+          const fn = String(raw.filename || rel.split("/").pop() || "bundle.bin");
+          const type = String(raw.mime || "application/octet-stream");
+          const bundleFile = new File([bytes], fn, {
+            type,
+            lastModified: Number(raw.mtimeMs || Date.now()),
+          });
+          bundleFile.__relativePath = rel;
+          const bh = await sha256HexBytes(await bundleFile.arrayBuffer());
+          const bsz = Number(bundleFile.size || 0);
+          if (!bsz || !state.projectId) continue;
+          // Never embed bundle bytes in the commit POST — many small files still exceed Vercel ~4.5MB.
+          // Always materialize in CAS first (same pattern as large primary).
+          setComposerChat(`Uploading bundle (${rel})…`);
+          const up = await uploadCasBlobViaPresigned(bundleFile, bh, state.projectId);
+          if (!up.ok) throw new Error(up.error || `Bundle upload failed: ${rel}`);
+          const blobKnown = Boolean(up.skipped);
+          form.append(`other_${otherIdx}_mode`, "cas_ref");
+          form.append(`other_${otherIdx}_blob_hash`, bh);
+          form.append(`other_${otherIdx}_byte_size`, String(bsz));
+          form.append(`other_${otherIdx}_filename`, fn);
+          form.append(`other_${otherIdx}_mime_type`, type);
+          form.append(`other_${otherIdx}_sha256`, bh);
+          form.append(`other_${otherIdx}_relative_path`, rel.replace(/\\/g, "/"));
+          form.append(`other_${otherIdx}_allow_missing_blob`, blobKnown ? "0" : "1");
+          otherIdx += 1;
+        }
+      }
+    }
+    form.append("other_count", String(otherIdx));
+
+    const commitFingerprint = `${commitMessage}\n${primaryHash}\n${laneKey}\n${otherIdx}\n${primaryRelNorm}`;
+    const prevFp = state.projectId ? readLastCommitFingerprint(state.projectId) : null;
+    const dupWindowMs = 20 * 60 * 1000;
+    if (
+      prevFp &&
+      prevFp.fingerprint === commitFingerprint &&
+      Date.now() - Number(prevFp.at || 0) < dupWindowMs
+    ) {
+      commitStatus.textContent =
+        "No new snapshot — same note, primary file hash, lane, and bundle count as your last successful push.";
+      setComposerChat(
+        "Skipped: nothing changed versus your last commit from this app. Edit the note, change files, or wait before pushing again."
+      );
+      appendCommitActivityLine("Skipped — duplicate of last successful push (same note + file hash + lane + bundle count).");
+      return;
+    }
+
     const base = await getWebBase();
     const url = `${base.replace(/\/+$/, "")}/api/projects/${state.projectId}/states`;
 
     commitStatus.textContent = "Uploading…";
     setComposerChat("Uploading commit to OOO…");
+    appendCommitActivityLine("Uploading to Chronicle…");
     const res = await fetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${state.token}` },
@@ -7857,6 +8780,12 @@ async function handleCreateCommit() {
 
     commitStatus.textContent = "Committed — visible on web Chronicle.";
     setComposerChat("Committed. OOO preview capture is running.");
+    writeLastCommitFingerprint(state.projectId, commitFingerprint, createdStateId);
+    appendCommitActivityLine(
+      createdStateId
+        ? `Committed · state ${createdStateId.slice(0, 8)}… — Chronicle updated.`
+        : "Committed — Chronicle updated."
+    );
     appendCommitToList(commitMessage, oooVersion);
     void refreshComposerContextGauge(true);
     const body = $("composerBody");
@@ -7872,13 +8801,17 @@ async function handleCreateCommit() {
     renderCommitTabs();
     await refreshProjectList();
     if (state.projectId) {
-      void refreshProjectGitSnapshot(state.projectId, { force: true });
+      void refreshProjectVaultSnapshot(state.projectId, { force: true });
       void refreshProjectStateBranchMeta(state.projectId, { force: true });
       void populateVaultBranchPanel(state.projectId);
     }
   } catch (e) {
     commitStatus.textContent = `Commit failed: ${e?.message ?? e}`;
     setComposerChat(`Commit failed: ${e?.message ?? e}`);
+    appendCommitActivityLine(`Failed: ${String(e?.message ?? e).slice(0, 200)}`);
+  } finally {
+    commitSubmitInFlight = false;
+    if (btnCreateCommitEl) btnCreateCommitEl.disabled = false;
   }
 }
 
@@ -9404,8 +10337,9 @@ function initExplorerSidebarUi() {
         setTimeout(() => $("laneKey")?.focus(), 80);
         commitStatus.textContent = msg || "Pick a lane for this design commit.";
       } else if (cmd === "compare") {
-        commitStatus.textContent = msg;
-        handleTileHistory();
+        commitStatus.textContent =
+          msg ||
+          "OOO compare: open the Vault tab, select a file in the map — Inspector shows Past / Present / Difference when Chronicle has two versions with image previews.";
       } else if (cmd === "refresh") {
         refreshProjectList();
         commitStatus.textContent = msg || "Refreshed vaults.";
@@ -10460,6 +11394,29 @@ function bindUi() {
     rerenderActiveProjectMap();
   });
   $("projectTabInspector")?.addEventListener("click", (e) => {
+    const chron = e.target?.closest?.("[data-vault-open-chronicle]");
+    if (chron) {
+      const pid = String(chron.getAttribute("data-vault-open-chronicle") || "").trim();
+      if (pid) {
+        const relPath = String(chron.getAttribute("data-vault-chronicle-path") || "").trim();
+        const qs = new URLSearchParams();
+        qs.set("chronicle", "1");
+        qs.set("from", "desktop");
+        if (relPath) qs.set("file", relPath);
+        void openProjectOnWeb(`/projects/${pid}?${qs.toString()}`);
+      }
+      return;
+    }
+    const openLoc = e.target?.closest?.("[data-vault-open-local]");
+    if (openLoc && centerStage.activeProjectId) {
+      const rel = String(openLoc.getAttribute("data-vault-open-local") || "").trim();
+      const scan = getActiveScanFolderPath(centerStage.activeProjectId);
+      if (scan && rel && !rel.includes("..")) {
+        const full = vaultJoinPaths(scan, rel);
+        void window.esiDesktopApi?.openPathInShell?.({ targetPath: full }).catch(() => null);
+      }
+      return;
+    }
     const btn = e.target?.closest?.(".vault-related-btn");
     if (!btn || !centerStage.activeProjectId) return;
     const p = btn.dataset?.relatedPath || "";
@@ -10517,10 +11474,6 @@ function bindUi() {
     if (!btn || !centerStage.activeProjectId) return;
     const tab = btn.getAttribute("data-vault-hub");
     if (!tab) return;
-    if (tab === "settings") {
-      setCenterStageView("settings");
-      return;
-    }
     const ui = getProjectArtifactUi(centerStage.activeProjectId);
     const next = normalizeVaultHubTab(tab);
     if (normalizeVaultHubTab(ui.vaultHubTab) === next) return;
@@ -11939,18 +12892,14 @@ function bindUi() {
     saveDomToActiveTab();
     const el = $("commitStatus");
     if (el) el.textContent = "Draft kept on this tab.";
-    setTimeout(() => {
-      if (el && el.textContent === "Draft kept on this tab.") el.textContent = "";
-    }, 2500);
+    appendCommitActivityLine("Draft kept on this tab (not pushed).");
   });
   $("btnComposerReview")?.addEventListener("click", () => {
     $("composerBody")?.focus();
     openComposerFilesDrawerExpanded();
     const el = $("commitStatus");
     if (el) el.textContent = "Review: check lane, files, and Echo — then push ↑";
-    setTimeout(() => {
-      if (el && el.textContent.startsWith("Review:")) el.textContent = "";
-    }, 4000);
+    appendCommitActivityLine("Review: check lane, files, then push.");
   });
 
   $("btnStartSignIn").addEventListener("click", () => void handleStartSignIn());
@@ -11958,7 +12907,7 @@ function bindUi() {
   $("btnFinishDesktopConnect").addEventListener("click", () => void handleFinishDesktopConnect());
   $("btnRefreshVersion")?.addEventListener("click", refreshDesktopInfo);
   $("btnClaimPairing").addEventListener("click", handleClaimPairing);
-  $("btnCreateCommit").addEventListener("click", handleCreateCommit);
+  $("btnCreateCommit").addEventListener("click", () => void handleComposerPrimaryAction());
   $("btnSignOut").addEventListener("click", resetToSignIn);
   $("btnImportCancel")?.addEventListener("click", closeImportModal);
   $("btnImportRescan")?.addEventListener("click", () => void runImportFolderScanAndStage());
@@ -12057,7 +13006,7 @@ function bindUi() {
       if (!(ta?.value || "").trim()) return;
       e.preventDefault();
       const btn = $("btnCreateCommit");
-      if (btn && !btn.disabled) handleCreateCommit();
+      if (btn && !btn.disabled) void handleComposerPrimaryAction();
       return;
     }
     if (e.key === "Enter" && !e.shiftKey) {
@@ -12068,7 +13017,7 @@ function bindUi() {
       if (!text) return;
       e.preventDefault();
       const btn = $("btnCreateCommit");
-      if (btn && !btn.disabled) handleCreateCommit();
+      if (btn && !btn.disabled) void handleComposerPrimaryAction();
     }
   });
   $("tbSearch")?.addEventListener("input", () => {

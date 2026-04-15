@@ -229,7 +229,7 @@ Use this matrix when deciding what to fix first. Status values:
 | Commit file pickers | `btnPickPrimary`, `btnPickPreview`, `primaryFile`, `previewFile`, `filesCountLabel` | picker bindings + `updateFilesCountLabel()` | `POST /api/projects/:id/states` upload payload | `works` | Primary file is required; preview optional; counts/status should update immediately. |
 | Commit submission | `btnCreateCommit`, `Ctrl/Cmd+Enter` | `handleCreateCommit()` | `POST /api/projects/:id/states` | `works` | Valid commit should create a new state and update history list; if blocked by auth/project missing, show guidance text. |
 | Commit assist actions | `btnComposerUndoAll`, `btnComposerKeepAll`, `btnComposerReview`, `/help /lane /2d /3d` | composer action handlers, `handleComposerSlashEnter()` | mostly local; compare/history fallback to web | `works_with_limits` | Actions should guide user without false promises; blocked slash commands must explain fallback path. |
-| Explorer panel commands | `lane`, `2d`, `3d`, `compare`, `refresh`, `history` rows | `initExplorerSidebarUi()`, command registry | `GET /api/projects` + web fallback | mixed: `lane/refresh/commit`=`works`, `2d/compare`=`works_with_limits`, `3d/history`=`not_working` | Click should either execute now or explain why blocked and where to continue (usually web). |
+| Explorer panel commands | `lane`, `2d`, `3d`, `compare`, `refresh`, `history` rows | `initExplorerSidebarUi()`, command registry | `GET /api/projects` + web fallback | mixed: `lane/refresh/commit/compare`=`works` (compare = vault inspector OOO strip), `2d`=`works_with_limits`, `3d/history`=`not_working` | Click should either execute now or explain why blocked and where to continue (usually web). |
 | Explorer timeline mini tools | `btnExplorerTimelineRefresh`, `btnExplorerTimelineFilter`, `btnExplorerTimelineMore` | explorer toolbar click handlers | refresh hits `GET /api/projects`; filter/more mostly UI messages | `works_with_limits` | Refresh should work now; filter/more should stay explicitly "coming soon" until backend/UI support lands. |
 | Bottom terminal panel | `btnBottomTerminalNew`, `btnBottomTerminalKill`, collapse/close + resize | `toggleBottomTerminal()`, panel resize helpers | none currently | `works_with_limits` | Open/close/resize should persist; new/kill must remain clearly labeled as preview actions. |
 | Info strip | `statusMoments`, `statusFolderHint` | `updateMomentsCount()`, folder picker trigger | moments from local list derived from API-driven history | `works_with_limits` | Count should track current timeline view; folder hint click should open folder picker reliably. |
@@ -254,7 +254,7 @@ This gives a coherent 2D/3D versioning MVP without pretending native 3D checkpoi
 
 1. **2D enrichment** (`partial -> live`): add sheet/layout/revision metadata fields to commit payload and web timeline filters.
 2. **3D baseline** (`blocked -> partial`): add model checkpoint metadata (model file fingerprint, view set, layer snapshot) to states.
-3. **Compare in desktop** (`partial -> live`): first pass on lane-aware state comparison UI.
+3. **Compare in desktop** (`partial -> live`): vault inspector **OOO Chronicle compare** shows Past / Present / Difference (same color semantics as web) when two commits include the selected path and signed image previews exist; lane-wide filters still roadmap.
 4. **History by lane in desktop** (`blocked -> live`): filter and scrub timeline by lane and lineage.
 5. **Real terminal integration** (`partial -> live`): optional local tooling bridge for advanced CAD/BIM workflows.
 
@@ -289,6 +289,11 @@ All generators (desktop and server) must emit the same contract:
 4. Add compare UI readiness rules:
    - show previous/current when both previews exist
    - show "preview pending" while workers run
+   - **Past vs present color semantics (web Chronicle + shared tokens):**
+     - **Past** (older state) is framed with rose/coral (`--esi-compare-past-border`); **Present** (newer) with emerald (`--esi-compare-present-border`).
+     - The **difference** column uses a client-side pixel map: **addition**-leaning change → green (`--esi-compare-addition`), **deletion**-leaning → red (`--esi-compare-deletion`), other material change → amber (`--esi-compare-replaced`). Unchanged areas read as dark neutral.
+     - Same legend applies to aligned multi-view rows and turntable when both URLs load; if CORS blocks canvas readback, the UI falls back to side-by-side only with the legend still visible.
+     - **Desktop (OOO)**: vault inspector mounts the same three-column Past / Present / Difference strip for the selected file when Chronicle returns two qualifying commits and signed raster previews (`hydrateVaultOooCompare` in `new/desktop/src/renderer/renderer.js`).
 
 ### Phase 1 - universal interchange formats (live first)
 

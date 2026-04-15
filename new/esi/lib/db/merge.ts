@@ -4,7 +4,7 @@ import { getStateById } from "@/lib/db/states";
 import { buildMergeEnvelope } from "@/lib/ooo/merge-planner";
 import { tryAutoMergeObj } from "@/lib/ooo/obj-merge";
 import { canReadProject, getProjectRole } from "@/lib/db/project-access";
-import type { StateWithFile } from "@/types/state";
+import type { StateArtifactRole, StateWithFile } from "@/types/state";
 import type { User } from "@supabase/supabase-js";
 
 async function getOwnedState(stateId: string, userId: string): Promise<StateWithFile | null> {
@@ -174,7 +174,7 @@ export async function resolveMergeRequest(
     semantic_hash?: string | null;
     cas_object_id?: string | null;
     mime_type: string;
-    artifact_role: "primary" | "preview";
+    artifact_role: StateArtifactRole;
   }> = [];
 
   for (const p of all) {

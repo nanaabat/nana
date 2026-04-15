@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   getInfo: () => ipcRenderer.invoke("esiDesktop.getInfo"),
   startAuth: (payload) => ipcRenderer.invoke("esiDesktop.startAuth", payload),
   exchangeAuth: (payload) => ipcRenderer.invoke("esiDesktop.exchangeAuth", payload),
+  refreshAuth: (payload) => ipcRenderer.invoke("esiDesktop.refreshAuth", payload),
   claimPairing: (payload) => ipcRenderer.invoke("esiDesktop.claimPairing", payload),
   fetchWebProfile: (payload) => ipcRenderer.invoke("esiDesktop.fetchWebProfile", payload),
   openExternal: (url) => ipcRenderer.invoke("esiDesktop.openExternal", url),
@@ -19,8 +20,6 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
     ipcRenderer.invoke("esiDesktop.autoSubmitNativePreviewForState", payload),
   watchProjectFolder: (payload) => ipcRenderer.invoke("esiDesktop.watchProjectFolder", payload),
   unwatchProjectFolder: () => ipcRenderer.invoke("esiDesktop.unwatchProjectFolder"),
-  /** Git snapshot (latest commit metadata for files in a linked folder/repo). */
-  getGitSnapshot: (payload) => ipcRenderer.invoke("esiDesktop.getGitSnapshot", payload),
   /** Read a binary file under folderPath and return base64 payload for renderer File construction. */
   readBinaryFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readBinaryFileInFolder", payload),
   /** Write README.md (or relativePath) under folderPath; set overwrite true to replace existing. */

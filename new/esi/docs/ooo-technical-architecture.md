@@ -3,8 +3,9 @@
 **Working technical spec for a beta.** Deadline target: **Tuesday (2026-03-10)**.
 
 This document describes:
+- **OOO as the ESI platform contract** — the infrastructure spine (states, CAS, events, staging, merge, previews); see §0.5.
 - The canonical versioning objects (what a "state" is, what a "file attachment" is).
-- The Git/GitHub-inspired mental model translated into Esi concepts.
+- The Git/GitHub-inspired **mental model only** (no runtime dependency on Git; Chronicle / OOO tables and APIs are the source of truth).
 - How OOO codename tiers fit into the data model.
 - Desktop <-> Web sync expectations.
 - Divergence/conflict policy for multi-device and multi-contributor work.
@@ -19,6 +20,30 @@ Relevant planning docs:
 - [`new/esi/docs/esi-mvp-multi-device-divergence-and-conflict-policy.md`](new/esi/docs/esi-mvp-multi-device-divergence-and-conflict-policy.md)
 - [`new/esi/new/desktop/docs/FEATURE_CHARACTERISTICS_2D_3D.md`](new/esi/new/desktop/docs/FEATURE_CHARACTERISTICS_2D_3D.md)
 - [`docs/ooo-content-addressing-spec.md`](ooo-content-addressing-spec.md)
+
+## 0.5) OOO as the ESI platform contract (infrastructure spine)
+
+**OOO is not a sidecar feature.** It names the subsystem that implements what ESI must have to work as a platform, without delegating history or authority to Git.
+
+### What the infrastructure must provide
+
+| Need | OOO / ESI answer (conceptual) | Where it lives (implementation pointers) |
+|------|------------------------------|----------------------------------------|
+| Identity & access | Projects, owners, collaborators; server-enforced reads/writes | Supabase RLS on `projects` and related tables; API surface [`new/esi/app/api/projects/route.ts`](new/esi/app/api/projects/route.ts) |
+| Content-addressed bytes | Dedupe, integrity, storage paths keyed by hash | `state_files`, CAS objects; [`new/esi/docs/ooo-content-addressing-spec.md`](new/esi/docs/ooo-content-addressing-spec.md), [`new/esi/lib/db/states.ts`](new/esi/lib/db/states.ts) |
+| Timeline & versions | Commits as `states` rows; branches/lanes; optional `ooo_version` tier | `POST/GET /api/projects/:id/states`, `createCommitState` in [`new/esi/lib/db/states.ts`](new/esi/lib/db/states.ts) |
+| Staging → commit | Batch work then one atomic commit (Git-index analogy, not Git) | `ooo_staged_sets`; [`new/esi/app/api/projects/[id]/staging/[setId]/commit/route.ts`](new/esi/app/api/projects/[id]/staging/[setId]/commit/route.ts) |
+| Audit & narrative | Who did what, when, and why | `ooo_events`, `provenance_events` (see [`new/esi/supabase/migrations/`](new/esi/supabase/migrations/) and [`new/esi/new/desktop/docs/FEATURE_CHARACTERISTICS_2D_3D.md`](new/esi/new/desktop/docs/FEATURE_CHARACTERISTICS_2D_3D.md)) |
+| Concurrency & merge | Explicit merge and branch semantics for collaboration | OOO merge DAG / requests in [`new/esi/supabase/migrations/`](new/esi/supabase/migrations/); policy in [`new/esi/docs/esi-mvp-multi-device-divergence-and-conflict-policy.md`](new/esi/docs/esi-mvp-multi-device-divergence-and-conflict-policy.md) |
+| Reviewable derivatives | Previews and workers so commits are inspectable, not opaque uploads | Preview pipeline / `state_preview_jobs` (migrations); worker routes as deployed |
+
+### Operating principles
+
+1. **Single spine.** User-visible history and collaboration are reflected in **`states`**, **state files / CAS**, and **events** — not in a parallel Git repository.
+2. **APIs are the contract.** Valid transitions (commit, restore, staging commit, merge, preview) go through **documented HTTP routes**; desktop and web are clients of the same contracts.
+3. **Git at the edge only (optional).** Import/export or team tooling may talk to Git **outside** ESI; the product does not require Git for vault metadata, timelines, or commit counts.
+
+This section is the **north star** for prioritizing OOO work: extend and harden these capabilities before adding features that bypass them.
 
 ## 1) Canonical data model (what we version)
 
