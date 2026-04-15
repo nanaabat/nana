@@ -138,15 +138,34 @@ function isBrowserPreviewableMimeType(mimeType: string): boolean {
   return mimeType.startsWith("image/") || mimeType === "application/pdf";
 }
 
+/** Extra "other" artifacts that are clearly web-preview images (multi-view tiles, etc.). */
+function isOtherRolePreviewImageArtifact(file: StateFile): boolean {
+  if (file.artifact_role !== "other") return false;
+  if (!isBrowserPreviewableMimeType(file.mime_type)) return false;
+  const n = String(file.original_filename || "").toLowerCase();
+  if (!n) return false;
+  return (
+    n.includes("preview") ||
+    n.includes("view-") ||
+    n.includes("turntable") ||
+    /[._-](iso|front|side|top)\b/.test(n) ||
+    /\b(iso|front|side|top)[._-]/.test(n)
+  );
+}
+
+function shouldSignFileForWebPreview(file: StateFile): boolean {
+  if (file.artifact_role === "preview") return true;
+  if (file.artifact_role === "primary" && isBrowserPreviewableMimeType(file.mime_type)) return true;
+  return isOtherRolePreviewImageArtifact(file);
+}
+
 async function signInlineAssetUrls(states: StateWithFile[]): Promise<StateWithFile[]> {
   const supabase = await createSupabaseServerClient();
   const out: StateWithFile[] = [];
   for (const state of states) {
     const files = await Promise.all(
       (state.files ?? []).map(async (file) => {
-        const shouldSign =
-          file.artifact_role === "preview" ||
-          (file.artifact_role === "primary" && isBrowserPreviewableMimeType(file.mime_type));
+        const shouldSign = shouldSignFileForWebPreview(file);
         if (!shouldSign) return file;
         const effectiveStoragePath = String(file.resolved_storage_path || file.storage_path || "");
         if (!effectiveStoragePath) return file;

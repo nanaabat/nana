@@ -56,22 +56,66 @@ function getTurntablePreview(state: StateWithFile): StateFile | null {
   return getPreviewFiles(state).find((f) => isTurntableFile(f)) ?? null;
 }
 
-function getViewSetFiles(state: StateWithFile): StateFile[] {
-  const views = getPreviewFiles(state).filter((f) => {
-    const n = String(f.original_filename || "").toLowerCase();
-    return n.includes("preview-view-") || n.includes("view-iso") || n.includes("view-front") || n.includes("view-side") || n.includes("view-top");
+const CANONICAL_VIEW_IDS = ["iso", "front", "side", "top"] as const;
+
+function fileMatchesCanonicalView(filename: string, viewId: string): boolean {
+  const n = filename.toLowerCase();
+  const v = viewId.toLowerCase();
+  if (n.includes(`preview-view-${v}`)) return true;
+  if (n.includes(`view-${v}`)) return true;
+  if (n.includes(`view_${v}`)) return true;
+  if (v === "iso") {
+    return /\bisometric\b/.test(n) || /(^|[^a-z0-9])iso([^a-z0-9]|$)/i.test(n);
+  }
+  return new RegExp(`(^|[^a-z0-9])${v}([^a-z0-9]|$)`, "i").test(n);
+}
+
+/** Raster previews we can show in the browser: signed images, not primary CAD, not turntable. */
+function listRasterPreviewFiles(state: StateWithFile): StateFile[] {
+  return (state.files || []).filter((f) => {
+    if (!f.signed_url) return false;
+    if (!String(f.mime_type || "").startsWith("image/")) return false;
+    if (f.artifact_role === "primary") return false;
+    if (isTurntableFile(f)) return false;
+    return true;
   });
-  const order = ["iso", "front", "side", "top"];
-  return views.sort((a, b) => {
+}
+
+/** Per-angle tiles only (ISO / FRONT / SIDE / TOP); no generic fallback — use flat preview for those. */
+function getViewSetFiles(state: StateWithFile): StateFile[] {
+  const viewLike = listRasterPreviewFiles(state).filter((f) =>
+    CANONICAL_VIEW_IDS.some((id) => fileMatchesCanonicalView(String(f.original_filename || ""), id))
+  );
+  const order = [...CANONICAL_VIEW_IDS];
+  return [...viewLike].sort((a, b) => {
     const an = String(a.original_filename || "").toLowerCase();
     const bn = String(b.original_filename || "").toLowerCase();
-    const ai = order.findIndex((k) => an.includes(k));
-    const bi = order.findIndex((k) => bn.includes(k));
+    const ai = order.findIndex((k) => fileMatchesCanonicalView(an, k));
+    const bi = order.findIndex((k) => fileMatchesCanonicalView(bn, k));
     const av = ai < 0 ? 99 : ai;
     const bv = bi < 0 ? 99 : bi;
     if (av !== bv) return av - bv;
     return an.localeCompare(bn);
   });
+}
+
+function findViewFile(files: StateFile[], viewId: string): StateFile | null {
+  return (
+    files.find((f) => fileMatchesCanonicalView(String(f.original_filename || ""), viewId)) ?? null
+  );
+}
+
+function hasAlignedMultiViewData(before: StateWithFile, after: StateWithFile): boolean {
+  const bv = getViewSetFiles(before);
+  const av = getViewSetFiles(after);
+  return CANONICAL_VIEW_IDS.some((id) => findViewFile(bv, id) || findViewFile(av, id));
+}
+
+function bestFlatPreviewFile(state: StateWithFile): StateFile | null {
+  const inline = getInlinePreviewFile(state);
+  if (inline?.signed_url) return inline;
+  const r = listRasterPreviewFiles(state);
+  return r[0] ?? null;
 }
 
 function previewNativeMeta(state: StateWithFile): { viewMode: string | null; engine: string | null } {
@@ -1665,13 +1709,13 @@ export function ProjectMemoryPanel({
             const after = ordered[1];
             const beforeViews = getViewSetFiles(before);
             const afterViews = getViewSetFiles(after);
-            const beforeInline = getInlinePreviewFile(before);
-            const afterInline = getInlinePreviewFile(after);
             const beforeTurn = getTurntablePreview(before);
             const afterTurn = getTurntablePreview(after);
-            const canonicalViewIds = ["iso", "front", "side", "top"];
-            const findByViewId = (files: StateFile[], viewId: string): StateFile | null =>
-              files.find((f) => String(f.original_filename || "").toLowerCase().includes(viewId)) ?? null;
+            const pastFlat = bestFlatPreviewFile(before);
+            const presentFlat = bestFlatPreviewFile(after);
+            const pastUrl = pastFlat?.signed_url || "";
+            const presentUrl = presentFlat?.signed_url || "";
+            const showAligned = hasAlignedMultiViewData(before, after);
             return (
               <div className="mt-4 space-y-4">
                 <div
@@ -1743,49 +1787,159 @@ export function ProjectMemoryPanel({
                 </div>
 
                 <div className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
-                  <p className="text-xs font-medium text-[var(--esi-text-muted)]">Aligned 3D views</p>
-                  <div className="mt-3 space-y-3">
-                    {canonicalViewIds.map((viewId) => {
-                      const bv = findByViewId(beforeViews, viewId);
-                      const av = findByViewId(afterViews, viewId);
-                      const bsrc = bv?.signed_url || beforeInline?.signed_url || "";
-                      const asrc = av?.signed_url || afterInline?.signed_url || "";
-                      return (
-                        <div key={viewId} className="rounded-lg border border-[var(--esi-border)] p-2">
-                          <p className="mb-2 text-[11px] uppercase tracking-wide text-[var(--esi-text-muted)]">{viewId}</p>
-                          <div className="grid gap-2 md:grid-cols-3">
-                            <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-past-border)] bg-[var(--esi-surface)] p-1">
-                              <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-compare-past-border)]">Past</p>
-                              {bsrc ? (
-                                <img src={bsrc} alt={`Past ${viewId}`} className="h-44 w-full object-contain" />
-                              ) : (
-                                <div className="flex h-44 items-center justify-center text-xs text-[var(--esi-text-muted)]">No preview</div>
-                              )}
-                            </div>
-                            <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-present-border)] bg-[var(--esi-surface)] p-1">
-                              <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-compare-present-border)]">Present</p>
-                              {asrc ? (
-                                <img src={asrc} alt={`Present ${viewId}`} className="h-44 w-full object-contain" />
-                              ) : (
-                                <div className="flex h-44 items-center justify-center text-xs text-[var(--esi-text-muted)]">No preview</div>
-                              )}
-                            </div>
-                            <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] p-1">
-                              <p className="mb-1 px-1 text-[10px] font-medium text-[var(--esi-text-muted)]">Difference</p>
-                              {bsrc && asrc ? (
-                                <ComparePastPresentDiff pastUrl={bsrc} presentUrl={asrc} />
-                              ) : (
-                                <div className="flex h-44 items-center justify-center text-xs text-[var(--esi-text-muted)]">
-                                  Need both previews
-                                </div>
-                              )}
-                            </div>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--esi-text)]">Flat preview</h3>
+                      <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[var(--esi-text-muted)]">
+                        Side-by-side stills and a pixel diff map. We pick the best image attached to each state
+                        (uploaded preview, worker thumbnail, or other signed image). Large CAD sources are not
+                        drawn here — attach PNG/JPG previews when committing, or wait for the preview worker when
+                        it supports your format.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4 grid gap-3 md:grid-cols-3">
+                    <div className="flex min-h-[220px] flex-col rounded-lg border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-past-border)] bg-[var(--esi-surface)] p-2">
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--esi-compare-past-border)]">
+                        Past
+                      </p>
+                      <div className="flex flex-1 flex-col overflow-hidden rounded-md bg-[var(--esi-bg)]">
+                        {pastUrl ? (
+                          <img
+                            src={pastUrl}
+                            alt="Past flat preview"
+                            className="max-h-[280px] w-full flex-1 object-contain"
+                          />
+                        ) : (
+                          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-3 py-6 text-center">
+                            <p className="text-sm text-[var(--esi-text)]">No image preview</p>
+                            <p className="text-xs leading-relaxed text-[var(--esi-text-muted)]">
+                              {before.preview_job?.status === "processing" || before.preview_job?.status === "pending"
+                                ? "Preview is still generating. Refresh in a moment."
+                                : "Add a preview image on commit, or ensure the preview worker finished for this state."}
+                            </p>
                           </div>
-                        </div>
-                      );
-                    })}
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex min-h-[220px] flex-col rounded-lg border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-present-border)] bg-[var(--esi-surface)] p-2">
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--esi-compare-present-border)]">
+                        Present
+                      </p>
+                      <div className="flex flex-1 flex-col overflow-hidden rounded-md bg-[var(--esi-bg)]">
+                        {presentUrl ? (
+                          <img
+                            src={presentUrl}
+                            alt="Present flat preview"
+                            className="max-h-[280px] w-full flex-1 object-contain"
+                          />
+                        ) : (
+                          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-3 py-6 text-center">
+                            <p className="text-sm text-[var(--esi-text)]">No image preview</p>
+                            <p className="text-xs leading-relaxed text-[var(--esi-text-muted)]">
+                              {after.preview_job?.status === "processing" || after.preview_job?.status === "pending"
+                                ? "Preview is still generating. Refresh in a moment."
+                                : "Add a preview image on commit, or ensure the preview worker finished for this state."}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex min-h-[220px] flex-col rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] p-2">
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-[var(--esi-text-muted)]">
+                        Difference
+                      </p>
+                      <div className="flex flex-1 flex-col overflow-hidden rounded-md bg-[var(--esi-bg)]">
+                        {pastUrl && presentUrl ? (
+                          <ComparePastPresentDiff pastUrl={pastUrl} presentUrl={presentUrl} canvasClassName="min-h-[200px]" />
+                        ) : (
+                          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-3 py-6 text-center">
+                            <p className="text-sm text-[var(--esi-text)]">Diff needs two images</p>
+                            <p className="text-xs leading-relaxed text-[var(--esi-text-muted)]">
+                              When both Past and Present have a flat preview, the map highlights additions (green),
+                              deletions (red), and other changes (amber).
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
+
+                {showAligned ? (
+                  <div className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--esi-text)]">Aligned multi-angle</h3>
+                      <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[var(--esi-text-muted)]">
+                        ISO / FRONT / SIDE / TOP tiles when the preview worker produced a view set (today: mesh
+                        sources such as OBJ/FBX). Each row lines up the same camera on Past and Present.
+                      </p>
+                    </div>
+                    <div className="mt-4 space-y-4">
+                      {CANONICAL_VIEW_IDS.map((viewId) => {
+                        const bv = findViewFile(beforeViews, viewId);
+                        const av = findViewFile(afterViews, viewId);
+                        const bsrc = bv?.signed_url || "";
+                        const asrc = av?.signed_url || "";
+                        const label = viewId.toUpperCase();
+                        return (
+                          <div key={viewId} className="rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] p-3">
+                            <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--esi-text-muted)]">
+                              {label}
+                            </p>
+                            <div className="grid gap-3 md:grid-cols-3">
+                              <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-past-border)] bg-[var(--esi-bg)] p-2">
+                                <p className="mb-1 text-[10px] font-medium text-[var(--esi-compare-past-border)]">Past</p>
+                                {bsrc ? (
+                                  <img src={bsrc} alt={`Past ${label}`} className="h-48 w-full object-contain" />
+                                ) : (
+                                  <div className="flex h-48 flex-col items-center justify-center gap-1 px-2 text-center">
+                                    <span className="text-xs text-[var(--esi-text-muted)]">No tile for this angle</span>
+                                    <span className="text-[11px] text-[var(--esi-text-muted)]">Not generated in this commit</span>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="rounded border border-[var(--esi-border)] border-l-4 border-l-[var(--esi-compare-present-border)] bg-[var(--esi-bg)] p-2">
+                                <p className="mb-1 text-[10px] font-medium text-[var(--esi-compare-present-border)]">
+                                  Present
+                                </p>
+                                {asrc ? (
+                                  <img src={asrc} alt={`Present ${label}`} className="h-48 w-full object-contain" />
+                                ) : (
+                                  <div className="flex h-48 flex-col items-center justify-center gap-1 px-2 text-center">
+                                    <span className="text-xs text-[var(--esi-text-muted)]">No tile for this angle</span>
+                                    <span className="text-[11px] text-[var(--esi-text-muted)]">Not generated in this commit</span>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="rounded border border-[var(--esi-border)] bg-[var(--esi-bg)] p-2">
+                                <p className="mb-1 text-[10px] font-medium text-[var(--esi-text-muted)]">Difference</p>
+                                {bsrc && asrc ? (
+                                  <ComparePastPresentDiff pastUrl={bsrc} presentUrl={asrc} canvasClassName="h-48" />
+                                ) : (
+                                  <div className="flex h-48 flex-col items-center justify-center gap-1 px-2 text-center text-xs text-[var(--esi-text-muted)]">
+                                    <span>Need both angle tiles</span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface)]/50 px-4 py-4">
+                    <p className="text-sm font-medium text-[var(--esi-text)]">No multi-angle view set on these states</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[var(--esi-text-muted)]">
+                      Four-up ISO / FRONT / SIDE / TOP renders appear when the server generates a mesh view set (e.g.
+                      OBJ/FBX pipeline). Many formats (including Rhino{" "}
+                      <span className="font-mono text-[var(--esi-text)]">.3dm</span>) only get a single flat preview or
+                      none until you attach images. Use <strong className="text-[var(--esi-text)]">Flat preview</strong>{" "}
+                      above for side-by-side stills.
+                    </p>
+                  </div>
+                )}
 
                 {(beforeTurn?.signed_url || afterTurn?.signed_url) && (
                   <div className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
