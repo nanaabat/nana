@@ -1066,6 +1066,53 @@ ipcMain.handle("esiDesktop.scanProjectFolder", async (_event, { folderPath, maxF
   };
 });
 
+/**
+ * Resolve a relative path under an absolute root. Uses direct join first; on Windows,
+ * falls back to case-insensitive segment matching so Explorer/OneDrive casing mismatches
+ * still open the same file as the vault scan.
+ */
+function resolvePathUnderRoot(rootAbs, relRaw) {
+  const normalizedRel = String(relRaw || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim();
+  if (!normalizedRel || normalizedRel.includes("..")) return null;
+  const direct = path.normalize(path.join(rootAbs, normalizedRel));
+  const relCheck = path.relative(rootAbs, direct);
+  if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) return null;
+  try {
+    if (fs.existsSync(direct)) {
+      const st = fs.statSync(direct);
+      if (st.isFile()) return direct;
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  if (process.platform !== "win32") return null;
+  const parts = normalizedRel.split("/").filter(Boolean);
+  let cur = rootAbs;
+  for (const seg of parts) {
+    if (!fs.existsSync(cur) || !fs.statSync(cur).isDirectory()) return null;
+    let entries;
+    try {
+      entries = fs.readdirSync(cur);
+    } catch {
+      return null;
+    }
+    const match = entries.find((e) => e.toLowerCase() === seg.toLowerCase());
+    if (!match) return null;
+    cur = path.join(cur, match);
+  }
+  try {
+    if (!fs.existsSync(cur)) return null;
+    const st = fs.statSync(cur);
+    return st.isFile() ? cur : null;
+  } catch {
+    return null;
+  }
+}
+
 function detectMimeFromExt(filePath) {
   const ext = String(path.extname(String(filePath || "") || "").toLowerCase());
   if (ext === ".png") return "image/png";
@@ -1379,14 +1426,8 @@ ipcMain.handle("esiDesktop.readTextFileInFolder", async (_event, payload = {}) =
   const rootAbs = path.resolve(root);
   const relRaw = String(payload.relativePath || "README.md").replace(/\\/g, "/").replace(/^\/+/, "");
   if (!relRaw || relRaw.includes("..")) return { ok: false, error: "invalid_relative_path" };
-  const dest = path.normalize(path.join(rootAbs, relRaw));
-  const relCheck = path.relative(rootAbs, dest);
-  if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
-    return { ok: false, error: "path_escape" };
-  }
-  if (!fs.existsSync(dest)) return { ok: false, error: "not_found" };
-  const st = fs.statSync(dest);
-  if (!st.isFile()) return { ok: false, error: "not_a_file" };
+  const dest = resolvePathUnderRoot(rootAbs, relRaw);
+  if (!dest) return { ok: false, error: "not_found" };
   try {
     const content = fs.readFileSync(dest, "utf8");
     return { ok: true, content, filePath: dest };
@@ -1408,16 +1449,11 @@ ipcMain.handle("esiDesktop.readBinaryFileInFolder", async (_event, payload = {})
     .replace(/^\/+/, "")
     .trim();
   if (!relRaw || relRaw.includes("..")) return { ok: false, error: "invalid_relative_path" };
-  const dest = path.normalize(path.join(rootAbs, relRaw));
-  const relCheck = path.relative(rootAbs, dest);
-  if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
-    return { ok: false, error: "path_escape" };
-  }
-  if (!fs.existsSync(dest)) return { ok: false, error: "not_found" };
-  const st = fs.statSync(dest);
-  if (!st.isFile()) return { ok: false, error: "not_a_file" };
+  const dest = resolvePathUnderRoot(rootAbs, relRaw);
+  if (!dest) return { ok: false, error: "not_found" };
   try {
     const bytes = fs.readFileSync(dest);
+    const st = fs.statSync(dest);
     return {
       ok: true,
       base64: bytes.toString("base64"),
@@ -1428,6 +1464,35 @@ ipcMain.handle("esiDesktop.readBinaryFileInFolder", async (_event, payload = {})
     };
   } catch (e) {
     return { ok: false, error: e?.code || "read_failed", message: e?.message || String(e) };
+  }
+});
+
+/** Stat a file under folderPath (fast path check for CAD / large binaries). */
+ipcMain.handle("esiDesktop.statFileInFolder", async (_event, payload = {}) => {
+  const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
+  if (!root) return { ok: false, error: "folderPath_required" };
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return { ok: false, error: "folder_not_found" };
+  }
+  const rootAbs = path.resolve(root);
+  const relRaw = String(payload.relativePath || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim();
+  if (!relRaw || relRaw.includes("..")) return { ok: false, error: "invalid_relative_path" };
+  const dest = resolvePathUnderRoot(rootAbs, relRaw);
+  if (!dest) return { ok: false, error: "not_found" };
+  try {
+    const st = fs.statSync(dest);
+    if (!st.isFile()) return { ok: false, error: "not_a_file" };
+    return {
+      ok: true,
+      filePath: dest,
+      size: st.size,
+      mtimeMs: Math.floor(Number(st.mtimeMs || Date.now())),
+    };
+  } catch (e) {
+    return { ok: false, error: e?.code || "stat_failed", message: e?.message || String(e) };
   }
 });
 

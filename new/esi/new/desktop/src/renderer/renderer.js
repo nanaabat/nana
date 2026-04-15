@@ -576,7 +576,54 @@ function writeLastCommitFingerprint(projectId, fingerprint, stateId) {
   }
 }
 
-/** Load local preview for vault map inspector (2D raster/PDF; 3D shows guidance). */
+/** Prefer a PNG/JPEG in the same folder whose name matches the model stem (export / screenshot). */
+function findSidecarRasterRelativePath(projectId, relativePath) {
+  const preview = projectFolderPreviewById[projectId];
+  const files = Array.isArray(preview?.files) ? preview.files : [];
+  const rel = String(relativePath || "").replace(/\\/g, "/");
+  const base = rel.split("/").pop() || "";
+  const stem = base.replace(/\.[^.]+$/, "").toLowerCase();
+  if (!stem) return null;
+  const dir = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "";
+  const dirPrefix = dir ? `${dir}/` : "";
+  let best = null;
+  let bestScore = 0;
+  for (const f of files) {
+    const rp = String(f.relative_path || f.filename || "").replace(/\\/g, "/");
+    if (!rp) continue;
+    const ext = pathExtLower(rp);
+    if (![".png", ".jpg", ".jpeg", ".webp"].includes(ext)) continue;
+    if (dir && !rp.startsWith(dirPrefix)) continue;
+    const leaf = (rp.split("/").pop() || "").toLowerCase();
+    const leafStem = leaf.replace(/\.[^.]+$/, "");
+    let score = 0;
+    if (leafStem === stem) score = 100;
+    else if (leafStem.includes(stem) || stem.includes(leafStem)) score = 70;
+    else if (leaf.includes(stem)) score = 45;
+    if (score > bestScore) {
+      bestScore = score;
+      best = rp;
+    }
+  }
+  return bestScore >= 45 ? best : null;
+}
+
+const VAULT_INSPECTOR_CAD_EXTS = new Set([
+  ".3dm",
+  ".rvt",
+  ".dwg",
+  ".dxf",
+  ".skp",
+  ".ifc",
+  ".obj",
+  ".fbx",
+  ".step",
+  ".stp",
+  ".stl",
+  ".blend",
+]);
+
+/** Load local preview for vault map inspector (2D raster/PDF; CAD: sidecar image + on-disk status, no full binary read). */
 function hydrateVaultInspectorPreview(projectId, relativePath) {
   const mount = $("vaultInspectorPreviewMount");
   if (!mount) return;
@@ -602,14 +649,71 @@ function hydrateVaultInspectorPreview(projectId, relativePath) {
     return;
   }
   const rel = String(relativePath).replace(/\\/g, "/").replace(/^\/+/, "");
+  const ext = pathExtLower(rel);
   mount.innerHTML = `<div class="vault-preview-muted">Loading preview…</div>`;
-  void window.esiDesktopApi.readBinaryFileInFolder({ folderPath: scanRoot, relativePath: rel }).then((raw) => {
+
+  const api = window.esiDesktopApi;
+  const showReadError = (errKey) => {
+    const hint =
+      errKey === "not_found"
+        ? "File not found under the linked scan folder. Try <strong>Refresh</strong> on the vault map or re-bind the folder if you moved files."
+        : "Could not read this file. Check that the linked folder matches your working copy and try again.";
+    mount.innerHTML = `<div class="vault-preview-muted">${hint}</div>`;
+  };
+
+  /** CAD / large binaries: stat only, optional sidecar image — never load full .3dm into memory. */
+  if (VAULT_INSPECTOR_CAD_EXTS.has(ext)) {
+    void (async () => {
+      let stat = null;
+      if (api.statFileInFolder) {
+        stat = await api.statFileInFolder({ folderPath: scanRoot, relativePath: rel }).catch(() => null);
+      }
+      const sidecarRel = findSidecarRasterRelativePath(projectId, rel);
+      const onDisk =
+        stat?.ok && typeof stat.size === "number"
+          ? `<p class="vault-preview-muted" style="margin:0 0 8px">On disk: <strong style="color:var(--esi-text,#e8e8e8)">${formatBytesShort(stat.size)}</strong></p>`
+          : stat?.error === "not_found"
+            ? `<p class="vault-preview-muted" style="margin:0 0 8px">Could not find this path under the linked folder (try Refresh).</p>`
+            : `<p class="vault-preview-muted" style="margin:0 0 8px">Model file — full 3D view opens in Chronicle after commit.</p>`;
+
+      if (sidecarRel && sidecarRel !== rel) {
+        const raw = await api.readBinaryFileInFolder({ folderPath: scanRoot, relativePath: sidecarRel }).catch(() => null);
+        if (!mount.isConnected) return;
+        if (raw?.ok && raw.base64) {
+          const bytes = decodeBase64ToUint8Array(raw.base64);
+          const mime = String(raw.mime || "image/png");
+          const blob = new Blob([bytes], { type: mime });
+          const url = URL.createObjectURL(blob);
+          __vaultInspectorPreviewObjectUrl = url;
+          mount.innerHTML = `
+            ${onDisk}
+            <p class="vault-preview-muted" style="margin:0 0 6px;font-size:11px">Thumbnail (local): <span style="font-family:ui-monospace,monospace">${escapeHtml(
+              sidecarRel.split("/").pop() || sidecarRel
+            )}</span></p>
+            <div class="vault-preview-frame" style="padding:8px"><img src="${url}" alt="" class="vault-preview-img"/></div>
+            <p class="vault-preview-muted" style="margin:8px 0 0;font-size:11px">3D turntable and compare: use <strong>Chronicle & compare (web)</strong> above.</p>`;
+          return;
+        }
+      }
+
+      if (!mount.isConnected) return;
+      mount.innerHTML = `
+        ${onDisk}
+        <div class="vault-preview-cad-placeholder" style="border:1px dashed rgba(255,255,255,0.12);border-radius:10px;padding:14px;text-align:center">
+          <div style="font-size:13px;font-weight:600;color:var(--esi-text,#e8e8e8);margin-bottom:6px">${escapeHtml(ext.slice(1).toUpperCase())} model</div>
+          <div class="vault-preview-muted" style="font-size:11px;line-height:1.45">Put an export next to the file (e.g. <code style="font-size:10px">name.png</code>) with a matching name for a quick thumbnail. Full previews run in the browser.</div>
+        </div>
+        <p class="vault-preview-muted" style="margin:10px 0 0;font-size:11px">Tip: add a PNG/JPEG preview with the same base name in this folder for an instant still.</p>`;
+    })();
+    return;
+  }
+
+  void api.readBinaryFileInFolder({ folderPath: scanRoot, relativePath: rel }).then((raw) => {
     if (!mount.isConnected) return;
     if (!raw?.ok || !raw.base64) {
-      mount.innerHTML = `<div class="vault-preview-muted">Could not read this path from the linked folder.</div>`;
+      showReadError(raw?.error || "read_failed");
       return;
     }
-    const ext = pathExtLower(rel);
     const bytes = decodeBase64ToUint8Array(raw.base64);
     const mime = String(raw.mime || "application/octet-stream");
     const blob = new Blob([bytes], { type: mime });
@@ -621,10 +725,6 @@ function hydrateVaultInspectorPreview(projectId, relativePath) {
     }
     if (ext === ".pdf") {
       mount.innerHTML = `<iframe class="vault-preview-iframe" title="PDF preview" src="${url}"></iframe>`;
-      return;
-    }
-    if ([".3dm", ".rvt", ".dwg", ".dxf", ".skp", ".ifc", ".obj", ".fbx", ".step", ".stp"].includes(ext)) {
-      mount.innerHTML = `<div class="vault-preview-muted">3D/CAD (${ext.slice(1)}) — previews and compare run on the web after you commit. Use <strong>Chronicle & compare (web)</strong> above, or open the file locally.</div>`;
       return;
     }
     if ([".ai", ".psd", ".indd"].includes(ext)) {
@@ -5340,7 +5440,7 @@ function renderVaultInspectorHtml(projectId, grouped, selectedPath, fileFallback
       projectId
     )}</span></div>`,
     `<div class="vault-inspector-section"><div class="vault-inspector-section-title">Local preview & compare</div>`,
-    `<p class="vault-preview-muted" style="margin:0 0 6px">2D (PDF, PNG, JPG): preview below when the folder is linked. 3D/CAD binaries are not rendered in the desktop shell — use Chronicle on the web for previews, turntable, and side‑by‑side compare after you commit.</p>`,
+    `<p class="vault-preview-muted" style="margin:0 0 6px">PDF and images preview below from your linked folder. 3D/CAD models are not rendered here — we show a linked thumbnail when one sits next to the model; full turntable and compare stay on the web (Chronicle).</p>`,
     `<div id="vaultInspectorPreviewMount" class="vault-inspector-preview-mount"></div>`,
     `<div class="vault-inspector-actions" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">`,
     `<button type="button" class="btn-ghost btn-ghost--compact" data-vault-open-chronicle="${escapeHtml(projectId)}" data-vault-chronicle-path="${escapeHtml(selection)}">Chronicle & compare (web)</button>`,

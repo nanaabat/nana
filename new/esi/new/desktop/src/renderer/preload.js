@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   unwatchProjectFolder: () => ipcRenderer.invoke("esiDesktop.unwatchProjectFolder"),
   /** Read a binary file under folderPath and return base64 payload for renderer File construction. */
   readBinaryFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readBinaryFileInFolder", payload),
+  statFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.statFileInFolder", payload),
   /** Write README.md (or relativePath) under folderPath; set overwrite true to replace existing. */
   writeReadmeInFolder: (payload) => ipcRenderer.invoke("esiDesktop.writeReadmeInFolder", payload),
   readTextFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readTextFileInFolder", payload),
