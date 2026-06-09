@@ -5032,7 +5032,7 @@ body {
 }
 
 .esi-landing__pricing-faq-panel.is-open {
-  max-height: 12rem;
+  max-height: 24rem;
   opacity: 1;
 }
 

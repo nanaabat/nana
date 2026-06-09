@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LoginShell } from "@/components/auth/LoginShell";
+import { LandingPricing } from "@/components/landing/LandingPricing";
 import { getCurrentUser } from "@/lib/auth/session";
 
 /**
@@ -46,24 +47,30 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <LoginShell>
-      <Suspense
-        fallback={
-          <div className="esi-auth__skeleton" aria-hidden>
-            <div className="esi-auth__skeleton-line esi-auth__skeleton-line--btn" />
-            <div className="esi-auth__skeleton-line esi-auth__skeleton-line--or" />
-            <div className="esi-auth__skeleton-line esi-auth__skeleton-line--input" />
-            <div className="esi-auth__skeleton-line esi-auth__skeleton-line--submit" />
-          </div>
-        }
-      >
-        <LoginForm />
-      </Suspense>
-      <p className="esi-auth__legal">
-        By continuing, you agree to our{" "}
-        <Link href="/legal/terms">Terms</Link> and{" "}
-        <Link href="/legal/privacy">Privacy Policy</Link>.
-      </p>
-    </LoginShell>
+    <div className="esi-auth-page">
+      <LoginShell>
+        <Suspense
+          fallback={
+            <div className="esi-auth__skeleton" aria-hidden>
+              <div className="esi-auth__skeleton-line esi-auth__skeleton-line--btn" />
+              <div className="esi-auth__skeleton-line esi-auth__skeleton-line--or" />
+              <div className="esi-auth__skeleton-line esi-auth__skeleton-line--input" />
+              <div className="esi-auth__skeleton-line esi-auth__skeleton-line--submit" />
+            </div>
+          }
+        >
+          <LoginForm />
+        </Suspense>
+        <p className="esi-auth__legal">
+          By continuing, you agree to our{" "}
+          <Link href="/legal/terms">Terms</Link> and{" "}
+          <Link href="/legal/privacy">Privacy Policy</Link>.
+        </p>
+      </LoginShell>
+
+      <section className="esi-auth__pricing-band esi-auth__pricing-rise" aria-label="Plans and pricing">
+        <LandingPricing ctaHref="#esi-login-heading" />
+      </section>
+    </div>
   );
 }
