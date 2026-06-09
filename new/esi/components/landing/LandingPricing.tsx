@@ -64,7 +64,12 @@ function CheckIcon() {
   );
 }
 
-export function LandingPricing() {
+type LandingPricingProps = {
+  /** Where plan CTAs link — defaults to /login; use #esi-login-heading on the login page. */
+  ctaHref?: string;
+};
+
+export function LandingPricing({ ctaHref = "/login" }: LandingPricingProps) {
   const [openFaq, setOpenFaq] = useState<string | null>(null);
   const faqHeadingId = useId();
 
@@ -97,7 +102,7 @@ export function LandingPricing() {
                 <p className="esi-landing__pricing-card-price-sub">{plan.priceSub}</p>
               </div>
 
-              <Link href="/login" className="esi-landing__pricing-cta">
+              <Link href={ctaHref} className="esi-landing__pricing-cta">
                 {landingPricing.ctaLabel}
               </Link>
               <p className="esi-landing__pricing-commitment">{landingPricing.commitment}</p>

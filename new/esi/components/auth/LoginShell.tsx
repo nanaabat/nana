@@ -26,6 +26,9 @@ export function LoginShell({ children }: LoginShellProps) {
           <EsiWordmark />
         </Link>
         <nav className="esi-auth__nav" aria-label="Site">
+          <Link href="#pricing" className={navLink}>
+            Pricing
+          </Link>
           <Link href="/#story-memory" className={navLink}>
             Flow
           </Link>
@@ -68,9 +71,17 @@ export function LoginShell({ children }: LoginShellProps) {
             </Link>
 
             <footer className="esi-auth__footer">
-              <p className="esi-auth__powered">
-                Powered by <span className="esi-auth__aba">aba</span>
-              </p>
+              <div>
+                <p className="esi-auth__powered">
+                  Powered by <span className="esi-auth__aba">aba</span>
+                </p>
+                <Link href="#pricing" className="esi-auth__scroll-hint">
+                  Explore plans
+                  <span className="esi-auth__scroll-hint-arrow" aria-hidden>
+                    ↓
+                  </span>
+                </Link>
+              </div>
               <Link href="/" className="esi-auth__back">
                 ← Back to home
               </Link>
