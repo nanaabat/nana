@@ -26,7 +26,7 @@ type Highlight = {
   fine: string;
 };
 
-const HIGHLIGHTS: Highlight[] = [
+export const HIGHLIGHTS: Highlight[] = [
   {
     id: "capture",
     headline: "Every save becomes a moment.",
@@ -197,7 +197,7 @@ function AnywhereVisual() {
   );
 }
 
-function Visual({ kind }: { kind: HighlightKind }) {
+export function HighlightVisual({ kind }: { kind: HighlightKind }) {
   switch (kind) {
     case "capture":
       return <CaptureVisual />;
@@ -271,7 +271,7 @@ export function LandingHighlights() {
               <p className="esi-landing__highlights-line">{h.headline}</p>
               {h.explain ? <p className="esi-landing__highlights-explain">{h.explain}</p> : null}
               <div className="esi-landing__highlights-visual">
-                <Visual kind={h.id} />
+                <HighlightVisual kind={h.id} />
               </div>
               <p className="esi-landing__highlights-fine">{h.fine}</p>
             </article>

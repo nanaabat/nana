@@ -2,16 +2,38 @@
 
 /**
  * Sign-in form: Google OAuth + magic link. Uses Supabase Auth.
- * See docs/esi-begin-and-beta-auth-plan.md.
+ * Magic link creates an account on first use — no separate sign-up page.
  */
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { env } from "@/config/env";
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+      <path
+        fill="#e4e4e7"
+        d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.71v2.26h2.92a8.78 8.78 0 0 0 2.68-6.61Z"
+      />
+      <path
+        fill="#c4c4c7"
+        d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.71H.96v2.33A8.996 8.996 0 0 0 9 18Z"
+      />
+      <path
+        fill="#a1a1aa"
+        d="M3.97 10.71A5.41 5.41 0 0 1 3.68 9c0-.59.1-1.16.29-1.71V4.96H.96a8.996 8.996 0 0 0 0 8.08l3.01-2.33Z"
+      />
+      <path
+        fill="#d4d4d8"
+        d="M9 3.58c1.32 0 2.5.45 3.44 1.33l2.58-2.58C13.46.89 11.43 0 9 0 5.54 0 2.55 2.02.96 4.96l3.01 2.33C4.68 5.42 6.66 3.58 9 3.58Z"
+      />
+    </svg>
+  );
+}
 
 export function LoginForm() {
   const searchParams = useSearchParams();
@@ -24,29 +46,24 @@ export function LoginForm() {
   const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
   const [error, setError] = useState<string | null>(
-    errorParam === "auth" ? "Sign-in failed. Please try again." : null
+    errorParam === "auth" ? "Sign-in failed. Please try again." : null,
   );
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Desktop sign-in handoff:
-  // `/api/desktop/auth/start` opens `/login?desktop_exchange_key_hash=...`.
-  // We store it in a short-lived cookie so `/auth/callback` can redirect to
-  // `/api/desktop/auth/finalize` after Supabase creates the session.
   useEffect(() => {
     if (!mounted) return;
     if (!desktopExchangeKeyHash) return;
 
-    // 30 minutes is enough for users to complete OAuth/magic link.
     const maxAgeSeconds = 30 * 60;
     const secure =
       typeof window !== "undefined" && window.location.protocol === "https:"
         ? "; Secure"
         : "";
     document.cookie = `esi_desktop_exchange_key_hash=${encodeURIComponent(
-      desktopExchangeKeyHash
+      desktopExchangeKeyHash,
     )}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax${secure}`;
   }, [mounted, desktopExchangeKeyHash]);
 
@@ -54,11 +71,9 @@ export function LoginForm() {
     mounted &&
     Boolean(
       process.env.NEXT_PUBLIC_SUPABASE_URL &&
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     );
-  // IMPORTANT: Supabase "Redirect URLs" matching is strict (exact string).
-  // Use the runtime origin so the redirectTo we send is guaranteed to match the
-  // deployed domain (avoids build-time env / caching mismatches).
+
   const callbackBase =
     typeof window !== "undefined" ? window.location.origin : env.NEXT_PUBLIC_APP_URL;
   const callbackUrl = `${callbackBase.replace(/\/+$/, "")}/auth/callback`;
@@ -110,10 +125,7 @@ export function LoginForm() {
 
       if (err) {
         setError(err.message);
-        return;
       }
-
-      // OAuth redirects away; no need to update UI
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong.";
       setError(msg);
@@ -123,32 +135,29 @@ export function LoginForm() {
   }
 
   if (!mounted) {
-    return (
-      <div className="esi-login__loading text-center text-[var(--esi-text-muted)]">
-        Loading…
-      </div>
-    );
+    return <div className="esi-auth__loading">Loading…</div>;
   }
 
   if (!configured) {
     return (
-      <div className="esi-login__not-configured">
-        <p className="mb-4 text-sm text-[var(--esi-text-muted)]">
-          Add Supabase credentials to <code className="rounded bg-[var(--esi-surface-elevated)] px-1.5 py-0.5 text-xs">.env.local</code> to enable sign-in:
+      <div className="esi-auth__not-configured">
+        <p className="esi-auth__hint">
+          Add Supabase credentials to{" "}
+          <code className="esi-auth__code">.env.local</code> to enable sign-in:
         </p>
-        <pre className="overflow-x-auto rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4 text-xs text-[var(--esi-text-muted)]">
+        <pre className="esi-auth__pre">
           {`NEXT_PUBLIC_SUPABASE_URL=your_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         </pre>
-        <p className="mt-4 text-xs text-[var(--esi-text-muted)]">
+        <p className="esi-auth__hint esi-auth__hint--sm">
           Get these from your Supabase project dashboard → Settings → API.
         </p>
-        <Link href="/dashboard" className="esi-login__demo-cta mt-6 block">
-          <Button variant="primary" className="w-full">
+        <Link href="/dashboard" className="esi-auth__demo-cta">
+          <Button variant="primary" className="esi-auth__submit w-full">
             Continue as demo
           </Button>
         </Link>
-        <p className="mt-2 text-center text-xs text-[var(--esi-text-muted)]">
+        <p className="esi-auth__hint esi-auth__hint--center">
           Skip setup and test the dashboard (no real auth)
         </p>
       </div>
@@ -157,90 +166,81 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
 
   if (magicLinkSent) {
     return (
-      <div className="esi-login__sent text-center">
-        <p className="text-[var(--esi-text)]">
-          Check your inbox for a sign-in link.
-        </p>
-        <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-          The link expires in 1 hour. Click it to sign in.
+      <div className="esi-auth__sent">
+        <p className="esi-auth__sent-title">Check your inbox</p>
+        <p className="esi-auth__hint">
+          We sent a sign-in link to <strong>{email}</strong>. It expires in one hour — first-time
+          visitors get an account automatically.
         </p>
       </div>
     );
   }
 
   return (
-    <>
+    <div className="esi-auth__form">
       {desktopExchangeKeyHash && (
-        <div className="esi-login__desktop-handoff mb-4 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2.5 text-sm text-[var(--esi-text)]">
-          <p className="font-medium">Signing in for Esi Desktop</p>
-          <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-            Complete Google or email sign-in below. When you’re done, the desktop app will
-            connect automatically — you can return to Rhino, Illustrator, or Esi Desktop.
+        <div className="esi-auth__handoff">
+          <p className="esi-auth__handoff-title">Signing in for Esi Desktop</p>
+          <p className="esi-auth__hint">
+            Complete Google or email sign-in below. When you’re done, the desktop app connects
+            automatically.
           </p>
         </div>
       )}
 
       {error && (
-        <div className="esi-login__error mb-4 space-y-2">
-          <p className="rounded-lg border border-[var(--esi-error)]/50 bg-[var(--esi-error)]/10 px-3 py-2 text-sm text-[var(--esi-error)]">
-            {error}
-          </p>
-          <p className="text-xs text-[var(--esi-text-muted)]">
+        <div className="esi-auth__error-block">
+          <p className="esi-auth__error">{error}</p>
+          <p className="esi-auth__hint esi-auth__hint--sm">
             In Supabase: Auth → URL Configuration → add{" "}
-            <code className="rounded bg-[var(--esi-surface-elevated)] px-1">http://localhost:3000/auth/callback</code> to Redirect URLs. For Google: Auth → Providers → Google → enable.
+            <code className="esi-auth__code">/auth/callback</code> to Redirect URLs.
           </p>
-          <Link href="/dashboard" className="block pt-2">
+          <Link href="/dashboard" className="block pt-1">
             <Button variant="secondary" className="w-full">
-              Continue as demo (skip sign-in)
+              Continue as demo
             </Button>
           </Link>
         </div>
       )}
 
-      <Button
-        variant="primary"
-        className="esi-login__google w-full rounded-lg py-2.5"
+      <button
+        type="button"
+        className="esi-auth__google"
         onClick={handleGoogle}
         disabled={isLoadingGoogle}
-        type="button"
       >
+        <GoogleIcon />
         {isLoadingGoogle ? "Redirecting…" : "Continue with Google"}
-      </Button>
+      </button>
 
-      <div className="esi-login__divider my-6 flex items-center gap-3 text-sm text-[var(--esi-text-muted)]">
-        <span className="flex-1 border-t border-[var(--esi-border)]" />
-        Or continue with email
-        <span className="flex-1 border-t border-[var(--esi-border)]" />
+      <div className="esi-auth__divider" role="separator">
+        <span>or</span>
       </div>
 
-      <form
-        className="esi-login__email flex flex-col gap-3"
-        onSubmit={handleMagicLink}
-      >
-        <Input
+      <form className="esi-auth__email" onSubmit={handleMagicLink}>
+        <input
           type="email"
-          label="Email"
-          placeholder="you@example.com"
+          className="esi-auth__input"
+          placeholder="Enter your email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
           disabled={isLoadingMagicLink}
+          autoComplete="email"
+          aria-label="Email"
         />
-        <Button
+        <button
           type="submit"
-          variant="secondary"
-          className="w-full"
-          disabled={isLoadingMagicLink}
+          className="esi-auth__submit"
+          disabled={isLoadingMagicLink || !email.trim()}
         >
-          {isLoadingMagicLink ? "Sending…" : "Send magic link"}
-        </Button>
+          {isLoadingMagicLink ? "Sending…" : "Continue with email"}
+        </button>
       </form>
 
-      <div className="esi-login__demo mt-6 border-t border-[var(--esi-border)] pt-4">
-        <Link href="/dashboard" className="block text-center text-sm text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]">
-          Continue as demo →
-        </Link>
-      </div>
-    </>
+      <p className="esi-auth__signup-note">
+        New here? Email creates your account on first sign-in.
+      </p>
+    </div>
   );
 }

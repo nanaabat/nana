@@ -3,12 +3,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { LoginShell } from "@/components/auth/LoginShell";
 import { getCurrentUser } from "@/lib/auth/session";
 
 /**
  * Sign-in page. Begin and "Sign in" both lead here.
  * Beta: Supabase magic link + Google (see docs/esi-begin-and-beta-auth-plan.md).
- * UI: docs/esi-mvp-ui-requirements.md §11.
  */
 type LoginPageProps = {
   searchParams: Promise<{
@@ -24,21 +24,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const user = await getCurrentUser();
 
   if (user) {
-    // If this login was initiated from the desktop app, complete the auth handoff
-    // immediately by calling `/api/desktop/auth/finalize`.
     if (desktopExchangeKeyHash) {
       redirect(
         `/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(
-          desktopExchangeKeyHash
-        )}`
+          desktopExchangeKeyHash,
+        )}`,
       );
     }
 
     redirect(next);
   }
 
-  // Desktop handoff: set cookie on the server so it exists before OAuth redirects away.
-  // Client-only useEffect was easy to race (user clicks Google before the cookie was set).
   if (desktopExchangeKeyHash) {
     const cookieStore = await cookies();
     cookieStore.set("esi_desktop_exchange_key_hash", desktopExchangeKeyHash, {
@@ -50,42 +46,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <div className="esi-login flex min-h-screen flex-col items-center justify-center bg-[var(--esi-bg)] px-4">
-      <div
-        className="esi-login__card w-full max-w-md rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 shadow-xl"
-        role="main"
-        aria-labelledby="esi-login-heading"
-      >
-        <Link
-          href="/"
-          className="esi-login__logo mb-6 block text-center text-xl font-semibold text-[var(--esi-text)]"
-        >
-          Esi
-        </Link>
-        <h1 id="esi-login-heading" className="esi-login__title mb-6 text-center text-lg font-medium text-[var(--esi-text)]">
-          Sign in
-        </h1>
-
-        <Suspense fallback={<div className="text-center text-[var(--esi-text-muted)]">Loading…</div>}>
-          <LoginForm />
-        </Suspense>
-
-        <p className="esi-login__legal mt-6 text-center text-xs text-[var(--esi-text-muted)]">
-          By continuing, you agree to our{" "}
-          <Link href="/legal/terms" className="underline hover:text-[var(--esi-text)]">
-            Terms
-          </Link>{" "}
-          and{" "}
-          <Link href="/legal/privacy" className="underline hover:text-[var(--esi-text)]">
-            Privacy Policy
-          </Link>
-          .
-        </p>
-      </div>
-
-      <p className="esi-login__back mt-6 text-center text-sm text-[var(--esi-text-muted)]">
-        <Link href="/" className="hover:text-[var(--esi-text)]">← Back to home</Link>
+    <LoginShell>
+      <Suspense fallback={<div className="esi-auth__loading">Loading…</div>}>
+        <LoginForm />
+      </Suspense>
+      <p className="esi-auth__legal">
+        By continuing, you agree to our{" "}
+        <Link href="/legal/terms">Terms</Link> and{" "}
+        <Link href="/legal/privacy">Privacy Policy</Link>.
       </p>
-    </div>
+    </LoginShell>
   );
 }
