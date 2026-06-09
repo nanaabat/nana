@@ -2,35 +2,18 @@
 
 /**
  * Landing nav: Sign in / Begin when logged out; account label + Open app when session exists.
- * `initialMe` from the server avoids a flash; client refetch keeps it in sync after login.
+ * Session comes from LandingMeProvider (single /api/me fetch for the page).
  */
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import type { NavUserPayload } from "@/lib/auth/nav-user";
+import { useLandingMe } from "@/components/landing/LandingMeProvider";
 
-export function LandingHeader({ initialMe }: { initialMe: NavUserPayload | null }) {
-  const [me, setMe] = useState<NavUserPayload | null>(initialMe);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/me", { credentials: "include" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled) return;
-        setMe(data);
-      })
-      .catch(() => {
-        if (!cancelled) setMe(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+export function LandingHeader() {
+  const { me } = useLandingMe();
 
   const navLink =
-    "text-sm text-[var(--esi-text-muted)] hover:text-[var(--esi-text)] transition-colors";
+    "text-sm text-[var(--esi-text-muted)] transition-colors hover:text-[var(--esi-text)]";
 
   if (me) {
     const label =
@@ -40,11 +23,14 @@ export function LandingHeader({ initialMe }: { initialMe: NavUserPayload | null 
       "Account";
     return (
       <nav className="esi-landing__nav flex items-center gap-6">
-        <Link href="#product" className={navLink}>
-          Product
+        <Link href="#story-memory" className={navLink}>
+          Flow
         </Link>
-        <Link href="#roadmap" className={navLink}>
-          Roadmap
+        <Link href="#desktop" className={navLink}>
+          Desktop
+        </Link>
+        <Link href="#workspace" className={navLink}>
+          UI
         </Link>
         <Link
           href="/dashboard"
@@ -54,10 +40,7 @@ export function LandingHeader({ initialMe }: { initialMe: NavUserPayload | null 
           {label}
         </Link>
         <Link href="/dashboard">
-          <Button
-            variant="primary"
-            className="rounded-full bg-white px-6 py-3 text-base font-medium text-black hover:bg-gray-100"
-          >
+          <Button variant="primary" className="rounded-full px-6 py-3 text-base font-semibold">
             Open app
           </Button>
         </Link>
@@ -67,20 +50,20 @@ export function LandingHeader({ initialMe }: { initialMe: NavUserPayload | null 
 
   return (
     <nav className="esi-landing__nav flex items-center gap-6">
-      <Link href="#product" className={navLink}>
-        Product
+      <Link href="#story-memory" className={navLink}>
+        Flow
       </Link>
-      <Link href="#roadmap" className={navLink}>
-        Roadmap
+      <Link href="#desktop" className={navLink}>
+        Desktop
+      </Link>
+      <Link href="#workspace" className={navLink}>
+        UI
       </Link>
       <Link href="/login" className={navLink}>
         Sign in
       </Link>
       <Link href="/login">
-        <Button
-          variant="primary"
-          className="rounded-full bg-white px-6 py-3 text-base font-medium text-black hover:bg-gray-100"
-        >
+        <Button variant="primary" className="rounded-full px-6 py-3 text-base font-semibold">
           Begin
         </Button>
       </Link>
