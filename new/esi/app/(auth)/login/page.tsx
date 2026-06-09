@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LoginShell } from "@/components/auth/LoginShell";
 import { LandingPricing } from "@/components/landing/LandingPricing";
+import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
 
 /**
@@ -76,6 +77,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <section className="esi-auth__pricing-band esi-auth__pricing-rise" aria-label="Plans and pricing">
         <LandingPricing ctaHref="#esi-login-heading" />
       </section>
+
+      <EsiSiteFooter className="esi-auth__site-footer" />
     </div>
   );
 }

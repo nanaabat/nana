@@ -127,7 +127,7 @@ export function LandingPricing({ ctaHref = "/login" }: LandingPricingProps) {
 
         <p className="esi-landing__pricing-disclaimer">{landingPricing.disclaimer}</p>
 
-        <div className="esi-landing__pricing-faq">
+        <div className="esi-landing__pricing-faq" id="faq">
           <h3 id={faqHeadingId} className="esi-landing__pricing-faq-title">
             Frequently asked questions
           </h3>
