@@ -10,6 +10,7 @@ import { LandingTimeMachine } from "@/components/landing/LandingTimeMachine";
 import { landing, supportedFiles } from "@/components/landing/landing-content";
 import { DesktopDownloadCard } from "@/components/desktop/DesktopDownloadCard";
 import { DesktopDownloadTestSiteBanner } from "@/components/desktop/DesktopDownloadTestSiteBanner";
+import { LandingPricing } from "@/components/landing/LandingPricing";
 
 /**
  * Landing — one visual storyline:
@@ -87,6 +88,10 @@ export default function LandingPage() {
             </div>
           </LandingSection>
 
+          <LandingSection className="esi-landing__band-pop esi-landing__pricing-band">
+            <LandingPricing />
+          </LandingSection>
+
           <LandingSection className="esi-landing__band-pop">
             <div className="mx-auto max-w-4xl text-center">
               <p className="font-mono text-sm text-[var(--esi-text-muted)] md:text-base">
@@ -119,6 +124,10 @@ export default function LandingPage() {
               <span aria-hidden>·</span>
               <Link href="#desktop" className="transition-colors hover:text-[var(--esi-text)]">
                 Desktop
+              </Link>
+              <span aria-hidden>·</span>
+              <Link href="#pricing" className="transition-colors hover:text-[var(--esi-text)]">
+                Pricing
               </Link>
               <span aria-hidden>·</span>
               <Link href="/legal" className="transition-colors hover:text-[var(--esi-text)]">

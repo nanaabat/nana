@@ -32,6 +32,9 @@ export function LandingHeader() {
         <Link href="#workspace" className={navLink}>
           UI
         </Link>
+        <Link href="#pricing" className={navLink}>
+          Pricing
+        </Link>
         <Link
           href="/dashboard"
           className="max-w-[10rem] truncate text-sm font-medium text-[var(--esi-text)] hover:underline"
@@ -58,6 +61,9 @@ export function LandingHeader() {
       </Link>
       <Link href="#workspace" className={navLink}>
         UI
+      </Link>
+      <Link href="#pricing" className={navLink}>
+        Pricing
       </Link>
       <Link href="/login" className={navLink}>
         Sign in
