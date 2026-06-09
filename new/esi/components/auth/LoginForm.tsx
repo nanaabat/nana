@@ -135,7 +135,14 @@ export function LoginForm() {
   }
 
   if (!mounted) {
-    return <div className="esi-auth__loading">Loading…</div>;
+    return (
+      <div className="esi-auth__skeleton" aria-hidden>
+        <div className="esi-auth__skeleton-line esi-auth__skeleton-line--btn" />
+        <div className="esi-auth__skeleton-line esi-auth__skeleton-line--or" />
+        <div className="esi-auth__skeleton-line esi-auth__skeleton-line--input" />
+        <div className="esi-auth__skeleton-line esi-auth__skeleton-line--submit" />
+      </div>
+    );
   }
 
   if (!configured) {

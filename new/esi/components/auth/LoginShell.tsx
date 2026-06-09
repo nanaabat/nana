@@ -14,8 +14,8 @@ export function LoginShell({ children }: LoginShellProps) {
   return (
     <div className="esi-auth">
       <div className="esi-auth__ambient" aria-hidden>
-        <div className="esi-landing__ambient-mesh" />
-        <div className="esi-landing__ambient-grid" />
+        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
+        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
       </div>
 
       <header className="esi-auth__header">
@@ -39,16 +39,12 @@ export function LoginShell({ children }: LoginShellProps) {
       </header>
 
       <div className="esi-auth__grid">
-        <div className="esi-auth__panel">
+        <div className="esi-auth__panel esi-auth__rise">
           <div className="esi-auth__stack">
             <div className="esi-auth__intro">
               <p className="esi-auth__brand">{landing.hero.brandLine}</p>
-              <h1 className="esi-auth__hello">
-                <span className="esi-auth__hello-lead">{landing.hero.helloLead}</span>{" "}
-                <span className="esi-auth__hello-mark">{landing.hero.helloVersion}</span>
-                <span className="esi-auth__hello-dot" aria-hidden>.</span>
-              </h1>
-              <p className="esi-auth__tagline">{landing.meta.subtitle}</p>
+              <h1 className="esi-auth__display">Every memory, finally yours.</h1>
+              <p className="esi-auth__lede">{landing.meta.subtitle}</p>
               <p className="esi-auth__sub">
                 Sign in or create an account — one timeline for every save, branch, and restore.
               </p>
@@ -82,7 +78,7 @@ export function LoginShell({ children }: LoginShellProps) {
           </div>
         </div>
 
-        <aside className="esi-auth__visual" aria-hidden>
+        <aside className="esi-auth__visual esi-auth__rise esi-auth__rise--delay" aria-hidden>
           <LoginVisual />
         </aside>
       </div>
