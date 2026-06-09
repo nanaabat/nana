@@ -13,11 +13,6 @@ export function LoginShell({ children }: LoginShellProps) {
 
   return (
     <div className="esi-auth">
-      <div className="esi-auth__ambient" aria-hidden>
-        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
-        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
-      </div>
-
       <header className="esi-auth__header">
         <Link
           href="/"
