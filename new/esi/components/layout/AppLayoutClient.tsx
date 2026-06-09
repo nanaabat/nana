@@ -3,21 +3,55 @@
 import { usePathname } from "next/navigation";
 import { AppShell } from "./AppShell";
 
-const PAGE_TITLES: Record<string, string> = {
-  "/dashboard": "Public feed",
-  "/studio": "Private studio",
-  "/projects": "Vaults",
-  "/projects/new": "New vault",
-  "/activity": "Esi pulse",
-  "/billing": "Billing & Plan",
-  "/settings": "Settings",
+type PageMeta = {
+  eyebrow?: string;
+  title: string;
+  primaryAction?: { label: string; href: string };
+  secondaryAction?: { label: string; href: string };
 };
 
-function getPageTitle(pathname: string): string {
-  if (pathname in PAGE_TITLES) return PAGE_TITLES[pathname];
-  if (pathname === "/projects/new") return "New vault";
-  if (pathname.startsWith("/projects/")) return "Vault";
-  return "Overview";
+const PAGE_META: Record<string, PageMeta> = {
+  "/studio": {
+    eyebrow: "Private · Time machine",
+    title: "Chronicle",
+    primaryAction: { label: "New commit", href: "/projects" },
+    secondaryAction: { label: "Pair desktop", href: "/download/desktop" },
+  },
+  "/dashboard": {
+    eyebrow: "Public · Portfolio",
+    title: "Your feed",
+    primaryAction: { label: "Post moment", href: "/dashboard" },
+    secondaryAction: { label: "Visitor page", href: "/settings" },
+  },
+  "/projects": {
+    eyebrow: "Vaults",
+    title: "All vaults",
+    primaryAction: { label: "Link vault", href: "/projects/new" },
+  },
+  "/projects/new": {
+    eyebrow: "Vaults",
+    title: "Link new vault",
+  },
+  "/activity": {
+    eyebrow: "Rhythm",
+    title: "Esi pulse",
+  },
+  "/billing": {
+    eyebrow: "Account",
+    title: "Billing & plan",
+  },
+  "/settings": {
+    eyebrow: "Account",
+    title: "Settings",
+  },
+};
+
+function metaForPath(pathname: string): PageMeta {
+  if (pathname in PAGE_META) return PAGE_META[pathname];
+  if (pathname.startsWith("/projects/")) {
+    return { eyebrow: "Vault", title: "Timeline" };
+  }
+  return { title: "Esi" };
 }
 
 interface AppLayoutClientProps {
@@ -33,18 +67,18 @@ export function AppLayoutClient({
   userEmail,
   planLabel,
 }: AppLayoutClientProps) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/studio";
+  const meta = metaForPath(pathname);
 
   return (
     <AppShell
-      pageTitle={getPageTitle(pathname ?? "/dashboard")}
+      eyebrow={meta.eyebrow}
+      pageTitle={meta.title}
+      primaryAction={meta.primaryAction}
+      secondaryAction={meta.secondaryAction}
       userDisplayName={userDisplayName}
       userEmail={userEmail}
       planLabel={planLabel}
-      topBarActionLabel="New moment"
-      onTopBarAction={() => {
-        window.location.href = pathname?.startsWith("/studio") ? "/studio" : "/dashboard";
-      }}
     >
       {children}
     </AppShell>

@@ -57,8 +57,8 @@ export function PublicProfileView({
           Esi
         </Link>
         {isOwner ? (
-          <Link href="/dashboard" className="esi-public-profile__owner-link">
-            Edit feed
+          <Link href="/studio" className="esi-public-profile__owner-link">
+            Time machine
           </Link>
         ) : (
           <Link href="/login" className="esi-public-profile__owner-link">

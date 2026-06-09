@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { PublicProfileHeader } from "@/components/feed/PublicProfileHeader";
+import { useState } from "react";
 import { MomentComposer } from "@/components/feed/MomentComposer";
 import { MomentsFeed } from "@/components/feed/MomentsFeed";
 import { EsiPulsePanel } from "@/components/feed/EsiPulsePanel";
@@ -16,43 +15,66 @@ export default function DashboardPage() {
   const [feedTab, setFeedTab] = useState<"feed" | "pulse">("feed");
 
   const publicProfile = profile?.public ?? DEFAULT_PUBLIC_PROFILE;
+  const initials = publicProfile.displayName
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
-    <div className="esi-feed">
-      <div className="esi-feed__mode-banner">
-        <div>
-          <p className="esi-feed__mode-label">Public profile</p>
-          <p className="esi-feed__mode-copy">
-            Portfolio feed — projects, pulse, and real moments you choose to share.
-          </p>
-        </div>
-        <div className="esi-feed__mode-links">
-          {publicUrl ? (
-            <Link href={publicUrl} className="esi-feed__mode-link" target="_blank" rel="noopener noreferrer">
-              Visitor view →
+    <div className="esi-portfolio-page">
+      <section className="esi-workspace-hero esi-workspace-hero--portfolio" aria-labelledby="portfolio-hero-heading">
+        <div className="esi-workspace-hero__inner">
+          <div className="esi-portfolio-hero__profile">
+            <div className="esi-feed__avatar esi-portfolio-hero__avatar">
+              {publicProfile.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={publicProfile.avatarUrl} alt="" className="esi-feed__avatar-img" />
+              ) : (
+                <span className="esi-feed__avatar-fallback">{initials}</span>
+              )}
+            </div>
+            <div>
+              <p className="esi-studio__eyebrow">Public portfolio</p>
+              <h2 id="portfolio-hero-heading" className="esi-workspace-hero__display">
+                @{publicProfile.handle}
+              </h2>
+              <p className="esi-workspace-hero__lede">
+                {publicProfile.tagline || publicProfile.bio || "Share moments from the work — vault updates, pulse, and real photos."}
+              </p>
+              <div className="esi-workspace-hero__chips">
+                <span className="esi-workspace-hero__chip">
+                  <strong>{publicMoments.length}</strong> moments
+                </span>
+                <span className="esi-workspace-hero__chip">
+                  <strong>{projects.filter((p) => p.visibility === "public").length}</strong> public vaults
+                </span>
+                <span className="esi-workspace-hero__chip">
+                  <strong>{activityStats.currentStreakDays}d</strong> streak
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="esi-workspace-hero__actions">
+            {publicUrl ? (
+              <Link
+                href={publicUrl}
+                className="esi-workspace__cta"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Visitor view
+              </Link>
+            ) : null}
+            <Link href="/settings" className="esi-workspace__cta esi-workspace__cta--primary">
+              Edit profile
             </Link>
-          ) : null}
-          <Link href="/studio" className="esi-feed__mode-link">
-            Private studio →
-          </Link>
-          <Link href="/settings#profile-dual-heading" className="esi-feed__mode-link">
-            Both profiles →
-          </Link>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <PublicProfileHeader
-        profile={publicProfile}
-        publicUrl={publicUrl}
-        stats={{
-          vaults: projects.length,
-          publicMoments: publicMoments.length,
-          streakDays: activityStats.currentStreakDays,
-          activeDays: activityTotal,
-        }}
-      />
-
-      <div className="esi-feed__tabs" role="tablist" aria-label="Public profile views">
+      <div className="esi-feed__tabs esi-portfolio-page__tabs" role="tablist" aria-label="Portfolio views">
         <button
           type="button"
           role="tab"
@@ -69,7 +91,7 @@ export default function DashboardPage() {
           className={`esi-feed__tab${feedTab === "pulse" ? " is-active" : ""}`}
           onClick={() => setFeedTab("pulse")}
         >
-          Esi pulse
+          Pulse
         </button>
       </div>
 
@@ -82,8 +104,8 @@ export default function DashboardPage() {
           />
           <MomentsFeed
             moments={publicMoments}
-            emptyTitle="Your public feed is ready"
-            emptyBody="Post a photo or clip of you in the work, link a vault, or make your first commit — moments appear here like a portfolio feed."
+            emptyTitle="Your portfolio feed is ready"
+            emptyBody="Post a photo, clip, or vault update — what you share here is what visitors see on your public page."
             onDelete={deleteMoment}
           />
         </>
