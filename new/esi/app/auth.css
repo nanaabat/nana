@@ -476,6 +476,122 @@ html:has(.esi-auth-page) body {
   animation-delay: 0.08s;
 }
 
+.esi-auth__site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── Site footer — Claude-inspired grid, Esi monochrome ─────────── */
+.esi-site-footer {
+  position: relative;
+  z-index: 1;
+  padding: clamp(2.5rem, 5vw, 4rem) clamp(1.25rem, 4vw, 2.5rem) clamp(2.75rem, 5vw, 4.5rem);
+  background: transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-site-footer__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2rem, 4vw, 3rem);
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 900px) {
+  .esi-site-footer__inner {
+    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+  }
+}
+
+.esi-site-footer__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.esi-site-footer__wordmark-link {
+  width: fit-content;
+}
+
+.esi-site-footer__powered {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-top: 0.35rem;
+}
+
+.esi-site-footer__powered-line {
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text);
+}
+
+.esi-site-footer__aba {
+  letter-spacing: 0.2em;
+}
+
+.esi-site-footer__copyright {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(157, 157, 163, 0.75);
+}
+
+.esi-site-footer__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 2.25rem) clamp(1rem, 2vw, 1.75rem);
+}
+
+@media (min-width: 640px) {
+  .esi-site-footer__columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .esi-site-footer__columns {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.esi-site-footer__column-title {
+  margin: 0 0 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.esi-site-footer__links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.esi-site-footer__link {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: rgba(157, 157, 163, 0.95);
+  text-decoration: none;
+  transition: color 0.2s var(--esi-ease-out);
+}
+
+.esi-site-footer__link:hover {
+  color: var(--esi-text);
+}
+
 .esi-auth__visual {
   display: none;
   position: relative;
