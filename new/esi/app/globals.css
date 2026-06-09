@@ -6038,3 +6038,224 @@ body {
   color: var(--esi-text-muted);
 }
 
+.esi-feed__mode-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  align-items: center;
+}
+
+.esi-studio__profile {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem 0 1.75rem;
+  border-bottom: 1px solid var(--esi-border);
+  margin-bottom: 0.5rem;
+}
+
+.esi-studio__profile-main {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+.esi-studio__profile-avatar {
+  flex-shrink: 0;
+}
+
+.esi-studio__profile-topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.esi-studio__profile-label {
+  margin: 0;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-studio__profile-name {
+  margin: 0.5rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-studio__profile-note {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted);
+  max-width: 36rem;
+}
+
+.esi-studio__profile-meta {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-studio__profile-meta span {
+  color: var(--esi-text);
+  text-transform: capitalize;
+}
+
+.esi-profile-dual {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.esi-profile-dual__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-profile-dual__sub {
+  margin: 0.4rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted);
+  max-width: 42rem;
+}
+
+.esi-profile-dual__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 860px) {
+  .esi-profile-dual__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-profile-dual__card {
+  border: 1px solid var(--esi-border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--esi-surface-elevated) 90%, transparent);
+  overflow: hidden;
+}
+
+.esi-profile-dual__card--public {
+  border-color: color-mix(in srgb, var(--esi-border) 70%, white 30%);
+}
+
+.esi-profile-dual__card--private {
+  border-color: color-mix(in srgb, var(--esi-border) 85%, transparent);
+  background: color-mix(in srgb, var(--esi-bg) 55%, var(--esi-surface-elevated) 45%);
+}
+
+.esi-profile-dual__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--esi-border);
+}
+
+.esi-profile-dual__badge {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--esi-text);
+}
+
+.esi-profile-dual__badge--private {
+  color: var(--esi-text-muted);
+}
+
+.esi-profile-dual__card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.76rem;
+}
+
+.esi-profile-dual__card-links a {
+  color: var(--esi-text-muted);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--esi-text-muted) 35%, transparent);
+}
+
+.esi-profile-dual__card-links a:hover {
+  color: var(--esi-text);
+}
+
+.esi-profile-dual__preview {
+  display: flex;
+  gap: 1rem;
+  padding: 1.1rem 1rem 1.25rem;
+  align-items: flex-start;
+}
+
+.esi-profile-dual__avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+}
+
+.esi-profile-dual__handle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.esi-profile-dual__name {
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--esi-text);
+}
+
+.esi-profile-dual__line {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-profile-dual__bio,
+.esi-profile-dual__hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--esi-text-muted);
+}
+
+.esi-profile-dual__meta {
+  margin: 0.5rem 0 0;
+  font-size: 0.76rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-profile-dual__meta span {
+  text-transform: capitalize;
+  color: var(--esi-text);
+}
+
+.esi-profile-dual__lock {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border);
+  font-size: 0.9rem;
+  color: var(--esi-text-muted);
+}
+
