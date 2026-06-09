@@ -21,7 +21,7 @@ type LoginPageProps = {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
-  const next = params.next ?? "/dashboard";
+  const next = params.next ?? "/studio";
   const desktopExchangeKeyHash = params.desktop_exchange_key_hash ?? "";
   const user = await getCurrentUser();
 

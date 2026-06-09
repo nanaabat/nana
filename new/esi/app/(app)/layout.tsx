@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import "../workspace.css";
 import { AppLayoutClient } from "@/components/layout/AppLayoutClient";
 import { getCurrentUser } from "@/lib/auth/session";
 import { planLabels } from "@/lib/constants/plans";
@@ -24,7 +25,7 @@ export default async function AppLayout({
   }
 
   if (configured && !user) {
-    redirect("/login?redirect=/dashboard");
+    redirect("/login?redirect=/studio");
   }
 
   const displayName =
