@@ -47,7 +47,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <LoginShell>
-      <Suspense fallback={<div className="esi-auth__loading">Loading…</div>}>
+      <Suspense
+        fallback={
+          <div className="esi-auth__skeleton" aria-hidden>
+            <div className="esi-auth__skeleton-line esi-auth__skeleton-line--btn" />
+            <div className="esi-auth__skeleton-line esi-auth__skeleton-line--or" />
+            <div className="esi-auth__skeleton-line esi-auth__skeleton-line--input" />
+            <div className="esi-auth__skeleton-line esi-auth__skeleton-line--submit" />
+          </div>
+        }
+      >
         <LoginForm />
       </Suspense>
       <p className="esi-auth__legal">
