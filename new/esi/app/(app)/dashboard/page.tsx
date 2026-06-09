@@ -38,7 +38,7 @@ export default function DashboardPage() {
             <div>
               <p className="esi-studio__eyebrow">Public portfolio</p>
               <h2 id="portfolio-hero-heading" className="esi-workspace-hero__display">
-                @{publicProfile.handle}
+                {publicProfile.handle ? `@${publicProfile.handle}` : "…"}
               </h2>
               <p className="esi-workspace-hero__lede">
                 {publicProfile.tagline || publicProfile.bio || "Share moments from the work — vault updates, pulse, and real photos."}
