@@ -11,6 +11,7 @@ import { landing, supportedFiles } from "@/components/landing/landing-content";
 import { DesktopDownloadCard } from "@/components/desktop/DesktopDownloadCard";
 import { DesktopDownloadTestSiteBanner } from "@/components/desktop/DesktopDownloadTestSiteBanner";
 import { LandingPricing } from "@/components/landing/LandingPricing";
+import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 
 /**
  * Landing — one visual storyline:
@@ -112,29 +113,7 @@ export default function LandingPage() {
             </div>
           </LandingSection>
 
-          <footer className="esi-landing__footer border-t border-[var(--esi-border)] px-6 py-10 text-center text-xs text-[var(--esi-text-muted)] md:px-10">
-            <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-              <Link href="#workspace" className="transition-colors hover:text-[var(--esi-text)]">
-                Timeline
-              </Link>
-              <span aria-hidden>·</span>
-              <Link href="#closer" className="transition-colors hover:text-[var(--esi-text)]">
-                Explore
-              </Link>
-              <span aria-hidden>·</span>
-              <Link href="#desktop" className="transition-colors hover:text-[var(--esi-text)]">
-                Desktop
-              </Link>
-              <span aria-hidden>·</span>
-              <Link href="#pricing" className="transition-colors hover:text-[var(--esi-text)]">
-                Pricing
-              </Link>
-              <span aria-hidden>·</span>
-              <Link href="/legal" className="transition-colors hover:text-[var(--esi-text)]">
-                Legal
-              </Link>
-            </p>
-          </footer>
+          <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
         </div>
       </div>
     </LandingMeProvider>
