@@ -1,0 +1,89 @@
+/**
+ * Landing — keep strings short; time-machine feel lives in `LandingTimeSpine` + layout.
+ */
+import type { TimeSpineMoment } from "@/components/landing/LandingTimeSpine";
+
+export const landing = {
+  meta: {
+    headlineLines: ["Time machine", "Scrub backward. Commit forward."] as const,
+    /** One breath; hero hides if empty */
+    subtitle: "Your design time machine.",
+  },
+
+  /**
+   * Hero — two lines, two textures.
+   * - `brandLine`: structured caps wordmark + roman version (e.g. "ESI II.I").
+   * - `helloLine`: italic-serif greeting + roman version aligned with brand (e.g. "hello II.I.").
+   * The contrast (geometric caps vs script italic) makes hierarchy obvious:
+   * ESI is the wordmark, hello is the dominant greeting.
+   * Greeting version matches the brand line (II.I).
+   */
+  hero: {
+    brandLine: "ESI II.I",
+    /** Greeting + roman version. The comma keeps the rhythm: hello, addressed to this era. */
+    helloLead: "hello,",
+    helloVersion: "II.I",
+    cta: "Begin",
+    ctaSignedIn: "Open",
+    scrollHint: "Want to know more",
+  },
+
+  /** Vertical spine — past → now → hint of future */
+  timeSpineMoments: [
+    { time: "Mon 09:14", title: "Massing study", lane: "model", kind: "past" },
+    { time: "Tue 14:22", title: "Drawing set sync", lane: "drawings", kind: "past" },
+    { time: "Now", title: "Board export · 4 previews", lane: "presentation", kind: "now" },
+    { time: "Next", title: "Restore or branch from any node", lane: "…", kind: "future" },
+  ] satisfies readonly TimeSpineMoment[],
+
+  heroLive: {
+    vault: "Plimpton 2026",
+    lane: "model",
+    pulse: "kits.dwg · 8 files · 4s",
+  },
+
+  desktop: {
+    title: "Esi Desktop",
+    line: "Windows · same account · pair a project · commit from disk.",
+  },
+
+  /** Three beats — title + hint only */
+  pillars: [
+    { title: "Track", hint: "Every change. Automatically captured." },
+    { title: "Together", hint: "One file for everyone — see teammates' edits on your screen as they work." },
+    { title: "Evolve", hint: "Restore any moment without losing direction." },
+  ] as const,
+
+  filesLabel: "Formats",
+
+  roadmapPhasesShort: [
+    { label: "Now", line: "Web + desktop · pair · commit · sync" },
+    { label: "Next", line: "Faster previews · shortcuts" },
+    { label: "Later", line: "Teams · branch · review" },
+  ] as const,
+
+  showcaseTitle: "Workspace",
+
+  /** Sidebar strip labels for `LandingUiMockup` (decorative only). */
+  uiMock: {
+    sidebarNav: ["Timeline", "Projects", "Versions", "Tags", "Collections", "Settings"] as const,
+  },
+
+  integrations: {
+    apps: ["Rhino", "Illustrator", "InDesign", "SketchUp", "AutoCAD"],
+  },
+
+  closing: "Time, on your side.",
+} as const;
+
+export const supportedFiles = [
+  ".3dm",
+  ".dwg",
+  ".dxf",
+  ".ai",
+  ".psd",
+  ".indd",
+  ".pdf",
+  ".png",
+  ".svg",
+] as const;
