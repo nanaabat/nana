@@ -4779,3 +4779,277 @@ body {
   }
 }
 
+/* ─── Pricing — Claude-inspired cards, Esi monochrome CAD ─────────── */
+.esi-landing__pricing-band {
+  padding-top: clamp(3rem, 6vw, 5rem);
+  padding-bottom: clamp(3rem, 6vw, 5rem);
+}
+
+.esi-landing__pricing {
+  position: relative;
+}
+
+.esi-landing__pricing-header {
+  text-align: center;
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.esi-landing__pricing-title {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+  line-height: 1.1;
+}
+
+.esi-landing__pricing-intro {
+  margin: 0.85rem auto 0;
+  max-width: 28rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted);
+}
+
+.esi-landing__pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.85rem, 1.6vw, 1.25rem);
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .esi-landing__pricing-grid {
+    grid-template-columns: 1fr;
+    max-width: 24rem;
+    margin-inline: auto;
+  }
+}
+
+.esi-landing__pricing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: clamp(1.35rem, 2.4vw, 1.75rem);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.25rem;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35) inset,
+    0 18px 48px rgba(0, 0, 0, 0.28);
+  transition:
+    border-color 0.25s var(--esi-ease-out),
+    transform 0.25s var(--esi-ease-out);
+}
+
+.esi-landing__pricing-card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.esi-landing__pricing-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 0.35rem;
+}
+
+.esi-landing__pricing-card-name {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(1.65rem, 2.4vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+  line-height: 1.1;
+}
+
+.esi-landing__pricing-card-tagline {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-landing__pricing-card-price-block {
+  margin-top: 0.35rem;
+}
+
+.esi-landing__pricing-card-price {
+  margin: 0;
+  font-size: clamp(1.85rem, 3vw, 2.35rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--esi-text);
+  line-height: 1;
+}
+
+.esi-landing__pricing-card-price-sub {
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+}
+
+.esi-landing__pricing-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.8rem 1.25rem;
+  border-radius: 9999px;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 0.2s var(--esi-ease-out),
+    transform 0.2s var(--esi-ease-out);
+}
+
+.esi-landing__pricing-cta:hover {
+  background: var(--esi-accent-hover);
+  transform: translateY(-1px);
+}
+
+.esi-landing__pricing-commitment {
+  margin: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-landing__pricing-divider {
+  height: 1px;
+  margin: 0.75rem 0 0.35rem;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.esi-landing__pricing-includes {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-landing__pricing-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.esi-landing__pricing-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+}
+
+.esi-landing__pricing-check {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.esi-landing__pricing-disclaimer {
+  margin: clamp(1.75rem, 3vw, 2.5rem) auto 0;
+  max-width: 42rem;
+  text-align: center;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: rgba(157, 157, 163, 0.85);
+}
+
+.esi-landing__pricing-faq {
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+  padding-top: clamp(2rem, 4vw, 3rem);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-landing__pricing-faq-title {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: var(--esi-text);
+  margin-bottom: clamp(1.5rem, 3vw, 2rem);
+}
+
+.esi-landing__pricing-faq-list {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.esi-landing__pricing-faq-item {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-landing__pricing-faq-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  width: 100%;
+  padding: 1.1rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--esi-text);
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(1rem, 1.6vw, 1.15rem);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s var(--esi-ease-out);
+}
+
+.esi-landing__pricing-faq-trigger:hover {
+  color: var(--esi-brand-hover);
+}
+
+.esi-landing__pricing-faq-icon {
+  flex-shrink: 0;
+  font-family: var(--esi-font-sans);
+  font-size: 1.25rem;
+  font-weight: 300;
+  color: var(--esi-text-muted);
+  line-height: 1;
+}
+
+.esi-landing__pricing-faq-panel {
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  transition:
+    max-height 0.35s var(--esi-ease-out),
+    opacity 0.25s var(--esi-ease-out);
+}
+
+.esi-landing__pricing-faq-panel.is-open {
+  max-height: 12rem;
+  opacity: 1;
+}
+
+.esi-landing__pricing-faq-panel p {
+  margin: 0 0 1.1rem;
+  padding-right: 2rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--esi-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-landing__pricing-card,
+  .esi-landing__pricing-cta,
+  .esi-landing__pricing-faq-panel {
+    transition: none;
+    transform: none;
+  }
+}
+
