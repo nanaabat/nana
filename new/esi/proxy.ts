@@ -8,7 +8,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseMiddlewareClient } from "@/lib/db/middleware";
 
-const APP_ROUTES = ["/dashboard", "/projects", "/activity", "/billing", "/settings"];
+const APP_ROUTES = ["/dashboard", "/studio", "/projects", "/activity", "/billing", "/settings"];
 
 function isAppRoute(pathname: string): boolean {
   return (
@@ -80,6 +80,8 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/studio",
+    "/studio/:path*",
     "/projects/:path*",
     "/activity",
     "/billing",
