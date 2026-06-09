@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { loadProfileState } from "@/lib/client/profile-store";
+import { isPlaceholderProfileHandle } from "@/lib/utils/slug";
+import type { NavUserPayload } from "@/lib/auth/nav-user";
 import type { PrivateProfile, PublicProfile } from "@/types/profile";
 
 type ProfilePayload = {
@@ -18,15 +20,33 @@ export function ProfileDualPreview() {
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch("/api/profile", { credentials: "include", cache: "no-store" });
-        if (res.ok) {
-          setData((await res.json()) as ProfilePayload);
+        const [profileRes, meRes] = await Promise.all([
+          fetch("/api/profile", { credentials: "include", cache: "no-store" }),
+          fetch("/api/me", { credentials: "include", cache: "no-store" }),
+        ]);
+
+        let ownerHandle = "";
+        if (meRes.ok) {
+          const me = (await meRes.json()) as NavUserPayload;
+          ownerHandle = me.ownerHandle?.trim() ?? "";
+        }
+
+        if (profileRes.ok) {
+          const json = (await profileRes.json()) as ProfilePayload;
+          const handle = isPlaceholderProfileHandle(json.public.handle)
+            ? ownerHandle
+            : json.public.handle;
+          setData({
+            ...json,
+            public: { ...json.public, handle },
+            publicUrl: json.publicUrl ?? `/u/${handle}`,
+          });
         } else {
-          const local = loadProfileState();
+          const local = loadProfileState(ownerHandle);
           setData({
             public: local.public,
             private: local.private,
-            publicUrl: `/u/${local.public.handle}`,
+            publicUrl: local.public.handle ? `/u/${local.public.handle}` : undefined,
           });
         }
       } finally {

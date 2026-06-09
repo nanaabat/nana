@@ -1,10 +1,11 @@
+import { isPlaceholderProfileHandle } from "@/lib/utils/slug";
 import type { EsiProfileState, ProfileMoment, PublicProfile, PrivateProfile } from "@/types/profile";
 
 const STORAGE_KEY = "esi.profile.v1";
 
 export const DEFAULT_PUBLIC_PROFILE: PublicProfile = {
-  handle: "you",
-  displayName: "You",
+  handle: "",
+  displayName: "",
   bio: "Design time machine. Every save, every moment — vaults, commits, and the real work behind them.",
   tagline: "Live builds · real moments · public portfolio",
 };
@@ -25,7 +26,22 @@ function safeParse(raw: string | null): EsiProfileState | null {
   }
 }
 
-export function loadProfileState(fallbackHandle = "you", fallbackName = "You"): EsiProfileState {
+function resolvePublicProfile(
+  profile: PublicProfile,
+  fallbackHandle: string,
+  fallbackName: string
+): PublicProfile {
+  return {
+    ...profile,
+    handle: isPlaceholderProfileHandle(profile.handle) ? fallbackHandle : profile.handle,
+    displayName:
+      !profile.displayName || profile.displayName === "You"
+        ? fallbackName || profile.displayName
+        : profile.displayName,
+  };
+}
+
+export function loadProfileState(fallbackHandle = "", fallbackName = ""): EsiProfileState {
   if (typeof window === "undefined") {
     return {
       public: { ...DEFAULT_PUBLIC_PROFILE, handle: fallbackHandle, displayName: fallbackName },
@@ -47,12 +63,11 @@ export function loadProfileState(fallbackHandle = "you", fallbackName = "You"): 
   }
   return {
     ...stored,
-    public: {
-      ...DEFAULT_PUBLIC_PROFILE,
-      ...stored.public,
-      handle: stored.public.handle || fallbackHandle,
-      displayName: stored.public.displayName || fallbackName,
-    },
+    public: resolvePublicProfile(
+      { ...DEFAULT_PUBLIC_PROFILE, ...stored.public },
+      fallbackHandle,
+      fallbackName
+    ),
     private: { ...DEFAULT_PRIVATE_PROFILE, ...stored.private },
   };
 }

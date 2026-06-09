@@ -15,6 +15,12 @@ export function ownerSlugFromEmail(email: string | undefined): string {
   return slugify(local.replace(/[^a-z0-9]/gi, "-"), 40) || "user";
 }
 
+/** Client/server placeholder handles — not real usernames. */
+export function isPlaceholderProfileHandle(handle: string | undefined | null): boolean {
+  const h = (handle ?? "").trim().toLowerCase();
+  return h === "" || h === "you" || h === "user";
+}
+
 export function ownerSlugFromUserMetadata(meta: Record<string, unknown> | undefined): string {
   if (!meta) return "user";
   const candidates = [

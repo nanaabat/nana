@@ -6,8 +6,10 @@ import {
   DEFAULT_PUBLIC_PROFILE,
   loadProfileState,
 } from "@/lib/client/profile-store";
+import { isPlaceholderProfileHandle } from "@/lib/utils/slug";
 import type { EsiProfileState, PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
 import type { ProjectWithMeta } from "@/types/project";
+import type { NavUserPayload } from "@/lib/auth/nav-user";
 
 export type PostMomentInput = {
   kind: ProfileMoment["kind"];
@@ -40,20 +42,37 @@ function projectMoments(projects: ProjectWithMeta[], visibility: "public" | "pri
     }));
 }
 
+function resolveHandle(publicHandle: string, ownerHandle: string): string {
+  if (!isPlaceholderProfileHandle(publicHandle)) return publicHandle;
+  return ownerHandle;
+}
+
 export function useEsiProfile(projects: ProjectWithMeta[]) {
   const [profile, setProfile] = useState<EsiProfileState | null>(null);
   const [apiMoments, setApiMoments] = useState<ProfileMoment[]>([]);
   const [publicUrl, setPublicUrl] = useState<string | null>(null);
-  const [meHandle, setMeHandle] = useState("you");
-  const [meName, setMeName] = useState("You");
+  const [meHandle, setMeHandle] = useState("");
+  const [meName, setMeName] = useState("");
   const [usingApi, setUsingApi] = useState(false);
 
   const reload = useCallback(async () => {
+    let ownerHandle = "";
+    let displayName = "";
+
     try {
-      const [profileRes, momentsRes] = await Promise.all([
+      const [profileRes, momentsRes, meRes] = await Promise.all([
         fetch("/api/profile", { credentials: "include", cache: "no-store" }),
         fetch("/api/moments", { credentials: "include", cache: "no-store" }),
+        fetch("/api/me", { credentials: "include", cache: "no-store" }),
       ]);
+
+      if (meRes.ok) {
+        const me = (await meRes.json()) as NavUserPayload;
+        ownerHandle = me.ownerHandle?.trim() ?? "";
+        displayName = me.displayName?.trim() ?? "";
+        setMeHandle(ownerHandle);
+        setMeName(displayName);
+      }
 
       if (profileRes.ok) {
         const json = (await profileRes.json()) as {
@@ -61,19 +80,23 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
           private: PrivateProfile;
           publicUrl?: string;
         };
+        const handle = resolveHandle(json.public.handle, ownerHandle);
+        const name =
+          json.public.displayName && json.public.displayName !== "You"
+            ? json.public.displayName
+            : displayName || json.public.displayName;
+
         setProfile({
-          public: json.public,
+          public: { ...json.public, handle, displayName: name },
           private: json.private,
           moments: [],
         });
-        setPublicUrl(json.publicUrl ?? `/u/${json.public.handle}`);
-        setMeHandle(json.public.handle);
-        setMeName(json.public.displayName);
+        setPublicUrl(json.publicUrl ?? `/u/${handle}`);
         setUsingApi(true);
       } else {
-        const local = loadProfileState();
+        const local = loadProfileState(ownerHandle, displayName);
         setProfile(local);
-        setPublicUrl(`/u/${local.public.handle}`);
+        setPublicUrl(ownerHandle ? `/u/${local.public.handle}` : null);
       }
 
       if (momentsRes.ok) {
@@ -81,7 +104,7 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
         setApiMoments(json.moments);
       }
     } catch {
-      setProfile(loadProfileState());
+      setProfile(loadProfileState(ownerHandle, displayName));
     }
   }, []);
 
@@ -104,14 +127,17 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
         });
         if (res.ok) {
           const json = (await res.json()) as { public: PublicProfile; publicUrl?: string };
-          setProfile((prev) => (prev ? { ...prev, public: json.public } : prev));
-          setPublicUrl(json.publicUrl ?? null);
+          const handle = resolveHandle(json.public.handle, meHandle);
+          setProfile((prev) =>
+            prev ? { ...prev, public: { ...json.public, handle } } : prev
+          );
+          setPublicUrl(json.publicUrl ?? (handle ? `/u/${handle}` : null));
         }
       } catch {
         // keep optimistic state
       }
     },
-    [usingApi]
+    [usingApi, meHandle]
   );
 
   const savePrivate = useCallback(
@@ -204,15 +230,18 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
     ...projectMoments(projects, "private"),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
+  const resolvedHandle = resolveHandle(profile?.public.handle ?? "", meHandle);
+  const resolvedName = profile?.public.displayName || meName || "Account";
+
   return {
     profile: profile ?? {
-      public: { ...DEFAULT_PUBLIC_PROFILE, handle: meHandle, displayName: meName },
+      public: { ...DEFAULT_PUBLIC_PROFILE, handle: resolvedHandle, displayName: resolvedName },
       private: DEFAULT_PRIVATE_PROFILE,
       moments: [],
     },
-    meHandle,
-    meName,
-    publicUrl,
+    meHandle: resolvedHandle,
+    meName: resolvedName,
+    publicUrl: publicUrl ?? (resolvedHandle ? `/u/${resolvedHandle}` : null),
     publicMoments,
     privateMoments,
     savePublic,

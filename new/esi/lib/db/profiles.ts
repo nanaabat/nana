@@ -4,7 +4,12 @@
 
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { ownerSlugFromEmail, ownerSlugFromUserMetadata, slugify } from "@/lib/utils/slug";
+import {
+  isPlaceholderProfileHandle,
+  ownerSlugFromEmail,
+  ownerSlugFromUserMetadata,
+  slugify,
+} from "@/lib/utils/slug";
 import type { MomentKind, MomentMediaKind, MomentVisibility, ProfileMoment } from "@/types/profile";
 import type { ProjectWithMeta } from "@/types/project";
 import type { User } from "@supabase/supabase-js";
@@ -81,7 +86,18 @@ export async function getOrCreateProfileForUser(user: User): Promise<UserProfile
     throw new Error(readError.message);
   }
 
-  if (existing) return normalizeProfileRow(existing as Record<string, unknown>);
+  if (existing) {
+    const profile = normalizeProfileRow(existing as Record<string, unknown>);
+    const canonicalHandle = handleFromUser(user);
+    if (isPlaceholderProfileHandle(profile.handle) && canonicalHandle !== profile.handle) {
+      try {
+        return await updateProfileForUser(user.id, { handle: canonicalHandle });
+      } catch {
+        return { ...profile, handle: canonicalHandle };
+      }
+    }
+    return profile;
+  }
 
   const handle = handleFromUser(user);
   const displayName =

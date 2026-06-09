@@ -36,7 +36,9 @@ export function PublicProfileHeader({ profile, publicUrl, stats }: PublicProfile
 
         <div className="esi-feed__profile-copy">
           <div className="esi-feed__profile-topline">
-            <h2 className="esi-feed__handle">@{profile.handle}</h2>
+            <h2 className="esi-feed__handle">
+              {profile.handle ? `@${profile.handle}` : "…"}
+            </h2>
             <div className="esi-feed__profile-links">
               {publicUrl ? (
                 <Link href={publicUrl} className="esi-feed__view-public" target="_blank" rel="noopener noreferrer">
