@@ -5053,3 +5053,136 @@ body {
   }
 }
 
+/* ─── Site footer — Claude / Anthropic-inspired, Esi monochrome ───── */
+.esi-site-footer {
+  position: relative;
+  z-index: 1;
+  padding: clamp(3rem, 6vw, 5rem) clamp(1.5rem, 4vw, 3rem) clamp(3.25rem, 6vw, 5.5rem);
+  background: transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-site-footer__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(2.5rem, 5vw, 4rem);
+  max-width: 76rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 960px) {
+  .esi-site-footer__inner {
+    grid-template-columns: minmax(10rem, 12.5rem) minmax(0, 1fr);
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: stretch;
+  }
+}
+
+.esi-site-footer__brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.5rem;
+  min-height: 0;
+}
+
+@media (min-width: 960px) {
+  .esi-site-footer__brand {
+    min-height: 26rem;
+    padding-bottom: 0.35rem;
+  }
+}
+
+.esi-site-footer__wordmark-link {
+  width: fit-content;
+}
+
+.esi-site-footer__brand-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.esi-site-footer__mark {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.esi-site-footer__mark-line {
+  font-size: clamp(1.45rem, 2.8vw, 2rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--esi-text);
+}
+
+.esi-site-footer__mark-aba {
+  font-size: clamp(1.45rem, 2.8vw, 2rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--esi-text);
+}
+
+.esi-site-footer__copyright {
+  margin: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(157, 157, 163, 0.8);
+}
+
+.esi-site-footer__tracks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(2rem, 4vw, 3rem) clamp(1.25rem, 3vw, 2.5rem);
+}
+
+@media (min-width: 720px) {
+  .esi-site-footer__tracks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.esi-site-footer__track {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.75rem, 3vw, 2.75rem);
+}
+
+.esi-site-footer__section-title {
+  margin: 0 0 0.7rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.esi-site-footer__links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.esi-site-footer__link {
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: rgba(157, 157, 163, 0.98);
+  text-decoration: none;
+  transition: color 0.2s var(--esi-ease-out);
+}
+
+.esi-site-footer__link:hover {
+  color: var(--esi-text);
+}
+
+.esi-landing__site-footer {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
