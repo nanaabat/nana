@@ -5,6 +5,7 @@ import type { PublicProfile } from "@/types/profile";
 
 type PublicProfileHeaderProps = {
   profile: PublicProfile;
+  publicUrl?: string | null;
   stats: {
     vaults: number;
     publicMoments: number;
@@ -13,7 +14,7 @@ type PublicProfileHeaderProps = {
   };
 };
 
-export function PublicProfileHeader({ profile, stats }: PublicProfileHeaderProps) {
+export function PublicProfileHeader({ profile, publicUrl, stats }: PublicProfileHeaderProps) {
   const initials = profile.displayName
     .split(/\s+/)
     .map((p) => p[0])
@@ -36,9 +37,16 @@ export function PublicProfileHeader({ profile, stats }: PublicProfileHeaderProps
         <div className="esi-feed__profile-copy">
           <div className="esi-feed__profile-topline">
             <h2 className="esi-feed__handle">@{profile.handle}</h2>
-            <Link href="/settings" className="esi-feed__edit-profile">
-              Edit profile
-            </Link>
+            <div className="esi-feed__profile-links">
+              {publicUrl ? (
+                <Link href={publicUrl} className="esi-feed__view-public" target="_blank" rel="noopener noreferrer">
+                  View public page
+                </Link>
+              ) : null}
+              <Link href="/settings" className="esi-feed__edit-profile">
+                Edit profile
+              </Link>
+            </div>
           </div>
           <p className="esi-feed__display-name">{profile.displayName}</p>
           <p className="esi-feed__tagline">{profile.tagline}</p>

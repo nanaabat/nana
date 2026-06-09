@@ -78,7 +78,7 @@ export function MomentsFeed({ moments, emptyTitle, emptyBody, onDelete }: Moment
                 Open vault →
               </Link>
             ) : null}
-            {onDelete && moment.id.startsWith("moment-") ? (
+            {onDelete && !moment.id.startsWith("project-") && !moment.id.startsWith("public-project-") ? (
               <button
                 type="button"
                 className="esi-feed__card-delete"
