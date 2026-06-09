@@ -513,6 +513,539 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   background: rgba(255, 255, 255, 0.02);
 }
 
+/* ─── Time machine cockpit ─────────────────────────────────────────── */
+
+.esi-tm-cockpit {
+  margin-bottom: 2.5rem;
+  padding: 1.75rem 1.85rem 1.5rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(255, 255, 255, 0.07), transparent 55%),
+    rgba(255, 255, 255, 0.02);
+}
+
+.esi-tm-cockpit--loading {
+  min-height: 16rem;
+  display: grid;
+  place-items: center;
+}
+
+.esi-tm-cockpit__loading {
+  margin: 0;
+  font-family: var(--esi-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-cockpit__mast {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.5rem;
+  align-items: center;
+  margin-bottom: 1.75rem;
+}
+
+.esi-tm-cockpit__dial-wrap {
+  position: relative;
+  width: 7.5rem;
+  height: 7.5rem;
+  flex-shrink: 0;
+}
+
+.esi-tm-cockpit__dial {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.esi-tm-cockpit__ring--slow {
+  transform-origin: 100px 100px;
+  animation: esi-tm-ring-spin 120s linear infinite;
+}
+
+@keyframes esi-tm-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.esi-tm-cockpit__dial-ver {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding-top: 4.5rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.esi-tm-cockpit__title {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.esi-tm-cockpit__lede {
+  margin: 0.55rem 0 0;
+  max-width: 36rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-cockpit__vault-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.25rem;
+}
+
+.esi-tm-cockpit__vault-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: transparent;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--esi-text-muted);
+  cursor: pointer;
+}
+
+.esi-tm-cockpit__vault-tab span {
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  opacity: 0.7;
+}
+
+.esi-tm-cockpit__vault-tab.is-active {
+  color: #141414;
+  background: #f4f4f5;
+  border-color: transparent;
+}
+
+.esi-tm-cockpit__vault-single {
+  margin: 0 0 1rem;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-cockpit__vault-single strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.esi-tm-scrub {
+  margin-bottom: 1.35rem;
+}
+
+.esi-tm-scrub__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-scrub__now {
+  color: #ffffff;
+}
+
+.esi-tm-scrub__track {
+  position: relative;
+  height: 2.75rem;
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.esi-tm-scrub__rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.esi-tm-scrub__fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.85));
+  pointer-events: none;
+}
+
+.esi-tm-scrub__node {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  padding: 0;
+}
+
+.esi-tm-scrub__node-core {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.esi-tm-scrub__node.is-active .esi-tm-scrub__node-core,
+.esi-tm-scrub__node:hover .esi-tm-scrub__node-core {
+  transform: scale(1.35);
+  background: #ffffff;
+}
+
+.esi-tm-scrub__node.is-current .esi-tm-scrub__node-core {
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.45);
+}
+
+.esi-tm-scrub__thumb {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.4);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.esi-tm-scrub__hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.68rem;
+  color: rgba(157, 157, 163, 0.85);
+  text-align: center;
+}
+
+.esi-tm-cockpit__moment {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1.15rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.esi-tm-cockpit__moment-visual {
+  min-height: 11rem;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.esi-tm-cockpit__moment-img {
+  width: 100%;
+  height: 100%;
+  min-height: 11rem;
+  object-fit: contain;
+  background: #0a0a0b;
+}
+
+.esi-tm-cockpit__moment-pdf {
+  width: 100%;
+  height: 11rem;
+  border: 0;
+  background: #fff;
+}
+
+.esi-tm-cockpit__moment-placeholder {
+  display: grid;
+  place-content: center;
+  gap: 0.35rem;
+  min-height: 11rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+.esi-tm-cockpit__moment-placeholder span {
+  font-family: var(--esi-font-mono);
+  font-size: 1.25rem;
+  letter-spacing: 0.12em;
+  color: #ffffff;
+}
+
+.esi-tm-cockpit__moment-placeholder p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-cockpit__moment-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.55rem;
+}
+
+.esi-tm-cockpit__ver-badge,
+.esi-tm-cockpit__now-badge,
+.esi-tm-cockpit__lane-badge {
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.esi-tm-cockpit__ver-badge {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.esi-tm-cockpit__now-badge {
+  color: var(--esi-success);
+  background: color-mix(in srgb, var(--esi-success) 18%, transparent);
+}
+
+.esi-tm-cockpit__lane-badge {
+  color: var(--esi-text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.esi-tm-cockpit__moment-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.esi-tm-cockpit__moment-meta {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-cockpit__moment-beat {
+  margin: 0.75rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: rgba(228, 228, 231, 0.82);
+}
+
+.esi-tm-cockpit__moment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.esi-tm-cockpit__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-cockpit__footer-n {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.esi-tm-cockpit__footer-link {
+  color: #ffffff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.esi-tm-ignition {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2rem;
+  margin-bottom: 2rem;
+  padding: 2rem 1.85rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.esi-tm-ignition__dial {
+  position: relative;
+  width: 9rem;
+  height: 9rem;
+}
+
+.esi-tm-ignition__dial-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.esi-tm-ignition__pulse {
+  transform-origin: 100px 100px;
+  animation: esi-tm-ignite-pulse 2.8s ease-in-out infinite;
+}
+
+@keyframes esi-tm-ignite-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+.esi-tm-ignition__dial-label {
+  position: absolute;
+  bottom: -0.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--esi-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-ignition__title {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.esi-tm-ignition__lede {
+  margin: 0.55rem 0 1.25rem;
+  max-width: 34rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-ignition__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.esi-tm-ignition__step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+}
+
+.esi-tm-ignition__step-n {
+  font-family: var(--esi-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.45);
+  padding-top: 0.15rem;
+}
+
+.esi-tm-ignition__step-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.esi-tm-ignition__step-body {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-ignition__step-link {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.76rem;
+  color: #ffffff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.esi-tm-ignition__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1.25rem;
+}
+
+.esi-studio-secondary {
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.esi-studio-secondary__drawer {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.9rem;
+  padding: 0.85rem 1rem;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.esi-studio-secondary__drawer summary {
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-studio-secondary__drawer-body {
+  margin-top: 1rem;
+}
+
+@media (max-width: 900px) {
+  .esi-tm-cockpit__mast,
+  .esi-tm-ignition,
+  .esi-tm-cockpit__moment {
+    grid-template-columns: 1fr;
+  }
+
+  .esi-tm-cockpit__dial-wrap,
+  .esi-tm-ignition__dial {
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-tm-cockpit__ring--slow,
+  .esi-tm-ignition__pulse {
+    animation: none;
+  }
+}
+
 @media (max-width: 900px) {
   .esi-workspace__rail {
     width: 4.25rem;
