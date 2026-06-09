@@ -14,7 +14,7 @@ const PAGE_META: Record<string, PageMeta> = {
   "/studio": {
     eyebrow: "Private · Time machine",
     title: "Chronicle",
-    primaryAction: { label: "New commit", href: "/projects" },
+    primaryAction: { label: "Link vault", href: "/projects/new" },
     secondaryAction: { label: "Pair desktop", href: "/download/desktop" },
   },
   "/dashboard": {
