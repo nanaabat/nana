@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 type Lane = 0 | 1 | 2;
 type Node = {
@@ -127,8 +127,10 @@ function MiniCar({
 
 export function LandingTimeMachineDemo() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
+  const scrollTrackRef = useRef<HTMLDivElement>(null);
+  const scrubTrackRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0.52);
+  const [spread, setSpread] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [autoPlay, setAutoPlay] = useState(true);
   const rafRef = useRef(0);
@@ -140,11 +142,38 @@ export function LandingTimeMachineDemo() {
   const lit = useCallback((nodeT: number) => clamp01(1 - Math.abs(nodeT - progress) * 14), [progress]);
 
   const setFromClientX = useCallback((clientX: number) => {
-    const track = trackRef.current;
+    const track = scrubTrackRef.current;
     if (!track) return;
     const rect = track.getBoundingClientRect();
     setProgress(clamp01((clientX - rect.left) / rect.width));
   }, []);
+
+  const updateSpread = useCallback(() => {
+    const track = scrollTrackRef.current;
+    if (!track) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setSpread(1);
+      return;
+    }
+    const rect = track.getBoundingClientRect();
+    const scrollable = track.offsetHeight - window.innerHeight;
+    if (scrollable <= 8) {
+      setSpread(1);
+      return;
+    }
+    setSpread(clamp01(-rect.top / scrollable));
+  }, []);
+
+  useEffect(() => {
+    updateSpread();
+    window.addEventListener("scroll", updateSpread, { passive: true });
+    window.addEventListener("resize", updateSpread, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateSpread);
+      window.removeEventListener("resize", updateSpread);
+    };
+  }, [updateSpread]);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -196,8 +225,12 @@ export function LandingTimeMachineDemo() {
   const thumbLeft = `${progress * 100}%`;
   const activeLit = lit(active.t);
 
+  const spreadStyle = { "--esi-tm-spread": spread } as CSSProperties;
+
   return (
-    <div ref={rootRef} className="esi-tm-demo" aria-label="Time machine — scrub every version">
+    <div ref={scrollTrackRef} className="esi-tm-demo-track" style={spreadStyle}>
+      <div className="esi-tm-demo-sticky">
+        <div ref={rootRef} className="esi-tm-demo" aria-label="Time machine — scrub every version">
       <div className="esi-tm-demo__dates" aria-hidden>
         {DATE_MARKS.map((d) => (
           <span
@@ -263,7 +296,7 @@ export function LandingTimeMachineDemo() {
                     width={44}
                     height={36}
                     rx={isActive ? 8 : 5}
-                    fill="rgba(14,17,24,0.92)"
+                    fill="none"
                     stroke={isActive ? STROKE : `rgba(255,255,255,${0.22 + nodeLit * 0.5})`}
                     strokeWidth={isActive ? 2 : 1}
                     className={isActive ? "esi-tm-demo__node-box--active" : undefined}
@@ -316,7 +349,7 @@ export function LandingTimeMachineDemo() {
       </div>
 
       <div
-        ref={trackRef}
+        ref={scrubTrackRef}
         className="esi-tm-demo__track"
         role="slider"
         aria-label="Scrub timeline"
@@ -331,6 +364,8 @@ export function LandingTimeMachineDemo() {
         <div className="esi-tm-demo__track-rail" />
         <div className="esi-tm-demo__track-fill" style={{ width: thumbLeft }} />
         <div className="esi-tm-demo__track-thumb" style={{ left: thumbLeft }} />
+      </div>
+        </div>
       </div>
     </div>
   );

@@ -47,10 +47,10 @@ function FilmBeat({ x, y, children, anchor = "start" }: { x: number; y: number; 
       x={x}
       y={y}
       textAnchor={anchor}
-      fontSize="9"
-      fontWeight="600"
-      letterSpacing="3.2"
-      fill="rgba(255,255,255,0.72)"
+      fontSize="11"
+      fontWeight="700"
+      letterSpacing="3.6"
+      fill={INK}
     >
       {children}
     </text>
@@ -108,8 +108,13 @@ function CanvasV01() {
       </text>
 
       <g className="esi-film-v01-hero">
-        <MiniCar cx={92} cy={132} scale={1.3} className="esi-film-v01-car" />
+        <circle className="esi-film-v01-save" cx={92} cy={132} r={54} fill="none" stroke={INK} strokeWidth="1.2" opacity={0.35} />
+        <circle className="esi-film-v01-save esi-film-v01-save--inner" cx={92} cy={132} r={38} fill="none" stroke={STROKE} strokeWidth="0.8" opacity={0.25} />
+        <MiniCar cx={92} cy={132} scale={1.42} className="esi-film-v01-car" />
         <line x1={28} y1={168} x2={210} y2={168} stroke={FAINT} strokeWidth="1" />
+        <text className="esi-film-v01-tag" x={92} y={188} textAnchor="middle" fontSize="7" letterSpacing="2.4" fill={INK}>
+          first save
+        </text>
       </g>
 
       <g className="esi-film-v01-ghost" opacity={0.45}>
@@ -136,8 +141,10 @@ function CanvasCollabUpdate() {
         same file · two editors
       </text>
 
+      <rect className="esi-film-collab-screen esi-film-collab-screen--you" x={118} y={98} width={88} height={72} rx={4} fill="none" stroke={DIM} strokeWidth="1" strokeDasharray="4 3" />
+      <rect className="esi-film-collab-screen esi-film-collab-screen--live" x={118} y={98} width={88} height={72} rx={4} fill="none" stroke={INK} strokeWidth="1.4" />
       <g className="esi-film-collab-car">
-        <MiniCar cx={228} cy={132} scale={1.3} door window />
+        <MiniCar cx={228} cy={132} scale={1.42} door window />
       </g>
 
       <path
@@ -195,8 +202,8 @@ function CanvasBranchFork() {
       <path className="esi-film-fork-branch esi-film-fork-branch--you esi-film-draw" pathLength={1} d="M 118 128 C 142 128, 156 168, 198 168" fill="none" stroke={INK} strokeWidth="1.4" />
       <path className="esi-film-fork-branch esi-film-fork-branch--alex esi-film-draw" pathLength={1} d="M 118 128 C 142 128, 156 78, 198 78" fill="none" stroke={DIM} strokeWidth="1.4" strokeDasharray="5 4" />
 
-      <MiniCar cx={208} cy={168} scale={1} door className="esi-film-fork-end esi-film-fork-end--you" />
-      <MiniCar cx={208} cy={78} scale={1} window className="esi-film-fork-end esi-film-fork-end--alex" />
+      <MiniCar cx={218} cy={168} scale={1.12} door className="esi-film-fork-end esi-film-fork-end--you" />
+      <MiniCar cx={218} cy={78} scale={1.12} window className="esi-film-fork-end esi-film-fork-end--alex" />
 
       <text className="esi-film-fork-label esi-film-fork-label--you" x={214} y={192} fontSize="7" letterSpacing="2.2" fill="rgba(255,255,255,0.8)">
         YOU
@@ -228,8 +235,11 @@ function CanvasV12() {
         <line className="esi-film-ship-line esi-film-ship-line--3" x1={122} y1={148} x2={158} y2={148} stroke={DIM} strokeWidth="1.1" strokeLinecap="round" />
       </g>
 
+      <text className="esi-film-ship-badge" x={228} y={72} textAnchor="middle" fontSize="8" fontWeight="700" letterSpacing="3" fill={INK}>
+        DRIVE TEST
+      </text>
       <g className="esi-film-ship-car">
-        <MiniCar cx={228} cy={138} scale={1.3} door window />
+        <MiniCar cx={228} cy={138} scale={1.42} door window />
         <g className="esi-film-ship-lights">
           <circle className="esi-film-ship-beam-core" cx={292} cy={118} r={4} fill={INK} />
           <line className="esi-film-ship-beam" x1={296} y1={116} x2={312} y2={110} stroke="rgba(255,255,255,0.55)" strokeWidth="1.1" strokeLinecap="round" />
@@ -242,16 +252,21 @@ function CanvasV12() {
   );
 }
 
-const CORNERS = [
-  { id: "tl", Visual: CanvasV01 },
-  { id: "tr", Visual: CanvasCollabUpdate },
-  { id: "bl", Visual: CanvasBranchFork },
-  { id: "br", Visual: CanvasV12 },
+const FILM_POINTS = [
+  { id: "tl", label: "START", hint: "v01 · first lines", Visual: CanvasV01 },
+  { id: "tr", label: "LIVE", hint: "same file · two editors", Visual: CanvasCollabUpdate },
+  { id: "bl", label: "TWO WAYS", hint: "keep both · merge later", Visual: CanvasBranchFork },
+  { id: "br", label: "SHIP", hint: "v12 · drive test", Visual: CanvasV12 },
 ] as const;
+
+const SPOTLIGHT_MS = 2800;
+const SPOTLIGHT_START_MS = 3400;
 
 export function LandingFilm() {
   const ref = useRef<HTMLElement>(null);
   const [active, setActive] = useState(false);
+  const [spotlighting, setSpotlighting] = useState(false);
+  const [spotlight, setSpotlight] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -279,23 +294,106 @@ export function LandingFilm() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!active) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSpotlighting(true);
+      return;
+    }
+    const start = window.setTimeout(() => setSpotlighting(true), SPOTLIGHT_START_MS);
+    return () => window.clearTimeout(start);
+  }, [active]);
+
+  useEffect(() => {
+    if (!spotlighting) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tick = window.setInterval(() => {
+      setSpotlight((s) => (s + 1) % FILM_POINTS.length);
+    }, SPOTLIGHT_MS);
+    return () => window.clearInterval(tick);
+  }, [spotlighting]);
+
+  const filmClass = [
+    "esi-landing__film",
+    active ? "is-active" : "",
+    spotlighting ? "is-spotlighting" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <section ref={ref} className={`esi-landing__film ${active ? "is-active" : ""}`} aria-labelledby="film-title">
+    <section ref={ref} className={filmClass} aria-labelledby="film-title">
       <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
         <div className="esi-landing__film-stage">
+          <svg className="esi-landing__film-spokes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            {FILM_POINTS.map((p, i) => {
+              const end =
+                p.id === "tl"
+                  ? { x: 18, y: 18 }
+                  : p.id === "tr"
+                    ? { x: 82, y: 18 }
+                    : p.id === "bl"
+                      ? { x: 18, y: 82 }
+                      : { x: 82, y: 82 };
+              return (
+                <line
+                  key={p.id}
+                  className={`esi-landing__film-spoke ${spotlighting && spotlight === i ? "is-lit" : ""}`}
+                  x1={50}
+                  y1={50}
+                  x2={end.x}
+                  y2={end.y}
+                />
+              );
+            })}
+          </svg>
+
           <div className="esi-landing__film-void" aria-hidden />
 
-          {CORNERS.map((c) => (
-            <figure key={c.id} className={`esi-landing__film-canvas esi-landing__film-canvas--${c.id}`}>
+          {FILM_POINTS.map((c, i) => (
+            <figure
+              key={c.id}
+              className={[
+                "esi-landing__film-canvas",
+                `esi-landing__film-canvas--${c.id}`,
+                spotlighting && spotlight === i ? "is-spotlight" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
               <c.Visual />
+              <figcaption className={`esi-film-point ${spotlighting && spotlight === i ? "is-lit" : ""}`}>
+                <span className="esi-film-point__label">{c.label}</span>
+                <span className="esi-film-point__hint">{c.hint}</span>
+              </figcaption>
             </figure>
           ))}
 
           <div className="esi-landing__film-text">
+            <p
+              className={`esi-film-spotlight-hint ${spotlighting ? "is-visible" : ""}`}
+              aria-live="polite"
+            >
+              <span className="esi-film-spotlight-hint__label">{FILM_POINTS[spotlight].label}</span>
+              <span className="esi-film-spotlight-hint__sep" aria-hidden>
+                —
+              </span>
+              <span className="esi-film-spotlight-hint__detail">{FILM_POINTS[spotlight].hint}</span>
+            </p>
             <h2 id="film-title" className="esi-landing__film-headline">
               Every memory, finally yours.
             </h2>
             <LandingCta variant="film" />
+            <ol className="esi-film-beats" aria-label="Four beats of your timeline">
+              {FILM_POINTS.map((p, i) => (
+                <li
+                  key={p.id}
+                  className={`esi-film-beats__item ${spotlighting && spotlight === i ? "is-lit" : ""}`}
+                >
+                  <span className="esi-film-beats__label">{p.label}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </div>
