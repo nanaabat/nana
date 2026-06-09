@@ -5097,6 +5097,31 @@ body {
   width: fit-content;
 }
 
+.esi-site-footer__logo,
+.esi-site-footer__mark-line,
+.esi-site-footer__mark-aba {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-weight: 700;
+  line-height: 0.95;
+  color: #ffffff;
+}
+
+.esi-site-footer__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+  letter-spacing: 0.04em;
+}
+
+.esi-site-footer__logo-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+}
+
 .esi-site-footer__brand-bottom {
   display: flex;
   flex-direction: column;
@@ -5109,22 +5134,11 @@ body {
   gap: 0.05rem;
 }
 
-.esi-site-footer__mark-line {
-  font-size: clamp(1.45rem, 2.8vw, 2rem);
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--esi-text);
-}
-
+.esi-site-footer__mark-line,
 .esi-site-footer__mark-aba {
   font-size: clamp(1.45rem, 2.8vw, 2rem);
-  font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--esi-text);
 }
 
 .esi-site-footer__copyright {

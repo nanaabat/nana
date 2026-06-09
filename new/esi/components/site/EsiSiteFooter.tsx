@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { EsiWordmark } from "@/components/brand/EsiWordmark";
 import {
   esiSiteFooter,
   getEsiSiteFooterTracks,
@@ -23,7 +22,10 @@ export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFoot
               href="/"
               className="esi-site-footer__wordmark-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c0d]"
             >
-              <EsiWordmark />
+              <span className="esi-site-footer__logo">
+                Esi
+                <span className="esi-site-footer__logo-dot" aria-hidden />
+              </span>
             </Link>
           </div>
 
