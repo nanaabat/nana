@@ -22,7 +22,7 @@ export default function StudioPage() {
         <div>
           <p className="esi-feed__mode-label">Private studio</p>
           <p className="esi-feed__mode-copy">
-            Vaults, Chronicle, desktop pairing — the machinery behind your public feed.
+            Your time machine — Chronicle timeline, vaults, and desktop pairing behind the public feed.
           </p>
         </div>
         <div className="esi-feed__mode-links">

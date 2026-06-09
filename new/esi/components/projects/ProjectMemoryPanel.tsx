@@ -7,8 +7,8 @@ import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
 import { formatBytes, formatRelativeTime } from "@/lib/utils/format";
 import { sha256Hex } from "@/lib/utils/hash";
 import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
+import { getInlinePreviewFile, getStateTitle } from "@/lib/utils/state-display";
 import type {
-  StateFile,
   StateLaneKey,
   StateLineageType,
   StateWithFile,
@@ -27,17 +27,6 @@ const LINEAGE_OPTIONS: { value: StateLineageType; label: string }[] = [
   { value: "forks_from", label: "Forks from" },
   { value: "restores", label: "Restores" },
 ];
-
-function getStateTitle(state: StateWithFile): string {
-  return state.commit_message?.trim() || state.original_filename || "Untitled state";
-}
-
-function getInlinePreviewFile(state: StateWithFile): StateFile | null {
-  const preview = state.files?.find((file) => file.artifact_role === "preview" && file.signed_url);
-  if (preview) return preview;
-  const primary = state.files?.find((file) => file.artifact_role === "primary" && file.signed_url);
-  return primary ?? null;
-}
 
 function getLineageLabel(lineageType: StateLineageType | null | undefined): string {
   switch (lineageType) {
@@ -790,7 +779,10 @@ export function ProjectMemoryPanel({
         </section>
       )}
 
-      <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+      <section
+        id="chronicle"
+        className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5 scroll-mt-6"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-[var(--esi-text)]">Chronicle</h2>
@@ -827,7 +819,8 @@ export function ProjectMemoryPanel({
               return (
                 <article
                   key={state.id}
-                  className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
+                  id={`state-${state.id}`}
+                  className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4 scroll-mt-6"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>

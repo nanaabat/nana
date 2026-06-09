@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MomentComposer } from "@/components/feed/MomentComposer";
 import { MomentsFeed } from "@/components/feed/MomentsFeed";
 import { ProjectList } from "@/components/projects/ProjectList";
+import { StudioChronicle } from "@/components/studio/StudioChronicle";
 import { planLimits } from "@/lib/constants/plans";
 import type { PostMomentInput } from "@/hooks/useEsiProfile";
 import type { PrivateProfile } from "@/types/profile";
@@ -84,6 +85,8 @@ export function StudioWorkspace({
           </Link>
         </div>
       </section>
+
+      <StudioChronicle projects={projects} />
 
       <section className="esi-studio__capabilities" aria-labelledby="esi-capabilities-heading">
         <h3 id="esi-capabilities-heading" className="esi-studio__section-title">

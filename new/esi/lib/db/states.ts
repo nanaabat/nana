@@ -8,6 +8,16 @@ import type {
   StateWithFile,
 } from "@/types/state";
 import type { User } from "@supabase/supabase-js";
+import type { ProjectWithMeta } from "@/types/project";
+
+export type StudioVaultChronicle = {
+  project: Pick<
+    ProjectWithMeta,
+    "id" | "title" | "slug" | "state_count" | "last_state_at" | "visibility"
+  >;
+  /** Oldest → newest for timeline rail */
+  states: StateWithFile[];
+};
 
 const STORAGE_BUCKET = "state-files";
 const VALID_LINEAGE_TYPES: StateLineageType[] = [
@@ -371,4 +381,61 @@ export async function createCommitState(
     await supabase.from("states").delete().eq("id", stateId);
     throw e;
   }
+}
+
+export async function listStudioChronicleForUser(user: User): Promise<StudioVaultChronicle[]> {
+  const supabase = await createSupabaseServerClient();
+
+  const { data: projectRows, error: projectError } = await supabase
+    .from("projects")
+    .select("id, title, slug, state_count, last_state_at, visibility")
+    .eq("owner_id", user.id)
+    .gt("state_count", 0)
+    .order("last_state_at", { ascending: false });
+
+  if (projectError) {
+    throw new Error(`Failed to list vaults: ${projectError.message}`);
+  }
+
+  const projects = (projectRows ?? []) as Record<string, unknown>[];
+  if (projects.length === 0) return [];
+
+  const projectIds = projects.map((row) => String(row.id));
+  const { data: stateRows, error: stateError } = await supabase
+    .from("states")
+    .select(STATE_SELECT)
+    .in("project_id", projectIds)
+    .order("created_at", { ascending: true });
+
+  if (stateError) {
+    throw new Error(`Failed to list states: ${stateError.message}`);
+  }
+
+  const statesByProject = new Map<string, StateWithFile[]>();
+  for (const row of (stateRows ?? []) as Record<string, unknown>[]) {
+    const state = normalizeStateRow(row);
+    const bucket = statesByProject.get(state.project_id) ?? [];
+    bucket.push(state);
+    statesByProject.set(state.project_id, bucket);
+  }
+
+  const signedByProject = new Map<string, StateWithFile[]>();
+  for (const [projectId, states] of statesByProject) {
+    signedByProject.set(projectId, await signInlineAssetUrls(states));
+  }
+
+  return projects.map((row) => {
+    const id = String(row.id);
+    return {
+      project: {
+        id,
+        title: String(row.title),
+        slug: String(row.slug ?? ""),
+        state_count: Number(row.state_count ?? 0),
+        last_state_at: row.last_state_at != null ? String(row.last_state_at) : null,
+        visibility: row.visibility as ProjectWithMeta["visibility"],
+      },
+      states: signedByProject.get(id) ?? [],
+    };
+  });
 }
