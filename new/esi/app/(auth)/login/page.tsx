@@ -48,6 +48,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <div className="esi-auth-page">
+      <div className="esi-auth__ambient" aria-hidden>
+        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
+        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
+      </div>
+
       <LoginShell>
         <Suspense
           fallback={
