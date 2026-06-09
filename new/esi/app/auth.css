@@ -66,16 +66,18 @@
 
 @media (min-width: 900px) {
   .esi-auth__grid {
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: 28rem 38rem;
+    column-gap: clamp(1rem, 2vw, 1.35rem);
     align-items: center;
     justify-content: center;
-    gap: clamp(1rem, 2vw, 1.35rem);
+    justify-items: stretch;
     min-height: calc(100svh - var(--esi-header-h, 78px));
     padding: 1.5rem clamp(1rem, 2vw, 1.5rem);
-    width: fit-content;
-    max-width: calc(100vw - 2rem);
-    margin-inline: auto;
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+    box-sizing: border-box;
   }
 }
 
@@ -89,12 +91,10 @@
 
 @media (min-width: 900px) {
   .esi-auth__panel {
-    flex: 0 0 28rem;
-    width: 28rem;
+    width: 100%;
     max-width: 28rem;
     padding: 0;
     justify-content: center;
-    align-self: center;
   }
 }
 
@@ -380,13 +380,11 @@
 @media (min-width: 900px) {
   .esi-auth__visual {
     display: flex;
-    flex: 0 0 38rem;
-    width: 38rem;
+    width: 100%;
     max-width: 38rem;
     padding: 0;
     align-items: center;
     justify-content: center;
-    align-self: center;
   }
 }
 
