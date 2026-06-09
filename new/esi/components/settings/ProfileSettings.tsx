@@ -1,52 +1,60 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  loadProfileState,
-  saveProfileState,
-  updatePrivateProfile,
-  updatePublicProfile,
-} from "@/lib/client/profile-store";
-import type { EsiProfileState } from "@/types/profile";
+import type { PrivateProfile, PublicProfile } from "@/types/profile";
 
 export function ProfileSettings() {
-  const [profile, setProfile] = useState<EsiProfileState | null>(null);
+  const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null);
+  const [privateProfile, setPrivateProfile] = useState<PrivateProfile | null>(null);
+  const [publicUrl, setPublicUrl] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetch("/api/me", { credentials: "include" });
-        if (res.ok) {
-          const json = (await res.json()) as { ownerHandle?: string; displayName?: string };
-          setProfile(loadProfileState(json.ownerHandle ?? "you", json.displayName ?? "You"));
-          return;
-        }
-      } catch {
-        // fallback
+        const res = await fetch("/api/profile", { credentials: "include" });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          public: PublicProfile;
+          private: PrivateProfile;
+          publicUrl?: string;
+        };
+        setPublicProfile(json.public);
+        setPrivateProfile(json.private);
+        setPublicUrl(json.publicUrl ?? null);
+      } finally {
+        setLoading(false);
       }
-      setProfile(loadProfileState());
     }
     load();
   }, []);
 
-  if (!profile) return null;
+  if (loading || !publicProfile || !privateProfile) return null;
 
   function flashSaved() {
     setSaved(true);
     window.setTimeout(() => setSaved(false), 1500);
   }
 
-  function savePublic(patch: Partial<EsiProfileState["public"]>) {
-    const next = updatePublicProfile(profile!, patch);
-    setProfile(next);
-    flashSaved();
-  }
-
-  function savePrivate(patch: Partial<EsiProfileState["private"]>) {
-    const next = updatePrivateProfile(profile!, patch);
-    setProfile(next);
-    flashSaved();
+  async function patchProfile(body: Record<string, unknown>) {
+    const res = await fetch("/api/profile", {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as {
+        public: PublicProfile;
+        private: PrivateProfile;
+        publicUrl?: string;
+      };
+      setPublicProfile(json.public);
+      setPrivateProfile(json.private);
+      setPublicUrl(json.publicUrl ?? null);
+      flashSaved();
+    }
   }
 
   function saveAvatar(file: File | null) {
@@ -54,7 +62,8 @@ export function ProfileSettings() {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        savePublic({ avatarUrl: reader.result });
+        setPublicProfile((prev) => (prev ? { ...prev, avatarUrl: reader.result as string } : prev));
+        void patchProfile({ avatarUrl: reader.result as string });
       }
     };
     reader.readAsDataURL(file);
@@ -64,43 +73,54 @@ export function ProfileSettings() {
     <div className="esi-profile-settings space-y-8">
       {saved ? <p className="esi-profile-settings__saved">Saved</p> : null}
 
+      {publicUrl ? (
+        <p className="esi-profile-settings__public-link">
+          Public page:{" "}
+          <a href={publicUrl} target="_blank" rel="noopener noreferrer">
+            {publicUrl}
+          </a>
+          {" · "}
+          <a href={publicUrl.replace("/u/", "/@")} target="_blank" rel="noopener noreferrer">
+            @{publicProfile.handle}
+          </a>
+        </p>
+      ) : null}
+
       <section className="esi-profile-settings__block">
         <h3 className="esi-profile-settings__title">Public profile</h3>
-        <p className="esi-profile-settings__sub">Shown on your feed and portfolio.</p>
+        <p className="esi-profile-settings__sub">Shown on your feed and shareable portfolio page.</p>
         <div className="esi-profile-settings__fields">
           <label className="esi-profile-settings__field">
             <span>Handle</span>
             <input
-              value={profile.public.handle}
-              onChange={(e) => setProfile(updatePublicProfile(profile, { handle: e.target.value }))}
-              onBlur={() => saveProfileState(profile)}
+              value={publicProfile.handle}
+              onChange={(e) => setPublicProfile({ ...publicProfile, handle: e.target.value })}
+              onBlur={() => patchProfile({ handle: publicProfile.handle })}
             />
           </label>
           <label className="esi-profile-settings__field">
             <span>Display name</span>
             <input
-              value={profile.public.displayName}
-              onChange={(e) =>
-                setProfile(updatePublicProfile(profile, { displayName: e.target.value }))
-              }
-              onBlur={() => saveProfileState(profile)}
+              value={publicProfile.displayName}
+              onChange={(e) => setPublicProfile({ ...publicProfile, displayName: e.target.value })}
+              onBlur={() => patchProfile({ displayName: publicProfile.displayName })}
             />
           </label>
           <label className="esi-profile-settings__field">
             <span>Tagline</span>
             <input
-              value={profile.public.tagline}
-              onChange={(e) => setProfile(updatePublicProfile(profile, { tagline: e.target.value }))}
-              onBlur={() => saveProfileState(profile)}
+              value={publicProfile.tagline}
+              onChange={(e) => setPublicProfile({ ...publicProfile, tagline: e.target.value })}
+              onBlur={() => patchProfile({ tagline: publicProfile.tagline })}
             />
           </label>
           <label className="esi-profile-settings__field">
             <span>Bio</span>
             <textarea
               rows={3}
-              value={profile.public.bio}
-              onChange={(e) => setProfile(updatePublicProfile(profile, { bio: e.target.value }))}
-              onBlur={() => saveProfileState(profile)}
+              value={publicProfile.bio}
+              onChange={(e) => setPublicProfile({ ...publicProfile, bio: e.target.value })}
+              onBlur={() => patchProfile({ bio: publicProfile.bio })}
             />
           </label>
           <label className="esi-profile-settings__field">
@@ -117,25 +137,20 @@ export function ProfileSettings() {
           <span>Studio note</span>
           <textarea
             rows={3}
-            value={profile.private.studioNote}
-            onChange={(e) =>
-              setProfile(updatePrivateProfile(profile, { studioNote: e.target.value }))
-            }
-            onBlur={() => {
-              saveProfileState(profile);
-              flashSaved();
-            }}
+            value={privateProfile.studioNote}
+            onChange={(e) => setPrivateProfile({ ...privateProfile, studioNote: e.target.value })}
+            onBlur={() => patchProfile({ studioNote: privateProfile.studioNote })}
           />
         </label>
         <label className="esi-profile-settings__field">
           <span>Default vault visibility for new vaults</span>
           <select
-            value={profile.private.defaultVaultVisibility}
-            onChange={(e) =>
-              savePrivate({
-                defaultVaultVisibility: e.target.value as "private" | "unlisted" | "public",
-              })
-            }
+            value={privateProfile.defaultVaultVisibility}
+            onChange={(e) => {
+              const value = e.target.value as PrivateProfile["defaultVaultVisibility"];
+              setPrivateProfile({ ...privateProfile, defaultVaultVisibility: value });
+              void patchProfile({ defaultVaultVisibility: value });
+            }}
           >
             <option value="private">Private</option>
             <option value="unlisted">Unlisted</option>

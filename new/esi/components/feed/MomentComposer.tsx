@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { MomentVisibility, ProfileMoment } from "@/types/profile";
+import type { PostMomentInput } from "@/hooks/useEsiProfile";
+import type { MomentVisibility } from "@/types/profile";
 
 type MomentComposerProps = {
   visibility: MomentVisibility;
   projects: { id: string; title: string }[];
-  onPost: (moment: ProfileMoment) => void;
+  onPost: (input: PostMomentInput) => void | Promise<void>;
 };
 
 export function MomentComposer({ visibility, projects, onPost }: MomentComposerProps) {
@@ -23,21 +24,18 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
     setMediaKind(file.type.startsWith("video/") ? "video" : "photo");
   }
 
-  function submit() {
+  async function submit() {
     const trimmed = caption.trim();
-    if (!trimmed && !previewUrl) return;
+    const file = fileRef.current?.files?.[0] ?? null;
+    if (!trimmed && !previewUrl && !file) return;
 
-    const project = projects.find((p) => p.id === projectId);
-    onPost({
-      id: `moment-${Date.now()}`,
-      kind: previewUrl ? "media" : "live",
+    await onPost({
+      kind: previewUrl || file ? "media" : "live",
       visibility,
       caption: trimmed || (visibility === "public" ? "Live moment" : "Behind the scenes"),
-      createdAt: new Date().toISOString(),
-      projectId: project?.id,
-      projectTitle: project?.title,
-      mediaUrl: previewUrl ?? undefined,
-      mediaKind: mediaKind ?? undefined,
+      projectId: projectId || undefined,
+      file,
+      previewUrl,
     });
 
     setCaption("");

@@ -5,7 +5,8 @@ import { MomentComposer } from "@/components/feed/MomentComposer";
 import { MomentsFeed } from "@/components/feed/MomentsFeed";
 import { ProjectList } from "@/components/projects/ProjectList";
 import { planLimits } from "@/lib/constants/plans";
-import type { PrivateProfile, ProfileMoment } from "@/types/profile";
+import type { PostMomentInput } from "@/hooks/useEsiProfile";
+import type { PrivateProfile } from "@/types/profile";
 import type { PlanSlug } from "@/types/user";
 import type { ProjectWithMeta } from "@/types/project";
 
@@ -51,9 +52,9 @@ const CAPABILITIES = [
 type StudioWorkspaceProps = {
   projects: ProjectWithMeta[];
   privateProfile: PrivateProfile;
-  privateMoments: ProfileMoment[];
+  privateMoments: import("@/types/profile").ProfileMoment[];
   plan: PlanSlug;
-  onPostMoment: (moment: ProfileMoment) => void;
+  onPostMoment: (input: PostMomentInput) => void | Promise<void>;
   onDeleteMoment: (id: string) => void;
 };
 

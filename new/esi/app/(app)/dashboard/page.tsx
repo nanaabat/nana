@@ -12,7 +12,7 @@ import { DEFAULT_PUBLIC_PROFILE } from "@/lib/client/profile-store";
 
 export default function DashboardPage() {
   const { projects, hasProjects, activityStats, activityTotal, activityDays } = useWorkspaceData();
-  const { profile, publicMoments, postMoment, deleteMoment } = useEsiProfile(projects);
+  const { profile, publicUrl, publicMoments, postMoment, deleteMoment } = useEsiProfile(projects);
   const [feedTab, setFeedTab] = useState<"feed" | "pulse">("feed");
 
   const publicProfile = profile?.public ?? DEFAULT_PUBLIC_PROFILE;
@@ -33,6 +33,7 @@ export default function DashboardPage() {
 
       <PublicProfileHeader
         profile={publicProfile}
+        publicUrl={publicUrl}
         stats={{
           vaults: projects.length,
           publicMoments: publicMoments.length,

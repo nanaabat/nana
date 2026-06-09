@@ -5907,3 +5907,134 @@ body {
   color: var(--esi-text-muted);
 }
 
+.esi-profile-settings__public-link {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-profile-settings__public-link a {
+  color: var(--esi-text);
+}
+
+.esi-feed__profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.esi-feed__view-public {
+  font-size: 0.78rem;
+  color: var(--esi-text);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--esi-text) 35%, transparent);
+}
+
+.esi-public-profile {
+  position: relative;
+  min-height: 100svh;
+  background: #0c0c0d;
+  color: var(--esi-text);
+}
+
+.esi-public-profile__ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 50% 40% at 15% 20%, rgba(255, 255, 255, 0.05), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 85% 30%, rgba(255, 255, 255, 0.04), transparent 68%);
+}
+
+.esi-public-profile__header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+}
+
+.esi-public-profile__brand {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.esi-public-profile__owner-link {
+  font-size: 0.82rem;
+  color: var(--esi-text-muted);
+  text-decoration: none;
+}
+
+.esi-public-profile__owner-link:hover {
+  color: var(--esi-text);
+}
+
+.esi-public-profile__main {
+  position: relative;
+  z-index: 1;
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: 0 1.5rem 4rem;
+}
+
+.esi-public-profile__hero {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-public-profile__avatar {
+  width: 5.5rem;
+  height: 5.5rem;
+}
+
+.esi-public-profile__handle {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.esi-public-profile__name {
+  margin: 0.35rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--esi-text);
+}
+
+.esi-public-profile__tagline,
+.esi-public-profile__bio {
+  margin: 0.45rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted);
+  max-width: 36rem;
+}
+
+.esi-public-profile__powered {
+  margin: 1rem 0 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(157, 157, 163, 0.9);
+}
+
+.esi-public-profile__powered span {
+  color: #ffffff;
+}
+
+.esi-public-profile__feed-title {
+  margin: 0 0 1rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
