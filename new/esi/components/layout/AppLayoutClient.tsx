@@ -4,10 +4,11 @@ import { usePathname } from "next/navigation";
 import { AppShell } from "./AppShell";
 
 const PAGE_TITLES: Record<string, string> = {
-  "/dashboard": "Overview",
+  "/dashboard": "Public feed",
+  "/studio": "Private studio",
   "/projects": "Vaults",
   "/projects/new": "New vault",
-  "/activity": "Activity",
+  "/activity": "Esi pulse",
   "/billing": "Billing & Plan",
   "/settings": "Settings",
 };
@@ -40,8 +41,10 @@ export function AppLayoutClient({
       userDisplayName={userDisplayName}
       userEmail={userEmail}
       planLabel={planLabel}
-      topBarActionLabel="⌘K Create commit"
-      onTopBarAction={() => {}}
+      topBarActionLabel="New moment"
+      onTopBarAction={() => {
+        window.location.href = pathname?.startsWith("/studio") ? "/studio" : "/dashboard";
+      }}
     >
       {children}
     </AppShell>

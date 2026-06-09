@@ -5,10 +5,15 @@ import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Overview" },
+const NAV_PUBLIC = [{ href: "/dashboard", label: "Public feed" }] as const;
+
+const NAV_PRIVATE = [
+  { href: "/studio", label: "Private studio" },
   { href: "/projects", label: "Vaults" },
-  { href: "/activity", label: "Activity" },
+] as const;
+
+const NAV_ACCOUNT = [
+  { href: "/activity", label: "Esi pulse" },
   { href: "/billing", label: "Billing & Plan" },
   { href: "/settings", label: "Settings" },
 ] as const;
@@ -17,6 +22,46 @@ interface SidebarProps {
   userName: string;
   userEmail: string;
   planLabel: string;
+}
+
+function NavGroup({
+  title,
+  items,
+  pathname,
+}: {
+  title: string;
+  items: readonly { href: string; label: string }[];
+  pathname: string;
+}) {
+  return (
+    <div className="esi-sidebar__group mb-4">
+      <p className="esi-sidebar__group-label px-3 pb-1 text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--esi-text-muted)]">
+        {title}
+      </p>
+      <ul className="flex flex-col gap-0.5">
+        {items.map(({ href, label }) => {
+          const isActive =
+            pathname === href ||
+            (href !== "/dashboard" && pathname.startsWith(`${href}/`)) ||
+            (href === "/projects" && pathname.startsWith("/projects/"));
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                className={`esi-sidebar__nav-link block rounded-lg px-3 py-2 text-sm transition ${
+                  isActive
+                    ? "bg-[var(--esi-surface-elevated)] text-[var(--esi-text)] font-medium"
+                    : "text-[var(--esi-text-muted)] hover:bg-[var(--esi-surface-elevated)] hover:text-[var(--esi-text)]"
+                }`}
+              >
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 export function Sidebar({ userName, userEmail, planLabel }: SidebarProps) {
@@ -42,25 +87,9 @@ export function Sidebar({ userName, userEmail, planLabel }: SidebarProps) {
       </div>
 
       <nav className="esi-sidebar__nav flex-1 p-2" aria-label="App navigation">
-        <ul className="flex flex-col gap-0.5">
-          {NAV_ITEMS.map(({ href, label }) => {
-            const isActive = pathname === href || pathname.startsWith(`${href}/`);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  className={`esi-sidebar__nav-link block rounded-lg px-3 py-2 text-sm transition ${
-                    isActive
-                      ? "bg-[var(--esi-surface-elevated)] text-[var(--esi-text)] font-medium"
-                      : "text-[var(--esi-text-muted)] hover:bg-[var(--esi-surface-elevated)] hover:text-[var(--esi-text)]"
-                  }`}
-                >
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <NavGroup title="Public" items={NAV_PUBLIC} pathname={pathname} />
+        <NavGroup title="Private" items={NAV_PRIVATE} pathname={pathname} />
+        <NavGroup title="Account" items={NAV_ACCOUNT} pathname={pathname} />
       </nav>
 
       <div className="esi-sidebar__footer flex flex-col gap-2 border-t border-[var(--esi-border)] p-3 text-xs text-[var(--esi-text-muted)]">

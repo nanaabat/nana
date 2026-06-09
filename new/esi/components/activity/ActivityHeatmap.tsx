@@ -22,12 +22,19 @@ interface ActivityHeatmapProps {
   maxCount?: number;
   /** Accessibility label */
   ariaLabel?: string;
+  /** `esi` = monochrome pulse grid; default = GitHub green */
+  variant?: "default" | "esi";
 }
 
 /** Green fill: 1 event = faintest; scales to brightest at maxEvents in view. */
-function heatGreen(events: number, maxEvents: number): string {
+function heatFill(events: number, maxEvents: number, variant: "default" | "esi"): string {
   if (events <= 0 || maxEvents <= 0) return "";
-  /** Faintest green (1 event vs busy days) */
+  if (variant === "esi") {
+    if (maxEvents <= 1) return "rgba(255, 255, 255, 0.22)";
+    const t = Math.min(1, Math.max(0, (events - 1) / (maxEvents - 1)));
+    const alpha = 0.18 + t * 0.72;
+    return `rgba(255, 255, 255, ${alpha})`;
+  }
   const minL = 20;
   const maxL = 58;
   const minS = 32;
@@ -42,9 +49,9 @@ function heatGreen(events: number, maxEvents: number): string {
   return `hsl(142 ${S}% ${L}% / ${alpha})`;
 }
 
-function legendStops(): string[] {
+function legendStops(variant: "default" | "esi"): string[] {
   const maxE = 6;
-  return [1, 2, 3, 4, 5, 6].map((e) => heatGreen(e, maxE));
+  return [1, 2, 3, 4, 5, 6].map((e) => heatFill(e, maxE, variant));
 }
 
 function getLevel(count: number, max: number): 0 | 1 | 2 | 3 {
@@ -84,6 +91,7 @@ export function ActivityHeatmap({
   days,
   maxCount,
   ariaLabel = "Activity by day",
+  variant = "default",
 }: ActivityHeatmapProps) {
   const max = maxCount ?? Math.max(1, ...days.map((d) => d.count));
   const byDate = new Map(days.map((d) => [d.date, d.count]));
@@ -154,7 +162,7 @@ export function ActivityHeatmap({
   }, [days, byDate]);
 
   const maxForScale = Math.max(maxHeat, 1);
-  const stops = legendStops();
+  const stops = legendStops(variant);
 
   return (
     <div className="esi-activity-heatmap" role="img" aria-label={ariaLabel}>
@@ -182,7 +190,7 @@ export function ActivityHeatmap({
                 const level = getLevel(cell.count, max);
                 const fill =
                   cell.heatEvents > 0
-                    ? heatGreen(cell.heatEvents, maxForScale)
+                    ? heatFill(cell.heatEvents, maxForScale, variant)
                     : "";
                 return (
                   <div key={cell.date} className="group relative">
