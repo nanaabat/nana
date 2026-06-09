@@ -6259,3 +6259,302 @@ body {
   color: var(--esi-text-muted);
 }
 
+.esi-studio-chronicle {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.esi-studio-chronicle__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.esi-studio-chronicle__status {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-studio-chronicle__empty {
+  border: 1px dashed var(--esi-border);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  background: color-mix(in srgb, var(--esi-surface-elevated) 85%, transparent);
+}
+
+.esi-studio-chronicle__empty-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-studio-chronicle__empty-copy {
+  margin: 0.45rem 0 1rem;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted);
+  max-width: 36rem;
+}
+
+.esi-studio-chronicle__vaults {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.esi-studio-chronicle__vault {
+  border: 1px solid var(--esi-border);
+  border-radius: 1rem;
+  padding: 1.15rem 1.15rem 1rem;
+  background: color-mix(in srgb, var(--esi-surface-elevated) 92%, transparent);
+}
+
+.esi-studio-chronicle__vault-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.esi-studio-chronicle__vault-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.esi-studio-chronicle__vault-title a {
+  color: var(--esi-text);
+  text-decoration: none;
+}
+
+.esi-studio-chronicle__vault-title a:hover {
+  color: #ffffff;
+}
+
+.esi-studio-chronicle__vault-meta {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-studio-chronicle__vault-meta span {
+  color: var(--esi-text);
+}
+
+.esi-studio-chronicle__open {
+  font-size: 0.78rem;
+  color: var(--esi-text);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--esi-text) 35%, transparent);
+}
+
+.esi-vault-rail {
+  margin-bottom: 1.1rem;
+}
+
+.esi-vault-rail__track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.5rem;
+  padding: 0.35rem 0;
+}
+
+.esi-vault-rail__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--esi-border) 50%, transparent),
+    color-mix(in srgb, var(--esi-text) 45%, transparent) 55%,
+    color-mix(in srgb, var(--esi-border) 50%, transparent)
+  );
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.esi-vault-rail__ellipsis {
+  position: relative;
+  z-index: 1;
+  font-family: ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: var(--esi-text-muted);
+  padding-right: 0.25rem;
+}
+
+.esi-vault-rail__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.esi-vault-rail__dot-core {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text-muted) 70%, transparent);
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.esi-vault-rail__dot:hover .esi-vault-rail__dot-core {
+  transform: scale(1.25);
+  background: var(--esi-text);
+}
+
+.esi-vault-rail__dot.is-current .esi-vault-rail__dot-core {
+  width: 0.65rem;
+  height: 0.65rem;
+  background: #ffffff;
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.35);
+}
+
+.esi-vault-rail__dot.is-latest:not(.is-current) .esi-vault-rail__dot-core {
+  background: color-mix(in srgb, var(--esi-text) 85%, transparent);
+}
+
+.esi-vault-rail__labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-studio-chronicle__commits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.esi-studio-chronicle__commit {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.85rem;
+  align-items: start;
+  padding: 0.75rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--esi-border) 65%, transparent);
+  text-decoration: none;
+  color: inherit;
+}
+
+.esi-studio-chronicle__commit:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.esi-studio-chronicle__commit:hover .esi-studio-chronicle__commit-title {
+  color: #ffffff;
+}
+
+.esi-studio-chronicle__commit-spine {
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  border: 2px solid var(--esi-bg);
+  background: var(--esi-surface-elevated);
+  box-shadow: 0 0 0 1px var(--esi-border);
+}
+
+.esi-studio-chronicle__commit-body {
+  min-width: 0;
+}
+
+.esi-studio-chronicle__commit-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.68rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-studio-chronicle__current {
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--esi-success);
+  background: color-mix(in srgb, var(--esi-success) 18%, transparent);
+}
+
+.esi-studio-chronicle__commit-title {
+  margin: 0.3rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--esi-text);
+}
+
+.esi-studio-chronicle__commit-file {
+  margin: 0.2rem 0 0;
+  font-size: 0.74rem;
+  color: var(--esi-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-studio-chronicle__commit-thumb {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--esi-border);
+  object-fit: cover;
+}
+
+.esi-studio-chronicle__waiting {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--esi-border);
+}
+
+.esi-studio-chronicle__waiting-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-studio-chronicle__waiting ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  font-size: 0.82rem;
+}
+
+.esi-studio-chronicle__waiting a {
+  color: var(--esi-text-muted);
+}
+
+.esi-studio-chronicle__waiting a:hover {
+  color: var(--esi-text);
+}
+
