@@ -26,9 +26,19 @@ export default function DashboardPage() {
             Portfolio feed — projects, pulse, and real moments you choose to share.
           </p>
         </div>
-        <Link href="/studio" className="esi-feed__mode-link">
-          Switch to private studio →
-        </Link>
+        <div className="esi-feed__mode-links">
+          {publicUrl ? (
+            <Link href={publicUrl} className="esi-feed__mode-link" target="_blank" rel="noopener noreferrer">
+              Visitor view →
+            </Link>
+          ) : null}
+          <Link href="/studio" className="esi-feed__mode-link">
+            Private studio →
+          </Link>
+          <Link href="/settings#profile-dual-heading" className="esi-feed__mode-link">
+            Both profiles →
+          </Link>
+        </div>
       </div>
 
       <PublicProfileHeader

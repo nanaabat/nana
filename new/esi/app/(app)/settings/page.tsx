@@ -1,4 +1,5 @@
 import { DesktopDownloadCard } from "@/components/desktop/DesktopDownloadCard";
+import { ProfileDualPreview } from "@/components/settings/ProfileDualPreview";
 import { ProfileSettings } from "@/components/settings/ProfileSettings";
 
 export default function SettingsPage() {
@@ -10,6 +11,8 @@ export default function SettingsPage() {
           Public portfolio, private studio, and desktop pairing.
         </p>
       </div>
+
+      <ProfileDualPreview />
 
       <ProfileSettings />
 
