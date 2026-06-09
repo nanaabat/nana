@@ -65,10 +65,8 @@ export default function LandingPage() {
 
           <LandingDeferredStory />
 
-          <LandingSection id="workspace" className="esi-landing__band-pop">
-            <div className="mx-auto max-w-6xl">
-              <LandingTimeMachineDemo />
-            </div>
+          <LandingSection id="workspace" className="esi-landing__band-pop esi-landing__workspace">
+            <LandingTimeMachineDemo />
           </LandingSection>
 
           <LandingSection id="desktop" className="esi-landing__band-pop">
