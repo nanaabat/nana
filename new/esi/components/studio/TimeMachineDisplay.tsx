@@ -14,6 +14,7 @@ type TimeMachineDisplayProps = {
   states: StateWithFile[];
   index: number;
   onIndexChange: (index: number) => void;
+  demoMode?: boolean;
 };
 
 function ViewportContent({ state, versionLabel }: { state: StateWithFile; versionLabel: string }) {
@@ -61,6 +62,7 @@ export function TimeMachineDisplay({
   states,
   index,
   onIndexChange,
+  demoMode = false,
 }: TimeMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const state = states[index];
@@ -79,6 +81,8 @@ export function TimeMachineDisplay({
   const totalLabel = `v${String(states.length).padStart(2, "0")}`;
   const dialRotation = states.length > 1 ? (index / (states.length - 1)) * 300 - 150 : -150;
   const title = getStateTitle(state);
+  const momentHref = demoMode ? "#demo-moment" : `/projects/${vaultId}#state-${state.id}`;
+  const chronicleHref = demoMode ? "/demo/studio" : `/projects/${vaultId}#chronicle`;
 
   return (
     <div className="esi-tm-machine" aria-label={`Time machine showing ${vaultTitle}`}>
@@ -172,16 +176,16 @@ export function TimeMachineDisplay({
             : "Scrub to see how the project looked at this moment. Restore when you're ready."}
         </p>
         <div className="esi-tm-machine__readout-actions">
-          <Link href={`/projects/${vaultId}#state-${state.id}`} className="esi-workspace__cta esi-workspace__cta--primary">
-            Open moment
+          <Link href={momentHref} className="esi-workspace__cta esi-workspace__cta--primary">
+            {demoMode ? "Preview moment" : "Open moment"}
           </Link>
-          {!state.current ? (
-            <Link href={`/projects/${vaultId}#state-${state.id}`} className="esi-workspace__cta">
+          {!state.current && !demoMode ? (
+            <Link href={momentHref} className="esi-workspace__cta">
               Restore
             </Link>
           ) : null}
-          <Link href={`/projects/${vaultId}#chronicle`} className="esi-workspace__cta">
-            Full Chronicle
+          <Link href={chronicleHref} className="esi-workspace__cta">
+            {demoMode ? "All vaults" : "Full Chronicle"}
           </Link>
         </div>
       </div>

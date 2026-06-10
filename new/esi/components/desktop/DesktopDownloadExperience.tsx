@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DesktopDownloadTestSiteBanner } from "@/components/desktop/DesktopDownloadTestSiteBanner";
+import { ESI_DESK } from "@/lib/copy/brand";
 import { Card } from "@/components/ui/Card";
 
 type DesktopInfoResponse = {
@@ -149,10 +150,10 @@ export function DesktopDownloadExperience({
             <p className="text-sm font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
               Desktop app
             </p>
-            <h1 className={headingClass}>Download Esi Desktop (Windows)</h1>
+            <h1 className={headingClass}>Download {ESI_DESK} (Windows)</h1>
           </>
         ) : (
-          <h3 className={headingClass}>Esi Desktop (Windows)</h3>
+          <h3 className={headingClass}>{ESI_DESK} (Windows)</h3>
         )}
         <p className={subClass}>
           {loading
@@ -166,7 +167,7 @@ export function DesktopDownloadExperience({
       <DesktopDownloadTestSiteBanner />
 
       <p className="max-w-2xl text-xs leading-relaxed text-[var(--esi-text-muted)]">
-        By installing Esi Desktop you agree to the{" "}
+        By installing {ESI_DESK} you agree to the{" "}
         <Link href="/legal/installer-agreement" className="font-medium text-[var(--esi-text)] underline-offset-2 hover:underline">
           License Agreement
         </Link>{" "}

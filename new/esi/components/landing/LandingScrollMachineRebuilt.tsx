@@ -2,6 +2,9 @@
 
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { CadOpenConnectScene, OpenConnectFrame } from "@/components/landing/CadOpenConnectScene";
+import { CadStageGridSvg } from "@/components/landing/CadStageGridSvg";
+import { ScrollStoryGrid } from "@/components/landing/ScrollStoryGrid";
 
 type MergeChoice = "branch" | "merge";
 type PmChoice = "restart" | "continue";
@@ -22,11 +25,12 @@ const PHASES: PhaseRange[] = [
   { start: 0.56, end: 0.7 }, // 6 reopen CAD → ESI sync → exact frame restored
   { start: 0.7, end: 0.8 }, // 7 collab ping → Alex update → branch/merge gate
   { start: 0.8, end: 0.84 }, // 8 merge outcome
-  { start: 0.84, end: 0.9 }, // 9 ship
-  { start: 0.9, end: 0.94 }, // 10 client pivot (context only)
-  { start: 0.94, end: 0.99 }, // 11 trace-back gate (interactive)
-  { start: 0.99, end: 0.995 }, // 12 trace outcome
-  { start: 0.995, end: 1.0 }, // 13 finish
+  { start: 0.84, end: 0.88 }, // 9 ship
+  { start: 0.88, end: 0.915 }, // 10 client message (text only)
+  { start: 0.915, end: 0.945 }, // 11 rewind on grid (car only)
+  { start: 0.945, end: 0.985 }, // 12 trace-back gate (interactive)
+  { start: 0.985, end: 0.993 }, // 13 trace outcome
+  { start: 0.993, end: 1.0 }, // 14 finish
 ];
 
 const MERGE_RAW_GATE = PHASES[7].end;
@@ -39,7 +43,7 @@ const CAD_P7_MESSAGE_START = CAD_P7 + 0.022;
 const CAD_P7_MESSAGE_FULL = CAD_P7 + 0.044;
 const CAD_P7_MERGE_UI_START = CAD_P7 + 0.05;
 const CAD_P7_MERGE_UI_FULL = CAD_P7 + 0.072;
-const PM_RAW_GATE = PHASES[11].end;
+const PM_RAW_GATE = PHASES[12].end;
 const PM_STORY_HOLD = PM_RAW_GATE - 0.004;
 const AUTO_PICK_DELAY_MS = 2600;
 /** Sheet → fullscreen handoff window (inside phase 4/5 overlap). */
@@ -403,14 +407,14 @@ const PANELS = [
     phase: 1,
     tag: "OPEN CAD",
     title: "You open your CAD.",
-    text: "Blank screen. Hover the CAD tile. Click — your workspace opens.",
+    text: "Hover the tile. Click — workspace blooms. A thread ties CAD to your Chronicle.",
     pos: "tr",
   },
   {
     phase: 2,
     tag: "CONNECT",
     title: "CAD connects to ESI.",
-    text: "Sync resolves into ESI. Every save from here lives on your timeline.",
+    text: "The line completes — CAD syncs to Esi. Every save lands on the time machine.",
     pos: "tl",
   },
   {
@@ -466,18 +470,25 @@ const PANELS = [
     phase: 10,
     tag: "CLIENT",
     title: "The client pivots.",
-    text: "They want the older direction—not the line you just shipped.",
-    pos: "bl",
+    text: "One line of feedback — no noise yet.",
+    pos: "tr",
   },
   {
     phase: 11,
-    tag: "YOUR CALL",
-    title: "Trace back on ESI.",
-    text: "Pick v06 to restart from the stable anchor, or stay on v12 and branch later.",
+    tag: "REWIND",
+    title: "v06 is still on the clock.",
+    text: "The timeline remembers. Scrub back without losing the ship line.",
     pos: "tl",
   },
   {
-    phase: 13,
+    phase: 12,
+    tag: "YOUR CALL",
+    title: "Restart or stay.",
+    text: "Pick v06 to anchor, or keep v12 and branch later.",
+    pos: "tr",
+  },
+  {
+    phase: 14,
     tag: "DONE",
     title: "One timeline.",
     text: "Every update, combine, and restore—recorded on the same clock.",
@@ -495,11 +506,13 @@ function panelOpacityVar(phase: number): string {
     case 8:
       return "calc(var(--esi-sm-p8) * var(--esi-sm-choice-lock, 0))";
     case 10:
-      return "calc(var(--esi-sm-p10) * (1 - var(--esi-sm-wait-pm, 0)))";
+      return "var(--esi-sm-p10)";
     case 11:
-      return "calc(var(--esi-sm-p11) * (0.2 + var(--esi-sm-wait-pm, 0) * 0.8))";
-    case 13:
-      return "calc(var(--esi-sm-p13) * var(--esi-sm-pm-lock, 0))";
+      return "var(--esi-sm-p11)";
+    case 12:
+      return "calc(var(--esi-sm-p12) * (0.15 + var(--esi-sm-wait-pm, 0) * 0.85))";
+    case 14:
+      return "calc(var(--esi-sm-p14) * var(--esi-sm-pm-lock, 0))";
     default:
       return `var(--esi-sm-p${phase})`;
   }
@@ -2041,52 +2054,37 @@ function CadMergeOutcomeScene() {
   );
 }
 
-/** Phase 11 — fork UI: two paths, no copy stacked on the car. */
-function CadPmGateScene() {
+/** Phase 10 — client words only (no card, no car). */
+function ClientMessageScene() {
+  return (
+    <g className="esi-sm-client-beat" aria-hidden>
+      <text x={600} y={200} textAnchor="middle" fontSize={10} letterSpacing={3.6} fill="rgba(255,255,255,0.42)">
+        CLIENT
+      </text>
+      <text x={600} y={248} textAnchor="middle" fontSize={22} fontWeight={600} letterSpacing={-0.02} fill="rgba(252,252,254,0.96)">
+        Prefer an earlier direction
+      </text>
+      <text x={600} y={286} textAnchor="middle" fontSize={11} letterSpacing={0.08} fill="rgba(200,210,230,0.68)">
+        v06 reads better than the v12 you just shipped
+      </text>
+    </g>
+  );
+}
+
+/** Phase 11 — car on grid only; choice comes in phase 12 via dock. */
+function ClientRewindScene() {
   return (
     <>
-      <g className="esi-sm-pm-gate-stage" aria-hidden>
-        <rect
-          x={148}
-          y={88}
-          width={904}
-          height={424}
-          rx={22}
-          fill="rgba(8,10,16,0.35)"
-          stroke="rgba(255,255,255,0.1)"
-          strokeWidth={1}
-        />
-        <g className="esi-sm-pm-gate-ship">
-          <Car3D x={248} y={168} scale={0.78} yaw={0.44} />
-        </g>
-        <g className="esi-sm-pm-gate-anchor">
-          <Car3D x={700} y={188} scale={0.52} yaw={0.48} />
-        </g>
+      <CadStageGridSvg />
+      <g className="esi-sm-rewind-ship" aria-hidden>
+        <Car3D x={248} y={178} scale={0.86} yaw={0.46} />
       </g>
-      <g className="esi-sm-pm-gate-path esi-sm-pm-gate-path--restart" aria-hidden>
-        <rect x={128} y={368} width={360} height={148} rx={16} fill="rgba(255,255,255,0.04)" stroke="rgba(200,220,255,0.42)" strokeWidth={1.1} />
-        <text x={308} y={408} textAnchor="middle" fontSize={10} letterSpacing={3.2} fill="rgba(200,220,255,0.82)">
-          RESTART
-        </text>
-        <text x={308} y={438} textAnchor="middle" fontSize={22} fontWeight={600} letterSpacing={1} fill="rgba(252,252,254,0.96)">
-          v06
-        </text>
-        <text x={308} y={468} textAnchor="middle" fontSize={9.5} letterSpacing={1.2} fill="rgba(200,210,230,0.62)">
-          Anchor the timeline at the stable line
-        </text>
+      <g className="esi-sm-rewind-ghost" aria-hidden>
+        <Car3D x={220} y={196} scale={0.82} yaw={0.42} wire />
       </g>
-      <g className="esi-sm-pm-gate-path esi-sm-pm-gate-path--stay" aria-hidden>
-        <rect x={712} y={368} width={360} height={148} rx={16} fill="rgba(255,255,255,0.05)" stroke="rgba(168,236,200,0.45)" strokeWidth={1.1} />
-        <text x={892} y={408} textAnchor="middle" fontSize={10} letterSpacing={3.2} fill="rgba(168,236,200,0.88)">
-          STAY
-        </text>
-        <text x={892} y={438} textAnchor="middle" fontSize={22} fontWeight={600} letterSpacing={1} fill="rgba(252,252,254,0.96)">
-          v12
-        </text>
-        <text x={892} y={468} textAnchor="middle" fontSize={9.5} letterSpacing={1.2} fill="rgba(200,210,230,0.62)">
-          Keep the ship line · branch when ready
-        </text>
-      </g>
+      <text className="esi-sm-rewind-caption" x={600} y={520} textAnchor="middle" fontSize={9} letterSpacing={2.8} fill="rgba(255,255,255,0.5)">
+        SCRUB THE TIMELINE · v06 IS STILL THERE
+      </text>
     </>
   );
 }
@@ -2225,9 +2223,15 @@ export function LandingScrollMachineRebuilt() {
       const q5 = phaseLocal(storyP, PHASES[5].start, PHASES[5].end);
       /** Short crossfade: 4-view sheet hands off to fullscreen 3D (no stacked viewports). */
       const sheetTo3dCross = smoothstep01(storyP, CAD_SHEET_TO_3D_CROSS_START, CAD_SHEET_TO_3D_CROSS_END);
-      for (let i = 0; i < 14; i += 1) {
+      section.style.setProperty("--esi-sm-rail-beat", storyP.toFixed(4));
+      section.style.setProperty(
+        "--esi-sm-rail-pm-focus",
+        clamp01(phaseLocal(storyP, PHASES[11].start, PHASES[12].end) * 1.15).toFixed(3),
+      );
+
+      for (let i = 0; i < 15; i += 1) {
         const r = PHASES[i];
-        const fade = i >= 10 && i <= 13 ? 0.018 : 0.042;
+        const fade = i >= 10 && i <= 14 ? 0.022 : 0.042;
         let stagedOpacity = phaseOpacity(storyP, r.start, r.end, fade);
         if (i === 4) stagedOpacity *= 1 - sheetTo3dCross;
         if (i === 5) {
@@ -2238,16 +2242,33 @@ export function LandingScrollMachineRebuilt() {
         section.style.setProperty(`--esi-sm-q${i}`, phaseLocal(storyP, r.start, r.end).toFixed(4));
         section.style.setProperty(`--esi-sm-t${i}`, "0");
       }
+      const q0 = phaseLocal(storyP, PHASES[0].start, PHASES[0].end);
       const q2 = phaseLocal(storyP, PHASES[2].start, PHASES[2].end);
       const q4Smooth = q4 * q4 * (3 - 2 * q4);
       const hit = clamp01((q1 - 0.78) * 7) * (1 - clamp01((q1 - 0.9) * 8));
-      // Ensure the phase-1 opening reaches full expansion before phase handoff.
-      const openFlow = clamp01((q1 - 0.76) * 4.2);
-      // Sequence: grid fully appears first, then CAD connects to ESI.
-      const connectProgress = clamp01((q2 - 0.72) * 3.6);
+      const openFlow = easeOutCubic(clamp01((q1 - 0.74) * 3.8));
+      const connectProgress = easeOutCubic(clamp01((q2 - 0.55) * 2.4));
+      const ptrT = smoothstep01(q1, 0.05, 0.7);
+      const ptrFade = 1 - smoothstep01(q1, 0.74, 0.9);
+      const ptrClick = clamp01((q1 - 0.7) * 14) * ptrFade;
+      const tileHover = smoothstep01(q1, 0.36, 0.66);
+      const chronicleWake =
+        smoothstep01(q1, 0.08, 0.42) * 0.55 + connectProgress * 0.95;
+      const tileA = clamp01(1 - openFlow * 1.15);
+      const syncLabel = smoothstep01(connectProgress, 0.42, 0.9);
+
       section.style.setProperty("--esi-sm-hit", hit.toFixed(3));
       section.style.setProperty("--esi-sm-openflow", openFlow.toFixed(3));
       section.style.setProperty("--esi-sm-connect-progress", connectProgress.toFixed(3));
+      section.style.setProperty("--esi-sm-oc-ptr-t", ptrT.toFixed(4));
+      section.style.setProperty("--esi-sm-oc-ptr-fade", ptrFade.toFixed(4));
+      section.style.setProperty("--esi-sm-oc-ptr-click", ptrClick.toFixed(4));
+      section.style.setProperty("--esi-sm-oc-tile-hover", tileHover.toFixed(4));
+      section.style.setProperty("--esi-sm-oc-tile", tileA.toFixed(4));
+      section.style.setProperty("--esi-sm-oc-shell", openFlow.toFixed(4));
+      section.style.setProperty("--esi-sm-oc-chronicle", chronicleWake.toFixed(4));
+      section.style.setProperty("--esi-sm-oc-thread", connectProgress.toFixed(4));
+      section.style.setProperty("--esi-sm-oc-sync", syncLabel.toFixed(4));
       section.style.setProperty("--esi-sm-q4-eased", q4Smooth.toFixed(3));
       const q5Smooth = q5 * q5 * (3 - 2 * q5);
       section.style.setProperty("--esi-sm-q5-eased", q5Smooth.toFixed(3));
@@ -2317,7 +2338,10 @@ export function LandingScrollMachineRebuilt() {
       const cadSideFoldEased = q5 > 0.04 ? 1 : q4Smooth;
       section.style.setProperty("--esi-sm-cad-side-fold", cadSideFoldEased.toFixed(3));
       section.style.setProperty("--esi-sm-sync-clarity", clamp01((connectProgress - 0.08) * 1.6).toFixed(3));
-      section.style.setProperty("--esi-sm-rail-opacity", clamp01((q2 - 0.74) * 3.8).toFixed(3));
+      section.style.setProperty(
+        "--esi-sm-rail-opacity",
+        clamp01(q0 * 1.8 + q1 * 0.35 + connectProgress * 0.95).toFixed(3),
+      );
       // Hard gate: shapes start only after sync-to-ESI is essentially complete.
       section.style.setProperty("--esi-sm-car-enter", clamp01((connectProgress - 0.96) * 25).toFixed(3));
     };
@@ -2348,107 +2372,14 @@ export function LandingScrollMachineRebuilt() {
     >
       <div className="esi-landing__sm-sticky">
         <div className="esi-landing__sm-stage">
-          <SceneFrame i={0}>
-            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+          <ScrollStoryGrid />
+          <OpenConnectFrame>
+            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--open-connect">
+              <CadOpenConnectScene />
             </svg>
-          </SceneFrame>
-          <SceneFrame i={1}>
-            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
-              <defs>
-                <linearGradient id="esi-pointer-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#ffffff" />
-                  <stop offset="58%" stopColor="#edf1f8" />
-                  <stop offset="100%" stopColor="#d8deea" />
-                </linearGradient>
-                <radialGradient id="esi-pointer-halo" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="rgba(190,214,255,0.08)" />
-                  <stop offset="100%" stopColor="rgba(190,214,255,0.02)" />
-                </radialGradient>
-                <filter id="esi-pointer-shadow" x="-120%" y="-120%" width="320%" height="320%">
-                  <feDropShadow dx="0" dy="1.3" stdDeviation="1.1" floodColor="#000000" floodOpacity="0.4" />
-                  <feDropShadow dx="0" dy="5" stdDeviation="4.8" floodColor="#000000" floodOpacity="0.2" />
-                </filter>
-                <linearGradient id="esi-cad-tile-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="rgba(28,30,36,0.99)" />
-                  <stop offset="100%" stopColor="rgba(12,14,18,0.99)" />
-                </linearGradient>
-                <linearGradient id="esi-cad-chip-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="rgba(255,255,255,0.16)" />
-                  <stop offset="100%" stopColor="rgba(255,255,255,0.05)" />
-                </linearGradient>
-              </defs>
-              <g className="esi-sm-cad-launch" opacity="0.96">
-                <rect className="esi-sm-cad-tile" x="482" y="448" width="236" height="78" rx="16" fill="url(#esi-cad-tile-grad)" stroke="rgba(255,255,255,0.24)" />
-                <rect x="484" y="450" width="232" height="20" rx="10" fill="rgba(255,255,255,0.06)" />
-                <path d="M 512 498 L 512 478 L 524 470 L 536 478 L 536 498 L 524 506 Z" fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth="1.25" />
-                <line x1="524" y1="470" x2="524" y2="506" stroke="rgba(255,255,255,0.8)" strokeWidth="1.05" />
-                <line x1="512" y1="478" x2="524" y2="486" stroke="rgba(255,255,255,0.72)" strokeWidth="1.05" />
-                <line x1="536" y1="478" x2="524" y2="486" stroke="rgba(255,255,255,0.72)" strokeWidth="1.05" />
-                <text className="esi-sm-cad-label" x="558" y="493" textAnchor="start" fontSize="11" letterSpacing="3" fill="rgba(255,255,255,0.78)">
-                  CAD SOFTWARE
-                </text>
-              </g>
-              <g className="esi-sm-open-pointer">
-                <circle className="esi-sm-open-pointer-glow" cx="8" cy="8" r="18" fill="url(#esi-pointer-halo)" />
-                <circle className="esi-sm-open-pointer-core" cx="8" cy="8" r="8" />
-              </g>
-              {cadOpen && (
-                <g className="esi-sm-cad-grid-open" aria-hidden>
-                  <circle className="esi-sm-grid-bam" cx="600" cy="488" r="10" fill="none" stroke="rgba(255,255,255,0.78)" strokeWidth="1.4" />
-                  <g className="esi-sm-cad-open-shell">
-                    <rect
-                      className="esi-sm-cad-open-shell-frame"
-                      x="128"
-                      y="78"
-                      width="944"
-                      height="444"
-                      rx="20"
-                      fill="rgba(8,10,14,0.18)"
-                      stroke="rgba(255,255,255,0.22)"
-                    />
-                    <CadStageGrid />
-                  </g>
-                </g>
-              )}
-            </svg>
-          </SceneFrame>
+          </OpenConnectFrame>
           {cadOpen && (
             <>
-              <SceneFrame i={2}>
-                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
-              <g className="esi-sm-grid-pop" aria-hidden>
-                <CadStageGrid />
-              </g>
-              <path
-                className="esi-sm-cad-to-esi"
-                d="M 600 488 C 540 508, 442 522, 318 520"
-                fill="none"
-                stroke="rgba(255,255,255,0.52)"
-                strokeWidth="1.3"
-                strokeDasharray="3 7"
-              />
-              <circle className="esi-sm-cad-to-esi-node" cx="318" cy="520" r="4.5" />
-              <circle className="esi-sm-cad-to-esi-ping" cx="318" cy="520" r="7" />
-              <circle className="esi-sm-cad-to-esi-pulse" r="2.8">
-                <animateMotion
-                  dur="1.45s"
-                  repeatCount="indefinite"
-                  path="M 600 488 C 540 508, 442 522, 318 520"
-                />
-              </circle>
-              <text
-                className="esi-sm-cad-to-esi-label"
-                x="374"
-                y="502"
-                textAnchor="middle"
-                fontSize="9.5"
-                letterSpacing="2.1"
-                fill="rgba(255,255,255,0.72)"
-              >
-                SYNCED TO ESI
-              </text>
-                </svg>
-              </SceneFrame>
               <SceneFrame i={3}>
                 <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
                   <CadStageGrid />
@@ -2553,50 +2484,34 @@ export function LandingScrollMachineRebuilt() {
             </svg>
               </SceneFrame>
               <SceneFrame i={10}>
-            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--client">
-              <g className="esi-sm-rewind-ghost" aria-hidden>
-                <Car3D x={220} y={196} scale={0.82} yaw={0.42} />
-              </g>
-              <g className="esi-sm-rewind-core" aria-hidden>
-                <Car3D x={248} y={178} scale={0.86} yaw={0.46} />
-              </g>
-              <g className="esi-sm-client-toast" aria-hidden>
-                <rect x={382} y={72} width={436} height={88} rx={14} fill="rgba(14,18,28,0.96)" stroke="rgba(255,255,255,0.22)" strokeWidth={1} />
-                <circle cx={418} cy={116} r={18} fill="rgba(48,38,32,0.98)" stroke="rgba(255,180,140,0.55)" strokeWidth={1} />
-                <text x={418} y={120} textAnchor="middle" fontSize={9} fontWeight={600} letterSpacing={1} fill="rgba(255,220,200,0.95)">
-                  C
-                </text>
-                <text x={452} y={106} textAnchor="start" fontSize={11} fontWeight={600} letterSpacing={0.5} fill="rgba(252,252,254,0.96)">
-                  Client prefers an earlier direction
-                </text>
-                <text x={452} y={128} textAnchor="start" fontSize={9.5} letterSpacing={1.3} fill="rgba(200,210,230,0.68)">
-                  v06 reads better than the v12 you just shipped
-                </text>
-              </g>
-            </svg>
+                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--client">
+                  <ClientMessageScene />
+                </svg>
               </SceneFrame>
-              <SceneFrame i={11} gate="pm">
-            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--pm-gate">
-              <CadPmGateScene />
-            </svg>
+              <SceneFrame i={11}>
+                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--rewind">
+                  <ClientRewindScene />
+                </svg>
               </SceneFrame>
-              <SceneFrame i={12}>
-            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
-              {pmChoice === "continue" ? <Car3D x={170} y={184} scale={0.9} yaw={0.47} /> : <Car3D x={220} y={196} scale={0.86} yaw={0.36} />}
-            </svg>
+              <SceneFrame i={12} gate="pm">
+                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--pm-gate">
+                  <CadStageGridSvg />
+                </svg>
               </SceneFrame>
               <SceneFrame i={13}>
-            <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--hero">
-              <g className="esi-sm-hero-panel" aria-hidden>
-                <rect x="110" y="52" width="980" height="496" rx="24" fill="rgba(10,12,18,0.76)" stroke="rgba(255,255,255,0.18)" />
-              </g>
-              <g className="esi-sm-hero-car" aria-hidden>
-                <Car3D x={200} y={148} scale={0.88} yaw={0.48} />
-              </g>
-              <text className="esi-sm-hero-tag" x="600" y="532" textAnchor="middle" fontSize="12" letterSpacing="4">
-                ONE TIMELINE · EVERY VERSION ACCOUNTED FOR
-              </text>
-            </svg>
+                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg">
+                  {pmChoice === "continue" ? <Car3D x={170} y={184} scale={0.9} yaw={0.47} /> : <Car3D x={220} y={196} scale={0.86} yaw={0.36} />}
+                </svg>
+              </SceneFrame>
+              <SceneFrame i={14}>
+                <svg viewBox="0 0 1200 600" className="esi-landing__sm-svg esi-landing__sm-svg--hero">
+                  <g className="esi-sm-hero-car" aria-hidden>
+                    <Car3D x={200} y={148} scale={0.88} yaw={0.48} />
+                  </g>
+                  <text className="esi-sm-hero-tag" x="600" y="532" textAnchor="middle" fontSize="12" letterSpacing="4">
+                    ONE TIMELINE · EVERY VERSION ACCOUNTED FOR
+                  </text>
+                </svg>
               </SceneFrame>
             </>
           )}
@@ -2657,7 +2572,7 @@ export function LandingScrollMachineRebuilt() {
                 <span className="esi-landing__sm-pm-countdown-fill" />
               </div>
               <p className="esi-landing__sm-choice-hint esi-landing__sm-choice-hint--pm">
-                Tap a path below · auto-restarts from <strong>v06</strong> in a few seconds
+                <strong>v06</strong> or <strong>v12</strong> — tap below
               </p>
               <div className="esi-landing__sm-choice-row esi-landing__sm-choice-row--pm">
                 <button

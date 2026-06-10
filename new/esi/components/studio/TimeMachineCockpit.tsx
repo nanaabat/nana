@@ -3,20 +3,47 @@
 import { useEffect, useMemo, useState } from "react";
 import { TimeMachineDisplay } from "@/components/studio/TimeMachineDisplay";
 import { TimeMachineIgnition } from "@/components/studio/TimeMachineIgnition";
+import { TimeMachineOpening } from "@/components/studio/TimeMachineOpening";
+import { TIME_MACHINE_BRAND, TIME_MACHINE_STUDIO } from "@/lib/copy/time-machine";
 import type { StudioVaultChronicle } from "@/lib/db/states";
 import type { ProjectWithMeta } from "@/types/project";
 
 type TimeMachineCockpitProps = {
   projects: ProjectWithMeta[];
+  /** When set, skips API and uses showcase vaults (demo mode). */
+  demoVaults?: StudioVaultChronicle[];
+  demoProjectLinks?: boolean;
+  selectedVaultId?: string | null;
+  onSelectVault?: (id: string) => void;
 };
 
-export function TimeMachineCockpit({ projects }: TimeMachineCockpitProps) {
-  const [vaults, setVaults] = useState<StudioVaultChronicle[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedVaultId, setSelectedVaultId] = useState<string | null>(null);
+export function TimeMachineCockpit({
+  projects,
+  demoVaults,
+  demoProjectLinks = false,
+  selectedVaultId: controlledVaultId,
+  onSelectVault,
+}: TimeMachineCockpitProps) {
+  const isDemo = Boolean(demoVaults?.length);
+  const [vaults, setVaults] = useState<StudioVaultChronicle[]>(demoVaults ?? []);
+  const [loading, setLoading] = useState(!isDemo);
+  const [internalVaultId, setInternalVaultId] = useState<string | null>(
+    demoVaults?.[0]?.project.id ?? null
+  );
+  const selectedVaultId = controlledVaultId ?? internalVaultId;
+  const setSelectedVaultId = onSelectVault ?? setInternalVaultId;
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   useEffect(() => {
+    if (demoVaults?.length) {
+      setVaults(demoVaults);
+      if (!controlledVaultId && demoVaults[0]) {
+        setSelectedVaultId(demoVaults[0].project.id);
+      }
+      setLoading(false);
+      return;
+    }
+
     async function load() {
       try {
         const res = await fetch("/api/studio/chronicle", { credentials: "include", cache: "no-store" });
@@ -38,7 +65,7 @@ export function TimeMachineCockpit({ projects }: TimeMachineCockpitProps) {
       }
     }
     void load();
-  }, [projects]);
+  }, [projects, demoVaults]);
 
   const activeVault = useMemo(
     () => vaults.find((v) => v.project.id === selectedVaultId) ?? null,
@@ -56,11 +83,12 @@ export function TimeMachineCockpit({ projects }: TimeMachineCockpitProps) {
 
   if (loading) {
     return (
-      <div className="esi-tm-cockpit esi-tm-cockpit--loading" aria-busy="true">
-        <div className="esi-tm-machine esi-tm-machine--loading">
-          <p className="esi-tm-cockpit__loading">Loading project into the machine…</p>
-        </div>
-      </div>
+      <TimeMachineOpening
+        mode="loading"
+        stamp="live"
+        dialAnimate
+        subtitle=""
+      />
     );
   }
 
@@ -76,13 +104,11 @@ export function TimeMachineCockpit({ projects }: TimeMachineCockpitProps) {
     <section className="esi-tm-cockpit" aria-labelledby="tm-cockpit-heading">
       <header className="esi-tm-cockpit__header">
         <div>
-          <p className="esi-studio__eyebrow">Design time machine</p>
+          <p className="esi-studio__eyebrow">{TIME_MACHINE_BRAND.eyebrow}</p>
           <h2 id="tm-cockpit-heading" className="esi-tm-cockpit__title">
-            Your vault, on the machine.
+            {TIME_MACHINE_BRAND.title}
           </h2>
-          <p className="esi-tm-cockpit__lede">
-            Scrub through every commit — the project appears in the viewport exactly as it was saved.
-          </p>
+          <p className="esi-tm-cockpit__lede">{TIME_MACHINE_STUDIO.cockpit.lede}</p>
         </div>
 
         {vaults.length > 1 ? (
@@ -111,6 +137,7 @@ export function TimeMachineCockpit({ projects }: TimeMachineCockpitProps) {
           states={states}
           index={selectedIndex}
           onIndexChange={setSelectedIndex}
+          demoMode={demoProjectLinks}
         />
       ) : null}
     </section>

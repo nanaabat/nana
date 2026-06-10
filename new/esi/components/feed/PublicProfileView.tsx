@@ -15,6 +15,7 @@ type PublicProfileViewProps = {
   moments: ProfileMoment[];
   publicProjects: PublicProjectSummary[];
   isOwner?: boolean;
+  vaultLinkOverride?: string;
 };
 
 export function PublicProfileView({
@@ -22,6 +23,7 @@ export function PublicProfileView({
   moments,
   publicProjects,
   isOwner = false,
+  vaultLinkOverride,
 }: PublicProfileViewProps) {
   const initials = profile.displayName
     .split(/\s+/)
@@ -96,6 +98,7 @@ export function PublicProfileView({
             moments={feedMoments}
             emptyTitle="No public moments yet"
             emptyBody="When this designer posts photos, clips, or public vault updates, they appear here."
+            vaultLinkOverride={vaultLinkOverride}
           />
         </section>
       </main>

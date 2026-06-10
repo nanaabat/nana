@@ -8,6 +8,8 @@ type MomentsFeedProps = {
   emptyTitle: string;
   emptyBody: string;
   onDelete?: (id: string) => void;
+  /** When set, all vault links use this href (e.g. demo → /demo/studio). */
+  vaultLinkOverride?: string;
 };
 
 function formatWhen(iso: string): string {
@@ -30,7 +32,13 @@ function kindLabel(kind: ProfileMoment["kind"]): string {
   }
 }
 
-export function MomentsFeed({ moments, emptyTitle, emptyBody, onDelete }: MomentsFeedProps) {
+export function MomentsFeed({
+  moments,
+  emptyTitle,
+  emptyBody,
+  onDelete,
+  vaultLinkOverride,
+}: MomentsFeedProps) {
   if (moments.length === 0) {
     return (
       <div className="esi-feed__empty">
@@ -74,7 +82,10 @@ export function MomentsFeed({ moments, emptyTitle, emptyBody, onDelete }: Moment
             </div>
             <p className="esi-feed__card-caption">{moment.caption}</p>
             {moment.projectId ? (
-              <Link href={`/projects/${moment.projectId}`} className="esi-feed__card-link">
+              <Link
+                href={vaultLinkOverride ?? `/projects/${moment.projectId}`}
+                className="esi-feed__card-link"
+              >
                 Open vault →
               </Link>
             ) : null}

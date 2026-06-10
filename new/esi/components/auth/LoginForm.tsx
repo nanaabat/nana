@@ -187,7 +187,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
     <div className="esi-auth__form">
       {desktopExchangeKeyHash && (
         <div className="esi-auth__handoff">
-          <p className="esi-auth__handoff-title">Signing in for Esi Desktop</p>
+          <p className="esi-auth__handoff-title">Signing in for Esi desk</p>
           <p className="esi-auth__hint">
             Complete Google or email sign-in below. When you’re done, the desktop app connects
             automatically.

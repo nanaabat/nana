@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { landing } from "@/components/landing/landing-content";
 
 type Lane = 0 | 1 | 2;
 type Node = {
@@ -230,7 +231,11 @@ export function LandingTimeMachineDemo() {
   return (
     <div ref={scrollTrackRef} className="esi-tm-demo-track" style={spreadStyle}>
       <div className="esi-tm-demo-sticky">
-        <div ref={rootRef} className="esi-tm-demo" aria-label="Time machine — scrub every version">
+        <div
+          ref={rootRef}
+          className="esi-tm-demo"
+          aria-label={`${landing.timeMachineDemo.title} — scrub every version on the Chronicle`}
+        >
       <div className="esi-tm-demo__dates" aria-hidden>
         {DATE_MARKS.map((d) => (
           <span
@@ -352,7 +357,7 @@ export function LandingTimeMachineDemo() {
         ref={scrubTrackRef}
         className="esi-tm-demo__track"
         role="slider"
-        aria-label="Scrub timeline"
+        aria-label={landing.timeMachineDemo.scrubLabel}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress * 100)}

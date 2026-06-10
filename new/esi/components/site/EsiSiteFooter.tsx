@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { EsiTagline } from "@/components/brand/EsiTagline";
+import { landing } from "@/components/landing/landing-content";
 import {
   esiSiteFooter,
-  getEsiSiteFooterTracks,
+  getEsiSiteFooterSections,
   type SiteFooterVariant,
 } from "@/components/site/site-footer";
 
@@ -11,50 +13,56 @@ type EsiSiteFooterProps = {
 };
 
 export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFooterProps) {
-  const tracks = getEsiSiteFooterTracks(variant);
+  const sections = getEsiSiteFooterSections(variant);
 
   return (
     <footer className={`esi-site-footer${className ? ` ${className}` : ""}`}>
       <div className="esi-site-footer__inner">
         <div className="esi-site-footer__brand">
-          <div className="esi-site-footer__brand-top">
-            <Link
-              href="/"
-              className="esi-site-footer__wordmark-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c0c0d]"
-            >
-              <span className="esi-site-footer__logo">
-                Esi
-                <span className="esi-site-footer__logo-dot" aria-hidden />
-              </span>
-            </Link>
-          </div>
+          <Link
+            href="/"
+            className="esi-site-footer__wordmark-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-pop-bg)]"
+          >
+            <span className="esi-site-footer__wordmark">{landing.hero.brandLine}</span>
+          </Link>
 
-          <div className="esi-site-footer__brand-bottom">
-            <div className="esi-site-footer__mark" aria-label="Powered by aba">
-              <span className="esi-site-footer__mark-line">Powered by</span>
-              <span className="esi-site-footer__mark-aba">{esiSiteFooter.poweredBy}</span>
-            </div>
-            <p className="esi-site-footer__copyright">{esiSiteFooter.copyright}</p>
-          </div>
+          <p className="esi-site-footer__eyebrow">Chronicle</p>
+          <p className="esi-site-footer__tagline">
+            <EsiTagline />
+          </p>
+
+          <Link href="/download/desktop" className="esi-site-footer__release-notes">
+            View release notes
+            <span className="esi-site-footer__release-notes-arrow" aria-hidden>
+              →
+            </span>
+          </Link>
+
+          <p className="esi-site-footer__credit">
+            <span className="esi-site-footer__credit-line">
+              <span className="esi-site-footer__credit-by">powered by</span>{" "}
+              <span className="esi-site-footer__credit-aba">{esiSiteFooter.poweredBy}</span>
+            </span>
+            <span className="esi-site-footer__credit-sep" aria-hidden>
+              ·
+            </span>
+            <span className="esi-site-footer__credit-year">{esiSiteFooter.copyright}</span>
+          </p>
         </div>
 
-        <div className="esi-site-footer__tracks">
-          {tracks.map((track, trackIndex) => (
-            <div key={`track-${trackIndex}`} className="esi-site-footer__track">
-              {track.sections.map((section) => (
-                <div key={section.title} className="esi-site-footer__section">
-                  <h3 className="esi-site-footer__section-title">{section.title}</h3>
-                  <ul className="esi-site-footer__links">
-                    {section.links.map((link) => (
-                      <li key={`${section.title}-${link.label}`}>
-                        <Link href={link.href} className="esi-site-footer__link">
-                          {link.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+        <div className="esi-site-footer__sections">
+          {sections.map((section) => (
+            <div key={section.title} className="esi-site-footer__section">
+              <h3 className="esi-site-footer__section-title">{section.title}</h3>
+              <ul className="esi-site-footer__links">
+                {section.links.map((link) => (
+                  <li key={`${section.title}-${link.label}`}>
+                    <Link href={link.href} className="esi-site-footer__link">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
         </div>

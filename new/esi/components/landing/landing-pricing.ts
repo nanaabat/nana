@@ -105,7 +105,7 @@ export const landingPricing = {
       id: "desktop-free",
       question: "Can I use the desktop app on Free?",
       answer:
-        "Yes. Download Esi Desktop, sign in with the same account, pair a project folder once, and commits sync to your web timeline — on every plan.",
+        "Yes. Download Esi desk, sign in with the same account, pair a project folder once, and commits sync to your web timeline — on every plan.",
     },
     {
       id: "formats",

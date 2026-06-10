@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { EsiWordmark } from "@/components/brand/EsiWordmark";
+import { EsiTagline } from "@/components/brand/EsiTagline";
+import { EsiLogo } from "@/components/brand/EsiLogo";
+import { ESI_DESK } from "@/lib/copy/brand";
 import { LoginVisual } from "@/components/auth/LoginVisual";
 import { landing } from "@/components/landing/landing-content";
 
@@ -18,17 +20,17 @@ export function LoginShell({ children }: LoginShellProps) {
           href="/"
           className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
         >
-          <EsiWordmark />
+          <EsiLogo />
         </Link>
         <nav className="esi-auth__nav" aria-label="Site">
           <Link href="#pricing" className={navLink}>
             Pricing
           </Link>
-          <Link href="/#story-memory" className={navLink}>
-            Flow
+          <Link href="#faq" className={navLink}>
+            FAQ
           </Link>
           <Link href="/#desktop" className={navLink}>
-            Desktop
+            {ESI_DESK}
           </Link>
           <Link href="/" className={navLink}>
             Home
@@ -42,7 +44,9 @@ export function LoginShell({ children }: LoginShellProps) {
             <div className="esi-auth__intro">
               <p className="esi-auth__brand">{landing.hero.brandLine}</p>
               <h1 className="esi-auth__display">Every memory, finally yours.</h1>
-              <p className="esi-auth__lede">{landing.meta.subtitle}</p>
+              <p className="esi-auth__lede">
+                <EsiTagline />
+              </p>
               <p className="esi-auth__sub">
                 Sign in or create an account — one timeline for every save, branch, and restore.
               </p>
@@ -65,22 +69,18 @@ export function LoginShell({ children }: LoginShellProps) {
               Download desktop app
             </Link>
 
-            <footer className="esi-auth__footer">
-              <div>
-                <p className="esi-auth__powered">
-                  Powered by <span className="esi-auth__aba">aba</span>
-                </p>
-                <Link href="#pricing" className="esi-auth__scroll-hint">
-                  Explore plans
-                  <span className="esi-auth__scroll-hint-arrow" aria-hidden>
-                    ↓
-                  </span>
-                </Link>
-              </div>
-              <Link href="/" className="esi-auth__back">
-                ← Back to home
+            <Link href="/demo" className="esi-auth__desktop-link">
+              See live preview — public profile &amp; time machine
+            </Link>
+
+            <p className="esi-auth__scroll-hint-wrap">
+              <Link href="#pricing" className="esi-auth__scroll-hint">
+                Plans &amp; FAQ below
+                <span className="esi-auth__scroll-hint-arrow" aria-hidden>
+                  ↓
+                </span>
               </Link>
-            </footer>
+            </p>
           </div>
         </div>
 

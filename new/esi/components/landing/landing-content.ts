@@ -2,12 +2,14 @@
  * Landing — keep strings short; time-machine feel lives in `LandingTimeSpine` + layout.
  */
 import type { TimeSpineMoment } from "@/components/landing/LandingTimeSpine";
+import { ESI_DESK, ESI_TAGLINE } from "@/lib/copy/brand";
+import { TIME_MACHINE_LANDING } from "@/lib/copy/time-machine";
 
 export const landing = {
   meta: {
     headlineLines: ["Time machine", "Scrub backward. Commit forward."] as const,
     /** One breath; hero hides if empty */
-    subtitle: "Your design time machine.",
+    subtitle: ESI_TAGLINE.full,
   },
 
   /**
@@ -28,6 +30,16 @@ export const landing = {
     scrollHint: "Want to know more",
   },
 
+  timeMachine: TIME_MACHINE_LANDING,
+
+  /** Workspace band — interactive spindle demo. */
+  timeMachineDemo: {
+    eyebrow: "Chronicle",
+    title: ESI_TAGLINE.heading,
+    lede: "Scrub the spindle — watch the project evolve save by save. Branch, merge, or jump back to any checkpoint.",
+    scrubLabel: "Scrub the Chronicle",
+  },
+
   /** Vertical spine — past → now → hint of future */
   timeSpineMoments: [
     { time: "Mon 09:14", title: "Massing study", lane: "model", kind: "past" },
@@ -43,7 +55,7 @@ export const landing = {
   },
 
   desktop: {
-    title: "Esi Desktop",
+    title: ESI_DESK,
     line: "Windows · same account · pair a project · commit from disk.",
   },
 

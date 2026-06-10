@@ -13,10 +13,10 @@ const LandingCloserLook = dynamic(
   }
 );
 
-const LandingScrollMachineRebuilt = dynamic(
+const LandingScrollStory = dynamic(
   () =>
-    import("@/components/landing/LandingScrollMachineRebuilt").then((m) => ({
-      default: m.LandingScrollMachineRebuilt,
+    import("@/components/landing/scroll-story/LandingScrollStory").then((m) => ({
+      default: m.LandingScrollStory,
     })),
   {
     loading: () => (
@@ -55,7 +55,7 @@ const LandingFeatureStories = dynamic(
 export function LandingDeferredStory() {
   return (
     <>
-      <LandingScrollMachineRebuilt />
+      <LandingScrollStory />
       <LandingFilm />
       <LandingFeatureStories />
       <LandingCloserLook />
