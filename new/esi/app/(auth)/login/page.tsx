@@ -78,7 +78,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <LandingPricing ctaHref="#esi-login-heading" />
       </section>
 
-      <EsiSiteFooter className="esi-auth__site-footer" />
+      <EsiSiteFooter className="esi-auth__site-footer" variant="login" />
     </div>
   );
 }

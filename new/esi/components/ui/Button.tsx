@@ -9,7 +9,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "border border-[var(--esi-border)] bg-[var(--esi-accent)] text-[var(--esi-text)] hover:bg-[var(--esi-surface-elevated)] focus:ring-2 focus:ring-[var(--esi-border)] focus:ring-offset-2 focus:ring-offset-[var(--esi-bg)]",
+    "border border-[var(--esi-border)] bg-[var(--esi-accent)] text-[var(--esi-on-accent)] hover:bg-[var(--esi-accent-hover)] focus:ring-2 focus:ring-[var(--esi-border)] focus:ring-offset-2 focus:ring-offset-[var(--esi-bg)]",
   secondary:
     "bg-[var(--esi-surface)] text-[var(--esi-text)] border border-[var(--esi-border)] hover:bg-[var(--esi-surface-elevated)]",
   ghost:

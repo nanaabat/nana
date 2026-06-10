@@ -2,7 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   async rewrites() {
-    return [{ source: "/@:handle", destination: "/u/:handle" }];
+    return [
+      { source: "/@nana-studio", destination: "/demo/profile" },
+      { source: "/@:handle", destination: "/u/:handle" },
+    ];
   },
   env: {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",

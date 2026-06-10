@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { EsiWordmark } from "@/components/brand/EsiWordmark";
+import { EsiTagline } from "@/components/brand/EsiTagline";
 import { LandingCta } from "@/components/landing/LandingCta";
 import { LandingDeferredStory } from "@/components/landing/LandingDeferredSections";
-import { LandingHeader } from "@/components/landing/LandingHeader";
+import { LandingSiteHeader } from "@/components/landing/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing/LandingMeProvider";
 import { LandingSection } from "@/components/landing/LandingSection";
 import { LandingTimeMachineDemo } from "@/components/landing/LandingTimeMachineDemo";
@@ -10,7 +10,6 @@ import { LandingTimeMachine } from "@/components/landing/LandingTimeMachine";
 import { landing, supportedFiles } from "@/components/landing/landing-content";
 import { DesktopDownloadCard } from "@/components/desktop/DesktopDownloadCard";
 import { DesktopDownloadTestSiteBanner } from "@/components/desktop/DesktopDownloadTestSiteBanner";
-import { LandingPricing } from "@/components/landing/LandingPricing";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 
 /**
@@ -20,27 +19,11 @@ import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 export default function LandingPage() {
   return (
     <LandingMeProvider>
-      <div className="esi-landing min-h-screen bg-[var(--esi-bg)]">
-        <div className="esi-landing__ambient" aria-hidden>
-          <div className="esi-landing__ambient-mesh" />
-          <div className="esi-landing__ambient-grid" />
-        </div>
-
+      <div className="esi-landing min-h-screen">
         <div className="relative z-10">
-          <header className="esi-landing__header sticky top-0 z-40 border-b border-[var(--esi-border)]/90 bg-[var(--esi-bg)]/85 px-6 py-5 backdrop-blur-md md:px-10">
-            <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-6">
-              <Link
-                href="/"
-                className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
-              >
-                <EsiWordmark />
-              </Link>
-              <LandingHeader />
-            </div>
-          </header>
+          <LandingSiteHeader />
 
-          <section className="esi-landing__hero relative overflow-hidden px-6 md:px-10">
-            <div className="esi-landing__hero-glow pointer-events-none absolute inset-0" aria-hidden />
+          <section className="esi-landing__hero relative px-6 md:px-10">
             <div className="esi-landing__hero-motion relative mx-auto flex w-full max-w-5xl flex-col items-center text-center">
               <p className="esi-landing__brand">{landing.hero.brandLine}</p>
 
@@ -60,7 +43,9 @@ export default function LandingPage() {
 
               <p className="esi-landing__hero-hint mt-3 font-mono text-[10px] uppercase tracking-[0.32em] text-[var(--esi-text-muted)]">
                 {landing.hero.scrollHint}
-                <span className="ml-1 inline-block translate-y-px">↓</span>
+                <span className="ml-1 inline-block translate-y-px" aria-hidden>
+                  ↓
+                </span>
               </p>
             </div>
           </section>
@@ -68,6 +53,13 @@ export default function LandingPage() {
           <LandingDeferredStory />
 
           <LandingSection id="workspace" className="esi-landing__band-pop esi-landing__workspace">
+            <div className="esi-landing__tm-demo-intro mx-auto max-w-3xl text-center">
+              <p className="esi-landing__tm-demo-eyebrow">{landing.timeMachineDemo.eyebrow}</p>
+              <h2 className="esi-landing__tm-demo-title">
+                <EsiTagline punct={false} />
+              </h2>
+              <p className="esi-landing__tm-demo-lede">{landing.timeMachineDemo.lede}</p>
+            </div>
             <LandingTimeMachineDemo />
           </LandingSection>
 
@@ -87,10 +79,6 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
-          </LandingSection>
-
-          <LandingSection className="esi-landing__band-pop esi-landing__pricing-band">
-            <LandingPricing />
           </LandingSection>
 
           <LandingSection className="esi-landing__band-pop">
