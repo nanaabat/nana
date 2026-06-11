@@ -14,3 +14,9 @@ Monorepo for **Esi** (hosted platform) and **OOO** (geometry memory engine — s
 
 **Start reading OOO:** [ooo/docs/README.md](ooo/docs/README.md)  
 **Start reading Esi:** [new/esi/docs/ooo/README.md](new/esi/docs/ooo/README.md) (Esi-facing OOO vocabulary; defers to `ooo/` for protocol and primitives)
+
+## Workflow
+
+- **OOO specs** → edit `ooo/`, commit, push to this repo. Pull on any machine.
+- **Esi product** → edit `new/esi/`, same repo, separate commits as needed.
+- Esi will implement geometric memory from `ooo/` (protocol, schemas, ADRs). `ooo/` is the engine contract; `new/esi/` is the platform.

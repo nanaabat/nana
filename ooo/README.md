@@ -1,5 +1,9 @@
 # OOO
 
+**Canonical home:** [`nana/ooo/`](.) in [github.com/nanaabat/nana](https://github.com/nanaabat/nana) — commit all OOO work here so you can `git pull` on any machine.
+
+**Esi** (`new/esi/`) is the platform that will implement geometric memory using this spec — protocol, schemas, and ADRs in this folder are the contract Esi and connectors build against.
+
 **OOO is the memory operating system for geometric design.**
 
 It transforms 2D and 3D design data into a living memory layer — enabling versioning, forking, reconciliation, retrieval, and AI reasoning across the complete history of a project. Drawings and models are not static files. They are spatial structures that evolve. OOO preserves that evolution, together with the decisions and intent behind every change.
@@ -91,3 +95,35 @@ OOO is built for Level 3. Levels 1 and 2 emerge as properties of the architectur
 ## Status
 
 OOO is in the **design and documentation phase**. No implementation yet. These documents define the foundation before code is written.
+
+---
+
+## Git workflow
+
+All OOO edits belong in the **nana** monorepo — not the old `Desktop\ooo` folder.
+
+```bash
+# Clone (any machine)
+git clone https://github.com/nanaabat/nana.git
+cd nana
+
+# Work on specs
+# edit ooo/docs/ … ooo/schemas/ … ooo/proto/
+
+git add ooo/
+git commit -m "Describe your OOO change"
+git push origin main
+
+# Another machine
+git pull origin main
+```
+
+| Path in repo | What you edit |
+|--------------|---------------|
+| `ooo/docs/` | Vision, protocol, ADRs, MVP gates |
+| `ooo/schemas/` | JSON Schema |
+| `ooo/proto/` | gRPC / protobuf |
+| `ooo/examples/` | Sample payloads |
+| `new/esi/` | Esi platform (separate commits when touching product code) |
+
+**Rule:** If it defines *what geometric memory is*, it goes in `ooo/`. If it is *how Esi presents or hosts* memory, it goes in `new/esi/`.
