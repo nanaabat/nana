@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ooo.dev/schemas/deltas.json",
+  "title": "OOO Channel Deltas",
+  "$defs": {
+    "GeometryEntityCreated": {
+      "type": "object",
+      "required": ["node_id", "kind", "class"],
+      "properties": {
+        "node_id": { "$ref": "common.json#/$defs/NodeId" },
+        "kind": { "$ref": "common.json#/$defs/EntityKind" },
+        "class": { "$ref": "common.json#/$defs/GeometricClass" },
+        "geometry": { "$ref": "geometry-buffer.json#/$defs/GeometryRef" },
+        "descriptor": { "$ref": "geometry-descriptor.json#/$defs/GeometryDescriptor" }
+      },
+      "additionalProperties": false
+    },
+    "GeometryEntityModified": {
+      "type": "object",
+      "required": ["node_id", "old_ref", "new_ref"],
+      "properties": {
+        "node_id": { "$ref": "common.json#/$defs/NodeId" },
+        "old_ref": { "$ref": "geometry-buffer.json#/$defs/GeometryRef" },
+        "new_ref": { "$ref": "geometry-buffer.json#/$defs/GeometryRef" },
+        "descriptor_before": { "$ref": "geometry-descriptor.json#/$defs/GeometryDescriptor" },
+        "descriptor_after": { "$ref": "geometry-descriptor.json#/$defs/GeometryDescriptor" }
+      },
+      "additionalProperties": false
+    },
+    "GeometryDelta": {
+      "type": "object",
+      "properties": {
+        "created": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/GeometryEntityCreated" }
+        },
+        "removed": {
+          "type": "array",
+          "items": { "$ref": "common.json#/$defs/NodeId" }
+        },
+        "modified": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/GeometryEntityModified" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "MaterialPropertyChange": {
+      "type": "object",
+      "required": ["node_id", "property", "old_value", "new_value"],
+      "properties": {
+        "node_id": { "$ref": "common.json#/$defs/NodeId" },
+        "property": { "type": "string" },
+        "old_value": {},
+        "new_value": {}
+      },
+      "additionalProperties": false
+    },
+    "MaterialDelta": {
+      "type": "object",
+      "required": ["modified"],
+      "properties": {
+        "modified": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/MaterialPropertyChange" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SpatialMove": {
+      "type": "object",
+      "required": ["node_id", "old_transform", "new_transform"],
+      "properties": {
+        "node_id": { "$ref": "common.json#/$defs/NodeId" },
+        "old_transform": { "$ref": "common.json#/$defs/Transform" },
+        "new_transform": { "$ref": "common.json#/$defs/Transform" }
+      },
+      "additionalProperties": false
+    },
+    "SpatialDelta": {
+      "type": "object",
+      "properties": {
+        "moved": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SpatialMove" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "RelationModified": {
+      "type": "object",
+      "required": ["relation_id", "field", "old_value", "new_value"],
+      "properties": {
+        "relation_id": { "$ref": "common.json#/$defs/RelationId" },
+        "field": { "type": "string" },
+        "old_value": {},
+        "new_value": {}
+      },
+      "additionalProperties": false
+    },
+    "RelationDelta": {
+      "type": "object",
+      "properties": {
+        "added": {
+          "type": "array",
+          "items": { "$ref": "spatial-entity.json#/$defs/Relation" }
+        },
+        "removed": {
+          "type": "array",
+          "items": { "$ref": "common.json#/$defs/RelationId" }
+        },
+        "modified": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RelationModified" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "RecordDeltas": {
+      "type": "object",
+      "properties": {
+        "geometry": { "$ref": "#/$defs/GeometryDelta" },
+        "material": { "$ref": "#/$defs/MaterialDelta" },
+        "spatial": { "$ref": "#/$defs/SpatialDelta" },
+        "relation": { "$ref": "#/$defs/RelationDelta" }
+      },
+      "additionalProperties": false
+    },
+    "Conflict": {
+      "type": "object",
+      "required": ["node_id", "channel", "base_value", "ours_value", "theirs_value"],
+      "properties": {
+        "node_id": { "$ref": "common.json#/$defs/NodeId" },
+        "channel": {
+          "type": "string",
+          "enum": ["geometry", "material", "spatial", "relation"]
+        },
+        "base_value": {},
+        "ours_value": {},
+        "theirs_value": {},
+        "resolution": {}
+      },
+      "additionalProperties": false
+    }
+  }
+}

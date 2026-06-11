@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ooo.dev/schemas/geometry-descriptor.json",
+  "title": "OOO Geometry Descriptor",
+  "$defs": {
+    "Metrics": {
+      "type": "object",
+      "properties": {
+        "volume": { "type": ["number", "null"], "description": "m³" },
+        "surface_area": { "type": ["number", "null"], "description": "m²" },
+        "length": { "type": ["number", "null"], "description": "m" },
+        "perimeter": { "type": ["number", "null"], "description": "m" },
+        "area": { "type": ["number", "null"], "description": "m²" }
+      },
+      "additionalProperties": false
+    },
+    "TopologySignature": {
+      "type": "object",
+      "required": ["class", "component_count"],
+      "properties": {
+        "class": {
+          "$ref": "common.json#/$defs/TopologyClass"
+        },
+        "genus": { "type": ["integer", "null"] },
+        "component_count": { "type": "integer", "minimum": 1 },
+        "euler_characteristic": { "type": ["integer", "null"] },
+        "fingerprint": {
+          "type": ["string", "null"],
+          "description": "SimHash for similarity hints only"
+        }
+      },
+      "additionalProperties": false
+    },
+    "GeometryDescriptor": {
+      "type": "object",
+      "required": ["bounds", "topology"],
+      "properties": {
+        "bounds": { "$ref": "common.json#/$defs/AABB" },
+        "metrics": { "$ref": "#/$defs/Metrics" },
+        "topology": { "$ref": "#/$defs/TopologySignature" }
+      },
+      "additionalProperties": false
+    },
+    "MetricsDelta": {
+      "type": "object",
+      "properties": {
+        "volume": { "$ref": "common.json#/$defs/MetricDelta" },
+        "surface_area": { "$ref": "common.json#/$defs/MetricDelta" },
+        "length": { "$ref": "common.json#/$defs/MetricDelta" },
+        "area": { "$ref": "common.json#/$defs/MetricDelta" }
+      },
+      "additionalProperties": false
+    },
+    "ChangeSummary": {
+      "type": "object",
+      "required": ["node_id", "class"],
+      "properties": {
+        "node_id": { "$ref": "common.json#/$defs/NodeId" },
+        "class": { "$ref": "common.json#/$defs/ChangeClass" },
+        "metrics_delta": { "$ref": "#/$defs/MetricsDelta" },
+        "channels_changed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["geometry", "material", "spatial", "relation"]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ParametricDef": {
+      "type": "object",
+      "required": ["kind", "parameters"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["extrusion", "revolve", "sweep", "loft", "boolean", "graph", "custom"]
+        },
+        "parameters": { "$ref": "common.json#/$defs/PropertyBag" },
+        "dependency_edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["from", "to", "type"],
+            "properties": {
+              "from": { "type": "string" },
+              "to": { "type": "string" },
+              "type": {
+                "type": "string",
+                "enum": ["drives", "references", "constrains"]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "expression_ref": { "type": ["string", "null"] },
+        "solver": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package ooo.v1;
+
+import "google/protobuf/timestamp.proto";
+import "ooo/v1/common.proto";
+import "ooo/v1/cognition.proto";
+import "ooo/v1/deltas.proto";
+import "ooo/v1/geometry.proto";
+
+option go_package = "github.com/ooo-dev/ooo/gen/go/ooo/v1;ooov1";
+
+message Record {
+  string id = 1;
+  string project_id = 2;
+  string timeline_id = 3;
+  repeated string predecessors = 4;
+  google.protobuf.Timestamp timestamp = 5;
+  Transaction transaction = 6;
+  RecordDeltas deltas = 7;
+  repeated ChangeSummary change_summary = 8;
+  RecordMemory memory = 9;
+  Provenance provenance = 10;
+  RecordStatus status = 11;
+  repeated string pending_blobs = 12;
+}
+
+message SubmitEntityPayload {
+  optional string node_id = 1;
+  string native_ref = 2;
+  string kind = 3;
+  GeometricClass class = 4;
+  GeometryDescriptor descriptor = 5;
+  optional string fingerprint = 6;
+}

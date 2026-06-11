@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ooo.dev/schemas/record.json",
+  "title": "OOO Record",
+  "description": "Atomic unit of geometric memory",
+  "type": "object",
+  "required": [
+    "id", "project_id", "timeline_id", "predecessors",
+    "timestamp", "transaction", "provenance"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/$defs/RecordId" },
+    "project_id": { "$ref": "common.json#/$defs/ProjectId" },
+    "timeline_id": { "$ref": "common.json#/$defs/TimelineId" },
+    "predecessors": {
+      "type": "array",
+      "items": { "$ref": "common.json#/$defs/RecordId" },
+      "minItems": 1,
+      "description": "Single predecessor = linear; multiple = reconciliation"
+    },
+    "timestamp": { "$ref": "common.json#/$defs/Timestamp" },
+    "transaction": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "$ref": "common.json#/$defs/TransactionKind" },
+        "label": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "deltas": { "$ref": "deltas.json#/$defs/RecordDeltas" },
+    "change_summary": {
+      "type": "array",
+      "items": { "$ref": "geometry-descriptor.json#/$defs/ChangeSummary" }
+    },
+    "memory": { "$ref": "cognition.json#/$defs/RecordMemory" },
+    "provenance": {
+      "type": "object",
+      "required": ["actor", "tool"],
+      "properties": {
+        "actor": { "$ref": "common.json#/$defs/ActorRef" },
+        "tool": { "$ref": "common.json#/$defs/ToolRef" },
+        "session": { "$ref": "common.json#/$defs/SessionRef" },
+        "import_ref": {
+          "type": "string",
+          "description": "External source URI for import macro-transactions"
+        }
+      },
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "string",
+      "enum": ["confirmed", "pending_blobs", "reconciliation_conflict"],
+      "default": "confirmed"
+    },
+    "pending_blobs": {
+      "type": "array",
+      "items": { "$ref": "common.json#/$defs/ContentHash" }
+    }
+  },
+  "additionalProperties": false
+}
