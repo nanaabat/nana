@@ -49,6 +49,10 @@ impl RecordLog {
         self.by_id.contains_key(id)
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.by_id.is_empty()
+    }
+
     pub fn append(&mut self, record: Record) -> Result<()> {
         let line = serde_json::to_string(&record)?;
         let mut file = OpenOptions::new()

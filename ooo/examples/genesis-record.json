@@ -1,0 +1,32 @@
+{
+  "id": "rec_01JYWALLCREATE01",
+  "project_id": "proj_01JYPROJ0001",
+  "timeline_id": "tl_main",
+  "predecessors": ["rec_00GENESIS00001"],
+  "timestamp": "2026-06-10T14:00:00Z",
+  "transaction": {
+    "kind": "atomic",
+    "label": "Create north facade wall"
+  },
+  "deltas": {
+    "spatial": {
+      "moved": [
+        {
+          "node_id": "node_wall_north_42",
+          "old_transform": {
+            "matrix": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
+          },
+          "new_transform": {
+            "matrix": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
+          }
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "actor": "actor_sarah",
+    "tool": "rhino",
+    "session": "sess_01JYWORKDAY01"
+  },
+  "status": "confirmed"
+}

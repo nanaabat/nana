@@ -101,8 +101,8 @@ OOO is built for Level 3. Levels 1 and 2 emerge as properties of the architectur
 # 2. Windows: Visual Studio Build Tools with "Desktop development with C++"
 #    winget install Microsoft.VisualStudio.2022.BuildTools
 cd ooo
-cargo test
-cargo run -p ooo-cli -- validate --file examples/record-minimal.json
+.\scripts\run-tests.ps1
+# or: cargo test --workspace
 ```
 
 Docs and schemas remain authoritative; implementation must match them.

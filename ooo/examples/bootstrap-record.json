@@ -1,0 +1,16 @@
+{
+  "id": "rec_00GENESIS00001",
+  "project_id": "proj_01JYPROJ0001",
+  "timeline_id": "tl_main",
+  "predecessors": ["rec_00GENESIS00001"],
+  "timestamp": "2026-06-10T13:59:59Z",
+  "transaction": {
+    "kind": "atomic",
+    "label": "Project genesis"
+  },
+  "provenance": {
+    "actor": "system",
+    "tool": "ooo"
+  },
+  "status": "confirmed"
+}
