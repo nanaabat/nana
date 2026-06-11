@@ -82,6 +82,17 @@ mod tests {
     }
 
     #[test]
+    fn round_trip_bootstrap_and_genesis() {
+        for name in ["bootstrap-record.json", "genesis-record.json"] {
+            let raw = fixture(name);
+            let record: Record = serde_json::from_str(&raw).expect("parse");
+            let again: Record =
+                serde_json::from_value(serde_json::to_value(&record).unwrap()).unwrap();
+            assert_eq!(record.id, again.id);
+        }
+    }
+
+    #[test]
     fn round_trip_record_minimal() {
         let raw = fixture("record-minimal.json");
         let record: Record = serde_json::from_str(&raw).expect("parse");
