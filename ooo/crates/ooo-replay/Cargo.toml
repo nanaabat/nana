@@ -1,0 +1,11 @@
+[package]
+name = "ooo-replay"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Replay record chains into Configuration (Step 0 — spatial channel)"
+
+[dependencies]
+ooo-types = { workspace = true }

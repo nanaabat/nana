@@ -94,7 +94,18 @@ OOO is built for Level 3. Levels 1 and 2 emerge as properties of the architectur
 
 ## Status
 
-OOO is in the **design and documentation phase**. No implementation yet. These documents define the foundation before code is written.
+**Step 0 started** — Rust workspace under `crates/` ([ADR-010](docs/decisions/010-rust-implementation-language.md)).
+
+```powershell
+# 1. Rust: https://rustup.rs  (winget install Rustlang.Rustup)
+# 2. Windows: Visual Studio Build Tools with "Desktop development with C++"
+#    winget install Microsoft.VisualStudio.2022.BuildTools
+cd ooo
+cargo test
+cargo run -p ooo-cli -- validate --file examples/record-minimal.json
+```
+
+Docs and schemas remain authoritative; implementation must match them.
 
 ---
 
