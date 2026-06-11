@@ -100,22 +100,34 @@ OOO is in the **design and documentation phase**. No implementation yet. These d
 
 ## Git workflow
 
-All OOO edits belong in the **nana** monorepo — not the old `Desktop\ooo` folder.
+All OOO edits live in the **nana** monorepo: https://github.com/nanaabat/nana
+
+### Editing in `Desktop\ooo` (Cursor can stay open)
+
+A background watcher mirrors `Desktop\ooo` → `nana\ooo` on every save:
+
+```powershell
+# Start once per session (or it may already be running):
+.\nana\scripts\watch-desktop-ooo.ps1
+```
+
+Then push to GitHub:
+
+```powershell
+.\nana\scripts\push-ooo.ps1 -Message "Describe your change"
+```
+
+Or in Cursor: **Terminal → Run Task → Push OOO to GitHub**
+
+### Editing directly in `nana\ooo`
 
 ```bash
-# Clone (any machine)
 git clone https://github.com/nanaabat/nana.git
 cd nana
-
-# Work on specs
 # edit ooo/docs/ … ooo/schemas/ … ooo/proto/
-
 git add ooo/
 git commit -m "Describe your OOO change"
 git push origin main
-
-# Another machine
-git pull origin main
 ```
 
 | Path in repo | What you edit |
