@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package ooo.v1;
+
+import "ooo/v1/common.proto";
+
+option go_package = "github.com/ooo-dev/ooo/gen/go/ooo/v1;ooov1";
+
+message Metrics {
+  optional double volume = 1;
+  optional double surface_area = 2;
+  optional double length = 3;
+  optional double perimeter = 4;
+  optional double area = 5;
+}
+
+message TopologySignature {
+  TopologyClass class = 1;
+  optional int32 genus = 2;
+  int32 component_count = 3;
+  optional int32 euler_characteristic = 4;
+  optional string fingerprint = 5;
+}
+
+message GeometryDescriptor {
+  AABB bounds = 1;
+  Metrics metrics = 2;
+  TopologySignature topology = 3;
+}
+
+message GeometryRef {
+  string content_hash = 1; // sha256:<hex>
+  string format = 2;       // ooo-mesh-v1, etc.
+  int64 byte_length = 3;
+  AABB bounds = 4;
+  double precision = 5;
+}
+
+message ParametricDef {
+  string kind = 1;
+  map<string, string> parameters = 2;
+  repeated ParametricEdge dependency_edges = 3;
+  optional string expression_ref = 4;
+  optional string solver = 5;
+}
+
+message ParametricEdge {
+  string from = 1;
+  string to = 2;
+  string type = 3; // drives, references, constrains
+}
+
+message GeometrySource {
+  oneof source {
+    GeometryRef buffer = 1;
+    ParametricGeometry parametric = 2;
+    HybridGeometry hybrid = 3;
+  }
+}
+
+message ParametricGeometry {
+  ParametricDef def = 1;
+  GeometryRef committed = 2;
+}
+
+message HybridGeometry {
+  ParametricDef def = 1;
+  GeometryRef ref = 2;
+}
+
+message GeometryBlobUpload {
+  string content_hash = 1;
+  string format = 2;
+  double precision = 3;
+  bytes bytes = 4; // empty if pool already has hash
+}
+
+message MetricsDelta {
+  MetricDelta volume = 1;
+  MetricDelta surface_area = 2;
+  MetricDelta length = 3;
+  MetricDelta area = 4;
+}
+
+message ChangeSummary {
+  string node_id = 1;
+  ChangeClass class = 2;
+  MetricsDelta metrics_delta = 3;
+  repeated DeltaChannel channels_changed = 4;
+}

@@ -1,8 +1,10 @@
-# OOO documentation
+# OOO documentation (Esi)
 
-**OOO** — memory infrastructure for 2D/3D CAD. **Esi** — the product built on it.
+**OOO** — memory infrastructure for 2D/3D CAD. **Esi** — the platform built on it.
 
-## Index
+> **Canonical engine specs** (Record, NodeId, protocol, ADRs, MVP gates) live at the monorepo root: [`../../../../ooo/docs/README.md`](../../../../ooo/docs/README.md)
+
+## Index (Esi beta vocabulary & manifest)
 
 | Doc | Audience |
 |-----|----------|

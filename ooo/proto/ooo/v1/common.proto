@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package ooo.v1;
+
+option go_package = "github.com/ooo-dev/ooo/gen/go/ooo/v1;ooov1";
+
+// Shared primitives for OOO v0.1.0-draft
+
+message Vector3 {
+  double x = 1;
+  double y = 2;
+  double z = 3;
+}
+
+message AABB {
+  Vector3 min = 1;
+  Vector3 max = 2;
+  bool approximate = 3;
+}
+
+// 4x4 row-major transform matrix (16 values)
+message Transform {
+  repeated double matrix = 1; // length 16
+}
+
+message PropertyBag {
+  map<string, string> values = 1;
+}
+
+enum GeometricClass {
+  GEOMETRIC_CLASS_UNSPECIFIED = 0;
+  GEOMETRIC_CLASS_SOLID = 1;
+  GEOMETRIC_CLASS_SHELL = 2;
+  GEOMETRIC_CLASS_SURFACE = 3;
+  GEOMETRIC_CLASS_CURVE = 4;
+  GEOMETRIC_CLASS_PROFILE = 5;
+  GEOMETRIC_CLASS_MESH_CLOSED = 6;
+  GEOMETRIC_CLASS_MESH_OPEN = 7;
+  GEOMETRIC_CLASS_POINT = 8;
+  GEOMETRIC_CLASS_ANNOTATION = 9;
+  GEOMETRIC_CLASS_ASSEMBLY = 10;
+  GEOMETRIC_CLASS_INSTANCE = 11;
+}
+
+enum TopologyClass {
+  TOPOLOGY_CLASS_UNSPECIFIED = 0;
+  TOPOLOGY_CLASS_PRISM = 1;
+  TOPOLOGY_CLASS_SHELL = 2;
+  TOPOLOGY_CLASS_MESH_CLOSED = 3;
+  TOPOLOGY_CLASS_MESH_OPEN = 4;
+  TOPOLOGY_CLASS_SURFACE = 5;
+  TOPOLOGY_CLASS_CURVE = 6;
+  TOPOLOGY_CLASS_PROFILE = 7;
+  TOPOLOGY_CLASS_POINT = 8;
+  TOPOLOGY_CLASS_COMPOUND = 9;
+  TOPOLOGY_CLASS_UNKNOWN = 10;
+}
+
+enum ChangeClass {
+  CHANGE_CLASS_UNSPECIFIED = 0;
+  CHANGE_CLASS_CREATED = 1;
+  CHANGE_CLASS_REMOVED = 2;
+  CHANGE_CLASS_MOVED = 3;
+  CHANGE_CLASS_RESIZED = 4;
+  CHANGE_CLASS_DEFORMED = 5;
+  CHANGE_CLASS_RETOPOLOGIZED = 6;
+  CHANGE_CLASS_REPLACED = 7;
+  CHANGE_CLASS_MATERIAL_ONLY = 8;
+  CHANGE_CLASS_RELATION_ONLY = 9;
+  CHANGE_CLASS_MOVED_DEFORMED = 10;
+}
+
+enum RelationKind {
+  RELATION_KIND_UNSPECIFIED = 0;
+  RELATION_KIND_CONTAINS = 1;
+  RELATION_KIND_INSTANCES = 2;
+  RELATION_KIND_REFERENCES = 3;
+  RELATION_KIND_CONSTRAINS = 4;
+  RELATION_KIND_ANNOTATES = 5;
+  RELATION_KIND_DRIVES = 6;
+  RELATION_KIND_SPLIT_FROM = 7;
+  RELATION_KIND_MERGED_INTO = 8;
+}
+
+enum TransactionKind {
+  TRANSACTION_KIND_UNSPECIFIED = 0;
+  TRANSACTION_KIND_ATOMIC = 1;
+  TRANSACTION_KIND_MACRO = 2;
+}
+
+enum RecordStatus {
+  RECORD_STATUS_UNSPECIFIED = 0;
+  RECORD_STATUS_CONFIRMED = 1;
+  RECORD_STATUS_PENDING_BLOBS = 2;
+  RECORD_STATUS_RECONCILIATION_CONFLICT = 3;
+}
+
+enum DeltaChannel {
+  DELTA_CHANNEL_UNSPECIFIED = 0;
+  DELTA_CHANNEL_GEOMETRY = 1;
+  DELTA_CHANNEL_MATERIAL = 2;
+  DELTA_CHANNEL_SPATIAL = 3;
+  DELTA_CHANNEL_RELATION = 4;
+}
+
+message Provenance {
+  string actor = 1;
+  string tool = 2;
+  string session = 3;
+  string import_ref = 4;
+}
+
+message Transaction {
+  TransactionKind kind = 1;
+  string label = 2;
+}
+
+message MetricDelta {
+  optional double before = 1;
+  optional double after = 2;
+  optional double delta = 3;
+  optional double delta_pct = 4;
+}

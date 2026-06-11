@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package ooo.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/ooo-dev/ooo/gen/go/ooo/v1;ooov1";
+
+message Intent {
+  string id = 1;
+  string statement = 2;
+  IntentScope scope = 3;
+  string author = 4;
+  google.protobuf.Timestamp created_at = 5;
+  optional double confidence = 6;
+}
+
+message IntentScope {
+  oneof scope {
+    NodeIdList nodes = 1;
+    bool project = 2;
+  }
+}
+
+message NodeIdList {
+  repeated string node_ids = 1;
+}
+
+message Decision {
+  string id = 1;
+  string question = 2;
+  string chosen = 3;
+  repeated string alternatives = 4;
+  string rationale = 5;
+  repeated string evidence = 6; // RecordIds
+  string author = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message Comment {
+  string id = 1;
+  string body = 2;
+  repeated string node_refs = 3;
+  string author = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+enum ReviewStatus {
+  REVIEW_STATUS_UNSPECIFIED = 0;
+  REVIEW_STATUS_APPROVED = 1;
+  REVIEW_STATUS_REJECTED = 2;
+  REVIEW_STATUS_NEEDS_REVISION = 3;
+  REVIEW_STATUS_PENDING = 4;
+}
+
+message Review {
+  string id = 1;
+  ReviewStatus status = 2;
+  string notes = 3;
+  string reviewer = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message RecordMemory {
+  Intent intent = 1;
+  repeated Decision decisions = 2;
+  repeated Comment comments = 3;
+  repeated Review reviews = 4;
+}

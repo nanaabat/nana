@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ooo.dev/schemas/protocol.json",
+  "title": "OOO Protocol Messages",
+  "description": "Request and response envelopes for OOO API v0.1.0-draft",
+  "$defs": {
+    "SubmitEntityPayload": {
+      "type": "object",
+      "required": ["native_ref", "kind", "class"],
+      "properties": {
+        "node_id": { "$ref": "common.json#/$defs/NodeId" },
+        "native_ref": { "$ref": "common.json#/$defs/NativeRef" },
+        "kind": { "$ref": "common.json#/$defs/EntityKind" },
+        "class": { "$ref": "common.json#/$defs/GeometricClass" },
+        "descriptor": { "$ref": "geometry-descriptor.json#/$defs/GeometryDescriptor" },
+        "fingerprint": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "SubmitRecordRequest": {
+      "type": "object",
+      "required": ["project_id", "timeline_id", "transaction", "provenance"],
+      "properties": {
+        "project_id": { "$ref": "common.json#/$defs/ProjectId" },
+        "timeline_id": { "$ref": "common.json#/$defs/TimelineId" },
+        "predecessors": {
+          "type": "array",
+          "items": { "$ref": "common.json#/$defs/RecordId" }
+        },
+        "transaction": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "$ref": "common.json#/$defs/TransactionKind" },
+            "label": { "type": "string" }
+          }
+        },
+        "deltas": { "$ref": "deltas.json#/$defs/RecordDeltas" },
+        "entities": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SubmitEntityPayload" }
+        },
+        "geometry_blobs": {
+          "type": "array",
+          "items": { "$ref": "geometry-buffer.json#/$defs/GeometryBlobUpload" }
+        },
+        "memory": { "$ref": "cognition.json#/$defs/RecordMemory" },
+        "provenance": {
+          "type": "object",
+          "required": ["actor", "tool"],
+          "properties": {
+            "actor": { "$ref": "common.json#/$defs/ActorRef" },
+            "tool": { "$ref": "common.json#/$defs/ToolRef" },
+            "session": { "$ref": "common.json#/$defs/SessionRef" }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SubmitRecordResponse": {
+      "type": "object",
+      "required": ["record_id", "timeline_head"],
+      "properties": {
+        "record_id": { "$ref": "common.json#/$defs/RecordId" },
+        "assigned_nodes": {
+          "type": "object",
+          "additionalProperties": { "$ref": "common.json#/$defs/NodeId" },
+          "description": "native_ref → newly minted NodeId"
+        },
+        "timeline_head": { "$ref": "common.json#/$defs/RecordId" },
+        "pending_blobs": {
+          "type": "array",
+          "items": { "$ref": "common.json#/$defs/ContentHash" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "AttachMemoryRequest": {
+      "type": "object",
+      "required": ["project_id", "record_id"],
+      "properties": {
+        "project_id": { "$ref": "common.json#/$defs/ProjectId" },
+        "record_id": { "$ref": "common.json#/$defs/RecordId" },
+        "memory": { "$ref": "cognition.json#/$defs/RecordMemory" }
+      },
+      "additionalProperties": false
+    },
+    "CreateTimelineRequest": {
+      "type": "object",
+      "required": ["project_id", "name", "forked_from"],
+      "properties": {
+        "project_id": { "$ref": "common.json#/$defs/ProjectId" },
+        "name": { "type": "string" },
+        "forked_from": { "$ref": "common.json#/$defs/RecordId" }
+      },
+      "additionalProperties": false
+    },
+    "ConfigurationAt": {
+      "oneOf": [
+        { "$ref": "common.json#/$defs/RecordId" },
+        {
+          "type": "object",
+          "required": ["marker_id"],
+          "properties": {
+            "marker_id": { "$ref": "common.json#/$defs/MarkerId" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["timeline_id", "head"],
+          "properties": {
+            "timeline_id": { "$ref": "common.json#/$defs/TimelineId" },
+            "head": { "const": true }
+          }
+        }
+      ]
+    },
+    "GetConfigurationRequest": {
+      "type": "object",
+      "required": ["project_id", "at"],
+      "properties": {
+        "project_id": { "$ref": "common.json#/$defs/ProjectId" },
+        "at": { "$ref": "#/$defs/ConfigurationAt" }
+      },
+      "additionalProperties": false
+    },
+    "GetConfigurationResponse": {
+      "type": "object",
+      "required": ["configuration", "record_id"],
+      "properties": {
+        "configuration": { "$ref": "spatial-entity.json#/$defs/Configuration" },
+        "record_id": { "$ref": "common.json#/$defs/RecordId" },
+        "checkpoint_used": { "$ref": "common.json#/$defs/RecordId" },
+        "records_replayed": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "PullConfigurationRequest": {
+      "type": "object",
+      "required": ["project_id", "at", "target_tool"],
+      "properties": {
+        "project_id": { "$ref": "common.json#/$defs/ProjectId" },
+        "at": { "$ref": "#/$defs/ConfigurationAt" },
+        "target_tool": { "$ref": "common.json#/$defs/ToolRef" },
+        "format": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "PullConfigurationResponse": {
+      "type": "object",
+      "required": ["configuration", "node_map", "record_id"],
+      "properties": {
+        "configuration": { "$ref": "spatial-entity.json#/$defs/Configuration" },
+        "node_map": {
+          "type": "object",
+          "additionalProperties": { "$ref": "common.json#/$defs/NativeRef" }
+        },
+        "geometry_handles": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "format": "uri" },
+          "description": "ContentHash → pool URI"
+        },
+        "record_id": { "$ref": "common.json#/$defs/RecordId" }
+      },
+      "additionalProperties": false
+    },
+    "AssembleContextRequest": {
+      "type": "object",
+      "required": ["project_id", "query", "depth"],
+      "properties": {
+        "project_id": { "$ref": "common.json#/$defs/ProjectId" },
+        "query": { "type": "string" },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "timeline_id": { "$ref": "common.json#/$defs/TimelineId" },
+            "markers": {
+              "type": "array",
+              "items": { "$ref": "common.json#/$defs/MarkerId" }
+            },
+            "node_ids": {
+              "type": "array",
+              "items": { "$ref": "common.json#/$defs/NodeId" }
+            },
+            "time_range": {
+              "type": "object",
+              "properties": {
+                "from": { "$ref": "common.json#/$defs/Timestamp" },
+                "to": { "$ref": "common.json#/$defs/Timestamp" }
+              }
+            }
+          }
+        },
+        "depth": {
+          "type": "string",
+          "enum": ["summary", "detailed", "full_chain"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "PoolHasRequest": {
+      "type": "object",
+      "required": ["project_id", "content_hash"],
+      "properties": {
+        "project_id": { "$ref": "common.json#/$defs/ProjectId" },
+        "content_hash": { "$ref": "common.json#/$defs/ContentHash" }
+      },
+      "additionalProperties": false
+    },
+    "PoolHasResponse": {
+      "type": "object",
+      "required": ["exists"],
+      "properties": {
+        "exists": { "type": "boolean" },
+        "uri": { "type": "string", "format": "uri" }
+      },
+      "additionalProperties": false
+    },
+    "ErrorResponse": {
+      "type": "object",
+      "required": ["error", "code"],
+      "properties": {
+        "error": { "type": "string" },
+        "code": {
+          "type": "string",
+          "enum": [
+            "NODE_NOT_FOUND",
+            "TIMELINE_CONFLICT",
+            "CONCURRENT_SUBMIT",
+            "BLOB_HASH_MISMATCH",
+            "BLOB_PENDING",
+            "RECONCILE_CONFLICT",
+            "PERMISSION_DENIED",
+            "DESCRIPTOR_BOUNDS_INVALID",
+            "DESCRIPTOR_METRICS_MISSING",
+            "BUFFER_FORMAT_UNKNOWN"
+          ]
+        },
+        "details": { "type": "object" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

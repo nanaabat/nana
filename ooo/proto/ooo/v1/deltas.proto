@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package ooo.v1;
+
+import "ooo/v1/common.proto";
+import "ooo/v1/geometry.proto";
+import "ooo/v1/spatial.proto";
+
+option go_package = "github.com/ooo-dev/ooo/gen/go/ooo/v1;ooov1";
+
+message GeometryEntityCreated {
+  string node_id = 1;
+  string kind = 2;
+  GeometricClass class = 3;
+  GeometryRef geometry = 4;
+  GeometryDescriptor descriptor = 5;
+}
+
+message GeometryEntityModified {
+  string node_id = 1;
+  GeometryRef old_ref = 2;
+  GeometryRef new_ref = 3;
+  GeometryDescriptor descriptor_before = 4;
+  GeometryDescriptor descriptor_after = 5;
+}
+
+message GeometryDelta {
+  repeated GeometryEntityCreated created = 1;
+  repeated string removed = 2;
+  repeated GeometryEntityModified modified = 3;
+}
+
+message MaterialPropertyChange {
+  string node_id = 1;
+  string property = 2;
+  string old_value = 3;
+  string new_value = 4;
+}
+
+message MaterialDelta {
+  repeated MaterialPropertyChange modified = 1;
+}
+
+message SpatialMove {
+  string node_id = 1;
+  Transform old_transform = 2;
+  Transform new_transform = 3;
+}
+
+message SpatialDelta {
+  repeated SpatialMove moved = 1;
+}
+
+message RelationModified {
+  string relation_id = 1;
+  string field = 2;
+  string old_value = 3;
+  string new_value = 4;
+}
+
+message RelationDelta {
+  repeated Relation added = 1;
+  repeated string removed = 2;
+  repeated RelationModified modified = 3;
+}
+
+message RecordDeltas {
+  GeometryDelta geometry = 1;
+  MaterialDelta material = 2;
+  SpatialDelta spatial = 3;
+  RelationDelta relation = 4;
+}
+
+message Conflict {
+  string node_id = 1;
+  DeltaChannel channel = 2;
+  string base_value = 3;
+  string ours_value = 4;
+  string theirs_value = 5;
+  optional string resolution = 6;
+}
