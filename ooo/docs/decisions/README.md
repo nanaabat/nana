@@ -23,6 +23,7 @@ Decisions that shape OOO's protocol and implementation. Format follows [ADR](htt
 | [007](007-geometric-intelligence-primitive.md) | SpatialEntity + GeometryDescriptor as intelligence unit | Accepted |
 | [008](008-deployment-modes.md) | Local daemon, self-hosted, embedded library | Accepted |
 | [009](009-open-vs-licensed-boundary.md) | Open protocol vs licensed engine | Accepted |
+| [010](010-rust-implementation-language.md) | Rust for OOO Core | Accepted |
 
 ## Template
 

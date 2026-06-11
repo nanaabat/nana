@@ -4,25 +4,29 @@ How to build OOO from documentation to running infrastructure. This plan is **la
 
 **Target:** Phase 0 substrate — record store, geometry pool, identity registry, submit/pull API, CLI verification.
 
+**Implementation language:** **Rust** ([ADR-010](decisions/010-rust-implementation-language.md)). Connectors: C# (Rhino). Esi: TypeScript.
+
 ---
 
-## Repository Layout (proposed)
+## Repository Layout
 
 ```
 ooo/
-├── docs/                  # Design documentation (current)
+├── docs/                  # Design documentation
 ├── schemas/               # JSON Schema
 ├── proto/                 # Protobuf + gRPC service
 ├── examples/              # Sample payloads
-├── crates/ or packages/   # Implementation (choose one monorepo style)
-│   ├── ooo-core/          # Domain types, replay, classification
+├── Cargo.toml             # Rust workspace root
+├── crates/
+│   ├── ooo-types/         # Domain types (M0.1 in progress)
 │   ├── ooo-store/         # Record log, pool, registry
-│   ├── ooo-api/           # HTTP/gRPC handlers
-│   ├── ooo-cli/           # Dev CLI for testing without UI
-│   └── ooo-sdk/           # Client library for adapters
-└── adapters/
-    └── esi/               # First adapter (separate repo or subfolder later)
+│   ├── ooo-replay/        # Configuration materialization
+│   ├── ooo-cli/           # Step 0 harness (`ooo` binary)
+│   └── ooo-api/           # HTTP/gRPC (M0.6+) — not started
+└── scripts/
 ```
+
+Rhino connector and Esi live outside `ooo/crates/` (`new/esi/`, future `OOO for Rhino`).
 
 Keep **core free of CAD dependencies**. Adapters live outside or in `adapters/`.
 

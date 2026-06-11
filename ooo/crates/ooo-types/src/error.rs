@@ -1,0 +1,21 @@
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum OooError {
+    #[error("serde: {0}")]
+    Serde(#[from] serde_json::Error),
+    #[error("predecessor not found: {0}")]
+    PredecessorNotFound(String),
+    #[error("timeline conflict at head {head}, attempted {attempted}")]
+    TimelineConflict { head: String, attempted: String },
+    #[error("project id mismatch")]
+    ProjectIdMismatch,
+    #[error("node not found: {0}")]
+    NodeNotFound(String),
+    #[error("blob hash mismatch: expected {expected}, got {actual}")]
+    BlobHashMismatch { expected: String, actual: String },
+    #[error("io: {0}")]
+    Io(#[from] std::io::Error),
+}
+
+pub type Result<T> = std::result::Result<T, OooError>;
