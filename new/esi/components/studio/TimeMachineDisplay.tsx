@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
+import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import { TimeMachineScrubber } from "@/components/studio/TimeMachineScrubber";
 import { formatRelativeTime } from "@/lib/utils/format";
 import { designFileKind } from "@/lib/utils/file-kind";
@@ -91,6 +93,7 @@ export function TimeMachineDisplay({
           <span className="esi-tm-machine__bezel-label">Vault</span>
           <span className="esi-tm-machine__bezel-vault">{vaultTitle}</span>
         </div>
+        <TimeMachineEngineDial projectId={vaultId} variant="bezel" />
         <div className="esi-tm-machine__bezel-right">
           <span className="esi-tm-machine__bezel-ver">{versionLabel}</span>
           <span className="esi-tm-machine__bezel-sep">/</span>
@@ -187,6 +190,7 @@ export function TimeMachineDisplay({
           <Link href={chronicleHref} className="esi-workspace__cta">
             {demoMode ? "All vaults" : "Full Chronicle"}
           </Link>
+          <TimeMachineAskButton projectId={vaultId} />
         </div>
       </div>
     </div>

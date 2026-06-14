@@ -27,6 +27,22 @@ export {
   OOO_SURFACE_VOCABULARY,
 } from "@/lib/ooo/vocabulary";
 
+export {
+  OOO_BUNDLE_TIER_CODENAMES,
+  OOO_BUNDLE_TIER_LABELS,
+  OOO_BUNDLE_TIER_LEGACY_ALIASES,
+  normalizeBundleTierCodename,
+  type OooBundleTierCodename,
+} from "@/lib/ooo/bundle-tiers";
+
 export { OOO_MODULE_IDS, DEFAULT_ENABLED_OOO_MODULES, type OOOModuleId } from "@/lib/ooo/module-ids";
 export { buildOOOEngineManifest, OOO_ENGINE_MANIFEST_SCHEMA_VERSION } from "@/lib/ooo/engine-manifest";
+export { buildOooSessionPayload, resolveOooCoreEndpoint, OOO_PROTOCOL_VERSION } from "@/lib/ooo/session";
+export type { OooSessionPayload } from "@/lib/ooo/session";
+export {
+  buildEngineProfilesForUser,
+  findEngineProfile,
+  getRegisteredNamedBundles,
+  type OooEngineProfile,
+} from "@/lib/ooo/engine-profiles";
 export { getOOOEntitlements, getEffectiveOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";

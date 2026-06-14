@@ -22,6 +22,14 @@ export const env = {
   ESI_OOO_ENABLED_MODULES: getEnv("ESI_OOO_ENABLED_MODULES"),
   /** Optional bundle label for /api/me (e.g. echo). */
   ESI_OOO_BUNDLE_HINT: getEnv("ESI_OOO_BUNDLE_HINT"),
+  /**
+   * OOO Core HTTP base URL (server). Connectors use this after Esi sign-in.
+   * Default local MVP: http://127.0.0.1:8080
+   */
+  ESI_OOO_CORE_URL: getEnv("ESI_OOO_CORE_URL"),
+  /** Public copy for client hints (same default as server). */
+  NEXT_PUBLIC_ESI_OOO_CORE_URL:
+    getEnv("NEXT_PUBLIC_ESI_OOO_CORE_URL") || getEnv("ESI_OOO_CORE_URL"),
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: getEnv(
     "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
   ),
