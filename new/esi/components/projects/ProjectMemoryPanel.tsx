@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CommitComposerShell } from "@/components/projects/CommitComposerShell";
+import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
+import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
 import { formatBytes, formatRelativeTime } from "@/lib/utils/format";
 import { sha256Hex } from "@/lib/utils/hash";
@@ -13,6 +15,7 @@ import type {
   StateLineageType,
   StateWithFile,
 } from "@/types/state";
+import type { OooEngineProfile } from "@/lib/ooo/engine-profiles";
 
 const LANE_OPTIONS: { value: StateLaneKey; label: string }[] = [
   { value: "model", label: "Model / 3D" },
@@ -96,8 +99,9 @@ export function ProjectMemoryPanel({
   const folderSectionRef = useRef<HTMLDivElement | null>(null);
   /** Visual parity with desktop composer (not sent with state API yet). */
   const [echoTier, setEchoTier] = useState<
-    "moment" | "echo" | "trace" | "snapshot" | "chronicle"
+    "moment" | "echo" | "trace" | "snapshot" | "arc"
   >("echo");
+  const [engineProfile, setEngineProfile] = useState<OooEngineProfile | null>(null);
 
   const loadStates = useCallback(async () => {
     setLoading(true);
@@ -196,6 +200,10 @@ export function ProjectMemoryPanel({
       if (previewFile) {
         form.append("preview_file", previewFile);
         form.append("preview_sha256", previewHash);
+      }
+      form.append("ooo_version", echoTier);
+      if (engineProfile?.id) {
+        form.append("engine_profile_id", engineProfile.id);
       }
       const res = await fetch(`/api/projects/${projectId}/states`, {
         method: "POST",
@@ -496,7 +504,7 @@ export function ProjectMemoryPanel({
                     <option value="echo">Echo</option>
                     <option value="trace">Trace</option>
                     <option value="snapshot">Snapshot</option>
-                    <option value="chronicle">Chronicle</option>
+                    <option value="arc">Arc</option>
                   </select>
                   <span
                     className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[10px] text-[var(--esi-text-muted)]"
@@ -553,7 +561,7 @@ export function ProjectMemoryPanel({
                     <option value="echo">Echo</option>
                     <option value="trace">Trace</option>
                     <option value="snapshot">Snapshot</option>
-                    <option value="chronicle">Chronicle</option>
+                    <option value="arc">Arc</option>
                   </select>
                   <span className="text-[9px] text-[var(--esi-text-muted)]" aria-hidden="true">
                     ⌄
@@ -789,6 +797,23 @@ export function ProjectMemoryPanel({
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
               Every commit becomes a state in this vault&apos;s memory.
             </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <TimeMachineEngineDial
+              projectId={projectId}
+              variant="inline"
+              onChange={(profile) => {
+                setEngineProfile(profile);
+                const tier =
+                  profile.bundle_code === "OOO-MOMENT"
+                    ? "moment"
+                    : profile.id.includes("merge-classic")
+                      ? "arc"
+                      : "echo";
+                setEchoTier(tier);
+              }}
+            />
+            <TimeMachineAskButton projectId={projectId} />
           </div>
           {compareIds.length > 0 && (
             <p className="text-xs text-[var(--esi-text-muted)]">

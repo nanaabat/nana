@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DemoBanner } from "@/components/demo/DemoBanner";
 import { DemoVaultOverview } from "@/components/demo/DemoVaultOverview";
+import { OooSessionProvider } from "@/components/ooo/OooSessionProvider";
 import { TimeMachineCockpit } from "@/components/studio/TimeMachineCockpit";
 import { DEMO_PROJECTS, DEMO_STUDIO_VAULTS } from "@/lib/demo/showcase-data";
 
@@ -10,7 +11,7 @@ export default function DemoStudioPage() {
   const [selectedVaultId, setSelectedVaultId] = useState(DEMO_STUDIO_VAULTS[0]?.project.id ?? null);
 
   return (
-    <>
+    <OooSessionProvider>
       <DemoBanner active="studio" />
       <div className="esi-demo-page">
         <TimeMachineCockpit
@@ -26,6 +27,6 @@ export default function DemoStudioPage() {
           onSelectVault={setSelectedVaultId}
         />
       </div>
-    </>
+    </OooSessionProvider>
   );
 }

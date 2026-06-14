@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { OooSessionProvider } from "@/components/ooo/OooSessionProvider";
 import { AppShell } from "./AppShell";
 
 type PageMeta = {
@@ -71,16 +72,18 @@ export function AppLayoutClient({
   const meta = metaForPath(pathname);
 
   return (
-    <AppShell
-      eyebrow={meta.eyebrow}
-      pageTitle={meta.title}
-      primaryAction={meta.primaryAction}
-      secondaryAction={meta.secondaryAction}
-      userDisplayName={userDisplayName}
-      userEmail={userEmail}
-      planLabel={planLabel}
-    >
-      {children}
-    </AppShell>
+    <OooSessionProvider>
+      <AppShell
+        eyebrow={meta.eyebrow}
+        pageTitle={meta.title}
+        primaryAction={meta.primaryAction}
+        secondaryAction={meta.secondaryAction}
+        userDisplayName={userDisplayName}
+        userEmail={userEmail}
+        planLabel={planLabel}
+      >
+        {children}
+      </AppShell>
+    </OooSessionProvider>
   );
 }

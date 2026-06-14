@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { TimeMachineOpeningDial } from "@/components/studio/TimeMachineOpeningDial";
+import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import { TIME_MACHINE_BRAND, TIME_MACHINE_STUDIO } from "@/lib/copy/time-machine";
 
 type TimeMachineOpeningProps = {
@@ -38,6 +39,8 @@ export function TimeMachineOpening({
       aria-busy={isLoading}
     >
       <TimeMachineOpeningDial stamp={stamp} animate={dialAnimate} size="lg" />
+
+      <TimeMachineEngineDial variant="opening" />
 
       <div className="esi-tm-opening__copy">
         <p className="esi-studio__eyebrow">{TIME_MACHINE_BRAND.eyebrow}</p>

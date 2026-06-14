@@ -24,7 +24,7 @@ export const OOO_VOCABULARY: readonly OooVocabularyRow[] = [
   { reference: "Branch", ooo: "Branch", esi: "Branch", notes: "Parallel lineage." },
   { reference: "Merge", ooo: "Merge", esi: "Merge room", notes: "Explicit human converge for binaries." },
   { reference: "Checkout", ooo: "Jump", esi: "Time machine", notes: "Move through history." },
-  { reference: "History / log", ooo: "Chronicle", esi: "Timeline", notes: "Design evolution narrative." },
+  { reference: "History / log", ooo: "Chronicle", esi: "Timeline", notes: "Append-only design history — not a bundle tier codename." },
   { reference: "Working tree", ooo: "Workspace", esi: "Studio", notes: "Where current files live." },
   { reference: "Remote", ooo: "Vault anchor", esi: "Paired folder", notes: "`.ooo/config.json` or sync." },
   { reference: "HEAD", ooo: "Current", esi: "Now", notes: "Active commit on the vault." },
