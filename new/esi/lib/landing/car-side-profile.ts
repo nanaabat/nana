@@ -35,7 +35,14 @@ export const CAR_ROOF_PANEL_D =
 export const CAR_SILL_D =
   "M 130 204 L 738 204 L 724 198 L 556 198 L 272 198 L 130 204 Z";
 
-export const CAR_GROUND_D = "M 102 202 L 748 202";
+/** Full-width construction line — draws first, then trims to the car baseline. */
+export const CAR_CONSTRUCTION_D = "M 102 204 L 748 204";
+
+/** Orange sill segment — becomes the bottom edge of the side profile. */
+export const CAR_BASELINE_D = "M 124 204 L 738 204";
+
+/** @deprecated Use CAR_CONSTRUCTION_D + CAR_BASELINE_D */
+export const CAR_GROUND_D = CAR_CONSTRUCTION_D;
 
 export const CAR_REAR_WHEEL = { x: 194, y: 204 };
 export const CAR_FRONT_WHEEL = { x: 622, y: 204 };

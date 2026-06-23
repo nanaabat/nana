@@ -99,6 +99,37 @@ body {
 .esi-landing {
   font-family: var(--esi-font-sans);
   background: var(--esi-bg);
+  position: relative;
+}
+
+/** One fixed field for hero + scroll story — no background shift at handoff */
+.esi-landing__story-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--esi-bg);
+}
+
+.esi-landing__story-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 88% 72% at 50% 40%,
+    rgba(255, 255, 255, 0.022) 0%,
+    transparent 58%
+  );
+}
+
+.esi-landing__story-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
 }
 
 .esi-landing svg text,
@@ -240,6 +271,7 @@ body {
   padding-top: 1rem;
   padding-bottom: clamp(2rem, 6vh, 4rem);
   overflow: visible;
+  background: transparent;
 }
 
 @supports not (height: 100svh) {
@@ -472,14 +504,40 @@ body {
     rotateX(var(--esi-tm-tilt-y, 0deg))
     rotateY(var(--esi-tm-tilt-x, 0deg));
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+  opacity: var(--esi-ss-handoff-hero, 1);
+  will-change: transform, opacity;
 }
 
-/* Hero wrapper — spindle dominates the viewport */
+/* Hero wrapper — copy block; dial crossfades on the stage element */
 .esi-landing__hero-machine {
   width: 100%;
   max-width: min(740px, 96vw, 78svh);
   margin-inline: auto;
+  transition: none;
+}
+
+html[data-esi-handoff-hero="off"] .esi-landing__time-machine-stage {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-esi-handoff="morph"] .esi-landing__time-machine-stage {
+  pointer-events: none;
+}
+
+html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
+  opacity: calc(1 - clamp(0, var(--esi-ss-handoff, 0) * 2, 1));
+}
+
+.esi-landing__hero-hint {
+  opacity: calc(1 - clamp(0, var(--esi-ss-handoff, 0) * 1.6, 1));
+}
+
+.esi-landing__hero-motion > .esi-landing__brand,
+.esi-landing__hero-motion > .esi-landing__hello,
+.esi-landing__hero-motion > .mt-4 {
+  opacity: calc(1 - clamp(0, var(--esi-ss-handoff, 0) * 1.1, 1));
+  transform: translateY(calc(var(--esi-ss-handoff, 0) * -4px));
 }
 
 @supports not (height: 100svh) {

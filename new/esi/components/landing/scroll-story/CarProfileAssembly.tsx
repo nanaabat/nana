@@ -1,515 +1,193 @@
 "use client";
 
-
-
 import { useMemo, useRef } from "react";
-
 import { Edges, Line } from "@react-three/drei";
-
 import { useFrame } from "@react-three/fiber";
-
 import * as THREE from "three";
-
 import {
-
-  BUILD_STEPS,
-
   DRIVE_STANCE,
-
-  type FeatureId,
-
   WHEEL_CENTERS,
-
   WHEEL_RX,
-
   WHEEL_RY,
-
-  buildStepState,
-
-  featureProgress,
-
-  stanceBlend,
-
-  stepAt,
-
+  bodyBuild,
+  glassBuild,
+  stancePhase,
+  wheelBuild,
 } from "@/lib/landing/car-features";
-
+import { MeshReflectorMaterial } from "@react-three/drei";
+import { createBodyShell, createGlassShell, createWheelMesh } from "@/lib/landing/car-profile-mesh";
 import {
-
-  CAR_BODY_D,
-
-  CAR_DOOR_D,
-
-  CAR_GLASS_D,
-
-  CAR_GROUND_D,
-
-  CAR_HOOD_D,
-
-  CAR_REAR_QUARTER_D,
-
-  CAR_SILL_D,
-
-} from "@/lib/landing/car-side-profile";
-
-import {
-
-  attachSlide,
-
-  createPanelMesh,
-
-  createWheelMesh,
-
-  featureOutline,
-
-} from "@/lib/landing/car-profile-mesh";
-
-import {
-
   bodyProfileLine,
-
   glassProfileLine,
-
   groundProfileLine,
-
   WHEEL_SLOTS,
-
-  type WheelSlotId,
-
 } from "@/lib/landing/car-profile-unified";
+import { profileLineAlpha } from "@/lib/landing/sketch-build-alpha";
 
+type Props = { progress: number };
 
-
-type Props = { progress: number; handoff?: boolean };
-
-
-
-const TYRE_FEATURES = new Set<FeatureId>([
-
-  "rearTyreNear",
-
-  "rearTyreFar",
-
-  "frontTyreNear",
-
-  "frontTyreFar",
-
-]);
-
-
-
-const FEATURE_OUTLINE: Partial<Record<FeatureId, string>> = {
-
-  door: CAR_DOOR_D,
-
-  chassis: CAR_BODY_D,
-
-  hood: CAR_HOOD_D,
-
-  rearQuarter: CAR_REAR_QUARTER_D,
-
-  glass: CAR_GLASS_D,
-
-  sill: CAR_SILL_D,
-
-};
-
-
+const WHEEL_Z_SQUASH = WHEEL_RY / WHEEL_RX;
 
 function wheelEllipsePoints(cx: number, cz: number, rx: number, ry: number, y = 0.03) {
-
   const pts: THREE.Vector3[] = [];
-
   for (let i = 0; i <= 40; i += 1) {
-
     const a = (i / 40) * Math.PI * 2;
-
     pts.push(new THREE.Vector3(cx + Math.cos(a) * rx, y, cz + Math.sin(a) * ry));
-
   }
-
   return pts;
-
 }
 
-
-
-function tyreHighlight(highlight: FeatureId | undefined, axle: 0 | 1): boolean {
-
-  if (!highlight || !TYRE_FEATURES.has(highlight)) return false;
-
-  const slot = WHEEL_SLOTS.find((w) => w.id === highlight);
-
-  return slot?.axle === axle;
-
-}
-
-
-
-/** Complete 2D sketch — same paths as SketchBeat step 6. */
-
-function SketchComplete({ alpha, highlight }: { alpha: number; highlight?: FeatureId }) {
-
+/** Remaining 2D profile lines — each dissolves as its 3D solid takes over. */
+function SketchLines({ progress }: { progress: number }) {
   const body = useMemo(() => bodyProfileLine(), []);
-
   const glass = useMemo(() => glassProfileLine(), []);
-
   const [g0, g1] = useMemo(() => groundProfileLine(), []);
 
-
-
-  if (alpha <= 0) return null;
-
-
-
-  const highlightPath = highlight && !TYRE_FEATURES.has(highlight) && highlight !== "lights"
-
-    ? FEATURE_OUTLINE[highlight]
-
-    : null;
-
-  const highlightRing = highlightPath ? featureOutline(highlightPath) : null;
-
-
+  const groundA = profileLineAlpha(progress, "ground");
+  const bodyA = profileLineAlpha(progress, "body");
+  const glassA = profileLineAlpha(progress, "glass");
+  const wheelA = profileLineAlpha(progress, "wheel0");
 
   return (
-
     <group>
-
-      <Line points={[g0, g1]} color="#a8ecd0" lineWidth={2.2} transparent opacity={alpha * 0.85} />
-
-      <Line points={body} color="#ffffff" lineWidth={2.8} transparent opacity={alpha} />
-
-      <Line points={glass} color="#aac8ff" lineWidth={1.7} transparent opacity={alpha * 0.88} />
-
-      {WHEEL_CENTERS.map((w, i) => (
-
-        <Line
-
-          key={i}
-
-          points={wheelEllipsePoints(w.x, w.z, WHEEL_RX, WHEEL_RY)}
-
-          color={tyreHighlight(highlight, i as 0 | 1) ? "#a8ecd0" : "#ffffff"}
-
-          lineWidth={tyreHighlight(highlight, i as 0 | 1) ? 2.6 : 2}
-
-          transparent
-
-          opacity={alpha * 0.92}
-
-        />
-
-      ))}
-
-      {highlightRing && (
-
-        <Line points={highlightRing} color="#7eb8ff" lineWidth={2.4} transparent opacity={alpha * 0.95} />
-
+      {groundA > 0.02 && (
+        <Line points={[g0, g1]} color="#a8ecd0" lineWidth={2.2} transparent opacity={groundA * 0.85} />
       )}
-
+      {bodyA > 0.02 && (
+        <Line points={body} color="#ffffff" lineWidth={2.8} transparent opacity={bodyA} />
+      )}
+      {glassA > 0.02 && (
+        <Line points={glass} color="#aac8ff" lineWidth={1.7} transparent opacity={glassA * 0.88} />
+      )}
+      {wheelA > 0.02 &&
+        WHEEL_CENTERS.map((w, i) => (
+          <Line
+            key={i}
+            points={wheelEllipsePoints(w.x, w.z, WHEEL_RX, WHEEL_RY)}
+            color="#ffffff"
+            lineWidth={2}
+            transparent
+            opacity={wheelA * 0.92}
+          />
+        ))}
     </group>
-
   );
-
 }
 
-
-
-function ProfilePanel({
-
-  feature,
-
-  t,
-
-  glass = false,
-
-}: {
-
-  feature: Exclude<FeatureId, WheelSlotId | "lights">;
-
-  t: number;
-
-  glass?: boolean;
-
-}) {
-
-  const geo = useMemo(() => createPanelMesh(feature, t > 0.6 ? 0.032 : 0.018), [feature, t > 0.6]);
-
-  const slide = useMemo(() => attachSlide(feature, t), [feature, t]);
-
-
-
-  if (t <= 0) return null;
-
-
-
+/** The single closed side profile, sculpted + pulled into depth — real car paint. */
+function BodySolid({ t }: { t: number }) {
+  const geo = useMemo(() => createBodyShell(), []);
+  if (t <= 0.001) return null;
   return (
-
-    <group position={slide}>
-
+    <group scale={[1, Math.max(0.001, t), 1]}>
       <mesh geometry={geo} castShadow receiveShadow>
-
-        {glass ? (
-
-          <meshPhysicalMaterial
-
-            color={0x9ec8ff}
-
-            metalness={0.04}
-
-            roughness={0.02}
-
-            transmission={0.86}
-
-            thickness={0.4}
-
-            transparent
-
-            opacity={t * 0.9}
-
-          />
-
-        ) : (
-
-          <meshStandardMaterial
-
-            color={feature === "sill" ? 0x3a4450 : feature === "chassis" ? 0xc4d0e4 : 0xb8c8dc}
-
-            metalness={feature === "sill" ? 0.28 : 0.55}
-
-            roughness={feature === "sill" ? 0.62 : 0.24}
-
-            transparent
-
-            opacity={0.88 + t * 0.12}
-
-          />
-
-        )}
-
+        <meshPhysicalMaterial
+          color={0x1c2433}
+          metalness={0.9}
+          roughness={0.26}
+          clearcoat={1}
+          clearcoatRoughness={0.12}
+          envMapIntensity={1.3}
+        />
       </mesh>
-
-      {t < 0.92 && (
-
-        <Edges geometry={geo} threshold={12}>
-
-          <lineBasicMaterial color={0xf0f4ff} transparent opacity={0.35 + t * 0.4} />
-
+      {t < 0.9 && (
+        <Edges geometry={geo} threshold={16}>
+          <lineBasicMaterial color={0xa8ecd0} transparent opacity={(1 - t) * 0.6} />
         </Edges>
-
       )}
-
     </group>
-
   );
-
 }
 
+/** Greenhouse glass — sculpted, tucked under the roofline. */
+function GlassSolid({ t }: { t: number }) {
+  const geo = useMemo(() => createGlassShell(), []);
+  if (t <= 0.02) return null;
+  return (
+    <group scale={[1, Math.max(0.001, t), 1]}>
+      <mesh geometry={geo}>
+        <meshPhysicalMaterial
+          color={0x101824}
+          metalness={0.1}
+          roughness={0.05}
+          transmission={0.7}
+          thickness={0.5}
+          clearcoat={1}
+          clearcoatRoughness={0.06}
+          transparent
+          opacity={0.62 + t * 0.32}
+          envMapIntensity={1.6}
+        />
+      </mesh>
+    </group>
+  );
+}
 
-
+/** Tyre whose side silhouette matches the drawn ellipse, gaining thickness along Y. */
 function ProfileWheel({ slot, t, steer }: { slot: (typeof WHEEL_SLOTS)[number]; t: number; steer: number }) {
-
   const wheel = useMemo(() => createWheelMesh(), []);
-
   const hub = WHEEL_CENTERS[slot.axle];
-
-  const slide = useMemo(() => attachSlide(slot.id, t), [slot.id, t]);
-
-
-
-  if (t <= 0) return null;
-
-
-
-  const isFront = slot.axle === 1;
-
-
-
+  if (t <= 0.02) return null;
   return (
-
-    <group
-
-      position={[hub.x + slide.x, slot.y + slide.y, hub.z + slide.z]}
-
-      rotation={[0, 0, isFront ? steer : 0]}
-
-    >
-
-      <primitive object={wheel.clone()} scale={t} />
-
+    <group position={[hub.x, slot.y * t, hub.z]} rotation={[0, 0, slot.axle === 1 ? steer : 0]}>
+      <group scale={[1, t, WHEEL_Z_SQUASH]}>
+        <primitive object={wheel.clone()} />
+      </group>
     </group>
-
   );
-
 }
-
-
-
-function LightsPart({ t }: { t: number }) {
-
-  if (t <= 0) return null;
-
-  const slide = attachSlide("lights", t);
-
-  return (
-
-    <group position={slide}>
-
-      <mesh position={[1.38, 0.14, 0.2]}>
-
-        <boxGeometry args={[0.1, 0.05, 0.06]} />
-
-        <meshStandardMaterial color={0xfff0d8} emissive={0xffc060} emissiveIntensity={0.9 * t} />
-
-      </mesh>
-
-      <mesh position={[1.38, 0.14, -0.2]}>
-
-        <boxGeometry args={[0.1, 0.05, 0.06]} />
-
-        <meshStandardMaterial color={0xfff0d8} emissive={0xffc060} emissiveIntensity={0.9 * t} />
-
-      </mesh>
-
-      <mesh position={[-1.42, 0.1, 0.16]}>
-
-        <boxGeometry args={[0.06, 0.04, 0.08]} />
-
-        <meshStandardMaterial color={0xff2233} emissive={0xff1122} emissiveIntensity={0.65 * t} />
-
-      </mesh>
-
-    </group>
-
-  );
-
-}
-
-
 
 function RoadSurface({ t }: { t: number }) {
-
-  if (t <= 0) return null;
-
+  if (t <= 0.02) return null;
   return (
-
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -0.004]} receiveShadow>
-
-      <planeGeometry args={[9, 6]} />
-
-      <meshStandardMaterial color={0x2c3038} metalness={0.1} roughness={0.9} transparent opacity={0.55 + t * 0.45} />
-
+    <mesh position={[0, 0, -0.014]} receiveShadow>
+      <planeGeometry args={[26, 18]} />
+      <MeshReflectorMaterial
+        resolution={512}
+        mirror={0.55}
+        blur={[300, 80]}
+        mixBlur={1.1}
+        mixStrength={2.2}
+        roughness={0.85}
+        depthScale={0.8}
+        minDepthThreshold={0.3}
+        maxDepthThreshold={1.2}
+        color={0x0a0d14}
+        metalness={0.5}
+        transparent
+        opacity={0.4 + t * 0.55}
+      />
     </mesh>
-
   );
-
 }
 
-
-
-export function CarProfileAssembly({ progress, handoff = false }: Props) {
-
+export function CarProfileAssembly({ progress }: Props) {
   const pivot = useRef<THREE.Group>(null);
-
-  const { phase } = buildStepState(progress);
-
-  const stance = stanceBlend(progress, handoff);
-
+  const stance = stancePhase(progress);
   const steer = stance * DRIVE_STANCE.frontSteer;
 
-  const ready = handoff ? 0 : stepAt(progress, BUILD_STEPS.length - 1);
-
-
-
-  const chassisStep = BUILD_STEPS.findIndex((s) => s.feature === "chassis");
-
-  const profileAlpha = handoff ? 1 : phase === 0 ? 1 : Math.max(0.15, 1 - stepAt(progress, chassisStep) * 0.75);
-
-  const highlight = handoff ? undefined : BUILD_HIGHLIGHT(phase);
-
-
-
-  const tyreProgress = (id: WheelSlotId) => featureProgress(progress, id, handoff);
-
-  const door = featureProgress(progress, "door", handoff);
-
-  const chassis = featureProgress(progress, "chassis", handoff);
-
-  const hood = featureProgress(progress, "hood", handoff);
-
-  const rearQuarter = featureProgress(progress, "rearQuarter", handoff);
-
-  const glass = featureProgress(progress, "glass", handoff);
-
-  const sill = featureProgress(progress, "sill", handoff);
-
-  const lights = featureProgress(progress, "lights", handoff);
-
-  const anyTyre = WHEEL_SLOTS.some((s) => tyreProgress(s.id) > 0);
-
-  const roadT = handoff ? 0 : Math.min(1, (anyTyre ? 0.25 : 0) + ready);
-
-
+  const wheelT = wheelBuild(progress);
+  const bodyT = bodyBuild(progress);
+  const glassT = glassBuild(progress);
 
   useFrame(() => {
-
     if (!pivot.current) return;
-
-    pivot.current.rotation.z = handoff ? 0 : THREE.MathUtils.lerp(0, DRIVE_STANCE.carYaw, stance);
-
+    pivot.current.rotation.z = THREE.MathUtils.lerp(0, DRIVE_STANCE.carYaw, stance);
   });
 
-
-
   return (
-
     <>
-
-      <RoadSurface t={roadT} />
-
+      <RoadSurface t={stance} />
       <group ref={pivot}>
-
-        <SketchComplete alpha={profileAlpha} highlight={highlight} />
-
-
+        <SketchLines progress={progress} />
 
         {WHEEL_SLOTS.map((slot) => (
-
-          <ProfileWheel key={slot.id} slot={slot} t={tyreProgress(slot.id)} steer={steer} />
-
+          <ProfileWheel key={slot.id} slot={slot} t={wheelT} steer={steer} />
         ))}
 
-
-
-        <ProfilePanel feature="door" t={door} />
-
-        <ProfilePanel feature="chassis" t={chassis} />
-
-        <ProfilePanel feature="hood" t={hood} />
-
-        <ProfilePanel feature="rearQuarter" t={rearQuarter} />
-
-        <ProfilePanel feature="glass" t={glass} glass />
-
-        <ProfilePanel feature="sill" t={sill} />
-
-
-
-        <LightsPart t={lights} />
-
+        <BodySolid t={bodyT} />
+        <GlassSolid t={glassT} />
       </group>
-
     </>
-
   );
-
-}
-
-
-
-function BUILD_HIGHLIGHT(phase: number): FeatureId | undefined {
-
-  return BUILD_STEPS[phase]?.feature ?? undefined;
-
 }
