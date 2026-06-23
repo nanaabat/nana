@@ -21,7 +21,7 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeBootstrap = `(function(){try{var p=new URLSearchParams(location.search),t=p.get("esi-theme");if(t==="light"||t==="dark")document.documentElement.dataset.esiTheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
+const themeBootstrap = `(function(){try{var p=new URLSearchParams(location.search),t=p.get("esi-theme");if(t!=="light"&&t!=="dark")t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
 
 export default function RootLayout({
   children,

@@ -2,30 +2,53 @@
 
 import { useEffect } from "react";
 
+type EsiTheme = "light" | "dark";
+
+function readForcedTheme(): EsiTheme | null {
+  const forced = new URLSearchParams(window.location.search).get("esi-theme");
+  if (forced === "light" || forced === "dark") return forced;
+  return null;
+}
+
+function readSystemTheme(): EsiTheme {
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
+function applyTheme(theme: EsiTheme) {
+  document.documentElement.dataset.esiTheme = theme;
+  document.documentElement.style.colorScheme = theme;
+}
+
 /**
- * Applies ?esi-theme=light|dark on <html> so any page can be forced
- * independent of OS prefers-color-scheme. Used by /theme-preview iframes
- * and for manual QA links.
+ * Keeps html[data-esi-theme] in sync with OS light/dark (or ?esi-theme= override).
+ * All theme CSS keys off this attribute — not raw @media alone.
  */
 export function ThemeOverride() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const theme = params.get("esi-theme");
     const embed = params.get("embed") === "1";
 
-    if (theme === "light" || theme === "dark") {
-      document.documentElement.dataset.esiTheme = theme;
-    } else {
-      delete document.documentElement.dataset.esiTheme;
-    }
+    const sync = () => {
+      applyTheme(readForcedTheme() ?? readSystemTheme());
 
-    if (embed) {
-      document.body.classList.add("esi-embed");
-      document.documentElement.classList.add("esi-embed-root");
-    } else {
-      document.body.classList.remove("esi-embed");
-      document.documentElement.classList.remove("esi-embed-root");
-    }
+      if (embed) {
+        document.body.classList.add("esi-embed");
+        document.documentElement.classList.add("esi-embed-root");
+      } else {
+        document.body.classList.remove("esi-embed");
+        document.documentElement.classList.remove("esi-embed-root");
+      }
+    };
+
+    sync();
+
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const onChange = () => {
+      if (!readForcedTheme()) applyTheme(readSystemTheme());
+    };
+    mq.addEventListener("change", onChange);
+
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   return null;

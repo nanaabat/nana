@@ -1,16 +1,9 @@
 /**
- * Signed-in workspace — continuous with login (#0c0c0d ambient canvas).
+ * Signed-in workspace — uses --esi-bg tokens (light/dark via html[data-esi-theme]).
  */
 
-html:has(.esi-workspace) {
-  --esi-bg: #0c0c0d;
-  --esi-surface: rgba(255, 255, 255, 0.03);
-  --esi-surface-elevated: rgba(255, 255, 255, 0.05);
-  --esi-border: rgba(255, 255, 255, 0.08);
-}
-
 html:has(.esi-workspace) body {
-  background: #0c0c0d;
+  background: var(--esi-bg);
 }
 
 .esi-workspace {
@@ -18,7 +11,7 @@ html:has(.esi-workspace) body {
   display: flex;
   min-height: 100svh;
   overflow: hidden;
-  background: #0c0c0d;
+  background: var(--esi-bg);
   color: var(--esi-text);
 }
 

@@ -5639,7 +5639,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   justify-content: space-between;
   padding: 1.25rem clamp(1.25rem, 4vw, 2rem);
   background: var(--esi-bg);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--esi-border);
 }
 
 .esi-pricing-page__nav {
@@ -5656,7 +5656,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 .esi-pricing-page__nav a:hover {
-  color: #fff;
+  color: var(--esi-text);
 }
 
 .esi-pricing-page__main {
