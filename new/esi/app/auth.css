@@ -999,7 +999,7 @@ html:has(.esi-waitlist-page) {
 
 html:has(.esi-checkout-page) body {
   margin: 0;
-  background: var(--co-page-bg);
+  background: var(--co-page-bg, var(--esi-bg));
 }
 
 .esi-checkout-page {
@@ -1539,7 +1539,7 @@ html:has(.esi-checkout-page) body {
 
 html:has(.esi-waitlist-page) body {
   margin: 0;
-  background: var(--co-page-bg);
+  background: var(--co-page-bg, var(--esi-bg));
 }
 
 .esi-waitlist-page__hook {

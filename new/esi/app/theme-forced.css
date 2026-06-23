@@ -1,7 +1,12 @@
 /**
- * Forced light/dark via html[data-esi-theme] — for preview + QA links (?esi-theme=).
- * OS theme still applies when no data-esi-theme is set.
+ * Theme tokens + overrides via html[data-esi-theme] (synced from OS in layout).
  */
+
+html[data-esi-theme="light"] body,
+html[data-esi-theme="dark"] body {
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
 
 html[data-esi-theme="light"] {
   color-scheme: light;
