@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Ooo.Rhino</RootNamespace>
+    <AssemblyName>Ooo.Rhino</AssemblyName>
+    <Description>OOO for Rhino — MVP 1A spatial capture + history</Description>
+    <TargetExt>.rhp</TargetExt>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RhinoCommon" Version="8.9.24194.18121" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ooo.Client\Ooo.Client.csproj" />
+  </ItemGroup>
+</Project>

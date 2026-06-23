@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Ooo.Client;
+using Rhino;
+using Rhino.DocObjects;
+
+namespace Ooo.Rhino;
+
+/// <summary>
+/// On-the-job learning: after each capture, store what the viewport actually looked like (ground
+/// truth). Explicit Land merges that snapshot when Core replay is wrong — never auto-rebuilds mid-edit.
+/// </summary>
+internal static class SelfLearnService
+{
+    private const string StoreFile = "record-ground-truth.json";
+    private static readonly object StoreGate = new();
+
+    internal sealed class NodeSnapshot
+    {
+        [JsonPropertyName("node_id")] public string NodeId { get; set; } = "";
+        [JsonPropertyName("kind")] public string Kind { get; set; } = "";
+        [JsonPropertyName("class")] public string GeometricClass { get; set; } = "curve";
+        [JsonPropertyName("matrix")] public double[] Matrix { get; set; } = Array.Empty<double>();
+        [JsonPropertyName("content_hash")] public string ContentHash { get; set; } = "";
+        [JsonPropertyName("format")] public string Format { get; set; } = RhinoGeometryBlob.Format;
+        [JsonPropertyName("byte_length")] public long ByteLength { get; set; }
+        [JsonPropertyName("bounds_min")] public double[] BoundsMin { get; set; } = Array.Empty<double>();
+        [JsonPropertyName("bounds_max")] public double[] BoundsMax { get; set; } = Array.Empty<double>();
+        [JsonPropertyName("precision")] public double Precision { get; set; }
+    }
+
+    internal sealed class RecordSnapshot
+    {
+        [JsonPropertyName("alive")] public Dictionary<string, NodeSnapshot> Alive { get; set; } = new(StringComparer.Ordinal);
+        [JsonPropertyName("removed")] public List<string> Removed { get; set; } = new();
+    }
+
+    /// <summary>Observed viewport state right after a record was written — authoritative for Land.</summary>
+    internal static void CaptureGroundTruth(
+        RhinoDoc doc, DocumentSession session, OooHttpClient client, string recordId)
+    {
+        if (string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(recordId)) return;
+
+        var projectId = session.ProjectId!;
+        var snap = new RecordSnapshot();
+        var aliveNodes = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
+        {
+            if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (!session.TryGetObject(obj.Id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
+
+            var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
+            var geoRef = CaptureService.PersistGenesisGeometryForRepair(
+                doc, session, client, projectId, obj, matrix);
+            if (geoRef is null) continue;
+
+            aliveNodes.Add(st.NodeId);
+            snap.Alive[st.NodeId] = ToSnapshot(st.NodeId, obj, matrix, geoRef);
+        }
+
+        foreach (var node in session.MappedNodeIds())
+        {
+            if (aliveNodes.Contains(node)) continue;
+            if (!session.TryGetGuidForNode(node, out var guid)) continue;
+            var obj = doc.Objects.FindId(guid);
+            if (obj is not null && !obj.IsDeleted) continue;
+            snap.Removed.Add(node);
+        }
+
+        session.SetGroundTruth(recordId, snap);
+        PersistSnapshot(projectId, recordId, snap);
+    }
+
+    /// <summary>Prefer observed truth over imperfect Core replay when rebuilding a moment.</summary>
+    internal static void MergeGroundTruthIntoDesired(
+        DocumentSession session, string projectId, string recordId,
+        Dictionary<string, SpatialEntityDto> desired)
+    {
+        if (!TryGetSnapshot(session, projectId, recordId, out var snap)) return;
+
+        foreach (var node in snap.Removed)
+            desired.Remove(node);
+
+        foreach (var kvp in snap.Alive)
+        {
+            var node = kvp.Key;
+            var truth = kvp.Value;
+            if (!desired.TryGetValue(node, out var entity))
+            {
+                entity = new SpatialEntityDto { NodeId = node, Kind = truth.Kind };
+                desired[node] = entity;
+            }
+
+            entity.Removed = false;
+            entity.Kind = truth.Kind;
+            entity.Transform = new TransformDto { Matrix = (double[])truth.Matrix.Clone() };
+            entity.Geometry = new GeometrySourceDto
+            {
+                Type = "buffer",
+                Ref = new GeometryRefDto
+                {
+                    ContentHash = truth.ContentHash,
+                    Format = truth.Format,
+                    ByteLength = truth.ByteLength,
+                },
+            };
+        }
+    }
+
+    /// <summary>Ground truth is captured for Land merge only — never auto-rebuilds the live viewport.</summary>
+    internal static void ScheduleAutoCorrect(RhinoDoc doc, DocumentSession session, string recordId)
+    {
+        // Intentionally no-op: idle re-Land purged the document while the user was mid-command.
+    }
+
+    private static NodeSnapshot ToSnapshot(
+        string nodeId, RhinoObject obj, double[] matrix, RecordBuilder.GeometryRefPayload geoRef) =>
+        new()
+        {
+            NodeId = nodeId,
+            Kind = obj.ObjectType.ToString(),
+            GeometricClass = CaptureService.GeometricClassForObject(obj),
+            Matrix = (double[])matrix.Clone(),
+            ContentHash = geoRef.ContentHash,
+            Format = geoRef.Format,
+            ByteLength = geoRef.ByteLength,
+            BoundsMin = (double[])geoRef.BoundsMin.Clone(),
+            BoundsMax = (double[])geoRef.BoundsMax.Clone(),
+            Precision = geoRef.Precision,
+        };
+
+    private static RecordBuilder.GeometryRefPayload ToPayload(NodeSnapshot s) =>
+        new(s.ContentHash, s.Format, s.ByteLength, s.BoundsMin, s.BoundsMax, s.Precision);
+
+    internal static bool IsInternalTimelineLabel(string? label) =>
+        !string.IsNullOrWhiteSpace(label)
+        && label.StartsWith("Self-learn", StringComparison.OrdinalIgnoreCase);
+
+    internal static void PersistSnapshot(string projectId, string recordId, RecordSnapshot snap)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                var all = LoadAll();
+                if (!all.TryGetValue(projectId, out var byRecord))
+                {
+                    byRecord = new Dictionary<string, RecordSnapshot>(StringComparer.Ordinal);
+                    all[projectId] = byRecord;
+                }
+                byRecord[recordId] = snap;
+                SaveAll(all);
+            }
+        }
+        catch
+        {
+            // best-effort
+        }
+    }
+
+    private static bool TryGetSnapshot(
+        DocumentSession session, string projectId, string recordId, out RecordSnapshot snap)
+    {
+        if (session.TryGetGroundTruth(recordId, out snap!))
+            return snap.Alive.Count > 0 || snap.Removed.Count > 0;
+
+        snap = new RecordSnapshot();
+        try
+        {
+            lock (StoreGate)
+            {
+                if (LoadAll().TryGetValue(projectId, out var byRecord)
+                    && byRecord.TryGetValue(recordId, out var stored))
+                {
+                    snap = stored;
+                    session.SetGroundTruth(recordId, snap);
+                    return snap.Alive.Count > 0 || snap.Removed.Count > 0;
+                }
+            }
+        }
+        catch
+        {
+            // ignore
+        }
+
+        return false;
+    }
+
+    private static Dictionary<string, Dictionary<string, RecordSnapshot>> LoadAll()
+    {
+        var path = OooLocalStore.PathFor(StoreFile);
+        if (!File.Exists(path)) return new(StringComparer.Ordinal);
+        var json = File.ReadAllText(path);
+        return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, RecordSnapshot>>>(json)
+               ?? new(StringComparer.Ordinal);
+    }
+
+    private static void SaveAll(Dictionary<string, Dictionary<string, RecordSnapshot>> all)
+    {
+        var path = OooLocalStore.PathFor(StoreFile);
+        File.WriteAllText(path, JsonSerializer.Serialize(all));
+    }
+}

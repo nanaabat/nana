@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Ooo.Rhino;
+
+/// <summary>
+/// A per-machine index of OOO sessions, so history is recoverable even when the file binding is lost:
+///   • crash → reopen as Untitled (no path, no sidecar) — the journal still knows the project;
+///   • a saved file whose sidecar anchor was deleted or whose location changed;
+///   • "I forget which project this work went to."
+/// Append-only JSONL; readers keep the most recent entry per project. The journal never holds geometry —
+/// only pointers (project id + endpoint + last-known doc) — so it is cheap and privacy-light.
+/// </summary>
+internal static class SessionJournal
+{
+    private const string FileName = "sessions.jsonl";
+    private static readonly object Gate = new();
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    internal sealed class Entry
+    {
+        [JsonPropertyName("project_id")] public string ProjectId { get; set; } = "";
+        [JsonPropertyName("endpoint")] public string Endpoint { get; set; } = "";
+        [JsonPropertyName("doc_name")] public string DocName { get; set; } = "";
+        [JsonPropertyName("doc_path")] public string? DocPath { get; set; }
+        [JsonPropertyName("doc_uid")] public string? DocUid { get; set; }
+        [JsonPropertyName("timeline_head")] public string? TimelineHead { get; set; }
+        [JsonPropertyName("record_count")] public int RecordCount { get; set; }
+        [JsonPropertyName("updated_at")] public string UpdatedAt { get; set; } = "";
+    }
+
+    internal static void Record(Entry entry)
+    {
+        if (string.IsNullOrWhiteSpace(entry.ProjectId)) return;
+        if (SandboxGuard.IsSandbox(entry.ProjectId)) return; // never journal sandbox experiments
+        entry.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
+
+        try
+        {
+            lock (Gate)
+            {
+                var line = JsonSerializer.Serialize(entry, JsonOptions);
+                File.AppendAllText(OooLocalStore.PathFor(FileName), line + Environment.NewLine);
+            }
+        }
+        catch
+        {
+            // Journaling is best-effort; never let it interfere with the session.
+        }
+    }
+
+    /// <summary>Most recent entry per project, newest first.</summary>
+    internal static IReadOnlyList<Entry> ReadRecent(int max = 25)
+    {
+        var path = OooLocalStore.PathFor(FileName);
+        if (!File.Exists(path)) return Array.Empty<Entry>();
+
+        var latest = new Dictionary<string, Entry>(StringComparer.Ordinal);
+        try
+        {
+            lock (Gate)
+            {
+                foreach (var line in File.ReadAllLines(path))
+                {
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    Entry? e;
+                    try { e = JsonSerializer.Deserialize<Entry>(line, JsonOptions); }
+                    catch { continue; }
+                    if (e is null || string.IsNullOrWhiteSpace(e.ProjectId)) continue;
+                    latest[e.ProjectId] = e; // last line wins
+                }
+            }
+        }
+        catch
+        {
+            return Array.Empty<Entry>();
+        }
+
+        return latest.Values
+            .OrderByDescending(e => e.UpdatedAt, StringComparer.Ordinal)
+            .Take(max)
+            .ToList();
+    }
+}
