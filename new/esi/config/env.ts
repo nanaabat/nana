@@ -33,4 +33,24 @@ export const env = {
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: getEnv(
     "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
   ),
+  /** Server-only Stripe secret key. */
+  STRIPE_SECRET_KEY: getEnv("STRIPE_SECRET_KEY"),
+  /** Stripe Price ID for Esi Beta Access ($20/mo). */
+  STRIPE_PRICE_BETA_MONTHLY: getEnv("STRIPE_PRICE_BETA_MONTHLY"),
+  /** Stripe Price ID for Esi Beta annual (optional). */
+  STRIPE_PRICE_BETA_YEARLY: getEnv("STRIPE_PRICE_BETA_YEARLY"),
+  /** Stripe webhook signing secret (whsec_...). */
+  STRIPE_WEBHOOK_SECRET: getEnv("STRIPE_WEBHOOK_SECRET"),
+  /**
+   * Paid beta: require active subscription for OOO connect.
+   * "1" = always require; "0" = never; unset = require when STRIPE_SECRET_KEY set.
+   */
+  ESI_BETA_REQUIRE_SUBSCRIPTION: getEnv("ESI_BETA_REQUIRE_SUBSCRIPTION"),
+  /** Comma-separated admin emails for beta metrics API. */
+  ESI_ADMIN_EMAILS: getEnv("ESI_ADMIN_EMAILS"),
+  /**
+   * Comma-separated invite codes that grant beta access without Stripe (owner / QA testing).
+   * Example: ESI-PILOT-TEST
+   */
+  ESI_BETA_COMPLIMENTARY_CODES: getEnv("ESI_BETA_COMPLIMENTARY_CODES"),
 };

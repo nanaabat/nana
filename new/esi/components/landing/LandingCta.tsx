@@ -23,7 +23,7 @@ export function LandingCta({
   className?: string;
 }) {
   const { me, ready } = useLandingMe();
-  const href = me ? "/dashboard" : "/login";
+  const href = me ? "/dashboard" : "/pricing";
   const label = me ? landing.hero.ctaSignedIn : landing.hero.cta;
   const base = variantClass[variant];
   const merged = className ? `${base} ${className}` : base;

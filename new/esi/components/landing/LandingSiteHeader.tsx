@@ -57,7 +57,7 @@ export function LandingSiteHeader() {
                 </li>
                 <li>
                   <Link
-                    href="/dashboard"
+                    href="/studio"
                     className="esi-landing__header-link esi-landing__header-link--emphasis"
                   >
                     {landing.hero.ctaSignedIn}
@@ -72,7 +72,7 @@ export function LandingSiteHeader() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/login" className="esi-landing__header-link esi-landing__header-link--emphasis">
+                  <Link href="/pricing" className="esi-landing__header-link esi-landing__header-link--emphasis">
                     {landing.hero.cta}
                   </Link>
                 </li>

@@ -38,6 +38,7 @@ function GoogleIcon() {
 export function LoginForm() {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
+  const nextParam = searchParams.get("next");
   const desktopExchangeKeyHash = searchParams.get("desktop_exchange_key_hash");
 
   const [mounted, setMounted] = useState(false);
@@ -76,7 +77,11 @@ export function LoginForm() {
 
   const callbackBase =
     typeof window !== "undefined" ? window.location.origin : env.NEXT_PUBLIC_APP_URL;
-  const callbackUrl = `${callbackBase.replace(/\/+$/, "")}/auth/callback`;
+  const safeNext =
+    nextParam?.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
+  const callbackUrl = safeNext
+    ? `${callbackBase.replace(/\/+$/, "")}/auth/callback?next=${encodeURIComponent(safeNext)}`
+    : `${callbackBase.replace(/\/+$/, "")}/auth/callback`;
 
   async function handleMagicLink(e: React.FormEvent) {
     e.preventDefault();
