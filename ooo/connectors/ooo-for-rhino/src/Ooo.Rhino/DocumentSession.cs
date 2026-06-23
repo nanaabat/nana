@@ -1,0 +1,347 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using Ooo.Client;
+using Rhino.Geometry;
+
+namespace Ooo.Rhino;
+
+/// <summary>Per-Rhino-document OOO state (project, timeline head, object transforms).</summary>
+public sealed class DocumentSession
+{
+    private static readonly ConcurrentDictionary<uint, DocumentSession> ByDoc = new();
+
+    public string? ProjectId { get; set; }
+    public string? ConnectedDocumentPath { get; set; }
+    public string TimelineId { get; set; } = "tl_main";
+    public string? TimelineHead { get; set; }
+    public string? GenesisRecordId { get; set; }
+    public string? SyncedRecordId { get; set; }
+    public string Actor { get; set; } = Environment.UserName;
+    public string? ViewingRecordId { get; set; }
+    public string? LandedRecordId { get; set; }
+    /// <summary>Human label of the record last landed on — shown in branch prompts and History panel.</summary>
+    public string? LandedRecordLabel { get; set; }
+    public bool SuppressCapture { get; set; }
+    /// <summary>Nested Rhino commands (e.g. Trim picking) — defer idle appearance reconcile.</summary>
+    public int CommandCaptureDepth { get; set; }
+    /// <summary>Next Rhino Undo reverts an OOO Land preview — do not record it as user edits.</summary>
+    public bool ExpectLandUndoRevert { get; set; }
+    /// <summary>User previewed an earlier record — skip Rhino Undo/Redo capture until the next real edit.</summary>
+    public bool HistoryPreviewActive { get; set; }
+    /// <summary>Guard against self-correct → land → verify loops.</summary>
+    public bool SelfCorrectInProgress { get; set; }
+    public Transform? PendingTransform { get; set; }
+    public (Guid Id, string Label)[]? PendingTransformItems { get; set; }
+    public Dictionary<Guid, double[]>? PendingPreTransformMatrices { get; set; }
+    public string? ActiveCommandName { get; set; }
+
+    /// <summary>Document object GUIDs snapshotted at command start — diffed on end to find created objects.</summary>
+    public HashSet<Guid>? PreCommandObjectIds { get; set; }
+
+    /// <summary>Appearance (color/material) per object snapshotted at command start — diffed on end (1C).</summary>
+    public Dictionary<Guid, Dictionary<string, string>>? PreCommandAppearance { get; set; }
+
+    public HashSet<Guid> LandHiddenObjectIds { get; } = new();
+
+    private readonly Dictionary<string, SelfLearnService.RecordSnapshot> _groundTruthByRecord =
+        new(StringComparer.Ordinal);
+
+    internal void SetGroundTruth(string recordId, SelfLearnService.RecordSnapshot snap) =>
+        _groundTruthByRecord[recordId] = snap;
+
+    internal bool TryGetGroundTruth(string recordId, out SelfLearnService.RecordSnapshot snap) =>
+        _groundTruthByRecord.TryGetValue(recordId, out snap!);
+
+    public void ClearPendingCapture()
+    {
+        PendingTransform = null;
+        PendingTransformItems = null;
+        PendingPreTransformMatrices = null;
+        PreCommandObjectIds = null;
+        PreCommandAppearance = null;
+    }
+
+    private readonly Dictionary<Guid, ObjectState> _objects = new();
+    private readonly Dictionary<Guid, GenesisSnapshot> _genesis = new();
+    private readonly Dictionary<Guid, string> _firstSeenRecord = new();
+    private readonly Dictionary<Guid, string> _removedRecord = new();
+    private readonly Dictionary<string, Guid> _nodeToGuid = new(StringComparer.Ordinal);
+
+    // Genesis geometry (identity pose) cached by content hash, so deterministic Land can rebuild any
+    // node's exact geometry without re-downloading the same pool blob on every record click.
+    private readonly Dictionary<string, GeometryBase> _genesisByHash = new(StringComparer.Ordinal);
+
+    // 1C/1C+ appearance: last observed state per node so the reconcile only emits when something actually
+    // changed (no flooding) and Land can refresh it after restoring to avoid a capture feedback loop.
+    //  - _appearanceByNode : object attribute appearance (color, color_source, material_*source, layer)
+    //  - _materialHashByNode/_materialJsonByNode : render-material fingerprint + last recorded blob json
+    //  - _layerFpById/_layerJsonById : per-layer state (color + render material) keyed by stable layer GUID
+    private readonly Dictionary<string, Dictionary<string, string>> _appearanceByNode =
+        new(StringComparer.Ordinal);
+    /// <summary>Appearance at first connect/registration — Land falls back here for properties not yet in the timeline.</summary>
+    private readonly Dictionary<string, Dictionary<string, string>> _appearanceBaselineByNode =
+        new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ulong> _materialHashByNode = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _materialJsonByNode = new(StringComparer.Ordinal);
+    private readonly Dictionary<Guid, string> _layerFpById = new();
+    private readonly Dictionary<Guid, string> _layerJsonById = new();
+
+    /// <summary>While true, appearance reconcile is paused (e.g. during Land) to avoid feedback loops.</summary>
+    public bool MaterialCaptureSuspended { get; set; }
+
+    public Dictionary<string, string>? GetAppearanceSnapshot(string nodeId) =>
+        _appearanceByNode.TryGetValue(nodeId, out var snap) ? snap : null;
+
+    public void SetAppearanceSnapshot(string nodeId, Dictionary<string, string> snapshot)
+    {
+        if (!string.IsNullOrEmpty(nodeId)) _appearanceByNode[nodeId] = snapshot;
+    }
+
+    public Dictionary<string, string>? GetAppearanceBaseline(string nodeId) =>
+        _appearanceBaselineByNode.TryGetValue(nodeId, out var snap) ? snap : null;
+
+    public void SetAppearanceBaseline(string nodeId, Dictionary<string, string> snapshot)
+    {
+        if (!string.IsNullOrEmpty(nodeId) && !_appearanceBaselineByNode.ContainsKey(nodeId))
+            _appearanceBaselineByNode[nodeId] = snapshot;
+    }
+
+    public void EnsureAppearanceBaseline(string nodeId, Dictionary<string, string> snapshot)
+    {
+        if (!string.IsNullOrEmpty(nodeId))
+            _appearanceBaselineByNode[nodeId] = snapshot;
+    }
+
+    public void ClearAppearanceBaselines() => _appearanceBaselineByNode.Clear();
+
+    public bool TryGetMaterialFingerprint(string nodeId, out ulong hash) =>
+        _materialHashByNode.TryGetValue(nodeId, out hash);
+
+    public void SetMaterialFingerprint(string nodeId, ulong hash)
+    {
+        if (!string.IsNullOrEmpty(nodeId)) _materialHashByNode[nodeId] = hash;
+    }
+
+    public string? GetMaterialJson(string nodeId) =>
+        _materialJsonByNode.TryGetValue(nodeId, out var json) ? json : null;
+
+    public void SetMaterialJson(string nodeId, string json)
+    {
+        if (!string.IsNullOrEmpty(nodeId)) _materialJsonByNode[nodeId] = json;
+    }
+
+    // Geometry-shape memory (1D / drift recovery): the content hash of each node's identity-pose geometry
+    // and the last geometry ref recorded for it. Lets the reconciler tell a reshape apart from a move and
+    // emit geometry.modified only when the SHAPE actually changed. ReshapeWatch holds objects Rhino told us
+    // were replaced (any cause — command, panel, drag, an op we don't recognize) pending the next reconcile.
+    private readonly Dictionary<string, string> _geomShapeByNode = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, RecordBuilder.GeometryRefPayload> _lastGeomRefByNode =
+        new(StringComparer.Ordinal);
+
+    /// <summary>Objects whose geometry was replaced since the last reconcile (drift candidates).</summary>
+    public HashSet<Guid> ReshapeWatch { get; } = new();
+
+    public bool TryGetGeomShape(string nodeId, out string hash) =>
+        _geomShapeByNode.TryGetValue(nodeId, out hash!);
+
+    public void SetGeomShape(string nodeId, string hash)
+    {
+        if (!string.IsNullOrEmpty(nodeId)) _geomShapeByNode[nodeId] = hash;
+    }
+
+    public RecordBuilder.GeometryRefPayload? GetLastGeomRef(string nodeId) =>
+        _lastGeomRefByNode.TryGetValue(nodeId, out var r) ? r : null;
+
+    public void SetLastGeomRef(string nodeId, RecordBuilder.GeometryRefPayload geomRef)
+    {
+        if (!string.IsNullOrEmpty(nodeId)) _lastGeomRefByNode[nodeId] = geomRef;
+    }
+
+    public bool TryGetLayerFingerprint(Guid layerId, out string fingerprint) =>
+        _layerFpById.TryGetValue(layerId, out fingerprint!);
+
+    public void SetLayerFingerprint(Guid layerId, string fingerprint) => _layerFpById[layerId] = fingerprint;
+
+    public string? GetLayerJson(Guid layerId) =>
+        _layerJsonById.TryGetValue(layerId, out var json) ? json : null;
+
+    public void SetLayerJson(Guid layerId, string json) => _layerJsonById[layerId] = json;
+
+    /// <summary>All OOO node ids currently mapped to a Rhino object this session.</summary>
+    public List<string> MappedNodeIds() => new(_nodeToGuid.Keys);
+
+    public bool TryGetGenesisByHash(string contentHash, out GeometryBase geometry) =>
+        _genesisByHash.TryGetValue(contentHash, out geometry!);
+
+    public void CacheGenesisByHash(string contentHash, GeometryBase geometry)
+    {
+        if (!string.IsNullOrEmpty(contentHash) && geometry is not null)
+            _genesisByHash[contentHash] = geometry.Duplicate();
+    }
+
+    public static DocumentSession ForDocument(uint serialNumber) =>
+        ByDoc.GetOrAdd(serialNumber, _ => new DocumentSession());
+
+    public static void RemoveDocument(uint serialNumber) => ByDoc.TryRemove(serialNumber, out _);
+
+    public IEnumerable<Guid> TrackedObjectIds => _objects.Keys;
+
+    public bool TryGetObject(Guid id, out ObjectState state) => _objects.TryGetValue(id, out state!);
+
+    public bool HasGenesisSnapshot(Guid id) => _genesis.ContainsKey(id);
+
+    public bool TryGetGenesisSnapshot(Guid id, out GenesisSnapshot snapshot) =>
+        _genesis.TryGetValue(id, out snapshot!);
+
+    public bool TryGetFirstSeenRecord(Guid id, out string recordId) =>
+        _firstSeenRecord.TryGetValue(id, out recordId!);
+
+    /// <summary>Current Rhino object GUID for an OOO node (tracks rebuilds across Land).</summary>
+    public bool TryGetGuidForNode(string nodeId, out Guid guid) =>
+        _nodeToGuid.TryGetValue(nodeId, out guid);
+
+    /// <summary>
+    /// Rhino re-creates a deleted object under a new GUID. Move all OOO state (node id, genesis,
+    /// first-seen, node→guid map) from the old GUID to the new one so identity and history survive.
+    /// </summary>
+    public void RemapGuid(Guid oldGuid, Guid newGuid, double[] newMatrix)
+    {
+        if (oldGuid == newGuid) return;
+        if (!_objects.TryGetValue(oldGuid, out var state)) return;
+
+        _objects[newGuid] = new ObjectState(state.NodeId, (double[])newMatrix.Clone());
+        _objects.Remove(oldGuid);
+        _nodeToGuid[state.NodeId] = newGuid;
+
+        if (_genesis.TryGetValue(oldGuid, out var genesis))
+        {
+            _genesis[newGuid] = genesis;
+            _genesis.Remove(oldGuid);
+        }
+
+        if (_firstSeenRecord.TryGetValue(oldGuid, out var firstSeen))
+        {
+            _firstSeenRecord[newGuid] = firstSeen;
+            _firstSeenRecord.Remove(oldGuid);
+        }
+
+        if (_removedRecord.TryGetValue(oldGuid, out var removed))
+        {
+            _removedRecord[newGuid] = removed;
+            _removedRecord.Remove(oldGuid);
+        }
+
+        LandHiddenObjectIds.Remove(oldGuid);
+    }
+
+    public void SetFirstSeenRecord(Guid id, string recordId) =>
+        _firstSeenRecord[id] = recordId;
+
+    /// <summary>The record at which this object was consumed/deleted (Boolean, Trim, Split, Delete).</summary>
+    public bool TryGetRemovedRecord(Guid id, out string recordId) =>
+        _removedRecord.TryGetValue(id, out recordId!);
+
+    public void SetRemovedRecord(Guid id, string recordId) =>
+        _removedRecord[id] = recordId;
+
+    /// <summary>An object that was consumed/deleted has reappeared (e.g. Rhino Undo) — it lives again.</summary>
+    public void ClearRemovedRecord(Guid id) => _removedRecord.Remove(id);
+
+    public bool HasRemovedRecord(Guid id) => _removedRecord.ContainsKey(id);
+
+    /// <summary>Drop guid↔node maps so the next Land rebuilds the document from Core only.</summary>
+    public void PrepareForAbsoluteLand()
+    {
+        _objects.Clear();
+        _nodeToGuid.Clear();
+        LandHiddenObjectIds.Clear();
+    }
+
+    /// <summary>Align consumed/revived markers with Core replay at this record.</summary>
+    public void SyncLifecycleFromConfiguration(
+        string atRecordId,
+        IEnumerable<SpatialEntityDto> entities)
+    {
+        var alive = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entity in entities)
+        {
+            if (!entity.Removed && !string.IsNullOrEmpty(entity.NodeId))
+                alive.Add(entity.NodeId);
+        }
+
+        foreach (var node in MappedNodeIds())
+        {
+            if (!TryGetGuidForNode(node, out var guid)) continue;
+            if (alive.Contains(node))
+                ClearRemovedRecord(guid);
+            else
+                SetRemovedRecord(guid, atRecordId);
+        }
+    }
+
+    private readonly Dictionary<string, GenesisSnapshot> _genesisBackupByNode =
+        new(StringComparer.Ordinal);
+
+    /// <summary>Snapshot node→genesis before absolute Land clears guid maps (genesis-row fallback).</summary>
+    public void BackupGenesisByNode()
+    {
+        _genesisBackupByNode.Clear();
+        foreach (var node in MappedNodeIds())
+        {
+            if (TryGetGuidForNode(node, out var guid) && TryGetGenesisSnapshot(guid, out var snap))
+                _genesisBackupByNode[node] = snap;
+        }
+    }
+
+    public bool TryGetGenesisBackupForNode(string nodeId, out GenesisSnapshot snapshot) =>
+        _genesisBackupByNode.TryGetValue(nodeId, out snapshot!);
+
+    public void EnsureGenesisSnapshot(Guid id, GeometryBase geometry, double[] matrix)
+    {
+        if (_genesis.ContainsKey(id)) return;
+        _genesis[id] = new GenesisSnapshot(geometry, matrix);
+    }
+
+    public void SetGenesisSnapshot(Guid id, GeometryBase geometry, double[] matrix) =>
+        _genesis[id] = new GenesisSnapshot(geometry, matrix);
+
+    public void SetObject(Guid id, string nodeId, double[] matrix, string? firstSeenRecordId = null)
+    {
+        _objects[id] = new ObjectState(nodeId, (double[])matrix.Clone());
+        if (!string.IsNullOrEmpty(nodeId))
+            _nodeToGuid[nodeId] = id;
+        if (!string.IsNullOrEmpty(firstSeenRecordId))
+            _firstSeenRecord[id] = firstSeenRecordId;
+    }
+
+    public void UpdateMatrix(Guid id, double[] matrix)
+    {
+        if (_objects.TryGetValue(id, out var state))
+            state.Matrix = (double[])matrix.Clone();
+    }
+
+    public sealed class ObjectState
+    {
+        public ObjectState(string nodeId, double[] matrix)
+        {
+            NodeId = nodeId;
+            Matrix = matrix;
+        }
+
+        public string NodeId { get; }
+        public double[] Matrix { get; set; }
+    }
+
+    public sealed class GenesisSnapshot
+    {
+        public GenesisSnapshot(GeometryBase geometry, double[] matrix)
+        {
+            Geometry = geometry.Duplicate();
+            Matrix = (double[])matrix.Clone();
+        }
+
+        public GeometryBase Geometry { get; }
+        public double[] Matrix { get; }
+    }
+}

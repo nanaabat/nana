@@ -1,0 +1,537 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Ooo.Client;
+using Rhino;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+
+namespace Ooo.Rhino;
+
+/// <summary>MVP 1B/1C — rebuild spatial + appearance at a history record (time travel).</summary>
+public static class LandService
+{
+    public static LandResult ApplySpatial(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        string atRecordId,
+        bool force = false,
+        bool previewOnly = false)
+    {
+        if (string.IsNullOrEmpty(session.ProjectId))
+            return LandResult.Fail("Not connected — run OooConnect.");
+
+        if (!force && string.Equals(session.LandedRecordId, atRecordId, StringComparison.Ordinal))
+            return new LandResult(true, 0, 0, atRecordId, null);
+
+        session.SuppressCapture = true;
+        session.MaterialCaptureSuspended = true;
+        try
+        {
+            var history = BranchHistory.LoadForDisplay(client, session.ProjectId!, session.TimelineId);
+            session.TimelineHead = history.TimelineHead;
+
+            var pullTimeline = BranchLand.ResolvePullTimeline(client, session, atRecordId);
+            if (!string.Equals(pullTimeline, session.TimelineId, StringComparison.Ordinal))
+                RhinoApp.WriteLine(
+                    $"OOO Land @ {atRecordId}: replaying shared history on main (branch view stays on {session.TimelineId.Replace("tl_", "")})");
+
+            var entities = BranchLand.EntitiesForLand(client, session, atRecordId, out pullTimeline);
+
+            var desired = new Dictionary<string, SpatialEntityDto>(StringComparer.Ordinal);
+            var layerEntities = new List<SpatialEntityDto>();
+            var layerNodesAtRecord = new HashSet<Guid>();
+            foreach (var entity in entities)
+            {
+                if (entity.Removed) continue;
+                if (MaterialCaptureService.TryParseLayerNode(entity.NodeId, out var layerId))
+                {
+                    layerEntities.Add(entity);
+                    layerNodesAtRecord.Add(layerId);
+                    continue;
+                }
+
+                if (entity.Transform.Matrix is not { Length: 16 }) continue;
+                desired[entity.NodeId] = entity;
+            }
+
+            var recordIndex = HistoryIndexService.BuildRecordIndex(history);
+            if (TimelineRepair.ShouldEnrichFromSession(session, atRecordId))
+                TimelineRepair.EnrichDesiredFromSession(doc, session, atRecordId, recordIndex, desired);
+
+            SelfLearnService.MergeGroundTruthIntoDesired(
+                session, session.ProjectId!, atRecordId, desired);
+
+            var applied = 0;
+            var landUsedUndoRecord = false;
+            var skipped = 0;
+            var removed = 0;
+            var rebuiltFromPool = 0;
+            var keptGuids = new HashSet<Guid>();
+            var undo = previewOnly ? 0 : doc.BeginUndoRecord($"OOO Land @ {atRecordId}");
+            landUsedUndoRecord = undo > 0;
+            try
+            {
+                // Absolute rebuild: wipe the viewport and remap from Core — incremental Replace left orphans
+                // when jumping between history rows (Mirror → Trim showed wrong shapes).
+                PurgeAllObjects(doc);
+                session.BackupGenesisByNode();
+                session.PrepareForAbsoluteLand();
+
+                // 0. Restore layer definitions (color + render material like Emission) first, so any ByLayer
+                //    object realized below picks up the layer appearance it had at this record.
+                foreach (var layerEntity in layerEntities)
+                    RestoreLayer(doc, session, client, layerEntity);
+
+                // 0b. Revert layers to connect-time baseline BEFORE objects, so ByLayer color/material
+                //     from HEAD cannot bleed when landing before any layer appearance record.
+                var layersNeededAtRecord = new HashSet<Guid>();
+                foreach (var kvp in desired)
+                {
+                    var baseline = session.GetAppearanceBaseline(kvp.Key) ?? AppearanceState.NeutralBaseline();
+                    TrackLayerForObject(doc, kvp.Value.Appearance.Properties, baseline, layersNeededAtRecord);
+                }
+
+                foreach (var layerId in layersNeededAtRecord)
+                {
+                    if (layerNodesAtRecord.Contains(layerId)) continue;
+                    RestoreLayerBaseline(doc, session, layerId);
+                }
+
+                // 1. Realize every desired node at its exact geometry + pose.
+                foreach (var kvp in desired)
+                {
+                    var node = kvp.Key;
+                    var entity = kvp.Value;
+                    var matrix = entity.Transform.Matrix!;
+
+                    var genesis = GetGenesisGeometry(
+                        doc, session, client, node, entity, atRecordId, out var attrs, ref rebuiltFromPool);
+                    if (genesis is null)
+                    {
+                        skipped++;
+                        continue;
+                    }
+
+                    var geo = genesis.Duplicate();
+                    geo.Transform(RhinoTransformUtil.FromMatrix(matrix));
+
+                    var resultGuid = Guid.Empty;
+                    var newId = AddGeometry(doc, geo, attrs);
+                    if (newId == Guid.Empty)
+                    {
+                        skipped++;
+                        RhinoApp.WriteLine($"OOO Land SKIP [{node}]: could not add geometry to document.");
+                        continue;
+                    }
+
+                    session.SetGenesisSnapshot(newId, genesis.Duplicate(), TransformMatrix.Identity());
+                    session.SetObject(newId, node, matrix);
+                    resultGuid = newId;
+                    applied++;
+                    keptGuids.Add(newId);
+
+                    // Restore how it looked at this record (1C): display color/source from the configuration,
+                    // then (1C+) the full render material (Rhino PBR / V-Ray / Enscape, textures included).
+                    if (resultGuid != Guid.Empty
+                        && doc.Objects.FindId(resultGuid) is { IsDeleted: false } realized)
+                    {
+                        var baseline = session.GetAppearanceBaseline(node) ?? AppearanceState.NeutralBaseline();
+                        AppearanceState.ApplyAtRecord(
+                            doc, realized, entity.Appearance.Properties, baseline, landMode: true);
+                        RestoreOrClearRenderMaterial(doc, session, client, realized, node, entity);
+
+                        session.SetAppearanceSnapshot(node, AppearanceState.Snapshot(realized));
+                        session.SetMaterialFingerprint(node, MaterialAsset.Fingerprint(realized));
+                        session.SetMaterialJson(node, entity.Appearance.Properties.TryGetValue("material", out var m)
+                            ? m.GetRawText()
+                            : "null");
+
+                        CaptureService.RefreshGeometryFingerprintAfterLand(
+                            doc, session, client, realized, node);
+
+                        RhinoApp.WriteLine(
+                            $"OOO Land appearance [{node}]: {AppearanceState.DescribeLandAppearance(entity.Appearance.Properties, baseline, realized)}");
+
+                        var bleed = AppearanceState.DiagnoseUnexpectedColor(
+                            entity.Appearance.Properties, baseline, realized);
+                        if (bleed is not null)
+                            RhinoApp.WriteLine($"OOO Land appearance WARN [{node}]: {bleed}");
+                    }
+                }
+
+                // 2. (Purge already cleared non-desired objects; sync session death markers for navigation.)
+                session.SyncLifecycleFromConfiguration(atRecordId, entities);
+
+                doc.Views.Redraw();
+            }
+            finally
+            {
+                if (undo > 0)
+                    doc.EndUndoRecord(undo);
+            }
+
+            session.ViewingRecordId = atRecordId;
+            if (previewOnly
+                && !string.IsNullOrEmpty(history.TimelineHead)
+                && string.Equals(atRecordId, history.TimelineHead, StringComparison.Ordinal))
+            {
+                session.LandedRecordId = null;
+                session.LandedRecordLabel = null;
+                session.HistoryPreviewActive = false;
+            }
+            else
+            {
+                session.LandedRecordId = atRecordId;
+                if (previewOnly)
+                    session.HistoryPreviewActive = true;
+                else
+                {
+                    session.HistoryPreviewActive = false;
+                    if (landUsedUndoRecord)
+                        session.ExpectLandUndoRevert = true;
+                }
+            }
+
+            LearningJournal.RecordLand(applied, skipped, removed, rebuiltFromPool);
+            if (rebuiltFromPool > 0)
+                RhinoApp.WriteLine(
+                    $"OOO: rebuilt {rebuiltFromPool} object(s) from the Core pool (recovered after a close-without-save).");
+            RhinoApp.WriteLine(
+                $"OOO Land @ {atRecordId}: {desired.Count} node(s) in Core — {applied} realized, {skipped} skipped.");
+            EsiPlatformClient.EmitFireAndForget("land.completed", new Dictionary<string, object>
+            {
+                ["ok"] = true,
+                ["record_id"] = atRecordId,
+                ["applied"] = applied,
+                ["skipped"] = skipped,
+            });
+            return new LandResult(true, applied, skipped, atRecordId, null, removed);
+        }
+        catch (Exception ex)
+        {
+            return LandResult.Fail(ex.Message);
+        }
+        finally
+        {
+            session.SuppressCapture = false;
+            session.MaterialCaptureSuspended = false;
+        }
+    }
+
+    /// <summary>
+    /// Identity-pose geometry for a node at this record: pool blob from Core replay is authoritative.
+    /// </summary>
+    private static GeometryBase? GetGenesisGeometry(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        string node,
+        SpatialEntityDto entity,
+        string atRecordId,
+        out ObjectAttributes? attrs,
+        ref int rebuiltFromPool)
+    {
+        attrs = null;
+        var hash = entity.GeometryContentHash;
+
+        if (hash is { Length: > 0 })
+        {
+            if (session.TryGetGenesisByHash(hash, out var cached))
+                return cached;
+
+            try
+            {
+                var bytes = client.PoolGetAsync(session.ProjectId!, hash).GetAwaiter().GetResult();
+                if (RhinoGeometryBlob.TryDeserialize(bytes, out var geo, out var poolAttrs) && geo is not null)
+                {
+                    session.CacheGenesisByHash(hash, geo);
+                    attrs = poolAttrs;
+                    rebuiltFromPool++;
+                    return geo;
+                }
+            }
+            catch (Exception ex)
+            {
+                RhinoApp.WriteLine($"OOO: pool fetch failed for {node} ({ex.Message}).");
+            }
+        }
+
+        // Genesis-row repair: session snapshots when Core never got a pool write at connect.
+        if (string.Equals(atRecordId, session.GenesisRecordId, StringComparison.Ordinal)
+            && session.TryGetGenesisBackupForNode(node, out var genesisSnap))
+        {
+            return genesisSnap.Geometry;
+        }
+
+        if (hash is { Length: > 0 })
+            RhinoApp.WriteLine($"OOO Land WARN [{node}]: no pool geometry for {hash} at {atRecordId}.");
+        else
+            RhinoApp.WriteLine($"OOO Land WARN [{node}]: no geometry ref in Core at {atRecordId}.");
+
+        return null;
+    }
+
+    private static void PurgeAllObjects(RhinoDoc doc)
+    {
+        foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject).ToList())
+        {
+            if (obj.IsDeleted) continue;
+            doc.Objects.Delete(obj, quiet: true);
+        }
+    }
+
+    /// <summary>
+    /// Restore render material at this record, or CLEAR it when this moment predates any material assignment.
+    /// </summary>
+    private static void RestoreOrClearRenderMaterial(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        RhinoObject obj,
+        string node,
+        SpatialEntityDto entity)
+    {
+        if (entity.Appearance.Properties.TryGetValue("material", out var matEl)
+            && matEl.ValueKind == System.Text.Json.JsonValueKind.Object
+            && matEl.TryGetProperty("blob", out var blobEl)
+            && blobEl.ValueKind == System.Text.Json.JsonValueKind.String
+            && blobEl.GetString() is { Length: > 0 } hash)
+        {
+            try
+            {
+                var bytes = client.PoolGetAsync(session.ProjectId!, hash).GetAwaiter().GetResult();
+                var material = MaterialAsset.Deserialize(bytes);
+                if (material is not null && MaterialAsset.AssignToObject(doc, obj, material))
+                    session.SetMaterialFingerprint(node, MaterialAsset.Fingerprint(obj));
+            }
+            catch (Exception ex)
+            {
+                RhinoApp.WriteLine($"OOO: render material restore failed for {node} ({ex.Message}).");
+            }
+            return;
+        }
+
+        if (MaterialAsset.ClearFromObject(doc, obj))
+            session.SetMaterialFingerprint(node, 0);
+    }
+
+    /// <summary>
+    /// Restore a layer's recorded appearance (display color + render material such as Emission) at this
+    /// moment. When a property is absent from the configuration, revert layer material to unassigned so
+    /// landing before Emission does not keep a later layer material.
+    /// </summary>
+    private static void RestoreLayer(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        SpatialEntityDto entity)
+    {
+        if (!MaterialCaptureService.TryParseLayerNode(entity.NodeId, out var layerId)) return;
+        var layer = doc.Layers.FindId(layerId);
+        if (layer is null) return;
+
+        var props = entity.Appearance.Properties;
+        var changed = false;
+
+        if (props.TryGetValue("color", out var colEl)
+            && colEl.ValueKind == System.Text.Json.JsonValueKind.String
+            && AppearanceState.TryParseHex(colEl.GetString() ?? "", out var color)
+            && layer.Color.ToArgb() != color.ToArgb())
+        {
+            layer.Color = color;
+            changed = true;
+        }
+
+        if (props.TryGetValue("material", out var matEl))
+        {
+            if (matEl.ValueKind == System.Text.Json.JsonValueKind.Object
+                && matEl.TryGetProperty("blob", out var blobEl)
+                && blobEl.ValueKind == System.Text.Json.JsonValueKind.String
+                && blobEl.GetString() is { Length: > 0 } hash)
+            {
+                try
+                {
+                    var bytes = client.PoolGetAsync(session.ProjectId!, hash).GetAwaiter().GetResult();
+                    var material = MaterialAsset.Deserialize(bytes);
+                    if (material is not null && MaterialAsset.AssignToLayer(doc, layer, material))
+                        changed = true;
+                }
+                catch (Exception ex)
+                {
+                    RhinoApp.WriteLine($"OOO: layer material restore failed for {layer.Name} ({ex.Message}).");
+                }
+            }
+            else if (matEl.ValueKind == System.Text.Json.JsonValueKind.Null)
+            {
+                if (MaterialAsset.ClearFromLayer(layer))
+                    changed = true;
+            }
+        }
+        else if (layer.RenderMaterialIndex >= 0 || layer.RenderMaterial is not null)
+        {
+            if (MaterialAsset.ClearFromLayer(layer))
+                changed = true;
+        }
+
+        _ = changed; // layer edits are immediate in Rhino 8; no CommitChanges needed.
+
+        var fp = $"#{layer.Color.R:X2}{layer.Color.G:X2}{layer.Color.B:X2}|{layer.RenderMaterial?.RenderHash ?? 0UL}";
+        session.SetLayerFingerprint(layerId, fp);
+    }
+
+    private static void TrackLayerForObject(
+        RhinoDoc doc,
+        IReadOnlyDictionary<string, System.Text.Json.JsonElement> config,
+        IReadOnlyDictionary<string, string> baseline,
+        HashSet<Guid> layersNeeded)
+    {
+        if (AppearanceState.TryResolveLayerGuid(config, baseline, out var layerId))
+            layersNeeded.Add(layerId);
+    }
+
+    /// <summary>Revert a layer to its connect-time baseline when landing before any layer appearance record.</summary>
+    private static void RestoreLayerBaseline(RhinoDoc doc, DocumentSession session, Guid layerId)
+    {
+        var layer = doc.Layers.FindId(layerId);
+        if (layer is null) return;
+
+        var json = session.GetLayerJson(layerId);
+        if (json is not null)
+        {
+            try
+            {
+                var hex = System.Text.Json.JsonSerializer.Deserialize<string>(json);
+                if (hex is not null && AppearanceState.TryParseHex(hex, out var color)
+                    && layer.Color.ToArgb() != color.ToArgb())
+                    layer.Color = color;
+            }
+            catch
+            {
+                // best-effort
+            }
+        }
+
+        MaterialAsset.ClearFromLayer(layer);
+        var fp = $"#{layer.Color.R:X2}{layer.Color.G:X2}{layer.Color.B:X2}|{layer.RenderMaterial?.RenderHash ?? 0UL}";
+        session.SetLayerFingerprint(layerId, fp);
+    }
+
+    public static LandResult ReturnToLatest(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client)
+    {
+        if (string.IsNullOrEmpty(session.ProjectId))
+            return LandResult.Fail("Not connected — run OooConnect.");
+
+        try
+        {
+            var history = BranchHistory.LoadForDisplay(client, session.ProjectId!, session.TimelineId);
+            session.TimelineHead = history.TimelineHead;
+        }
+        catch
+        {
+            // use cached head
+        }
+
+        if (string.IsNullOrEmpty(session.TimelineHead))
+            return LandResult.Fail("No timeline head — run OooConnect first.");
+
+        session.LandedRecordId = null;
+        session.LandedRecordLabel = null;
+        session.ViewingRecordId = null;
+        session.HistoryPreviewActive = false;
+        return ApplySpatial(doc, session, client, session.TimelineHead, force: true, previewOnly: false);
+    }
+
+    public static LandResult ReturnToSavedSync(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client)
+    {
+        if (string.IsNullOrEmpty(session.ProjectId))
+            return LandResult.Fail("Not connected — run OooConnect.");
+
+        if (string.IsNullOrEmpty(session.SyncedRecordId))
+            return LandResult.Fail("No saved sync point — save the .3dm while connected to OOO.");
+
+        session.LandedRecordId = null;
+        session.LandedRecordLabel = null;
+        session.ViewingRecordId = null;
+        return ApplySpatial(doc, session, client, session.SyncedRecordId, force: true);
+    }
+
+    private static Guid AddGeometry(RhinoDoc doc, GeometryBase geo, ObjectAttributes? attrs = null)
+    {
+        if (attrs is not null)
+            return geo switch
+            {
+                Brep b => doc.Objects.AddBrep(b, attrs),
+                Extrusion e => doc.Objects.AddExtrusion(e, attrs),
+                Mesh m => doc.Objects.AddMesh(m, attrs),
+                SubD d => doc.Objects.AddSubD(d, attrs),
+                Curve c => doc.Objects.AddCurve(c, attrs),
+                Surface s => doc.Objects.AddSurface(s, attrs),
+                PointCloud pc => doc.Objects.AddPointCloud(pc, attrs),
+                global::Rhino.Geometry.Point p => doc.Objects.AddPoint(p.Location, attrs),
+                _ => Guid.Empty,
+            };
+
+        return geo switch
+        {
+            Brep b => doc.Objects.AddBrep(b),
+            Extrusion e => doc.Objects.AddExtrusion(e),
+            Mesh m => doc.Objects.AddMesh(m),
+            SubD d => doc.Objects.AddSubD(d),
+            Curve c => doc.Objects.AddCurve(c),
+            Surface s => doc.Objects.AddSurface(s),
+            PointCloud pc => doc.Objects.AddPointCloud(pc),
+            global::Rhino.Geometry.Point p => doc.Objects.AddPoint(p.Location),
+            _ => Guid.Empty,
+        };
+    }
+
+    private static bool SetObjectVisible(
+        RhinoDoc doc,
+        DocumentSession session,
+        RhinoObject obj,
+        bool visible)
+    {
+        if (obj.Attributes.Visible == visible) return false;
+
+        var attrs = obj.Attributes.Duplicate();
+        attrs.Visible = visible;
+        doc.Objects.ModifyAttributes(obj, attrs, quiet: true);
+
+        if (visible)
+            session.LandHiddenObjectIds.Remove(obj.Id);
+        else
+            session.LandHiddenObjectIds.Add(obj.Id);
+
+        return true;
+    }
+
+    public readonly struct LandResult
+    {
+        public LandResult(bool ok, int applied, int skipped, string? recordId, string? error, int hidden = 0)
+        {
+            Ok = ok;
+            Applied = applied;
+            Skipped = skipped;
+            RecordId = recordId;
+            Error = error;
+            Hidden = hidden;
+        }
+
+        public bool Ok { get; }
+        public int Applied { get; }
+        public int Skipped { get; }
+        public int Hidden { get; }
+        public string? RecordId { get; }
+        public string? Error { get; }
+
+        public static LandResult Fail(string error) => new(false, 0, 0, null, error);
+    }
+}

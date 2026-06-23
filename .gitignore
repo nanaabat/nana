@@ -13,3 +13,10 @@ hardware/firmware/build
 hardware/firmware/.pio
 hardware/**/.cache
 hardware/**/backup
+.vercel
+
+# .NET build output (Rhino connector)
+**/bin/
+**/obj/
+**/*.rhp
+**/*.pdb

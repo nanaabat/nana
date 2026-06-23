@@ -1,0 +1,28 @@
+---
+description: OOO pilot knowledge ladder (L1–10) and four-first focus for 50-user pilot readiness
+alwaysApply: true
+---
+
+# Pilot memory ladder (keep in context)
+
+When discussing pilots, Esi, analytics, storage, or testing readiness:
+
+**Ten-year question:** Final geometry alone (L1) is least valuable. OOO stores evolution.
+
+| Level | Name | Pilot? |
+|-------|------|--------|
+| L1 | Geometry (pool + entities) | Yes |
+| L2 | States (records, timelines, Land) | Yes |
+| L3 | Events (deltas, commands, sequence) | Yes |
+| L4 | Decisions (`record.memory`, why) | Thin UX only |
+| L5–L10 | Relations, provenance+, perf, collab, construction, intelligence | Not pilot promises |
+
+**Paid beta (current decision):** $20/mo, **no free tier**, invite-only, pre-incorporation. Renewal = belief signal; analytics for product + investors. Full spec: `docs/esi-paid-beta-launch.md`.
+
+**Readiness doc:** `docs/pilot-readiness-tests.md` — gates 0–7 before scaling cohort.
+
+**Pilot go minimum:** Gate 0 + 1E/1F + Gate 2 live marriage + paid Stripe + analytics before scaling beyond ~10 testers.
+
+**Esi link (ADR-012):** Dual check — OOO engine truth + Esi Timeline same `project_id`.
+
+**Analytics:** Never ship mesh bytes in events. Track renewal, activation, commands, land trust (`land.wrong_reported`).
