@@ -1,0 +1,340 @@
+/**
+ * Light theme overrides — follows OS prefers-color-scheme: light.
+ * Dark theme stays as authored; this file only adjusts light mode.
+ */
+
+@media (prefers-color-scheme: light) {
+  /* ─── Checkout / waitlist split panels ─── */
+  html:has(.esi-checkout-page):not([data-esi-theme="dark"]),
+  html:has(.esi-waitlist-page):not([data-esi-theme="dark"]) {
+    --co-page-bg: #ffffff;
+    --co-sum-bg: #f4f4f5;
+    --co-sum-fg: #141414;
+    --co-sum-muted: rgba(0, 0, 0, 0.52);
+    --co-sum-soft: rgba(0, 0, 0, 0.72);
+    --co-sum-faint: rgba(0, 0, 0, 0.48);
+    --co-sum-dim: rgba(0, 0, 0, 0.45);
+    --co-sum-dimmer: rgba(0, 0, 0, 0.42);
+    --co-sum-dimmest: rgba(0, 0, 0, 0.35);
+    --co-sum-border: rgba(0, 0, 0, 0.1);
+    --co-sum-border-light: rgba(0, 0, 0, 0.08);
+    --co-sum-surface: #ebebec;
+    --co-sum-input-bg: #ffffff;
+    --co-sum-toggle-track: rgba(0, 0, 0, 0.06);
+    --co-sum-toggle-knob: #141414;
+    --co-pay-bg: #ffffff;
+    --co-pay-fg: #000000;
+  }
+
+  /* ─── Landing hero gradient text ─── */
+  .esi-landing__hello {
+    background: linear-gradient(165deg, #141414 0%, #525252 42%, #71717a 78%, #27272a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .esi-landing__story-canvas::before {
+    background: radial-gradient(
+      ellipse 88% 72% at 50% 40%,
+      rgba(0, 0, 0, 0.03) 0%,
+      transparent 58%
+    );
+  }
+
+  .esi-landing__begin {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  .esi-landing__begin:hover {
+    background: rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 0, 0, 0.28);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04) inset;
+  }
+
+  /* ─── Pricing ─── */
+  .esi-pricing-layout {
+    --esi-pricing-card: rgba(255, 255, 255, 0.98);
+    --esi-pricing-card-border: rgba(0, 0, 0, 0.08);
+    --esi-pricing-cycle-bg: rgba(0, 0, 0, 0.04);
+    --esi-pricing-cycle-border: rgba(0, 0, 0, 0.1);
+    --esi-pricing-cycle-active: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-pricing__card-title {
+    color: var(--esi-text);
+  }
+
+  .esi-pricing__tabs {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-pricing__tab.is-active {
+    background: rgba(0, 0, 0, 0.08);
+    color: var(--esi-text);
+  }
+
+  .esi-pricing__check {
+    color: rgba(0, 0, 0, 0.35);
+  }
+
+  .esi-pricing__cta {
+    border-color: rgba(0, 0, 0, 0.12);
+  }
+
+  .esi-pricing__cta:hover {
+    color: var(--esi-text);
+    border-color: rgba(0, 0, 0, 0.18);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-pricing__cta--primary {
+    background: var(--esi-accent);
+    color: var(--esi-on-accent);
+  }
+
+  .esi-pricing__cta--primary:hover {
+    background: var(--esi-accent-hover);
+    color: var(--esi-on-accent);
+  }
+
+  .esi-pricing__card--featured {
+    border-color: rgba(0, 0, 0, 0.14);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04) inset;
+  }
+
+  /* ─── Login / auth ─── */
+  .esi-auth__display {
+    color: var(--esi-text);
+  }
+
+  .esi-auth__lede {
+    color: color-mix(in srgb, var(--esi-text) 88%, transparent);
+  }
+
+  .esi-auth__card {
+    border-color: rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.03) inset,
+      0 24px 48px rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-auth__google {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  .esi-auth__google:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 0, 0, 0.2);
+  }
+
+  .esi-auth__divider {
+    border-top-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-auth__input {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: #ffffff;
+  }
+
+  .esi-auth__input:focus {
+    border-color: rgba(0, 0, 0, 0.28);
+  }
+
+  .esi-auth__submit {
+    background: var(--esi-accent);
+    color: var(--esi-on-accent);
+  }
+
+  .esi-auth__submit:hover {
+    background: var(--esi-accent-hover);
+  }
+
+  .esi-auth__pricing-band {
+    border-top-color: rgba(0, 0, 0, 0.06);
+  }
+
+  .esi-auth__pricing-band .esi-landing__pricing-title,
+  .esi-auth__pricing-band .esi-pricing__card-title {
+    color: var(--esi-text);
+  }
+
+  .esi-auth__pricing-band .esi-pricing__card {
+    background: rgba(255, 255, 255, 0.98);
+    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.03) inset;
+  }
+
+  .esi-auth__pricing-band .esi-pricing__tabs {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-auth__pricing-band .esi-pricing__tab.is-active {
+    background: rgba(0, 0, 0, 0.08);
+    color: var(--esi-text);
+  }
+
+  .esi-auth__pricing-band .esi-pricing__cta {
+    border-color: rgba(0, 0, 0, 0.12);
+  }
+
+  .esi-auth__pricing-band .esi-pricing__cta:hover {
+    border-color: rgba(0, 0, 0, 0.18);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-auth__pricing-band .esi-pricing__cta--primary {
+    background: var(--esi-accent);
+    color: var(--esi-on-accent);
+  }
+
+  .esi-auth__visual-inner {
+    border-color: rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 32px 64px rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-auth__visual-canvas {
+    border-color: rgba(0, 0, 0, 0.06);
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0, 0, 0, 0.03) 0%, transparent 55%),
+      rgba(244, 244, 245, 0.95);
+  }
+
+  /* ─── Workspace ─── */
+  html:has(.esi-workspace):not([data-esi-theme="dark"]) {
+    --esi-bg: #ffffff;
+    --esi-surface: #f4f4f5;
+    --esi-surface-elevated: #ebebec;
+    --esi-border: #d4d4d8;
+  }
+
+  html:has(.esi-workspace):not([data-esi-theme="dark"]) body,
+  html:not([data-esi-theme="dark"]) .esi-workspace {
+    background: #ffffff;
+  }
+
+  .esi-workspace__ambient {
+    background:
+      radial-gradient(ellipse 42% 38% at 8% 22%, rgba(0, 0, 0, 0.03), transparent 72%),
+      radial-gradient(ellipse 38% 34% at 92% 12%, rgba(0, 0, 0, 0.025), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(0, 0, 0, 0.02), transparent 65%);
+  }
+
+  .esi-workspace__rail {
+    border-right-color: rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  .esi-workspace__rail-brand .esi-wordmark,
+  .esi-workspace__rail-user-name,
+  .esi-workspace__header-title,
+  .esi-workspace-hero__display,
+  .esi-workspace__rail-link:hover,
+  .esi-workspace__rail-link.is-active,
+  .esi-workspace__rail-meta a:hover,
+  .esi-workspace__mode-btn:hover,
+  .esi-workspace__cta {
+    color: var(--esi-text);
+  }
+
+  .esi-workspace__rail-tier {
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .esi-workspace__rail-link {
+    color: rgba(0, 0, 0, 0.55);
+  }
+
+  .esi-workspace__rail-link:hover,
+  .esi-workspace__rail-link.is-active {
+    background: rgba(0, 0, 0, 0.04);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  }
+
+  .esi-workspace__rail-divider,
+  .esi-workspace__rail-footer {
+    border-color: rgba(0, 0, 0, 0.08);
+    background: transparent;
+  }
+
+  .esi-workspace__rail-divider {
+    background: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-workspace__header {
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.88);
+  }
+
+  .esi-workspace__mode {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  .esi-workspace__mode-btn.is-active {
+    background: var(--esi-accent);
+    color: var(--esi-on-accent);
+  }
+
+  .esi-workspace__cta {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-workspace__cta:hover {
+    background: rgba(0, 0, 0, 0.07);
+    border-color: rgba(0, 0, 0, 0.18);
+  }
+
+  .esi-workspace__cta--primary {
+    background: var(--esi-accent);
+    color: var(--esi-on-accent);
+  }
+
+  .esi-workspace__cta--primary:hover {
+    background: var(--esi-accent-hover);
+  }
+
+  .esi-workspace-hero {
+    border-color: rgba(0, 0, 0, 0.08);
+    background:
+      linear-gradient(145deg, rgba(0, 0, 0, 0.03) 0%, rgba(0, 0, 0, 0.01) 48%, transparent 100%),
+      rgba(0, 0, 0, 0.02);
+  }
+
+  .esi-workspace-hero::before {
+    background: radial-gradient(ellipse 55% 80% at 100% 0%, rgba(0, 0, 0, 0.04), transparent 60%);
+  }
+
+  /* ─── Demo shell ─── */
+  .esi-demo-root {
+    background: #ffffff;
+  }
+
+  .esi-demo-banner {
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  .esi-demo-banner__copy {
+    color: color-mix(in srgb, var(--esi-text) 88%, transparent);
+  }
+
+  .esi-pricing-page__header {
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-pricing-page__nav a:hover {
+    color: var(--esi-text);
+  }
+
+  .esi-pricing__card {
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.03) inset;
+  }
+}

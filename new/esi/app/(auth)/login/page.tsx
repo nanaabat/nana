@@ -15,13 +15,16 @@ import { getCurrentUser } from "@/lib/auth/session";
 type LoginPageProps = {
   searchParams: Promise<{
     next?: string;
+    redirect?: string;
     desktop_exchange_key_hash?: string;
   }>;
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
-  const next = params.next ?? "/studio";
+  const nextRaw = params.next ?? params.redirect ?? "/dashboard";
+  const next =
+    nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/dashboard";
   const desktopExchangeKeyHash = params.desktop_exchange_key_hash ?? "";
   const user = await getCurrentUser();
 
@@ -75,7 +78,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       </LoginShell>
 
       <section className="esi-auth__pricing-band esi-auth__pricing-rise" aria-label="Plans and pricing">
-        <LandingPricing ctaHref="#esi-login-heading" />
+        <LandingPricing isLoggedIn={false} variant="auth" />
       </section>
 
       <EsiSiteFooter className="esi-auth__site-footer" variant="login" />

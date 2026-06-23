@@ -17,7 +17,7 @@ const footerSections = {
     title: "Product",
     links: [
       { label: "Esi", href: "/" },
-      { label: "Pricing", href: "#pricing" },
+      { label: "Pricing", href: "/pricing" },
       { label: ESI_DESK, href: "/download/desktop" },
       { label: "Live demo", href: "/demo" },
     ],
@@ -37,7 +37,7 @@ const footerSections = {
       { label: "FAQ", href: "#faq" },
       { label: "Flow", href: "/#story-memory" },
       { label: "Legal hub", href: "/legal" },
-      { label: "Begin", href: "/login" },
+      { label: "Begin", href: "/beta" },
     ],
   },
   platform: {
@@ -69,9 +69,10 @@ function withVariant(links: readonly SiteFooterLink[], variant: SiteFooterVarian
       return link;
     }
 
-    if (link.href === "#pricing") return { ...link, href: "/login#pricing" };
+    if (link.href === "#pricing") return { ...link, href: "/pricing" };
     if (link.href === "#faq") return { ...link, href: "/login#faq" };
-    if (link.label === "Sign in" || link.label === "Begin") return { ...link, href: "/login" };
+    if (link.label === "Sign in") return { ...link, href: "/login" };
+    if (link.label === "Begin") return { ...link, href: "/beta" };
     return link;
   });
 }

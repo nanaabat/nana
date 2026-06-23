@@ -1,0 +1,209 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  buildCheckoutPath,
+  checkoutPathForTier,
+  pricingColumns,
+  pricingPage,
+  pricingTiers,
+  tierPriceDisplay,
+  tierPriceSubline,
+  type BillingCycle,
+  type PricingColumnId,
+  type PricingTierId,
+} from "@/lib/pricing/tiers";
+import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden className="esi-pricing__check">
+      <path
+        d="M3.5 8.2 L6.4 11 L12.5 4.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+type PricingTiersProps = {
+  isLoggedIn?: boolean;
+  variant?: "auth" | "page";
+};
+
+function ctaLabel(columnId: PricingColumnId, tier: (typeof pricingTiers)[PricingTierId]): string {
+  if (columnId === "free") return "Get started";
+  if (tier.checkout) return `Get ${tier.label}`;
+  if (columnId === "teams") return "Join waitlist";
+  if (columnId === "enterprise") return "Join waitlist";
+  return "Join waitlist";
+}
+
+export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTiersProps) {
+  const router = useRouter();
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
+  const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
+    free: "free",
+    individual: "pro",
+    teams: "teams-standard",
+    enterprise: "enterprise",
+  });
+
+  const resolveCta = useCallback(
+    (columnId: PricingColumnId, tierId: PricingTierId) => {
+      const tier = pricingTiers[tierId];
+      const label = ctaLabel(columnId, tier);
+
+      if (columnId === "free") {
+        return isLoggedIn
+          ? { href: "/dashboard", label: "Open dashboard", primary: false }
+          : { href: "/login", label, primary: false };
+      }
+
+      if (tier.status === "coming_soon") {
+        return { href: buildWaitlistPath(tierId), label, primary: false };
+      }
+
+      if (tier.checkout) {
+        const path = checkoutPathForTier(tierId, billingCycle) ?? buildCheckoutPath({ cycle: billingCycle });
+        return { href: path, label, primary: true };
+      }
+
+      return { href: buildWaitlistPath(tierId), label, primary: false };
+    },
+    [billingCycle, isLoggedIn],
+  );
+
+  const goToCheckout = useCallback(() => {
+    router.push(buildCheckoutPath({ cycle: billingCycle }));
+  }, [billingCycle, router]);
+
+  const goToWaitlist = useCallback(
+    (tierId: PricingTierId) => {
+      router.push(buildWaitlistPath(tierId));
+    },
+    [router],
+  );
+
+  return (
+    <>
+      <div className="esi-pricing__cycle-wrap">
+        <div className="esi-pricing__cycle" role="group" aria-label="Billing cycle">
+          <button
+            type="button"
+            className={`esi-pricing__cycle-btn${billingCycle === "monthly" ? " is-active" : ""}`}
+            onClick={() => setBillingCycle("monthly")}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            className={`esi-pricing__cycle-btn${billingCycle === "yearly" ? " is-active" : ""}`}
+            onClick={() => setBillingCycle("yearly")}
+          >
+            Yearly
+          </button>
+        </div>
+        {billingCycle === "yearly" ? (
+          <p className="esi-pricing__cycle-note">{pricingPage.yearlySavings}</p>
+        ) : null}
+      </div>
+
+      <div className={`esi-pricing__grid${variant === "auth" ? " esi-pricing__grid--auth" : ""}`} role="list">
+        {pricingColumns.map((column) => {
+          const tierId = selected[column.id];
+          const tier = pricingTiers[tierId];
+          const cta = resolveCta(column.id, tierId);
+          const isPrimary = "primary" in cta && cta.primary;
+          const subline = tierPriceSubline(tier, billingCycle);
+
+          return (
+            <article
+              key={column.id}
+              className={`esi-pricing__card${isPrimary ? " esi-pricing__card--featured" : ""}`}
+              role="listitem"
+            >
+              <div className="esi-pricing__card-body">
+                <header className="esi-pricing__card-head">
+                  <h3 className="esi-pricing__card-title">{column.title}</h3>
+                  <p className="esi-pricing__price">{tierPriceDisplay(tier, billingCycle)}</p>
+                  {subline ? <p className="esi-pricing__price-sub">{subline}</p> : null}
+                </header>
+
+                {column.options && column.options.length > 1 ? (
+                  <div className="esi-pricing__tabs" role="tablist" aria-label={`${column.title} plans`}>
+                    {column.options.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={tierId === opt.id}
+                        className={`esi-pricing__tab${tierId === opt.id ? " is-active" : ""}`}
+                        onClick={() => {
+                          if (column.id === "individual" && opt.id === "pro") {
+                            goToCheckout();
+                            return;
+                          }
+                          const optTier = pricingTiers[opt.id];
+                          if (optTier.status === "coming_soon") {
+                            goToWaitlist(opt.id);
+                            return;
+                          }
+                          setSelected((s) => ({ ...s, [column.id]: opt.id }));
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+
+                {tier.includesLabel ? (
+                  <p className="esi-pricing__includes">{tier.includesLabel}</p>
+                ) : column.id === "free" ? (
+                  <p className="esi-pricing__includes">Includes:</p>
+                ) : null}
+
+                <ul className="esi-pricing__features">
+                  {tier.features.map((feature) => (
+                    <li key={feature}>
+                      <CheckIcon />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="esi-pricing__card-foot">
+                {"href" in cta && cta.href ? (
+                  tier.checkout ? (
+                    <button
+                      type="button"
+                      className={`esi-pricing__cta${isPrimary ? " esi-pricing__cta--primary" : ""}`}
+                      onClick={goToCheckout}
+                    >
+                      {cta.label}
+                    </button>
+                  ) : (
+                    <Link
+                      href={cta.href}
+                      className={`esi-pricing__cta${isPrimary ? " esi-pricing__cta--primary" : ""}`}
+                    >
+                      {cta.label}
+                    </Link>
+                  )
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+}

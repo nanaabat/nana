@@ -1,0 +1,166 @@
+import { BETA_PRICE_USD } from "@/types/billing";
+import { yearlyTotalFromMonthly, type BillingCycle } from "@/lib/pricing/tiers";
+
+/** US cards — estimate only; Stripe calculates the final charge. */
+export const STRIPE_FEE_RATE = 0.029;
+export const STRIPE_FEE_FIXED_USD = 0.3;
+
+export type TaxJurisdiction = {
+  country: string;
+  region: string;
+  rate: number;
+  label: string;
+};
+
+/** Simplified sales-tax / VAT estimates by jurisdiction (not tax advice). */
+const US_STATE_RATES: Record<string, { rate: number; label: string }> = {
+  AL: { rate: 0.04, label: "Alabama" },
+  AK: { rate: 0, label: "Alaska" },
+  AZ: { rate: 0.056, label: "Arizona" },
+  AR: { rate: 0.065, label: "Arkansas" },
+  CA: { rate: 0.0725, label: "California" },
+  CO: { rate: 0.029, label: "Colorado" },
+  CT: { rate: 0.0635, label: "Connecticut" },
+  DC: { rate: 0.06, label: "District of Columbia" },
+  FL: { rate: 0.06, label: "Florida" },
+  GA: { rate: 0.04, label: "Georgia" },
+  HI: { rate: 0.04, label: "Hawaii" },
+  IL: { rate: 0.0625, label: "Illinois" },
+  IN: { rate: 0.07, label: "Indiana" },
+  IA: { rate: 0.06, label: "Iowa" },
+  KS: { rate: 0.065, label: "Kansas" },
+  KY: { rate: 0.06, label: "Kentucky" },
+  LA: { rate: 0.0445, label: "Louisiana" },
+  ME: { rate: 0.055, label: "Maine" },
+  MD: { rate: 0.06, label: "Maryland" },
+  MA: { rate: 0.0625, label: "Massachusetts" },
+  MI: { rate: 0.06, label: "Michigan" },
+  MN: { rate: 0.06875, label: "Minnesota" },
+  MO: { rate: 0.04225, label: "Missouri" },
+  NE: { rate: 0.055, label: "Nebraska" },
+  NV: { rate: 0.0685, label: "Nevada" },
+  NJ: { rate: 0.06625, label: "New Jersey" },
+  NY: { rate: 0.04, label: "New York" },
+  NC: { rate: 0.0475, label: "North Carolina" },
+  OH: { rate: 0.0575, label: "Ohio" },
+  OR: { rate: 0, label: "Oregon" },
+  PA: { rate: 0.06, label: "Pennsylvania" },
+  RI: { rate: 0.07, label: "Rhode Island" },
+  SC: { rate: 0.06, label: "South Carolina" },
+  TN: { rate: 0.07, label: "Tennessee" },
+  TX: { rate: 0.0625, label: "Texas" },
+  UT: { rate: 0.061, label: "Utah" },
+  VA: { rate: 0.053, label: "Virginia" },
+  WA: { rate: 0.065, label: "Washington" },
+  WI: { rate: 0.05, label: "Wisconsin" },
+};
+
+const COUNTRY_RATES: Record<string, { rate: number; label: string }> = {
+  US: { rate: 0.06, label: "United States (est.)" },
+  CA: { rate: 0.05, label: "Canada (GST est.)" },
+  GB: { rate: 0.2, label: "United Kingdom (VAT est.)" },
+  DE: { rate: 0.19, label: "Germany (VAT est.)" },
+  FR: { rate: 0.2, label: "France (VAT est.)" },
+  AU: { rate: 0.1, label: "Australia (GST est.)" },
+  JP: { rate: 0.1, label: "Japan (consumption tax est.)" },
+};
+
+const DEFAULT_US_UNKNOWN_STATE_RATE = 0.06;
+
+function roundUsd(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
+export function subtotalForCycle(cycle: BillingCycle, monthlyUsd = BETA_PRICE_USD): number {
+  return cycle === "yearly" ? yearlyTotalFromMonthly(monthlyUsd) : monthlyUsd;
+}
+
+export function resolveTaxJurisdiction(country?: string, region?: string): TaxJurisdiction {
+  const cc = (country?.trim().toUpperCase() || "US").slice(0, 2);
+  const st = region?.trim().toUpperCase().slice(0, 2) ?? "";
+
+  if (cc === "US") {
+    const state = US_STATE_RATES[st];
+    if (state) {
+      return { country: "US", region: st, rate: state.rate, label: state.label };
+    }
+    return {
+      country: "US",
+      region: st || "",
+      rate: DEFAULT_US_UNKNOWN_STATE_RATE,
+      label: st ? `United States (${st})` : "United States (est.)",
+    };
+  }
+
+  const countryRate = COUNTRY_RATES[cc];
+  if (countryRate) {
+    return { country: cc, region: "", rate: countryRate.rate, label: countryRate.label };
+  }
+
+  return { country: cc, region: "", rate: 0, label: cc };
+}
+
+export type CheckoutEstimate = {
+  subtotalUsd: number;
+  stripeFeeUsd: number;
+  taxUsd: number;
+  taxRatePercent: number;
+  taxLabel: string;
+  jurisdiction: TaxJurisdiction;
+  totalUsd: number;
+  periodLabel: string;
+};
+
+export function estimateCheckout(params: {
+  billingCycle: BillingCycle;
+  country?: string;
+  region?: string;
+  complimentary?: boolean;
+  monthlyUsd?: number;
+}): CheckoutEstimate {
+  const subtotalUsd = subtotalForCycle(params.billingCycle, params.monthlyUsd);
+  const periodLabel = params.billingCycle === "yearly" ? "per year" : "per month";
+
+  if (params.complimentary) {
+    return {
+      subtotalUsd: 0,
+      stripeFeeUsd: 0,
+      taxUsd: 0,
+      taxRatePercent: 0,
+      taxLabel: "",
+      jurisdiction: resolveTaxJurisdiction(params.country, params.region),
+      totalUsd: 0,
+      periodLabel,
+    };
+  }
+
+  const jurisdiction = resolveTaxJurisdiction(params.country, params.region);
+  const taxUsd = roundUsd(subtotalUsd * jurisdiction.rate);
+  const stripeFeeUsd = roundUsd(subtotalUsd * STRIPE_FEE_RATE + STRIPE_FEE_FIXED_USD);
+  const totalUsd = roundUsd(subtotalUsd + taxUsd + stripeFeeUsd);
+
+  return {
+    subtotalUsd,
+    stripeFeeUsd,
+    taxUsd,
+    taxRatePercent: roundUsd(jurisdiction.rate * 10000) / 100,
+    taxLabel: jurisdiction.label,
+    jurisdiction,
+    totalUsd,
+    periodLabel,
+  };
+}
+
+export const US_STATE_OPTIONS = Object.entries(US_STATE_RATES)
+  .map(([code, { label }]) => ({ code, label }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+
+export const COUNTRY_OPTIONS = [
+  { code: "US", label: "United States" },
+  { code: "CA", label: "Canada" },
+  { code: "GB", label: "United Kingdom" },
+  { code: "DE", label: "Germany" },
+  { code: "FR", label: "France" },
+  { code: "AU", label: "Australia" },
+  { code: "JP", label: "Japan" },
+];

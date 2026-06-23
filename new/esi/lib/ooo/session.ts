@@ -15,11 +15,19 @@ import {
   isModuleEnabled,
   type OOOEntitlementsPayload,
 } from "@/lib/ooo/entitlements";
+import {
+  resolveOooAccess,
+  shouldRequirePaidSubscription,
+  subscriptionSummaryFromRow,
+  type AccessBlockReason,
+} from "@/lib/billing/require-subscription";
+import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import type { SubscriptionSummary } from "@/types/billing";
 
 export const OOO_PROTOCOL_VERSION = "1.0.0-mvp";
 
 export type OooSessionPayload = {
-  /** True when user has minimum modules to use OOO memory (COMMIT). */
+  /** True when user has minimum modules and active paid beta subscription (when required). */
   ready: boolean;
   protocol: string;
   /** Product ship label (Esi platform). */
@@ -27,6 +35,10 @@ export type OooSessionPayload = {
   /** Where connectors and sidecar Core should talk (local dev or hosted). */
   ooo_endpoint: string;
   ooo_entitlements: OOOEntitlementsPayload;
+  /** Paid beta subscription mirror (null when unauthenticated or table missing). */
+  subscription: SubscriptionSummary | null;
+  /** Set when `ready` is false due to billing. */
+  block_reason?: AccessBlockReason;
   /** Selectable engine profiles (bundle pins + behavior variants). */
   engine_profiles: OooEngineProfile[];
   default_engine_profile_id: string;
@@ -55,14 +67,21 @@ export async function buildOooSessionPayload(userId: string | null): Promise<Ooo
   const default_engine_profile_id =
     engine_profiles.find((p) => p.is_default)?.id ?? engine_profiles[0]?.id ?? "OOO-ECHO-r1";
   const ooo_endpoint = resolveOooCoreEndpoint();
-  const ready = isModuleEnabled(entitlements, "OOO-COMMIT-1");
+
+  const subRow = userId ? await fetchUserSubscription(userId) : null;
+  const subscription = subscriptionSummaryFromRow(subRow);
+  const requireSubscription = shouldRequirePaidSubscription();
+  const hasCommitModule = isModuleEnabled(entitlements, "OOO-COMMIT-1");
+  const access = resolveOooAccess({ requireSubscription, subscription, hasCommitModule });
 
   return {
-    ready,
+    ready: access.ready,
     protocol: OOO_PROTOCOL_VERSION,
     mvp1_ship: OOO_MVP1_SHIP,
     ooo_endpoint,
     ooo_entitlements: entitlements,
+    subscription,
+    ...(access.block_reason ? { block_reason: access.block_reason } : {}),
     engine_profiles,
     default_engine_profile_id,
     vault_anchor_schema: {

@@ -1,11 +1,27 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
+import "./theme-light.css";
+import "./theme-forced.css";
+import { ThemeOverride } from "@/components/ThemeOverride";
 
 export const metadata: Metadata = {
   title: "Esi — The design time machine",
   description:
     "Every world deserves memory. Track, manage, and restore every version of your creative work.",
 };
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1a1c" },
+  ],
+};
+
+const themeBootstrap = `(function(){try{var p=new URLSearchParams(location.search),t=p.get("esi-theme");if(t==="light"||t==="dark")document.documentElement.dataset.esiTheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -19,6 +35,10 @@ export default function RootLayout({
         style={{ fontFamily: "system-ui, sans-serif" }}
         suppressHydrationWarning
       >
+        <Script id="esi-theme-bootstrap" strategy="beforeInteractive">
+          {themeBootstrap}
+        </Script>
+        <ThemeOverride />
         {children}
       </body>
     </html>

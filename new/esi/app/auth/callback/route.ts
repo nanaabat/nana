@@ -17,7 +17,9 @@ import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/studio";
+  const nextRaw = searchParams.get("next") ?? "/dashboard";
+  const next =
+    nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/dashboard";
 
   if (code) {
     try {
