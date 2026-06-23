@@ -20,6 +20,7 @@ export default function LandingPage() {
   return (
     <LandingMeProvider>
       <div className="esi-landing min-h-screen">
+        <div className="esi-landing__story-canvas" aria-hidden />
         <div className="relative z-10">
           <LandingSiteHeader />
 

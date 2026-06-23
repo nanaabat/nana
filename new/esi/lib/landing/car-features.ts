@@ -8,6 +8,7 @@ import {
   WHEEL_RX,
   WHEEL_RY,
 } from "@/lib/landing/car-profile-unified";
+import { featureSweep } from "@/lib/landing/car-build-sweep";
 
 export {
   profileLookTarget,
@@ -56,16 +57,54 @@ export const DRIVE_STANCE = {
   cameraLookLift: 0.38,
 } as const;
 
+/**
+ * The model3d beat is one continuous gesture:
+ *   0 .. SWEEP_END  →  extrude wave (flat profile pulled into depth, rear→front)
+ *   SWEEP_END .. 1  →  settle into drive stance (yaw, road, lights)
+ */
+export const SWEEP_END = 0.82;
+
+function clamp01(v: number) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smooth(t: number) {
+  return t * t * (3 - 2 * t);
+}
+
+/** 0→1 across the extrude portion of the beat. */
+export function extrudePhase(progress: number): number {
+  return clamp01(progress / SWEEP_END);
+}
+
+/** 0→1 across the settle-into-stance tail of the beat. */
+export function stancePhase(progress: number): number {
+  return smooth(clamp01((progress - SWEEP_END) / (1 - SWEEP_END)));
+}
+
+/**
+ * Clean, non-clashing build order — each is the SAME 2D shape gaining depth:
+ *   wheels first → body shell inflates → glass wraps on.
+ * All driven by the single extrude phase so it reads as one continuous gesture.
+ */
+export function wheelBuild(progress: number): number {
+  return smooth(clamp01(extrudePhase(progress) / 0.4));
+}
+
+export function bodyBuild(progress: number): number {
+  return smooth(clamp01((extrudePhase(progress) - 0.08) / 0.82));
+}
+
+export function glassBuild(progress: number): number {
+  return smooth(clamp01((extrudePhase(progress) - 0.52) / 0.48));
+}
+
 export function buildStepState(localT: number) {
   const n = BUILD_STEPS.length;
   const scaled = clamp01(localT) * n;
   const phase = Math.min(n - 1, Math.floor(scaled));
   const phaseT = scaled - phase;
   return { phase, phaseT, step: BUILD_STEPS[phase], globalT: localT };
-}
-
-function clamp01(v: number) {
-  return Math.max(0, Math.min(1, v));
 }
 
 export function stepProgress(localT: number, stepIndex: number): number {
@@ -76,23 +115,14 @@ export function stepProgress(localT: number, stepIndex: number): number {
 }
 
 export function stepAt(localT: number, stepIndex: number): number {
-  const t = stepProgress(localT, stepIndex);
-  return t * t * (3 - 2 * t);
+  return smooth(stepProgress(localT, stepIndex));
 }
 
-export function stanceBlend(localT: number, handoff: boolean): number {
-  if (handoff) return 0;
-  const lights = stepAt(localT, BUILD_STEPS.length - 2);
-  const ready = stepAt(localT, BUILD_STEPS.length - 1);
-  const sill = stepAt(localT, BUILD_STEPS.length - 3);
-  return clamp01(sill * 0.1 + lights * 0.35 + ready * 0.95);
+export function stanceBlend(progress: number, _handoff = false): number {
+  return stancePhase(progress);
 }
 
-export function featureProgress(progress: number, feature: FeatureId, handoff: boolean): number {
-  if (handoff) return 0;
-  const idx = BUILD_STEPS.findIndex((s) => s.feature === feature);
-  if (idx < 0) return 0;
-  const active = stepAt(progress, idx);
-  const later = buildStepState(progress).phase > idx;
-  return later ? 1 : active;
+/** Continuous extrude amount for a feature — driven by the rear→front sweep. */
+export function featureProgress(progress: number, feature: FeatureId, _handoff = false): number {
+  return featureSweep(extrudePhase(progress), feature);
 }

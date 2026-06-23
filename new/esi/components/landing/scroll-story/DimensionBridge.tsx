@@ -9,13 +9,19 @@ export function DimensionBridge() {
   if (t <= 0.02) return null;
 
   const label =
-    beatId === "sketch"
-      ? t < 0.45
-        ? "PROFILE LOCKED"
-        : "EXTRUDING DEPTH"
-      : t > 0.55
-        ? "3D BUILD LIVE"
-        : "HANDOFF";
+    beatId === "model3d"
+      ? t < 0.35
+        ? "EXTRUDING DEPTH"
+        : t < 0.72
+          ? "3D BUILD LIVE"
+          : "SETTLING STANCE"
+      : beatId === "sketch"
+        ? t < 0.45
+          ? "PROFILE LOCKED"
+          : "EXTRUDING DEPTH"
+        : t > 0.55
+          ? "3D BUILD LIVE"
+          : "HANDOFF";
 
   return (
     <div

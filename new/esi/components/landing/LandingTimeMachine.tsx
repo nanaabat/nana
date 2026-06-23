@@ -168,6 +168,11 @@ export function LandingTimeMachine() {
           className="esi-landing__time-machine-svg esi-landing__time-machine-enter h-full w-full"
           aria-hidden
         >
+          <g className="esi-landing__time-machine-echoes" aria-hidden>
+            <circle cx={SPINDLE_CX - 18} cy={SPINDLE_CY + 22} r={SPINDLE_RING.echoA} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={0.6} strokeDasharray="2 8" />
+            <circle cx={SPINDLE_CX + 10} cy={SPINDLE_CY - 8} r={SPINDLE_RING.echoB} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth={0.5} strokeDasharray="4 10" />
+          </g>
+
           <g className="esi-landing__time-machine-phases">
             <circle
               cx={SPINDLE_CX}

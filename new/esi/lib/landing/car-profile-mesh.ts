@@ -19,6 +19,7 @@ import {
   profileLocalToXZ,
   profileLocalToWorld3D,
   pathToFeatureShape,
+  profileSideBounds,
 } from "@/lib/landing/car-profile-unified";
 import type { FeatureId } from "@/lib/landing/car-features";
 
@@ -48,16 +49,16 @@ export const FEATURE_DEPTH: Record<keyof typeof FEATURE_SVG, number> = {
 
 /** Slide-in vector when attaching each part (world units). */
 export const ATTACH_OFFSET: Record<FeatureId, THREE.Vector3> = {
-  rearTyreNear: new THREE.Vector3(-0.18, 0.42, 0.04),
-  rearTyreFar: new THREE.Vector3(-0.18, -0.42, 0.04),
-  frontTyreNear: new THREE.Vector3(0.18, 0.42, 0.04),
-  frontTyreFar: new THREE.Vector3(0.18, -0.42, 0.04),
-  door: new THREE.Vector3(0, -0.48, 0.08),
-  chassis: new THREE.Vector3(0, -0.22, 0.06),
-  hood: new THREE.Vector3(0.52, 0, 0.1),
-  rearQuarter: new THREE.Vector3(-0.55, 0, 0.08),
-  glass: new THREE.Vector3(0, 0.18, 0.28),
-  sill: new THREE.Vector3(0, -0.28, -0.06),
+  rearTyreNear: new THREE.Vector3(0, 0.08, 0),
+  rearTyreFar: new THREE.Vector3(0, -0.08, 0),
+  frontTyreNear: new THREE.Vector3(0, 0.08, 0),
+  frontTyreFar: new THREE.Vector3(0, -0.08, 0),
+  door: new THREE.Vector3(0, 0, 0.02),
+  chassis: new THREE.Vector3(0, 0, 0.02),
+  hood: new THREE.Vector3(0, 0, 0.02),
+  rearQuarter: new THREE.Vector3(0, 0, 0.02),
+  glass: new THREE.Vector3(0, 0, 0.04),
+  sill: new THREE.Vector3(0, 0, 0),
   lights: new THREE.Vector3(0, 0, 0),
 };
 
@@ -106,23 +107,116 @@ export function createPanelMesh(
   return extrudeSketchPath(FEATURE_SVG[feature], depth, feature === "glass" || feature === "sill" ? 0 : bevel, feature === "glass");
 }
 
+const BOUNDS = profileSideBounds();
+
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Rotate XY-extrude → depth along Y, then centre Y exactly via bounding box. */
+function finalizeCenteredY(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  geo.rotateX(Math.PI / 2);
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  geo.translate(0, -(bb.min.y + bb.max.y) / 2, 0);
+  return geo;
+}
+
 /**
- * Wheel from side-profile ellipse (rx, ry) — torus matches sketch wheel outline.
- * Revolves tire cross-section around axle (Y axis).
+ * Sculpt a straight extrude into a believable car volume:
+ *  - greenhouse pinches narrower than the body (roof tuck)
+ *  - sides tuck slightly at the sill
+ *  - nose & tail round off
+ * Pure vertex math on the SAME 2D profile → real 3D body, no assets.
+ */
+function sculptBody(geo: THREE.BufferGeometry, opts: { roofTuck: number; endRound: number; sillTuck: number }) {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const dx = Math.max(1e-6, BOUNDS.maxX - BOUNDS.minX);
+  const dz = Math.max(1e-6, BOUNDS.maxZ - BOUNDS.minZ);
+
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const xr = (x - BOUNDS.minX) / dx;
+    const zr = (z - BOUNDS.minZ) / dz;
+
+    const roof = 1 - opts.roofTuck * smoothstep(0.56, 1.0, zr);
+    const sill = 1 - opts.sillTuck * (1 - smoothstep(0.0, 0.16, zr));
+    const ends = 1 - opts.endRound * ((1 - smoothstep(0.0, 0.18, xr)) + smoothstep(0.82, 1.0, xr));
+    const f = Math.max(0.18, roof * sill * ends);
+
+    pos.setY(i, y * f);
+  }
+
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+}
+
+/** The hero body — single side profile sculpted into a rounded 3D shell. */
+export function createBodyShell(): THREE.BufferGeometry {
+  const depth = CAR_BODY_WIDTH;
+  const shape = pathToFeatureShape(CAR_BODY_D);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: depth * 0.16,
+    bevelSize: depth * 0.14,
+    bevelSegments: 5,
+    curveSegments: 56,
+    steps: 1,
+  });
+  finalizeCenteredY(geo);
+  sculptBody(geo, { roofTuck: 0.34, endRound: 0.34, sillTuck: 0.12 });
+  return geo;
+}
+
+/** Greenhouse glass — narrower, tucked under the roofline. */
+export function createGlassShell(): THREE.BufferGeometry {
+  const depth = CAR_BODY_WIDTH * 0.9;
+  const shape = pathToFeatureShape(CAR_GLASS_D);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: depth * 0.1,
+    bevelSize: depth * 0.08,
+    bevelSegments: 3,
+    curveSegments: 40,
+    steps: 1,
+  });
+  finalizeCenteredY(geo);
+  sculptBody(geo, { roofTuck: 0.22, endRound: 0.18, sillTuck: 0 });
+  return geo;
+}
+
+/** Full tyre thickness (depth along Y) at scale 1. */
+export const WHEEL_THICKNESS = WHEEL_RX * 1.05;
+
+/**
+ * Wheel as a cylinder whose side silhouette is the drawn ellipse (rx in X).
+ * Cylinder axis is along Y (the depth axis), so it sits flat to the side
+ * profile. The caller squashes Z by ry/rx so the silhouette matches the
+ * sketched ellipse exactly — a seamless 2D → 3D replacement.
  */
 export function createWheelMesh(): THREE.Group {
   const group = new THREE.Group();
-  const tread = WHEEL_RY * 0.38;
-  const tire = new THREE.TorusGeometry(WHEEL_RX, tread, 20, 48);
-  const rim = new THREE.TorusGeometry(WHEEL_RX * 0.68, tread * 0.55, 14, 36);
-  const hub = new THREE.CylinderGeometry(WHEEL_RX * 0.22, WHEEL_RX * 0.22, tread * 2.2, 20);
+  const tire = new THREE.CylinderGeometry(WHEEL_RX, WHEEL_RX, WHEEL_THICKNESS, 44);
+  const rim = new THREE.CylinderGeometry(WHEEL_RX * 0.52, WHEEL_RX * 0.52, WHEEL_THICKNESS * 1.04, 30);
+  const hub = new THREE.CylinderGeometry(WHEEL_RX * 0.16, WHEEL_RX * 0.16, WHEEL_THICKNESS * 1.08, 18);
 
-  const tireMesh = new THREE.Mesh(tire, new THREE.MeshStandardMaterial({ color: 0x141820, metalness: 0.3, roughness: 0.88 }));
-  tireMesh.rotation.x = Math.PI / 2;
-  const rimMesh = new THREE.Mesh(rim, new THREE.MeshStandardMaterial({ color: 0xb0bcc8, metalness: 0.85, roughness: 0.14 }));
-  rimMesh.rotation.x = Math.PI / 2;
-  const hubMesh = new THREE.Mesh(hub, new THREE.MeshStandardMaterial({ color: 0xe8eef4, metalness: 0.92, roughness: 0.1 }));
-  hubMesh.rotation.z = Math.PI / 2;
+  const tireMesh = new THREE.Mesh(
+    tire,
+    new THREE.MeshStandardMaterial({ color: 0x12161d, metalness: 0.2, roughness: 0.85 }),
+  );
+  const rimMesh = new THREE.Mesh(
+    rim,
+    new THREE.MeshStandardMaterial({ color: 0xc2ccd8, metalness: 0.85, roughness: 0.2 }),
+  );
+  const hubMesh = new THREE.Mesh(
+    hub,
+    new THREE.MeshStandardMaterial({ color: 0xe8eef4, metalness: 0.92, roughness: 0.12 }),
+  );
 
   group.add(tireMesh, rimMesh, hubMesh);
   return group;

@@ -4,6 +4,7 @@ import "@/app/scroll-story.css";
 import { useEffect, useRef, useState } from "react";
 import { ScrollStoryGrid } from "@/components/landing/ScrollStoryGrid";
 import { ScrollStoryBeats } from "@/components/landing/scroll-story/ScrollStoryBeats";
+import { ScrollStoryRail } from "@/components/landing/scroll-story/ScrollStoryRail";
 import {
   ScrollStoryMotionProvider,
   type ScrollStoryMotion,
@@ -11,24 +12,64 @@ import {
 import {
   SCROLL_STORY_BEATS,
   SCROLL_STORY_LAYER_IDS,
-  SCROLL_STORY_MARKS,
-  SCROLL_STORY_TOTAL_VH,
+  actOneMotion,
+  actOneProgress,
+  actOneSegments,
+  model3dBuildProgress,
   scrollStoryFrame,
-  scrollStoryRailProgress,
-  model3dPhase,
+  scrollStoryRailState,
   sketchPhase,
+  sketchTo3DHandoff,
+  spindleStoryState,
 } from "@/lib/landing/scroll-story";
+import {
+  SCROLL_STORY_TOTAL_VH,
+  handoffBridgeOpacity,
+  handoffCrossfade,
+  handoffPostBlend,
+  handoffSpindleLayout,
+  scrollStoryScrollMetrics,
+} from "@/lib/landing/hero-handoff";
+import {
+  SMOOTH_KEYS,
+  lerpScrollState,
+  scrollChoreography,
+  type SmoothState,
+} from "@/lib/landing/scroll-choreography";
+
+const defaultSpindle = {
+  activeIdx: 0,
+  trailEndIdx: 0,
+  stamp: "live",
+  isLive: true,
+  accentArc: 0,
+  activePhase: 0,
+  phaseLit: 0,
+  momentRot: 0,
+};
+
+const defaultSmooth = (): SmoothState => ({
+  handoff: 0,
+  ...(Object.fromEntries(SMOOTH_KEYS.map((k) => [k, 0])) as Record<
+    (typeof SMOOTH_KEYS)[number],
+    number
+  >),
+});
 
 /**
- * Scroll story — one beat owns the screen. Copy centered. Visual is the headline.
+ * Scroll story — cinematic hero handoff into one continuous make stage.
  */
 export function LandingScrollStory() {
   const ref = useRef<HTMLElement>(null);
+  const smoothRef = useRef<SmoothState>(defaultSmooth());
   const [motion, setMotion] = useState<ScrollStoryMotion>({
     beatId: "",
     localT: 0,
     focus: 0,
     sketchHandoff: 0,
+    model3dProgress: 0,
+    handoff: 0,
+    spindle: defaultSpindle,
   });
 
   useEffect(() => {
@@ -38,14 +79,142 @@ export function LandingScrollStory() {
     let raf = 0;
     const update = () => {
       const rect = el.getBoundingClientRect();
-      const total = Math.max(1, el.offsetHeight - window.innerHeight);
-      const progress = Math.max(0, Math.min(1, -rect.top / total));
-      const frame = scrollStoryFrame(progress);
-      const rail = scrollStoryRailProgress(frame.p, frame.beatIndex, frame.localT);
+      const vh = window.innerHeight;
+      const { handoff, storyProgress } = scrollStoryScrollMetrics(rect.top, el.offsetHeight, vh);
+      const frame = scrollStoryFrame(storyProgress);
       const localEase = frame.localT * frame.localT * (3 - 2 * frame.localT);
+      const sketchPh =
+        frame.beat.id === "sketch"
+          ? sketchPhase(frame.localT)
+          : frame.beat.id === "model3d"
+            ? 5
+            : 0;
+      const railState = scrollStoryRailState(frame.beat.id, frame.localT, sketchPh);
+      const act = actOneProgress(frame.beatIndex, frame.localT);
+      const segments = actOneSegments(act);
+      const actMotion = actOneMotion(segments);
+      const cinema = scrollChoreography({
+        handoff,
+        storyProgress,
+        segments,
+        motion: actMotion,
+        beatId: frame.beat.id,
+        localT: frame.localT,
+      });
 
-      el.style.setProperty("--esi-ss-p", progress.toFixed(4));
-      el.style.setProperty("--esi-ss-rail", rail.toFixed(4));
+      const target: SmoothState = {
+        handoff,
+        wake: segments.wake,
+        open: segments.open,
+        connect: segments.connect,
+        draw: segments.draw,
+        handoffPulse: cinema.handoffPulse,
+        handoffRing: cinema.handoffRing,
+        wakeShock: cinema.wakeShock,
+        scanSweep: cinema.scanSweep,
+        gridRipple: cinema.gridRipple,
+        tileSpring: cinema.tileSpring,
+        connectThread: cinema.connectThread,
+        connectFlash: cinema.connectFlash,
+        cameraPush: cinema.cameraPush,
+        vignette: cinema.vignette,
+        cinema: cinema.cinema,
+      };
+      smoothRef.current = lerpScrollState(smoothRef.current, target, 0.2);
+      const s = smoothRef.current;
+      const fade = handoffCrossfade(handoff);
+      const postHandoff = handoffPostBlend(handoff);
+
+      const spindleBase = spindleStoryState(segments, sketchPh, frame.localT);
+      const spindle =
+        handoff > 0.02 && handoff < 0.999
+          ? {
+              ...spindleBase,
+              activeIdx: 0,
+              trailEndIdx: Math.min(2, Math.floor(handoff * 4)),
+              stamp: "live",
+              isLive: true,
+              accentArc: cinema.handoffPulse * 0.1,
+              activePhase: spindleBase.activePhase,
+              phaseLit: spindleBase.phaseLit,
+              momentRot: 0,
+            }
+          : spindleBase;
+
+      const sketchHandoff = sketchTo3DHandoff(frame.beat.id, frame.localT, sketchPh, segments.extrude);
+      const model3dProgress = model3dBuildProgress(
+        frame.beat.id,
+        frame.localT,
+        sketchPh,
+        segments.extrude,
+      );
+
+      const bridge = handoffBridgeOpacity(handoff);
+      const visualEl = el.querySelector<HTMLElement>(".esi-scroll-story__visual");
+      const heroStage = document.querySelector<HTMLElement>(".esi-landing__time-machine-stage");
+      const layout = handoffSpindleLayout(
+        handoff,
+        storyProgress,
+        heroStage?.getBoundingClientRect() ?? null,
+        visualEl?.getBoundingClientRect() ?? null,
+        null,
+        window.innerWidth,
+        vh,
+      );
+
+      el.style.setProperty("--esi-ss-handoff", handoff.toFixed(4));
+      el.style.setProperty("--esi-ss-handoff-hero", fade.hero.toFixed(4));
+      el.style.setProperty("--esi-ss-handoff-scroll", fade.scroll.toFixed(4));
+      el.style.setProperty("--esi-ss-post-handoff", postHandoff.toFixed(4));
+      el.style.setProperty("--esi-ss-bridge", bridge.toFixed(4));
+      el.style.setProperty("--esi-ss-handoff-cx", `${layout.cx.toFixed(2)}px`);
+      el.style.setProperty("--esi-ss-handoff-cy", `${layout.cy.toFixed(2)}px`);
+      el.style.setProperty("--esi-ss-handoff-size", `${layout.size.toFixed(2)}px`);
+      el.style.setProperty("--esi-ss-cinema", s.cinema.toFixed(4));
+      el.style.setProperty("--esi-ss-handoff-pulse", s.handoffPulse.toFixed(4));
+      el.style.setProperty("--esi-ss-handoff-ring", s.handoffRing.toFixed(4));
+      el.style.setProperty("--esi-ss-wake-shock", s.wakeShock.toFixed(4));
+      el.style.setProperty("--esi-ss-scan-sweep", s.scanSweep.toFixed(4));
+      el.style.setProperty("--esi-ss-spin-boost", cinema.spinBoost.toFixed(4));
+      el.style.setProperty("--esi-ss-grid-ripple", s.gridRipple.toFixed(4));
+      el.style.setProperty("--esi-ss-tile-spring", s.tileSpring.toFixed(4));
+      el.style.setProperty("--esi-ss-connect-thread", s.connectThread.toFixed(4));
+      el.style.setProperty("--esi-ss-connect-flash", s.connectFlash.toFixed(4));
+      el.style.setProperty("--esi-ss-camera", s.cameraPush.toFixed(4));
+      el.style.setProperty("--esi-ss-vignette", s.vignette.toFixed(4));
+      document.documentElement.style.setProperty("--esi-ss-handoff", handoff.toFixed(4));
+      document.documentElement.style.setProperty("--esi-ss-handoff-hero", fade.hero.toFixed(4));
+      document.documentElement.style.setProperty("--esi-ss-handoff-scroll", fade.scroll.toFixed(4));
+      document.documentElement.style.setProperty("--esi-ss-handoff-pulse", s.handoffPulse.toFixed(4));
+      document.documentElement.dataset.esiHandoff = layout.morph ? "morph" : handoff >= 0.999 ? "done" : "idle";
+      document.documentElement.dataset.esiHandoffHero = fade.scroll > 0.82 ? "off" : "on";
+
+      el.style.setProperty("--esi-ss-p", storyProgress.toFixed(4));
+      el.style.setProperty("--esi-ss-act", act.toFixed(4));
+      el.style.setProperty("--esi-ss-wake", s.wake.toFixed(4));
+      el.style.setProperty("--esi-ss-open", s.open.toFixed(4));
+      el.style.setProperty("--esi-ss-connect", s.connect.toFixed(4));
+      el.style.setProperty("--esi-ss-draw", s.draw.toFixed(4));
+      el.style.setProperty("--esi-ss-extrude", segments.extrude.toFixed(4));
+      el.style.setProperty("--esi-ss-sketch-handoff", sketchHandoff.toFixed(4));
+      el.style.setProperty("--esi-ss-model3d", model3dProgress.toFixed(4));
+      el.style.setProperty("--esi-ss-extrude-reveal", actMotion.extrudeReveal.toFixed(4));
+      el.style.setProperty("--esi-ss-grid-open", actMotion.gridOpen.toFixed(4));
+      el.style.setProperty("--esi-ss-dial-shrink", actMotion.dialShrink.toFixed(4));
+      el.style.setProperty("--esi-ss-tile", s.tileSpring.toFixed(4));
+      el.style.setProperty("--esi-ss-link", actMotion.link.toFixed(4));
+      el.style.setProperty("--esi-ss-wake-glow", actMotion.wakeGlow.toFixed(4));
+      el.style.setProperty("--esi-ss-online", actMotion.online.toFixed(4));
+      el.style.setProperty("--esi-ss-cursor", actMotion.cursor.toFixed(4));
+      el.style.setProperty("--esi-ss-sketch-reveal", actMotion.sketchReveal.toFixed(4));
+      el.style.setProperty("--esi-ss-spindle-accent", spindle.accentArc.toFixed(4));
+      el.style.setProperty("--esi-ss-rail", railState.fill.toFixed(4));
+      el.style.setProperty("--esi-ss-rail-link", railState.link.toFixed(4));
+      el.style.setProperty("--esi-ss-rail-cad", railState.cadActive.toFixed(4));
+      el.style.setProperty("--esi-ss-rail-versions", railState.versionsOpacity.toFixed(4));
+      el.dataset.ssRailMode = railState.mode;
+      el.dataset.ssHandoff = handoff >= 0.999 ? "done" : handoff > 0.02 ? "active" : "idle";
+      el.dataset.ssHandoffMorph = layout.morph ? "1" : "0";
       el.style.setProperty("--esi-ss-beat", String(frame.beatIndex));
       el.style.setProperty("--esi-ss-t", frame.localT.toFixed(4));
       el.style.setProperty("--esi-ss-local", localEase.toFixed(4));
@@ -55,37 +224,40 @@ export function LandingScrollStory() {
         el.style.setProperty(`--esi-ss-focus-${id}`, frame.focus[i].toFixed(3));
       });
 
-      el.dataset.ssBeat = frame.beat.id;
-      if (frame.beat.id === "sketch") {
-        const ph = sketchPhase(frame.localT);
-        el.dataset.ssSketchPhase = String(ph);
-        el.style.setProperty("--esi-ss-sketch-phase", String(ph));
+      el.dataset.ssBeat = handoff < 0.999 ? "handoff" : frame.beat.id;
+
+      if (frame.beat.id === "sketch" && handoff >= 0.999) {
+        el.dataset.ssSketchPhase = String(sketchPh);
+        el.style.setProperty("--esi-ss-sketch-phase", String(sketchPh));
+      } else if (frame.beat.id === "model3d" && handoff >= 0.999) {
+        el.dataset.ssSketchPhase = "5";
+        el.style.setProperty("--esi-ss-sketch-phase", "5");
       } else {
         delete el.dataset.ssSketchPhase;
       }
 
-      if (frame.beat.id === "model3d") {
-        el.dataset.ssModel3dPhase = String(model3dPhase(frame.localT));
-      } else {
-        delete el.dataset.ssModel3dPhase;
-      }
-
-      const sketchHandoff =
-        frame.beat.id === "sketch"
-          ? Math.max(0, (frame.localT - 0.76) / 0.24)
-          : frame.beat.id === "model3d" && frame.localT < 0.2
-            ? 1 - frame.localT / 0.2
-            : 0;
-
-      el.style.setProperty("--esi-ss-sketch-handoff", sketchHandoff.toFixed(3));
-      el.dataset.ssHandoff = sketchHandoff > 0.04 ? "1" : "0";
+      el.dataset.ssBuilding =
+        sketchHandoff > 0.1 || frame.beat.id === "model3d" ? "1" : "0";
 
       setMotion({
         beatId: frame.beat.id,
         localT: localEase,
         focus: frame.focus[frame.beatIndex] ?? 0,
         sketchHandoff,
+        model3dProgress,
+        handoff,
+        spindle,
       });
+
+      const needsSmooth = SMOOTH_KEYS.some((k) => Math.abs(s[k] - target[k]) > 0.003);
+      if (
+        needsSmooth ||
+        (handoff > 0.004 && handoff < 0.999) ||
+        segments.extrude > 0.01 ||
+        sketchHandoff > 0.01
+      ) {
+        raf = requestAnimationFrame(update);
+      }
     };
 
     const onScroll = () => {
@@ -100,6 +272,12 @@ export function LandingScrollStory() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);
+      document.documentElement.style.removeProperty("--esi-ss-handoff");
+      document.documentElement.style.removeProperty("--esi-ss-handoff-hero");
+      document.documentElement.style.removeProperty("--esi-ss-handoff-scroll");
+      document.documentElement.style.removeProperty("--esi-ss-handoff-pulse");
+      delete document.documentElement.dataset.esiHandoff;
+      delete document.documentElement.dataset.esiHandoffHero;
     };
   }, []);
 
@@ -111,24 +289,34 @@ export function LandingScrollStory() {
       aria-label="Esi scroll story"
     >
       <div className="esi-scroll-story__sticky">
-        <ScrollStoryGrid className="esi-scroll-story__grid" />
+        <div className="esi-scroll-story__visual">
+          <ScrollStoryGrid className="esi-scroll-story__grid" />
 
-        <div className="esi-scroll-story__stage">
-          <ScrollStoryMotionProvider value={motion}>
-            <ScrollStoryBeats />
-          </ScrollStoryMotionProvider>
+          <div className="esi-scroll-story__stage">
+            <ScrollStoryMotionProvider value={motion}>
+              <ScrollStoryBeats />
+            </ScrollStoryMotionProvider>
+          </div>
         </div>
 
         <div className="esi-scroll-story__copy-rail">
+          <div className="esi-scroll-story__bridge" aria-hidden>
+            <p className="esi-scroll-story__bridge-eyebrow">Same Chronicle</p>
+            <p className="esi-scroll-story__bridge-title">Now watch it build in CAD.</p>
+          </div>
+
           {SCROLL_STORY_BEATS.map((beat, i) => {
             const layer = SCROLL_STORY_LAYER_IDS[i];
+            const focusVar = `--esi-ss-focus-${layer}`;
             return (
               <article
                 key={beat.id}
                 className="esi-scroll-story__copy"
                 data-beat={beat.id}
                 style={{
-                  opacity: `var(--esi-ss-focus-${layer}, 0)`,
+                  opacity: `var(${focusVar}, 0)`,
+                  transform: `translateY(calc((1 - var(${focusVar}, 0)) * 18px))`,
+                  filter: `blur(calc((1 - var(${focusVar}, 0)) * 3px))`,
                   pointerEvents: "none",
                 }}
               >
@@ -140,19 +328,8 @@ export function LandingScrollStory() {
           })}
         </div>
 
-        <div className="esi-scroll-story__rail" aria-hidden>
-          <div className="esi-scroll-story__rail-track" />
-          <div className="esi-scroll-story__rail-fill" />
-          {SCROLL_STORY_MARKS.map((m) => (
-            <div
-              key={m.id}
-              className={`esi-scroll-story__rail-dot${m.id === "v06" || m.id === "v12" ? " esi-scroll-story__rail-dot--fork" : ""}`}
-              style={{ left: `${m.pos * 100}%`, ["--dot-pos" as string]: m.pos.toFixed(3) }}
-            >
-              <span className="esi-scroll-story__rail-dot-core" />
-              <span className="esi-scroll-story__rail-dot-label">{m.id}</span>
-            </div>
-          ))}
+        <div className="esi-scroll-story__rail-foot">
+          <ScrollStoryRail />
         </div>
       </div>
     </section>
