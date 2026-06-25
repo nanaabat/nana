@@ -1,6 +1,6 @@
 /**
- * Landing dark — when OS prefers dark (html[data-esi-theme="dark"]).
- * Light field stays in landing-aba.css.
+ * Landing dark — NOT SHIPPED. Do not import until manual dark marketing build.
+ * Reserved for a future esi-main dark release (separate from OS auto-switch).
  */
 
 html[data-esi-theme="dark"]:has(.esi-landing--aba) {
