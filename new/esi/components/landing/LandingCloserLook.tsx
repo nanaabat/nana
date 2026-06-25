@@ -1,132 +1,201 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LandingAppleLead } from "@/components/landing/LandingAppleLead";
+import { CloserStage } from "@/components/landing/closer-look/CloserStage";
 import {
-  BranchScene,
-  CaptureScene,
-  CollaborateScene,
-  CompareScene,
-  MachineScene,
-  MergeScene,
-  RestoreScene,
-} from "@/components/landing/LandingCloserScenes";
+  CLOSER_FEATURES,
+  CLOSER_IDS,
+  type CloserFeature,
+  type CloserId,
+} from "@/components/landing/closer-look/closer-look-data";
 
-type ChipId =
-  | "capture"
-  | "collaborate"
-  | "branch"
-  | "merge"
-  | "compare"
-  | "restore"
-  | "machine";
-
-const CHIPS: { id: ChipId; label: string; title: string }[] = [
-  { id: "capture", label: "Capture", title: "Every save captured on the timeline" },
-  { id: "collaborate", label: "Together", title: "Same file, live on both screens" },
-  { id: "branch", label: "Branch", title: "Two directions, one vault" },
-  { id: "merge", label: "Combine", title: "Merge both updates or keep both" },
-  { id: "compare", label: "Compare", title: "Two versions, diff aligned" },
-  { id: "restore", label: "Restore", title: "Jump to any save" },
-  { id: "machine", label: "Time machine", title: "Scrub every version" },
-];
-
-const SCENE: Record<ChipId, () => ReactElement> = {
-  capture: CaptureScene,
-  collaborate: CollaborateScene,
-  branch: BranchScene,
-  merge: MergeScene,
-  compare: CompareScene,
-  restore: RestoreScene,
-  machine: MachineScene,
-};
-
-export function LandingCloserLook() {
-  const [active, setActive] = useState<ChipId>("capture");
-  const [sceneKey, setSceneKey] = useState(0);
-  const prevRef = useRef<ChipId>("capture");
-
-  const selectChip = useCallback((id: ChipId) => {
-    if (id !== prevRef.current) {
-      prevRef.current = id;
-      setSceneKey((k) => k + 1);
-    }
-    setActive(id);
-  }, []);
-
-  useEffect(() => {
-    const hash = window.location.hash.replace(/^#/, "");
-    if (hash !== "closer") return;
-    const params = new URLSearchParams(window.location.search);
-    const tool = params.get("tool") as ChipId | null;
-    if (tool && CHIPS.some((c) => c.id === tool)) selectChip(tool);
-  }, [selectChip]);
-
-  const ActiveScene = SCENE[active];
-
+function PlusIcon() {
   return (
-    <section className="esi-landing__closer" id="closer" aria-label="Explore Esi tools">
-      <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
-        <div className="esi-landing__closer-frame">
-          <nav aria-label="Esi tools">
-            <ul className="esi-landing__closer-chips" role="tablist">
-              {CHIPS.map((chip) => {
-                const isActive = chip.id === active;
-                return (
-                  <li key={chip.id}>
+    <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden>
+      <line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="6" y1="2" x2="6" y2="10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloserNav({
+  active,
+  expanded,
+  onSelect,
+  onStep,
+}: {
+  active: CloserId;
+  expanded: CloserId | null;
+  onSelect: (id: CloserId) => void;
+  onStep: (dir: -1 | 1) => void;
+}) {
+  return (
+    <div className="esi-closer-apple__nav-overlay">
+      <div className="esi-closer-apple__nav-row">
+        <div className="esi-closer-apple__arrows">
+          <button
+            type="button"
+            className={`esi-closer-apple__arrow esi-closer-apple__glass-bubble`}
+            aria-label="Previous feature"
+            onClick={() => onStep(-1)}
+          >
+            <svg viewBox="0 0 12 8" className="h-2.5 w-3" aria-hidden>
+              <path
+                d="M1 6 L6 1 L11 6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className={`esi-closer-apple__arrow esi-closer-apple__glass-bubble`}
+            aria-label="Next feature"
+            onClick={() => onStep(1)}
+          >
+            <svg viewBox="0 0 12 8" className="h-2.5 w-3" aria-hidden>
+              <path
+                d="M1 2 L6 7 L11 2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <nav className="esi-closer-apple__nav-main" aria-label="Esi tools">
+          <ul className="esi-closer-apple__chips" role="tablist">
+            {CLOSER_FEATURES.map((chip) => {
+              const isActive = chip.id === active;
+              const isExpanded = chip.id === expanded;
+              const bubble = " esi-closer-apple__glass-bubble";
+
+              return (
+                <li key={chip.id} className="esi-closer-apple__chip-item">
+                  {isActive && isExpanded ? (
+                    <button
+                      type="button"
+                      className={`esi-closer-apple__chip-expand${bubble}`}
+                      role="tab"
+                      aria-selected
+                      aria-expanded
+                      aria-controls="closer-apple-stage"
+                      onClick={() => onSelect(chip.id)}
+                    >
+                      <div className="esi-closer-apple__chip-expand-head">
+                        <span className={`esi-closer-apple__chip-icon is-active${bubble}`} aria-hidden>
+                          <span className="esi-closer-apple__chip-bullet" />
+                        </span>
+                        <span className="esi-closer-apple__chip-expand-label">{chip.label}</span>
+                      </div>
+                      <p className="esi-closer-apple__chip-expand-copy">
+                        <strong>{chip.title}</strong> {chip.body}
+                      </p>
+                    </button>
+                  ) : (
                     <button
                       type="button"
                       role="tab"
                       aria-selected={isActive}
-                      aria-label={chip.title}
-                      aria-controls="closer-stage"
-                      onClick={() => selectChip(chip.id)}
-                      className={`esi-landing__closer-chip ${isActive ? "is-active" : ""}`}
+                      aria-expanded={false}
+                      aria-controls="closer-apple-stage"
+                      onClick={() => onSelect(chip.id)}
+                      className={`esi-closer-apple__chip${bubble}${isActive ? " is-active" : ""}`}
                     >
-                      <span className="esi-landing__closer-chip-icon" aria-hidden>
-                        {isActive ? (
-                          <svg viewBox="0 0 12 12" className="h-3 w-3">
-                            <circle cx="6" cy="6" r="3" fill="currentColor" />
-                          </svg>
-                        ) : (
-                          <svg viewBox="0 0 12 12" className="h-3 w-3">
-                            <line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                            <line x1="6" y1="2" x2="6" y2="10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                          </svg>
-                        )}
+                      <span className={`esi-closer-apple__chip-icon${isActive ? " is-active" : ""}${bubble}`} aria-hidden>
+                        {isActive ? <span className="esi-closer-apple__chip-bullet" /> : <PlusIcon />}
                       </span>
                       <span>{chip.label}</span>
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+    </div>
+  );
+}
 
-          <div className="esi-landing__closer-stage" id="closer-stage" role="tabpanel">
-            <div className="esi-landing__closer-window">
-              <div className="esi-landing__closer-titlebar">
-                <span className="esi-landing__closer-traffic" aria-hidden>
-                  <span />
-                  <span />
-                  <span />
-                </span>
-                <span className="esi-landing__closer-title-label">
-                  <span className="esi-landing__closer-title-mono">[esi]</span>
-                  <span className="esi-landing__closer-title-sep" aria-hidden>
-                    ·
-                  </span>
-                  <span className="esi-landing__closer-title-name">project-aurora</span>
-                </span>
-              </div>
-              <div
-                className="esi-landing__closer-canvas"
-                data-scene={active}
-                key={`${active}-${sceneKey}`}
-              >
-                <ActiveScene />
-              </div>
-            </div>
+export function LandingCloserLook() {
+  const [active, setActive] = useState<CloserId>("capture");
+  const [expanded, setExpanded] = useState<CloserId | null>("capture");
+  const prevRef = useRef<CloserId>("capture");
+
+  const activeFeature: CloserFeature = CLOSER_FEATURES.find((f) => f.id === active)!;
+  const activeIndex = CLOSER_IDS.indexOf(active);
+  const framed = activeFeature.layout === "framed";
+
+  const select = useCallback((id: CloserId) => {
+    if (id === active) {
+      setExpanded((prev) => (prev === id ? null : id));
+      return;
+    }
+    if (id !== prevRef.current) prevRef.current = id;
+    setActive(id);
+    setExpanded(id);
+  }, [active]);
+
+  const step = useCallback(
+    (dir: -1 | 1) => {
+      const next = CLOSER_IDS[(activeIndex + dir + CLOSER_IDS.length) % CLOSER_IDS.length]!;
+      if (next !== prevRef.current) prevRef.current = next;
+      setActive(next);
+      setExpanded(next);
+    },
+    [activeIndex],
+  );
+
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, "");
+    if (hash !== "closer") return;
+    const tool = new URLSearchParams(window.location.search).get("tool") as CloserId | null;
+    if (tool && CLOSER_IDS.includes(tool)) select(tool);
+  }, [select]);
+
+  const nav = <CloserNav active={active} expanded={expanded} onSelect={select} onStep={step} />;
+
+  return (
+    <section className="esi-landing__closer esi-closer-apple" id="closer" aria-label="Explore Esi tools">
+      <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
+        <div className="esi-landing__section-intro">
+          <LandingAppleLead
+            strong="Take a closer look."
+            soft="Every tool in the Chronicle. Zoom in, explore, and see how your project evolves."
+          />
+        </div>
+
+        <div
+          className={`esi-closer-apple__shell esi-closer-apple__shell--${activeFeature.layout}`}
+          data-tone="light"
+        >
+          {framed ? nav : null}
+
+          <div
+            className="esi-closer-apple__visual"
+            id="closer-apple-stage"
+            role="tabpanel"
+            data-active={active}
+            data-layout={activeFeature.layout}
+            data-tone="light"
+          >
+            <CloserStage
+              active={active}
+              camera={activeFeature.camera}
+              focus={activeFeature.focus}
+              tone="light"
+            />
           </div>
+
+          {!framed ? nav : null}
         </div>
       </div>
     </section>

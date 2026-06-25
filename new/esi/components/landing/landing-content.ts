@@ -2,7 +2,7 @@
  * Landing — keep strings short; time-machine feel lives in `LandingTimeSpine` + layout.
  */
 import type { TimeSpineMoment } from "@/components/landing/LandingTimeSpine";
-import { ESI_DESK, ESI_TAGLINE } from "@/lib/copy/brand";
+import { ESI_TAGLINE } from "@/lib/copy/brand";
 import { TIME_MACHINE_LANDING } from "@/lib/copy/time-machine";
 
 export const landing = {
@@ -36,7 +36,7 @@ export const landing = {
   timeMachineDemo: {
     eyebrow: "Chronicle",
     title: ESI_TAGLINE.heading,
-    lede: "Scrub the spindle — watch the project evolve save by save. Branch, merge, or jump back to any checkpoint.",
+    lede: "Scrub the spindle. Watch the project evolve save by save. Branch, merge, or jump back to any checkpoint.",
     scrubLabel: "Scrub the Chronicle",
   },
 
@@ -55,14 +55,14 @@ export const landing = {
   },
 
   desktop: {
-    title: ESI_DESK,
-    line: "Windows · same account · pair a project · commit from disk.",
+    title: "On disk, on the web",
+    line: "Pair a folder once. Commit from Esi desk. Your Chronicle updates instantly.",
   },
 
   /** Three beats — title + hint only */
   pillars: [
     { title: "Track", hint: "Every change. Automatically captured." },
-    { title: "Together", hint: "One file for everyone — see teammates' edits on your screen as they work." },
+    { title: "Together", hint: "One file for everyone. See teammates' edits on your screen as they work." },
     { title: "Evolve", hint: "Restore any moment without losing direction." },
   ] as const,
 
@@ -86,6 +86,31 @@ export const landing = {
   },
 
   closing: "Time, on your side.",
+
+  /** One line before changelog — try + design timeline, without saying "time travel" */
+  timeTravelInvite: {
+    headline: "Try time design travelling.",
+    cta: "Here",
+    ctaSignedIn: "Open",
+  },
+
+  changelog: {
+    title: "Changelog",
+    lede: "Features on the timeline — what each one does and how to use it.",
+    more: "See all features on the timeline",
+  },
+
+  timeTravel: {
+    title: "Time travel through thoughts.",
+    lede: "Notes from the team — what we're building, why it matters, and how you can shape it.",
+    more: "See what the team is building",
+  },
+
+  joinTeam: {
+    line: "Esi is building the future of the physical-digital world — one timeline from studio to screen.",
+    cta: "Join us",
+    email: "nturkson@gsd.harvard.edu",
+  },
 } as const;
 
 export const supportedFiles = [

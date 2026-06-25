@@ -30,6 +30,16 @@ html[data-esi-theme="light"] {
   --esi-on-pop: #141414;
   --esi-on-pop-muted: rgba(0, 0, 0, 0.55);
   --esi-on-pop-link: rgba(0, 0, 0, 0.72);
+
+  /* SVG / chronograph ink (landing time machine + scroll story) */
+  --esi-tm-ink-r: 24;
+  --esi-tm-ink-g: 24;
+  --esi-tm-ink-b: 27;
+  --esi-tm-ink-solid: #18181b;
+  --esi-tm-stamp-bg: rgba(255, 255, 255, 0.97);
+  --esi-tm-stamp-fg: rgba(24, 24, 27, 0.98);
+  --esi-tm-hub-fill: #18181b;
+  --esi-tm-glyph-stroke: rgba(24, 24, 27, 0.9);
 }
 
 html[data-esi-theme="dark"] {
@@ -54,6 +64,16 @@ html[data-esi-theme="dark"] {
   --esi-on-pop: #ffffff;
   --esi-on-pop-muted: rgba(255, 255, 255, 0.55);
   --esi-on-pop-link: rgba(255, 255, 255, 0.72);
+
+  /* SVG / chronograph ink (landing time machine + scroll story) */
+  --esi-tm-ink-r: 255;
+  --esi-tm-ink-g: 255;
+  --esi-tm-ink-b: 255;
+  --esi-tm-ink-solid: #ffffff;
+  --esi-tm-stamp-bg: rgba(6, 6, 8, 0.97);
+  --esi-tm-stamp-fg: rgba(255, 255, 255, 0.98);
+  --esi-tm-hub-fill: #ffffff;
+  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.9);
 }
 
 html[data-esi-theme="light"]:has(.esi-checkout-page),

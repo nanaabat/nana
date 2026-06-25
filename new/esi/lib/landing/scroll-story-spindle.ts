@@ -30,15 +30,17 @@ export function spindleStoryState(
   const { wake, open, connect, draw, extrude } = segments;
 
   if (extrude > 0.04) {
+    const phase = Math.min(5, Math.max(0, Math.round((1 - extrude) * 5)));
+    const versionNum = Math.min(5, Math.max(1, phase === 0 ? 1 : phase));
     return {
       activeIdx: 2,
-      trailEndIdx: Math.min(5, 2 + Math.floor(extrude * 5)),
-      stamp: extrude < 0.55 ? "v01" : "v02",
+      trailEndIdx: Math.min(5, versionNum),
+      stamp: `v0${versionNum}`,
       isLive: false,
-      accentArc: clamp01(extrude * 0.32),
+      accentArc: clamp01(extrude * 0.28),
       activePhase: 0,
       phaseLit: 0,
-      momentRot: -extrude * 22,
+      momentRot: extrude * 28,
     };
   }
 

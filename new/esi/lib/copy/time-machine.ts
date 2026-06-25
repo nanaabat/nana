@@ -51,10 +51,10 @@ export const TIME_MACHINE_STUDIO = {
 /** Landing hero spindle — mirrors studio opening language. */
 export const TIME_MACHINE_LANDING = {
   title: TIME_MACHINE_BRAND.title,
-  lede: "Every save on the Chronicle — scrub backward, commit forward, restore without losing direction.",
+  lede: "Every save on the Chronicle. Scrub backward, commit forward, restore without losing direction.",
   nowLabel: "NOW",
   liveStamp: "live",
-  orbitHint: "Twelve saves orbit the dial — each mark is a version of your work.",
+  orbitHint: "Twelve saves orbit the dial. Each mark is a version of your work.",
   achievements: TIME_MACHINE_BRAND.achievements,
   phases: TIME_MACHINE_BRAND.phases,
 } as const;

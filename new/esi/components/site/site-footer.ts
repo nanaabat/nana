@@ -26,8 +26,9 @@ const footerSections = {
     title: "Features",
     links: [
       { label: "Version timeline", href: "/#workspace" },
-      { label: "Branch & merge", href: "/#story-memory" },
-      { label: "Live collaborate", href: "/#story-memory" },
+      { label: "Inherit", href: "/#story-inherit" },
+      { label: "Rejoin", href: "/#story-rejoin" },
+      { label: "Fork", href: "/#story-fork" },
       { label: "Restore any moment", href: "/#workspace" },
     ],
   },
@@ -35,7 +36,10 @@ const footerSections = {
     title: "Resources",
     links: [
       { label: "FAQ", href: "#faq" },
-      { label: "Flow", href: "/#story-memory" },
+      { label: "Flow", href: "/#story-inherit" },
+      { label: "Changelog", href: "/changelog" },
+      { label: "Team notes", href: "/time-travel" },
+      { label: "Join us", href: "/join" },
       { label: "Legal hub", href: "/legal" },
       { label: "Begin", href: "/beta" },
     ],

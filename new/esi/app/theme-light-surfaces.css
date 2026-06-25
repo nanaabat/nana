@@ -1,0 +1,463 @@
+/**
+ * Light theme contrast — fixes hardcoded dark-theme chrome (white ink, dark panels)
+ * so copy and UI remain readable on white backgrounds.
+ */
+
+html[data-esi-theme="light"] {
+
+  /* ─── Hero greeting ─── */
+  .esi-landing__hello-mark {
+    -webkit-text-fill-color: var(--esi-text);
+    color: var(--esi-text);
+  }
+
+  .esi-landing__hello-dot {
+    color: var(--esi-text-muted);
+    -webkit-text-fill-color: var(--esi-text-muted);
+  }
+
+  /* Scroll story chrome aliases global --esi-tm-ink-* (set in theme-forced.css) */
+
+  /* ─── Collaborate mockup ─── */
+  .esi-hl-collab__window {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(255, 255, 255, 0.6);
+  }
+
+  .esi-hl-collab__bar {
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-hl-collab__traffic > span {
+    background: rgba(0, 0, 0, 0.14);
+  }
+
+  .esi-hl-collab__file {
+    color: rgba(0, 0, 0, 0.72);
+  }
+
+  .esi-hl-collab__person {
+    border-color: rgba(0, 0, 0, 0.12);
+    color: rgba(0, 0, 0, 0.55);
+  }
+
+  .esi-hl-collab__person--live {
+    border-color: rgba(0, 0, 0, 0.28);
+    color: rgba(0, 0, 0, 0.88);
+  }
+
+  .esi-hl-collab__avatar {
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  .esi-hl-collab__person--live .esi-hl-collab__avatar {
+    background: var(--esi-text);
+    color: #ffffff;
+  }
+
+  .esi-hl-collab__toast {
+    border-color: rgba(0, 0, 0, 0.12);
+    color: rgba(0, 0, 0, 0.88);
+  }
+
+  .esi-hl-collab__toast-sub {
+    color: rgba(0, 0, 0, 0.5);
+  }
+
+  .esi-hl-collab__toast-dot {
+    background: var(--esi-text);
+  }
+
+  .esi-hl-collab__legend {
+    color: rgba(0, 0, 0, 0.55);
+  }
+
+  .esi-hl-collab__legend > span:last-child {
+    color: rgba(0, 0, 0, 0.85);
+  }
+
+  .esi-hl-collab__dot {
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .esi-hl-collab__dot--live {
+    background: var(--esi-text);
+  }
+
+  .esi-hl-collab__viewport {
+    border-radius: 10px;
+    background: rgba(11, 13, 18, 0.94);
+    padding: 0.75rem;
+  }
+
+  /* ─── Highlights carousel chrome ─── */
+  .esi-landing__highlights-dots {
+    background: rgba(0, 0, 0, 0.04);
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .esi-landing__highlights-dot {
+    background: rgba(0, 0, 0, 0.22);
+  }
+
+  .esi-landing__highlights-dot:hover {
+    background: rgba(0, 0, 0, 0.4);
+  }
+
+  .esi-landing__highlights-toggle {
+    background: rgba(0, 0, 0, 0.04);
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .esi-landing__highlights-toggle:hover {
+    background: rgba(0, 0, 0, 0.07);
+    border-color: rgba(0, 0, 0, 0.2);
+  }
+
+  /* ─── Tool explorer (Look closer) ─── */
+  .esi-landing__closer-chip {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(0, 0, 0, 0.02);
+  }
+
+  .esi-landing__closer-chip:hover {
+    background: rgba(0, 0, 0, 0.04);
+    border-color: rgba(0, 0, 0, 0.2);
+  }
+
+  .esi-landing__closer-chip.is-active {
+    background: rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 0, 0, 0.35);
+  }
+
+  .esi-landing__closer-chip-icon {
+    border-color: rgba(0, 0, 0, 0.2);
+  }
+
+  .esi-landing__closer-chip.is-active .esi-landing__closer-chip-icon {
+    border-color: rgba(0, 0, 0, 0.55);
+  }
+
+  .esi-landing__closer-window {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: #f4f4f5;
+    box-shadow:
+      0 1px 0 rgba(0, 0, 0, 0.04) inset,
+      0 28px 72px -32px rgba(0, 0, 0, 0.12);
+  }
+
+  .esi-landing__closer-titlebar {
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.85);
+  }
+
+  .esi-landing__closer-traffic > span {
+    background: rgba(0, 0, 0, 0.14);
+  }
+
+  .esi-landing__closer-title-sep {
+    color: rgba(0, 0, 0, 0.25);
+  }
+
+  /* Keep demo SVGs on a dark stage so white strokes stay visible */
+  .esi-landing__closer-canvas {
+    margin: 0.65rem;
+    border-radius: 12px;
+    background: rgba(11, 13, 18, 0.96);
+    overflow: hidden;
+  }
+
+  /* ─── Time machine demo cards / track ─── */
+  .esi-tm-demo__card-tags li {
+    border-color: rgba(0, 0, 0, 0.14);
+    color: rgba(0, 0, 0, 0.62);
+  }
+
+  .esi-tm-demo__track-rail {
+    background: #d4d4d8;
+  }
+
+  .esi-tm-demo__track-fill {
+    background: rgba(0, 0, 0, 0.28);
+  }
+
+  .esi-tm-demo__node-box--active {
+    filter: drop-shadow(0 0 14px rgba(0, 0, 0, 0.12));
+  }
+
+  /* ─── Stories section ─── */
+  .esi-landing__stories-index {
+    color: rgba(0, 0, 0, 0.35);
+  }
+
+  /* ─── Film / spotlight section ─── */
+  .esi-film-point__label {
+    color: rgba(0, 0, 0, 0.45);
+  }
+
+  .esi-film-point.is-lit .esi-film-point__hint {
+    color: rgba(0, 0, 0, 0.72);
+  }
+
+  .esi-film-beats__item {
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .esi-film-beats__item.is-lit {
+    border-color: rgba(0, 0, 0, 0.28);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-landing__film-spoke {
+    stroke: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-landing__film-spoke.is-lit {
+    stroke: rgba(0, 0, 0, 0.32);
+  }
+
+  .esi-landing__film.is-spotlighting .esi-landing__film-canvas.is-spotlight .esi-film-brackets {
+    stroke: rgba(0, 0, 0, 0.55);
+    filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.08));
+  }
+
+  .esi-landing__film-cta {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  .esi-landing__film-cta:hover {
+    border-color: rgba(0, 0, 0, 0.28);
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  /* ─── Isometric demo strokes (landing) ─── */
+  .esi-iso-floor {
+    fill: rgba(0, 0, 0, 0.02);
+    stroke: rgba(0, 0, 0, 0.14);
+  }
+
+  .esi-iso-edges line,
+  .esi-iso-speed > line {
+    stroke: rgba(0, 0, 0, 0.4);
+  }
+
+  /* ─── Landing pricing cards (embedded on home) ─── */
+  .esi-landing__pricing-card {
+    background: rgba(255, 255, 255, 0.98);
+    border-color: rgba(0, 0, 0, 0.1);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.03) inset,
+      0 18px 48px rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-landing__pricing-card:hover {
+    border-color: rgba(0, 0, 0, 0.16);
+  }
+
+  .esi-landing__pricing-card-icon {
+    color: rgba(0, 0, 0, 0.55);
+  }
+
+  /* ─── Pricing page extras (beyond theme-light.css) ─── */
+  .esi-pricing-layout {
+    --esi-pricing-muted: rgba(0, 0, 0, 0.52);
+  }
+
+  .esi-pricing__check {
+    color: rgba(0, 0, 0, 0.35);
+  }
+
+  .esi-pricing__card {
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.03) inset;
+  }
+
+  .esi-pricing__card--featured {
+    border-color: rgba(0, 0, 0, 0.14);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04) inset;
+  }
+
+  .esi-pricing-modal__backdrop {
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  .esi-pricing-modal__panel {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: #ffffff;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.16);
+  }
+
+  .esi-pricing-modal__close {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.04);
+    color: var(--esi-text-muted);
+  }
+
+  .esi-pricing-modal__input {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: #ffffff;
+  }
+
+  /* ─── Scroll-mock SVG nodes (globals.css demo beats) ─── */
+  .esi-sm-collab-node--you,
+  .esi-sm-collab-node--peer {
+    stroke: rgba(0, 0, 0, 0.28);
+  }
+
+  .esi-sm-oc-pointer-halo {
+    fill: rgba(0, 0, 0, 0.04);
+    stroke: rgba(0, 0, 0, 0.28);
+  }
+
+  .esi-sm-oc-pointer-core {
+    fill: var(--esi-text);
+    stroke: rgba(255, 255, 255, 0.6);
+  }
+
+  .esi-sm-oc-thread-pulse {
+    fill: var(--esi-text);
+  }
+
+  .esi-sm-open-pointer-core {
+    fill: var(--esi-text);
+  }
+
+  .esi-sm-cad-resume-esi-node,
+  .esi-sm-cad-resume-cad-node {
+    fill: var(--esi-text);
+    stroke: rgba(255, 255, 255, 0.72);
+  }
+
+  .esi-sm-cad-resume-esi-ping {
+    stroke: rgba(0, 0, 0, 0.35);
+  }
+
+  .esi-sm-cad-resume-pulse {
+    fill: var(--esi-text);
+  }
+
+  /* ─── Workspace (hardcoded #fff in workspace.css) ─── */
+  .esi-workspace-hero__chip strong,
+  .esi-workspace-vault-card__title,
+  .esi-workspace-vault-card--new:hover,
+  .esi-tm-cockpit__title,
+  .esi-tm-machine__bezel-vault,
+  .esi-tm-machine__bezel-ver,
+  .esi-tm-machine__bezel-now,
+  .esi-tm-engine-menu__trigger {
+    color: var(--esi-text);
+  }
+
+  .esi-workspace-section__link {
+    border-bottom-color: rgba(0, 0, 0, 0.18);
+  }
+
+  .esi-workspace-vault-card {
+    border-color: rgba(0, 0, 0, 0.08);
+    background: rgba(0, 0, 0, 0.02);
+  }
+
+  .esi-workspace-vault-card:hover {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-workspace-vault-card__dot {
+    background: rgba(0, 0, 0, 0.22);
+  }
+
+  .esi-workspace-vault-card__dot.is-current {
+    background: var(--esi-text);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.12);
+  }
+
+  html:has(.esi-workspace) .esi-feed__tabs {
+    border-color: rgba(0, 0, 0, 0.08);
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  html:has(.esi-workspace) .esi-feed__tab.is-active {
+    background: rgba(0, 0, 0, 0.08);
+    color: var(--esi-text);
+  }
+
+  html:has(.esi-workspace) .esi-feed__composer,
+  html:has(.esi-workspace) .esi-feed__card,
+  html:has(.esi-workspace) .esi-studio-chronicle__vault {
+    border-color: rgba(0, 0, 0, 0.08);
+    background: rgba(0, 0, 0, 0.02);
+  }
+
+  html:has(.esi-workspace) .esi-studio-chronicle__empty {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.02);
+  }
+
+  .esi-tm-cockpit__vault-tab {
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .esi-tm-cockpit__vault-tab.is-active {
+    color: var(--esi-on-accent);
+    background: var(--esi-accent);
+  }
+
+  .esi-tm-machine {
+    border-color: rgba(0, 0, 0, 0.1);
+    background:
+      radial-gradient(ellipse 90% 70% at 50% 0%, rgba(0, 0, 0, 0.04), transparent 58%),
+      rgba(0, 0, 0, 0.02);
+  }
+
+  .esi-tm-machine__bezel {
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-tm-machine__bezel-now {
+    background: rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 0, 0, 0.12);
+  }
+
+  .esi-tm-engine-menu--inline {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  .esi-tm-engine-menu__pulse {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-tm-engine-menu__off {
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .esi-tm-engine-menu__trigger {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(255, 255, 255, 0.85);
+  }
+
+  .esi-tm-engine-menu__trigger:hover:not(:disabled),
+  .esi-tm-engine-menu__trigger[aria-expanded="true"] {
+    border-color: rgba(0, 0, 0, 0.22);
+    background: #ffffff;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.06);
+  }
+
+  .esi-tm-engine-menu__chevron {
+    color: rgba(0, 0, 0, 0.45);
+  }
+
+  /* Dropdown panel stays dark for contrast */
+  .esi-tm-engine-menu__panel {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: rgba(8, 8, 10, 0.98);
+  }
+
+  .esi-tm-engine-menu__panel .esi-tm-engine-menu__trigger,
+  .esi-tm-engine-menu__panel button,
+  .esi-tm-engine-menu__option {
+    color: #f4f4f5;
+  }
+}

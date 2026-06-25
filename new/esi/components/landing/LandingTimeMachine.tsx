@@ -20,8 +20,8 @@ import {
   spindlePolar,
   versionStamp,
 } from "@/lib/time-machine/spindle";
+import { TM_HUB_FILL, TM_STAMP_BG, TM_STAMP_FG, tmInk } from "@/lib/theme/svg-ink";
 
-const STROKE_DIM = "rgba(255,255,255,0.38)";
 const { timeMachine: copy } = landing;
 
 function chronicleArc(cx: number, cy: number, r: number, fromIdx: number, toIdx: number) {
@@ -130,10 +130,10 @@ export function LandingTimeMachine() {
   const hint = scrubbing
     ? "Scrubbing the Chronicle…"
     : activeIdx === 0 && isLive
-      ? "Twelve saves orbit the dial — drag or scroll to jump back"
+      ? "Twelve saves orbit the dial. Drag or scroll to jump back"
       : isLive
-        ? `Checkpoint ${stamp} — touring the Chronicle`
-        : `Checkpoint ${stamp} — pauses, then returns to live`;
+        ? `Checkpoint ${stamp}. Touring the Chronicle`
+        : `Checkpoint ${stamp}. Pauses, then returns to live`;
   const ticks = Array.from({ length: 72 }, (_, i) => i);
 
   const stageStyle = {
@@ -156,7 +156,7 @@ export function LandingTimeMachine() {
         className="esi-landing__time-machine-stage aspect-square w-full"
         style={stageStyle}
         role="group"
-        aria-label="Scrub the Chronicle — drag or scroll to jump between saved versions"
+        aria-label="Scrub the Chronicle. Drag or scroll to jump between saved versions"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -169,8 +169,8 @@ export function LandingTimeMachine() {
           aria-hidden
         >
           <g className="esi-landing__time-machine-echoes" aria-hidden>
-            <circle cx={SPINDLE_CX - 18} cy={SPINDLE_CY + 22} r={SPINDLE_RING.echoA} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={0.6} strokeDasharray="2 8" />
-            <circle cx={SPINDLE_CX + 10} cy={SPINDLE_CY - 8} r={SPINDLE_RING.echoB} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth={0.5} strokeDasharray="4 10" />
+            <circle cx={SPINDLE_CX - 18} cy={SPINDLE_CY + 22} r={SPINDLE_RING.echoA} fill="none" stroke={tmInk(0.06)} strokeWidth={0.6} strokeDasharray="2 8" />
+            <circle cx={SPINDLE_CX + 10} cy={SPINDLE_CY - 8} r={SPINDLE_RING.echoB} fill="none" stroke={tmInk(0.05)} strokeWidth={0.5} strokeDasharray="4 10" />
           </g>
 
           <g className="esi-landing__time-machine-phases">
@@ -179,7 +179,7 @@ export function LandingTimeMachine() {
               cy={SPINDLE_CY}
               r={SPINDLE_RING.phase}
               fill="none"
-              stroke="rgba(255,255,255,0.12)"
+              stroke={tmInk(0.12)}
               strokeWidth={1}
             />
             {copy.phases.map((phase, i) => {
@@ -194,7 +194,7 @@ export function LandingTimeMachine() {
                   dominantBaseline="middle"
                   fontSize={lit ? 11.5 : 10}
                   letterSpacing={lit ? 3.8 : 3}
-                  fill={lit ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.42)"}
+                  fill={lit ? tmInk(0.95) : tmInk(0.42)}
                   className={lit ? "esi-landing__time-machine-phase--active" : undefined}
                 >
                   {phase}
@@ -209,7 +209,7 @@ export function LandingTimeMachine() {
               cy={SPINDLE_CY}
               r={SPINDLE_RING.tick}
               fill="none"
-              stroke="rgba(255,255,255,0.22)"
+              stroke={tmInk(0.22)}
               strokeWidth={1}
             />
             {ticks.map((i) => {
@@ -227,7 +227,7 @@ export function LandingTimeMachine() {
                   x2={x2}
                   y2={y2}
                   stroke={
-                    major ? "rgba(255,255,255,0.8)" : long ? "rgba(255,255,255,0.42)" : "rgba(255,255,255,0.16)"
+                    major ? tmInk(0.8) : long ? tmInk(0.42) : tmInk(0.16)
                   }
                   strokeWidth={major ? 1.6 : 1}
                 />
@@ -241,7 +241,7 @@ export function LandingTimeMachine() {
               cy={SPINDLE_CY}
               r={SPINDLE_RING.moment}
               fill="none"
-              stroke="rgba(255,255,255,0.1)"
+              stroke={tmInk(0.1)}
               strokeWidth={1}
               strokeDasharray="1 6"
             />
@@ -250,7 +250,7 @@ export function LandingTimeMachine() {
               <path
                 d={chronicleArc(SPINDLE_CX, SPINDLE_CY, SPINDLE_RING.moment - 6, 0, activeIdx)}
                 fill="none"
-                stroke="rgba(255,255,255,0.35)"
+                stroke={tmInk(0.35)}
                 strokeWidth={1.4}
                 strokeLinecap="round"
                 className="esi-landing__time-machine-trail"
@@ -269,14 +269,14 @@ export function LandingTimeMachine() {
                       <circle
                         r="24"
                         fill="none"
-                        stroke="rgba(255,255,255,0.45)"
+                        stroke={tmInk(0.45)}
                         strokeWidth={1}
                         className="esi-landing__time-machine-glyph-halo"
                       />
                       <circle
                         r="19"
                         fill="none"
-                        stroke="rgba(255,255,255,0.9)"
+                        stroke={tmInk(0.9)}
                         strokeWidth={1.4}
                       />
                     </>
@@ -284,7 +284,7 @@ export function LandingTimeMachine() {
                     <circle
                       r="14"
                       fill="none"
-                      stroke={passed ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.16)"}
+                      stroke={passed ? tmInk(0.35) : tmInk(0.16)}
                       strokeWidth={1}
                     />
                   )}
@@ -300,7 +300,7 @@ export function LandingTimeMachine() {
               cy={SPINDLE_CY}
               r={SPINDLE_RING.midDash}
               fill="none"
-              stroke="rgba(255,255,255,0.14)"
+              stroke={tmInk(0.14)}
               strokeWidth={1}
               strokeDasharray="5 10"
             />
@@ -312,14 +312,14 @@ export function LandingTimeMachine() {
               y1={SPINDLE_CY}
               x2={SPINDLE_CX}
               y2={SPINDLE_CY - SPINDLE_RING.moment + 28}
-              stroke="rgba(255,255,255,0.25)"
+              stroke={tmInk(0.25)}
               strokeWidth={1}
               strokeDasharray="2 4"
             />
             <path
               d={`M ${SPINDLE_CX - 5} ${SPINDLE_CY - SPINDLE_RING.inner + 4} L ${SPINDLE_CX + 5} ${SPINDLE_CY - SPINDLE_RING.inner + 4} L ${SPINDLE_CX} ${SPINDLE_CY - (SPINDLE_RING.moment - 16)} Z`}
-              fill="rgba(255,255,255,0.94)"
-              stroke="rgba(255,255,255,1)"
+              fill={tmInk(0.94)}
+              stroke={tmInk(1)}
               strokeWidth={0.8}
               strokeLinejoin="round"
             />
@@ -330,8 +330,8 @@ export function LandingTimeMachine() {
                 width={52}
                 height={20}
                 rx={2}
-                fill="rgba(6,6,8,0.97)"
-                stroke="rgba(255,255,255,0.45)"
+                fill={TM_STAMP_BG}
+                stroke={tmInk(0.45)}
                 strokeWidth={0.9}
               />
               <text
@@ -340,7 +340,7 @@ export function LandingTimeMachine() {
                 textAnchor="middle"
                 fontSize={9}
                 letterSpacing={2.2}
-                fill="rgba(255,255,255,0.98)"
+                fill={TM_STAMP_FG}
                 className={isLive ? "esi-landing__time-machine-stamp--live" : undefined}
               >
                 {stamp}
@@ -353,7 +353,7 @@ export function LandingTimeMachine() {
             cy={SPINDLE_CY}
             r={SPINDLE_RING.inner}
             fill="none"
-            stroke="rgba(255,255,255,0.22)"
+            stroke={tmInk(0.22)}
             strokeWidth={1}
           />
           {Array.from({ length: 24 }, (_, i) => i).map((i) => {
@@ -369,22 +369,22 @@ export function LandingTimeMachine() {
                 y1={y1}
                 x2={x2}
                 y2={y2}
-                stroke={long ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.14)"}
+                stroke={long ? tmInk(0.55) : tmInk(0.14)}
                 strokeWidth={1}
               />
             );
           })}
 
-          <line x1={SPINDLE_CX - 16} y1={SPINDLE_CY} x2={SPINDLE_CX + 16} y2={SPINDLE_CY} stroke={STROKE_DIM} strokeWidth={0.8} />
-          <line x1={SPINDLE_CX} y1={SPINDLE_CY - 16} x2={SPINDLE_CX} y2={SPINDLE_CY + 16} stroke={STROKE_DIM} strokeWidth={0.8} />
+          <line x1={SPINDLE_CX - 16} y1={SPINDLE_CY} x2={SPINDLE_CX + 16} y2={SPINDLE_CY} stroke={tmInk(0.38)} strokeWidth={0.8} />
+          <line x1={SPINDLE_CX} y1={SPINDLE_CY - 16} x2={SPINDLE_CX} y2={SPINDLE_CY + 16} stroke={tmInk(0.38)} strokeWidth={0.8} />
 
-          <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={7.5} fill="#ffffff" />
+          <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={7.5} fill={TM_HUB_FILL} />
           <circle
             cx={SPINDLE_CX}
             cy={SPINDLE_CY}
             r={7.5}
             fill="none"
-            stroke="rgba(255,255,255,0.55)"
+            stroke={tmInk(0.55)}
             strokeWidth={1.3}
             className="esi-landing__time-machine-pulse"
           />
@@ -393,7 +393,7 @@ export function LandingTimeMachine() {
             cy={SPINDLE_CY}
             r={16}
             fill="none"
-            stroke="rgba(255,255,255,0.14)"
+            stroke={tmInk(0.14)}
             strokeWidth={0.8}
             className="esi-landing__time-machine-pulse esi-landing__time-machine-pulse--outer"
           />
@@ -403,7 +403,7 @@ export function LandingTimeMachine() {
             textAnchor="middle"
             fontSize={9}
             letterSpacing={2.8}
-            fill="rgba(255,255,255,0.9)"
+            fill={tmInk(0.9)}
           >
             {copy.nowLabel}
           </text>

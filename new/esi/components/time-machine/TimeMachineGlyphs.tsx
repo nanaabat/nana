@@ -1,3 +1,5 @@
+import { TM_GLYPH_STROKE } from "@/lib/theme/svg-ink";
+
 export type GlyphKind =
   | "plan"
   | "cube"
@@ -27,7 +29,7 @@ export const TIME_MACHINE_GLYPHS: GlyphKind[] = [
   "exploded",
 ];
 
-const STROKE = "rgba(255,255,255,0.9)";
+const STROKE = TM_GLYPH_STROKE;
 
 export function TimeMachineGlyph({ kind }: { kind: GlyphKind }) {
   const sw = 1;

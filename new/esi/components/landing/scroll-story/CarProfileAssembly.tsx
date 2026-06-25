@@ -23,6 +23,7 @@ import {
   WHEEL_SLOTS,
 } from "@/lib/landing/car-profile-unified";
 import { profileLineAlpha } from "@/lib/landing/sketch-build-alpha";
+import { useTmInkSolid } from "@/lib/theme/use-tm-ink";
 
 type Props = { progress: number };
 
@@ -39,6 +40,7 @@ function wheelEllipsePoints(cx: number, cz: number, rx: number, ry: number, y = 
 
 /** Remaining 2D profile lines — each dissolves as its 3D solid takes over. */
 function SketchLines({ progress }: { progress: number }) {
+  const inkSolid = useTmInkSolid();
   const body = useMemo(() => bodyProfileLine(), []);
   const glass = useMemo(() => glassProfileLine(), []);
   const [g0, g1] = useMemo(() => groundProfileLine(), []);
@@ -54,7 +56,7 @@ function SketchLines({ progress }: { progress: number }) {
         <Line points={[g0, g1]} color="#a8ecd0" lineWidth={2.2} transparent opacity={groundA * 0.85} />
       )}
       {bodyA > 0.02 && (
-        <Line points={body} color="#ffffff" lineWidth={2.8} transparent opacity={bodyA} />
+        <Line points={body} color={inkSolid} lineWidth={2.8} transparent opacity={bodyA} />
       )}
       {glassA > 0.02 && (
         <Line points={glass} color="#aac8ff" lineWidth={1.7} transparent opacity={glassA * 0.88} />
@@ -64,7 +66,7 @@ function SketchLines({ progress }: { progress: number }) {
           <Line
             key={i}
             points={wheelEllipsePoints(w.x, w.z, WHEEL_RX, WHEEL_RY)}
-            color="#ffffff"
+            color={inkSolid}
             lineWidth={2}
             transparent
             opacity={wheelA * 0.92}
