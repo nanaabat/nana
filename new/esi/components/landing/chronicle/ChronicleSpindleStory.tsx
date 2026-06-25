@@ -165,7 +165,7 @@ export function ChronicleSpindleStory({ progress, active, onSelectBeat }: Props)
                 }
               }}
             >
-              <rect x={-w / 2 - 4} y={-h / 2 - 18} width={w + 8} height={h + 22} rx="10" fill="transparent" />
+              <rect x={-w / 2 - 12} y={-h / 2 - 22} width={w + 24} height={h + 30} rx="10" fill="transparent" />
               <rect
                 x={-w / 2}
                 y={-h / 2 - 14}

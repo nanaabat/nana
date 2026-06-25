@@ -40,6 +40,15 @@ export function LandingSiteHeader() {
   }, [menuOpen, closeMenu]);
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
     const mq = window.matchMedia("(min-width: 900px)");
     const onChange = () => closeMenu();
     mq.addEventListener("change", onChange);
@@ -98,6 +107,16 @@ export function LandingSiteHeader() {
         </Link>
 
         <nav className="esi-landing__header-nav" aria-label="Site">
+          {menuOpen ? (
+            <button
+              type="button"
+              className="esi-landing__header-backdrop"
+              aria-label="Close menu"
+              tabIndex={-1}
+              onClick={closeMenu}
+            />
+          ) : null}
+
           <ul className="esi-landing__header-links esi-landing__header-links--cta">{authLinks}</ul>
 
           <button
@@ -114,7 +133,7 @@ export function LandingSiteHeader() {
           <div
             id={menuId}
             className={`esi-landing__header-drawer${menuOpen ? " is-open" : ""}`}
-            aria-hidden={!menuOpen}
+            hidden={!menuOpen}
           >
             <ul className="esi-landing__header-links esi-landing__header-links--drawer">
               {navLinks.map((link) => (

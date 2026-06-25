@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BOTTOMS_DRAW_MS } from "@/lib/landing/fashion-bottoms-sketch";
+import { SHOES_DRAW_MS } from "@/lib/landing/fashion-shoes-sketch";
 import { DRAW_MS, SKETCH_H, SKETCH_W } from "@/lib/landing/fashion-editorial-sketch";
 import { renderMergedCollection } from "@/lib/landing/fashion-merged-sketch";
 import { setupFashionCanvas } from "@/lib/landing/fashion-sketch-canvas";
+import { useEsiSketchDark } from "@/lib/landing/use-esi-sketch-dark";
 import type { CSSProperties } from "react";
 
 type Props = {
@@ -14,10 +15,10 @@ type Props = {
   style?: CSSProperties;
 };
 
-/** Full look — tops + bottoms composited. */
 export function FashionMergedSketch({ merge, fit = false, className = "", style }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const sketchDark = useEsiSketchDark();
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -33,8 +34,8 @@ export function FashionMergedSketch({ merge, fit = false, className = "", style 
     const setup = setupFashionCanvas(canvas, SKETCH_W, SKETCH_H, fit);
     if (!setup) return;
     const m = reducedMotion ? 1 : merge;
-    renderMergedCollection(setup.rc, setup.ctx, DRAW_MS, BOTTOMS_DRAW_MS, m, reducedMotion || m >= 1);
-  }, [merge, fit, reducedMotion]);
+    renderMergedCollection(setup.rc, setup.ctx, DRAW_MS, SHOES_DRAW_MS, m, reducedMotion || m >= 1);
+  }, [merge, fit, reducedMotion, sketchDark]);
 
   return (
     <div

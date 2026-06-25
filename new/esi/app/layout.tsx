@@ -5,6 +5,7 @@ import "./theme-light.css";
 import "./theme-light-surfaces.css";
 import "./theme-forced.css";
 import "./landing-aba.css";
+import "./landing-aba-dark.css";
 import "./landing-anime-stories.css";
 import "./landing-chapters.css";
 import "./landing-chronicle-demo.css";
@@ -14,6 +15,7 @@ import "./landing-desktop-showcase.css";
 import "./landing-time-travel-news.css";
 import "./landing-time-travel-invite.css";
 import "./landing-join-team.css";
+import "./landing-mobile.css";
 import "./landing-closer-apple.css";
 import { ThemeOverride } from "@/components/ThemeOverride";
 
@@ -33,7 +35,7 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeBootstrap = `(function(){try{var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/";if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(join|changelog|time-travel)(\\/|$)/.test(path);t=marketingLight?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
+const themeBootstrap = `(function(){try{var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/",host=location.hostname,devHost=host==="localhost"||host==="127.0.0.1";if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(join|changelog|time-travel)(\\/|$)/.test(path);t=(marketingLight&&!devHost)?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
 
 export default function RootLayout({
   children,

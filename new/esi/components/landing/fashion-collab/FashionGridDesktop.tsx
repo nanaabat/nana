@@ -23,9 +23,6 @@ export function FashionGridDesktop({ gridReveal, desktopForm, title = "collectio
       <div className="esi-fc-grid-desktop__monitor">
         <div className="esi-fc-grid-desktop__bezel">
           <div className="esi-fc-grid-desktop__toolbar">
-            <span className="esi-fc-traffic esi-fc-traffic--close" />
-            <span className="esi-fc-traffic esi-fc-traffic--min" />
-            <span className="esi-fc-traffic esi-fc-traffic--max" />
             <span className="esi-fc-grid-desktop__title">{title}</span>
           </div>
           <div className="esi-fc-grid-desktop__screen">{children}</div>

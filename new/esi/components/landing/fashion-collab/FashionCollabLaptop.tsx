@@ -8,7 +8,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** MacBook Neo–style laptop — slides in from the left with James's bottoms. */
+/** MacBook Neo–style laptop — slides in from the left with James's shoes. */
 export function FashionCollabLaptop({ enter, join, children }: Props) {
   const style = {
     "--fc-laptop-enter": enter,
@@ -26,7 +26,7 @@ export function FashionCollabLaptop({ enter, join, children }: Props) {
         </div>
       </div>
       <div className="esi-fc-collab-laptop__base" />
-      <span className="esi-fc-collab-laptop__tag">James · paired bottoms</span>
+      <span className="esi-fc-collab-laptop__tag">James · paired shoes</span>
     </div>
   );
 }

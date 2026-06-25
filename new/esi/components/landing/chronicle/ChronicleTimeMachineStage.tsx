@@ -85,6 +85,19 @@ export function ChronicleTimeMachineStage({
             <span className="esi-chronicle-tm__stamp-sr">{CHRONICLE_RELATION_LABELS[active.relation]}</span>
           </div>
         </div>
+
+        <div className="esi-chronicle-tm__mobile-beats" aria-label="Jump to version">
+          {CHRONICLE_BEATS.map((beat) => (
+            <button
+              key={beat.id}
+              type="button"
+              className={`esi-chronicle-tm__mobile-beat${active.id === beat.id ? " is-active" : ""}`}
+              onClick={() => onSelectBeat(beat)}
+            >
+              v{String(beat.version).padStart(2, "0")}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

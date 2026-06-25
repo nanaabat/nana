@@ -12,8 +12,8 @@ export function FashionDesignerPaper({ showCaption = true }: Props) {
     <div className="esi-fc-paper">
       {showCaption ? (
         <p className="esi-fc-paper__beat">
-          <span className="esi-fc-film-caption__strong">You sketch the tops.</span>{" "}
-          <span className="esi-fc-film-caption__soft">Louis Vuitton. Waist up.</span>
+          <span className="esi-fc-film-caption__strong">You sketch the dresses.</span>{" "}
+          <span className="esi-fc-film-caption__soft">Full silhouette. Floor to hem.</span>
         </p>
       ) : null}
       <FashionEditorialSketch />

@@ -871,6 +871,10 @@
   background: #ffffff;
 }
 
+.esi-chronicle-tm__mobile-beats {
+  display: none;
+}
+
 @media (max-width: 899px) {
   .esi-chronicle-demo-track {
     height: auto;
@@ -880,6 +884,102 @@
     position: relative;
     height: auto;
     padding: 0 0.75rem 1.25rem;
+  }
+
+  .esi-chronicle-demo {
+    min-height: 0;
+    transform: none;
+  }
+
+  .esi-chronicle-tm__visual {
+    opacity: 1;
+    transform: none;
+  }
+
+  .esi-chronicle-tm__time {
+    opacity: 1;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .esi-chronicle-tm__time-hit,
+  .esi-chronicle-demo__scrub-hit {
+    height: 3.25rem;
+    min-height: 52px;
+    touch-action: none;
+  }
+
+  .esi-chronicle-tm__time-thumb {
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+  }
+
+  .esi-chronicle-tm__time-rail,
+  .esi-chronicle-tm__time-fill {
+    height: 10px;
+  }
+
+  .esi-chronicle-tm__time-tick {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+  }
+
+  .esi-chronicle-tm__time-tick::before {
+    content: "";
+    position: absolute;
+    inset: -16px;
+  }
+
+  .esi-chronicle-demo__scrub-thumb {
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+  }
+
+  .esi-chronicle-demo__scrub-dot {
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+  }
+
+  .esi-chronicle-demo__scrub-dot::before {
+    content: "";
+    position: absolute;
+    inset: -16px;
+  }
+
+  .esi-chronicle-tm__mobile-beats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.65rem clamp(0.5rem, 3vw, 1rem) 0.25rem;
+  }
+
+  .esi-chronicle-tm__mobile-beat {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.35rem 0.55rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.28);
+    color: rgba(255, 255, 255, 0.88);
+    font-family: var(--esi-font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .esi-chronicle-tm__mobile-beat.is-active {
+    border-color: #ff5722;
+    background: rgba(255, 87, 34, 0.35);
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.25);
   }
 
   .esi-chronicle-tm__field {
@@ -899,6 +999,15 @@
   .esi-chronicle-tm__field {
     min-height: 480px;
     padding-bottom: 2.5rem;
+  }
+
+  .esi-chronicle-tm__spindle-wrap {
+    min-height: min(50vh, 420px);
+    touch-action: pan-y;
+  }
+
+  .esi-chronicle-tm__node-hit {
+    touch-action: manipulation;
   }
 }
 

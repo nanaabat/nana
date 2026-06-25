@@ -9,13 +9,13 @@ type Props = {
   beat: number;
 };
 
-/** Apple Neo style chapter copy. Accent headline left, body beside the hero. */
+/** Apple-style caption above the iPad — minimal words. */
 export function ChapterNarrative({ story, active, beat }: Props) {
   const reveal = active ? Math.min(1, 0.2 + beat * 1.1) : 0;
 
   return (
     <div
-      className={`esi-chapters__copy esi-chapters__copy--${story.tone}${active ? " is-active" : ""}`}
+      className={`esi-chapters__copy esi-chapters__copy--tm esi-chapters__copy--${story.tone}${active ? " is-active" : ""}`}
       style={{ "--reveal": reveal } as CSSProperties}
       aria-labelledby={`story-heading-${story.id}`}
     >

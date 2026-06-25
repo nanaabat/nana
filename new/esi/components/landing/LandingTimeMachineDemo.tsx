@@ -77,6 +77,7 @@ export function LandingTimeMachineDemo() {
     draggingRef.current = true;
     setFromClientX(e.clientX);
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (e.pointerType === "touch") e.preventDefault();
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {

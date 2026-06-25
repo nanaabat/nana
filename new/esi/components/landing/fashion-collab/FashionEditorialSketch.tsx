@@ -10,15 +10,18 @@ import {
   SKETCH_H,
   SKETCH_W,
 } from "@/lib/landing/fashion-editorial-sketch";
+import { useEsiSketchDark } from "@/lib/landing/use-esi-sketch-dark";
 
 type Props = {
   className?: string;
 };
 
-/**
- * Three-figure editorial sketch — rough.js ink + watercolor washes,
- * drawn live on canvas like a fashion illustrator.
- */
+function smoothstep(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  return x * x * (3 - 2 * x);
+}
+
+/** Three-figure couture editorial — hand-drawn pencil on paper. */
 export function FashionEditorialSketch({ className = "" }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pencilRef = useRef<HTMLSpanElement>(null);
@@ -27,6 +30,7 @@ export function FashionEditorialSketch({ className = "" }: Props) {
   const startRef = useRef<number>(0);
   const [playing, setPlaying] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const sketchDark = useEsiSketchDark();
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -78,7 +82,8 @@ export function FashionEditorialSketch({ className = "" }: Props) {
       if (stopped) return;
       const elapsed = now - startRef.current;
       const loopElapsed = elapsed % loopTotal;
-      const drawElapsed = loopElapsed < DRAW_MS ? loopElapsed : DRAW_MS;
+      const drawPhase = loopElapsed < DRAW_MS ? loopElapsed / DRAW_MS : 1;
+      const drawElapsed = smoothstep(drawPhase) * DRAW_MS;
 
       renderEditorialSketch(rc, ctx, drawElapsed);
 
@@ -87,7 +92,11 @@ export function FashionEditorialSketch({ className = "" }: Props) {
       if (tip) {
         tip.style.left = `${(p.x / SKETCH_W) * 100}%`;
         tip.style.top = `${(p.y / SKETCH_H) * 100}%`;
-        tip.style.opacity = loopElapsed < DRAW_MS ? "0.7" : "0";
+        const sketching = loopElapsed < DRAW_MS;
+        tip.style.opacity = sketching ? "0.82" : "0";
+        tip.style.transform = sketching
+          ? `rotate(${Math.sin(elapsed * 0.008) * 8}deg)`
+          : "rotate(0deg)";
       }
 
       rafRef.current = requestAnimationFrame(frame);
@@ -98,7 +107,7 @@ export function FashionEditorialSketch({ className = "" }: Props) {
       stopped = true;
       cancelAnimationFrame(rafRef.current);
     };
-  }, [playing, reducedMotion]);
+  }, [playing, reducedMotion, sketchDark]);
 
   const sketching = playing && !reducedMotion;
 

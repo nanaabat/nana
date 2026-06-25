@@ -1,6 +1,7 @@
 "use client";
 
-import { ChapterProductFrame } from "@/components/landing/ChapterProductFrame";
+import { ChapterTabletFrame } from "@/components/landing/ChapterTabletFrame";
+import { ChapterTimeMachineShell } from "@/components/landing/ChapterTimeMachineShell";
 import { LANDING_CHAPTERS } from "@/lib/copy/chapters";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -11,7 +12,7 @@ type Props = {
   renderScreen: (id: (typeof LANDING_CHAPTERS)[number]["id"], active: boolean, beat: number) => ReactNode;
 };
 
-/** One laptop for all chapters — screen slides flop on chapter change. */
+/** iPad is the hardware — Time Machine software lives on screen; they turn together. */
 export function ChapterLaptopStage({ activeIndex, beat, flopDirection = 1, renderScreen }: Props) {
   const prevIndex = useRef(activeIndex);
   const [exitIndex, setExitIndex] = useState<number | null>(null);
@@ -25,18 +26,18 @@ export function ChapterLaptopStage({ activeIndex, beat, flopDirection = 1, rende
   }, [activeIndex]);
 
   return (
-    <ChapterProductFrame
+    <ChapterTabletFrame
       active
       beat={beat}
       chapterIndex={activeIndex}
       flopDirection={flopDirection}
-      screenTone="dark"
       flipping={exitIndex !== null}
     >
       <div className="esi-chapters__screen-stack">
         {LANDING_CHAPTERS.map((chapter, i) => {
           const isActive = i === activeIndex;
           const isExiting = i === exitIndex;
+          const chapterBeat = isActive ? beat : 0;
           return (
             <div
               key={chapter.id}
@@ -50,11 +51,13 @@ export function ChapterLaptopStage({ activeIndex, beat, flopDirection = 1, rende
                 .join(" ")}
               aria-hidden={!isActive}
             >
-              {renderScreen(chapter.id, isActive, isActive ? beat : 0)}
+              <ChapterTimeMachineShell chapterIndex={i} beat={chapterBeat}>
+                {renderScreen(chapter.id, isActive, chapterBeat)}
+              </ChapterTimeMachineShell>
             </div>
           );
         })}
       </div>
-    </ChapterProductFrame>
+    </ChapterTabletFrame>
   );
 }

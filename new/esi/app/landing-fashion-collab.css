@@ -179,16 +179,7 @@
 }
 
 .esi-fc-grid-desktop__grid {
-  position: absolute;
-  inset: -6%;
-  opacity: calc(var(--fc-grid-reveal, 0) * (1 - var(--fc-desktop-form, 0) * 0.92));
-  background-color: #ffffff;
-  background-image:
-    linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
-  transform: scale(calc(1.18 - var(--fc-desktop-form, 0) * 0.2));
-  mask-image: radial-gradient(ellipse 78% 68% at 50% 50%, #000 35%, transparent 88%);
+  display: none;
 }
 
 .esi-fc-grid-desktop__monitor {
@@ -333,6 +324,7 @@
   justify-content: center;
   padding: clamp(4px, 1.5%, 12px);
   box-sizing: border-box;
+  background: #ffffff;
 }
 
 .esi-fc-sketch-dock .esi-fc-editorial-wrap {
@@ -386,7 +378,7 @@
   object-fit: contain;
 }
 
-/* ─── James's desktop — slides in from left, bottoms sketch here ─── */
+/* ─── James's desktop — slides in from left, shoes sketch here ─── */
 .esi-fc-stage.is-collab {
   overflow: visible;
 }
@@ -521,7 +513,9 @@
 }
 
 .esi-fc-editorial-wrap.esi-fc-james-bottoms,
+.esi-fc-editorial-wrap.esi-fc-james-shoes,
 .esi-fc-editorial-wrap.esi-fc-bottoms-transfer,
+.esi-fc-editorial-wrap.esi-fc-shoes-transfer,
 .esi-fc-editorial-wrap.esi-fc-james-merged {
   position: absolute;
   inset: 0;
@@ -531,13 +525,16 @@
 }
 
 .esi-fc-editorial-wrap.esi-fc-james-bottoms .esi-fc-sketch-fit,
+.esi-fc-editorial-wrap.esi-fc-james-shoes .esi-fc-sketch-fit,
 .esi-fc-editorial-wrap.esi-fc-bottoms-transfer .esi-fc-sketch-fit,
+.esi-fc-editorial-wrap.esi-fc-shoes-transfer .esi-fc-sketch-fit,
 .esi-fc-editorial-wrap.esi-fc-james-merged .esi-fc-sketch-fit {
   width: 100%;
   height: 100%;
 }
 
-.esi-fc-bottoms-transfer {
+.esi-fc-bottoms-transfer,
+.esi-fc-shoes-transfer {
   z-index: 4;
   transform: translateX(calc(var(--fc-transfer, 0) * 115%));
   pointer-events: none;
@@ -671,7 +668,8 @@
   overflow: visible;
 }
 
-.esi-fc-bottoms-transfer {
+.esi-fc-bottoms-transfer,
+.esi-fc-shoes-transfer {
   position: absolute;
   inset: 0;
   z-index: 4;
@@ -766,6 +764,16 @@
 }
 
 @media (max-width: 768px) {
+  .esi-landing__film-sticky:has(.esi-fc-stage.is-collab) {
+    overflow: clip;
+  }
+
+  .esi-fc-stage.is-collab {
+    overflow: hidden;
+    height: min(80vh, 640px);
+    max-width: 100%;
+  }
+
   .esi-fc-grid-desktop__monitor {
     width: 100%;
   }
@@ -780,22 +788,42 @@
   }
 
   .esi-fc-film-caption--merge {
-    font-size: 1.05rem;
-    bottom: 0.25rem;
+    font-size: 0.95rem;
+    bottom: 0.35rem;
+    width: min(94%, 22rem);
   }
 
-  .esi-fc-james-desktop {
-    width: min(56%, 320px);
-    left: 0;
-  }
-
-  .esi-fc-stage.is-bottoms-hold .esi-fc-james-desktop {
-    transform: translate(0, -48%) scale(0.94);
+  .esi-fc-stage.is-collab .esi-fc-grid-desktop {
+    transform: none;
+    justify-content: center;
+    padding-right: 0;
   }
 
   .esi-fc-stage.is-collab .esi-fc-grid-desktop__monitor {
-    transform: scale(calc(0.78 + var(--fc-desktop-form, 0) * 0.1 - var(--fc-devices-join, 0) * 0.06))
-      translateX(calc(var(--fc-devices-join, 0) * 4%));
+    width: min(62%, 260px);
+    transform: scale(calc(0.8 + var(--fc-desktop-form, 0) * 0.08))
+      translateX(calc(18% + var(--fc-devices-join, 0) * 4%));
+  }
+
+  .esi-fc-james-desktop {
+    width: min(54%, 220px);
+    left: 1%;
+    top: 50%;
+  }
+
+  .esi-fc-stage.is-bottoms-hold .esi-fc-james-desktop,
+  .esi-fc-stage.is-transfer .esi-fc-james-desktop,
+  .esi-fc-stage.is-merged .esi-fc-james-desktop {
+    transform: translate(0, -50%) scale(0.9);
+  }
+
+  .esi-fc-stage.is-merged .esi-fc-grid-desktop {
+    transform: none;
+  }
+
+  .esi-fc-stage.is-merged .esi-fc-grid-desktop__monitor {
+    width: min(64%, 270px);
+    transform: scale(calc(0.86 + var(--fc-merge-done, 0) * 0.06)) translateX(10%);
   }
 }
 

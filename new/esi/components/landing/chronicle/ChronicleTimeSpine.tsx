@@ -42,7 +42,10 @@ export function ChronicleTimeSpine({
         aria-valuemax={100}
         aria-valuenow={Math.round(progress * 100)}
         aria-valuetext={`${active.date}, version ${active.version}`}
-        onPointerDown={onPointerDown}
+        onPointerDown={(e) => {
+          if (e.pointerType === "touch") e.preventDefault();
+          onPointerDown(e);
+        }}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
