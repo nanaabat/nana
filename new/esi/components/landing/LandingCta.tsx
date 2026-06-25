@@ -18,13 +18,19 @@ const variantClass: Record<Variant, string> = {
 export function LandingCta({
   variant = "hero",
   className = "",
+  label: labelOverride,
+  signedInLabel: signedInLabelOverride,
 }: {
   variant?: Variant;
   className?: string;
+  label?: string;
+  signedInLabel?: string;
 }) {
   const { me, ready } = useLandingMe();
   const href = me ? "/dashboard" : "/pricing";
-  const label = me ? landing.hero.ctaSignedIn : landing.hero.cta;
+  const label = me
+    ? (signedInLabelOverride ?? landing.hero.ctaSignedIn)
+    : (labelOverride ?? landing.hero.cta);
   const base = variantClass[variant];
   const merged = className ? `${base} ${className}` : base;
 

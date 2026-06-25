@@ -55,6 +55,16 @@
   --esi-on-pop-muted: rgba(255, 255, 255, 0.55);
   --esi-on-pop-link: rgba(255, 255, 255, 0.72);
 
+  /* Chronograph / scroll-story SVG ink (overridden per theme on html[data-esi-theme]) */
+  --esi-tm-ink-r: 255;
+  --esi-tm-ink-g: 255;
+  --esi-tm-ink-b: 255;
+  --esi-tm-ink-solid: #ffffff;
+  --esi-tm-stamp-bg: rgba(6, 6, 8, 0.97);
+  --esi-tm-stamp-fg: rgba(255, 255, 255, 0.98);
+  --esi-tm-hub-fill: #ffffff;
+  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.9);
+
   /* ─── Typography ─── */
   --esi-font-sans: var(--esi-font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
   --esi-font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
@@ -136,6 +146,8 @@ body {
   font-family: var(--esi-font-sans);
   background: var(--esi-bg);
   position: relative;
+  --esi-grid-line: rgba(255, 255, 255, 0.06);
+  --esi-grid-line-faint: rgba(255, 255, 255, 0.05);
 }
 
 /** One fixed field for hero + scroll story — no background shift at handoff */
@@ -272,8 +284,109 @@ body {
   display: none;
 }
 
+.esi-landing__header-links--desktop {
+  display: none;
+}
+
+.esi-landing__header-links--cta {
+  flex-shrink: 0;
+}
+
+.esi-landing__header-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  margin-left: 0.35rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--esi-border) 80%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--esi-bg) 88%, transparent);
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.esi-landing__header-menu-icon {
+  display: block;
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+  border-radius: 1px;
+  box-shadow: 0 -4px 0 currentColor, 0 4px 0 currentColor;
+}
+
+.esi-landing__header-drawer {
+  display: none;
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 50;
+  min-width: min(16rem, calc(100vw - 2.5rem));
+  padding: 0.65rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--esi-border) 75%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--esi-bg) 96%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+}
+
+.esi-landing__header-drawer.is-open {
+  display: block;
+}
+
+.esi-landing__header-links--drawer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.15rem;
+}
+
+.esi-landing__header-links--drawer .esi-landing__header-link {
+  width: 100%;
+  padding: 0.55rem 0.35rem;
+  font-size: 0.68rem;
+}
+
+.esi-landing__header-nav {
+  position: relative;
+}
+
 @media (min-width: 640px) {
   .esi-landing__header-links-item--account {
+    display: flex;
+  }
+}
+
+@media (min-width: 900px) {
+  .esi-landing__header-menu,
+  .esi-landing__header-drawer {
+    display: none !important;
+  }
+
+  .esi-landing__header-links--cta {
+    display: none;
+  }
+
+  .esi-landing__header-links--desktop {
+    display: flex;
+  }
+
+  .esi-landing__header-links-item--account {
+    display: flex;
+  }
+}
+
+@media (max-width: 899px) {
+  .esi-landing__header-links--cta .esi-landing__header-links-item--account {
+    display: none;
+  }
+
+  .esi-landing__header-links--cta .esi-landing__header-links-item--signin {
     display: flex;
   }
 }
@@ -553,7 +666,6 @@ body {
 }
 
 html[data-esi-handoff-hero="off"] .esi-landing__time-machine-stage {
-  opacity: 0;
   pointer-events: none;
 }
 
@@ -4721,9 +4833,9 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   scroll-margin-top: 5rem;
 }
 
-#story-memory,
-#story-together,
-#story-merge {
+#story-inherit,
+#story-rejoin,
+#story-fork {
   scroll-margin-top: 6rem;
 }
 
@@ -5984,7 +6096,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   position: relative;
   z-index: 1;
   padding: clamp(2.5rem, 5vw, 4rem) clamp(1.5rem, 4vw, 2.5rem) clamp(2.75rem, 5vw, 4rem);
-  background: var(--esi-pop-bg);
+  background: #000000;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 

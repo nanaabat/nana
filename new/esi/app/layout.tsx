@@ -2,11 +2,24 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import "./theme-light.css";
+import "./theme-light-surfaces.css";
 import "./theme-forced.css";
+import "./landing-aba.css";
+import "./landing-aba-dark.css";
+import "./landing-anime-stories.css";
+import "./landing-chapters.css";
+import "./landing-chronicle-demo.css";
+import "./landing-fashion-collab.css";
+import "./landing-neo-feature.css";
+import "./landing-desktop-showcase.css";
+import "./landing-time-travel-news.css";
+import "./landing-time-travel-invite.css";
+import "./landing-join-team.css";
+import "./landing-closer-apple.css";
 import { ThemeOverride } from "@/components/ThemeOverride";
 
 export const metadata: Metadata = {
-  title: "Esi — The design time machine",
+  title: "Esi · The design time machine",
   description:
     "Every world deserves memory. Track, manage, and restore every version of your creative work.",
 };

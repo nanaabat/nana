@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { EsiTagline } from "@/components/brand/EsiTagline";
+import { LandingAppleLead } from "@/components/landing/LandingAppleLead";
 import { LandingCta } from "@/components/landing/LandingCta";
 import { LandingDeferredStory } from "@/components/landing/LandingDeferredSections";
 import { LandingSiteHeader } from "@/components/landing/LandingSiteHeader";
@@ -7,9 +6,12 @@ import { LandingMeProvider } from "@/components/landing/LandingMeProvider";
 import { LandingSection } from "@/components/landing/LandingSection";
 import { LandingTimeMachineDemo } from "@/components/landing/LandingTimeMachineDemo";
 import { LandingTimeMachine } from "@/components/landing/LandingTimeMachine";
-import { landing, supportedFiles } from "@/components/landing/landing-content";
+import { landing } from "@/components/landing/landing-content";
 import { DesktopDownloadCard } from "@/components/desktop/DesktopDownloadCard";
-import { DesktopDownloadTestSiteBanner } from "@/components/desktop/DesktopDownloadTestSiteBanner";
+import { LandingChangelog } from "@/components/landing/LandingChangelog";
+import { LandingTimeTravelInvite } from "@/components/landing/LandingTimeTravelInvite";
+import { LandingJoinTeam } from "@/components/landing/LandingJoinTeam";
+import { LandingTeamThoughts } from "@/components/landing/LandingTeamThoughts";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 
 /**
@@ -19,7 +21,7 @@ import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 export default function LandingPage() {
   return (
     <LandingMeProvider>
-      <div className="esi-landing min-h-screen">
+      <div className="esi-landing esi-landing--aba min-h-screen">
         <div className="esi-landing__story-canvas" aria-hidden />
         <div className="relative z-10">
           <LandingSiteHeader />
@@ -53,54 +55,31 @@ export default function LandingPage() {
 
           <LandingDeferredStory />
 
-          <LandingSection id="workspace" className="esi-landing__band-pop esi-landing__workspace">
-            <div className="esi-landing__tm-demo-intro mx-auto max-w-3xl text-center">
-              <p className="esi-landing__tm-demo-eyebrow">{landing.timeMachineDemo.eyebrow}</p>
-              <h2 className="esi-landing__tm-demo-title">
-                <EsiTagline punct={false} />
-              </h2>
-              <p className="esi-landing__tm-demo-lede">{landing.timeMachineDemo.lede}</p>
+          <LandingSection id="workspace" className="esi-landing__band--chronicle esi-landing__workspace">
+            <div className="esi-landing__section-intro">
+              <LandingAppleLead
+                strong="The Chronicle."
+                soft="Scrub the spindle. Watch inherit, rejoin, and fork happen on the line."
+              />
             </div>
             <LandingTimeMachineDemo />
           </LandingSection>
 
-          <LandingSection id="desktop" className="esi-landing__band-pop">
+          <LandingSection id="desktop">
             <div className="mx-auto max-w-6xl">
-              <div className="grid gap-10 md:grid-cols-2 md:items-center">
-                <div className="esi-landing__lift">
-                  <h2 className="text-3xl font-semibold tracking-tight text-[var(--esi-text)] md:text-4xl">
-                    {landing.desktop.title}
-                  </h2>
-                </div>
-                <div className="w-full md:max-w-md md:justify-self-end">
-                  <div className="space-y-4">
-                    <DesktopDownloadTestSiteBanner />
-                    <DesktopDownloadCard />
-                  </div>
-                </div>
+              <div className="esi-landing__apple-card esi-desk-card-wrap p-6 md:p-8 lg:p-10">
+                <DesktopDownloadCard />
               </div>
             </div>
           </LandingSection>
 
-          <LandingSection className="esi-landing__band-pop">
-            <div className="mx-auto max-w-4xl text-center">
-              <p className="font-mono text-sm text-[var(--esi-text-muted)] md:text-base">
-                {supportedFiles.join("  ·  ")}
-              </p>
-              <p className="mt-3 text-xs text-[var(--esi-text-muted)]">
-                {landing.integrations.apps.join(" · ")}
-              </p>
-            </div>
-          </LandingSection>
+          <LandingTimeTravelInvite />
 
-          <LandingSection className="esi-landing__band-pop">
-            <div className="mx-auto max-w-2xl text-center">
-              <h2 className="esi-landing__headline-line text-[clamp(2.25rem,6vw,3.5rem)] font-semibold leading-[1.05] tracking-tight">
-                {landing.closing}
-              </h2>
-              <LandingCta variant="closing" />
-            </div>
-          </LandingSection>
+          <LandingChangelog />
+
+          <LandingJoinTeam />
+
+          <LandingTeamThoughts />
 
           <EsiSiteFooter className="esi-landing__site-footer" variant="landing" />
         </div>

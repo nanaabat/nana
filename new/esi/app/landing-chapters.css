@@ -1,0 +1,1131 @@
+/**
+ * Three chapters — Apple MacBook Neo scroll reference.
+ * Left: accent headline + prose. Right: floating product visual. White field.
+ */
+
+.esi-chapters__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.15rem;
+  max-width: 22rem;
+  padding: 0 0.5rem;
+  opacity: calc(0.15 + var(--reveal, 0) * 0.85);
+  transform: translateY(calc((1 - var(--reveal, 0)) * 18px));
+  transition:
+    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.esi-chapters__copy.is-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.esi-chapters__headline {
+  margin: 0;
+  font-size: clamp(1.85rem, 3.8vw, 2.65rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.esi-chapters__copy--green .esi-chapters__headline {
+  color: #1d7a3a;
+}
+
+.esi-chapters__copy--rose .esi-chapters__headline {
+  color: #c42d5a;
+}
+
+.esi-chapters__copy--violet .esi-chapters__headline {
+  color: #6b4ce6;
+}
+
+.esi-chapters__body {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+  line-height: 1.55;
+  color: rgba(0, 0, 0, 0.62);
+  letter-spacing: -0.01em;
+}
+
+/* Neo chapter stage — split layout */
+.esi-landing__stories-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2rem, 5vh, 3.5rem) clamp(1.25rem, 4vw, 2.5rem);
+  overflow: hidden;
+}
+
+.esi-stories__chapter-svg {
+  width: 100%;
+  max-height: min(58vh, 480px);
+}
+
+.esi-stories__together-mock,
+.esi-stories__merge-stage {
+  width: 100%;
+}
+
+/* ─── MacBook-style product shell (one laptop, all chapters) ─── */
+.esi-chapters__macbook {
+  --mac-silver: #c8c8cc;
+  --mac-silver-hi: #f2f2f4;
+  --mac-silver-mid: #d8d8dc;
+  --mac-silver-lo: #9a9a9f;
+  --mac-edge: #6e6e73;
+  position: relative;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  perspective: 2400px;
+  transform: translateY(calc((1 - var(--device-reveal, 0)) * 22px)) scale(calc(0.94 + var(--device-reveal, 0) * 0.06));
+  opacity: calc(0.5 + var(--device-reveal, 0) * 0.5);
+  transition:
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.55s ease;
+}
+
+.esi-chapters__macbook.is-active {
+  opacity: 1;
+}
+
+.esi-chapters__macbook-aura {
+  position: absolute;
+  inset: 8% 4% -4%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(120, 120, 130, 0.14) 0%, transparent 68%);
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+.esi-chapters__macbook-floor-shadow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -2%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.18) 0%, transparent 72%);
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+.esi-chapters__macbook-body {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(14deg) rotateY(-6deg);
+}
+
+.esi-chapters__macbook-body.is-flopping {
+  animation: esi-macbook-flop 0.76s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes esi-macbook-flop {
+  0% {
+    transform: rotateX(14deg) rotateY(-6deg) rotateZ(0deg) translateY(0);
+  }
+  38% {
+    transform: rotateX(18deg) rotateY(-6deg) rotateZ(calc(var(--flop-dir, 1) * -4deg)) translateY(-6px);
+  }
+  52% {
+    transform: rotateX(16deg) rotateY(-6deg) rotateZ(calc(var(--flop-dir, 1) * 4deg)) translateY(-3px);
+  }
+  100% {
+    transform: rotateX(14deg) rotateY(-6deg) rotateZ(0deg) translateY(0);
+  }
+}
+
+.esi-chapters__macbook-lid-wrap {
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  transform: rotateX(calc((1 - var(--lid-open, 0)) * -82deg));
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.esi-chapters__macbook-lid {
+  position: relative;
+  padding: 4px 4px 0;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(
+    165deg,
+    var(--mac-silver-hi) 0%,
+    var(--mac-silver-mid) 42%,
+    var(--mac-silver) 72%,
+    var(--mac-silver-lo) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 -2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.esi-chapters__macbook-lid-rim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #7a7a7f, #b0b0b5 50%, #7a7a7f);
+  opacity: 0.95;
+}
+
+.esi-chapters__macbook-lid-inner {
+  position: relative;
+  border-radius: 10px 10px 1px 1px;
+  overflow: hidden;
+}
+
+.esi-chapters__macbook-bezel {
+  position: relative;
+  padding: 10px 6px 6px;
+  background: linear-gradient(180deg, #0a0a0a 0%, #050505 100%);
+  border-radius: 7px 7px 1px 1px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.esi-chapters__macbook-notch {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 12px;
+  border-radius: 0 0 10px 10px;
+  background: #050505;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 2px;
+}
+
+.esi-chapters__macbook-camera {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #3d4f6e, #141820 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.esi-chapters__macbook-display {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #000000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.esi-chapters__macbook--dark .esi-chapters__macbook-display {
+  background: #000000;
+}
+
+.esi-chapters__macbook-screen-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  perspective: 1400px;
+}
+
+.esi-chapters__screen-stack {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.esi-chapters__screen-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: rotateY(calc(var(--flop-dir, 1) * 88deg));
+  transform-origin: center center;
+  backface-visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.esi-chapters__screen-slide.is-active {
+  opacity: 1;
+  transform: rotateY(0deg);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.esi-chapters__macbook.is-flopping .esi-chapters__screen-slide.is-active {
+  animation: esi-screen-flop-in 0.76s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.esi-chapters__macbook.is-flopping .esi-chapters__screen-slide.is-exiting {
+  opacity: 1;
+  transform: rotateY(calc(var(--flop-dir, 1) * -88deg));
+  z-index: 1;
+  animation: esi-screen-flop-out 0.76s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.esi-chapters__screen-slide.is-past {
+  opacity: 0;
+  transform: rotateY(calc(var(--flop-dir, 1) * -88deg));
+}
+
+@keyframes esi-screen-flop-in {
+  0% {
+    opacity: 0;
+    transform: rotateY(calc(var(--flop-dir, 1) * 88deg)) scale(0.96);
+  }
+  45% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes esi-screen-flop-out {
+  0% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotateY(calc(var(--flop-dir, 1) * -88deg)) scale(0.96);
+  }
+}
+
+.esi-chapters__macbook.is-flopping .esi-chapters__macbook-lid-wrap {
+  animation: esi-lid-flop-nudge 0.76s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes esi-lid-flop-nudge {
+  0%,
+  100% {
+    transform: rotateX(calc((1 - var(--lid-open, 0)) * -82deg));
+  }
+  40% {
+    transform: rotateX(calc((1 - var(--lid-open, 0)) * -82deg - 4deg));
+  }
+  60% {
+    transform: rotateX(calc((1 - var(--lid-open, 0)) * -82deg + 2deg));
+  }
+}
+
+.esi-chapters__macbook-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(128deg, rgba(255, 255, 255, 0.08) 0%, transparent 42%, transparent 68%, rgba(255, 255, 255, 0.03) 100%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.esi-chapters__macbook--dark .esi-chapters__macbook-glare {
+  background: linear-gradient(128deg, rgba(255, 255, 255, 0.06) 0%, transparent 45%, transparent 70%, rgba(255, 255, 255, 0.02) 100%);
+}
+
+.esi-chapters__macbook-hinge {
+  height: 4px;
+  margin: 0 2.5%;
+}
+
+.esi-chapters__macbook-hinge span {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #3a3a3c, #121214 55%, #050505);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.esi-chapters__macbook-base {
+  position: relative;
+  border-radius: 0 0 14px 14px;
+  padding: 0 4px 3px;
+  background: linear-gradient(180deg, var(--mac-silver-mid) 0%, var(--mac-silver-lo) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 24px rgba(0, 0, 0, 0.08);
+  transform: translateZ(2px) rotateX(-2deg);
+  transform-origin: top center;
+}
+
+.esi-chapters__macbook-base-shelf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), transparent);
+  pointer-events: none;
+}
+
+.esi-chapters__macbook-deck {
+  padding: 6px 10px 8px;
+  border-radius: 0 0 11px 11px;
+  background: linear-gradient(180deg, #b8b8bd 0%, #a2a2a8 55%, #94949a 100%);
+}
+
+.esi-chapters__macbook-deck-top {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0.35rem 0.25rem;
+}
+
+.esi-chapters__macbook-speaker {
+  width: 3.2rem;
+  height: 3px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.22) 0,
+    rgba(0, 0, 0, 0.22) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+  opacity: 0.55;
+}
+
+.esi-chapters__macbook-keys {
+  width: 100%;
+  height: auto;
+  display: block;
+  opacity: 0.88;
+}
+
+.esi-chapters__macbook-key {
+  fill: #242426;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 0.35;
+}
+
+.esi-chapters__macbook-trackpad {
+  width: 34%;
+  height: 38px;
+  margin: 2px auto 0;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #9a9a9f 0%, #86868b 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.esi-chapters__macbook-foot {
+  height: 4px;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.14));
+}
+
+/* Unified sticky stage — one laptop, copy swaps */
+.esi-landing__stories-unified {
+  display: grid;
+  grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  max-width: 80rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: inherit;
+}
+
+.esi-landing__stories-copy-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  min-width: 0;
+}
+
+.esi-landing__stories-copy-stack {
+  position: relative;
+  min-height: 12.5rem;
+}
+
+.esi-landing__stories-chapter-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0 0.35rem;
+}
+
+.esi-landing__stories-chapter-rail-hint {
+  margin: 0;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.38);
+}
+
+.esi-landing__stories-chapter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.esi-landing__stories-chapter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.72rem 0.42rem 0.52rem;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.esi-landing__stories-chapter-pill:hover {
+  border-color: rgba(0, 0, 0, 0.18);
+  color: rgba(0, 0, 0, 0.78);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+.esi-landing__stories-chapter-pill.is-active {
+  border-color: rgba(0, 0, 0, 0.22);
+  background: #1d1d1f;
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+}
+
+.esi-landing__stories-chapter-pill-num {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  font-size: 0.58rem;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+}
+
+.esi-landing__stories-chapter-pill.is-active .esi-landing__stories-chapter-pill-num {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.esi-landing__stories-chapter-pill-label {
+  padding-right: 0.1rem;
+}
+
+.esi-landing__stories-copy-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.45s;
+}
+
+.esi-landing__stories-copy-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+
+.esi-landing__stories-laptop-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: min(62vh, 520px);
+}
+
+.esi-chapters__macbook-display .esi-stories__chapter-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.35rem 0.4rem;
+  background: #000000;
+}
+
+.esi-chapters__macbook-display .esi-chapter-diagram {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+.esi-chapters__macbook-display .esi-stories__chapter-svg {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  padding: 0.35rem 0.4rem;
+}
+
+.esi-chapters__macbook-display .esi-together-sync,
+.esi-chapters__macbook-display .esi-stories__merge-stage {
+  width: 100%;
+  height: 100%;
+  padding: 0.35rem 0.4rem 0.45rem;
+  overflow: auto;
+}
+
+.esi-chapters__macbook-display .esi-stories__merge-stage svg {
+  max-height: none;
+  height: 100%;
+}
+
+.esi-stories__together-stage,
+.esi-stories__merge-stage {
+  width: 100%;
+  opacity: 1;
+  transform: none;
+}
+
+/* Together chapter — two screens, one file */
+.esi-together-sync {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.esi-together-sync__file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.15rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.esi-together-sync__file-name {
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-size: 0.68rem;
+}
+
+.esi-together-sync__live {
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  font-size: 0.55rem;
+  color: rgba(0, 0, 0, 0.35);
+  transition: border-color 0.3s, color 0.3s, background 0.3s;
+}
+
+.esi-together-sync__live.is-on {
+  border-color: rgba(0, 0, 0, 0.28);
+  color: rgba(0, 0, 0, 0.72);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.esi-together-sync__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.esi-together-sync__pane {
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  background: #fff;
+  padding: 0.45rem 0.4rem 0.5rem;
+  transition: opacity 0.35s ease, border-color 0.35s ease;
+}
+
+.esi-together-sync__pane.is-waiting {
+  opacity: 0.5;
+}
+
+.esi-together-sync__pane.is-receiving {
+  border-color: rgba(0, 0, 0, 0.28);
+}
+
+.esi-together-sync__pane-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.esi-together-sync__state {
+  margin-left: auto;
+  font-size: 0.52rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.38);
+}
+
+.esi-together-sync__pane.is-receiving .esi-together-sync__state {
+  color: rgba(0, 0, 0, 0.62);
+}
+
+.esi-together-sync__avatar {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.55rem;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.08);
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.esi-together-sync__pane-view {
+  border-radius: 6px;
+  background: #f5f5f7;
+  padding: 0.25rem 0.15rem 0.15rem;
+}
+
+.esi-together-sync__car {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.esi-together-sync__sync-rail {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+.esi-together-sync__sync-label {
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.35);
+}
+
+.esi-together-sync__sync-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.esi-together-sync__sync-packet {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #1d1d1f;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+}
+
+.esi-together-sync__sync-equals {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.5);
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+}
+
+.esi-together-sync__bridge {
+  position: relative;
+  width: 1.35rem;
+  align-self: center;
+  min-height: 4.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.esi-together-sync__bridge-line {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  bottom: 8%;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 1px;
+}
+
+.esi-together-sync__bridge-line.is-active {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.esi-together-sync__bridge-packet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #1d1d1f;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+  z-index: 1;
+}
+
+.esi-together-sync__bridge-check {
+  position: relative;
+  z-index: 2;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.55);
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+}
+
+.esi-together-sync__caption {
+  margin: 0.15rem 0 0;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(0, 0, 0, 0.62);
+  min-height: 1.1rem;
+  animation: esi-together-caption-in 0.35s ease both;
+}
+
+@keyframes esi-together-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.esi-together-sync__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.85rem;
+  font-size: 0.58rem;
+  color: rgba(0, 0, 0, 0.4);
+}
+
+.esi-together-sync__legend .is-new {
+  color: rgba(0, 0, 0, 0.62);
+  font-weight: 600;
+}
+
+.esi-together-sync__legend .is-synced {
+  width: 100%;
+  text-align: center;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.esi-stories__together-stage .esi-hl-collab__window {
+  box-shadow: none;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* Together chapter — staged collab beat */
+.esi-hl-collab--staged .esi-hl-collab__viewport {
+  position: relative;
+  border-radius: 10px;
+  background: #f5f5f7;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 0.65rem 0.5rem 0.5rem;
+  overflow: visible;
+}
+
+.esi-hl-collab__window-ring {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 42%;
+  height: 26%;
+  margin-left: -4%;
+  border: 2.5px solid #c42d5a;
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 5px rgba(196, 45, 90, 0.12),
+    0 8px 24px rgba(196, 45, 90, 0.18);
+  pointer-events: none;
+  transform-origin: center center;
+  z-index: 2;
+}
+
+.esi-hl-collab__sync-beam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.esi-hl-collab__person.is-idle {
+  opacity: 0.55;
+}
+
+.esi-hl-collab__person--live {
+  position: relative;
+}
+
+.esi-hl-collab__person--live.is-syncing .esi-hl-collab__avatar {
+  box-shadow: 0 0 0 2px rgba(196, 45, 90, 0.35);
+}
+
+.esi-hl-collab__person--live.is-landed .esi-hl-collab__avatar {
+  background: #1d1d1f;
+  color: #fff;
+}
+
+.esi-hl-collab__live-ping {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c42d5a;
+  animation: esi-collab-live-ping 1.1s ease-out infinite;
+}
+
+@keyframes esi-collab-live-ping {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+    box-shadow: 0 0 0 0 rgba(196, 45, 90, 0.45);
+  }
+  70% {
+    transform: scale(1);
+    opacity: 0.35;
+    box-shadow: 0 0 0 8px rgba(196, 45, 90, 0);
+  }
+  100% {
+    transform: scale(0.85);
+    opacity: 0.9;
+    box-shadow: 0 0 0 0 rgba(196, 45, 90, 0);
+  }
+}
+
+.esi-hl-collab--staged .esi-hl-collab__legend > span {
+  transition: opacity 0.35s ease, color 0.35s ease;
+}
+
+.esi-hl-collab--staged .esi-hl-collab__legend > span.is-primary {
+  color: var(--esi-text, #1d1d1f);
+  font-weight: 700;
+}
+
+.esi-hl-collab--staged .esi-hl-collab__toast {
+  z-index: 4;
+}
+
+.esi-stories__together-stage .esi-hl-collab {
+  width: 100%;
+}
+
+.esi-stories__merge-stage svg {
+  width: 100%;
+  height: auto;
+  max-height: 200px;
+}
+
+.esi-stories__chapter-svg--memory {
+  max-height: 200px;
+}
+
+.esi-landing__stories-chapter {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  max-width: 76rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: inherit;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(12px) scale(0.985);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.55s;
+}
+
+.esi-landing__stories-chapter.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+
+.esi-landing__stories-chapter-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: min(62vh, 520px);
+  padding: 0.5rem;
+}
+
+.esi-landing__stories-chapter-visual-inner {
+  width: 100%;
+  max-width: 580px;
+  filter: none;
+  transform: translateY(calc((1 - var(--visual-reveal, 1)) * 24px)) scale(calc(0.94 + var(--visual-reveal, 1) * 0.06));
+  opacity: calc(0.35 + var(--visual-reveal, 1) * 0.65);
+  transition:
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.55s ease;
+}
+
+.esi-landing__stories-chapter.is-active .esi-landing__stories-chapter-visual-inner {
+  --visual-reveal: 1;
+}
+
+/* Stacked panels (mobile) */
+.esi-landing__stories-panel--neo {
+  min-height: min(92vh, 820px);
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  align-content: center;
+  gap: 2rem;
+  padding: clamp(3rem, 10vh, 5rem) clamp(1.25rem, 5vw, 2rem);
+  opacity: 0.5;
+  transform: translateY(24px);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.esi-landing__stories-panel--neo.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.esi-landing__stories-panel--neo .esi-chapters__copy {
+  max-width: 28rem;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.esi-landing__stories-panel--neo .esi-landing__stories-chapter-visual {
+  min-height: min(48vh, 400px);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__stories {
+  border-top-color: rgba(0, 0, 0, 0.06);
+  background: #ffffff;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__stories-sticky {
+  background: #ffffff;
+}
+
+@media (max-width: 899px) {
+  .esi-landing__stories-unified {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 1.75rem;
+  }
+
+  .esi-landing__stories-copy-column {
+    gap: 1rem;
+  }
+
+  .esi-landing__stories-copy-stack {
+    min-height: auto;
+    position: relative;
+  }
+
+  .esi-landing__stories-copy-slide {
+    position: relative;
+    visibility: visible;
+  }
+
+  .esi-landing__stories-chapter-rail {
+    display: none;
+  }
+
+  .esi-landing__stories-chapter {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    text-align: left;
+    gap: 1.75rem;
+  }
+
+  .esi-landing__stories-chapter-visual {
+    min-height: min(44vh, 360px);
+  }
+
+  .esi-chapters__copy {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-chapters__copy,
+  .esi-landing__stories-chapter,
+  .esi-landing__stories-chapter-visual-inner,
+  .esi-landing__stories-panel--neo,
+  .esi-chapters__macbook,
+  .esi-chapters__laptop {
+    transition: none;
+    transform: none;
+    opacity: 1;
+  }
+
+  .esi-chapters__macbook-body.is-flopping {
+    animation: none;
+  }
+
+  .esi-chapters__screen-slide,
+  .esi-chapters__screen-slide.is-active,
+  .esi-chapters__screen-slide.is-exiting {
+    transition: none;
+    transform: none;
+    opacity: 1;
+    animation: none;
+  }
+
+  .esi-chapters__macbook-lid-wrap,
+  .esi-chapters__laptop-lid-wrap {
+    transform: rotateX(0deg);
+  }
+
+  .esi-hl-collab__live-ping {
+    animation: none;
+  }
+}

@@ -2,6 +2,7 @@
 
 import { type ReactNode } from "react";
 import { ChronicleDial } from "@/components/landing/scroll-story/ChronicleDial";
+import { tmInk } from "@/lib/theme/svg-ink";
 
 function BeatShell({ layer, children }: { layer: string; children: ReactNode }) {
   return (
@@ -73,10 +74,10 @@ export function SyncBeat() {
           <svg viewBox="0 0 900 320" className="esi-ss-sync-svg" preserveAspectRatio="xMidYMid meet">
             <defs>
               <linearGradient id="esi-ss-sync-beam" x1="0%" y1="50%" x2="100%" y2="50%">
-                <stop offset="0%" stopColor="rgba(255, 87, 34, 0.2)" />
-                <stop offset="45%" stopColor="#ff5722" />
-                <stop offset="55%" stopColor="rgba(255,255,255,0.95)" />
-                <stop offset="100%" stopColor="rgba(255, 87, 34, 0.2)" />
+                <stop offset="0%" stopColor={tmInk(0.12)} />
+                <stop offset="45%" stopColor={tmInk(0.55)} />
+                <stop offset="55%" stopColor={tmInk(0.95)} />
+                <stop offset="100%" stopColor={tmInk(0.12)} />
               </linearGradient>
             </defs>
             <path
@@ -88,7 +89,7 @@ export function SyncBeat() {
               strokeWidth={2.5}
               strokeLinecap="round"
             />
-            <circle className="esi-ss-sync-pulse" r={6} fill="var(--esi-signature, #ff5722)">
+            <circle className="esi-ss-sync-pulse" r={6} fill="var(--esi-ss-accent, #86868b)">
               <animateMotion dur="1.4s" repeatCount="indefinite" path="M 200 160 L 700 160" />
             </circle>
           </svg>

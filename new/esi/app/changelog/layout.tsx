@@ -1,0 +1,24 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { EsiLogo } from "@/components/brand/EsiLogo";
+
+export default function ChangelogLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="esi-tt-page min-h-screen bg-[var(--esi-bg)] text-[var(--esi-text)]">
+      <header className="esi-tt-page__header">
+        <div className="esi-tt-page__header-inner">
+          <Link href="/" className="esi-tt-page__logo" aria-label="Esi home">
+            <EsiLogo />
+          </Link>
+          <nav className="esi-tt-page__nav" aria-label="Changelog">
+            <Link href="/#changelog">On landing</Link>
+            <Link href="/changelog">Changelog</Link>
+            <Link href="/time-travel">Team notes</Link>
+            <Link href="/join">Join us</Link>
+          </nav>
+        </div>
+      </header>
+      <main className="esi-tt-page__main">{children}</main>
+    </div>
+  );
+}

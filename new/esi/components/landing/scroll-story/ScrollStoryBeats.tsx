@@ -10,6 +10,7 @@ import {
   CAR_SIDE_WHEEL_RX,
   CAR_SIDE_WHEEL_RY,
 } from "@/lib/landing/car-side-profile";
+import { TM_HUB_FILL, TM_INK_SOLID, tmInk } from "@/lib/theme/svg-ink";
 import { MakeStage } from "@/components/landing/scroll-story/MakeStage";
 
 function BeatShell({ layer, children }: { layer: string; children: ReactNode }) {
@@ -42,10 +43,10 @@ export function StackBeat() {
         </div>
         <svg viewBox="340 230 520 190" className="esi-ss-stack-car" aria-hidden>
           <g transform={`translate(${CAD_SKETCH_ORIGIN.x}, ${CAD_SKETCH_ORIGIN.y})`}>
-            <path d={CAR_BODY_D} fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.9)" strokeWidth={2.2} strokeLinejoin="round" />
-            <path d={CAR_GLASS_D} fill="rgba(100,140,200,0.2)" stroke="rgba(255,255,255,0.45)" strokeWidth={1.2} />
+            <path d={CAR_BODY_D} fill={tmInk(0.06)} stroke={tmInk(0.9)} strokeWidth={2.2} strokeLinejoin="round" />
+            <path d={CAR_GLASS_D} fill="rgba(100,140,200,0.2)" stroke={tmInk(0.45)} strokeWidth={1.2} />
             {[CAR_REAR_WHEEL, CAR_FRONT_WHEEL].map((w, i) => (
-              <ellipse key={i} cx={w.x} cy={w.y} rx={CAR_SIDE_WHEEL_RX} ry={CAR_SIDE_WHEEL_RY} fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth={1.5} />
+              <ellipse key={i} cx={w.x} cy={w.y} rx={CAR_SIDE_WHEEL_RX} ry={CAR_SIDE_WHEEL_RY} fill="none" stroke={tmInk(0.7)} strokeWidth={1.5} />
             ))}
           </g>
         </svg>
@@ -58,9 +59,9 @@ export function EvolveBeat() {
   return (
     <BeatShell layer="evolve">
       <svg viewBox="0 0 600 400" className="esi-ss-beat-svg esi-ss-beat-svg--evolve" aria-hidden>
-        <circle className="esi-ss-evolve-ring" cx={300} cy={200} r={90} fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth={1.5} />
-        <circle cx={300} cy={200} r={6} fill="#fff" />
-        <text x={300} y={310} textAnchor="middle" fontSize={13} letterSpacing={4} fill="rgba(255,255,255,0.75)">
+        <circle className="esi-ss-evolve-ring" cx={300} cy={200} r={90} fill="none" stroke={tmInk(0.6)} strokeWidth={1.5} />
+        <circle cx={300} cy={200} r={6} fill={TM_HUB_FILL} />
+        <text x={300} y={310} textAnchor="middle" fontSize={13} letterSpacing={4} fill={tmInk(0.75)}>
           SAVED · v08
         </text>
       </svg>
@@ -72,10 +73,10 @@ export function TogetherBeat() {
   return (
     <BeatShell layer="together">
       <svg viewBox="0 0 800 400" className="esi-ss-beat-svg" aria-hidden>
-        <path className="esi-ss-peer-line" pathLength={1} d="M 120 200 C 280 160, 420 140, 620 200" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth={1.5} strokeDasharray="6 8" />
-        <circle cx={120} cy={200} r={6} fill="#fff" />
-        <circle cx={620} cy={200} r={6} fill="#fff" />
-        <text x={620} y={240} textAnchor="middle" fontSize={10} letterSpacing={2} fill="rgba(255,255,255,0.55)">
+        <path className="esi-ss-peer-line" pathLength={1} d="M 120 200 C 280 160, 420 140, 620 200" fill="none" stroke={tmInk(0.5)} strokeWidth={1.5} strokeDasharray="6 8" />
+        <circle cx={120} cy={200} r={6} fill={TM_HUB_FILL} />
+        <circle cx={620} cy={200} r={6} fill={TM_HUB_FILL} />
+        <text x={620} y={240} textAnchor="middle" fontSize={10} letterSpacing={2} fill={tmInk(0.55)}>
           ALEX · ROOF LINE
         </text>
       </svg>
@@ -90,7 +91,7 @@ export function ShipBeat() {
         <span className="esi-ss-ship-stamp">v12 · SHIPPED</span>
         <svg viewBox="340 230 520 190" className="esi-ss-ship-car" aria-hidden>
           <g transform={`translate(${CAD_SKETCH_ORIGIN.x}, ${CAD_SKETCH_ORIGIN.y})`}>
-            <path d={CAR_BODY_D} fill="rgba(255,255,255,0.08)" stroke="#fff" strokeWidth={2.4} strokeLinejoin="round" />
+            <path d={CAR_BODY_D} fill={tmInk(0.08)} stroke={TM_INK_SOLID} strokeWidth={2.4} strokeLinejoin="round" />
           </g>
         </svg>
       </div>
@@ -114,8 +115,8 @@ export function RewindBeat() {
     <BeatShell layer="rewind">
       <div className="esi-ss-rewind-stage">
         <svg viewBox="0 0 400 200" className="esi-ss-rewind-arc-svg" aria-hidden>
-          <path className="esi-ss-rewind-path" pathLength={1} d="M 320 40 A 120 120 0 0 0 80 40" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth={2} strokeDasharray="4 6" />
-          <polygon className="esi-ss-rewind-head" points="78,40 92,34 92,46" fill="rgba(255,255,255,0.7)" />
+          <path className="esi-ss-rewind-path" pathLength={1} d="M 320 40 A 120 120 0 0 0 80 40" fill="none" stroke={tmInk(0.45)} strokeWidth={2} strokeDasharray="4 6" />
+          <polygon className="esi-ss-rewind-head" points="78,40 92,34 92,46" fill={tmInk(0.7)} />
         </svg>
         <span className="esi-ss-rewind-label">SCRUB THE RAIL</span>
       </div>

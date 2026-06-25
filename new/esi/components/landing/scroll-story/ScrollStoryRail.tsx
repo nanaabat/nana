@@ -36,6 +36,7 @@ export function ScrollStoryRail() {
           <div
             key={m.id}
             className="esi-scroll-story__rail-version"
+            data-version={m.id}
             style={{
               left: `${m.pos * 100}%`,
               ["--dot-pos" as string]: m.pos.toFixed(3),

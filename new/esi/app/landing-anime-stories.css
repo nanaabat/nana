@@ -1,0 +1,302 @@
+/**
+ * Three chapters — narrative + motion on white field.
+ */
+
+/* ─── Chapter narrative (the tale) ─── */
+.esi-landing__stories-stage-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 52rem;
+  flex: 1;
+  min-height: 0;
+  gap: clamp(1.25rem, 3vh, 2rem);
+}
+
+.esi-landing__stories-narrative-wrap {
+  width: 100%;
+  animation: esi-stories-narrative-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes esi-stories-narrative-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.esi-stories__narrative {
+  text-align: center;
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 0 0.5rem;
+}
+
+.esi-stories__narrative-kicker {
+  margin: 0 0 0.65rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.42);
+}
+
+.esi-stories__narrative-headline {
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.65rem, 3.8vw, 2.45rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: var(--esi-text, #1d1d1f);
+}
+
+.esi-stories__narrative-body {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.8vw, 1.08rem);
+  line-height: 1.55;
+  color: var(--esi-text-muted, rgba(0, 0, 0, 0.55));
+}
+
+.esi-stories__narrative-beat {
+  margin: 1rem 0 0;
+  font-family: var(--esi-font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.35);
+  opacity: calc(0.35 + var(--reveal, 0) * 0.65);
+  transition: opacity 0.35s ease;
+}
+
+.esi-stories__narrative--stacked {
+  margin-bottom: 0.5rem;
+}
+
+.esi-landing__stories-sticky .esi-landing__stories-hero {
+  min-height: min(48vh, 420px);
+  flex: 1;
+}
+
+.esi-landing.esi-landing--aba .esi-stories__narrative-kicker {
+  color: rgba(0, 0, 0, 0.4);
+}
+
+.esi-landing.esi-landing--aba .esi-stories__narrative-beat {
+  color: rgba(0, 0, 0, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-landing__stories-narrative-wrap {
+    animation: none;
+  }
+}
+
+/* ─── Motion: pop, impact, speed lines ─── */
+@keyframes esi-anime-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(10px);
+  }
+  65% {
+    transform: scale(1.045) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes esi-anime-impact-ring {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes esi-anime-speed-pan {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(-28px);
+    opacity: 0;
+  }
+}
+
+@keyframes esi-anime-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.esi-anime-pop {
+  animation: esi-anime-pop 0.58s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+}
+
+.esi-anime-toast {
+  animation: esi-anime-pop 0.5s cubic-bezier(0.34, 1.5, 0.64, 1) both;
+}
+
+.esi-anime-car {
+  animation: esi-anime-pop 0.62s cubic-bezier(0.34, 1.4, 0.64, 1) 0.08s both;
+}
+
+.esi-anime-impact {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(0, 0, 0, 0.14);
+  animation: esi-anime-impact-ring 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Memory chapter — save capsules */
+.esi-stories__save-capsule {
+  fill: rgba(245, 245, 247, 0.95);
+  stroke: rgba(0, 0, 0, 0.14);
+  stroke-width: 1.4;
+}
+
+.esi-stories__save-capsule.is-lit {
+  stroke: rgba(0, 0, 0, 0.32);
+  filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.08));
+}
+
+.esi-stories__impact-burst line {
+  stroke: rgba(0, 0, 0, 0.22);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.esi-stories__speed-line {
+  stroke: rgba(0, 0, 0, 0.06);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+/* Collaborate mock — white field, cel viewport */
+.esi-landing.esi-landing--aba .esi-hl-collab__viewport {
+  position: relative;
+  border-radius: 14px;
+  background: #f5f5f7;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 0.85rem 0.75rem 0.65rem;
+  overflow: hidden;
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__toast {
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__toast-sub {
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__toast-dot {
+  background: #1d1d1f;
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__legend {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__legend > span:last-child {
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__dot {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.esi-landing.esi-landing--aba .esi-hl-collab__dot--live {
+  background: #1d1d1f;
+}
+
+.esi-hl-collab__speed-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.esi-hl-collab__speed-lines line {
+  stroke: rgba(0, 0, 0, 0.07);
+  stroke-width: 1;
+  stroke-linecap: round;
+  animation: esi-anime-speed-pan 0.7s ease-out both;
+}
+
+.esi-hl-collab__speed-lines line:nth-child(odd) {
+  animation-delay: 0.04s;
+}
+
+.esi-hl-collab__speed-lines line:nth-child(3n) {
+  animation-delay: 0.08s;
+}
+
+.esi-stories__together-stage .esi-hl-collab__impact {
+  position: absolute;
+  z-index: 2;
+  top: 12%;
+  right: 10%;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+/* Chapter slide — snappier cut */
+.esi-landing.esi-landing--aba .esi-landing__stories-hero-slide {
+  transform: scale(0.97) translateY(8px);
+  transition:
+    opacity 0.38s cubic-bezier(0.34, 1.2, 0.64, 1),
+    transform 0.38s cubic-bezier(0.34, 1.2, 0.64, 1),
+    visibility 0s linear 0.38s;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__stories-hero-slide.is-active {
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 0.38s cubic-bezier(0.34, 1.2, 0.64, 1),
+    transform 0.38s cubic-bezier(0.34, 1.2, 0.64, 1),
+    visibility 0s;
+}
+
+.esi-landing.esi-landing--aba .esi-landing__stories {
+  border-top-color: rgba(0, 0, 0, 0.06);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__stories-index {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-anime-pop,
+  .esi-anime-toast,
+  .esi-anime-car,
+  .esi-anime-impact,
+  .esi-hl-collab__speed-lines line {
+    animation: none;
+  }
+}

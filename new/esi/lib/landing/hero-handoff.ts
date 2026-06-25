@@ -4,7 +4,7 @@ import { SCROLL_STORY_BEATS, clamp01, smoothstep } from "@/lib/landing/scroll-st
 export const SCROLL_STORY_HANDOFF_VH = 88;
 
 /** Pull scroll story up so the handoff overlaps the hero dial. */
-export const SCROLL_STORY_OVERLAP_VH = 42;
+export const SCROLL_STORY_OVERLAP_VH = 32;
 
 export const SCROLL_STORY_BEATS_VH = SCROLL_STORY_BEATS.reduce((s, b) => s + b.weight, 0) * 100;
 
@@ -46,17 +46,17 @@ export function handoffBridgeOpacity(handoff: number): number {
   return clamp01(mid);
 }
 
-/** Story layers fade in only after the dial has fully landed. */
+/** Story layers ease in with the handoff — no late cliff. */
 export function handoffPostBlend(handoff: number): number {
-  return smoothstep(0.93, 0.998, handoff);
+  return smoothstep(0.68, 0.97, handoff);
 }
 
 /** Crossfade: hero out, scroll spindle in — matched curves. */
 export function handoffCrossfade(handoff: number): { hero: number; scroll: number } {
-  const t = clamp01(handoff * 1.28);
+  const t = clamp01(handoff * 1.12);
   return {
-    hero: clamp01(1 - smoothstep(0.08, 0.72, t)),
-    scroll: smoothstep(0.06, 0.78, t),
+    hero: clamp01(1 - smoothstep(0.12, 0.82, t)),
+    scroll: smoothstep(0.1, 0.85, t),
   };
 }
 

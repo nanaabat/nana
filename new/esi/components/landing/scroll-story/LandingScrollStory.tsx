@@ -21,6 +21,8 @@ import {
   sketchPhase,
   sketchTo3DHandoff,
   spindleStoryState,
+  versionIdForSketchPhase,
+  versionsSketchPhase,
 } from "@/lib/landing/scroll-story";
 import {
   SCROLL_STORY_TOTAL_VH,
@@ -86,8 +88,8 @@ export function LandingScrollStory() {
       const sketchPh =
         frame.beat.id === "sketch"
           ? sketchPhase(frame.localT)
-          : frame.beat.id === "model3d"
-            ? 5
+          : frame.beat.id === "versions"
+            ? versionsSketchPhase(frame.localT)
             : 0;
       const railState = scrollStoryRailState(frame.beat.id, frame.localT, sketchPh);
       const act = actOneProgress(frame.beatIndex, frame.localT);
@@ -187,7 +189,7 @@ export function LandingScrollStory() {
       document.documentElement.style.setProperty("--esi-ss-handoff-scroll", fade.scroll.toFixed(4));
       document.documentElement.style.setProperty("--esi-ss-handoff-pulse", s.handoffPulse.toFixed(4));
       document.documentElement.dataset.esiHandoff = layout.morph ? "morph" : handoff >= 0.999 ? "done" : "idle";
-      document.documentElement.dataset.esiHandoffHero = fade.scroll > 0.82 ? "off" : "on";
+      document.documentElement.dataset.esiHandoffHero = fade.hero > 0.02 ? "on" : "off";
 
       el.style.setProperty("--esi-ss-p", storyProgress.toFixed(4));
       el.style.setProperty("--esi-ss-act", act.toFixed(4));
@@ -229,15 +231,17 @@ export function LandingScrollStory() {
       if (frame.beat.id === "sketch" && handoff >= 0.999) {
         el.dataset.ssSketchPhase = String(sketchPh);
         el.style.setProperty("--esi-ss-sketch-phase", String(sketchPh));
-      } else if (frame.beat.id === "model3d" && handoff >= 0.999) {
-        el.dataset.ssSketchPhase = "5";
-        el.style.setProperty("--esi-ss-sketch-phase", "5");
+        delete el.dataset.ssActiveVersion;
+      } else if (frame.beat.id === "versions" && handoff >= 0.999) {
+        el.dataset.ssSketchPhase = String(sketchPh);
+        el.style.setProperty("--esi-ss-sketch-phase", String(sketchPh));
+        el.dataset.ssActiveVersion = versionIdForSketchPhase(sketchPh);
       } else {
         delete el.dataset.ssSketchPhase;
+        delete el.dataset.ssActiveVersion;
       }
 
-      el.dataset.ssBuilding =
-        sketchHandoff > 0.1 || frame.beat.id === "model3d" ? "1" : "0";
+      el.dataset.ssBuilding = frame.beat.id === "versions" ? "1" : "0";
 
       setMotion({
         beatId: frame.beat.id,
@@ -253,8 +257,7 @@ export function LandingScrollStory() {
       if (
         needsSmooth ||
         (handoff > 0.004 && handoff < 0.999) ||
-        segments.extrude > 0.01 ||
-        sketchHandoff > 0.01
+        segments.extrude > 0.01
       ) {
         raf = requestAnimationFrame(update);
       }
@@ -315,8 +318,8 @@ export function LandingScrollStory() {
                 data-beat={beat.id}
                 style={{
                   opacity: `var(${focusVar}, 0)`,
-                  transform: `translateY(calc((1 - var(${focusVar}, 0)) * 18px))`,
-                  filter: `blur(calc((1 - var(${focusVar}, 0)) * 3px))`,
+                  transform: `translateY(calc((1 - var(${focusVar}, 0)) * 10px))`,
+                  filter: `blur(calc((1 - var(${focusVar}, 0)) * 1px))`,
                   pointerEvents: "none",
                 }}
               >
