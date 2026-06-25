@@ -1,17 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { resolveEsiTheme, type EsiTheme } from "@/lib/theme/resolve-esi-theme";
 
-type EsiTheme = "light" | "dark";
-
-function readForcedTheme(): EsiTheme | null {
-  const forced = new URLSearchParams(window.location.search).get("esi-theme");
-  if (forced === "light" || forced === "dark") return forced;
-  return null;
-}
-
-function readSystemTheme(): EsiTheme {
-  return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+function readForcedTheme(): string | null {
+  return new URLSearchParams(window.location.search).get("esi-theme");
 }
 
 function applyTheme(theme: EsiTheme) {
@@ -20,16 +14,19 @@ function applyTheme(theme: EsiTheme) {
 }
 
 /**
- * Keeps html[data-esi-theme] in sync with OS light/dark (or ?esi-theme= override).
- * All theme CSS keys off this attribute — not raw @media alone.
+ * Syncs html[data-esi-theme] with OS light/dark (or ?esi-theme=).
+ * Marketing routes stay light regardless of OS — dark mode is a separate manual build.
  */
 export function ThemeOverride() {
+  const pathname = usePathname();
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const embed = params.get("embed") === "1";
 
     const sync = () => {
-      applyTheme(readForcedTheme() ?? readSystemTheme());
+      const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+      applyTheme(resolveEsiTheme(readForcedTheme(), pathname, prefersLight));
 
       if (embed) {
         document.body.classList.add("esi-embed");
@@ -44,12 +41,12 @@ export function ThemeOverride() {
 
     const mq = window.matchMedia("(prefers-color-scheme: light)");
     const onChange = () => {
-      if (!readForcedTheme()) applyTheme(readSystemTheme());
+      if (!readForcedTheme()) sync();
     };
     mq.addEventListener("change", onChange);
 
     return () => mq.removeEventListener("change", onChange);
-  }, []);
+  }, [pathname]);
 
   return null;
 }

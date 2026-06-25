@@ -39,27 +39,32 @@
   color: var(--esi-text);
 }
 
-/* ─── One field — light OS: white; dark OS: handled in landing-aba-dark.css ─── */
-html[data-esi-theme="light"]:has(.esi-landing--aba) {
+/* ─── Always light on marketing landing (esi-main) — dark build is manual later ─── */
+html:has(.esi-landing--aba),
+html[data-esi-theme="light"]:has(.esi-landing--aba),
+html[data-esi-theme="dark"]:has(.esi-landing--aba) {
   --esi-bg: #ffffff;
+  --esi-text: #1d1d1f;
+  --esi-text-muted: #6e6e73;
+  --esi-tm-ink-r: 29;
+  --esi-tm-ink-g: 29;
+  --esi-tm-ink-b: 31;
+  --esi-tm-ink-solid: #1d1d1f;
+  --esi-tm-stamp-bg: #ffffff;
+  --esi-tm-stamp-fg: #1d1d1f;
+  --esi-tm-hub-fill: #1d1d1f;
+  --esi-tm-glyph-stroke: rgba(29, 29, 31, 0.88);
   background: #ffffff;
+  color-scheme: light;
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) body {
+html:has(.esi-landing--aba) body,
+html[data-esi-theme="dark"]:has(.esi-landing--aba) body {
   background: #ffffff;
   color: #1d1d1f;
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) {
-  --esi-bg: #ffffff;
-}
-
-html[data-esi-theme="light"]:has(.esi-landing--aba) body {
-  background: #ffffff;
-  color: #1d1d1f;
-}
-
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
+html:has(.esi-landing--aba) .esi-landing__story-canvas {
   background: #ffffff;
 }
 

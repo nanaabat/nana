@@ -5,7 +5,6 @@ import "./theme-light.css";
 import "./theme-light-surfaces.css";
 import "./theme-forced.css";
 import "./landing-aba.css";
-import "./landing-aba-dark.css";
 import "./landing-anime-stories.css";
 import "./landing-chapters.css";
 import "./landing-chronicle-demo.css";
@@ -34,7 +33,7 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeBootstrap = `(function(){try{var p=new URLSearchParams(location.search),t=p.get("esi-theme");if(t!=="light"&&t!=="dark")t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
+const themeBootstrap = `(function(){try{var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/";if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(join|changelog|time-travel)(\\/|$)/.test(path);t=marketingLight?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
 
 export default function RootLayout({
   children,
