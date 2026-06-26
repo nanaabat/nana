@@ -15,9 +15,21 @@ export function isMarketingLightRoute(pathname: string): boolean {
  */
 export const OS_FOLLOW_HOSTS = ["localhost", "127.0.0.1", "esi-test.vercel.app"];
 
+/**
+ * True for hosts where the landing should follow the OS preference: the
+ * explicit OS_FOLLOW_HOSTS plus Vercel preview aliases of the esi-test project
+ * (e.g. esi-test-git-<branch>-<team>.vercel.app). Production (esi-main / the
+ * real domain) is intentionally excluded so marketing stays light there.
+ */
+export function hostFollowsOs(host?: string): boolean {
+  if (!host) return false;
+  if (OS_FOLLOW_HOSTS.includes(host)) return true;
+  return host.startsWith("esi-test-git-");
+}
+
 /** Production marketing stays light; OS-follow hosts use OS or ?esi-theme=. */
 export function isMarketingLightLocked(host?: string): boolean {
-  if (host && OS_FOLLOW_HOSTS.includes(host)) return false;
+  if (hostFollowsOs(host)) return false;
   if (process.env.NODE_ENV === "development") return false;
   return true;
 }
