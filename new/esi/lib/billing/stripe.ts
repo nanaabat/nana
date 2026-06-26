@@ -9,6 +9,13 @@ import {
 } from "@/lib/billing/checkout-invite";
 import { buildCheckoutPath } from "@/lib/pricing/tiers";
 import {
+  applyPriceBuffer,
+  grossUpForStripeFee,
+  resolveBufferPercent,
+  subtotalForCycle,
+} from "@/lib/billing/checkout-estimate";
+import {
+  fetchUserSubscription,
   findUserIdByStripeCustomerId,
   upsertUserSubscription,
 } from "@/lib/db/subscriptions";
@@ -37,12 +44,212 @@ function appUrl(path: string): string {
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/** Stripe tax code for "Software as a service (SaaS) - business use". */
+const SAAS_TAX_CODE = "txcd_10103001";
+
+export type BillingAddress = {
+  country?: string;
+  state?: string;
+  postalCode?: string;
+  line1?: string;
+  line2?: string;
+  city?: string;
+};
+
+export type TaxPreview = {
+  taxUsd: number;
+  taxRatePercent: number;
+  jurisdiction: string;
+  active: boolean;
+};
+
+// Cache whether Stripe Tax calculation is activated for this account so we can
+// skip automatic_tax (which would otherwise fail the whole subscription create)
+// until the dashboard toggle is on. A negative result is only cached briefly so
+// that activating Stripe Tax in the dashboard takes effect without a restart.
+let stripeTaxActive: boolean | null = null;
+let stripeTaxInactiveUntil = 0;
+const TAX_INACTIVE_TTL_MS = 60_000;
+
+function taxKnownInactive(): boolean {
+  return stripeTaxActive === false && Date.now() < stripeTaxInactiveUntil;
+}
+
+function markTaxInactive() {
+  stripeTaxActive = false;
+  stripeTaxInactiveUntil = Date.now() + TAX_INACTIVE_TTL_MS;
+}
+
+function markTaxActive() {
+  stripeTaxActive = true;
+  stripeTaxInactiveUntil = 0;
+}
+
+function isTaxInactiveError(err: unknown): boolean {
+  const code = (err as { code?: string })?.code;
+  const message = (err as { message?: string })?.message ?? "";
+  return code === "stripe_tax_inactive" || /tax has not been activated/i.test(message);
+}
+
+/**
+ * Calculates tax for an amount + billing address via Stripe Tax. Returns
+ * { active:false, taxUsd:0 } if Stripe Tax isn't activated yet or the address
+ * is too incomplete to locate, so callers can degrade gracefully.
+ */
+export async function previewTax(params: {
+  amountUsd: number;
+  address: BillingAddress;
+}): Promise<TaxPreview> {
+  const empty: TaxPreview = { taxUsd: 0, taxRatePercent: 0, jurisdiction: "", active: stripeTaxActive ?? false };
+  if (params.amountUsd <= 0) return empty;
+  if (taxKnownInactive()) return empty;
+
+  const addr = params.address;
+  if (!addr.country) return empty;
+
+  const stripe = getStripe();
+  try {
+    const calc = await stripe.tax.calculations.create({
+      currency: "usd",
+      line_items: [
+        {
+          amount: Math.round(params.amountUsd * 100),
+          reference: "esi-pro",
+          tax_behavior: "exclusive",
+          tax_code: SAAS_TAX_CODE,
+        },
+      ],
+      customer_details: {
+        address: {
+          country: addr.country,
+          state: addr.state || undefined,
+          postal_code: addr.postalCode || undefined,
+          line1: addr.line1 || undefined,
+          city: addr.city || undefined,
+        },
+        address_source: "billing",
+      },
+    });
+    markTaxActive();
+    const taxUsd = (calc.tax_amount_exclusive ?? 0) / 100;
+    const breakdown = calc.tax_breakdown?.[0];
+    const pct = breakdown?.tax_rate_details?.percentage_decimal
+      ? Number(breakdown.tax_rate_details.percentage_decimal)
+      : 0;
+    const jurisdiction = breakdown?.jurisdiction?.display_name ?? "";
+    return { taxUsd, taxRatePercent: pct, jurisdiction, active: true };
+  } catch (err) {
+    if (isTaxInactiveError(err)) {
+      markTaxInactive();
+      return { ...empty, active: false };
+    }
+    // Incomplete address / unsupported location — treat as no tax for now.
+    return { ...empty, active: stripeTaxActive ?? false };
+  }
+}
+
 export async function createBetaCheckoutSession(params: {
   userId: string;
   email: string;
   inviteCode: string;
   billingCycle?: "monthly" | "yearly";
-}): Promise<{ url: string }> {
+  /** "hosted" redirects to Stripe; "embedded" returns a client_secret for inline checkout. */
+  uiMode?: "hosted" | "embedded";
+}): Promise<{ url?: string; clientSecret?: string }> {
+  const resolved = await resolveCheckoutInvite(params.inviteCode);
+  if (!resolved.ok) {
+    if (resolved.reason === "complimentary_use_activate") {
+      throw new Error("invite_complimentary_use_activate");
+    }
+    throw new Error(`invite_${resolved.reason}`);
+  }
+  const invite = resolved.invite;
+
+  const cycle = params.billingCycle ?? "monthly";
+  const priceId =
+    cycle === "yearly" && env.STRIPE_PRICE_BETA_YEARLY?.trim()
+      ? env.STRIPE_PRICE_BETA_YEARLY
+      : env.STRIPE_PRICE_BETA_MONTHLY;
+
+  if (cycle === "yearly" && !env.STRIPE_PRICE_BETA_YEARLY?.trim()) {
+    throw new Error("yearly_not_configured");
+  }
+
+  const stripe = getStripe();
+  const meta = inviteMetadata(invite);
+  const uiMode = params.uiMode ?? "hosted";
+
+  const common = {
+    mode: "subscription" as const,
+    customer_email: params.email,
+    line_items: [{ price: priceId, quantity: 1 }],
+    client_reference_id: params.userId,
+    metadata: {
+      user_id: params.userId,
+      invite_code_id: meta.invite_code_id ?? "",
+      invite_code: meta.invite_code,
+      cohort_id: meta.cohort_id,
+      billing_cycle: cycle,
+    },
+    subscription_data: {
+      metadata: {
+        user_id: params.userId,
+        invite_code_id: meta.invite_code_id ?? "",
+      },
+    },
+  };
+
+  if (uiMode === "embedded") {
+    const session = await stripe.checkout.sessions.create({
+      ...common,
+      ui_mode: "embedded",
+      return_url: appUrl("/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}"),
+    });
+
+    await trackCheckoutStarted({ userId: params.userId, invite, billingCycle: cycle });
+
+    if (!session.client_secret) {
+      throw new Error("checkout_session_missing_client_secret");
+    }
+    return { clientSecret: session.client_secret };
+  }
+
+  const session = await stripe.checkout.sessions.create({
+    ...common,
+    success_url: appUrl("/billing?checkout=success"),
+    cancel_url: appUrl(
+      buildCheckoutPath({
+        cycle: params.billingCycle ?? "monthly",
+        invite: params.inviteCode,
+        canceled: true,
+      })
+    ),
+  });
+
+  await trackCheckoutStarted({
+    userId: params.userId,
+    invite,
+    billingCycle: cycle,
+  });
+
+  if (!session.url) {
+    throw new Error("checkout_session_missing_url");
+  }
+  return { url: session.url };
+}
+
+/**
+ * Creates a subscription with an incomplete first invoice and returns the
+ * PaymentIntent client secret so the browser can confirm payment inline using
+ * the Stripe Payment Element (no redirect, fully styled inside our own page).
+ */
+export async function createBetaSubscriptionIntent(params: {
+  userId: string;
+  email: string;
+  inviteCode: string;
+  billingCycle?: "monthly" | "yearly";
+  address?: BillingAddress;
+}): Promise<{ clientSecret: string; subscriptionId: string; amountUsd: number }> {
   const resolved = await resolveCheckoutInvite(params.inviteCode);
   if (!resolved.ok) {
     if (resolved.reason === "complimentary_use_activate") {
@@ -65,44 +272,117 @@ export async function createBetaCheckoutSession(params: {
   const stripe = getStripe();
   const meta = inviteMetadata(invite);
 
-  const session = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    customer_email: params.email,
-    line_items: [{ price: priceId, quantity: 1 }],
-    success_url: appUrl("/billing?checkout=success"),
-    cancel_url: appUrl(
-      buildCheckoutPath({
-        cycle: params.billingCycle ?? "monthly",
-        invite: params.inviteCode,
-        canceled: true,
-      })
-    ),
-    client_reference_id: params.userId,
+  // Base price + optional revenue margin ("service fee", not tax), grossed up
+  // so Stripe's processing fee is recovered. Tax is NOT folded in — Stripe Tax
+  // adds it on top (tax_behavior: exclusive) based on the billing address.
+  const subtotalUsd = subtotalForCycle(cycle);
+  const bufferPercent = resolveBufferPercent(env.ESI_PRICE_BUFFER_PERCENT);
+  const { bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
+  const { chargeableUsd, processingFeeUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
+  const unitAmount = Math.round(chargeableUsd * 100);
+
+  // Reuse the configured price's product so we don't clutter the Stripe
+  // catalog with a new product on every checkout.
+  const basePrice = await stripe.prices.retrieve(priceId);
+  const productId =
+    typeof basePrice.product === "string" ? basePrice.product : basePrice.product.id;
+  const interval: "month" | "year" = cycle === "yearly" ? "year" : "month";
+
+  const address = params.address ?? {};
+  const stripeAddress = {
+    country: address.country || "US",
+    state: address.state || undefined,
+    postal_code: address.postalCode || undefined,
+    line1: address.line1 || undefined,
+    line2: address.line2 || undefined,
+    city: address.city || undefined,
+  };
+
+  // Probe Stripe Tax so we only enable automatic_tax when it's actually
+  // activated (otherwise subscription creation would fail outright).
+  const taxPreview = await previewTax({ amountUsd: chargeableUsd, address });
+  const taxEnabled = taxPreview.active;
+
+  const existing = await fetchUserSubscription(params.userId);
+  let customerId = existing?.stripe_customer_id ?? null;
+  if (!customerId) {
+    const customer = await stripe.customers.create({
+      email: params.email,
+      address: stripeAddress,
+      metadata: { user_id: params.userId },
+    });
+    customerId = customer.id;
+  } else {
+    await stripe.customers.update(customerId, { address: stripeAddress });
+  }
+
+  const subscription = await stripe.subscriptions.create({
+    customer: customerId,
+    items: [
+      {
+        price_data: {
+          currency: "usd",
+          product: productId,
+          unit_amount: unitAmount,
+          recurring: { interval },
+          tax_behavior: "exclusive",
+        },
+        quantity: 1,
+      },
+    ],
+    automatic_tax: { enabled: taxEnabled },
+    payment_behavior: "default_incomplete",
+    payment_settings: {
+      save_default_payment_method: "on_subscription",
+      // No payment_method_types restriction → uses the account's default
+      // methods (card, Link, and US bank/ACH with its cash-back incentive).
+    },
+    expand: ["latest_invoice.payment_intent"],
     metadata: {
       user_id: params.userId,
       invite_code_id: meta.invite_code_id ?? "",
       invite_code: meta.invite_code,
       cohort_id: meta.cohort_id,
       billing_cycle: cycle,
-    },
-    subscription_data: {
-      metadata: {
-        user_id: params.userId,
-        invite_code_id: meta.invite_code_id ?? "",
-      },
+      subtotal_usd: subtotalUsd.toFixed(2),
+      processing_fee_usd: processingFeeUsd.toFixed(2),
+      tax_usd: taxPreview.taxUsd.toFixed(2),
+      tax_jurisdiction: taxPreview.jurisdiction,
     },
   });
 
-  await trackCheckoutStarted({
-    userId: params.userId,
-    invite,
-    billingCycle: cycle,
+  await upsertUserSubscription({
+    user_id: params.userId,
+    stripe_customer_id: customerId,
+    stripe_subscription_id: subscription.id,
+    status: mapStripeSubscriptionStatus(subscription.status),
+    invite_code_id: meta.invite_code_id ?? null,
   });
 
-  if (!session.url) {
-    throw new Error("checkout_session_missing_url");
+  const invoice = subscription.latest_invoice as Stripe.Invoice | null;
+  const paymentIntent =
+    invoice && typeof invoice !== "string"
+      ? (invoice.payment_intent as Stripe.PaymentIntent | null)
+      : null;
+
+  if (!paymentIntent?.client_secret) {
+    throw new Error("subscription_missing_client_secret");
   }
-  return { url: session.url };
+
+  // Prefer the authoritative invoice total (includes Stripe Tax); fall back to
+  // our computed charge + previewed tax if the invoice isn't expanded.
+  const amountUsd =
+    invoice && typeof invoice !== "string" && invoice.total != null
+      ? invoice.total / 100
+      : chargeableUsd + taxPreview.taxUsd;
+
+  await trackCheckoutStarted({ userId: params.userId, invite, billingCycle: cycle });
+
+  return {
+    clientSecret: paymentIntent.client_secret,
+    subscriptionId: subscription.id,
+    amountUsd,
+  };
 }
 
 export async function createCustomerPortalSession(params: {
@@ -210,6 +490,27 @@ export async function handleStripeWebhook(
       const subscription = await stripe.subscriptions.retrieve(String(invoice.subscription));
       const userId = subscription.metadata.user_id;
       await syncSubscriptionFromStripe(subscription, userId);
+
+      const inviteCodeId = subscription.metadata.invite_code_id;
+      // First payment of a Payment Element subscription (no Checkout Session):
+      // redeem the invite and record completion here.
+      if (userId && invoice.billing_reason === "subscription_create") {
+        if (inviteCodeId) {
+          try {
+            await redeemInviteCode(inviteCodeId, userId);
+          } catch {
+            // Already redeemed / reusable — idempotent webhook retry
+          }
+        }
+        await insertAnalyticsEventAdmin({
+          user_id: userId,
+          event: "beta.checkout.completed",
+          props: { stripe_subscription_id: subscription.id, invoice_id: invoice.id },
+          cohort_id: subscription.metadata.cohort_id ?? null,
+          invite_code_id: inviteCodeId ?? null,
+          subscription_status: subscription.status,
+        });
+      }
 
       if (userId && invoice.billing_reason === "subscription_cycle") {
         await insertAnalyticsEventAdmin({

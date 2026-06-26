@@ -7,6 +7,7 @@ import { LoginShell } from "@/components/auth/LoginShell";
 import { LandingPricing } from "@/components/landing/LandingPricing";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
+import { resolveLoginDestination } from "@/lib/auth/login-next-cookie";
 
 /**
  * Sign-in page. Begin and "Sign in" both lead here.
@@ -22,9 +23,7 @@ type LoginPageProps = {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
-  const nextRaw = params.next ?? params.redirect ?? "/dashboard";
-  const next =
-    nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/dashboard";
+  const next = resolveLoginDestination(params.next, params.redirect);
   const desktopExchangeKeyHash = params.desktop_exchange_key_hash ?? "";
   const user = await getCurrentUser();
 

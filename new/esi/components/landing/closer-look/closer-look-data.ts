@@ -22,7 +22,7 @@ export type CloserFocus = "timeline" | "hero" | "split" | "diagram" | "machine";
 /** bleed = full canvas + glass overlay nav; framed = inset app card beside nav */
 export type CloserLayout = "bleed" | "framed";
 
-/** light = white product renders; ink = black field + line drawings */
+/** light = white product renders; ink = dark landing (charcoal shell + white stage + line art) */
 export type CloserTone = "light" | "ink";
 
 export type CloserFeature = {

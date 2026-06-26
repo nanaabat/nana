@@ -5,15 +5,19 @@ import Link from "next/link";
 import { useState } from "react";
 
 const BEATS = [
-  { p: 0.18, label: "1 · v40" },
-  { p: 0.38, label: "2 · fast forward" },
+  { p: 0.1, label: "edge · light" },
+  { p: 0.2, label: "1 · v40" },
+  { p: 0.38, label: "2 · scrub" },
   { p: 0.54, label: "3 · v80" },
-  { p: 0.72, label: "4 · compare" },
+  { p: 0.68, label: "4 · compare" },
+  { p: 0.78, label: "keep v40" },
+  { p: 0.86, label: "merge" },
+  { p: 0.94, label: "ship v80" },
 ] as const;
 
 /** Standalone preview — use in Cursor Simple Browser: /dev/neo-compare */
 export default function NeoCompareDevPage() {
-  const [progress, setProgress] = useState(0.65);
+  const [progress, setProgress] = useState(0.78);
 
   return (
     <main className="esi-neo-dev">
@@ -21,7 +25,7 @@ export default function NeoCompareDevPage() {
 
       <div className="esi-neo-dev__panel">
         <p className="esi-neo-dev__hint">
-          Dev preview · drag slider or tap a beat ·{" "}
+          Dev preview · Apple iPad carousel · drag slider or tap a beat ·{" "}
           <Link href="/#neo-compare" className="esi-neo-dev__link">
             full scroll on landing
           </Link>

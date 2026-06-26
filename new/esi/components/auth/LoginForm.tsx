@@ -38,7 +38,8 @@ function GoogleIcon() {
 export function LoginForm() {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
-  const nextParam = searchParams.get("next");
+  const nextParam =
+    searchParams.get("next") ?? searchParams.get("redirect");
   const desktopExchangeKeyHash = searchParams.get("desktop_exchange_key_hash");
 
   const [mounted, setMounted] = useState(false);

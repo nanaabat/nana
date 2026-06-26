@@ -1,7 +1,8 @@
 "use client";
 
+import { CompareOptionsCarousel } from "@/components/landing/neo-feature/CompareOptionsCarousel";
 import { GameWorldCompareScreen } from "@/components/landing/fashion-collab/GameWorldCompareScreen";
-import { NeoLaptopShell } from "@/components/landing/fashion-collab/NeoLaptopShell";
+import { NeoIpadCompareShell } from "@/components/landing/neo-feature/NeoIpadCompareShell";
 import type { CSSProperties } from "react";
 
 function clamp01(v: number) {
@@ -12,6 +13,10 @@ function seg(progress: number, a: number, b: number) {
   return clamp01((progress - a) / (b - a));
 }
 
+function easeOutCubic(t: number) {
+  return 1 - (1 - t) ** 3;
+}
+
 type Props = {
   progress: number;
 };
@@ -19,16 +24,22 @@ type Props = {
 export function NeoFeatureStage({ progress }: Props) {
   const p = progress;
 
-  const enter = seg(p, 0, 0.06);
-  const lidOpen = seg(p, 0, 0.14);
-  const screenOn = seg(p, 0.02, 0.1);
-  /* Once the screen wakes, swing camera to a frontal view so it is readable */
-  const cameraYaw = screenOn > 0.06 ? clamp01(Math.max(screenOn, seg(p, 0.04, 0.1))) : seg(p, 0.04, 0.1);
-  const cameraTilt = 1;
-  const scrub = seg(p, 0.28, 0.52);
-  const compare = seg(p, 0.58, 0.78);
-  const options = seg(p, 0.74, 0.9);
-  const zoom = seg(p, 0.8, 0.98);
+  const enter = easeOutCubic(seg(p, 0, 0.08));
+  const screenOn = easeOutCubic(seg(p, 0.04, 0.16));
+  const scrub = seg(p, 0.26, 0.52);
+  const compare = seg(p, 0.56, 0.74);
+  const options = seg(p, 0.7, 0.92);
+  const zoom = seg(p, 0.88, 0.98);
+
+  /* Apple-style rig: edge-on (90°) → low tilt → face-on */
+  const face = easeOutCubic(seg(p, 0.08, 0.28));
+  const edge = clamp01(1 - face * 1.15);
+  const tiltX = 52 * edge + 8 * (1 - edge) - zoom * 4;
+  const tiltY = -82 * edge + 6 * (1 - edge);
+  const scale = 0.68 + enter * 0.06 + face * 0.22 + zoom * 0.14;
+
+  /* Cover-flow carousel index 0 → 2 */
+  const carouselSlide = clamp01((options - 0.04) / 0.88) * 2;
 
   const capV40 = clamp01(seg(p, 0.14, 0.22) * (1 - seg(p, 0.26, 0.34)));
   const capScrub = clamp01(seg(p, 0.28, 0.36) * (1 - seg(p, 0.48, 0.56)));
@@ -37,14 +48,12 @@ export function NeoFeatureStage({ progress }: Props) {
 
   const stageStyle = {
     "--neo-enter": enter,
-    "--neo-lid-open": lidOpen,
-    "--neo-yaw": cameraYaw,
-    "--neo-tilt": cameraTilt,
     "--neo-screen": screenOn,
     "--neo-scrub": scrub,
     "--neo-compare": compare,
     "--neo-options": options,
     "--neo-zoom": zoom,
+    "--neo-edge": edge,
   } as CSSProperties;
 
   return (
@@ -79,12 +88,13 @@ export function NeoFeatureStage({ progress }: Props) {
       </div>
 
       <div className="esi-neo-feature__device">
-        <NeoLaptopShell
+        <NeoIpadCompareShell
           enter={enter}
-          lidOpen={lidOpen}
-          cameraYaw={cameraYaw}
-          cameraTilt={cameraTilt}
           screenOn={screenOn}
+          tiltX={tiltX}
+          tiltY={tiltY}
+          edge={edge}
+          scale={scale}
           zoom={zoom}
         >
           <GameWorldCompareScreen
@@ -93,8 +103,10 @@ export function NeoFeatureStage({ progress }: Props) {
             compare={compare}
             options={options}
             zoom={zoom}
+            carouselSlide={carouselSlide}
           />
-        </NeoLaptopShell>
+          <CompareOptionsCarousel slide={carouselSlide} visible={options} />
+        </NeoIpadCompareShell>
       </div>
     </div>
   );

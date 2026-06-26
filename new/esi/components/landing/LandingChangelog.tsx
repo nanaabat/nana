@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { ChangelogCard } from "@/components/time-travel/ChangelogCard";
 import { LandingSection } from "@/components/landing/LandingSection";
-import { ESI_CHANGELOG } from "@/lib/copy/changelog";
 import { landing } from "@/components/landing/landing-content";
+import { fetchPublishedChangelog } from "@/lib/db/team-content";
 
 /** Landing changelog strip — white band, light cards, time-machine copy. */
-export function LandingChangelog() {
-  const featured = ESI_CHANGELOG.slice(0, 4);
+export async function LandingChangelog() {
+  const entries = await fetchPublishedChangelog();
+  const featured = entries.slice(0, 4);
 
   return (
     <LandingSection id="changelog" className="esi-changelog-band">

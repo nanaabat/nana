@@ -11,7 +11,7 @@ import {
 } from "@/lib/billing/require-subscription";
 import type { SubscriptionStatus } from "@/types/billing";
 
-const APP_ROUTES = ["/dashboard", "/studio", "/projects", "/activity", "/billing", "/settings"];
+const APP_ROUTES = ["/dashboard", "/studio", "/projects", "/activity", "/billing", "/settings", "/admin"];
 const SUBSCRIPTION_EXEMPT = ["/billing"];
 const SUBSCRIPTION_GATED = ["/studio", "/projects", "/activity"];
 
@@ -50,7 +50,12 @@ async function userHasActiveSubscription(
 }
 
 export async function proxy(request: NextRequest) {
-  const response = NextResponse.next({ request });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
   const pathname = request.nextUrl.pathname;
 
   if (pathname === "/login") {
@@ -62,6 +67,19 @@ export async function proxy(request: NextRequest) {
         path: "/",
         maxAge: 30 * 60,
         sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      });
+    }
+
+    const nextDest =
+      request.nextUrl.searchParams.get("next") ??
+      request.nextUrl.searchParams.get("redirect");
+    if (nextDest?.startsWith("/") && !nextDest.startsWith("//")) {
+      response.cookies.set("esi_auth_next", nextDest, {
+        path: "/",
+        maxAge: 15 * 60,
+        sameSite: "lax",
+        httpOnly: true,
         secure: process.env.NODE_ENV === "production",
       });
     }
@@ -84,7 +102,15 @@ export async function proxy(request: NextRequest) {
     if (isAppRoute(pathname) && !isLoggedIn) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("next", pathname);
-      return NextResponse.redirect(loginUrl);
+      const redirect = NextResponse.redirect(loginUrl);
+      redirect.cookies.set("esi_auth_next", pathname, {
+        path: "/",
+        maxAge: 15 * 60,
+        sameSite: "lax",
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+      });
+      return redirect;
     }
 
     const requireSubscription = shouldRequirePaidSubscription();
@@ -130,6 +156,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/admin",
+    "/admin/:path*",
     "/dashboard/:path*",
     "/studio",
     "/studio/:path*",
@@ -137,6 +165,7 @@ export const config = {
     "/activity",
     "/billing",
     "/settings",
+    "/download/:path*",
     "/login",
     "/auth/:path*",
   ],

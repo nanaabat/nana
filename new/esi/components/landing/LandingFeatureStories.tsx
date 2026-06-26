@@ -2,11 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ForkArchitectureScene,
-  InheritArchitectureScene,
-  RejoinArchitectureScene,
+  ChapterBranchScene,
   chapterSceneProgress,
-} from "@/components/landing/ChapterArchitectureScenes";
+} from "@/components/landing/ChapterBranchScenes";
 import { ChapterLaptopStage } from "@/components/landing/ChapterLaptopStage";
 import { ChapterNarrative } from "@/components/landing/ChapterNarrative";
 import { ChapterStoryRail } from "@/components/landing/ChapterStoryRail";
@@ -36,9 +34,7 @@ function renderChapterScreen(id: ChapterStory["id"], active: boolean, beat: numb
 
   return (
     <div className={`esi-stories__chapter-stage ${active ? "is-active" : ""}`}>
-      {id === "inherit" ? <InheritArchitectureScene drawProgress={progress} /> : null}
-      {id === "rejoin" ? <RejoinArchitectureScene drawProgress={progress} /> : null}
-      {id === "fork" ? <ForkArchitectureScene drawProgress={progress} /> : null}
+      <ChapterBranchScene chapterId={id} drawProgress={progress} />
     </div>
   );
 }

@@ -1,23 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ESI_DESK } from "@/lib/copy/brand";
-
-const COMMIT_MSG = "Board export for review";
-
-const CHANGES = [
-  { name: "mapping.dwg", dot: "modified" as const },
-  { name: "kits/layout.pdf", dot: "modified" as const },
-  { name: "board export.png", dot: "added" as const },
-];
-
-const VERSIONS = [
-  { id: "v22", label: "v22" },
-  { id: "v23", label: "v23" },
-  { id: "v24", label: "v24", incoming: true },
-];
-
-type Beat = "scan" | "focus" | "typing" | "commit" | "sync" | "reveal" | "hold";
+import {
+  DESK_CHANGES,
+  useDeskShowcaseBeat,
+} from "@/components/desktop/useDeskShowcaseBeat";
 
 function WindowChrome({ title, meta }: { title: string; meta?: string }) {
   return (
@@ -34,68 +21,13 @@ function WindowChrome({ title, meta }: { title: string; meta?: string }) {
 }
 
 export function EsiDeskShowcase() {
-  const [beat, setBeat] = useState<Beat>("scan");
-  const [typed, setTyped] = useState(0);
-  const [activeFile, setActiveFile] = useState(0);
-  const [showV24, setShowV24] = useState(false);
+  const { beat, activeFile, showV24, message, isCommitting, isSyncing } = useDeskShowcaseBeat();
 
-  useEffect(() => {
-    let cancelled = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-
-    const wait = (ms: number) =>
-      new Promise<void>((resolve) => {
-        const id = setTimeout(() => resolve(), ms);
-        timers.push(id);
-      });
-
-    async function runLoop() {
-      while (!cancelled) {
-        setBeat("scan");
-        setTyped(0);
-        setShowV24(false);
-        for (let i = 0; i < CHANGES.length && !cancelled; i++) {
-          setActiveFile(i);
-          await wait(220);
-        }
-        await wait(350);
-
-        setBeat("focus");
-        setActiveFile(2);
-        await wait(450);
-
-        setBeat("typing");
-        for (let i = 1; i <= COMMIT_MSG.length && !cancelled; i++) {
-          setTyped(i);
-          await wait(36);
-        }
-        await wait(280);
-
-        setBeat("commit");
-        await wait(520);
-
-        setBeat("sync");
-        await wait(1100);
-
-        setBeat("reveal");
-        setShowV24(true);
-        await wait(1500);
-
-        setBeat("hold");
-        await wait(1200);
-      }
-    }
-
-    runLoop();
-    return () => {
-      cancelled = true;
-      timers.forEach(clearTimeout);
-    };
-  }, []);
-
-  const message = COMMIT_MSG.slice(0, typed);
-  const isCommitting = beat === "commit" || beat === "sync" || beat === "reveal" || beat === "hold";
-  const isSyncing = beat === "sync" || beat === "reveal";
+  const VERSIONS = [
+    { id: "v22", label: "v22" },
+    { id: "v23", label: "v23" },
+    { id: "v24", label: "v24", incoming: true },
+  ];
 
   return (
     <div className="esi-desk-show" data-beat={beat} aria-hidden>
@@ -131,7 +63,7 @@ export function EsiDeskShowcase() {
           <div className="esi-desk-show__pane">
             <p className="esi-desk-show__pane-label">Changes</p>
             <ul className="esi-desk-show__files">
-              {CHANGES.map((file, i) => (
+              {DESK_CHANGES.map((file, i) => (
                 <li
                   key={file.name}
                   className={`esi-desk-show__file${i === activeFile ? " is-active" : ""}`}

@@ -71,8 +71,47 @@ function roundUsd(amount: number): number {
   return Math.round(amount * 100) / 100;
 }
 
+/**
+ * Gross up the price so that, after Stripe deducts its processing fee
+ * (rate * charge + fixed) from the full charge, we still net the base amount.
+ * Solving net = charge - (rate*charge + fixed) = subtotal gives:
+ *   charge = (subtotal + fixed) / (1 - rate)
+ */
+export function grossUpForStripeFee(subtotalUsd: number): {
+  chargeableUsd: number;
+  processingFeeUsd: number;
+} {
+  if (subtotalUsd <= 0) return { chargeableUsd: 0, processingFeeUsd: 0 };
+  const chargeableUsd = roundUsd((subtotalUsd + STRIPE_FEE_FIXED_USD) / (1 - STRIPE_FEE_RATE));
+  const processingFeeUsd = roundUsd(chargeableUsd - subtotalUsd);
+  return { chargeableUsd, processingFeeUsd };
+}
+
 export function subtotalForCycle(cycle: BillingCycle, monthlyUsd = BETA_PRICE_USD): number {
   return cycle === "yearly" ? yearlyTotalFromMonthly(monthlyUsd) : monthlyUsd;
+}
+
+/** Parse a configured buffer percent (e.g. "5") into a safe number (0–50). */
+export function resolveBufferPercent(raw?: string | null): number {
+  const pct = Number.parseFloat((raw ?? "").trim());
+  if (!Number.isFinite(pct) || pct <= 0) return 0;
+  return Math.min(pct, 50);
+}
+
+/**
+ * Adds an optional revenue margin ("service fee", NOT tax) on top of the base
+ * price. Returns the extra amount and the new subtotal to charge.
+ */
+export function applyPriceBuffer(
+  subtotalUsd: number,
+  bufferPercent: number
+): { bufferUsd: number; bufferedSubtotalUsd: number } {
+  const pct = resolveBufferPercent(String(bufferPercent));
+  if (pct <= 0 || subtotalUsd <= 0) {
+    return { bufferUsd: 0, bufferedSubtotalUsd: roundUsd(subtotalUsd) };
+  }
+  const bufferUsd = roundUsd(subtotalUsd * (pct / 100));
+  return { bufferUsd, bufferedSubtotalUsd: roundUsd(subtotalUsd + bufferUsd) };
 }
 
 export function resolveTaxJurisdiction(country?: string, region?: string): TaxJurisdiction {

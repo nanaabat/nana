@@ -4,9 +4,9 @@ export function CloserBranchDiagram({ mode, tone = "light" }: { mode: "branch" |
   const isMerge = mode === "merge";
   const ink = tone === "ink";
 
-  const strokeMain = ink ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)";
-  const strokeActive = ink ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.36)";
-  const strokeMerge = ink ? "rgba(255,255,255,0.62)" : "rgba(0,0,0,0.4)";
+  const strokeMain = "rgba(0,0,0,0.2)";
+  const strokeActive = "rgba(0,0,0,0.36)";
+  const strokeMerge = "rgba(0,0,0,0.4)";
 
   return (
     <div className={`esi-closer-diagram-story${ink ? " esi-closer-diagram-story--ink" : ""}`}>

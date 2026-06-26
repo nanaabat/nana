@@ -65,9 +65,10 @@ export function ChapterTabletFrame({
           <div className="esi-chapters__tablet-side" aria-hidden />
           <div className="esi-chapters__tablet-edge-highlight" aria-hidden />
           <div className="esi-chapters__tablet-bezel">
-            <div className="esi-chapters__tablet-edge-glow" aria-hidden />
+            <div className="esi-chapters__tablet-camera" aria-hidden />
             <div className="esi-chapters__tablet-display">
               <div className="esi-chapters__tablet-screen-flip">{children}</div>
+              <div className="esi-chapters__tablet-home" aria-hidden />
             </div>
           </div>
           <div className="esi-chapters__tablet-glare" aria-hidden />

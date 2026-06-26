@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import "../workspace.css";
 import { AppLayoutClient } from "@/components/layout/AppLayoutClient";
+import { requestedAppPath } from "@/lib/auth/login-redirect";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
 import { subscriptionSummaryFromRow } from "@/lib/billing/require-subscription";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
@@ -25,7 +27,8 @@ export default async function AppLayout({
   }
 
   if (configured && !user) {
-    redirect("/login?redirect=/studio");
+    const next = await requestedAppPath();
+    redirect(`/login?next=${encodeURIComponent(next)}`);
   }
 
   const displayName =
@@ -35,12 +38,14 @@ export default async function AppLayout({
   const subRow = user ? await fetchUserSubscription(user.id) : null;
   const subscription = subscriptionSummaryFromRow(subRow);
   const planLabel = subscription?.active ? "Pro" : "Free";
+  const isAdmin = await isCurrentUserAdmin();
 
   return (
     <AppLayoutClient
       userDisplayName={displayName}
       userEmail={email}
       planLabel={planLabel}
+      isAdmin={isAdmin}
     >
       {children}
     </AppLayoutClient>

@@ -45,6 +45,10 @@ const PAGE_META: Record<string, PageMeta> = {
     eyebrow: "Account",
     title: "Settings",
   },
+  "/admin": {
+    eyebrow: "Team · Internal",
+    title: "Admin",
+  },
 };
 
 function metaForPath(pathname: string): PageMeta {
@@ -60,6 +64,7 @@ interface AppLayoutClientProps {
   userDisplayName: string;
   userEmail: string;
   planLabel: string;
+  isAdmin?: boolean;
 }
 
 export function AppLayoutClient({
@@ -67,6 +72,7 @@ export function AppLayoutClient({
   userDisplayName,
   userEmail,
   planLabel,
+  isAdmin = false,
 }: AppLayoutClientProps) {
   const pathname = usePathname() ?? "/studio";
   const meta = metaForPath(pathname);
@@ -81,6 +87,7 @@ export function AppLayoutClient({
         userDisplayName={userDisplayName}
         userEmail={userEmail}
         planLabel={planLabel}
+        isAdmin={isAdmin}
       >
         {children}
       </AppShell>

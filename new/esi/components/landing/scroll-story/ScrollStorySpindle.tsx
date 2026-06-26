@@ -42,12 +42,12 @@ export function ScrollStorySpindle({
   return (
     <svg viewBox="0 0 600 600" className="esi-ss-spindle-svg" aria-hidden>
       <g className="esi-ss-spindle-echoes">
-        <circle cx={SPINDLE_CX - 18} cy={SPINDLE_CY + 22} r={SPINDLE_RING.echoA} fill="none" stroke={tmInk(0.06)} strokeWidth={0.6} strokeDasharray="2 8" />
-        <circle cx={SPINDLE_CX + 10} cy={SPINDLE_CY - 8} r={SPINDLE_RING.echoB} fill="none" stroke={tmInk(0.05)} strokeWidth={0.5} strokeDasharray="4 10" />
+        <circle cx={SPINDLE_CX - 18} cy={SPINDLE_CY + 22} r={SPINDLE_RING.echoA} fill="none" stroke={tmInk(0.14)} strokeWidth={0.8} strokeDasharray="2 8" />
+        <circle cx={SPINDLE_CX + 10} cy={SPINDLE_CY - 8} r={SPINDLE_RING.echoB} fill="none" stroke={tmInk(0.12)} strokeWidth={0.7} strokeDasharray="4 10" />
       </g>
 
       <g className="esi-ss-spindle-phases">
-        <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.phase} fill="none" stroke={tmInk(0.12)} strokeWidth={1} />
+        <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.phase} fill="none" stroke={tmInk(0.28)} strokeWidth={1.1} />
         {TIME_MACHINE_BRAND.phases.map((phase, i) => {
           const [x, y] = polar(i * 90, SPINDLE_RING.phase - 22);
           const lit = i === (phaseLit >= 0 ? phaseLit : activePhase);
@@ -60,7 +60,7 @@ export function ScrollStorySpindle({
               dominantBaseline="middle"
               fontSize={lit ? 11.5 : 10}
               letterSpacing={lit ? 3.8 : 3}
-              fill={lit ? tmInk(0.95) : tmInk(0.42)}
+              fill={lit ? tmInk(0.98) : tmInk(0.58)}
               className={lit ? "esi-ss-spindle-phase--active" : undefined}
             >
               {phase}
@@ -70,7 +70,7 @@ export function ScrollStorySpindle({
       </g>
 
       <g className="esi-ss-spindle-ring esi-ss-spindle-ring--outer">
-        <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.tick} fill="none" stroke={tmInk(0.22)} strokeWidth={1} />
+        <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.tick} fill="none" stroke={tmInk(0.38)} strokeWidth={1.2} />
         {ticks.map((i) => {
           const angle = (i * 360) / 72;
           const major = i % 18 === 0;
@@ -85,7 +85,7 @@ export function ScrollStorySpindle({
               y1={y1}
               x2={x2}
               y2={y2}
-              stroke={major ? tmInk(0.8) : long ? tmInk(0.42) : tmInk(0.16)}
+              stroke={major ? tmInk(0.92) : long ? tmInk(0.55) : tmInk(0.28)}
               strokeWidth={major ? 1.6 : 1}
             />
           );
@@ -96,7 +96,7 @@ export function ScrollStorySpindle({
         className="esi-ss-spindle-ring esi-ss-spindle-ring--moments"
         style={{ transform: `rotate(${momentRot}deg)`, transformOrigin: `${SPINDLE_CX}px ${SPINDLE_CY}px` }}
       >
-        <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.moment} fill="none" stroke={tmInk(0.1)} strokeWidth={1} strokeDasharray="1 6" />
+        <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.moment} fill="none" stroke={tmInk(0.24)} strokeWidth={1.1} strokeDasharray="1 6" />
 
         {trail > 0 ? (
           <>
@@ -129,15 +129,15 @@ export function ScrollStorySpindle({
             <g key={kind} transform={`translate(${x} ${y})`}>
               {isActive ? (
                 <>
-                  <circle r="24" fill="none" stroke={tmInk(0.2)} strokeWidth={1} />
-                  <circle r="19" fill="none" stroke={tmInk(0.92)} strokeWidth={1.4} />
+                  <circle r="24" fill="none" stroke={tmInk(0.35)} strokeWidth={1.1} />
+                  <circle r="19" fill="none" stroke={tmInk(0.98)} strokeWidth={1.6} />
                 </>
               ) : (
                 <circle
                   r="14"
                   fill="none"
-                  stroke={passed ? tmInk(0.35) : tmInk(0.16)}
-                  strokeWidth={1}
+                  stroke={passed ? tmInk(0.52) : tmInk(0.3)}
+                  strokeWidth={1.1}
                 />
               )}
               <TimeMachineGlyph kind={kind} />
@@ -147,7 +147,7 @@ export function ScrollStorySpindle({
       </g>
 
       <g className="esi-ss-spindle-ring esi-ss-spindle-ring--mid">
-        <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.midDash} fill="none" stroke={tmInk(0.14)} strokeWidth={1} strokeDasharray="5 10" />
+        <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.midDash} fill="none" stroke={tmInk(0.26)} strokeWidth={1.1} strokeDasharray="5 10" />
       </g>
 
       <g className="esi-ss-spindle-needle">
@@ -156,7 +156,7 @@ export function ScrollStorySpindle({
           y1={SPINDLE_CY}
           x2={SPINDLE_CX}
           y2={SPINDLE_CY - SPINDLE_RING.moment + 28}
-          stroke={tmInk(0.25)}
+          stroke={tmInk(0.42)}
           strokeWidth={1}
           strokeDasharray="2 4"
         />
@@ -183,7 +183,7 @@ export function ScrollStorySpindle({
         </g>
       </g>
 
-      <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.inner} fill="none" stroke={tmInk(0.22)} strokeWidth={1} />
+      <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={SPINDLE_RING.inner} fill="none" stroke={tmInk(0.38)} strokeWidth={1.1} />
       {Array.from({ length: 24 }, (_, i) => i).map((i) => {
         const angle = i * 15;
         const long = i % 6 === 0;
@@ -191,16 +191,16 @@ export function ScrollStorySpindle({
         const [x1, y1] = polar(angle, innerR);
         const [x2, y2] = polar(angle, SPINDLE_RING.inner);
         return (
-          <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={long ? tmInk(0.55) : tmInk(0.14)} strokeWidth={1} />
+          <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={long ? tmInk(0.72) : tmInk(0.26)} strokeWidth={1} />
         );
       })}
 
-      <line x1={SPINDLE_CX - 16} y1={SPINDLE_CY} x2={SPINDLE_CX + 16} y2={SPINDLE_CY} stroke={tmInk(0.38)} strokeWidth={0.8} />
-      <line x1={SPINDLE_CX} y1={SPINDLE_CY - 16} x2={SPINDLE_CX} y2={SPINDLE_CY + 16} stroke={tmInk(0.38)} strokeWidth={0.8} />
+      <line x1={SPINDLE_CX - 16} y1={SPINDLE_CY} x2={SPINDLE_CX + 16} y2={SPINDLE_CY} stroke={tmInk(0.52)} strokeWidth={0.9} />
+      <line x1={SPINDLE_CX} y1={SPINDLE_CY - 16} x2={SPINDLE_CX} y2={SPINDLE_CY + 16} stroke={tmInk(0.52)} strokeWidth={0.9} />
 
       <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={7.5} fill={TM_HUB_FILL} />
-      <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={7.5} fill="none" stroke={tmInk(0.55)} strokeWidth={1.3} className="esi-ss-spindle-pulse" />
-      <text x={SPINDLE_CX} y={SPINDLE_CY + 26} textAnchor="middle" fontSize={9} letterSpacing={2.8} fill={tmInk(0.9)}>
+      <circle cx={SPINDLE_CX} cy={SPINDLE_CY} r={7.5} fill="none" stroke={tmInk(0.78)} strokeWidth={1.4} className="esi-ss-spindle-pulse" />
+      <text x={SPINDLE_CX} y={SPINDLE_CY + 26} textAnchor="middle" fontSize={9} letterSpacing={2.8} fill={tmInk(0.95)}>
         NOW
       </text>
     </svg>

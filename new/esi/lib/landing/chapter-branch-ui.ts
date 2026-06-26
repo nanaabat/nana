@@ -1,6 +1,16 @@
 import type { ChapterId } from "@/lib/copy/chapters";
 import { fade } from "@/lib/landing/chapter-tablet-motion";
 
+/** Shared white ink on black — chapters differ by diagram story, not hue. */
+export const CHAPTER_INK = {
+  accent: "rgba(255, 255, 255, 0.88)",
+  highlight: "#ffffff",
+  deep: "rgba(255, 255, 255, 0.38)",
+  surface: "rgba(255, 255, 255, 0.1)",
+  track: "rgba(255, 255, 255, 0.12)",
+  muted: "rgba(255, 255, 255, 0.48)",
+} as const;
+
 export type BranchNode = {
   id: string;
   label: string;
@@ -12,49 +22,50 @@ export type BranchNode = {
 export type ChapterMeta = {
   title: string;
   teaching: string;
-  /** Bold primary — molten orange, electric cyan, chrome */
   accent: string;
-  /** Sharp specular edge — ice white / cyan rim */
   highlight: string;
-  /** Deep body / shadow tone */
   deep: string;
-  /** Metallic node fill — no soft glow */
   surface: string;
   relation: "inherit" | "unite" | "split";
   stamps: string[];
   file: string;
+  /** Short label on spine mini-map */
+  spineLabel: string;
 };
 
 export const CHAPTER_META: Record<ChapterId, ChapterMeta> = {
   inherit: {
     title: "Inherit",
-    teaching: "Branch from parent. Geometry, materials, and intent carry forward.",
-    accent: "#4db8ff",
-    highlight: "#e8f4ff",
-    deep: "#0a1628",
-    surface: "#142a4a",
+    teaching: "Branch from parent. Geometry carries forward.",
+    spineLabel: "PARENT LINE",
+    accent: CHAPTER_INK.accent,
+    highlight: CHAPTER_INK.highlight,
+    deep: CHAPTER_INK.deep,
+    surface: CHAPTER_INK.surface,
     relation: "inherit",
     stamps: ["v01", "v02", "v03"],
     file: "collection.trunk",
   },
   rejoin: {
     title: "Rejoin",
-    teaching: "Peel off the trunk. Work solo. Merge back — nothing lost.",
-    accent: "#e85d1a",
-    highlight: "#7dd3fc",
-    deep: "#140a04",
-    surface: "#3d1808",
+    teaching: "Peel off. Work solo. Merge back.",
+    spineLabel: "PEEL · REJOIN",
+    accent: CHAPTER_INK.accent,
+    highlight: CHAPTER_INK.highlight,
+    deep: CHAPTER_INK.deep,
+    surface: CHAPTER_INK.surface,
     relation: "unite",
     stamps: ["trunk", "solo", "merged"],
     file: "solo.branch",
   },
   fork: {
     title: "Fork",
-    teaching: "Build on their design. Your work protected. Theirs cited.",
-    accent: "#dce4ee",
-    highlight: "#ff6b2b",
-    deep: "#08090c",
-    surface: "#1c2129",
+    teaching: "Build on theirs. Yours stays cited.",
+    spineLabel: "LICENSED FORK",
+    accent: CHAPTER_INK.accent,
+    highlight: CHAPTER_INK.highlight,
+    deep: CHAPTER_INK.deep,
+    surface: CHAPTER_INK.surface,
     relation: "split",
     stamps: ["theirs", "fork", "yours"],
     file: "licensed.fork",

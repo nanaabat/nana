@@ -12,12 +12,14 @@ import "./landing-chronicle-demo.css";
 import "./landing-fashion-collab.css";
 import "./landing-neo-feature.css";
 import "./landing-desktop-showcase.css";
+import "./landing-desktop-bento.css";
 import "./landing-time-travel-news.css";
 import "./landing-time-travel-invite.css";
 import "./landing-join-team.css";
 import "./landing-mobile.css";
 import "./landing-closer-apple.css";
 import { ThemeOverride } from "@/components/ThemeOverride";
+import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 
 export const metadata: Metadata = {
   title: "Esi · The design time machine",
@@ -35,7 +37,7 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeBootstrap = `(function(){try{var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/",host=location.hostname,devHost=host==="localhost"||host==="127.0.0.1";if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(join|changelog|time-travel)(\\/|$)/.test(path);t=(marketingLight&&!devHost)?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
+const themeBootstrap = `(function(){try{var FOLLOW=${JSON.stringify(OS_FOLLOW_HOSTS)};var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/",host=location.hostname,followOs=FOLLOW.indexOf(host)!==-1;if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(join|changelog|time-travel)(\\/|$)/.test(path);t=(marketingLight&&!followOs)?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
 
 export default function RootLayout({
   children,

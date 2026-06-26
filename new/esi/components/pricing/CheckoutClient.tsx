@@ -1,14 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startProCheckout } from "@/lib/billing/start-pro-checkout";
-import {
-  COUNTRY_OPTIONS,
-  US_STATE_OPTIONS,
-  type CheckoutEstimate,
-} from "@/lib/billing/checkout-estimate";
 import {
   buildCheckoutPath,
   pricingPage,
@@ -18,6 +13,10 @@ import {
   type BillingCycle,
 } from "@/lib/pricing/tiers";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
+import {
+  PaymentElementPanel,
+  type CheckoutBreakdown,
+} from "@/components/pricing/PaymentElementPanel";
 
 type CheckoutStep = "invite" | "payment";
 
@@ -28,6 +27,7 @@ type CheckoutClientProps = {
   canceled?: boolean;
   billingCycle?: BillingCycle;
   upgradeRequired?: boolean;
+  publishableKey?: string;
 };
 
 function formatUsd(amount: number): string {
@@ -41,6 +41,7 @@ export function CheckoutClient({
   canceled = false,
   billingCycle: initialCycle = "monthly",
   upgradeRequired = false,
+  publishableKey = "",
 }: CheckoutClientProps) {
   const router = useRouter();
   const tier = pricingTiers.pro;
@@ -48,14 +49,11 @@ export function CheckoutClient({
   const [step, setStep] = useState<CheckoutStep>(initialInviteCode.trim() ? "payment" : "invite");
   const [inviteCode, setInviteCode] = useState(initialInviteCode.trim().toUpperCase());
   const [complimentary, setComplimentary] = useState(false);
-  const [valid, setValid] = useState<boolean | null>(initialInviteCode.trim() ? null : null);
+  const [valid, setValid] = useState<boolean | null>(null);
   const [validating, setValidating] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [estimate, setEstimate] = useState<CheckoutEstimate | null>(null);
-  const [country, setCountry] = useState("US");
-  const [region, setRegion] = useState("");
-  const [showLocation, setShowLocation] = useState(false);
+  const [estimate, setEstimate] = useState<CheckoutBreakdown | null>(null);
 
   useEffect(() => {
     setBillingCycle(initialCycle);
@@ -66,10 +64,7 @@ export function CheckoutClient({
     tier.monthlyUsd != null ? yearlyEffectiveMonthly(tier.monthlyUsd) : null;
 
   function syncCheckoutUrl(cycle: BillingCycle, code = inviteCode) {
-    const path = buildCheckoutPath({
-      cycle,
-      invite: code.trim() || undefined,
-    });
+    const path = buildCheckoutPath({ cycle, invite: code.trim() || undefined });
     router.replace(path, { scroll: false });
   }
 
@@ -77,38 +72,6 @@ export function CheckoutClient({
     setBillingCycle(cycle);
     syncCheckoutUrl(cycle);
   }
-
-  const loadEstimate = useCallback(async () => {
-    const params = new URLSearchParams({ cycle: billingCycle });
-    if (complimentary) params.set("complimentary", "1");
-    if (country) params.set("country", country);
-    if (region) params.set("region", region);
-    try {
-      const res = await fetch(`/api/billing/estimate?${params.toString()}`);
-      const data = await res.json();
-      if (res.ok) {
-        setEstimate({
-          subtotalUsd: data.subtotalUsd,
-          stripeFeeUsd: data.stripeFeeUsd,
-          taxUsd: data.taxUsd,
-          taxRatePercent: data.taxRatePercent,
-          taxLabel: data.taxLabel,
-          jurisdiction: data.jurisdiction,
-          totalUsd: data.totalUsd,
-          periodLabel: data.periodLabel,
-        });
-        if (!region && data.detected?.region && country === "US") {
-          setRegion(data.detected.region);
-        }
-      }
-    } catch {
-      // keep last estimate
-    }
-  }, [billingCycle, complimentary, country, region]);
-
-  useEffect(() => {
-    void loadEstimate();
-  }, [loadEstimate]);
 
   useEffect(() => {
     if (!inviteCode.trim()) {
@@ -142,10 +105,7 @@ export function CheckoutClient({
   }, [initialInviteCode, valid]);
 
   function checkoutReturnPath(): string {
-    return buildCheckoutPath({
-      cycle: billingCycle,
-      invite: inviteCode.trim() || undefined,
-    });
+    return buildCheckoutPath({ cycle: billingCycle, invite: inviteCode.trim() || undefined });
   }
 
   function continueFromInvite() {
@@ -173,10 +133,7 @@ export function CheckoutClient({
     setError(null);
     setLoading(true);
     try {
-      const result = await startProCheckout({
-        inviteCode: inviteCode.trim(),
-        billingCycle,
-      });
+      const result = await startProCheckout({ inviteCode: inviteCode.trim(), billingCycle });
       if (!result.ok) {
         setError(result.message);
         return;
@@ -193,11 +150,12 @@ export function CheckoutClient({
     }
   }
 
-  const total = estimate?.totalUsd ?? 0;
-  const subtotal = estimate?.subtotalUsd ?? 0;
+  const subtotal = estimate?.subtotalUsd ?? tier.monthlyUsd ?? 0;
+  const serviceFee = estimate?.bufferUsd ?? 0;
+  const processingFee = estimate?.processingFeeUsd ?? 0;
   const tax = estimate?.taxUsd ?? 0;
-  const stripeFee = estimate?.stripeFeeUsd ?? 0;
   const taxPct = estimate?.taxRatePercent ?? 0;
+  const total = estimate?.totalUsd ?? subtotal + processingFee + tax;
   const period = estimate?.periodLabel ?? (billingCycle === "yearly" ? "per year" : "per month");
 
   return (
@@ -257,78 +215,35 @@ export function CheckoutClient({
             ) : null}
           </div>
 
-          {!complimentary && estimate ? (
+          {!complimentary ? (
             <>
               <dl className="esi-checkout-split__breakdown">
                 <div>
                   <dt>Subtotal</dt>
                   <dd>${formatUsd(subtotal)}</dd>
                 </div>
+                {serviceFee > 0 ? (
+                  <div>
+                    <dt>Service fee</dt>
+                    <dd>${formatUsd(serviceFee)}</dd>
+                  </div>
+                ) : null}
                 <div>
-                  <dt>
-                    Tax ({taxPct > 0 ? `${taxPct}%` : "0%"})
-                    <button
-                      type="button"
-                      className="esi-checkout-split__tax-edit"
-                      onClick={() => setShowLocation((v) => !v)}
-                      aria-label="Change tax location"
-                    >
-                      ⓘ
-                    </button>
-                  </dt>
-                  <dd>${formatUsd(tax)}</dd>
+                  <dt>Processing fee</dt>
+                  <dd>${formatUsd(processingFee)}</dd>
                 </div>
                 <div>
-                  <dt>Processing</dt>
-                  <dd>${formatUsd(stripeFee)}</dd>
+                  <dt>{taxPct > 0 ? `Tax (${taxPct}%)` : "Tax"}</dt>
+                  <dd>${formatUsd(tax)}</dd>
                 </div>
                 <div className="esi-checkout-split__breakdown-total">
                   <dt>Total due today</dt>
                   <dd>${formatUsd(total)}</dd>
                 </div>
               </dl>
-
-              {showLocation ? (
-                <div className="esi-checkout-split__location-panel">
-                  <label className="esi-checkout-split__location-field">
-                    <span>Country</span>
-                    <select
-                      className="esi-checkout-split__location-select"
-                      value={country}
-                      onChange={(e) => {
-                        setCountry(e.target.value);
-                        if (e.target.value !== "US") setRegion("");
-                      }}
-                    >
-                      {COUNTRY_OPTIONS.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {country === "US" ? (
-                    <label className="esi-checkout-split__location-field">
-                      <span>State</span>
-                      <select
-                        className="esi-checkout-split__location-select"
-                        value={region}
-                        onChange={(e) => setRegion(e.target.value)}
-                      >
-                        <option value="">Auto-detect</option>
-                        {US_STATE_OPTIONS.map((s) => (
-                          <option key={s.code} value={s.code}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : null}
-                  {estimate.taxLabel ? (
-                    <p className="esi-checkout-split__location-note">{estimate.taxLabel}</p>
-                  ) : null}
-                </div>
-              ) : null}
+              <p className="esi-checkout-split__summary-note">
+                Cancel anytime · Secure checkout by Stripe
+              </p>
             </>
           ) : null}
         </div>
@@ -336,6 +251,10 @@ export function CheckoutClient({
 
       <section className="esi-checkout-split__payment" aria-label="Checkout">
         <div className="esi-checkout-split__payment-inner">
+          <p className="esi-checkout-split__pay-title">
+            {step === "invite" ? "Enter your invite code" : "Complete your subscription"}
+          </p>
+
           {upgradeRequired ? (
             <p className="esi-checkout-split__notice">
               Pro is required for Studio and Rhino connect — complete checkout below.
@@ -379,67 +298,65 @@ export function CheckoutClient({
             </>
           ) : (
             <>
-              <p className="esi-checkout-split__section-label">Invite code</p>
-              <div className="esi-checkout-split__method-card">
-                <div className="esi-checkout-split__method-row">
-                  <span className="esi-checkout-split__method-radio" aria-hidden />
-                  <span className="esi-checkout-split__method-name">{inviteCode}</span>
-                  <button type="button" className="esi-checkout-split__link-btn" onClick={() => setStep("invite")}>
-                    Change
-                  </button>
-                </div>
+              <div className="esi-checkout-split__applied">
+                <span className="esi-checkout-split__applied-check" aria-hidden>
+                  ✓
+                </span>
+                <span className="esi-checkout-split__applied-text">
+                  <span className="esi-checkout-split__applied-label">Invite applied</span>
+                  <span className="esi-checkout-split__applied-code">{inviteCode}</span>
+                </span>
+                <button type="button" className="esi-checkout-split__link-btn" onClick={() => setStep("invite")}>
+                  Change
+                </button>
               </div>
 
-              {userEmail ? (
+              {!isLoggedIn ? (
+                <p className="esi-checkout-split__signin">
+                  <Link href={`/login?next=${encodeURIComponent(checkoutReturnPath())}`}>Sign in</Link> to continue.
+                </p>
+              ) : complimentary ? (
                 <>
                   <p className="esi-checkout-split__section-label">Contact information</p>
                   <label className="esi-checkout-split__field esi-checkout-split__field--plain">
                     <span className="sr-only">Email</span>
-                    <input type="email" value={userEmail} readOnly className="esi-checkout-split__input" />
+                    <input type="email" value={userEmail ?? ""} readOnly className="esi-checkout-split__input" />
                   </label>
+                  <button
+                    type="button"
+                    className="esi-checkout-split__submit"
+                    disabled={loading || valid !== true}
+                    onClick={pay}
+                  >
+                    {loading ? "Processing…" : "Activate access"}
+                  </button>
+                  <p className="esi-checkout-split__legal">Complimentary access — no charge.</p>
                 </>
+              ) : valid === true ? (
+                <PaymentElementPanel
+                  publishableKey={publishableKey}
+                  inviteCode={inviteCode.trim()}
+                  billingCycle={billingCycle}
+                  email={userEmail}
+                  onBreakdown={setEstimate}
+                  onError={setError}
+                />
+              ) : validating ? (
+                <p className="esi-checkout-split__hint">Validating invite code…</p>
               ) : (
-                <p className="esi-checkout-split__signin">
-                  <Link href={`/login?next=${encodeURIComponent(checkoutReturnPath())}`}>Sign in</Link> to continue.
-                </p>
-              )}
-
-              {!complimentary ? (
                 <>
-                  <p className="esi-checkout-split__section-label">Payment method</p>
-                  <div className="esi-checkout-split__method-card">
-                    <div className="esi-checkout-split__method-row esi-checkout-split__method-row--head">
-                      <span className="esi-checkout-split__method-radio is-selected" aria-hidden />
-                      <span className="esi-checkout-split__method-name">Card</span>
-                    </div>
-                    <div className="esi-checkout-split__method-nested">
-                      <span>Stripe Checkout</span>
-                      <span className="esi-checkout-split__method-detail">Secure payment</span>
-                    </div>
-                  </div>
+                  <p className="esi-checkout-split__error">
+                    This invite code is invalid or has already been used. Enter a different code to continue.
+                  </p>
+                  <button
+                    type="button"
+                    className="esi-checkout-split__submit"
+                    onClick={() => setStep("invite")}
+                  >
+                    Use a different code
+                  </button>
                 </>
-              ) : null}
-
-              <button
-                type="button"
-                className="esi-checkout-split__submit"
-                disabled={loading || valid !== true}
-                onClick={pay}
-              >
-                {loading
-                  ? "Processing…"
-                  : complimentary
-                    ? "Activate access"
-                    : isLoggedIn
-                      ? "Subscribe"
-                      : "Sign in & subscribe"}
-              </button>
-
-              <p className="esi-checkout-split__legal">
-                {complimentary
-                  ? "Complimentary access — no charge."
-                  : "By subscribing, you authorize Esi to charge you according to the terms until you cancel."}
-              </p>
+              )}
             </>
           )}
 

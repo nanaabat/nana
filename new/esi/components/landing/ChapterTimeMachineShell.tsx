@@ -8,7 +8,6 @@ import {
   ChapterHero,
   ChapterVersionRail,
 } from "@/components/landing/ChapterBranchPanel";
-import { chapterMeta } from "@/lib/landing/chapter-branch-ui";
 import { chapterTabletTurn } from "@/lib/landing/chapter-tablet-motion";
 
 type Props = {
@@ -25,7 +24,6 @@ export function ChapterTimeMachineShell({ chapterIndex, beat, children }: Props)
   if (!chapter) return null;
 
   const turn = chapterTabletTurn(beat);
-  const meta = chapterMeta(chapter.id);
 
   return (
     <div
@@ -35,10 +33,6 @@ export function ChapterTimeMachineShell({ chapterIndex, beat, children }: Props)
         {
           "--tm-turn": turn,
           "--tm-beat": beat,
-          "--tm-accent": meta.accent,
-          "--tm-highlight": meta.highlight,
-          "--tm-deep": meta.deep,
-          "--tm-surface": meta.surface,
         } as CSSProperties
       }
     >

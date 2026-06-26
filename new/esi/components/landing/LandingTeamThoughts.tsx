@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { TeamThoughtCard } from "@/components/time-travel/TeamThoughtCard";
 import { LandingSection } from "@/components/landing/LandingSection";
-import { TEAM_THOUGHTS } from "@/lib/copy/team-thoughts";
 import { landing } from "@/components/landing/landing-content";
+import { fetchPublishedTeamNews } from "@/lib/db/team-content";
 
 /** Team notes — separate from the feature changelog. */
-export function LandingTeamThoughts() {
-  const featured = TEAM_THOUGHTS.slice(0, 4);
+export async function LandingTeamThoughts() {
+  const entries = await fetchPublishedTeamNews();
+  const featured = entries.slice(0, 4);
 
   return (
     <LandingSection id="time-travel" className="esi-tt-news-band">

@@ -1,11 +1,10 @@
-import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { isAdminEmail } from "@/lib/billing/admin";
+import { getAdminUserOrNull } from "@/lib/auth/require-admin";
 import { fetchBetaMetricsSummary } from "@/lib/db/analytics";
 
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
-  if (!user?.email || !isAdminEmail(user.email)) {
+  const admin = await getAdminUserOrNull();
+  if (!admin) {
     return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
   }
 

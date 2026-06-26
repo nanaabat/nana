@@ -9,6 +9,7 @@ type Props = {
   compare: number;
   options: number;
   zoom?: number;
+  carouselSlide?: number;
 };
 
 type Phase = "v40" | "scrub" | "v80" | "compare";
@@ -21,16 +22,15 @@ function versionAt(scrub: number) {
   return Math.round(40 + scrub * 40);
 }
 
-function resolvePhase(scrub: number, compare: number): Phase {
-  if (compare > 0.12) return "compare";
+function resolvePhase(scrub: number, compare: number, options: number): Phase {
+  if (options > 0.08 || compare > 0.35) return "compare";
   if (scrub > 0.88) return "v80";
   if (scrub > 0.06) return "scrub";
   return "v40";
 }
 
 /**
- * Full-bleed game worlds inside the violet laptop screen.
- * HUD floats on top; violet wash merges worlds into the lid aesthetic.
+ * Game worlds on pure black — carousel overlays during compare beat.
  */
 export function GameWorldCompareScreen({
   screenOn,
@@ -38,15 +38,16 @@ export function GameWorldCompareScreen({
   compare,
   options,
   zoom = 0,
+  carouselSlide = 0,
 }: Props) {
   const on = clamp01(screenOn);
   const s = clamp01(scrub);
   const cmp = clamp01(compare);
   const opt = clamp01(options);
   const z = clamp01(zoom);
-  const phase = resolvePhase(s, cmp);
+  const phase = resolvePhase(s, cmp, opt);
   const ver = versionAt(s);
-  const splitWipe = 18 + cmp * 64;
+  const worldFade = clamp01(1 - opt * 1.15);
 
   return (
     <div
@@ -58,44 +59,29 @@ export function GameWorldCompareScreen({
           "--neo-compare": cmp,
           "--neo-options": opt,
           "--neo-zoom": z,
-          "--neo-wipe": splitWipe,
+          "--neo-carousel-slide": carouselSlide,
+          "--neo-world-fade": worldFade,
         } as CSSProperties
       }
       aria-hidden
     >
-      {/* Game worlds — fill the entire display */}
       <div className="esi-neo-fill__stage">
         <div className="esi-neo-fill__view esi-neo-fill__view--single">
           <div className="esi-neo-fill__world esi-neo-fill__world--v40">
             <FloatingIsle2DScene variant="v40" />
-            <span className="esi-neo-fill__scanlines" />
           </div>
           <div className="esi-neo-fill__world esi-neo-fill__world--v80">
             <FloatingIsle2DScene variant="v80" />
           </div>
-          <div className="esi-neo-fill__violet-wash" />
+          <div className="esi-neo-fill__scanlines" aria-hidden />
           {phase === "scrub" ? (
             <div className="esi-neo-fill__scrub-fx" aria-hidden>
               <span /><span /><span />
             </div>
           ) : null}
         </div>
-
-        <div className="esi-neo-fill__view esi-neo-fill__view--split">
-          <div className="esi-neo-fill__pane">
-            <FloatingIsle2DScene variant="v40" />
-            <span className="esi-neo-fill__scanlines" />
-            <div className="esi-neo-fill__violet-wash esi-neo-fill__violet-wash--pane" />
-          </div>
-          <div className="esi-neo-fill__pane esi-neo-fill__pane--new">
-            <FloatingIsle2DScene variant="v80" />
-            <div className="esi-neo-fill__violet-wash esi-neo-fill__violet-wash--pane esi-neo-fill__violet-wash--light" />
-          </div>
-          <div className="esi-neo-fill__split-wipe" />
-        </div>
       </div>
 
-      {/* Minimal HUD — does not steal screen space */}
       <div className="esi-neo-fill__hud">
         <div className="esi-neo-fill__hud-top">
           <span className="esi-neo-fill__pill esi-neo-fill__pill--ver">
@@ -119,15 +105,6 @@ export function GameWorldCompareScreen({
           <span className={`esi-neo-fill__tag${phase === "v40" ? " is-on" : ""}`}>v40</span>
           <span className={`esi-neo-fill__tag${phase === "scrub" ? " is-on" : ""}`}>···</span>
           <span className={`esi-neo-fill__tag${phase === "v80" || phase === "compare" ? " is-on" : ""}`}>v80</span>
-        </div>
-
-        <div className="esi-neo-fill__hud-compare">
-          <p className="esi-neo-fill__compare-label">Compare options</p>
-          <div className="esi-neo-fill__compare-btns">
-            <span>Keep v40</span>
-            <span className="is-merge">Merge</span>
-            <span>Ship v80</span>
-          </div>
         </div>
       </div>
     </div>

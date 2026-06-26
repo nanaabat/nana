@@ -17,26 +17,40 @@ export function CloserHeroCar({
   const muted = variant === "base" || variant === "restore";
 
   if (variant === "ink" || wireframe) {
+    const bodyOpacity = muted ? 0.42 : 0.92;
+    const detailOpacity = muted ? 0.3 : 0.58;
+    const accentOpacity = muted ? 0.35 : 0.78;
+
     return (
       <svg viewBox="0 0 420 200" className={className} aria-hidden role="presentation">
+        <defs>
+          <linearGradient id={`${uid}-ground`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#1d1d1f" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#1d1d1f" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="210" cy="168" rx="130" ry="14" fill={`url(#${uid}-ground)`} />
         <g
           fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
+          stroke="#1d1d1f"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <ellipse cx="210" cy="168" rx="130" ry="14" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
           <path
             d="M 48 128 L 48 108 L 72 92 L 118 78 L 198 76 L 262 88 L 318 104 L 358 118 L 358 132 L 48 128 Z"
-            strokeOpacity={muted ? 0.55 : 1}
+            strokeWidth="1.75"
+            strokeOpacity={bodyOpacity}
           />
           <path
             d="M 108 108 L 128 82 L 248 80 L 278 108 Z"
-            strokeWidth="1.2"
-            strokeOpacity={showWindow ? 1 : muted ? 0.4 : 0.65}
+            strokeWidth="1.5"
+            strokeOpacity={showWindow ? accentOpacity : detailOpacity}
           />
-          <path d="M 48 108 L 72 92 L 118 78 L 198 76" stroke="rgba(255,255,255,0.45)" />
+          <path
+            d="M 48 108 L 72 92 L 118 78 L 198 76"
+            strokeWidth="1.35"
+            strokeOpacity={detailOpacity}
+          />
           {showDoor ? (
             <rect
               x="148"
@@ -44,16 +58,22 @@ export function CloserHeroCar({
               width="72"
               height="22"
               rx="2"
-              stroke="rgba(255,255,255,0.85)"
-              strokeWidth="1.8"
+              strokeOpacity={accentOpacity}
+              strokeWidth="2"
             />
           ) : null}
-          <circle cx="118" cy="132" r="20" strokeOpacity={muted ? 0.45 : 1} />
-          <circle cx="118" cy="132" r="11" strokeWidth="1" strokeOpacity={muted ? 0.35 : 0.7} />
-          <circle cx="298" cy="132" r="20" strokeOpacity={muted ? 0.45 : 1} />
-          <circle cx="298" cy="132" r="11" strokeWidth="1" strokeOpacity={muted ? 0.35 : 0.7} />
-          <line x1="198" y1="76" x2="210" y2="68" strokeWidth="1" stroke="rgba(255,255,255,0.35)" />
-          <line x1="262" y1="88" x2="275" y2="78" strokeWidth="1" stroke="rgba(255,255,255,0.35)" />
+          <circle cx="118" cy="132" r="20" strokeWidth="1.6" strokeOpacity={bodyOpacity} />
+          <circle cx="118" cy="132" r="11" strokeWidth="1.2" strokeOpacity={detailOpacity} />
+          <circle cx="298" cy="132" r="20" strokeWidth="1.6" strokeOpacity={bodyOpacity} />
+          <circle cx="298" cy="132" r="11" strokeWidth="1.2" strokeOpacity={detailOpacity} />
+          <line x1="198" y1="76" x2="210" y2="68" strokeWidth="1.2" strokeOpacity={detailOpacity} />
+          <line x1="262" y1="88" x2="275" y2="78" strokeWidth="1.2" strokeOpacity={detailOpacity} />
+          <path
+            d="M 72 92 L 198 76 L 318 104"
+            strokeWidth="1"
+            strokeOpacity={0.18}
+            strokeDasharray="3 5"
+          />
         </g>
       </svg>
     );

@@ -8,6 +8,7 @@ import {
   CLOSER_IDS,
   type CloserFeature,
   type CloserId,
+  type CloserTone,
 } from "@/components/landing/closer-look/closer-look-data";
 
 function PlusIcon() {
@@ -128,6 +129,7 @@ function CloserNav({
 export function LandingCloserLook() {
   const [active, setActive] = useState<CloserId>("capture");
   const [expanded, setExpanded] = useState<CloserId | null>("capture");
+  const [tone] = useState<CloserTone>("light");
   const prevRef = useRef<CloserId>("capture");
 
   const activeFeature: CloserFeature = CLOSER_FEATURES.find((f) => f.id === active)!;
@@ -175,7 +177,7 @@ export function LandingCloserLook() {
 
         <div
           className={`esi-closer-apple__shell esi-closer-apple__shell--${activeFeature.layout}`}
-          data-tone="light"
+          data-tone={tone}
         >
           {framed ? nav : null}
 
@@ -185,13 +187,13 @@ export function LandingCloserLook() {
             role="tabpanel"
             data-active={active}
             data-layout={activeFeature.layout}
-            data-tone="light"
+            data-tone={tone}
           >
             <CloserStage
               active={active}
               camera={activeFeature.camera}
               focus={activeFeature.focus}
-              tone="light"
+              tone={tone}
             />
           </div>
 

@@ -1473,6 +1473,164 @@ html:has(.esi-checkout-page) body {
   opacity: 0.9;
 }
 
+.esi-checkout-split__pay-title {
+  margin: 0 0 1.15rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: rgba(0, 0, 0, 0.9);
+}
+
+/* "Invite applied" confirmation chip. */
+.esi-checkout-split__applied {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 0.6rem;
+  background: rgba(0, 0, 0, 0.025);
+}
+
+.esi-checkout-split__applied-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #0a7d3d;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.esi-checkout-split__applied-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  line-height: 1.2;
+}
+
+.esi-checkout-split__applied-label {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.esi-checkout-split__applied-code {
+  font-family: var(--esi-font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+/* Secure-payment trust line under the subscribe button. */
+.esi-checkout-split__secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0.7rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.esi-checkout-split__secure svg {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+/* Reassurance note under the order summary total. */
+.esi-checkout-split__summary-note {
+  margin: 0.9rem 0 0;
+  font-size: 0.72rem;
+  color: var(--co-sum-dimmer);
+}
+
+/* Stripe Express Checkout (the green "Pay with Link" / wallet button). */
+.esi-express {
+  margin-bottom: 0.25rem;
+}
+
+.esi-checkout-split__or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0 1.15rem;
+  color: rgba(0, 0, 0, 0.4);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.esi-checkout-split__or::before,
+.esi-checkout-split__or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+/* Plain read-only email row (Link lives in the express button, not here). */
+.esi-checkout-split__email {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 0.6rem;
+  background: rgba(0, 0, 0, 0.025);
+  font-size: 0.88rem;
+}
+
+.esi-checkout-split__email-label {
+  color: rgba(0, 0, 0, 0.5);
+  font-weight: 500;
+}
+
+.esi-checkout-split__email-value {
+  color: rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Stripe Payment Element rendered inline within our own checkout design. */
+.esi-payment-element {
+  margin-top: 0.85rem;
+  min-height: 14rem;
+}
+
+.esi-payment-element .esi-checkout-split__submit {
+  margin-top: 1.1rem;
+}
+
+/* Billing address captured in our own design (feeds Stripe Tax). */
+.esi-checkout-split__address {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.esi-checkout-split__address-row {
+  display: grid;
+  grid-template-columns: 1fr 5rem;
+  gap: 0.5rem;
+}
+
+.esi-checkout-split__address select.esi-checkout-split__input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23666' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  padding-right: 1.9rem;
+}
+
 .esi-checkout-split__submit:disabled {
   opacity: 0.35;
   cursor: not-allowed;

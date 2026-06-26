@@ -1,3 +1,4 @@
+import { LandingAnalytics } from "@/components/analytics/LandingAnalytics";
 import { LandingAppleLead } from "@/components/landing/LandingAppleLead";
 import { LandingCta } from "@/components/landing/LandingCta";
 import { LandingDeferredStory } from "@/components/landing/LandingDeferredSections";
@@ -21,6 +22,7 @@ import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 export default function LandingPage() {
   return (
     <LandingMeProvider>
+      <LandingAnalytics />
       <div className="esi-landing esi-landing--aba min-h-screen">
         <div className="esi-landing__story-canvas" aria-hidden />
         <div className="relative z-10">
@@ -65,11 +67,9 @@ export default function LandingPage() {
             <LandingTimeMachineDemo />
           </LandingSection>
 
-          <LandingSection id="desktop">
-            <div className="mx-auto max-w-6xl">
-              <div className="esi-landing__apple-card esi-desk-card-wrap p-6 md:p-8 lg:p-10">
-                <DesktopDownloadCard />
-              </div>
+          <LandingSection id="desktop" className="esi-landing__band--desktop">
+            <div className="esi-landing__desktop-inner mx-auto max-w-6xl">
+              <DesktopDownloadCard />
             </div>
           </LandingSection>
 

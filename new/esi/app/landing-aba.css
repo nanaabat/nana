@@ -200,6 +200,15 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   padding-top: clamp(4rem, 10vw, 6rem);
 }
 
+/* Desktop band — open layout, no card shell */
+.esi-landing.esi-landing--aba .esi-landing__band--desktop {
+  padding-block: clamp(3.5rem, 8vw, 5.5rem);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__desktop-inner {
+  padding: 0;
+}
+
 .esi-landing.esi-landing--aba .esi-landing__deferred-placeholder {
   background: transparent;
   border: none;

@@ -22,10 +22,10 @@ html[data-esi-theme="dark"]:has(.esi-landing--aba) {
   --esi-tm-ink-g: 245;
   --esi-tm-ink-b: 247;
   --esi-tm-ink-solid: #f5f5f7;
-  --esi-tm-stamp-bg: rgba(29, 29, 31, 0.96);
-  --esi-tm-stamp-fg: #f5f5f7;
+  --esi-tm-stamp-bg: #ffffff;
+  --esi-tm-stamp-fg: #1d1d1f;
   --esi-tm-hub-fill: #f5f5f7;
-  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.88);
+  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.92);
   --esi-ss-chrome-r: 245;
   --esi-ss-chrome-g: 245;
   --esi-ss-chrome-b: 247;
@@ -50,7 +50,22 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba {
   --esi-surface: #1d1d1f;
   --esi-surface-elevated: #2c2c2e;
   --esi-landing-canvas: #000000;
+  --esi-text: #ffffff;
   --esi-text-muted: #a1a1a6;
+  --esi-accent: #ffffff;
+  /* Spindle / Chronicle dial — light ink on black field */
+  --esi-tm-ink-r: 245;
+  --esi-tm-ink-g: 245;
+  --esi-tm-ink-b: 247;
+  --esi-tm-ink-solid: #f5f5f7;
+  --esi-tm-stamp-bg: #ffffff;
+  --esi-tm-stamp-fg: #1d1d1f;
+  --esi-tm-hub-fill: #f5f5f7;
+  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.92);
+  --esi-ss-chrome-r: 245;
+  --esi-ss-chrome-g: 245;
+  --esi-ss-chrome-b: 247;
+  --esi-ss-chrome-solid: #f5f5f7;
   background: #000000;
   color: var(--esi-text);
 }
@@ -157,10 +172,16 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__film-cta
 
 /* Cards + bands — depth from content, not borders */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__apple-card,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__window,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-card-wrap {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__window {
   border-color: transparent;
   background: #1d1d1f;
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__band--desktop,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__desktop-inner {
+  background: transparent;
+  border: none;
   box-shadow: none;
 }
 
@@ -270,7 +291,29 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-film-beats__item.
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story {
-  --esi-ss-accent: rgba(245, 245, 247, 0.45);
+  --esi-ss-accent: rgba(245, 245, 247, 0.72);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__title {
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__tag,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__bridge-eyebrow {
+  color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__line,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__bridge-title {
+  color: #d1d1d6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-ss-spindle-svg text {
+  paint-order: stroke fill;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-ss-spindle-phase--active {
+  font-weight: 600;
 }
 
 /* Desktop showcase */
@@ -361,12 +404,17 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chronicle-demo__s
   background: #f5f5f7;
 }
 
-/* ─── Closer look card ─── */
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__shell[data-tone="light"] {
-  background: #1a1a1c;
-  color: #f5f5f7;
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+/* ─── Closer look — dark landing: black section band, white bubble card ─── */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer {
+  background: #000000;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__shell[data-tone="light"],
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__shell[data-tone="ink"] {
+  background: #ffffff;
+  color: #1d1d1f;
+  border-color: rgba(0, 0, 0, 0.06);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__nav-item {
@@ -682,23 +730,22 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__dot {
 
 /* ═══ Desk download showcase ═══ */
 
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-show {
-  background:
-    radial-gradient(ellipse 90% 70% at 50% 35%, rgba(255, 112, 67, 0.06), transparent 72%),
-    linear-gradient(160deg, #1d1d1f 0%, #000000 48%, #1d1d1f 100%);
-}
-
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-show__grain {
-  opacity: 0.28;
-  mix-blend-mode: soft-light;
-}
-
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-show__vignette {
-  background: radial-gradient(ellipse 85% 75% at 50% 50%, transparent 35%, rgba(0, 0, 0, 0.35) 100%);
-}
-
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-card__copy .esi-landing__apple-lead-soft {
   color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-card__download {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: #f5f5f7;
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-card__download:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  transform: none;
 }
 
 /* ═══ ISO / film diagram accents ═══ */

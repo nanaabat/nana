@@ -70,6 +70,12 @@ function RailIcon({ name }: { name: string }) {
           <path d="M2 7h12" stroke="currentColor" strokeWidth="1.2" />
         </svg>
       );
+    case "analytics":
+      return (
+        <svg {...common}>
+          <path d="M2 12V8M6 12V5M10 12V9M14 12V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -82,16 +88,21 @@ function isActive(pathname: string, href: string): boolean {
   return false;
 }
 
+const ADMIN_LINK = { href: "/admin", label: "Analytics", icon: "analytics" } as const;
+
 type WorkspaceRailProps = {
   userName: string;
   userEmail: string;
   planLabel: string;
+  isAdmin?: boolean;
 };
 
-export function WorkspaceRail({ userName, userEmail, planLabel }: WorkspaceRailProps) {
+type RailItem = { href: string; label: string; icon: string };
+
+export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false }: WorkspaceRailProps) {
   const pathname = usePathname() ?? "/studio";
 
-  function link(item: (typeof PRIMARY)[number] | (typeof SECONDARY)[number]) {
+  function link(item: RailItem) {
     const active = isActive(pathname, item.href);
     return (
       <Link
@@ -118,6 +129,12 @@ export function WorkspaceRail({ userName, userEmail, planLabel }: WorkspaceRailP
         {PRIMARY.map(link)}
         <div className="esi-workspace__rail-divider" aria-hidden />
         {SECONDARY.map(link)}
+      {isAdmin ? (
+        <>
+          <div className="esi-workspace__rail-divider" aria-hidden />
+          {link(ADMIN_LINK)}
+        </>
+      ) : null}
       </nav>
 
       <div className="esi-workspace__rail-footer">

@@ -7,6 +7,20 @@ import type { CloserCamera, CloserFocus, CloserId, CloserTone } from "@/componen
 
 const VERSIONS = ["v01", "v02", "v03", "v04", "v05", "v06", "v07", "v08", "v09", "v10", "v11", "v12"];
 
+function carVariant(
+  active: CloserId,
+  tone: CloserTone,
+  mode: "hero" | "compare-base" | "compare-full",
+): "full" | "door" | "base" | "restore" | "ink" {
+  if (active === "capture" && mode === "hero") return "ink";
+  if (tone === "ink") return "ink";
+  if (mode === "compare-base") return "base";
+  if (mode === "compare-full") return "full";
+  if (active === "restore") return "restore";
+  if (active === "capture") return "full";
+  return "door";
+}
+
 type Props = {
   active: CloserId;
   camera: CloserCamera;
@@ -68,14 +82,14 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
                 <div className="esi-closer-apple__compare-half esi-closer-apple__compare-half--before">
                   <span className="esi-closer-apple__pane-label esi-closer-apple__glass-bubble">v05</span>
                   <div className="esi-closer-apple__compare-fit">
-                    <CloserHeroCar variant="base" className="esi-closer-apple__car esi-closer-apple__car--compare" />
+                    <CloserHeroCar variant={carVariant(active, tone, "compare-base")} className="esi-closer-apple__car esi-closer-apple__car--compare" />
                   </div>
                 </div>
                 <div className="esi-closer-apple__pane-divider" aria-hidden />
                 <div className="esi-closer-apple__compare-half esi-closer-apple__compare-half--after">
                   <span className="esi-closer-apple__pane-label esi-closer-apple__glass-bubble">v08</span>
                   <div className="esi-closer-apple__compare-fit">
-                    <CloserHeroCar variant="full" className="esi-closer-apple__car esi-closer-apple__car--compare" />
+                    <CloserHeroCar variant={carVariant(active, tone, "compare-full")} className="esi-closer-apple__car esi-closer-apple__car--compare" />
                   </div>
                   <div className="esi-closer-apple__diff-markers" aria-hidden>
                     <span className="esi-closer-apple__diff-bubble esi-closer-apple__glass-bubble">roof</span>
@@ -105,13 +119,7 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
               className={`esi-closer-apple__layer esi-closer-apple__layer--car ${!["compare", "branch", "merge", "machine"].includes(active) ? "is-active" : ""}`}
             >
               <CloserHeroCar
-                variant={
-                  active === "restore"
-                    ? "restore"
-                    : active === "capture"
-                      ? "full"
-                      : "door"
-                }
+                variant={carVariant(active, tone, "hero")}
                 className="esi-closer-apple__car"
               />
 
