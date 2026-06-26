@@ -298,7 +298,7 @@ function InnerForm({
               state: a.state,
               postalCode: a.postal_code,
               line1: a.line1,
-              line2: a.line2,
+              line2: a.line2 ?? undefined,
               city: a.city,
             },
             e.complete

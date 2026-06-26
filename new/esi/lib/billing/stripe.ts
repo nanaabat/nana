@@ -136,7 +136,9 @@ export async function previewTax(params: {
     const pct = breakdown?.tax_rate_details?.percentage_decimal
       ? Number(breakdown.tax_rate_details.percentage_decimal)
       : 0;
-    const jurisdiction = breakdown?.jurisdiction?.display_name ?? "";
+    const jurisdiction =
+      (breakdown as { jurisdiction?: { display_name?: string } } | undefined)
+        ?.jurisdiction?.display_name ?? "";
     return { taxUsd, taxRatePercent: pct, jurisdiction, active: true };
   } catch (err) {
     if (isTaxInactiveError(err)) {
