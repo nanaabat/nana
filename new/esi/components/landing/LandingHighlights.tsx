@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LandingAppleLead } from "@/components/landing/LandingAppleLead";
-import { MergeCombineDiagram, BranchExploreDiagram } from "@/components/landing/LandingMergeCarGraphic";
-import { LandingCollaborateHighlight } from "@/components/landing/LandingCollaborateHighlight";
 
 /**
  * Landing — "Get the highlights." carousel.
  *
  * Sits directly under the hero so a designer who scrolls down immediately
- * gets a polished feature reel: capture · collaborate · branch · merge · restore.
+ * gets a polished feature reel: capture · restore · branch · compare · sync.
  *
  * Each panel is a single composed monochrome SVG illustration with a short
  * headline above and a fine-print one-liner below. Auto-cycles every 5s
@@ -17,44 +14,34 @@ import { LandingCollaborateHighlight } from "@/components/landing/LandingCollabo
  * highlights carousel.
  */
 
-type HighlightKind = "capture" | "collaborate" | "branch" | "merge" | "restore" | "anywhere";
+type HighlightKind = "capture" | "restore" | "branch" | "compare" | "anywhere";
 
 type Highlight = {
   id: HighlightKind;
   headline: string;
-  /** Plain-English sentence under the headline (no jargon). */
-  explain?: string;
   fine: string;
 };
 
-export const HIGHLIGHTS: Highlight[] = [
+const HIGHLIGHTS: Highlight[] = [
   {
     id: "capture",
     headline: "Every save becomes a moment.",
-    fine: "Captured automatically. Keep working",
-  },
-  {
-    id: "collaborate",
-    headline: "Work on the same file.",
-    explain: "Alex updates the file. You see it right away, in the same window.",
-    fine: "No emailing files back and forth",
-  },
-  {
-    id: "branch",
-    headline: "Keep two versions side by side.",
-    explain: "Explore two of your own directions at once. Keep both until you decide.",
-    fine: "Two parallel saves. Pick or combine later",
-  },
-  {
-    id: "merge",
-    headline: "One save with both changes.",
-    explain: "Same car. You added a door, Alex added a window. Merge into one, or keep working on your own branch.",
-    fine: "Nothing thrown away",
+    fine: "Captured automatically — keep working",
   },
   {
     id: "restore",
     headline: "Travel back. Instantly.",
-    fine: "Pick any moment. You're there",
+    fine: "Pick any moment — you're there",
+  },
+  {
+    id: "branch",
+    headline: "Branch without losing direction.",
+    fine: "Try the wild idea · keep the safe one · decide later",
+  },
+  {
+    id: "compare",
+    headline: "Compare any two versions.",
+    fine: "See what changed · and what didn't",
   },
   {
     id: "anywhere",
@@ -137,16 +124,70 @@ function RestoreVisual() {
   );
 }
 
-function CollaborateVisual() {
-  return <LandingCollaborateHighlight />;
-}
-
-function MergeVisual() {
-  return <MergeCombineDiagram variant="highlights" />;
-}
-
 function BranchVisual() {
-  return <BranchExploreDiagram variant="highlights" />;
+  return (
+    <svg viewBox="0 0 800 360" className="h-full w-full" aria-hidden>
+      <line x1="60" y1="200" x2="320" y2="200" stroke={STROKE} strokeWidth={1} />
+      {[100, 180, 260].map((x) => (
+        <circle key={`trunk-${x}`} cx={x} cy={200} r={4} fill={STROKE} />
+      ))}
+      <circle cx={320} cy={200} r={7} fill="rgba(255,255,255,0.95)" stroke={STROKE} strokeWidth={1} />
+
+      {/* Top branch — experiment */}
+      <path d="M 320 200 C 360 200, 380 110, 440 110 L 720 110" stroke={STROKE} strokeWidth={1} fill="none" />
+      {[480, 560, 640, 720].map((x) => (
+        <circle key={`top-${x}`} cx={x} cy={110} r={4} fill={STROKE} />
+      ))}
+      <text x={720} y={92} textAnchor="end" fontSize={10} letterSpacing={3} fill="rgba(255,255,255,0.75)">
+        EXPERIMENT
+      </text>
+
+      {/* Bottom branch — main (current) */}
+      <path d="M 320 200 C 360 200, 380 290, 440 290 L 720 290" stroke={STROKE_DIM} strokeWidth={1} fill="none" strokeDasharray="4 4" />
+      {[480, 560, 640, 720].map((x) => (
+        <circle key={`bot-${x}`} cx={x} cy={290} r={4} fill={STROKE_DIM} />
+      ))}
+      <text x={720} y={314} textAnchor="end" fontSize={10} letterSpacing={3} fill="rgba(255,255,255,0.45)">
+        MAIN
+      </text>
+    </svg>
+  );
+}
+
+function CompareVisual() {
+  return (
+    <svg viewBox="0 0 800 360" className="h-full w-full" aria-hidden>
+      {/* Left frame v05 */}
+      <g>
+        <rect x={70} y={50} width={310} height={260} rx={6} fill="none" stroke={STROKE_DIM} strokeWidth={1} />
+        <text x={90} y={80} fontSize={11} letterSpacing={2} fill="rgba(255,255,255,0.65)">v05</text>
+        <rect x={100} y={110} width={250} height={170} rx={2} fill="none" stroke={STROKE_DIM} strokeWidth={1} />
+        <circle cx={170} cy={185} r={22} stroke={STROKE_DIM} strokeWidth={1} fill="none" />
+        <rect x={230} y={165} width={90} height={50} stroke={STROKE_DIM} strokeWidth={1} fill="none" />
+        <line x1={120} y1={240} x2={330} y2={240} stroke={STROKE_DIM} strokeWidth={1} />
+        <line x1={120} y1={258} x2={290} y2={258} stroke={STROKE_DIM} strokeWidth={1} />
+      </g>
+
+      {/* Vertical compare divider */}
+      <line x1={400} y1={30} x2={400} y2={330} stroke={STROKE} strokeWidth={1} strokeDasharray="3 4" />
+      <g transform="translate(400, 180)">
+        <circle r={14} fill={PANEL_BG} stroke={STROKE} strokeWidth={1} />
+        <path d="M -5 -3 L -8 0 L -5 3" stroke={STROKE} strokeWidth={1} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M  5 -3 L  8 0 L  5 3" stroke={STROKE} strokeWidth={1} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+
+      {/* Right frame v07 */}
+      <g>
+        <rect x={420} y={50} width={310} height={260} rx={6} fill="none" stroke={STROKE} strokeWidth={1} />
+        <text x={440} y={80} fontSize={11} letterSpacing={2} fill="rgba(255,255,255,0.95)">v07</text>
+        <rect x={450} y={110} width={250} height={170} rx={2} fill="none" stroke={STROKE} strokeWidth={1} />
+        <circle cx={540} cy={195} r={28} stroke={STROKE} strokeWidth={1} fill="none" />
+        <rect x={610} y={170} width={80} height={50} stroke={STROKE} strokeWidth={1} fill="none" />
+        <line x1={470} y1={250} x2={680} y2={250} stroke={STROKE} strokeWidth={1} />
+        <line x1={470} y1={270} x2={620} y2={270} stroke={STROKE_DIM} strokeWidth={1} />
+      </g>
+    </svg>
+  );
 }
 
 function AnywhereVisual() {
@@ -198,18 +239,16 @@ function AnywhereVisual() {
   );
 }
 
-export function HighlightVisual({ kind }: { kind: HighlightKind }) {
+function Visual({ kind }: { kind: HighlightKind }) {
   switch (kind) {
     case "capture":
       return <CaptureVisual />;
     case "restore":
       return <RestoreVisual />;
-    case "collaborate":
-      return <CollaborateVisual />;
     case "branch":
       return <BranchVisual />;
-    case "merge":
-      return <MergeVisual />;
+    case "compare":
+      return <CompareVisual />;
     case "anywhere":
       return <AnywhereVisual />;
   }
@@ -251,16 +290,13 @@ export function LandingHighlights() {
 
   return (
     <section
-      className="esi-landing__highlights"
-      aria-label="Product highlights"
+      className="esi-landing__highlights esi-landing__band-pop"
+      aria-labelledby="highlights-title"
     >
       <div className="mx-auto w-full max-w-6xl px-6 md:px-10">
-        <div className="esi-landing__section-intro">
-          <LandingAppleLead
-            strong="Get the highlights."
-            soft="Every save remembered. Work with your team, combine both updates when you're ready, restore any moment."
-          />
-        </div>
+        <h2 id="highlights-title" className="esi-landing__highlights-title">
+          Get the highlights.
+        </h2>
 
         <div className="esi-landing__highlights-stage">
           {HIGHLIGHTS.map((h, i) => (
@@ -270,9 +306,8 @@ export function LandingHighlights() {
               className={`esi-landing__highlights-panel ${i === idx ? "is-active" : ""}`}
             >
               <p className="esi-landing__highlights-line">{h.headline}</p>
-              {h.explain ? <p className="esi-landing__highlights-explain">{h.explain}</p> : null}
               <div className="esi-landing__highlights-visual">
-                <HighlightVisual kind={h.id} />
+                <Visual kind={h.id} />
               </div>
               <p className="esi-landing__highlights-fine">{h.fine}</p>
             </article>
