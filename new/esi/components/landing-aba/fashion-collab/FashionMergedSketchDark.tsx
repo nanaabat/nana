@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SHOES_DRAW_MS } from "@/lib/landing/fashion-shoes-sketch";
