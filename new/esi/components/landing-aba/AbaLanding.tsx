@@ -16,8 +16,8 @@ import { LandingTeamThoughts } from "@/components/landing-aba/LandingTeamThought
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 
 /**
- * Dark ABA landing — isolated under components/landing-aba so the light
- * scroll-machine can keep using components/landing without overlap.
+ * ABA storyline landing (light + dark via data-esi-theme). Isolated under
+ * landing-aba so production scroll-machine can keep components/landing.
  */
 export function AbaLanding() {
   return (
