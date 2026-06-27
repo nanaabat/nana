@@ -1,36 +1,36 @@
 import type { RoughCanvas } from "roughjs/bin/canvas";
-import { SHOES_DRAW_MS, renderShoesSketch } from "@/lib/landing/fashion-shoes-sketch";
-import { DRAW_MS, renderEditorialSketch, SKETCH_H, SKETCH_W } from "@/lib/landing/fashion-editorial-sketch";
-import { clearFashionSketchCanvas, fashionSketchLabelFont, fashionSketchPalette } from "@/lib/landing/fashion-sketch-theme";
+import { renderBottomsSketch, BOTTOMS_DRAW_MS } from "@/lib/landing/fashion-bottoms-sketch";
+import { DRAW_MS, renderEditorialSketch } from "@/lib/landing/fashion-editorial-sketch";
 
 function drawUnifiedLookLabels(ctx: CanvasRenderingContext2D) {
-  ctx.font = fashionSketchLabelFont();
-  ctx.fillStyle = fashionSketchPalette().label;
-  ctx.fillText("Look I", 128, 420);
-  ctx.fillText("Look II", 428, 420);
-  ctx.fillText("Look III", 728, 420);
+  ctx.font = "italic 12px Georgia, 'Times New Roman', serif";
+  ctx.fillStyle = "rgba(26,26,26,0.55)";
+  ctx.fillText("Look I", 128, 418);
+  ctx.fillText("Look II", 428, 418);
+  ctx.fillText("Look III", 728, 418);
 }
 
 export function renderMergedCollection(
   rc: RoughCanvas,
   ctx: CanvasRenderingContext2D,
-  dressesElapsed: number,
-  shoesElapsed: number,
+  topsElapsed: number,
+  bottomsElapsed: number,
   merge: number,
   showAll = false,
 ) {
-  clearFashionSketchCanvas(ctx, SKETCH_W, SKETCH_H);
+  ctx.clearRect(0, 0, 960, 440);
 
-  const dressesE = showAll ? DRAW_MS : dressesElapsed;
-  const shoesE = showAll ? SHOES_DRAW_MS : shoesElapsed;
+  const topsE = showAll ? DRAW_MS : topsElapsed;
+  const bottomsE = showAll ? BOTTOMS_DRAW_MS : bottomsElapsed;
   const m = showAll ? 1 : Math.max(0, Math.min(1, merge));
 
-  renderEditorialSketch(rc, ctx, dressesE, showAll, true);
+  renderEditorialSketch(rc, ctx, topsE, showAll, true);
 
   if (m > 0.02) {
     ctx.save();
     ctx.globalAlpha = m;
-    renderShoesSketch(rc, ctx, shoesE, showAll, true);
+    ctx.translate(-220 * (1 - m), 0);
+    renderBottomsSketch(rc, ctx, bottomsE, showAll, true);
     ctx.restore();
   }
 

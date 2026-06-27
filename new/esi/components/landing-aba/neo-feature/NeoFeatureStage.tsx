@@ -80,7 +80,6 @@ export function NeoFeatureStage({ progress }: Props) {
       compare={compare}
       options={options}
       zoom={zoom}
-      carouselSlide={isDark ? carouselSlide : undefined}
     />
   );
 

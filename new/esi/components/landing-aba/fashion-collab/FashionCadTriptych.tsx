@@ -56,3 +56,4 @@ export function FashionCadTriptych({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+

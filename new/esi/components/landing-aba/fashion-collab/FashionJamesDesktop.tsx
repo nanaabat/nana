@@ -10,7 +10,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** James's desktop — shoes sketch on branch timeline. */
+/** James's desktop monitor — slides in from the left; bottoms sketch lives here. */
 export function FashionJamesDesktop({ enter, join, hold, title = "james.sketch", children }: Props) {
   const style = {
     "--fc-james-enter": enter,
@@ -23,6 +23,9 @@ export function FashionJamesDesktop({ enter, join, hold, title = "james.sketch",
       <div className="esi-fc-james-desktop__monitor">
         <div className="esi-fc-james-desktop__bezel">
           <div className="esi-fc-james-desktop__toolbar">
+            <span className="esi-fc-traffic esi-fc-traffic--close" />
+            <span className="esi-fc-traffic esi-fc-traffic--min" />
+            <span className="esi-fc-traffic esi-fc-traffic--max" />
             <span className="esi-fc-james-desktop__title">{title}</span>
           </div>
           <div className="esi-fc-james-desktop__screen">
@@ -35,3 +38,4 @@ export function FashionJamesDesktop({ enter, join, hold, title = "james.sketch",
     </div>
   );
 }
+
