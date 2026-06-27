@@ -34,7 +34,7 @@ export function SignOutButton() {
     <button
       type="button"
       onClick={handleSignOut}
-      className="esi-sidebar__sign-out text-left text-sm text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]"
+      className="text-left text-[inherit] hover:text-[var(--esi-text)]"
     >
       Sign out
     </button>

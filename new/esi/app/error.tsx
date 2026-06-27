@@ -11,11 +11,8 @@ export default function Error({
   reset: () => void;
 }) {
   return (
-    <div
-      className="fixed inset-0 z-[200] flex flex-col items-center justify-center overflow-y-auto bg-[var(--esi-bg)] px-4 py-10"
-      role="alert"
-    >
-      <div className="mx-auto w-full max-w-md rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center shadow-lg">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--esi-bg)] px-4">
+      <div className="max-w-md rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-8 text-center">
         <h1 className="text-lg font-semibold text-[var(--esi-text)]">
           Something went wrong
         </h1>
