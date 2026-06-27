@@ -1,0 +1,189 @@
+.esi-demo-root {
+  position: relative;
+  min-height: 100svh;
+  background: #0c0c0d;
+  color: var(--esi-text);
+}
+
+.esi-demo-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(12, 12, 13, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.esi-demo-banner__inner {
+  max-width: 68rem;
+  margin-inline: auto;
+  padding: 0.85rem 1.5rem;
+}
+
+.esi-demo-banner__label {
+  margin: 0;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-demo-banner__copy {
+  margin: 0.35rem 0 0.65rem;
+  font-size: 0.84rem;
+  color: rgba(228, 228, 231, 0.88);
+}
+
+.esi-demo-banner__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  font-size: 0.78rem;
+}
+
+.esi-demo-banner__nav a {
+  color: var(--esi-text-muted);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.esi-demo-banner__nav a:hover,
+.esi-demo-banner__nav a.is-active {
+  color: #ffffff;
+  border-bottom-color: rgba(255, 255, 255, 0.35);
+}
+
+.esi-demo-page {
+  max-width: 68rem;
+  margin-inline: auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.esi-demo-hub__title {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.esi-demo-hub__lede {
+  margin: 0.75rem 0 2rem;
+  max-width: 38rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--esi-text-muted);
+}
+
+.esi-demo-hub__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 720px) {
+  .esi-demo-hub__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-demo-hub__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.35rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.esi-demo-hub__card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.esi-demo-hub__card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.esi-demo-hub__card p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted);
+}
+
+.esi-demo-hub__stat {
+  margin-top: auto;
+  font-family: var(--esi-font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.esi-demo-vaults {
+  margin-top: 2.5rem;
+}
+
+.esi-demo-vaults__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+
+.esi-demo-vaults__card {
+  text-align: left;
+  padding: 1rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  color: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.esi-demo-vaults__card:hover,
+.esi-demo-vaults__card.is-active {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.esi-demo-vaults__card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.esi-demo-vaults__card-head h4 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.esi-demo-vaults__card-head span {
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-demo-vaults__vis {
+  margin: 0.5rem 0 0;
+  font-size: 0.68rem;
+  text-transform: capitalize;
+  color: var(--esi-text-muted);
+}
+
+.esi-demo-vaults .esi-vault-rail__dot {
+  pointer-events: none;
+}
