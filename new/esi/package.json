@@ -1,10 +1,12 @@
 {
   "name": "esi",
-  "version": "0.1.8",
+  "version": "0.1.6",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
     "dev:alt": "next dev -p 3001",
+    "preview:neo": "node scripts/open-neo-preview.mjs",
+    "preview:desktop": "node scripts/open-desktop-preview.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -12,18 +14,20 @@
     "desktop:preflight:test": "node scripts/desktop-preflight.mjs --mode test",
     "desktop:preflight:main": "node scripts/desktop-preflight.mjs --mode main",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "migrations:pending": "node scripts/check-pending-supabase-migrations.mjs"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
+    "@stripe/react-stripe-js": "^6.6.0",
+    "@stripe/stripe-js": "^9.8.0",
     "@supabase/ssr": "^0.9.0",
     "@supabase/supabase-js": "^2.99.2",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "roughjs": "^4.6.6",
+    "stripe": "^17.7.0",
     "three": "^0.184.0"
   },
   "devDependencies": {
@@ -35,6 +39,7 @@
     "@vitest/coverage-v8": "^4.1.1",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "playwright": "^1.61.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.1"

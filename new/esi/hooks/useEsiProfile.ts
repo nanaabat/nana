@@ -1,0 +1,253 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  DEFAULT_PRIVATE_PROFILE,
+  DEFAULT_PUBLIC_PROFILE,
+  loadProfileState,
+} from "@/lib/client/profile-store";
+import { isPlaceholderProfileHandle } from "@/lib/utils/slug";
+import type { EsiProfileState, PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
+import type { ProjectWithMeta } from "@/types/project";
+import type { NavUserPayload } from "@/lib/auth/nav-user";
+
+export type PostMomentInput = {
+  kind: ProfileMoment["kind"];
+  visibility: ProfileMoment["visibility"];
+  caption: string;
+  projectId?: string;
+  file?: File | null;
+  previewUrl?: string | null;
+};
+
+function projectMoments(projects: ProjectWithMeta[], visibility: "public" | "private"): ProfileMoment[] {
+  return projects
+    .filter((p) => {
+      if (visibility === "public") return p.visibility === "public";
+      return p.visibility !== "public";
+    })
+    .filter((p) => p.state_count > 0 || visibility === "private")
+    .map((p) => ({
+      id: `project-${p.id}`,
+      kind: "project" as const,
+      visibility: p.visibility === "public" ? ("public" as const) : ("private" as const),
+      caption:
+        p.state_count > 0
+          ? `${p.state_count} ${p.state_count === 1 ? "moment" : "moments"} on the timeline`
+          : "Vault initialized — first commit coming soon",
+      createdAt: p.last_state_at ?? p.updated_at ?? p.created_at,
+      projectId: p.id,
+      projectTitle: p.title,
+      stateCount: p.state_count,
+    }));
+}
+
+function resolveHandle(publicHandle: string, ownerHandle: string): string {
+  if (!isPlaceholderProfileHandle(publicHandle)) return publicHandle;
+  return ownerHandle;
+}
+
+export function useEsiProfile(projects: ProjectWithMeta[]) {
+  const [profile, setProfile] = useState<EsiProfileState | null>(null);
+  const [apiMoments, setApiMoments] = useState<ProfileMoment[]>([]);
+  const [publicUrl, setPublicUrl] = useState<string | null>(null);
+  const [meHandle, setMeHandle] = useState("");
+  const [meName, setMeName] = useState("");
+  const [usingApi, setUsingApi] = useState(false);
+
+  const reload = useCallback(async () => {
+    let ownerHandle = "";
+    let displayName = "";
+
+    try {
+      const [profileRes, momentsRes, meRes] = await Promise.all([
+        fetch("/api/profile", { credentials: "include", cache: "no-store" }),
+        fetch("/api/moments", { credentials: "include", cache: "no-store" }),
+        fetch("/api/me", { credentials: "include", cache: "no-store" }),
+      ]);
+
+      if (meRes.ok) {
+        const me = (await meRes.json()) as NavUserPayload;
+        ownerHandle = me.ownerHandle?.trim() ?? "";
+        displayName = me.displayName?.trim() ?? "";
+        setMeHandle(ownerHandle);
+        setMeName(displayName);
+      }
+
+      if (profileRes.ok) {
+        const json = (await profileRes.json()) as {
+          public: PublicProfile;
+          private: PrivateProfile;
+          publicUrl?: string;
+        };
+        const handle = resolveHandle(json.public.handle, ownerHandle);
+        const name =
+          json.public.displayName && json.public.displayName !== "You"
+            ? json.public.displayName
+            : displayName || json.public.displayName;
+
+        setProfile({
+          public: { ...json.public, handle, displayName: name },
+          private: json.private,
+          moments: [],
+        });
+        setPublicUrl(json.publicUrl ?? `/u/${handle}`);
+        setUsingApi(true);
+      } else {
+        const local = loadProfileState(ownerHandle, displayName);
+        setProfile(local);
+        setPublicUrl(ownerHandle ? `/u/${local.public.handle}` : null);
+      }
+
+      if (momentsRes.ok) {
+        const json = (await momentsRes.json()) as { moments: ProfileMoment[] };
+        setApiMoments(json.moments);
+      }
+    } catch {
+      setProfile(loadProfileState(ownerHandle, displayName));
+    }
+  }, []);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  const savePublic = useCallback(
+    async (patch: Partial<PublicProfile>) => {
+      setProfile((prev) =>
+        prev ? { ...prev, public: { ...prev.public, ...patch } } : prev
+      );
+      if (!usingApi) return;
+      try {
+        const res = await fetch("/api/profile", {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        if (res.ok) {
+          const json = (await res.json()) as { public: PublicProfile; publicUrl?: string };
+          const handle = resolveHandle(json.public.handle, meHandle);
+          setProfile((prev) =>
+            prev ? { ...prev, public: { ...json.public, handle } } : prev
+          );
+          setPublicUrl(json.publicUrl ?? (handle ? `/u/${handle}` : null));
+        }
+      } catch {
+        // keep optimistic state
+      }
+    },
+    [usingApi, meHandle]
+  );
+
+  const savePrivate = useCallback(
+    async (patch: Partial<PrivateProfile>) => {
+      setProfile((prev) =>
+        prev ? { ...prev, private: { ...prev.private, ...patch } } : prev
+      );
+      if (!usingApi) return;
+      try {
+        await fetch("/api/profile", {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+      } catch {
+        // keep optimistic state
+      }
+    },
+    [usingApi]
+  );
+
+  const postMoment = useCallback(
+    async (input: PostMomentInput) => {
+      if (usingApi) {
+        try {
+          const form = new FormData();
+          form.set("caption", input.caption);
+          form.set("visibility", input.visibility);
+          form.set("kind", input.kind);
+          if (input.projectId) form.set("projectId", input.projectId);
+          if (input.file) form.set("file", input.file);
+
+          const res = await fetch("/api/moments", {
+            method: "POST",
+            credentials: "include",
+            body: form,
+          });
+
+          if (res.ok) {
+            const json = (await res.json()) as { moment: ProfileMoment };
+            setApiMoments((prev) => [json.moment, ...prev]);
+            return;
+          }
+        } catch {
+          // fall through to local
+        }
+      }
+
+      const localMoment: ProfileMoment = {
+        id: `moment-${Date.now()}`,
+        kind: input.file ? "media" : input.kind,
+        visibility: input.visibility,
+        caption: input.caption,
+        createdAt: new Date().toISOString(),
+        projectId: input.projectId,
+        projectTitle: projects.find((p) => p.id === input.projectId)?.title,
+        mediaUrl: input.previewUrl ?? undefined,
+        mediaKind: input.file?.type.startsWith("video/") ? "video" : input.file ? "photo" : undefined,
+      };
+      setApiMoments((prev) => [localMoment, ...prev]);
+    },
+    [projects, usingApi]
+  );
+
+  const deleteMoment = useCallback(
+    async (id: string) => {
+      if (id.startsWith("project-")) return;
+      if (usingApi) {
+        try {
+          await fetch(`/api/moments/${id}`, { method: "DELETE", credentials: "include" });
+        } catch {
+          return;
+        }
+      }
+      setApiMoments((prev) => prev.filter((m) => m.id !== id));
+    },
+    [usingApi]
+  );
+
+  const userMoments = apiMoments.length > 0 ? apiMoments : (profile?.moments ?? []);
+
+  const publicMoments = [
+    ...userMoments.filter((m) => m.visibility === "public"),
+    ...projectMoments(projects, "public"),
+  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const privateMoments = [
+    ...userMoments.filter((m) => m.visibility === "private"),
+    ...projectMoments(projects, "private"),
+  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const resolvedHandle = resolveHandle(profile?.public.handle ?? "", meHandle);
+  const resolvedName = profile?.public.displayName || meName || "Account";
+
+  return {
+    profile: profile ?? {
+      public: { ...DEFAULT_PUBLIC_PROFILE, handle: resolvedHandle, displayName: resolvedName },
+      private: DEFAULT_PRIVATE_PROFILE,
+      moments: [],
+    },
+    meHandle: resolvedHandle,
+    meName: resolvedName,
+    publicUrl: publicUrl ?? (resolvedHandle ? `/u/${resolvedHandle}` : null),
+    publicMoments,
+    privateMoments,
+    savePublic,
+    savePrivate,
+    postMoment,
+    deleteMoment,
+    reloadProfile: reload,
+  };
+}

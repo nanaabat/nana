@@ -34,19 +34,13 @@ export function isMarketingLightLocked(host?: string): boolean {
   return true;
 }
 
-/**
- * Theme resolver. Only the landing root ("/") may render dark — the dark "ABA"
- * landing lives there. Every other route (the app, other marketing pages) has
- * no dark styles and must stay light, regardless of OS or ?esi-theme=.
- */
 export function resolveEsiTheme(
   forced: string | null,
   pathname: string,
   prefersLight: boolean,
   host?: string,
 ): EsiTheme {
-  if (pathname !== "/") return "light";
   if (forced === "light" || forced === "dark") return forced;
-  if (hostFollowsOs(host)) return prefersLight ? "light" : "dark";
-  return "light";
+  if (isMarketingLightRoute(pathname) && isMarketingLightLocked(host)) return "light";
+  return prefersLight ? "light" : "dark";
 }

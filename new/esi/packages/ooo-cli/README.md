@@ -1,6 +1,6 @@
 # `ooo` CLI
 
-**Optional.** OOO is how we describe vaults, commits, and Chronicle; **Esi** (web + desktop) is the main product. Install this CLI only if you want **terminal or script** workflows — designers can ignore it.
+**Optional.** Local vault anchor for OOO — writes `.ooo/config.json` on disk. **Esi** (web + desktop) is the main product. Install only for **terminal or script** workflows.
 
 Local anchor for **OOO** (Esi Time Machine): creates `.ooo/config.json` in the current directory so **web** and **desktop** can agree on which **vault** a folder belongs to.
 

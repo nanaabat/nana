@@ -1,4 +1,8 @@
-/** OOO licensable module majors (see docs/ooo-module-registry.md). */
+/**
+ * OOO engine module majors — memory infrastructure primitives that power Esi features.
+ * @see lib/ooo/positioning.ts (ESI_FEATURES_ON_OOO)
+ * @see docs/ooo-module-registry.md
+ */
 
 export const OOO_MODULE_IDS = [
   "OOO-COMMIT-1",

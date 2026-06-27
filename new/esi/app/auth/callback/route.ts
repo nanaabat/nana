@@ -13,11 +13,18 @@ import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { finalizeDesktopAuthRequest } from "@/lib/desktop/finalize-desktop-auth";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
+import {
+  clearLoginNextCookie,
+  readLoginNextCookie,
+  resolveLoginDestination,
+} from "@/lib/auth/login-next-cookie";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
+  const nextFromQuery = searchParams.get("next");
+  const nextFromCookie = await readLoginNextCookie();
+  const next = resolveLoginDestination(nextFromQuery, nextFromCookie);
 
   if (code) {
     try {
@@ -53,6 +60,7 @@ export async function GET(request: Request) {
           }
         }
 
+        await clearLoginNextCookie();
         return NextResponse.redirect(`${origin}${next}`);
       }
     } catch {

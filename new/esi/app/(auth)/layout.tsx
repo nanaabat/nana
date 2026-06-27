@@ -1,3 +1,5 @@
+import "../auth.css";
+
 /**
  * Auth layout: no app shell. Used for login, callback.
  * See docs/esi-code-structure-quick-reference.md.
