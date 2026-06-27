@@ -1,12 +1,15 @@
 /**
  * Next.js Proxy (replaces deprecated middleware).
- * Refresh Supabase session and protect app routes.
- *
- * Docs: https://nextjs.org/docs/app/getting-started/proxy
+ * Refresh Supabase session, protect app routes, and resolve landing theme.
  */
 
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseMiddlewareClient } from "@/lib/db/middleware";
+import {
+  prefersLightFromClientHint,
+  resolveLandingThemeFromInputs,
+  THEME_COOKIE,
+} from "@/lib/theme/resolve-server-landing-theme";
 
 const APP_ROUTES = ["/dashboard", "/projects", "/activity", "/billing", "/settings"];
 
@@ -17,13 +20,41 @@ function isAppRoute(pathname: string): boolean {
   );
 }
 
+function applyEsiTheme(
+  request: NextRequest,
+  requestHeaders: Headers,
+  response: NextResponse,
+) {
+  const theme = resolveLandingThemeFromInputs({
+    pathname: request.nextUrl.pathname,
+    host: request.nextUrl.hostname,
+    forcedTheme: request.nextUrl.searchParams.get("esi-theme"),
+    cookieTheme: request.cookies.get(THEME_COOKIE)?.value ?? null,
+    prefersLight: prefersLightFromClientHint(
+      request.headers.get("sec-ch-prefers-color-scheme"),
+    ),
+  });
+
+  requestHeaders.set("x-esi-theme", theme);
+  response.cookies.set(THEME_COOKIE, theme, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
+}
+
 export async function proxy(request: NextRequest) {
-  const response = NextResponse.next({ request });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+
+  applyEsiTheme(request, requestHeaders, response);
 
   const pathname = request.nextUrl.pathname;
 
-  // Desktop handoff: set cookie on /login?desktop_exchange_key_hash=... before OAuth / callback.
-  // (Previously lived in middleware.ts; Next 16 uses proxy.ts only.)
   if (pathname === "/login") {
     const hash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
     if (hash) {
@@ -60,7 +91,6 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // Do NOT send desktop sign-in users to /dashboard — they must hit finalize first.
     if (isLoginPage && isLoggedIn) {
       const desktopHash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
       if (desktopHash) {
@@ -85,6 +115,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
+    "/join/:path*",
+    "/changelog",
+    "/time-travel",
     "/dashboard/:path*",
     "/projects/:path*",
     "/activity",
@@ -94,4 +128,3 @@ export const config = {
     "/auth/:path*",
   ],
 };
-
