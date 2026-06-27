@@ -25,18 +25,24 @@ export function resolveLandingThemeFromInputs(opts: {
     return opts.forcedTheme;
   }
 
+  const osFollowsLanding =
+    hostFollowsOs(opts.host) && isMarketingLightRoute(opts.pathname);
+
+  // On esi-test / localhost, OS preference picks the landing design — not a
+  // stale cookie left over from dark-mode testing.
+  if (osFollowsLanding) {
+    if (opts.prefersLight !== null) {
+      return opts.prefersLight ? "light" : "dark";
+    }
+    return "light";
+  }
+
   if (opts.cookieTheme === "light" || opts.cookieTheme === "dark") {
     return opts.cookieTheme;
   }
 
   if (opts.prefersLight !== null) {
     return resolveEsiTheme(null, opts.pathname, opts.prefersLight, opts.host);
-  }
-
-  // OS-follow hosts without a client hint yet: light SSR shell; client bootstrap
-  // sets the cookie and triggers a refresh when the OS preference is dark.
-  if (hostFollowsOs(opts.host) && isMarketingLightRoute(opts.pathname)) {
-    return "light";
   }
 
   return resolveEsiTheme(null, opts.pathname, true, opts.host);
