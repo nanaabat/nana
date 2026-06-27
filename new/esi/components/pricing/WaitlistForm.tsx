@@ -1,0 +1,140 @@
+"use client";
+
+import { useState } from "react";
+import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
+import { isWaitlistTier } from "@/lib/pricing/waitlist-content";
+
+type WaitlistFormProps = {
+  tierId?: PricingTierId | null;
+  userEmail?: string | null;
+  onSuccess?: () => void;
+  compact?: boolean;
+  variant?: "default" | "checkout";
+  ctaLabel?: string;
+  legalNote?: string;
+};
+
+export function WaitlistForm({
+  tierId,
+  userEmail,
+  onSuccess,
+  compact = false,
+  variant = "default",
+  ctaLabel = "Join waitlist",
+  legalNote,
+}: WaitlistFormProps) {
+  const tier = tierId && isWaitlistTier(tierId) ? pricingTiers[tierId] : null;
+  const [email, setEmail] = useState(userEmail ?? "");
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const isCheckout = variant === "checkout";
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!tierId || !isWaitlistTier(tierId)) {
+      setError("Choose a plan on the pricing page, then join from there.");
+      return;
+    }
+
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tier: tierId, email: email.trim() || undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message ?? "Could not join waitlist");
+        return;
+      }
+      setDone(true);
+      onSuccess?.();
+    } catch {
+      setError("Network error — try again");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <p
+        className={
+          isCheckout
+            ? "esi-waitlist-page__success"
+            : `esi-waitlist__success${compact ? " esi-waitlist__success--compact" : ""}`
+        }
+      >
+        You&apos;re on the list{tier ? ` for ${tier.label}` : ""}. We&apos;ll ping you when it ships.
+      </p>
+    );
+  }
+
+  if (isCheckout) {
+    return (
+      <form onSubmit={submit}>
+        <label className="esi-checkout-split__field esi-checkout-split__field--plain">
+          <span className="sr-only">Email</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@studio.com"
+            className="esi-checkout-split__input"
+            autoComplete="email"
+            autoFocus
+            required={!userEmail}
+          />
+        </label>
+        {userEmail ? (
+          <p className="esi-checkout-split__hint">
+            Signed in as {userEmail}. Leave blank to use your account email.
+          </p>
+        ) : null}
+        <button
+          type="submit"
+          className="esi-checkout-split__submit"
+          disabled={loading || !tierId}
+        >
+          {loading ? "Saving…" : ctaLabel}
+        </button>
+        {legalNote ? <p className="esi-checkout-split__legal">{legalNote}</p> : null}
+        {error ? <p className="esi-checkout-split__error">{error}</p> : null}
+      </form>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className={`esi-waitlist__form${compact ? " esi-waitlist__form--compact" : ""}`}>
+      {tier ? (
+        <p className="esi-waitlist__form-tier">
+          Joining waitlist for <strong>{tier.label}</strong>
+        </p>
+      ) : null}
+      <label className="esi-waitlist__label">
+        Email
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@studio.com"
+          className="esi-waitlist__input"
+          autoComplete="email"
+          required={!userEmail}
+        />
+      </label>
+      <p className="esi-waitlist__hint">
+        {userEmail
+          ? "We can use your account email if you leave this blank."
+          : "We only email about this tier and related early access."}
+      </p>
+      <button type="submit" className="esi-waitlist__submit" disabled={loading || !tierId}>
+        {loading ? "Joining…" : ctaLabel}
+      </button>
+      {error ? <p className="esi-waitlist__error">{error}</p> : null}
+    </form>
+  );
+}
