@@ -10,6 +10,7 @@ import { ChapterNarrative } from "@/components/landing-aba/ChapterNarrative";
 import { ChapterStoryRail } from "@/components/landing-aba/ChapterStoryRail";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
 import { LANDING_CHAPTERS, LANDING_CHAPTERS_INTRO, type ChapterStory } from "@/lib/copy/chapters";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 
 const SCROLL_VH_PER_STORY = 100;
 
@@ -140,6 +141,8 @@ function StoriesStackStage() {
 }
 
 function StoriesScrollStage() {
+  const theme = useEsiTheme();
+  const isDark = theme === "dark";
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [beat, setBeat] = useState(0);
@@ -255,36 +258,66 @@ function StoriesScrollStage() {
     >
       <div className="esi-landing__stories-sticky">
         <div className="esi-landing__stories-unified">
-          <div className="esi-landing__stories-tm-column">
-            <div className="esi-landing__stories-copy-above">
-              <div className="esi-landing__stories-copy-stack">
-                {LANDING_CHAPTERS.map((s, i) => (
-                  <div
-                    key={s.id}
-                    id={`story-${s.id}`}
-                    className={`esi-landing__stories-copy-slide ${i === active ? "is-active" : ""}`}
-                    aria-hidden={i !== active}
-                    role="tabpanel"
-                  >
-                    <ChapterNarrative story={s} active={i === active} beat={i === active ? beat : 0} />
-                  </div>
-                ))}
+          {isDark ? (
+            <div className="esi-landing__stories-tm-column">
+              <div className="esi-landing__stories-copy-above">
+                <div className="esi-landing__stories-copy-stack">
+                  {LANDING_CHAPTERS.map((s, i) => (
+                    <div
+                      key={s.id}
+                      id={`story-${s.id}`}
+                      className={`esi-landing__stories-copy-slide ${i === active ? "is-active" : ""}`}
+                      aria-hidden={i !== active}
+                      role="tabpanel"
+                    >
+                      <ChapterNarrative story={s} active={i === active} beat={i === active ? beat : 0} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="esi-landing__stories-laptop-hero">
+                <ChapterLaptopStage
+                  activeIndex={active}
+                  beat={beat}
+                  flopDirection={flopDir}
+                  renderScreen={renderChapterScreen}
+                />
+              </div>
+
+              <div className="esi-landing__stories-rail-below">
+                <ChapterStoryRail active={active} onSelect={scrollToBeat} />
               </div>
             </div>
+          ) : (
+            <>
+              <div className="esi-landing__stories-copy-column">
+                <div className="esi-landing__stories-copy-stack">
+                  {LANDING_CHAPTERS.map((s, i) => (
+                    <div
+                      key={s.id}
+                      id={`story-${s.id}`}
+                      className={`esi-landing__stories-copy-slide ${i === active ? "is-active" : ""}`}
+                      aria-hidden={i !== active}
+                      role="tabpanel"
+                    >
+                      <ChapterNarrative story={s} active={i === active} beat={i === active ? beat : 0} />
+                    </div>
+                  ))}
+                </div>
+                <ChapterStoryRail active={active} onSelect={scrollToBeat} />
+              </div>
 
-            <div className="esi-landing__stories-laptop-hero">
-              <ChapterLaptopStage
-                activeIndex={active}
-                beat={beat}
-                flopDirection={flopDir}
-                renderScreen={renderChapterScreen}
-              />
-            </div>
-
-            <div className="esi-landing__stories-rail-below">
-              <ChapterStoryRail active={active} onSelect={scrollToBeat} />
-            </div>
-          </div>
+              <div className="esi-landing__stories-laptop-hero">
+                <ChapterLaptopStage
+                  activeIndex={active}
+                  beat={beat}
+                  flopDirection={flopDir}
+                  renderScreen={renderChapterScreen}
+                />
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

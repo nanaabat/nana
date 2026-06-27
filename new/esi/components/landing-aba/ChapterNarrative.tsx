@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import type { ChapterStory } from "@/lib/copy/chapters";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 
 type Props = {
   story: ChapterStory;
@@ -9,13 +10,18 @@ type Props = {
   beat: number;
 };
 
-/** Apple-style caption above the iPad — minimal words. */
+/** Apple Neo style chapter copy. Accent headline left, body beside the hero. */
 export function ChapterNarrative({ story, active, beat }: Props) {
   const reveal = active ? Math.min(1, 0.2 + beat * 1.1) : 0;
+  const theme = useEsiTheme();
+  const copyClass =
+    theme === "dark"
+      ? `esi-chapters__copy esi-chapters__copy--tm esi-chapters__copy--${story.tone}`
+      : `esi-chapters__copy esi-chapters__copy--${story.tone}`;
 
   return (
     <div
-      className={`esi-chapters__copy esi-chapters__copy--tm esi-chapters__copy--${story.tone}${active ? " is-active" : ""}`}
+      className={`${copyClass}${active ? " is-active" : ""}`}
       style={{ "--reveal": reveal } as CSSProperties}
       aria-labelledby={`story-heading-${story.id}`}
     >

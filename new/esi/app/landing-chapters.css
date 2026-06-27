@@ -1293,16 +1293,25 @@
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
 }
 
-/* Time Machine hero — centered iPad, app on screen */
+/* Time Machine hero — light: side-by-side grid; dark: centered iPad column */
 .esi-landing__stories-unified {
+  display: grid;
+  grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  max-width: 80rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vh, 2.5rem) clamp(1rem, 3vw, 1.5rem);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__stories-unified {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  grid-template-columns: unset;
+  gap: unset;
   max-width: none;
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: clamp(1.5rem, 4vh, 2.5rem) clamp(1rem, 3vw, 1.5rem);
 }
 
 .esi-landing__stories-tm-column,
@@ -1480,12 +1489,12 @@
   border-radius: 0;
 }
 
-.esi-landing.esi-landing--aba .esi-landing__stories-sticky {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__stories-sticky {
   background: #000000;
 }
 
-.esi-landing.esi-landing--aba .esi-chapters__copy--ipad .esi-chapters__body,
-.esi-landing.esi-landing--aba .esi-chapters__copy--tm .esi-chapters__body {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__copy--ipad .esi-chapters__body,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__copy--tm .esi-chapters__body {
   color: rgba(255, 255, 255, 0.58);
 }
 
