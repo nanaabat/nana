@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import "./theme-light.css";
 import "./theme-light-surfaces.css";
@@ -22,16 +21,10 @@ import "./landing-closer-apple.css";
 import { ThemeOverride } from "@/components/ThemeOverride";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--esi-font-inter",
-});
-
 export const metadata: Metadata = {
-  title: "Esi — The design time machine",
+  title: "Esi · The design time machine",
   description:
-    "Version memory for creative work: commits, lanes, and a timeline you can restore — web and Windows desktop.",
+    "Every world deserves memory. Track, manage, and restore every version of your creative work.",
 };
 
 export const viewport: Viewport = {
@@ -44,21 +37,27 @@ export const viewport: Viewport = {
   ],
 };
 
-// Pre-paint theme: only the landing root ("/") may be dark. Everything else is
-// light. On OS-follow hosts the landing follows the OS preference; elsewhere it
-// stays light unless explicitly forced with ?esi-theme=.
-const themeBootstrap = `(function(){try{var FOLLOW=${JSON.stringify(
-  OS_FOLLOW_HOSTS,
-)};var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/",host=location.hostname,followOs=FOLLOW.indexOf(host)!==-1||host.indexOf("esi-test-git-")===0,theme;if(path!=="/"){theme="light"}else if(t==="light"||t==="dark"){theme=t}else if(followOs){theme=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}else{theme="light"}document.documentElement.dataset.esiTheme=theme;document.documentElement.style.colorScheme=theme;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
+const themeBootstrap = `(function(){try{var FOLLOW=${JSON.stringify(OS_FOLLOW_HOSTS)};var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/",host=location.hostname,followOs=FOLLOW.indexOf(host)!==-1||host.indexOf("esi-test-git-")===0;if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(join|changelog|time-travel)(\\/|$)/.test(path);t=(marketingLight&&!followOs)?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;document.cookie="esi-theme="+t+"; path=/; max-age=31536000; SameSite=Lax";if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  const theme =
+    h.get("x-esi-theme") === "dark" || h.get("x-esi-theme") === "light"
+      ? h.get("x-esi-theme")!
+      : "light";
+
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
-      <body className={`${inter.className} antialiased`} suppressHydrationWarning>
+    <html lang="en" data-esi-theme={theme} style={{ colorScheme: theme }} suppressHydrationWarning>
+      <body
+        className="antialiased"
+        style={{ fontFamily: "system-ui, sans-serif" }}
+        suppressHydrationWarning
+      >
         <Script id="esi-theme-bootstrap" strategy="beforeInteractive">
           {themeBootstrap}
         </Script>

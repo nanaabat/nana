@@ -14,7 +14,13 @@ import { DesktopDownloadTestSiteBanner } from "@/components/desktop/DesktopDownl
 import { getCurrentUser } from "@/lib/auth/session";
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
-import { LandingThemeSwitch } from "@/components/landing/LandingThemeSwitch";
+import { AbaLanding } from "@/components/landing-aba/AbaLanding";
+import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
+import { getServerLandingTheme } from "@/lib/theme/resolve-server-landing-theme";
+
+type LandingPageProps = {
+  searchParams: Promise<{ "esi-theme"?: string }>;
+};
 
 /**
  * Landing — "Hello, I." era.
@@ -22,7 +28,18 @@ import { LandingThemeSwitch } from "@/components/landing/LandingThemeSwitch";
  * - Time machine visual is the hook — not a product screenshot.
  * - Pillars · how-it-works · workspace peek · desktop · closing.
  */
-export default async function LandingPage() {
+export default async function LandingPage({ searchParams }: LandingPageProps) {
+  const params = await searchParams;
+  const serverTheme = await getServerLandingTheme(params["esi-theme"] ?? null);
+
+  if (serverTheme === "dark") {
+    return (
+      <>
+        <AbaLanding />
+        <LandingThemeSync serverTheme={serverTheme} />
+      </>
+    );
+  }
   const user = await getCurrentUser();
   const ooo = await getEffectiveOOOEntitlements(user?.id ?? null);
   const initialMe = user ? navUserPayloadFromUser(user, ooo) : null;
@@ -310,5 +327,10 @@ export default async function LandingPage() {
     </div>
   );
 
-  return <LandingThemeSwitch light={light} />;
+  return (
+    <>
+      <div className="esi-light-landing">{light}</div>
+      <LandingThemeSync serverTheme={serverTheme} />
+    </>
+  );
 }
