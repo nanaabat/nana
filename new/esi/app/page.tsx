@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { EsiWordmark } from "@/components/brand/EsiWordmark";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { LandingSection } from "@/components/landing/LandingSection";
@@ -17,6 +18,7 @@ import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
 import { getServerLandingTheme } from "@/lib/theme/resolve-server-landing-theme";
+import { hostFollowsOs } from "@/lib/theme/resolve-esi-theme";
 
 type LandingPageProps = {
   searchParams: Promise<{ "esi-theme"?: string }>;
@@ -31,8 +33,11 @@ type LandingPageProps = {
 export default async function LandingPage({ searchParams }: LandingPageProps) {
   const params = await searchParams;
   const serverTheme = await getServerLandingTheme(params["esi-theme"] ?? null);
+  const h = await headers();
+  const host = (h.get("host") ?? "").split(":")[0];
 
-  if (serverTheme === "dark") {
+  /* esi-test + previews: ABA storyline for both light and dark (CSS via data-esi-theme). */
+  if (hostFollowsOs(host)) {
     return (
       <>
         <AbaLanding />
@@ -40,6 +45,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
       </>
     );
   }
+
   const user = await getCurrentUser();
   const ooo = await getEffectiveOOOEntitlements(user?.id ?? null);
   const initialMe = user ? navUserPayloadFromUser(user, ooo) : null;
