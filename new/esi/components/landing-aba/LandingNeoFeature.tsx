@@ -57,8 +57,8 @@ export function LandingNeoFeature() {
     if (!ready) return;
     const run = () => {
       updateProgress();
-      if (window.location.hash === "#neo-compare") {
-        scrollToBeat(0.2);
+      if (window.location.hash === "#neo-compare" || window.location.hash === "#story-fork") {
+        scrollToBeat(0.68);
       }
     };
     run();
