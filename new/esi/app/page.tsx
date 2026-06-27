@@ -14,6 +14,7 @@ import { DesktopDownloadTestSiteBanner } from "@/components/desktop/DesktopDownl
 import { getCurrentUser } from "@/lib/auth/session";
 import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
+import { LandingThemeSwitch } from "@/components/landing/LandingThemeSwitch";
 
 /**
  * Landing — "Hello, I." era.
@@ -46,7 +47,7 @@ export default async function LandingPage() {
     },
   ];
 
-  return (
+  const light = (
     <div className="esi-landing min-h-screen bg-[var(--esi-bg)]">
       <div className="esi-landing__ambient" aria-hidden>
         <div className="esi-landing__ambient-mesh" />
@@ -308,4 +309,6 @@ export default async function LandingPage() {
       </div>
     </div>
   );
+
+  return <LandingThemeSwitch light={light} />;
 }

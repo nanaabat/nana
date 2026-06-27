@@ -1,0 +1,589 @@
+/**
+ * Desktop bento — Apple compare: #000 page, charcoal boundary shell, black tiles.
+ */
+
+.esi-desk-bento {
+  width: 100%;
+  --esi-bento-page: #000000;
+  --esi-bento-shell: #1c1c1e;
+  --esi-bento-bg: #000000;
+  --esi-bento-ink: #f5f5f7;
+  --esi-bento-muted: #86868b;
+  --esi-bento-line: rgba(255, 255, 255, 0.08);
+  --esi-bento-orange: #ff7043;
+}
+
+.esi-desk-bento__shell {
+  background: var(--esi-bento-shell);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: clamp(20px, 3vw, 28px);
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+}
+
+.esi-desk-bento__header {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2rem);
+  margin-bottom: clamp(1.25rem, 3vw, 2rem);
+}
+
+@media (min-width: 900px) {
+  .esi-desk-bento__header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    align-items: end;
+  }
+}
+
+.esi-desk-bento__title {
+  margin: 0;
+  font-size: clamp(1.85rem, 4.2vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  color: var(--esi-bento-ink);
+}
+
+.esi-desk-bento__lede {
+  margin: 0.55rem 0 0;
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+  line-height: 1.4;
+  color: var(--esi-bento-muted);
+}
+
+.esi-desk-bento__picker-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--esi-bento-muted);
+}
+
+.esi-desk-bento__select-wrap {
+  position: relative;
+}
+
+.esi-desk-bento__select {
+  width: 100%;
+  appearance: none;
+  border: 1px solid var(--esi-bento-line);
+  border-radius: 999px;
+  padding: 0.65rem 2.25rem 0.65rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--esi-bento-ink);
+  background: var(--esi-bento-bg);
+  cursor: pointer;
+}
+
+.esi-desk-bento__select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--esi-bento-muted);
+  border-bottom: 2px solid var(--esi-bento-muted);
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
+}
+
+.esi-desk-bento__grid {
+  display: grid;
+  gap: clamp(0.65rem, 1.5vw, 0.85rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 900px) {
+  .esi-desk-bento__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.esi-desk-bento__tile {
+  position: relative;
+  min-height: clamp(200px, 26vw, 260px);
+  border-radius: clamp(14px, 2vw, 18px);
+  background: var(--esi-bento-bg);
+  border: 1px solid var(--esi-bento-line);
+  padding: clamp(0.85rem, 2vw, 1.15rem);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.esi-desk-bento__tile-cap {
+  margin: 0;
+  font-size: clamp(0.78rem, 1.2vw, 0.875rem);
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--esi-bento-ink);
+  text-wrap: balance;
+}
+
+.esi-desk-bento__tile-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--esi-bento-muted);
+}
+
+.esi-desk-bento__tile-stat {
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--esi-bento-ink);
+}
+
+.esi-desk-bento__tile-foot {
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--esi-bento-muted);
+}
+
+.esi-desk-bento__tile--stat {
+  justify-content: flex-start;
+}
+
+/* ─── Tile software fill ─── */
+.esi-desk-bento__tile-fill {
+  flex: 1;
+  margin-top: 0.65rem;
+  min-height: 0;
+  border-radius: 12px;
+  background: var(--esi-bento-bg);
+  overflow: hidden;
+  position: relative;
+}
+
+.esi-desk-bento__app {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__window {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  inset: auto;
+  animation: none;
+  transform: none;
+  box-shadow: none;
+  border-color: rgba(255, 255, 255, 0.1);
+  background: #000000;
+}
+
+.esi-desk-bento__app--desk .esi-desk-show__window--desk {
+  box-shadow:
+    0 0 0 1px rgba(255, 87, 34, 0.35),
+    0 0 28px rgba(255, 87, 34, 0.12);
+}
+
+.esi-desk-bento__grid[data-beat="sync"] .esi-desk-bento__app--chronicle .esi-desk-show__window--chronicle,
+.esi-desk-bento__grid[data-beat="reveal"] .esi-desk-bento__app--chronicle .esi-desk-show__window--chronicle,
+.esi-desk-bento__grid[data-beat="hold"] .esi-desk-bento__app--chronicle .esi-desk-show__window--chronicle {
+  box-shadow:
+    0 0 0 1px rgba(255, 87, 34, 0.55),
+    0 0 32px rgba(255, 87, 34, 0.2);
+}
+
+.esi-desk-bento__app .esi-desk-show__chrome {
+  padding: 0.35rem 0.5rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__title {
+  font-size: 0.52rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__meta {
+  font-size: 0.45rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__body {
+  padding: 0.5rem 0.55rem 0.6rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__body--chronicle {
+  min-height: 88px;
+}
+
+.esi-desk-bento__app .esi-desk-show__body--desk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.45rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__vault {
+  font-size: 0.48rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__versions {
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__version-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+
+.esi-desk-bento__app .esi-desk-show__version-label {
+  font-size: 0.45rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__live {
+  font-size: 0.42rem;
+  right: 0.5rem;
+  bottom: 0.4rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__pane-label {
+  font-size: 0.42rem;
+  margin-bottom: 0.2rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__files {
+  font-size: 0.42rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__file {
+  padding: 0.12rem 0;
+}
+
+.esi-desk-bento__app .esi-desk-show__composer {
+  min-height: 1.6rem;
+  padding: 0.25rem 0.35rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__composer-text {
+  font-size: 0.42rem;
+}
+
+.esi-desk-bento__app .esi-desk-show__commit {
+  margin-top: 0.35rem;
+  padding: 0.28rem 0.45rem;
+  font-size: 0.42rem;
+  width: 100%;
+}
+
+/* Sync stat tile */
+.esi-desk-bento__sync-stage {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  opacity: 0.35;
+  transition: opacity 0.25s ease;
+}
+
+.esi-desk-bento__sync-stage.is-active {
+  opacity: 1;
+}
+
+.esi-desk-bento__sync-bar {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--esi-bento-orange), transparent);
+  animation: esi-desk-sync-bar 0.65s ease-in-out infinite;
+}
+
+.esi-desk-bento__sync-label {
+  margin: 0.45rem 0 0;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--esi-bento-orange);
+  text-align: center;
+}
+
+/* Scrub tile */
+.esi-desk-bento__scrub-stage {
+  margin-top: auto;
+  padding-top: 0.85rem;
+}
+
+.esi-desk-bento__scrub-rail {
+  position: relative;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.esi-desk-bento__scrub-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 72%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.2), var(--esi-bento-orange));
+}
+
+.esi-desk-bento__scrub-head {
+  position: absolute;
+  top: 50%;
+  left: 72%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--esi-bento-orange);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 12px rgba(255, 112, 67, 0.65);
+}
+
+.esi-desk-bento__scrub-tags {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.45rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.52rem;
+  color: var(--esi-bento-muted);
+}
+
+.esi-desk-bento__scrub-tags .is-on {
+  color: var(--esi-bento-orange);
+  font-weight: 700;
+}
+
+/* Pair tile */
+.esi-desk-bento__pair-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+}
+
+.esi-desk-bento__pair-window {
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #000000;
+  overflow: hidden;
+  opacity: 0.85;
+  transition:
+    opacity 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.esi-desk-bento__pair-stage.is-live .esi-desk-bento__pair-window--web {
+  opacity: 1;
+  box-shadow: 0 0 24px rgba(255, 112, 67, 0.25);
+}
+
+.esi-desk-bento__pair-window .esi-desk-show__chrome {
+  padding: 0.28rem 0.4rem;
+}
+
+.esi-desk-bento__pair-window .esi-desk-show__title {
+  font-size: 0.45rem;
+}
+
+.esi-desk-bento__pair-file,
+.esi-desk-bento__pair-live {
+  margin: 0;
+  padding: 0.35rem 0.45rem 0.5rem;
+  font-size: 0.42rem;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.esi-desk-bento__pair-live {
+  color: var(--esi-bento-orange);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.esi-desk-bento__pair-stage.is-live .esi-desk-bento__pair-live {
+  opacity: 1;
+}
+
+.esi-desk-bento__pair-beam {
+  width: 2px;
+  height: 48px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent, var(--esi-bento-orange), transparent);
+  opacity: 0.25;
+  transition: opacity 0.3s ease;
+}
+
+.esi-desk-bento__pair-stage.is-live .esi-desk-bento__pair-beam {
+  opacity: 1;
+  animation: esi-desk-sync-bar 0.65s ease-in-out infinite;
+}
+
+/* Film strip tile */
+.esi-desk-bento__film-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.5rem;
+}
+
+.esi-desk-bento__film-strip {
+  display: flex;
+  gap: 0.4rem;
+  width: 100%;
+  justify-content: center;
+}
+
+.esi-desk-bento__film-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.esi-desk-bento__film-frame span {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  transition:
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.esi-desk-bento__film-frame em {
+  font-style: normal;
+  font-family: ui-monospace, monospace;
+  font-size: 0.42rem;
+  color: var(--esi-bento-muted);
+}
+
+.esi-desk-bento__film-frame.is-live span {
+  border-color: rgba(255, 112, 67, 0.75);
+  box-shadow: 0 0 18px rgba(255, 112, 67, 0.4);
+}
+
+.esi-desk-bento__film-frame.is-live em {
+  color: var(--esi-bento-orange);
+}
+
+.esi-desk-bento__film-frame.is-pending span {
+  opacity: 0.35;
+}
+
+.esi-desk-bento__film-status {
+  margin: 0;
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--esi-bento-muted);
+  transition: color 0.35s ease;
+}
+
+.esi-desk-bento__film-status.is-live {
+  color: var(--esi-bento-orange);
+}
+
+/* Footer */
+.esi-desk-bento__footer {
+  margin-top: clamp(1.5rem, 3vw, 2.25rem);
+  text-align: center;
+}
+
+.esi-desk-bento__footer-brand {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--esi-bento-ink);
+}
+
+.esi-desk-bento__footer-copy {
+  margin: 0.55rem auto 1.15rem;
+  max-width: 28rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--esi-bento-muted);
+}
+
+.esi-desk-bento__footer .esi-desk-card__download {
+  margin-inline: auto;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__band--desktop,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__desktop-inner,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-bento {
+  background: var(--esi-bento-page, #000000);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-bento__shell {
+  background: var(--esi-bento-shell, #1c1c1e);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-bento__footer .esi-desk-card__download {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: #f5f5f7;
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-bento__footer .esi-desk-card__download:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.06);
+  transform: none;
+}
+
+/* Light production */
+html[data-esi-theme="light"] .esi-landing.esi-landing--aba .esi-desk-bento {
+  --esi-bento-page: #f5f5f7;
+  --esi-bento-shell: #ffffff;
+  --esi-bento-bg: #f5f5f7;
+  --esi-bento-ink: #1d1d1f;
+  --esi-bento-muted: #6e6e73;
+  --esi-bento-line: rgba(0, 0, 0, 0.08);
+}
+
+html[data-esi-theme="light"] .esi-landing.esi-landing--aba .esi-desk-bento__tile {
+  background: #ffffff;
+}
+
+@media (max-width: 599px) {
+  .esi-desk-bento__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Dev preview */
+.esi-desk-dev {
+  min-height: 100vh;
+  padding: 1.25rem 1rem 2.5rem;
+  background: #000000;
+  color: #f5f5f7;
+}
+
+.esi-desk-dev__hint {
+  margin: 0 auto 1.25rem;
+  max-width: 72rem;
+  font-size: 0.8125rem;
+  color: #86868b;
+}
+
+.esi-desk-dev__link {
+  color: #f5f5f7;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.esi-desk-dev__stage {
+  margin: 0 auto;
+  max-width: 72rem;
+  min-height: auto;
+  background: #000000;
+}

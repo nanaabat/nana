@@ -1,0 +1,285 @@
+/**
+ * Theme tokens + overrides via html[data-esi-theme] (synced from OS in layout).
+ */
+
+html[data-esi-theme="light"] body,
+html[data-esi-theme="dark"] body {
+  background: var(--esi-bg);
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] {
+  color-scheme: light;
+
+  --esi-bg: #ffffff;
+  --esi-surface: #f4f4f5;
+  --esi-surface-elevated: #ebebec;
+  --esi-border: #d4d4d8;
+  --esi-text: #141414;
+  --esi-text-muted: #71717a;
+  --esi-brand: #141414;
+  --esi-brand-hover: #000000;
+  --esi-brand-active: #27272a;
+  --esi-brand-subtle: rgba(0, 0, 0, 0.04);
+  --esi-brand-border: rgba(0, 0, 0, 0.12);
+  --esi-brand-glow: rgba(0, 0, 0, 0.08);
+  --esi-accent: #141414;
+  --esi-accent-hover: #27272a;
+  --esi-on-accent: #ffffff;
+  --esi-pop-bg: #fafafa;
+  --esi-on-pop: #141414;
+  --esi-on-pop-muted: rgba(0, 0, 0, 0.55);
+  --esi-on-pop-link: rgba(0, 0, 0, 0.72);
+
+  /* SVG / chronograph ink (landing time machine + scroll story) */
+  --esi-tm-ink-r: 24;
+  --esi-tm-ink-g: 24;
+  --esi-tm-ink-b: 27;
+  --esi-tm-ink-solid: #18181b;
+  --esi-tm-stamp-bg: rgba(255, 255, 255, 0.97);
+  --esi-tm-stamp-fg: rgba(24, 24, 27, 0.98);
+  --esi-tm-hub-fill: #18181b;
+  --esi-tm-glyph-stroke: rgba(24, 24, 27, 0.9);
+}
+
+html[data-esi-theme="dark"] {
+  color-scheme: dark;
+
+  --esi-bg: #1a1a1c;
+  --esi-surface: #252526;
+  --esi-surface-elevated: #2d2d30;
+  --esi-border: #3a3a3d;
+  --esi-text: #e4e4e7;
+  --esi-text-muted: #9d9da3;
+  --esi-brand: #e4e4e7;
+  --esi-brand-hover: #fafafa;
+  --esi-brand-active: #d4d4d8;
+  --esi-brand-subtle: rgba(255, 255, 255, 0.06);
+  --esi-brand-border: rgba(255, 255, 255, 0.22);
+  --esi-brand-glow: rgba(255, 255, 255, 0.14);
+  --esi-accent: #f4f4f5;
+  --esi-accent-hover: #e4e4e7;
+  --esi-on-accent: #141414;
+  --esi-pop-bg: #000000;
+  --esi-on-pop: #ffffff;
+  --esi-on-pop-muted: rgba(255, 255, 255, 0.55);
+  --esi-on-pop-link: rgba(255, 255, 255, 0.72);
+
+  /* SVG / chronograph ink (landing time machine + scroll story) */
+  --esi-tm-ink-r: 255;
+  --esi-tm-ink-g: 255;
+  --esi-tm-ink-b: 255;
+  --esi-tm-ink-solid: #ffffff;
+  --esi-tm-stamp-bg: rgba(6, 6, 8, 0.97);
+  --esi-tm-stamp-fg: rgba(255, 255, 255, 0.98);
+  --esi-tm-hub-fill: #ffffff;
+  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.9);
+}
+
+html[data-esi-theme="light"]:has(.esi-checkout-page),
+html[data-esi-theme="light"]:has(.esi-waitlist-page) {
+  --co-page-bg: #ffffff;
+  --co-sum-bg: #f4f4f5;
+  --co-sum-fg: #141414;
+  --co-sum-muted: rgba(0, 0, 0, 0.52);
+  --co-sum-soft: rgba(0, 0, 0, 0.72);
+  --co-sum-faint: rgba(0, 0, 0, 0.48);
+  --co-sum-dim: rgba(0, 0, 0, 0.45);
+  --co-sum-dimmer: rgba(0, 0, 0, 0.42);
+  --co-sum-dimmest: rgba(0, 0, 0, 0.35);
+  --co-sum-border: rgba(0, 0, 0, 0.1);
+  --co-sum-border-light: rgba(0, 0, 0, 0.08);
+  --co-sum-surface: #ebebec;
+  --co-sum-input-bg: #ffffff;
+  --co-sum-toggle-track: rgba(0, 0, 0, 0.06);
+  --co-sum-toggle-knob: #141414;
+  --co-pay-bg: #ffffff;
+  --co-pay-fg: #000000;
+}
+
+html[data-esi-theme="dark"]:has(.esi-checkout-page),
+html[data-esi-theme="dark"]:has(.esi-waitlist-page) {
+  --co-page-bg: #000000;
+  --co-sum-bg: #000000;
+  --co-sum-fg: #ffffff;
+  --co-sum-muted: rgba(255, 255, 255, 0.52);
+  --co-sum-soft: rgba(255, 255, 255, 0.72);
+  --co-sum-faint: rgba(255, 255, 255, 0.48);
+  --co-sum-dim: rgba(255, 255, 255, 0.45);
+  --co-sum-dimmer: rgba(255, 255, 255, 0.42);
+  --co-sum-dimmest: rgba(255, 255, 255, 0.35);
+  --co-sum-border: rgba(255, 255, 255, 0.1);
+  --co-sum-border-light: rgba(255, 255, 255, 0.08);
+  --co-sum-surface: #141414;
+  --co-sum-input-bg: #0a0a0a;
+  --co-sum-toggle-track: rgba(255, 255, 255, 0.06);
+  --co-sum-toggle-knob: #ffffff;
+  --co-pay-bg: #ffffff;
+  --co-pay-fg: #000000;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) {
+  --esi-bg: #ffffff;
+  --esi-surface: #f4f4f5;
+  --esi-surface-elevated: #ebebec;
+  --esi-border: #d4d4d8;
+}
+
+html[data-esi-theme="dark"]:has(.esi-workspace) {
+  --esi-bg: #0c0c0d;
+  --esi-surface: rgba(255, 255, 255, 0.03);
+  --esi-surface-elevated: rgba(255, 255, 255, 0.05);
+  --esi-border: rgba(255, 255, 255, 0.08);
+}
+
+/* Light component overrides (mirrors theme-light.css) */
+html[data-esi-theme="light"] .esi-landing__hello {
+  background: linear-gradient(165deg, #141414 0%, #525252 42%, #71717a 78%, #27272a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-esi-theme="light"] .esi-pricing-layout {
+  --esi-pricing-card: rgba(255, 255, 255, 0.98);
+  --esi-pricing-card-border: rgba(0, 0, 0, 0.08);
+  --esi-pricing-cycle-bg: rgba(0, 0, 0, 0.04);
+  --esi-pricing-cycle-border: rgba(0, 0, 0, 0.1);
+  --esi-pricing-cycle-active: rgba(0, 0, 0, 0.08);
+}
+
+html[data-esi-theme="light"] .esi-pricing__tabs {
+  border-color: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html[data-esi-theme="light"] .esi-pricing__tab.is-active {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] .esi-pricing__check {
+  color: rgba(0, 0, 0, 0.35);
+}
+
+html[data-esi-theme="light"] .esi-pricing__cta {
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+html[data-esi-theme="light"] .esi-pricing__cta--primary {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+html[data-esi-theme="light"] .esi-auth__display {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] .esi-auth__card {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.03) inset,
+    0 24px 48px rgba(0, 0, 0, 0.08);
+}
+
+html[data-esi-theme="light"] .esi-auth__google {
+  border-color: rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.03);
+}
+
+html[data-esi-theme="light"] .esi-auth__input {
+  border-color: rgba(0, 0, 0, 0.12);
+  background: #ffffff;
+}
+
+html[data-esi-theme="light"] .esi-auth__submit {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+html[data-esi-theme="light"] .esi-auth__pricing-band {
+  border-top-color: rgba(0, 0, 0, 0.06);
+}
+
+html[data-esi-theme="light"] .esi-auth__pricing-band .esi-landing__pricing-title,
+html[data-esi-theme="light"] .esi-auth__pricing-band .esi-pricing__card-title {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] .esi-auth__pricing-band .esi-pricing__card {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+html[data-esi-theme="light"] .esi-auth__visual-inner {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.08);
+}
+
+html[data-esi-theme="light"] .esi-auth__visual-canvas {
+  border-color: rgba(0, 0, 0, 0.06);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0, 0, 0, 0.03) 0%, transparent 55%),
+    rgba(244, 244, 245, 0.95);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) body,
+html[data-esi-theme="light"] .esi-workspace {
+  background: #ffffff;
+}
+
+html[data-esi-theme="light"] .esi-workspace__rail {
+  border-right-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+html[data-esi-theme="light"] .esi-workspace__rail-brand .esi-wordmark,
+html[data-esi-theme="light"] .esi-workspace__header-title,
+html[data-esi-theme="light"] .esi-workspace-hero__display {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] .esi-workspace__rail-link {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+html[data-esi-theme="light"] .esi-workspace__header {
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.88);
+}
+
+html[data-esi-theme="dark"]:has(.esi-workspace) body,
+html[data-esi-theme="dark"] .esi-workspace {
+  background: #0c0c0d;
+}
+
+html[data-esi-theme="dark"] .esi-workspace__rail {
+  border-right-color: rgba(255, 255, 255, 0.06);
+  background: rgba(12, 12, 13, 0.72);
+}
+
+html[data-esi-theme="dark"] .esi-workspace__header {
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  background: rgba(12, 12, 13, 0.55);
+}
+
+html[data-esi-theme="light"] .esi-pricing-page__header {
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+html[data-esi-theme="light"] .esi-pricing-page__nav a:hover {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="dark"] .esi-pricing-page__header {
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Embed mode — trim chrome inside preview iframes */
+html.esi-embed-root body.esi-embed .esi-landing__header,
+html.esi-embed-root body.esi-embed .esi-auth__header,
+html.esi-embed-root body.esi-embed .esi-pricing-page__header {
+  display: none;
+}

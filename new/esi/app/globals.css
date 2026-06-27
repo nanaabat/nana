@@ -2883,3 +2883,12 @@ body {
   }
 }
 
+/* Dual-mode landing switch: hide the light landing pre-paint for dark visitors
+   so they never flash the light design before the dark (ABA) landing mounts. */
+html[data-esi-theme="dark"] .esi-light-landing {
+  display: none;
+}
+.esi-aba-loading {
+  background: var(--esi-bg, #0b0b0d);
+}
+
