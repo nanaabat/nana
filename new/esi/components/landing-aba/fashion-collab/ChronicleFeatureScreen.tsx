@@ -79,3 +79,4 @@ export function ChronicleFeatureScreen({ progress, zoom = 0 }: Props) {
     </div>
   );
 }
+

@@ -302,3 +302,4 @@ export function FashionSketchArt({ variant, cad = false, editorial = false, clas
     </svg>
   );
 }
+

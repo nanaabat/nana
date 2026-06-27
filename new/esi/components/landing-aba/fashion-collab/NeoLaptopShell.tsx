@@ -92,3 +92,4 @@ export function NeoLaptopShell({ lidOpen, cameraYaw, cameraTilt, enter, screenOn
     </div>
   );
 }
+
