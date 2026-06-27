@@ -153,7 +153,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
         <LandingScrollMachineRebuilt />
 
         {/* "Love at first version." — cinematic 4-corner reveal */}
-        <LandingFilm ctaHref={primaryCtaHref} ctaLabel={primaryCtaLabel} />
+        <LandingFilm />
 
         {/* Track / Revisit / Evolve */}
         <LandingSection id="pillars" className="esi-landing__band-pop">

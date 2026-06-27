@@ -76,13 +76,6 @@ export function LandingSiteHeader() {
           {landing.hero.ctaSignedIn}
         </Link>
       </li>
-      {me.isAdmin ? (
-        <li>
-          <Link href="/admin" className="esi-landing__header-link" onClick={closeMenu}>
-            Admin
-          </Link>
-        </li>
-      ) : null}
     </>
   ) : (
     <>
