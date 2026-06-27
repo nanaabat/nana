@@ -129,3 +129,74 @@ export async function revokeInviteCode(inviteId: string): Promise<void> {
 
   if (error) throw new Error(error.message);
 }
+
+/** Pick the next unused invite from the pool (not redeemed, not revoked, not already assigned). */
+export async function allocateUnusedInviteCode(cohortId?: string | null): Promise<InviteCodeRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  let query = admin
+    .from("invite_codes")
+    .select("*")
+    .is("redeemed_by", null)
+    .is("revoked_at", null)
+    .order("created_at", { ascending: true })
+    .limit(50);
+
+  if (cohortId?.trim()) {
+    query = query.eq("cohort_id", cohortId.trim());
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  if (!data?.length) return null;
+
+  const ids = data.map((row) => String((row as Record<string, unknown>).id));
+  const { data: assigned } = await admin
+    .from("beta_code_requests")
+    .select("invite_code_id")
+    .in("invite_code_id", ids);
+
+  const assignedSet = new Set(
+    (assigned ?? []).map((row) => String((row as { invite_code_id: string }).invite_code_id)),
+  );
+
+  const available = data.find(
+    (row) => !assignedSet.has(String((row as Record<string, unknown>).id)),
+  );
+  if (!available) return null;
+
+  return mapRow(available as Record<string, unknown>);
+}
+
+export async function countAvailableInviteCodes(cohortId?: string | null): Promise<number | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  let query = admin
+    .from("invite_codes")
+    .select("id")
+    .is("redeemed_by", null)
+    .is("revoked_at", null);
+
+  if (cohortId?.trim()) {
+    query = query.eq("cohort_id", cohortId.trim());
+  }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+
+  const ids = (data ?? []).map((row) => String((row as { id: string }).id));
+  if (!ids.length) return 0;
+
+  const { data: assigned } = await admin
+    .from("beta_code_requests")
+    .select("invite_code_id")
+    .in("invite_code_id", ids);
+
+  const assignedSet = new Set(
+    (assigned ?? []).map((row) => String((row as { invite_code_id: string }).invite_code_id)),
+  );
+
+  return ids.filter((id) => !assignedSet.has(id)).length;
+}
