@@ -5,6 +5,8 @@ import { FashionEditorialSketch } from "@/components/landing-aba/fashion-collab/
 import { FashionGridDesktop } from "@/components/landing-aba/fashion-collab/FashionGridDesktop";
 import { FashionJamesDesktop } from "@/components/landing-aba/fashion-collab/FashionJamesDesktop";
 import { FashionMergedSketch } from "@/components/landing-aba/fashion-collab/FashionMergedSketch";
+import { LANDING_CHAPTERS_INTRO } from "@/lib/copy/chapters";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import type { CSSProperties } from "react";
 
 function clamp01(v: number) {
@@ -28,6 +30,7 @@ const ACT2_END = 0.82;
  * Act 3 — devices meet → transfer → full looks on both screens.
  */
 export function FashionCollabStage({ progress }: Props) {
+  const theme = useEsiTheme();
   const p = progress;
 
   const act1 = clamp01(p / ACT1_END);
@@ -104,6 +107,12 @@ export function FashionCollabStage({ progress }: Props) {
           </span>{" "}
           <span className="esi-fc-film-caption__soft">Two timelines. One collection.</span>
         </span>
+        {theme === "light" && mergeDone > 0.45 ? (
+          <span className="esi-fc-film-caption__chapters">
+            <strong>{LANDING_CHAPTERS_INTRO.strong}</strong>{" "}
+            <span className="esi-fc-film-caption__soft">{LANDING_CHAPTERS_INTRO.soft}</span>
+          </span>
+        ) : null}
       </p>
 
       <FashionGridDesktop

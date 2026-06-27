@@ -1221,6 +1221,18 @@
   }
 }
 
+.esi-fc-film-caption__chapters {
+  display: block;
+  margin-top: 0.85rem;
+  font-size: clamp(1.05rem, 2.6vw, 1.55rem);
+  line-height: 1.25;
+}
+
+.esi-fc-film-caption__chapters strong {
+  font-weight: 700;
+  color: #1d1d1f;
+}
+
 .esi-fc-together-line {
   position: absolute;
   left: 50%;
