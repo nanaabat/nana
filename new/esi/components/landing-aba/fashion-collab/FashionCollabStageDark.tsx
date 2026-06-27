@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { FashionShoesSketch } from "@/components/landing-aba/fashion-collab/FashionShoesSketch";
 import { FashionEditorialSketchDark } from "@/components/landing-aba/fashion-collab/FashionEditorialSketchDark";
