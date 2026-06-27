@@ -1,5 +1,5 @@
-import { DesktopDownloadExperience } from "@/components/desktop/DesktopDownloadExperience";
+import { DesktopCompareBento } from "@/components/desktop/DesktopCompareBento";
 
 export function DesktopDownloadCard() {
-  return <DesktopDownloadExperience variant="compact" />;
+  return <DesktopCompareBento />;
 }
