@@ -1,23 +1,23 @@
 import { LandingAnalytics } from "@/components/analytics/LandingAnalytics";
-import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
-import { LandingCta } from "@/components/landing-aba/LandingCta";
-import { LandingDeferredStory } from "@/components/landing-aba/LandingDeferredSections";
-import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
-import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
-import { LandingSection } from "@/components/landing-aba/LandingSection";
-import { LandingTimeMachineDemo } from "@/components/landing-aba/LandingTimeMachineDemo";
-import { LandingTimeMachine } from "@/components/landing-aba/LandingTimeMachine";
-import { landing } from "@/components/landing-aba/landing-content";
+import { LandingAppleLead } from "@/components/landing/LandingAppleLead";
+import { LandingCta } from "@/components/landing/LandingCta";
+import { LandingDeferredStory } from "@/components/landing/LandingDeferredSections";
+import { LandingSiteHeader } from "@/components/landing/LandingSiteHeader";
+import { LandingMeProvider } from "@/components/landing/LandingMeProvider";
+import { LandingSection } from "@/components/landing/LandingSection";
+import { LandingTimeMachineDemo } from "@/components/landing/LandingTimeMachineDemo";
+import { LandingTimeMachine } from "@/components/landing/LandingTimeMachine";
+import { landing } from "@/components/landing/landing-content";
 import { DesktopDownloadCard } from "@/components/desktop/DesktopDownloadCard";
-import { LandingChangelog } from "@/components/landing-aba/LandingChangelog";
-import { LandingTimeTravelInvite } from "@/components/landing-aba/LandingTimeTravelInvite";
-import { LandingJoinTeam } from "@/components/landing-aba/LandingJoinTeam";
-import { LandingTeamThoughts } from "@/components/landing-aba/LandingTeamThoughts";
+import { LandingChangelog } from "@/components/landing/LandingChangelog";
+import { LandingTimeTravelInvite } from "@/components/landing/LandingTimeTravelInvite";
+import { LandingJoinTeam } from "@/components/landing/LandingJoinTeam";
+import { LandingTeamThoughts } from "@/components/landing/LandingTeamThoughts";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 
 /**
- * Dark "ABA" landing — rendered only when the resolved theme is dark (lazy,
- * client-mounted). Intentionally dark-only; the light design lives in app/page.
+ * Dark ABA landing — same component tree as the local dark design, mounted
+ * client-side when the resolved theme is dark.
  */
 export function AbaLanding() {
   return (
