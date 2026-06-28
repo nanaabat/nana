@@ -65,4 +65,9 @@ export const env = {
   ESI_EMAIL_FROM: getEnv("ESI_EMAIL_FROM"),
   /** Optional cohort filter when allocating invite codes from the pool. */
   ESI_BETA_INVITE_COHORT: getEnv("ESI_BETA_INVITE_COHORT"),
+  /** Open calendar URL for beta intro calls (Cal.com, Calendly, Google Appointment, etc.). */
+  ESI_BETA_CALENDAR_URL: getEnv("ESI_BETA_CALENDAR_URL"),
+  /** Public calendar link (same as above; used on client embed). */
+  NEXT_PUBLIC_ESI_BETA_CALENDAR_URL:
+    getEnv("NEXT_PUBLIC_ESI_BETA_CALENDAR_URL") || getEnv("ESI_BETA_CALENDAR_URL"),
 };

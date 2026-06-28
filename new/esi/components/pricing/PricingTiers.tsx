@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   buildCheckoutPath,
-  checkoutPathForTier,
   pricingColumns,
   pricingPage,
   pricingTiers,
@@ -16,6 +15,7 @@ import {
   type PricingTierId,
 } from "@/lib/pricing/tiers";
 import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
+import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 
 function CheckIcon() {
   return (
@@ -39,7 +39,7 @@ type PricingTiersProps = {
 
 function ctaLabel(columnId: PricingColumnId, tier: (typeof pricingTiers)[PricingTierId]): string {
   if (columnId === "free") return "Get started";
-  if (tier.checkout) return `Get ${tier.label}`;
+  if (tier.checkout) return "Join beta program";
   if (columnId === "teams") return "Join waitlist";
   if (columnId === "enterprise") return "Join waitlist";
   return "Join waitlist";
@@ -71,8 +71,7 @@ export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTi
       }
 
       if (tier.checkout) {
-        const path = checkoutPathForTier(tierId, billingCycle) ?? buildCheckoutPath({ cycle: billingCycle });
-        return { href: path, label, primary: true };
+        return { href: buildBetaProgramPath(), label, primary: true };
       }
 
       return { href: buildWaitlistPath(tierId), label, primary: false };
@@ -80,9 +79,9 @@ export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTi
     [billingCycle, isLoggedIn],
   );
 
-  const goToCheckout = useCallback(() => {
-    router.push(buildCheckoutPath({ cycle: billingCycle }));
-  }, [billingCycle, router]);
+  const goToBetaProgram = useCallback(() => {
+    router.push(buildBetaProgramPath());
+  }, [router]);
 
   const goToWaitlist = useCallback(
     (tierId: PricingTierId) => {
@@ -147,7 +146,7 @@ export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTi
                         className={`esi-pricing__tab${tierId === opt.id ? " is-active" : ""}`}
                         onClick={() => {
                           if (column.id === "individual" && opt.id === "pro") {
-                            goToCheckout();
+                            goToBetaProgram();
                             return;
                           }
                           const optTier = pricingTiers[opt.id];
@@ -183,13 +182,19 @@ export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTi
               <div className="esi-pricing__card-foot">
                 {"href" in cta && cta.href ? (
                   tier.checkout ? (
-                    <button
-                      type="button"
-                      className={`esi-pricing__cta${isPrimary ? " esi-pricing__cta--primary" : ""}`}
-                      onClick={goToCheckout}
-                    >
-                      {cta.label}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className={`esi-pricing__cta${isPrimary ? " esi-pricing__cta--primary" : ""}`}
+                        onClick={goToBetaProgram}
+                      >
+                        {cta.label}
+                      </button>
+                      <p className="esi-pricing__beta-code-note">
+                        Have an invite code?{" "}
+                        <Link href={buildCheckoutPath({ cycle: billingCycle })}>Checkout →</Link>
+                      </p>
+                    </>
                   ) : (
                     <Link
                       href={cta.href}

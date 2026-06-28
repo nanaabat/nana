@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
-import { BetaCodeForm } from "@/components/pricing/BetaCodeForm";
 import { WaitlistForm } from "@/components/pricing/WaitlistForm";
 import { WaitlistRollout } from "@/components/pricing/WaitlistRollout";
 import {
@@ -72,7 +71,7 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
 
               <p className="esi-waitlist-page__beta">
                 {waitlistBetaBlock.panelNote}{" "}
-                <Link href="#try-beta">{waitlistBetaBlock.tryLabel} →</Link>
+                <Link href={waitlistBetaBlock.applyHref}>{waitlistBetaBlock.tryLabel} →</Link>
               </p>
             </>
           ) : (
@@ -85,7 +84,7 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
               </p>
               <p className="esi-waitlist-page__beta">
                 {waitlistBetaBlock.panelNote}{" "}
-                <Link href="#try-beta">{waitlistBetaBlock.tryLabel} →</Link>
+                <Link href={waitlistBetaBlock.applyHref}>{waitlistBetaBlock.tryLabel} →</Link>
               </p>
             </>
           )}
@@ -114,7 +113,12 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
                 variant="checkout"
               />
 
-              <BetaCodeForm userEmail={userEmail} />
+              <p className="esi-waitlist-page__beta-foot">
+                {waitlistBetaBlock.panelNote}{" "}
+                <Link href={waitlistBetaBlock.applyHref}>{waitlistBetaBlock.tryLabel} →</Link>
+                {" · "}
+                <Link href={waitlistBetaBlock.checkoutHref}>Have a code?</Link>
+              </p>
             </>
           ) : (
             <>
@@ -135,7 +139,11 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
                 ))}
               </div>
 
-              <BetaCodeForm userEmail={userEmail} />
+              <p className="esi-waitlist-page__beta-foot">
+                <Link href={waitlistBetaBlock.applyHref}>{waitlistBetaBlock.tryLabel} →</Link>
+                {" · "}
+                <Link href={waitlistBetaBlock.checkoutHref}>Have a Pro invite code?</Link>
+              </p>
             </>
           )}
         </div>

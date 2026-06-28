@@ -21,9 +21,8 @@ npm run generate:beta-invites
 
 ## Admin acceptance flow
 
-1. Applicant requests beta at `/pricing` → row in `beta_code_requests`.
-2. Admin opens `/admin` → **Beta invites** tab.
-3. Click **Accept & email** → assigns next unused code from `invite_codes` pool and emails via Resend.
+1. Applicant opens **`/beta`** → submits email + books intro call on your open calendar.
+2. Admin opens `/admin` → **Accept & email** assigns a code after the call.
 
 ### Vercel env (esi-test)
 
@@ -32,6 +31,7 @@ ESI_ADMIN_EMAILS=you@example.com
 ESI_RESEND_API_KEY=re_...
 ESI_EMAIL_FROM=Esi <beta@yourdomain.com>
 ESI_BETA_INVITE_COHORT=beta-2026-06-27   # optional
+ESI_BETA_CALENDAR_URL=https://cal.com/yourname/intro
 SUPABASE_SERVICE_ROLE_KEY=...
 ```
 
