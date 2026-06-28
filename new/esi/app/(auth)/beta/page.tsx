@@ -2,15 +2,11 @@ import Link from "next/link";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { BetaProgramJoin } from "@/components/pricing/BetaProgramJoin";
 import { getCurrentUser } from "@/lib/auth/session";
-import {
-  betaCalendarEmbedUrl,
-  betaCalendarUrl,
-} from "@/lib/pricing/beta-program";
+import { isBetaIntroSchedulerConfigured } from "@/lib/scheduling/beta-intro-config";
 
 export default async function BetaProgramPage() {
   const user = await getCurrentUser();
-  const calendarUrl = betaCalendarUrl();
-  const calendarEmbedUrl = betaCalendarEmbedUrl();
+  const schedulerConfigured = isBetaIntroSchedulerConfigured();
 
   return (
     <div className="esi-auth-page esi-beta-program-page">
@@ -28,8 +24,7 @@ export default async function BetaProgramPage() {
       <main className="esi-beta-program-page__main">
         <BetaProgramJoin
           userEmail={user?.email}
-          calendarUrl={calendarUrl}
-          calendarEmbedUrl={calendarEmbedUrl}
+          schedulerConfigured={schedulerConfigured}
         />
       </main>
     </div>

@@ -12,6 +12,10 @@ export type BetaCodeRequestRow = {
   processed_by: string | null;
   email_sent_at: string | null;
   admin_notes: string | null;
+  intro_call_booked_at: string | null;
+  calendly_event_uri: string | null;
+  intro_booking_id: string | null;
+  intro_host_email: string | null;
   created_at: string;
   invite_code?: string | null;
 };
@@ -28,6 +32,10 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
     processed_by: (raw.processed_by as string | null) ?? null,
     email_sent_at: (raw.email_sent_at as string | null) ?? null,
     admin_notes: (raw.admin_notes as string | null) ?? null,
+    intro_call_booked_at: (raw.intro_call_booked_at as string | null) ?? null,
+    calendly_event_uri: (raw.calendly_event_uri as string | null) ?? null,
+    intro_booking_id: (raw.intro_booking_id as string | null) ?? null,
+    intro_host_email: (raw.intro_host_email as string | null) ?? null,
     created_at: String(raw.created_at),
     invite_code: invite?.code ?? null,
   };
@@ -36,6 +44,9 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
 export async function insertBetaCodeRequest(params: {
   email: string;
   userId?: string | null;
+  introCallBookedAt?: string | null;
+  introBookingId?: string | null;
+  introHostEmail?: string | null;
 }): Promise<{ ok: true } | { ok: false; reason: "duplicate" | "not_configured" }> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false, reason: "not_configured" };
@@ -47,6 +58,9 @@ export async function insertBetaCodeRequest(params: {
     email,
     user_id: params.userId ?? null,
     status: "pending",
+    intro_call_booked_at: params.introCallBookedAt ?? null,
+    intro_booking_id: params.introBookingId ?? null,
+    intro_host_email: params.introHostEmail?.trim().toLowerCase() || null,
   });
 
   if (error) {

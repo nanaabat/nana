@@ -1,5 +1,6 @@
-import { env } from "@/config/env";
 import { buildCheckoutPath } from "@/lib/pricing/tiers";
+import { isResendConfigured, sendResendEmail } from "@/lib/email/resend";
+import { env } from "@/config/env";
 
 export type BetaInviteEmailInput = {
   to: string;
@@ -47,36 +48,14 @@ Begin checkout: ${checkout}
 
 /** Send beta invite email via Resend HTTP API. */
 export async function sendBetaInviteEmail(input: BetaInviteEmailInput): Promise<BetaInviteEmailResult> {
-  const apiKey = env.ESI_RESEND_API_KEY?.trim();
-  const from = env.ESI_EMAIL_FROM?.trim();
-  if (!apiKey || !from) {
-    return { ok: false, reason: "not_configured" };
-  }
-
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [input.to.trim().toLowerCase()],
-      subject: "You're in — your Esi Beta invite code",
-      html: buildHtml(input),
-      text: buildText(input),
-    }),
+  return sendResendEmail({
+    to: [input.to],
+    subject: "You're in — your Esi Beta invite code",
+    html: buildHtml(input),
+    text: buildText(input),
   });
-
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    return { ok: false, reason: "send_failed", detail: detail.slice(0, 500) };
-  }
-
-  const payload = (await res.json()) as { id?: string };
-  return { ok: true, id: payload.id ?? "sent" };
 }
 
 export function isBetaEmailConfigured(): boolean {
-  return Boolean(env.ESI_RESEND_API_KEY?.trim() && env.ESI_EMAIL_FROM?.trim());
+  return isResendConfigured();
 }

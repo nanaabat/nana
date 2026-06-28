@@ -9,6 +9,8 @@ type BetaRequest = {
   status: "pending" | "accepted" | "rejected";
   invite_code?: string | null;
   email_sent_at?: string | null;
+  intro_call_booked_at?: string | null;
+  intro_host_email?: string | null;
   created_at: string;
 };
 
@@ -151,6 +153,8 @@ export function AdminBetaRequests({ adminEmail }: Props) {
                 <th>Email</th>
                 <th>Status</th>
                 <th>Code</th>
+                <th>Intro call</th>
+                <th>Host</th>
                 <th>Requested</th>
                 <th>Emailed</th>
                 <th />
@@ -166,6 +170,8 @@ export function AdminBetaRequests({ adminEmail }: Props) {
                   <td>
                     <code>{row.invite_code ?? "—"}</code>
                   </td>
+                  <td>{formatWhen(row.intro_call_booked_at)}</td>
+                  <td>{row.intro_host_email ?? "—"}</td>
                   <td>{formatWhen(row.created_at)}</td>
                   <td>{formatWhen(row.email_sent_at)}</td>
                   <td className="esi-admin-beta-actions">

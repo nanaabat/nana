@@ -65,9 +65,20 @@ export const env = {
   ESI_EMAIL_FROM: getEnv("ESI_EMAIL_FROM"),
   /** Optional cohort filter when allocating invite codes from the pool. */
   ESI_BETA_INVITE_COHORT: getEnv("ESI_BETA_INVITE_COHORT"),
-  /** Open calendar URL for beta intro calls (Cal.com, Calendly, Google Appointment, etc.). */
-  ESI_BETA_CALENDAR_URL: getEnv("ESI_BETA_CALENDAR_URL"),
-  /** Public calendar link (same as above; used on client embed). */
-  NEXT_PUBLIC_ESI_BETA_CALENDAR_URL:
-    getEnv("NEXT_PUBLIC_ESI_BETA_CALENDAR_URL") || getEnv("ESI_BETA_CALENDAR_URL"),
+  /** Comma-separated hosts for in-house beta intro scheduling (defaults to ESI_ADMIN_EMAILS). */
+  ESI_BETA_SCHEDULER_HOSTS: getEnv("ESI_BETA_SCHEDULER_HOSTS"),
+  /** IANA timezone for intro call slots, e.g. America/New_York */
+  ESI_BETA_SCHEDULER_TIMEZONE: getEnv("ESI_BETA_SCHEDULER_TIMEZONE"),
+  /** Slot length in minutes (default 30). */
+  ESI_BETA_SCHEDULER_SLOT_MINUTES: getEnv("ESI_BETA_SCHEDULER_SLOT_MINUTES"),
+  /** Business hours start (0–23, default 9). */
+  ESI_BETA_SCHEDULER_START_HOUR: getEnv("ESI_BETA_SCHEDULER_START_HOUR"),
+  /** Business hours end (0–23, default 17). */
+  ESI_BETA_SCHEDULER_END_HOUR: getEnv("ESI_BETA_SCHEDULER_END_HOUR"),
+  /** Comma-separated weekdays 0=Sun … 6=Sat (default 1,2,3,4,5). */
+  ESI_BETA_SCHEDULER_DAYS: getEnv("ESI_BETA_SCHEDULER_DAYS"),
+  /** How many days ahead to offer slots (default 21). */
+  ESI_BETA_SCHEDULER_HORIZON_DAYS: getEnv("ESI_BETA_SCHEDULER_HORIZON_DAYS"),
+  /** Max slots returned per request (default 48). */
+  ESI_BETA_SCHEDULER_MAX_SLOTS: getEnv("ESI_BETA_SCHEDULER_MAX_SLOTS"),
 };
