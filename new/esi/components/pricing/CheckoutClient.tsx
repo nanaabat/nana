@@ -17,6 +17,7 @@ import {
   yearlyEffectiveMonthly,
   type BillingCycle,
 } from "@/lib/pricing/tiers";
+import { betaProgramCopy, buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 
 type CheckoutStep = "invite" | "payment";
@@ -367,6 +368,11 @@ export function CheckoutClient({
               ) : valid === false ? (
                 <p className="esi-checkout-split__hint">Invalid or used code.</p>
               ) : null}
+
+              <p className="esi-checkout-split__beta-apply">
+                {betaProgramCopy.noCodeLabel}{" "}
+                <Link href={buildBetaProgramPath()}>{betaProgramCopy.noCodeApplyCta} →</Link>
+              </p>
 
               <button
                 type="button"

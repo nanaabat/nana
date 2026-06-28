@@ -2292,3 +2292,107 @@ html:has(.esi-waitlist-page) body {
   color: #86efac;
 }
 
+/* Beta program apply — /beta */
+.esi-beta-program-page__main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.esi-beta-program__head {
+  margin-bottom: 2rem;
+}
+
+.esi-beta-program__kicker {
+  margin: 0 0 0.5rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted, #888);
+}
+
+.esi-beta-program__title {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 500;
+}
+
+.esi-beta-program__lede {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--esi-text-muted, #666);
+}
+
+.esi-beta-program__step {
+  margin-bottom: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--esi-border, rgba(0, 0, 0, 0.08));
+}
+
+.esi-beta-program__step.is-muted {
+  opacity: 0.55;
+}
+
+.esi-beta-program__step-title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.esi-beta-program__step-lede {
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted, #666);
+}
+
+.esi-beta-program__success {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--esi-text, #1a1a1a);
+}
+
+.esi-beta-program__calendar-btn.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.esi-beta-program__embed-wrap {
+  margin-top: 1.25rem;
+  border: 1px solid var(--esi-border, rgba(0, 0, 0, 0.08));
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 520px;
+}
+
+.esi-beta-program__embed {
+  width: 100%;
+  height: 620px;
+  border: 0;
+}
+
+.esi-beta-program__have-code {
+  margin: 1.5rem 0 0;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted, #666);
+}
+
+.esi-checkout-split__beta-apply {
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted, #666);
+}
+
+.esi-waitlist-page__beta-foot {
+  margin-top: 1.5rem;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted, #666);
+}
+
+.esi-pricing__beta-code-note {
+  margin: 0.65rem 0 0;
+  font-size: 0.78rem;
+  text-align: center;
+  color: var(--esi-text-muted, #666);
+}
+
