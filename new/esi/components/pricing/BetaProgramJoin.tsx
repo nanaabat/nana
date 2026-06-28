@@ -1,34 +1,70 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import {
+  BetaIntroScheduler,
+  type IntroBooking,
+} from "@/components/pricing/BetaIntroScheduler";
 import { betaProgramCopy } from "@/lib/pricing/beta-program";
 
 type Props = {
   userEmail?: string | null;
-  calendarUrl?: string | null;
-  calendarEmbedUrl?: string | null;
+  schedulerConfigured?: boolean;
 };
 
-export function BetaProgramJoin({
-  userEmail,
-  calendarUrl,
-  calendarEmbedUrl,
-}: Props) {
+function isValidEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+export function BetaProgramJoin({ userEmail, schedulerConfigured = true }: Props) {
   const [email, setEmail] = useState(userEmail ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [booking, setBooking] = useState<IntroBooking | null>(null);
+
+  const emailValid = isValidEmail(email);
+  const callBooked = Boolean(booking);
+  const canSubmit =
+    emailValid && callBooked && schedulerConfigured && !loading && !submitted;
+
+  const onBooked = useCallback((next: IntroBooking) => {
+    setBooking(next);
+    setError(null);
+  }, []);
+
+  const onClearBooking = useCallback(() => {
+    setBooking(null);
+  }, []);
+
+  async function handleEmailChange(next: string) {
+    if (booking && isValidEmail(email)) {
+      await fetch("/api/beta/intro-book", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId: booking.id, email: email.trim().toLowerCase() }),
+      }).catch(() => undefined);
+    }
+    setEmail(next);
+    setBooking(null);
+    setError(null);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!canSubmit || !booking) return;
+
     setError(null);
     setLoading(true);
     try {
       const res = await fetch("/api/beta/request-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() || undefined }),
+        body: JSON.stringify({
+          email: email.trim(),
+          bookingId: booking.id,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -51,81 +87,96 @@ export function BetaProgramJoin({
         <p className="esi-beta-program__lede">{betaProgramCopy.lede}</p>
       </header>
 
-      <section className="esi-beta-program__step" aria-labelledby="beta-email-heading">
-        <h2 id="beta-email-heading" className="esi-beta-program__step-title">
-          1 · Your email
-        </h2>
-        {submitted ? (
+      {submitted ? (
+        <div className="esi-beta-program__success-card" role="status">
           <p className="esi-beta-program__success">{betaProgramCopy.emailSuccess}</p>
-        ) : (
-          <form onSubmit={submit} className="esi-beta-program__form">
-            <label className="esi-checkout-split__field esi-checkout-split__field--plain">
-              <span className="sr-only">{betaProgramCopy.emailLabel}</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@studio.com"
-                className="esi-checkout-split__input"
-                autoComplete="email"
-                required={!userEmail}
-              />
-            </label>
-            <p className="esi-checkout-split__hint">{betaProgramCopy.emailHint}</p>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="esi-beta-program__form">
+          <section
+            className={`esi-beta-program__step${emailValid ? " is-complete" : " is-active"}`}
+            aria-labelledby="beta-email-heading"
+          >
+            <div className="esi-beta-program__step-head">
+              <span className="esi-beta-program__step-num" aria-hidden>
+                {emailValid ? "✓" : "1"}
+              </span>
+              <h2 id="beta-email-heading" className="esi-beta-program__step-title">
+                Your email
+              </h2>
+            </div>
+            <div className="esi-beta-program__step-body">
+              <label className="esi-beta-program__field">
+                <span className="sr-only">{betaProgramCopy.emailLabel}</span>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => void handleEmailChange(e.target.value)}
+                  placeholder="you@studio.com"
+                  className="esi-beta-program__input"
+                  autoComplete="email"
+                  required
+                />
+              </label>
+              <p className="esi-beta-program__hint">{betaProgramCopy.emailHint}</p>
+            </div>
+          </section>
+
+          <section
+            className={`esi-beta-program__step${
+              callBooked ? " is-complete" : emailValid ? " is-active" : " is-pending"
+            }`}
+            aria-labelledby="beta-calendar-heading"
+          >
+            <div className="esi-beta-program__step-head">
+              <span className="esi-beta-program__step-num" aria-hidden>
+                {callBooked ? "✓" : "2"}
+              </span>
+              <h2 id="beta-calendar-heading" className="esi-beta-program__step-title">
+                {betaProgramCopy.calendarTitle}
+              </h2>
+            </div>
+            <div className="esi-beta-program__step-body">
+              <p className="esi-beta-program__step-lede">{betaProgramCopy.calendarLede}</p>
+
+              {!schedulerConfigured ? (
+                <p className="esi-beta-program__alert">{betaProgramCopy.calendarMissing}</p>
+              ) : !emailValid ? (
+                <p className="esi-beta-program__hint">{betaProgramCopy.calendarNeedEmail}</p>
+              ) : (
+                <BetaIntroScheduler
+                  email={email.trim().toLowerCase()}
+                  booking={booking}
+                  onBooked={onBooked}
+                  onClear={onClearBooking}
+                />
+              )}
+            </div>
+          </section>
+
+          <section className="esi-beta-program__submit-wrap" aria-labelledby="beta-submit-heading">
+            <h2 id="beta-submit-heading" className="sr-only">
+              Submit application
+            </h2>
             <button
               type="submit"
-              className="esi-checkout-split__submit"
-              disabled={loading}
+              className="esi-beta-program__submit"
+              disabled={!canSubmit}
+              aria-describedby="beta-submit-hint"
             >
               {loading ? "Sending…" : betaProgramCopy.emailCta}
             </button>
-            {error ? <p className="esi-checkout-split__error">{error}</p> : null}
-          </form>
-        )}
-      </section>
-
-      <section
-        className={`esi-beta-program__step${submitted ? " is-active" : " is-muted"}`}
-        aria-labelledby="beta-calendar-heading"
-      >
-        <h2 id="beta-calendar-heading" className="esi-beta-program__step-title">
-          2 · Intro call
-        </h2>
-        <p className="esi-beta-program__step-lede">{betaProgramCopy.calendarLede}</p>
-
-        {calendarUrl ? (
-          <>
-            <a
-              href={submitted ? calendarUrl : undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`esi-checkout-split__submit esi-beta-program__calendar-btn${submitted ? "" : " is-disabled"}`}
-              aria-disabled={!submitted}
-              tabIndex={submitted ? 0 : -1}
-              onClick={(e) => {
-                if (!submitted) e.preventDefault();
-              }}
-            >
-              {betaProgramCopy.calendarCta}
-            </a>
-            {submitted && calendarEmbedUrl ? (
-              <div className="esi-beta-program__embed-wrap">
-                <iframe
-                  src={calendarEmbedUrl}
-                  title="Book beta intro call"
-                  className="esi-beta-program__embed"
-                />
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <p className="esi-checkout-split__hint">{betaProgramCopy.calendarMissing}</p>
-        )}
-
-        {!submitted ? (
-          <p className="esi-checkout-split__hint">Submit your email first, then book a time.</p>
-        ) : null}
-      </section>
+            <p id="beta-submit-hint" className="esi-beta-program__hint esi-beta-program__submit-hint">
+              {!emailValid
+                ? betaProgramCopy.submitNeedEmail
+                : !callBooked
+                  ? betaProgramCopy.submitNeedCall
+                  : "Both steps complete — send when ready."}
+            </p>
+            {error ? <p className="esi-beta-program__error">{error}</p> : null}
+          </section>
+        </form>
+      )}
 
       <p className="esi-beta-program__have-code">
         {betaProgramCopy.haveCodeLabel}{" "}

@@ -31,7 +31,7 @@ ESI_ADMIN_EMAILS=you@example.com
 ESI_RESEND_API_KEY=re_...
 ESI_EMAIL_FROM=Esi <beta@yourdomain.com>
 ESI_BETA_INVITE_COHORT=beta-2026-06-27   # optional
-ESI_BETA_CALENDAR_URL=https://cal.com/yourname/intro
+See `docs/beta-intro-scheduler.md` for in-house intro call scheduling (no Calendly).
 SUPABASE_SERVICE_ROLE_KEY=...
 ```
 
