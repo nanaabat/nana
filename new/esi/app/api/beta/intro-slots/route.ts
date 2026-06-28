@@ -11,12 +11,25 @@ export async function GET(request: Request) {
     });
   }
 
-  const bookings = await listConfirmedIntroBookings(new Date().toISOString());
-  const existing = bookings ?? [];
+  try {
+    let existing: Array<{ host_email: string; starts_at: string }> = [];
+    try {
+      const bookings = await listConfirmedIntroBookings(new Date().toISOString());
+      existing = (bookings ?? []).map((b) => ({
+        host_email: b.host_email,
+        starts_at: b.starts_at,
+      }));
+    } catch (err) {
+      console.error("[beta/intro-slots] bookings fetch failed:", err);
+    }
 
-  const slots = listAvailableIntroSlots(
-    existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at }))
-  );
-
-  return jsonOk(request, { slots });
+    const slots = listAvailableIntroSlots(existing);
+    return jsonOk(request, { slots });
+  } catch (err) {
+    console.error("[beta/intro-slots] failed:", err);
+    return jsonError(request, 500, {
+      code: "server_error",
+      message: "Could not load open times",
+    });
+  }
 }

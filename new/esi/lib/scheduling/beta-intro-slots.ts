@@ -112,13 +112,20 @@ export function listAvailableIntroSlots(
   const horizonEnd = new Date(now.getTime() + config.horizonDays * 24 * 60 * 60 * 1000);
   const stepMs = config.slotMinutes * 60 * 1000;
   const minLeadMs = 2 * 60 * 60 * 1000;
-  const cursor = new Date(now.getTime() + minLeadMs);
-  cursor.setSeconds(0, 0);
+  let t = new Date(now.getTime() + minLeadMs).getTime();
+  t = Math.floor(t / 60_000) * 60_000;
+
+  // Snap to the next slot boundary in the configured timezone.
+  for (let i = 0; i < config.slotMinutes; i++) {
+    const parts = getZonedParts(new Date(t), config.timezone);
+    if (parts.minute % config.slotMinutes === 0) break;
+    t += 60_000;
+  }
 
   const slots: BetaIntroSlot[] = [];
   const seenStarts = new Set<string>();
 
-  for (let t = cursor.getTime(); t <= horizonEnd.getTime(); t += stepMs) {
+  for (; t <= horizonEnd.getTime(); t += stepMs) {
     const instant = new Date(t);
     const parts = getZonedParts(instant, config.timezone);
     if (parts.minute % config.slotMinutes !== 0) continue;
