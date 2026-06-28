@@ -11,7 +11,7 @@ export const betaProgramCopy = {
   emailSuccess:
     "Application received. We'll email your invite code after we meet on the intro call.",
   calendarTitle: "Intro call",
-  calendarLede: "Pick the soonest open slot — availability rotates across our team leads.",
+  calendarLede: "Pick the soonest open slot — calls are with the Esi team.",
   calendarBooked: "Intro call booked — you can send your application below.",
   calendarMissing: "Scheduling isn't set up on this environment yet.",
   calendarLoadError: "Couldn't load open times — try again in a moment.",

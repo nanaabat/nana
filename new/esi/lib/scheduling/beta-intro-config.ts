@@ -54,10 +54,9 @@ export function isBetaIntroSchedulerConfigured(): boolean {
   return getBetaIntroSchedulerConfig().hosts.length > 0;
 }
 
-export function hostDisplayName(email: string): string {
-  const normalized = email.trim().toLowerCase();
-  const hosts = getBetaIntroSchedulerConfig().hosts.map((h) => h.toLowerCase());
-  const index = hosts.indexOf(normalized);
-  if (index >= 0) return `Team Lead ${index + 1}`;
-  return "Team Lead";
+export const ESI_TEAM_LABEL = "Esi Team";
+
+/** Applicant-facing host label — always the team, not individual names. */
+export function hostDisplayName(_email: string): string {
+  return ESI_TEAM_LABEL;
 }
