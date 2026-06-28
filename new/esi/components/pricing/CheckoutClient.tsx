@@ -50,6 +50,7 @@ export function CheckoutClient({
   const [inviteCode, setInviteCode] = useState(initialInviteCode.trim().toUpperCase());
   const [complimentary, setComplimentary] = useState(false);
   const [valid, setValid] = useState<boolean | null>(initialInviteCode.trim() ? null : null);
+  const [invalidReason, setInvalidReason] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +115,7 @@ export function CheckoutClient({
   useEffect(() => {
     if (!inviteCode.trim()) {
       setValid(null);
+      setInvalidReason(null);
       setComplimentary(false);
       return;
     }
@@ -125,8 +127,14 @@ export function CheckoutClient({
         const data = await res.json();
         setValid(Boolean(data.valid));
         setComplimentary(Boolean(data.complimentary));
+        if (!data.valid) {
+          setInvalidReason(typeof data.reason === "string" ? data.reason : "invalid");
+        } else {
+          setInvalidReason(null);
+        }
       } catch {
         setValid(false);
+        setInvalidReason("invalid");
         setComplimentary(false);
       } finally {
         setValidating(false);
@@ -195,6 +203,21 @@ export function CheckoutClient({
   }
 
   const total = estimate?.totalUsd ?? 0;
+
+  function inviteCodeErrorMessage(reason: string | null): string {
+    switch (reason) {
+      case "already_redeemed":
+        return "This code has already been used. Request a new one from the beta team.";
+      case "revoked":
+        return "This code is no longer active.";
+      case "not_configured":
+        return "Invite validation is not configured on this server yet.";
+      case "missing":
+        return "Enter your invite code.";
+      default:
+        return "Invalid invite code.";
+    }
+  }
   const subtotal = estimate?.subtotalUsd ?? 0;
   const tax = estimate?.taxUsd ?? 0;
   const stripeFee = estimate?.stripeFeeUsd ?? 0;
@@ -356,7 +379,7 @@ export function CheckoutClient({
                   type="text"
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                  placeholder="BETA-XXXX"
+                  placeholder="ESI-XXXXX-XXXXX-XXXXX"
                   className="esi-checkout-split__input"
                   autoComplete="off"
                   autoFocus
@@ -366,7 +389,7 @@ export function CheckoutClient({
               {validating ? (
                 <p className="esi-checkout-split__hint">Checking code…</p>
               ) : valid === false ? (
-                <p className="esi-checkout-split__hint">Invalid or used code.</p>
+                <p className="esi-checkout-split__hint">{inviteCodeErrorMessage(invalidReason)}</p>
               ) : null}
 
               <p className="esi-checkout-split__beta-apply">
