@@ -180,14 +180,11 @@ export function BetaIntroScheduler({ email, booking, onBooked, onClear }: Props)
                 <li key={slot.startsAt}>
                   <button
                     type="button"
-                    className="esi-beta-scheduler__slot"
+                    className="esi-beta-scheduler__slot esi-beta-scheduler__slot--time-only"
                     disabled={Boolean(bookingSlot)}
                     onClick={() => void pickSlot(slot.startsAt)}
                   >
-                    <span className="esi-beta-scheduler__time">
-                      {busy ? betaProgramCopy.calendarConfirming : timeLabel}
-                    </span>
-                    <span className="esi-beta-scheduler__host">{slot.hostName}</span>
+                    {busy ? betaProgramCopy.calendarConfirming : timeLabel}
                   </button>
                 </li>
               );

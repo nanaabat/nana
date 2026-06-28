@@ -2590,6 +2590,12 @@ html:has(.esi-waitlist-page) body {
   cursor: wait;
 }
 
+.esi-beta-scheduler__slot--time-only {
+  align-items: center;
+  min-width: 4.75rem;
+  font-weight: 600;
+}
+
 .esi-beta-scheduler__time {
   font-weight: 600;
 }
