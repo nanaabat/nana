@@ -55,7 +55,9 @@ export function isBetaIntroSchedulerConfigured(): boolean {
 }
 
 export function hostDisplayName(email: string): string {
-  const local = email.split("@")[0] ?? email;
-  const name = local.split(/[._-]/)[0] ?? local;
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  const normalized = email.trim().toLowerCase();
+  const hosts = getBetaIntroSchedulerConfig().hosts.map((h) => h.toLowerCase());
+  const index = hosts.indexOf(normalized);
+  if (index >= 0) return `Team Lead ${index + 1}`;
+  return "Team Lead";
 }

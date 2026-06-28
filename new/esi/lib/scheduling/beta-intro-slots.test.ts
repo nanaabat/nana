@@ -12,7 +12,10 @@ vi.mock("@/lib/scheduling/beta-intro-config", () => ({
     horizonDays: 7,
     maxSlots: 20,
   }),
-  hostDisplayName: (email: string) => email.split("@")[0] ?? email,
+  hostDisplayName: (email: string) => {
+    const i = ["host-a@test.com", "host-b@test.com"].indexOf(email);
+    return i >= 0 ? `Team Lead ${i + 1}` : "Team Lead";
+  },
 }));
 
 describe("listAvailableIntroSlots", () => {
