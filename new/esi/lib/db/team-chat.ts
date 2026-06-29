@@ -24,8 +24,32 @@ export type TeamChatFeedMessage = {
   reply_count?: number;
 };
 
+export const TEAM_CHAT_MIGRATION_HINT =
+  "Team chat tables are missing. Apply migration 20260631180000_team_chat.sql in Supabase.";
+
 function isMissingTable(message: string): boolean {
-  return /esi_team_chat_messages|relation|does not exist/i.test(message);
+  return /esi_team_chat_messages|relation|does not exist|could not find the table/i.test(message);
+}
+
+export function formatTeamChatDbError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (isMissingTable(message)) return TEAM_CHAT_MIGRATION_HINT;
+  if (/SUPABASE_SERVICE_ROLE_KEY required/i.test(message)) {
+    return "Chat storage is not configured (SUPABASE_SERVICE_ROLE_KEY missing on server).";
+  }
+  return message;
+}
+
+export async function getTeamChatDbStatus(): Promise<"ready" | "missing" | "unconfigured"> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return "unconfigured";
+
+  const { error } = await admin.from("esi_team_chat_messages").select("id").limit(1);
+  if (error) {
+    if (isMissingTable(error.message)) return "missing";
+    throw new Error(error.message);
+  }
+  return "ready";
 }
 
 function displayNameFromEmail(email: string): string {
@@ -182,6 +206,6 @@ export async function createTeamChatMessage(input: {
     .select("*")
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(formatTeamChatDbError(error));
   return mapRow(data as Record<string, unknown>);
 }

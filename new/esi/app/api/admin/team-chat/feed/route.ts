@@ -1,7 +1,12 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { isTeamChatChannelId } from "@/lib/admin/team-chat-channels";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
-import { fetchTeamChatFeed } from "@/lib/db/team-chat";
+import {
+  fetchTeamChatFeed,
+  formatTeamChatDbError,
+  getTeamChatDbStatus,
+  TEAM_CHAT_MIGRATION_HINT,
+} from "@/lib/db/team-chat";
 
 export async function GET(request: Request) {
   const admin = await getAdminUserOrNull();
@@ -18,12 +23,25 @@ export async function GET(request: Request) {
   }
 
   try {
+    const dbStatus = await getTeamChatDbStatus();
+    if (dbStatus !== "ready") {
+      return jsonOk(request, {
+        channel,
+        messages: [],
+        setup_required: true,
+        setup_message:
+          dbStatus === "unconfigured"
+            ? "Chat storage is not configured on this server."
+            : TEAM_CHAT_MIGRATION_HINT,
+      });
+    }
+
     const messages = await fetchTeamChatFeed(channel, since || undefined);
-    return jsonOk(request, { channel, messages });
+    return jsonOk(request, { channel, messages, setup_required: false });
   } catch (e) {
-    return jsonError(request, 500, {
+    return jsonError(request, 503, {
       code: "feed_failed",
-      message: e instanceof Error ? e.message : "Could not load team chat",
+      message: formatTeamChatDbError(e),
     });
   }
 }
