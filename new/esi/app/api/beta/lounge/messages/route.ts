@@ -1,18 +1,14 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { isChannelId } from "@/lib/beta/lounge-channels";
+import { isBetaLoungeFeedKey } from "@/lib/beta/lounge-feed-keys";
 import { isBetaLoungeKind } from "@/lib/beta/lounge-kinds";
 import { getBetaLoungeUserOrNull, isBetaLoungeStaff } from "@/lib/beta/require-lounge-access";
 import {
   BETA_LOUNGE_MIGRATION_HINT,
-  createBetaLoungeReply,
-  createBetaLoungeThread,
-  fetchChannelFeed,
   formatLoungeDbError,
   getBetaLoungeDbStatus,
-  replyWithDisplayName,
   titleFromMessage,
-  threadWithDisplayName,
 } from "@/lib/db/beta-lounge";
+import { createBetaLoungeFeedMessage, fetchBetaLoungeFeed } from "@/lib/db/beta-lounge-chat";
 
 export async function POST(request: Request) {
   try {
@@ -45,41 +41,28 @@ export async function POST(request: Request) {
     }
 
     const isStaff = await isBetaLoungeStaff(user.email);
-
-    if (body.thread_id) {
-      const reply = await createBetaLoungeReply({
-        thread_id: body.thread_id,
-        author_user_id: user.id,
-        author_email: user.email,
-        body: text,
-        is_staff: isStaff,
-      });
-      return jsonOk(request, { reply: replyWithDisplayName(reply) }, { status: 201 });
-    }
-
     const channel = body.channel?.trim() ?? "general";
-    if (!isChannelId(channel) || !isBetaLoungeKind(channel)) {
+
+    if (!isBetaLoungeFeedKey(channel)) {
       return jsonError(request, 400, { code: "invalid_channel", message: "Invalid channel" });
     }
 
-    if (channel === "announcements" && !isStaff) {
+    if (isBetaLoungeKind(channel) && channel === "announcements" && !isStaff) {
       return jsonError(request, 403, { code: "forbidden", message: "Only Esi team can post in #announcements" });
     }
 
-    const thread = await createBetaLoungeThread({
+    await createBetaLoungeFeedMessage({
+      feed_key: channel,
       author_user_id: user.id,
       author_email: user.email,
-      kind: channel,
-      title: titleFromMessage(text),
       body: text,
+      is_staff: isStaff,
+      parent_id: body.thread_id ?? null,
+      title: body.thread_id ? undefined : titleFromMessage(text),
     });
 
-    const messages = await fetchChannelFeed(channel);
-    return jsonOk(
-      request,
-      { thread: threadWithDisplayName(thread), messages },
-      { status: 201 }
-    );
+    const messages = await fetchBetaLoungeFeed(channel);
+    return jsonOk(request, { messages }, { status: 201 });
   } catch (e) {
     return jsonError(request, 503, {
       code: "send_failed",

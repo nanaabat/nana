@@ -3,11 +3,19 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BETA_LOUNGE_CHANNELS } from "@/lib/beta/lounge-channels";
-import type { BetaLoungeKind } from "@/lib/beta/lounge-kinds";
+import {
+  dmFeedKey,
+  type BetaLoungeFeedKey,
+} from "@/lib/beta/lounge-feed-keys";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 import { ChatAlertsBar } from "@/components/chat/ChatAlertsBar";
 import { chatExternalLinks } from "@/lib/chat/external-links";
+import {
+  listBetaDrafts,
+  readBetaDraft,
+  writeBetaDraft,
+} from "@/lib/chat/beta-lounge-drafts";
 import {
   notificationCopy,
   pickMessagesForNotification,
@@ -30,7 +38,38 @@ type FeedMessage = {
   status?: "open" | "resolved";
 };
 
+type InboxItem = {
+  id: string;
+  feed_key: string;
+  channel_label: string;
+  thread_id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+};
+
+type DmThread = {
+  id: string;
+  peer_email: string;
+  peer_name: string;
+  last_preview: string | null;
+};
+
+type CustomChannel = {
+  slug: string;
+  label: string;
+  description: string;
+  feed_key: string;
+};
+
+type RosterMember = { email: string; name: string; group: "team" | "beta" };
+
 type SideView = "chat" | "book" | "kit";
+
+type ChatNav =
+  | { kind: "inbox" }
+  | { kind: "drafts" }
+  | { kind: "feed"; key: BetaLoungeFeedKey; label: string; description: string };
 
 type Slot = { startsAt: string; hostName: string };
 
@@ -71,8 +110,21 @@ const KIT_LINKS = [
 
 export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const [view, setView] = useState<SideView>("chat");
-  const [channel, setChannel] = useState<BetaLoungeKind>("general");
+  const [chatNav, setChatNav] = useState<ChatNav>({
+    kind: "feed",
+    key: "general",
+    label: "general",
+    description: BETA_LOUNGE_CHANNELS[0].description,
+  });
+  const [customChannels, setCustomChannels] = useState<CustomChannel[]>([]);
   const [messages, setMessages] = useState<FeedMessage[]>([]);
+  const [inbox, setInbox] = useState<InboxItem[]>([]);
+  const [dmThreads, setDmThreads] = useState<DmThread[]>([]);
+  const [teamRoster, setTeamRoster] = useState<RosterMember[]>([]);
+  const [betaRoster, setBetaRoster] = useState<RosterMember[]>([]);
+  const [drafts, setDrafts] = useState<{ feedKey: string; preview: string }[]>([]);
+  const [showNewDm, setShowNewDm] = useState<"team" | "beta" | false>(false);
+  const [creatingChannel, setCreatingChannel] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -85,19 +137,45 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const lastTsRef = useRef<string | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
 
-  const channels = BETA_LOUNGE_CHANNELS.filter((c) => !c.staffOnly || isStaff);
-  const activeChannel = channels.find((c) => c.id === channel) ?? channels[0];
+  const builtInChannels = BETA_LOUNGE_CHANNELS.filter((c) => !c.staffOnly || isStaff);
+  const feedKey = chatNav.kind === "feed" ? chatNav.key : null;
 
   const scrollToBottom = useCallback(() => {
     const el = feedRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, []);
 
+  const refreshMeta = useCallback(async () => {
+    try {
+      const [inboxRes, dmRes, membersRes, channelsRes] = await Promise.all([
+        fetch("/api/beta/lounge/inbox", { credentials: "include" }),
+        fetch("/api/beta/lounge/dms", { credentials: "include" }),
+        fetch("/api/beta/lounge/members", { credentials: "include" }),
+        fetch("/api/beta/lounge/channels", { credentials: "include" }),
+      ]);
+      const inboxData = await readJsonResponse(inboxRes);
+      const dmData = await readJsonResponse(dmRes);
+      const membersData = await readJsonResponse(membersRes);
+      const channelsData = await readJsonResponse(channelsRes);
+      if (inboxRes.ok) setInbox((inboxData.items as InboxItem[]) ?? []);
+      if (dmRes.ok) setDmThreads((dmData.threads as DmThread[]) ?? []);
+      if (membersRes.ok) {
+        setTeamRoster((membersData.team as RosterMember[]) ?? []);
+        setBetaRoster((membersData.beta as RosterMember[]) ?? []);
+      }
+      if (channelsRes.ok) setCustomChannels((channelsData.channels as CustomChannel[]) ?? []);
+      setDrafts(listBetaDrafts());
+    } catch {
+      /* optional meta */
+    }
+  }, []);
+
   const loadFeed = useCallback(
     async (silent = false) => {
+      if (view !== "chat" || chatNav.kind !== "feed" || !feedKey) return;
       if (!silent) setLoading(true);
       try {
-        const params = new URLSearchParams({ channel });
+        const params = new URLSearchParams({ channel: feedKey });
         if (silent && lastTsRef.current) params.set("since", lastTsRef.current);
         const res = await fetch(`/api/beta/lounge/feed?${params}`, { credentials: "include" });
         const data = await readJsonResponse(res);
@@ -123,12 +201,11 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
         if (!silent) setError(null);
 
         if (readBrowserNotifyEnabled()) {
-          const channelLabel = activeChannel?.label ?? channel;
           for (const msg of pickMessagesForNotification(incoming, seenIdsRef.current, userEmail)) {
-            const copy = notificationCopy(msg, channelLabel);
+            const copy = notificationCopy(msg, chatNav.label);
             showBrowserChatNotification({
               ...copy,
-              tag: `lounge-${channel}-${msg.id}`,
+              tag: `lounge-${feedKey}-${msg.id}`,
               href: "/beta-lounge",
             });
           }
@@ -140,26 +217,41 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
         if (!silent) setLoading(false);
       }
     },
-    [channel, activeChannel?.label, userEmail]
+    [view, chatNav, feedKey, userEmail]
   );
 
   useEffect(() => {
-    if (view !== "chat") return;
+    void refreshMeta();
+  }, [refreshMeta]);
+
+  useEffect(() => {
+    if (view !== "chat" || chatNav.kind !== "feed" || !feedKey) return;
     lastTsRef.current = null;
     seenIdsRef.current = new Set();
+    setReplyThread(null);
+    setDraft(readBetaDraft(feedKey));
     void loadFeed();
-  }, [channel, view, loadFeed]);
+  }, [view, chatNav, feedKey, loadFeed]);
 
   useEffect(() => {
-    if (view !== "chat") return;
+    if (view !== "chat" || chatNav.kind !== "feed") return;
     scrollToBottom();
-  }, [messages, view, scrollToBottom]);
+  }, [messages, view, chatNav.kind, scrollToBottom]);
 
   useEffect(() => {
-    if (view !== "chat") return;
-    const timer = setInterval(() => void loadFeed(true), 6000);
+    if (view !== "chat" || chatNav.kind !== "feed") return;
+    const timer = setInterval(() => {
+      void loadFeed(true);
+      void refreshMeta();
+    }, 6000);
     return () => clearInterval(timer);
-  }, [view, loadFeed]);
+  }, [view, chatNav.kind, loadFeed, refreshMeta]);
+
+  useEffect(() => {
+    if (view !== "chat" || chatNav.kind !== "feed" || !feedKey) return;
+    writeBetaDraft(feedKey, draft);
+    setDrafts(listBetaDrafts());
+  }, [draft, feedKey, view, chatNav.kind]);
 
   useEffect(() => {
     if (view !== "book") return;
@@ -171,7 +263,80 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
       .then((d) => setActiveBooking(d.bookings?.[0] ?? null));
   }, [view]);
 
+  function openFeed(key: BetaLoungeFeedKey, label: string, description: string) {
+    setView("chat");
+    setChatNav({ kind: "feed", key, label, description });
+    setShowNewDm(false);
+  }
+
+  function openInboxItem(item: InboxItem) {
+    const label = item.channel_label.replace(/^[@#]/, "");
+    openFeed(item.feed_key as BetaLoungeFeedKey, label, "Reply from inbox");
+  }
+
+  function openDraftItem(key: string) {
+    if (key.startsWith("dm:")) {
+      const thread = dmThreads.find((t) => dmFeedKey(t.id) === key);
+      openFeed(key as BetaLoungeFeedKey, thread?.peer_name ?? "DM", "Draft");
+      return;
+    }
+    const builtIn = builtInChannels.find((c) => c.id === key);
+    if (builtIn) {
+      openFeed(builtIn.id as BetaLoungeFeedKey, builtIn.label, builtIn.description);
+      return;
+    }
+    const custom = customChannels.find((c) => c.feed_key === key);
+    openFeed(key as BetaLoungeFeedKey, custom?.label ?? key, custom?.description ?? "");
+  }
+
+  async function startDm(peerEmail: string, peerName: string) {
+    setSending(true);
+    try {
+      const res = await fetch("/api/beta/lounge/dms", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ peer_email: peerEmail }),
+      });
+      const data = await readJsonResponse(res);
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not start DM"));
+      const thread = data.thread as { id: string; feed_key: string };
+      openFeed(thread.feed_key as BetaLoungeFeedKey, peerName, `Private message with ${peerName}`);
+      setShowNewDm(false);
+      await refreshMeta();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "DM failed");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function createChannel() {
+    const label = window.prompt("Channel name");
+    if (!label?.trim()) return;
+    setCreatingChannel(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/beta/lounge/channels", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label: label.trim() }),
+      });
+      const data = await readJsonResponse(res);
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not create channel"));
+      const ch = data.channel as CustomChannel;
+      setCustomChannels((prev) => [...prev, ch]);
+      openFeed(ch.feed_key as BetaLoungeFeedKey, ch.label, ch.description || "Custom channel");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Create channel failed");
+    } finally {
+      setCreatingChannel(false);
+    }
+  }
+
   async function sendMessage() {
+    if (chatNav.kind !== "feed" || !feedKey) return;
     const text = draft.trim();
     if (!text || sending) return;
     setSending(true);
@@ -182,7 +347,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          channel,
+          channel: feedKey,
           message: text,
           thread_id: replyThread?.thread_id,
         }),
@@ -190,9 +355,11 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
       const data = await readJsonResponse(res);
       if (!res.ok) throw new Error(apiErrorMessage(data, "Send failed"));
       setDraft("");
+      writeBetaDraft(feedKey, "");
       setReplyThread(null);
       lastTsRef.current = null;
       await loadFeed();
+      await refreshMeta();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Send failed");
     } finally {
@@ -226,6 +393,9 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
     }
   }
 
+  const headerPrefix = chatNav.kind === "feed" && chatNav.key.startsWith("dm:") ? "@" : "#";
+  const isFeedActive = (key: string) => view === "chat" && chatNav.kind === "feed" && chatNav.key === key;
+
   return (
     <div className="esi-beta-slack">
       <aside className="esi-beta-slack__sidebar" aria-label="Channels">
@@ -235,20 +405,116 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
         </div>
 
         <nav className="esi-beta-slack__channels">
+          <p className="esi-beta-slack__channels-label">You</p>
+          <button
+            type="button"
+            className={`esi-beta-slack__channel${view === "chat" && chatNav.kind === "inbox" ? " is-active" : ""}`}
+            onClick={() => {
+              setView("chat");
+              setChatNav({ kind: "inbox" });
+            }}
+          >
+            📥 Inbox{inbox.length ? ` (${inbox.length})` : ""}
+          </button>
+          <button
+            type="button"
+            className={`esi-beta-slack__channel${view === "chat" && chatNav.kind === "drafts" ? " is-active" : ""}`}
+            onClick={() => {
+              setView("chat");
+              setDrafts(listBetaDrafts());
+              setChatNav({ kind: "drafts" });
+            }}
+          >
+            📝 Drafts{drafts.length ? ` (${drafts.length})` : ""}
+          </button>
+        </nav>
+
+        <nav className="esi-beta-slack__channels">
           <p className="esi-beta-slack__channels-label">Channels</p>
-          {channels.map((ch) => (
+          {builtInChannels.map((ch) => (
             <button
               key={ch.id}
               type="button"
-              className={`esi-beta-slack__channel${view === "chat" && channel === ch.id ? " is-active" : ""}`}
-              onClick={() => {
-                setView("chat");
-                setChannel(ch.id as BetaLoungeKind);
-                setReplyThread(null);
-              }}
+              className={`esi-beta-slack__channel${isFeedActive(ch.id) ? " is-active" : ""}`}
+              onClick={() => openFeed(ch.id as BetaLoungeFeedKey, ch.label, ch.description)}
             >
               <span className="esi-beta-slack__hash">#</span>
               {ch.label}
+            </button>
+          ))}
+          {customChannels.map((ch) => (
+            <button
+              key={ch.feed_key}
+              type="button"
+              className={`esi-beta-slack__channel${isFeedActive(ch.feed_key) ? " is-active" : ""}`}
+              onClick={() => openFeed(ch.feed_key as BetaLoungeFeedKey, ch.label, ch.description)}
+            >
+              <span className="esi-beta-slack__hash">#</span>
+              {ch.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="esi-beta-slack__channel esi-beta-slack__channel--indent"
+            disabled={creatingChannel}
+            onClick={() => void createChannel()}
+          >
+            ＋ Create channel
+          </button>
+        </nav>
+
+        <nav className="esi-beta-slack__channels esi-beta-slack__channels--grow">
+          <p className="esi-beta-slack__channels-label">Direct messages</p>
+          <button
+            type="button"
+            className="esi-beta-slack__channel"
+            onClick={() => setShowNewDm((v) => (v === "team" ? false : "team"))}
+          >
+            ＋ Message Esi team
+          </button>
+          {showNewDm === "team"
+            ? teamRoster.map((m) => (
+                <button
+                  key={m.email}
+                  type="button"
+                  className="esi-beta-slack__channel esi-beta-slack__channel--indent"
+                  disabled={sending}
+                  onClick={() => void startDm(m.email, m.name)}
+                >
+                  @{m.name}
+                </button>
+              ))
+            : null}
+          <button
+            type="button"
+            className="esi-beta-slack__channel"
+            onClick={() => setShowNewDm((v) => (v === "beta" ? false : "beta"))}
+          >
+            ＋ Message beta engineer
+          </button>
+          {showNewDm === "beta"
+            ? betaRoster.map((m) => (
+                <button
+                  key={m.email}
+                  type="button"
+                  className="esi-beta-slack__channel esi-beta-slack__channel--indent"
+                  disabled={sending}
+                  onClick={() => void startDm(m.email, m.name)}
+                >
+                  @{m.name}
+                </button>
+              ))
+            : null}
+          {dmThreads.map((dm) => (
+            <button
+              key={dm.id}
+              type="button"
+              className={`esi-beta-slack__channel${isFeedActive(dmFeedKey(dm.id)) ? " is-active" : ""}`}
+              onClick={() =>
+                openFeed(dmFeedKey(dm.id) as BetaLoungeFeedKey, dm.peer_name, `Private with ${dm.peer_name}`)
+              }
+            >
+              @{dm.peer_name}
             </button>
           ))}
         </nav>
@@ -272,17 +538,64 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
       </aside>
 
       <div className="esi-beta-slack__main">
-        {view === "chat" ? (
+        {view === "chat" && chatNav.kind === "inbox" ? (
+          <div className="esi-beta-slack__panel esi-team-chat__panel">
+            <h1>Inbox</h1>
+            <p className="esi-beta-lounge__hint">Replies to your messages across Beta Lounge.</p>
+            {!inbox.length ? (
+              <p className="esi-beta-lounge__empty">Nothing new — you are caught up.</p>
+            ) : (
+              <ul className="esi-team-chat__inbox">
+                {inbox.map((item) => (
+                  <li key={item.id}>
+                    <button type="button" className="esi-team-chat__inbox-item" onClick={() => openInboxItem(item)}>
+                      <strong>{item.author_name}</strong>
+                      <span className="esi-team-chat__inbox-meta">
+                        {item.channel_label} · {formatTime(item.created_at)}
+                      </span>
+                      <span className="esi-team-chat__inbox-preview">{item.body.slice(0, 120)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+
+        {view === "chat" && chatNav.kind === "drafts" ? (
+          <div className="esi-beta-slack__panel esi-team-chat__panel">
+            <h1>Drafts</h1>
+            <p className="esi-beta-lounge__hint">Unsent messages saved on this device.</p>
+            {!drafts.length ? (
+              <p className="esi-beta-lounge__empty">No drafts.</p>
+            ) : (
+              <ul className="esi-team-chat__inbox">
+                {drafts.map((d) => (
+                  <li key={d.feedKey}>
+                    <button type="button" className="esi-team-chat__inbox-item" onClick={() => openDraftItem(d.feedKey)}>
+                      <strong>
+                        {d.feedKey.startsWith("dm:") ? "Direct message" : `#${d.feedKey.replace(/^custom:/, "")}`}
+                      </strong>
+                      <span className="esi-team-chat__inbox-preview">{d.preview}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+
+        {view === "chat" && chatNav.kind === "feed" ? (
           <>
             <header className="esi-beta-slack__header">
-              <span className="esi-beta-slack__hash">#</span>
+              <span className="esi-beta-slack__hash">{headerPrefix}</span>
               <div>
-                <h1>{activeChannel?.label ?? channel}</h1>
-                <p>{activeChannel?.description}</p>
+                <h1>{chatNav.label}</h1>
+                <p>{chatNav.description}</p>
               </div>
             </header>
 
-            <ChatAlertsBar channelLabel={activeChannel?.label ?? channel} context="lounge" />
+            <ChatAlertsBar channelLabel={chatNav.label} context="lounge" />
 
             {error ? <p className="esi-beta-lounge__error esi-beta-slack__error">{error}</p> : null}
             {setupMessage ? (
@@ -348,7 +661,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={onComposerKeyDown}
-                  placeholder={`Message #${activeChannel?.label ?? channel}`}
+                  placeholder={`Message ${headerPrefix}${chatNav.label}`}
                   disabled={sending}
                 />
                 <button
@@ -360,7 +673,9 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                   Send
                 </button>
               </div>
-              <p className="esi-beta-slack__composer-hint">Enter to send · Shift+Enter for new line</p>
+              <p className="esi-beta-slack__composer-hint">
+                Enter to send · Shift+Enter for new line · Drafts save automatically
+              </p>
             </div>
           </>
         ) : null}
