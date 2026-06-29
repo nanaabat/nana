@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BETA_LOUNGE_CHANNELS } from "@/lib/beta/lounge-channels";
 import {
   dmFeedKey,
@@ -10,6 +10,9 @@ import {
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 import { ChatAlertsBar } from "@/components/chat/ChatAlertsBar";
+import { ChatMentionComposer } from "@/components/chat/ChatMentionComposer";
+import { ChatMessageText } from "@/components/chat/ChatMessageText";
+import { ChatUnreadBadge } from "@/components/chat/ChatUnreadBadge";
 import { chatExternalLinks } from "@/lib/chat/external-links";
 import {
   listBetaDrafts,
@@ -48,6 +51,22 @@ type InboxItem = {
   created_at: string;
 };
 
+type MentionItem = {
+  id: string;
+  feed_key: string;
+  channel_label: string;
+  author_email: string;
+  body_preview: string;
+  created_at: string;
+};
+
+type UnreadSummary = {
+  total: number;
+  inbox_unread: number;
+  mentions_unread: number;
+  by_feed: Record<string, number>;
+};
+
 type DmThread = {
   id: string;
   peer_email: string;
@@ -68,6 +87,7 @@ type SideView = "chat" | "book" | "kit";
 
 type ChatNav =
   | { kind: "inbox" }
+  | { kind: "mentions" }
   | { kind: "drafts" }
   | { kind: "feed"; key: BetaLoungeFeedKey; label: string; description: string };
 
@@ -119,6 +139,14 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const [customChannels, setCustomChannels] = useState<CustomChannel[]>([]);
   const [messages, setMessages] = useState<FeedMessage[]>([]);
   const [inbox, setInbox] = useState<InboxItem[]>([]);
+  const [mentions, setMentions] = useState<MentionItem[]>([]);
+  const [unread, setUnread] = useState<UnreadSummary>({
+    total: 0,
+    inbox_unread: 0,
+    mentions_unread: 0,
+    by_feed: {},
+  });
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [dmThreads, setDmThreads] = useState<DmThread[]>([]);
   const [teamRoster, setTeamRoster] = useState<RosterMember[]>([]);
   const [betaRoster, setBetaRoster] = useState<RosterMember[]>([]);
@@ -139,6 +167,23 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
 
   const builtInChannels = BETA_LOUNGE_CHANNELS.filter((c) => !c.staffOnly || isStaff);
   const feedKey = chatNav.kind === "feed" ? chatNav.key : null;
+  const mentionRoster = useMemo(
+    () => [...teamRoster, ...betaRoster].map((m) => ({ email: m.email, name: m.name })),
+    [teamRoster, betaRoster]
+  );
+
+  const markFeedRead = useCallback(async (key: string) => {
+    try {
+      await fetch("/api/beta/lounge/read", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feed_key: key }),
+      });
+    } catch {
+      /* optional */
+    }
+  }, []);
 
   const scrollToBottom = useCallback(() => {
     const el = feedRef.current;
@@ -147,16 +192,20 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
 
   const refreshMeta = useCallback(async () => {
     try {
-      const [inboxRes, dmRes, membersRes, channelsRes] = await Promise.all([
+      const [inboxRes, dmRes, membersRes, channelsRes, unreadRes, mentionsRes] = await Promise.all([
         fetch("/api/beta/lounge/inbox", { credentials: "include" }),
         fetch("/api/beta/lounge/dms", { credentials: "include" }),
         fetch("/api/beta/lounge/members", { credentials: "include" }),
         fetch("/api/beta/lounge/channels", { credentials: "include" }),
+        fetch("/api/beta/lounge/unread", { credentials: "include" }),
+        fetch("/api/beta/lounge/mentions", { credentials: "include" }),
       ]);
       const inboxData = await readJsonResponse(inboxRes);
       const dmData = await readJsonResponse(dmRes);
       const membersData = await readJsonResponse(membersRes);
       const channelsData = await readJsonResponse(channelsRes);
+      const unreadData = await readJsonResponse(unreadRes);
+      const mentionsData = await readJsonResponse(mentionsRes);
       if (inboxRes.ok) setInbox((inboxData.items as InboxItem[]) ?? []);
       if (dmRes.ok) setDmThreads((dmData.threads as DmThread[]) ?? []);
       if (membersRes.ok) {
@@ -164,6 +213,8 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
         setBetaRoster((membersData.beta as RosterMember[]) ?? []);
       }
       if (channelsRes.ok) setCustomChannels((channelsData.channels as CustomChannel[]) ?? []);
+      if (unreadRes.ok && unreadData.unread) setUnread(unreadData.unread as UnreadSummary);
+      if (mentionsRes.ok) setMentions((mentionsData.items as MentionItem[]) ?? []);
       setDrafts(listBetaDrafts());
     } catch {
       /* optional meta */
@@ -248,6 +299,17 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   }, [view, chatNav.kind, loadFeed, refreshMeta]);
 
   useEffect(() => {
+    if (view !== "chat") return;
+    if (chatNav.kind === "inbox") {
+      void markFeedRead("__inbox__").then(() => refreshMeta());
+    } else if (chatNav.kind === "mentions") {
+      void markFeedRead("__mentions__").then(() => refreshMeta());
+    } else if (chatNav.kind === "feed" && feedKey) {
+      void markFeedRead(feedKey).then(() => refreshMeta());
+    }
+  }, [view, chatNav.kind, feedKey, markFeedRead, refreshMeta]);
+
+  useEffect(() => {
     if (view !== "chat" || chatNav.kind !== "feed" || !feedKey) return;
     writeBetaDraft(feedKey, draft);
     setDrafts(listBetaDrafts());
@@ -267,6 +329,12 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
     setView("chat");
     setChatNav({ kind: "feed", key, label, description });
     setShowNewDm(false);
+    setMobileNavOpen(false);
+  }
+
+  function openMentionItem(item: MentionItem) {
+    const label = item.channel_label.replace(/^[@#]/, "");
+    openFeed(item.feed_key as BetaLoungeFeedKey, label, "Mention");
   }
 
   function openInboxItem(item: InboxItem) {
@@ -397,7 +465,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const isFeedActive = (key: string) => view === "chat" && chatNav.kind === "feed" && chatNav.key === key;
 
   return (
-    <div className="esi-beta-slack">
+    <div className={`esi-beta-slack${mobileNavOpen ? " is-mobile-nav-open" : ""}`}>
       <aside className="esi-beta-slack__sidebar" aria-label="Channels">
         <div className="esi-beta-slack__workspace">
           <p className="esi-beta-slack__workspace-name">Esi Beta</p>
@@ -412,9 +480,23 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
             onClick={() => {
               setView("chat");
               setChatNav({ kind: "inbox" });
+              setMobileNavOpen(false);
             }}
           >
-            📥 Inbox{inbox.length ? ` (${inbox.length})` : ""}
+            📥 Inbox
+            <ChatUnreadBadge count={unread.inbox_unread} />
+          </button>
+          <button
+            type="button"
+            className={`esi-beta-slack__channel${view === "chat" && chatNav.kind === "mentions" ? " is-active" : ""}`}
+            onClick={() => {
+              setView("chat");
+              setChatNav({ kind: "mentions" });
+              setMobileNavOpen(false);
+            }}
+          >
+            @ Mentions
+            <ChatUnreadBadge count={unread.mentions_unread} />
           </button>
           <button
             type="button"
@@ -423,6 +505,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
               setView("chat");
               setDrafts(listBetaDrafts());
               setChatNav({ kind: "drafts" });
+              setMobileNavOpen(false);
             }}
           >
             📝 Drafts{drafts.length ? ` (${drafts.length})` : ""}
@@ -440,6 +523,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
             >
               <span className="esi-beta-slack__hash">#</span>
               {ch.label}
+              <ChatUnreadBadge count={unread.by_feed[ch.id]} />
             </button>
           ))}
           {customChannels.map((ch) => (
@@ -451,6 +535,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
             >
               <span className="esi-beta-slack__hash">#</span>
               {ch.label}
+              <ChatUnreadBadge count={unread.by_feed[ch.feed_key]} />
             </button>
           ))}
           <button
@@ -515,6 +600,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
               }
             >
               @{dm.peer_name}
+              <ChatUnreadBadge count={unread.by_feed[dmFeedKey(dm.id)]} />
             </button>
           ))}
         </nav>
@@ -538,6 +624,41 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
       </aside>
 
       <div className="esi-beta-slack__main">
+        <button
+          type="button"
+          className="esi-beta-slack__mobile-nav-toggle"
+          aria-expanded={mobileNavOpen}
+          onClick={() => setMobileNavOpen((v) => !v)}
+        >
+          {mobileNavOpen ? "Close menu" : "Channels"}
+        </button>
+
+        {view === "chat" && chatNav.kind === "mentions" ? (
+          <div className="esi-beta-slack__panel esi-team-chat__panel">
+            <h1>Mentions</h1>
+            <p className="esi-beta-lounge__hint">Messages where someone @mentioned you.</p>
+            {!mentions.length ? (
+              <p className="esi-beta-lounge__empty">No mentions yet.</p>
+            ) : (
+              <ul className="esi-team-chat__inbox">
+                {mentions.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="esi-team-chat__inbox-item"
+                      onClick={() => openMentionItem(item)}
+                    >
+                      <strong>{item.channel_label}</strong>
+                      <span className="esi-team-chat__inbox-meta">{formatTime(item.created_at)}</span>
+                      <span className="esi-team-chat__inbox-preview">{item.body_preview}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+
         {view === "chat" && chatNav.kind === "inbox" ? (
           <div className="esi-beta-slack__panel esi-team-chat__panel">
             <h1>Inbox</h1>
@@ -632,7 +753,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                       {msg.type === "thread" && msg.thread_title && msg.thread_title !== msg.body.slice(0, 120) ? (
                         <p className="esi-beta-slack__thread-title">{msg.thread_title}</p>
                       ) : null}
-                      <p className="esi-beta-slack__msg-text">{msg.body}</p>
+                      <ChatMessageText body={msg.body} roster={mentionRoster} />
                       {msg.type === "thread" ? (
                         <button
                           type="button"
@@ -658,13 +779,14 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                 </div>
               ) : null}
               <div className="esi-beta-slack__composer">
-                <textarea
+                <ChatMentionComposer
                   rows={2}
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={setDraft}
                   onKeyDown={onComposerKeyDown}
-                  placeholder={`Message ${headerPrefix}${chatNav.label}`}
+                  roster={mentionRoster}
                   disabled={sending}
+                  placeholder={`Message ${headerPrefix}${chatNav.label}`}
                 />
                 <button
                   type="button"
@@ -676,7 +798,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                 </button>
               </div>
               <p className="esi-beta-slack__composer-hint">
-                Enter to send · Shift+Enter for new line · Drafts save automatically
+                Enter to send · Shift+Enter for new line · Type @ to mention · Drafts save automatically
               </p>
             </div>
           </>

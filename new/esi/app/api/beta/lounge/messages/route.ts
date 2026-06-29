@@ -2,6 +2,8 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { isBetaLoungeFeedKey } from "@/lib/beta/lounge-feed-keys";
 import { isBetaLoungeKind } from "@/lib/beta/lounge-kinds";
 import { getBetaLoungeUserOrNull, isBetaLoungeStaff } from "@/lib/beta/require-lounge-access";
+import { ChatMessageValidationError } from "@/lib/chat/message-security";
+import { assertChatRateLimit, ChatRateLimitError } from "@/lib/chat/rate-limit";
 import {
   BETA_LOUNGE_MIGRATION_HINT,
   formatLoungeDbError,
@@ -36,7 +38,7 @@ export async function POST(request: Request) {
     }
 
     const text = body.message?.trim();
-    if (!text || text.length < 1) {
+    if (!text) {
       return jsonError(request, 400, { code: "message_required", message: "Message cannot be empty" });
     }
 
@@ -51,6 +53,8 @@ export async function POST(request: Request) {
       return jsonError(request, 403, { code: "forbidden", message: "Only Esi team can post in #announcements" });
     }
 
+    assertChatRateLimit(`beta-lounge:${user.id}`);
+
     await createBetaLoungeFeedMessage({
       feed_key: channel,
       author_user_id: user.id,
@@ -64,6 +68,12 @@ export async function POST(request: Request) {
     const messages = await fetchBetaLoungeFeed(channel);
     return jsonOk(request, { messages }, { status: 201 });
   } catch (e) {
+    if (e instanceof ChatMessageValidationError) {
+      return jsonError(request, 400, { code: "invalid_message", message: e.message });
+    }
+    if (e instanceof ChatRateLimitError) {
+      return jsonError(request, 429, { code: "rate_limited", message: e.message });
+    }
     return jsonError(request, 503, {
       code: "send_failed",
       message: formatLoungeDbError(e),

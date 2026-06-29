@@ -1,6 +1,8 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { isTeamChatFeedKey } from "@/lib/admin/team-chat-channels";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { ChatMessageValidationError } from "@/lib/chat/message-security";
+import { assertChatRateLimit, ChatRateLimitError } from "@/lib/chat/rate-limit";
 import {
   createTeamChatMessage,
   fetchTeamChatFeed,
@@ -44,6 +46,8 @@ export async function POST(request: Request) {
       });
     }
 
+    assertChatRateLimit(`team-chat:${admin.id}`);
+
     await createTeamChatMessage({
       channel,
       author_user_id: admin.id,
@@ -55,6 +59,12 @@ export async function POST(request: Request) {
     const messages = await fetchTeamChatFeed(channel);
     return jsonOk(request, { messages }, { status: 201 });
   } catch (e) {
+    if (e instanceof ChatMessageValidationError) {
+      return jsonError(request, 400, { code: "invalid_message", message: e.message });
+    }
+    if (e instanceof ChatRateLimitError) {
+      return jsonError(request, 429, { code: "rate_limited", message: e.message });
+    }
     return jsonError(request, 503, {
       code: "send_failed",
       message: formatTeamChatDbError(e),
