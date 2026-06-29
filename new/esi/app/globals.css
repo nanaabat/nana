@@ -6460,8 +6460,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   color: var(--esi-text);
 }
 
-.esi-feed__tabs,
-.esi-pulse__tabs {
+.esi-feed__tabs {
   display: inline-flex;
   gap: 0.35rem;
   padding: 0.35rem;
@@ -6470,11 +6469,19 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   background: var(--esi-surface);
 }
 
+.esi-pulse__tabs {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border-radius: 0;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+}
+
 .esi-feed__tab,
 .esi-pulse__tab {
   border: 0;
   background: transparent;
-  border-radius: 0.65rem;
   padding: 0.5rem 1rem;
   font-size: 0.84rem;
   font-weight: 500;
@@ -6482,10 +6489,22 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   cursor: pointer;
 }
 
-.esi-feed__tab.is-active,
-.esi-pulse__tab.is-active {
+.esi-feed__tab {
+  border-radius: 0.65rem;
+}
+
+.esi-pulse__tab {
+  border-radius: 0;
+}
+
+.esi-feed__tab.is-active {
   background: var(--esi-surface-elevated);
   color: var(--esi-text);
+}
+
+.esi-pulse__tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
 }
 
 .esi-feed__composer {
@@ -6693,9 +6712,9 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 
 .esi-pulse {
   padding: 1.25rem;
-  border-radius: 1rem;
+  border-radius: 0;
   border: 1px solid var(--esi-border);
-  background: var(--esi-surface);
+  background: var(--esi-bg);
 }
 
 .esi-pulse__top {
@@ -6740,9 +6759,9 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 
 .esi-pulse__streak-card {
   padding: 1rem;
-  border-radius: 0.85rem;
+  border-radius: 0;
   border: 1px solid var(--esi-border);
-  background: var(--esi-surface-elevated);
+  background: var(--esi-bg);
 }
 
 .esi-pulse__streak-label {
@@ -6791,14 +6810,14 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   display: flex;
   gap: 0.35rem;
   padding: 0.25rem;
-  border-radius: 0.75rem;
+  border-radius: 0;
   border: 1px solid var(--esi-border);
 }
 
 .esi-pulse__range,
 .esi-pulse__share {
   border: 0;
-  border-radius: 0.55rem;
+  border-radius: 0;
   padding: 0.4rem 0.75rem;
   font-size: 0.8rem;
   cursor: pointer;
@@ -6807,8 +6826,8 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 .esi-pulse__range.is-active {
-  background: var(--esi-surface-elevated);
-  color: var(--esi-text);
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
 }
 
 .esi-pulse__share {
@@ -6819,9 +6838,14 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-pulse__momentum-canvas {
   margin-top: 1rem;
   padding: 1rem;
-  border-radius: 0.85rem;
+  border-radius: 0;
   border: 1px solid var(--esi-border);
-  background: var(--esi-surface-elevated);
+  background: var(--esi-bg);
+}
+
+.esi-pulse__copied {
+  font-size: 0.76rem;
+  color: var(--esi-text-muted);
 }
 
 .esi-studio__eyebrow {
