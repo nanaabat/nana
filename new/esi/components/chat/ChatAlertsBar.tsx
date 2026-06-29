@@ -90,19 +90,11 @@ export function ChatAlertsBar({ channelLabel, context }: Props) {
         ) : null}
       </div>
 
-      <p className="esi-chat-alerts__hint">
-        Alerts work like iMessage pop-ups in your browser. Email is sent when someone replies to your thread.
-        {notifyState === "denied" ? (
-          <>
-            {" "}
-            Notifications blocked — allow them in browser settings for{" "}
-            <strong>{typeof window !== "undefined" ? window.location.hostname : "this site"}</strong>.
-          </>
-        ) : null}
-        {!links.whatsapp_url && !links.imessage_url ? (
-          <> Set <code>ESI_CHAT_WHATSAPP_E164</code> on Vercel to enable WhatsApp / iMessage shortcuts.</>
-        ) : null}
-      </p>
+      {notifyState === "denied" ? (
+        <p className="esi-chat-alerts__hint">
+          Notifications are blocked — allow them in your browser settings for this site.
+        </p>
+      ) : null}
     </div>
   );
 }
