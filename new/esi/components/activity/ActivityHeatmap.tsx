@@ -26,14 +26,16 @@ interface ActivityHeatmapProps {
   variant?: "default" | "esi";
 }
 
-/** Green fill: 1 event = faintest; scales to brightest at maxEvents in view. */
+/** Monochrome pulse fill — scales with --esi-text (works in light + dark workspace). */
 function heatFill(events: number, maxEvents: number, variant: "default" | "esi"): string {
   if (events <= 0 || maxEvents <= 0) return "";
   if (variant === "esi") {
-    if (maxEvents <= 1) return "rgba(255, 255, 255, 0.22)";
+    if (maxEvents <= 1) {
+      return "color-mix(in srgb, var(--esi-text) 24%, transparent)";
+    }
     const t = Math.min(1, Math.max(0, (events - 1) / (maxEvents - 1)));
-    const alpha = 0.18 + t * 0.72;
-    return `rgba(255, 255, 255, ${alpha})`;
+    const pct = Math.round(20 + t * 80);
+    return `color-mix(in srgb, var(--esi-text) ${pct}%, transparent)`;
   }
   const minL = 20;
   const maxL = 58;
@@ -97,7 +99,7 @@ export function ActivityHeatmap({
   const byDate = new Map(days.map((d) => [d.date, d.count]));
 
   const noneClass =
-    "esi-activity-cell--none bg-[var(--esi-surface-elevated)] ring-1 ring-[var(--esi-border)]/40";
+    "esi-activity-cell--none bg-transparent ring-1 ring-[var(--esi-border)]";
 
   // Expect `days` to already be a contiguous range (from API or deterministic mock).
   // Render as GitHub-style weekly columns (weeks x 7 rows).
@@ -195,8 +197,8 @@ export function ActivityHeatmap({
                 return (
                   <div key={cell.date} className="group relative">
                     <div
-                      className={`esi-activity-cell h-3 w-3 rounded-sm ring-1 transition group-hover:ring-2 group-hover:ring-white/35 group-hover:ring-offset-2 group-hover:ring-offset-[var(--esi-surface)] ${
-                        fill ? "ring-black/10 dark:ring-white/10" : noneClass
+                      className={`esi-activity-cell h-3 w-3 rounded-sm ring-1 transition group-hover:ring-2 group-hover:ring-[color-mix(in_srgb,var(--esi-text)_35%,transparent)] group-hover:ring-offset-2 group-hover:ring-offset-[var(--esi-bg)] ${
+                        fill ? "ring-[var(--esi-border)]" : noneClass
                       }`}
                       style={fill ? { backgroundColor: fill } : undefined}
                       title={`${cell.date}`}
@@ -223,7 +225,7 @@ export function ActivityHeatmap({
           {stops.map((bg, i) => (
             <span
               key={i}
-              className="h-3 w-3 rounded-sm ring-1 ring-black/10 dark:ring-white/10"
+              className="h-3 w-3 rounded-sm ring-1 ring-[var(--esi-border)]"
               style={{ backgroundColor: bg }}
             />
           ))}
