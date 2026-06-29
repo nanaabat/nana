@@ -19,6 +19,7 @@ import {
 } from "@/lib/pricing/tiers";
 import { betaProgramCopy, buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
+import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
 
 type CheckoutStep = "invite" | "payment";
 
@@ -433,36 +434,33 @@ export function CheckoutClient({
                 </p>
               )}
 
-              {!complimentary ? (
+              {!complimentary && isLoggedIn ? (
                 <>
                   <p className="esi-checkout-split__section-label">Payment method</p>
-                  <div className="esi-checkout-split__method-card">
-                    <div className="esi-checkout-split__method-row esi-checkout-split__method-row--head">
-                      <span className="esi-checkout-split__method-radio is-selected" aria-hidden />
-                      <span className="esi-checkout-split__method-name">Card</span>
-                    </div>
-                    <div className="esi-checkout-split__method-nested">
-                      <span>Stripe Checkout</span>
-                      <span className="esi-checkout-split__method-detail">Secure payment</span>
-                    </div>
-                  </div>
+                  <CheckoutPaymentForm
+                    inviteCode={inviteCode.trim()}
+                    billingCycle={billingCycle}
+                    country={country}
+                    region={region}
+                    onError={setError}
+                  />
                 </>
               ) : null}
 
-              <button
-                type="button"
-                className="esi-checkout-split__submit"
-                disabled={loading || valid !== true}
-                onClick={pay}
-              >
-                {loading
-                  ? "Processing…"
-                  : complimentary
-                    ? "Activate access"
-                    : isLoggedIn
-                      ? "Subscribe"
+              {complimentary || !isLoggedIn ? (
+                <button
+                  type="button"
+                  className="esi-checkout-split__submit"
+                  disabled={loading || valid !== true}
+                  onClick={pay}
+                >
+                  {loading
+                    ? "Processing…"
+                    : complimentary
+                      ? "Activate access"
                       : "Sign in & subscribe"}
-              </button>
+                </button>
+              ) : null}
 
               <p className="esi-checkout-split__legal">
                 {complimentary
