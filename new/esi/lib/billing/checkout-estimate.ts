@@ -102,11 +102,16 @@ export function resolveTaxJurisdiction(country?: string, region?: string): TaxJu
 
 export type CheckoutEstimate = {
   subtotalUsd: number;
+  /** Optional revenue margin (service fee), not tax. */
+  bufferUsd: number;
+  bufferPercent: number;
   stripeFeeUsd: number;
   taxUsd: number;
   taxRatePercent: number;
   taxLabel: string;
   jurisdiction: TaxJurisdiction;
+  /** Pre-tax amount sent to Stripe (base + buffer + processing gross-up). */
+  chargeableUsd: number;
   totalUsd: number;
   periodLabel: string;
 };
@@ -117,35 +122,46 @@ export function estimateCheckout(params: {
   region?: string;
   complimentary?: boolean;
   monthlyUsd?: number;
+  bufferPercent?: number;
 }): CheckoutEstimate {
   const subtotalUsd = subtotalForCycle(params.billingCycle, params.monthlyUsd);
   const periodLabel = params.billingCycle === "yearly" ? "per year" : "per month";
+  const jurisdiction = resolveTaxJurisdiction(params.country, params.region);
 
   if (params.complimentary) {
     return {
       subtotalUsd: 0,
+      bufferUsd: 0,
+      bufferPercent: 0,
       stripeFeeUsd: 0,
       taxUsd: 0,
       taxRatePercent: 0,
       taxLabel: "",
-      jurisdiction: resolveTaxJurisdiction(params.country, params.region),
+      jurisdiction,
+      chargeableUsd: 0,
       totalUsd: 0,
       periodLabel,
     };
   }
 
-  const jurisdiction = resolveTaxJurisdiction(params.country, params.region);
-  const taxUsd = roundUsd(subtotalUsd * jurisdiction.rate);
-  const stripeFeeUsd = roundUsd(subtotalUsd * STRIPE_FEE_RATE + STRIPE_FEE_FIXED_USD);
-  const totalUsd = roundUsd(subtotalUsd + taxUsd + stripeFeeUsd);
+  const bufferPercent = resolveBufferPercent(
+    params.bufferPercent != null ? String(params.bufferPercent) : undefined
+  );
+  const { bufferUsd, bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
+  const { chargeableUsd, processingFeeUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
+  const taxUsd = roundUsd(chargeableUsd * jurisdiction.rate);
+  const totalUsd = roundUsd(chargeableUsd + taxUsd);
 
   return {
     subtotalUsd,
-    stripeFeeUsd,
+    bufferUsd,
+    bufferPercent,
+    stripeFeeUsd: processingFeeUsd,
     taxUsd,
     taxRatePercent: roundUsd(jurisdiction.rate * 10000) / 100,
     taxLabel: jurisdiction.label,
     jurisdiction,
+    chargeableUsd,
     totalUsd,
     periodLabel,
   };
