@@ -10,7 +10,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
-import { env } from "@/config/env";
+import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
 
 function GoogleIcon() {
   return (
@@ -38,10 +38,10 @@ function GoogleIcon() {
 export function LoginForm() {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
-  const nextParam = searchParams.get("next");
   const desktopExchangeKeyHash = searchParams.get("desktop_exchange_key_hash");
 
   const [mounted, setMounted] = useState(false);
+  const [callbackUrl, setCallbackUrl] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
   const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
@@ -53,6 +53,11 @@ export function LoginForm() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!mounted || typeof window === "undefined") return;
+    setCallbackUrl(buildAuthCallbackUrl(window.location.origin));
+  }, [mounted]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -75,17 +80,9 @@ export function LoginForm() {
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     );
 
-  const callbackBase =
-    typeof window !== "undefined" ? window.location.origin : env.NEXT_PUBLIC_APP_URL;
-  const safeNext =
-    nextParam?.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
-  const callbackUrl = safeNext
-    ? `${callbackBase.replace(/\/+$/, "")}/auth/callback?next=${encodeURIComponent(safeNext)}`
-    : `${callbackBase.replace(/\/+$/, "")}/auth/callback`;
-
   async function handleMagicLink(e: React.FormEvent) {
     e.preventDefault();
-    if (!configured || !email.trim()) return;
+    if (!configured || !email.trim() || !callbackUrl) return;
 
     setIsLoadingMagicLink(true);
     setError(null);
@@ -114,7 +111,7 @@ export function LoginForm() {
   }
 
   async function handleGoogle() {
-    if (!configured) return;
+    if (!configured || !callbackUrl) return;
 
     setIsLoadingGoogle(true);
     setError(null);
@@ -205,7 +202,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
           <p className="esi-auth__error">{error}</p>
           <p className="esi-auth__hint esi-auth__hint--sm">
             In Supabase: Auth → URL Configuration → add{" "}
-            <code className="esi-auth__code">/auth/callback</code> to Redirect URLs.
+            <code className="esi-auth__code">{callbackUrl ?? "…/auth/callback"}</code> to Redirect
+            URLs for this host.
           </p>
           <Link href="/dashboard" className="block pt-1">
             <Button variant="secondary" className="w-full">
@@ -219,7 +217,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         type="button"
         className="esi-auth__google"
         onClick={handleGoogle}
-        disabled={isLoadingGoogle}
+        disabled={isLoadingGoogle || !callbackUrl}
       >
         <GoogleIcon />
         {isLoadingGoogle ? "Redirecting…" : "Continue with Google"}
@@ -237,14 +235,14 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          disabled={isLoadingMagicLink}
+          disabled={isLoadingMagicLink || !callbackUrl}
           autoComplete="email"
           aria-label="Email"
         />
         <button
           type="submit"
           className="esi-auth__submit"
-          disabled={isLoadingMagicLink || !email.trim()}
+          disabled={isLoadingMagicLink || !email.trim() || !callbackUrl}
         >
           {isLoadingMagicLink ? "Sending…" : "Continue with email"}
         </button>
