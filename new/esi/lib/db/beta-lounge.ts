@@ -27,7 +27,33 @@ export type BetaLoungeReplyRow = {
 };
 
 function isMissingTable(message: string): boolean {
-  return /beta_lounge_threads|beta_lounge_replies|relation|does not exist/i.test(message);
+  return /beta_lounge_threads|beta_lounge_replies|relation|does not exist|could not find the table/i.test(
+    message
+  );
+}
+
+export const BETA_LOUNGE_MIGRATION_HINT =
+  "Beta Lounge database tables are missing on esi-test. Apply migration 20260630160000_beta_community.sql in Supabase (SQL editor or supabase db push).";
+
+export function formatLoungeDbError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (isMissingTable(message)) return BETA_LOUNGE_MIGRATION_HINT;
+  if (/SUPABASE_SERVICE_ROLE_KEY required/i.test(message)) {
+    return "Chat storage is not configured (SUPABASE_SERVICE_ROLE_KEY missing on server).";
+  }
+  return message;
+}
+
+export async function getBetaLoungeDbStatus(): Promise<"ready" | "missing" | "unconfigured"> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return "unconfigured";
+
+  const { error } = await admin.from("beta_lounge_threads").select("id").limit(1);
+  if (error) {
+    if (isMissingTable(error.message)) return "missing";
+    throw new Error(error.message);
+  }
+  return "ready";
 }
 
 function mapThread(raw: Record<string, unknown>): BetaLoungeThreadRow {
@@ -145,7 +171,7 @@ export async function createBetaLoungeThread(input: {
     .select("*")
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(formatLoungeDbError(error));
   return mapThread(data as Record<string, unknown>);
 }
 
@@ -189,7 +215,7 @@ export async function createBetaLoungeReply(input: {
     .select("*")
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(formatLoungeDbError(error));
 
   const thread = await getBetaLoungeThread(input.thread_id);
   if (thread) {

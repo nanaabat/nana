@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TEAM_CHAT_CHANNELS, type TeamChatChannelId } from "@/lib/admin/team-chat-channels";
+import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 
 type FeedMessage = {
   id: string;
@@ -28,21 +29,12 @@ function formatTime(iso: string) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-async function readJsonResponse(res: Response): Promise<Record<string, unknown>> {
-  const text = await res.text();
-  if (!text.trim()) return {};
-  try {
-    return JSON.parse(text) as Record<string, unknown>;
-  } catch {
-    throw new Error("Invalid response from server");
-  }
-}
-
 export function AdminTeamChat({ adminEmail }: Props) {
   const [channel, setChannel] = useState<TeamChatChannelId>("general");
   const [messages, setMessages] = useState<FeedMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [setupMessage, setSetupMessage] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [replyThread, setReplyThread] = useState<FeedMessage | null>(null);
   const [sending, setSending] = useState(false);
@@ -64,8 +56,11 @@ export function AdminTeamChat({ adminEmail }: Props) {
         if (silent && lastTsRef.current) params.set("since", lastTsRef.current);
         const res = await fetch(`/api/admin/team-chat/feed?${params}`, { credentials: "include" });
         const data = await readJsonResponse(res);
-        if (!res.ok) {
-          throw new Error(typeof data.error === "string" ? data.error : "Could not load messages");
+        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load messages"));
+        if (data.setup_required) {
+          setSetupMessage(typeof data.setup_message === "string" ? data.setup_message : null);
+        } else {
+          setSetupMessage(null);
         }
         const incoming = (data.messages as FeedMessage[] | undefined) ?? [];
         if (silent && lastTsRef.current) {
@@ -121,9 +116,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
         }),
       });
       const data = await readJsonResponse(res);
-      if (!res.ok) {
-        throw new Error(typeof data.error === "string" ? data.error : "Send failed");
-      }
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Send failed"));
       setDraft("");
       setReplyThread(null);
       lastTsRef.current = null;
@@ -180,6 +173,9 @@ export function AdminTeamChat({ adminEmail }: Props) {
           </header>
 
           {error ? <p className="esi-beta-lounge__error esi-beta-slack__error">{error}</p> : null}
+          {setupMessage ? (
+            <p className="esi-beta-lounge__error esi-beta-slack__error esi-beta-slack__setup">{setupMessage}</p>
+          ) : null}
 
           <div className="esi-beta-slack__feed" ref={feedRef}>
             {loading && !messages.length ? (

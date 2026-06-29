@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BETA_LOUNGE_CHANNELS } from "@/lib/beta/lounge-channels";
 import type { BetaLoungeKind } from "@/lib/beta/lounge-kinds";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
+import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 
 type FeedMessage = {
   id: string;
@@ -70,6 +71,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const [sending, setSending] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [activeBooking, setActiveBooking] = useState<{ id: string; starts_at: string } | null>(null);
+  const [setupMessage, setSetupMessage] = useState<string | null>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const lastTsRef = useRef<string | null>(null);
 
@@ -88,9 +90,14 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
         const params = new URLSearchParams({ channel });
         if (silent && lastTsRef.current) params.set("since", lastTsRef.current);
         const res = await fetch(`/api/beta/lounge/feed?${params}`, { credentials: "include" });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "Could not load messages");
-        const incoming: FeedMessage[] = data.messages ?? [];
+        const data = await readJsonResponse(res);
+        if (!res.ok) throw new Error(apiErrorMessage(data, "Could not load messages"));
+        if (data.setup_required) {
+          setSetupMessage(typeof data.setup_message === "string" ? data.setup_message : null);
+        } else {
+          setSetupMessage(null);
+        }
+        const incoming: FeedMessage[] = (data.messages as FeedMessage[] | undefined) ?? [];
         if (silent && lastTsRef.current) {
           if (incoming.length) {
             setMessages((prev) => {
@@ -103,6 +110,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
           setMessages(incoming);
         }
         if (incoming.length) lastTsRef.current = incoming[incoming.length - 1]?.created_at ?? null;
+        if (!silent) setError(null);
       } catch (e) {
         if (!silent) setError(e instanceof Error ? e.message : "Load failed");
       } finally {
@@ -155,8 +163,8 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
           thread_id: replyThread?.thread_id,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Send failed");
+      const data = await readJsonResponse(res);
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Send failed"));
       setDraft("");
       setReplyThread(null);
       lastTsRef.current = null;
@@ -256,6 +264,9 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
             </header>
 
             {error ? <p className="esi-beta-lounge__error esi-beta-slack__error">{error}</p> : null}
+            {setupMessage ? (
+              <p className="esi-beta-lounge__error esi-beta-slack__error esi-beta-slack__setup">{setupMessage}</p>
+            ) : null}
 
             <div className="esi-beta-slack__feed" ref={feedRef}>
               {loading && !messages.length ? (
