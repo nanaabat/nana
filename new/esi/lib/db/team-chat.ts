@@ -8,6 +8,7 @@ import {
   type TeamChatFeedKey,
   dmFeedKey,
 } from "@/lib/admin/team-chat-channels";
+import { notifyTeamChatRecipient, senderDisplayName } from "@/lib/chat/inbox-notify";
 import { fetchTeamAdminRoster } from "@/lib/db/team-admins";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
@@ -421,6 +422,48 @@ export async function fetchTeamChatInbox(userEmail: string, limit = 40): Promise
   if (!admin) return [];
 
   const me = userEmail.trim().toLowerCase();
+  const items: TeamChatInboxItem[] = [];
+  const seen = new Set<string>();
+  const customChannels = await listTeamCustomChannels();
+
+  function channelLabel(ch: string): string {
+    if (isTeamChatChannelId(ch)) return `#${ch}`;
+    if (ch.startsWith("dm:")) return "Direct message";
+    if (ch.startsWith("custom:")) {
+      const slug = parseCustomTeamSlug(ch);
+      const custom = customChannels.find((c) => c.slug === slug);
+      return `#${custom?.label ?? slug ?? ch}`;
+    }
+    return ch;
+  }
+
+  function pushItem(item: TeamChatInboxItem) {
+    if (seen.has(item.id)) return;
+    seen.add(item.id);
+    items.push(item);
+  }
+
+  function pushRow(
+    row: {
+      id: string;
+      channel: string;
+      parent_id: string | null;
+      author_email: string;
+      body: string;
+      created_at: string;
+    },
+    labelOverride?: string
+  ) {
+    pushItem({
+      id: row.id,
+      channel: row.channel,
+      channel_label: labelOverride ?? channelLabel(row.channel),
+      thread_id: String(row.parent_id ?? row.id),
+      author_name: displayNameFromEmail(row.author_email),
+      body: row.body,
+      created_at: row.created_at,
+    });
+  }
 
   const { data: myPosts, error: postsError } = await admin
     .from("esi_team_chat_messages")
@@ -436,45 +479,79 @@ export async function fetchTeamChatInbox(userEmail: string, limit = 40): Promise
   }
 
   const threadIds = (myPosts ?? []).map((p) => String(p.id));
-  if (!threadIds.length) return [];
+  if (threadIds.length) {
+    const { data: replies, error: repliesError } = await admin
+      .from("esi_team_chat_messages")
+      .select("id, channel, parent_id, author_email, body, created_at")
+      .in("parent_id", threadIds)
+      .neq("author_email", me)
+      .order("created_at", { ascending: false })
+      .limit(limit);
 
-  const { data: replies, error: repliesError } = await admin
-    .from("esi_team_chat_messages")
-    .select("id, channel, parent_id, author_email, body, created_at")
-    .in("parent_id", threadIds)
-    .neq("author_email", me)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-
-  if (repliesError) throw new Error(repliesError.message);
-
-  const channelLabels = new Map<string, string>();
-  const customChannels = await listTeamCustomChannels();
-  for (const row of replies ?? []) {
-    const ch = String(row.channel);
-    if (channelLabels.has(ch)) continue;
-    if (isTeamChatChannelId(ch)) {
-      channelLabels.set(ch, `#${ch}`);
-    } else if (ch.startsWith("dm:")) {
-      channelLabels.set(ch, "Direct message");
-    } else if (ch.startsWith("custom:")) {
-      const slug = parseCustomTeamSlug(ch);
-      const custom = customChannels.find((c) => c.slug === slug);
-      channelLabels.set(ch, `#${custom?.label ?? slug ?? ch}`);
-    } else {
-      channelLabels.set(ch, ch);
+    if (repliesError) throw new Error(repliesError.message);
+    for (const row of replies ?? []) {
+      pushRow({
+        id: String(row.id),
+        channel: String(row.channel),
+        parent_id: row.parent_id ? String(row.parent_id) : null,
+        author_email: String(row.author_email),
+        body: String(row.body),
+        created_at: String(row.created_at),
+      });
     }
   }
 
-  return (replies ?? []).map((row) => ({
-    id: String(row.id),
-    channel: String(row.channel),
-    channel_label: channelLabels.get(String(row.channel)) ?? String(row.channel),
-    thread_id: String(row.parent_id),
-    author_name: displayNameFromEmail(String(row.author_email)),
-    body: String(row.body),
-    created_at: String(row.created_at),
-  }));
+  const dmThreads = await listDmThreadsForUser(me);
+  for (const dm of dmThreads) {
+    const feedKey = dmFeedKey(dm.id);
+    const rows = await listTeamChatMessages({ channel: feedKey, limit: 100 });
+    const label = `@${dm.peer_name}`;
+    for (const row of rows) {
+      if (row.author_email === me) continue;
+      pushRow(row, label);
+    }
+  }
+
+  const { data: myReplies, error: myRepliesError } = await admin
+    .from("esi_team_chat_messages")
+    .select("parent_id, channel")
+    .eq("author_email", me)
+    .not("parent_id", "is", null)
+    .limit(200);
+
+  if (myRepliesError) throw new Error(myRepliesError.message);
+
+  const participatedParentIds = new Set<string>();
+  for (const row of myReplies ?? []) {
+    const parentId = String(row.parent_id);
+    if (!threadIds.includes(parentId)) participatedParentIds.add(parentId);
+  }
+
+  if (participatedParentIds.size) {
+    const { data: replies, error: repliesError } = await admin
+      .from("esi_team_chat_messages")
+      .select("id, channel, parent_id, author_email, body, created_at")
+      .in("parent_id", [...participatedParentIds])
+      .neq("author_email", me)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (repliesError) throw new Error(repliesError.message);
+    for (const row of replies ?? []) {
+      pushRow({
+        id: String(row.id),
+        channel: String(row.channel),
+        parent_id: row.parent_id ? String(row.parent_id) : null,
+        author_email: String(row.author_email),
+        body: String(row.body),
+        created_at: String(row.created_at),
+      });
+    }
+  }
+
+  return items
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit);
 }
 
 export async function toggleTeamChatPin(input: {
@@ -554,7 +631,91 @@ export async function createTeamChatMessage(input: {
     .single();
 
   if (error) throw new Error(formatTeamChatDbError(error));
-  return mapRow(data as Record<string, unknown>);
+  const row = mapRow(data as Record<string, unknown>);
+
+  void notifyTeamChatMessageRecipients({
+    channel: input.channel,
+    author_email: input.author_email,
+    body: input.body,
+    parent_id: input.parent_id ?? null,
+  });
+
+  return row;
+}
+
+async function notifyTeamChatMessageRecipients(input: {
+  channel: TeamChatFeedKey;
+  author_email: string;
+  body: string;
+  parent_id: string | null;
+}): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+
+  const me = input.author_email.trim().toLowerCase();
+  const senderName = senderDisplayName(me);
+  const isDm = input.channel.startsWith("dm:");
+  const isReply = Boolean(input.parent_id);
+
+  if (isDm) {
+    const threadId = input.channel.startsWith("dm:") ? input.channel.slice(3) : null;
+    if (!threadId) return;
+
+    const { data: dmRow } = await admin
+      .from("esi_team_chat_dm_threads")
+      .select("email_a, email_b")
+      .eq("id", threadId)
+      .maybeSingle();
+
+    if (!dmRow) return;
+    const a = String(dmRow.email_a);
+    const b = String(dmRow.email_b);
+    const peer = a === me ? b : a;
+
+    await notifyTeamChatRecipient({
+      recipient_email: peer,
+      sender_email: me,
+      sender_name: senderName,
+      body: input.body,
+      context_label: "Direct message",
+      is_dm: true,
+      is_reply: isReply,
+    });
+    return;
+  }
+
+  if (!input.parent_id) return;
+
+  const { data: parent } = await admin
+    .from("esi_team_chat_messages")
+    .select("author_email, channel")
+    .eq("id", input.parent_id)
+    .maybeSingle();
+
+  if (!parent) return;
+  const recipient = String(parent.author_email).trim().toLowerCase();
+  if (!recipient || recipient === me) return;
+
+  let contextLabel = await channelLabelForNotify(String(parent.channel));
+  await notifyTeamChatRecipient({
+    recipient_email: recipient,
+    sender_email: me,
+    sender_name: senderName,
+    body: input.body,
+    context_label: contextLabel,
+    is_dm: false,
+    is_reply: true,
+  });
+}
+
+async function channelLabelForNotify(channel: string): Promise<string> {
+  if (isTeamChatChannelId(channel)) return `#${channel}`;
+  if (channel.startsWith("custom:")) {
+    const slug = parseCustomTeamSlug(channel);
+    const custom = (await listTeamCustomChannels()).find((c) => c.slug === slug);
+    return `#${custom?.label ?? slug ?? channel}`;
+  }
+  return channel;
 }
 
 export async function fetchTeamChatRoster(currentEmail: string) {

@@ -1,0 +1,68 @@
+import { displayNameFromEmail } from "@/lib/admin/team-chat-channels";
+import { isResendConfigured } from "@/lib/email/resend";
+import { chatOpenUrl, sendChatEmailNotify } from "@/lib/email/send-chat-notify";
+
+export async function notifyBetaLoungeDmRecipient(input: {
+  dm_thread_id: string;
+  sender_email: string;
+  sender_name: string;
+  body: string;
+  peer_email: string;
+  is_reply: boolean;
+}): Promise<void> {
+  if (!isResendConfigured()) return;
+
+  const peer = input.peer_email.trim().toLowerCase();
+  const sender = input.sender_email.trim().toLowerCase();
+  if (!peer || peer === sender) return;
+
+  const preview = input.body.slice(0, 80);
+  await sendChatEmailNotify({
+    to: peer,
+    subject: input.is_reply
+      ? `Reply from ${input.sender_name} — Beta Lounge`
+      : `New message from ${input.sender_name} — Beta Lounge`,
+    sender_name: input.sender_name,
+    context_label: "Private message in Beta Lounge",
+    body: input.body,
+    open_url: chatOpenUrl("/beta-lounge"),
+    open_label: "Open Beta Lounge",
+  }).catch(() => undefined);
+}
+
+export async function notifyTeamChatRecipient(input: {
+  recipient_email: string;
+  sender_email: string;
+  sender_name: string;
+  body: string;
+  context_label: string;
+  is_dm: boolean;
+  is_reply: boolean;
+}): Promise<void> {
+  if (!isResendConfigured()) return;
+
+  const to = input.recipient_email.trim().toLowerCase();
+  const sender = input.sender_email.trim().toLowerCase();
+  if (!to || to === sender) return;
+
+  const subject = input.is_dm
+    ? input.is_reply
+      ? `Reply from ${input.sender_name} — Team chat`
+      : `New team DM from ${input.sender_name}`
+    : `Reply in ${input.context_label} — Team chat`;
+
+  await sendChatEmailNotify({
+    to,
+    subject,
+    sender_name: input.sender_name,
+    context_label: input.context_label,
+    body: input.body,
+    open_url: chatOpenUrl("/team-chat"),
+    open_label: "Open team chat",
+  }).catch(() => undefined);
+}
+
+export function senderDisplayName(email: string, isStaff?: boolean): string {
+  if (isStaff) return "Esi team";
+  return displayNameFromEmail(email);
+}
