@@ -379,7 +379,7 @@ html:has(.esi-workspace) body {
   font-size: 0.78rem;
   color: var(--esi-text);
   text-decoration: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid var(--esi-border);
 }
 
 .esi-workspace-vaults {
@@ -1317,9 +1317,9 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   text-align: center;
   margin-bottom: 2.5rem;
   padding: clamp(2rem, 5vw, 3rem) clamp(1.25rem, 4vw, 2rem);
-  border-radius: 1.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: transparent;
+  border-radius: 0;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
 }
 
 .esi-tm-opening--loading {
@@ -1419,7 +1419,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.1;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-tm-opening__subtitle {
@@ -1435,13 +1435,13 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   font-size: 0.62rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(157, 157, 163, 0.9);
+  color: var(--esi-text-muted);
 }
 
 .esi-tm-opening__hint {
   margin: 0.5rem 0 0;
   font-size: 0.8rem;
-  color: rgba(157, 157, 163, 0.75);
+  color: var(--esi-text-muted);
 }
 
 .esi-tm-opening__path {
@@ -1458,27 +1458,26 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 
 .esi-tm-opening__path > li {
   padding: 0.65rem 0.5rem;
-  border-radius: 0.65rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.02);
-  opacity: 0.55;
+  border-radius: 0;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  opacity: 0.65;
 }
 
 .esi-tm-opening__path > li.is-active {
   opacity: 1;
-  border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--esi-text);
 }
 
 .esi-tm-opening__path > li.is-done {
-  opacity: 0.75;
+  opacity: 0.82;
 }
 
 .esi-tm-opening__path-label {
   display: block;
   font-size: 0.78rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-tm-opening__path-hint {
@@ -1507,19 +1506,19 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 }
 
 .esi-tm-opening__tertiary:hover {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-studio-secondary {
   padding-top: 0.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--esi-border);
 }
 
 .esi-studio-secondary__drawer {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 0.9rem;
+  border: 1px solid var(--esi-border);
+  border-radius: 0;
   padding: 0.85rem 1rem;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--esi-bg);
 }
 
 .esi-studio-secondary__drawer summary {

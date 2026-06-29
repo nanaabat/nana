@@ -19,6 +19,14 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
   --esi-pricing-cycle-border: #d2d2d7;
   --esi-pricing-cycle-active: #ffffff;
   --esi-pricing-muted: #6e6e73;
+  --esi-tm-ink-r: 29;
+  --esi-tm-ink-g: 29;
+  --esi-tm-ink-b: 31;
+  --esi-tm-ink-solid: #1d1d1f;
+  --esi-tm-stamp-bg: #1d1d1f;
+  --esi-tm-stamp-fg: #ffffff;
+  --esi-tm-hub-fill: #1d1d1f;
+  --esi-tm-glyph-stroke: rgba(29, 29, 31, 0.88);
   color-scheme: light;
 }
 
@@ -38,6 +46,14 @@ html[data-esi-theme="dark"]:has(.esi-workspace) {
   --esi-pricing-cycle-border: rgba(255, 255, 255, 0.12);
   --esi-pricing-cycle-active: #000000;
   --esi-pricing-muted: rgba(245, 245, 247, 0.55);
+  --esi-tm-ink-r: 255;
+  --esi-tm-ink-g: 255;
+  --esi-tm-ink-b: 255;
+  --esi-tm-ink-solid: #f5f5f7;
+  --esi-tm-stamp-bg: rgba(10, 10, 12, 0.96);
+  --esi-tm-stamp-fg: #f5f5f7;
+  --esi-tm-hub-fill: #f5f5f7;
+  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.88);
   color-scheme: dark;
 }
 
@@ -199,4 +215,90 @@ html:has(.esi-workspace) .esi-pricing__billing-notice {
   border-color: var(--esi-border);
   background: var(--esi-bg);
   color: var(--esi-text);
+}
+
+/* ─── Studio / time machine (light workspace) ─── */
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening {
+  border-color: var(--esi-border);
+  border-radius: 0;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__title,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__path-label,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-cockpit__title {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__subtitle,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__tagline,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__hint,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-studio__eyebrow {
+  color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__path > li {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: 0;
+  opacity: 0.82;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__path > li.is-active {
+  opacity: 1;
+  border-color: var(--esi-text);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__path > li.is-done {
+  opacity: 0.88;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__tertiary:hover {
+  color: var(--esi-text);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__trigger {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__trigger:hover:not(:disabled),
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__trigger[aria-expanded="true"] {
+  border-color: var(--esi-text);
+  background: var(--esi-bg);
+  box-shadow: none;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__chevron {
+  color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__tag,
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__off {
+  color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__off {
+  border-color: var(--esi-border);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .esi-tm-engine-menu__pulse {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-studio-secondary {
+  border-top-color: var(--esi-border);
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-studio-secondary__drawer {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: 0;
+}
+
+html[data-esi-theme="light"]:has(.esi-workspace) .esi-workspace-section__link {
+  border-bottom-color: var(--esi-border);
 }
