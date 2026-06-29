@@ -149,17 +149,17 @@ export function estimateCheckout(params: {
   );
   const { bufferUsd, bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
   const { chargeableUsd, processingFeeUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
-  const taxUsd = roundUsd(chargeableUsd * jurisdiction.rate);
-  const totalUsd = roundUsd(chargeableUsd + taxUsd);
+  // Beta pricing is all-in (fees baked into chargeableUsd) — no separate sales tax.
+  const totalUsd = chargeableUsd;
 
   return {
     subtotalUsd,
     bufferUsd,
     bufferPercent,
     stripeFeeUsd: processingFeeUsd,
-    taxUsd,
-    taxRatePercent: roundUsd(jurisdiction.rate * 10000) / 100,
-    taxLabel: jurisdiction.label,
+    taxUsd: 0,
+    taxRatePercent: 0,
+    taxLabel: "",
     jurisdiction,
     chargeableUsd,
     totalUsd,
