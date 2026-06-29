@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import "../workspace.css";
 import "../beta-lounge.css";
+import "../beta-lounge-slack.css";
 import { AppLayoutClient } from "@/components/layout/AppLayoutClient";
 import { requestedAppPath } from "@/lib/auth/login-redirect";
 import { getCurrentUser } from "@/lib/auth/session";

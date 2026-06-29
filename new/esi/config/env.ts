@@ -81,4 +81,6 @@ export const env = {
   ESI_BETA_SCHEDULER_HORIZON_DAYS: getEnv("ESI_BETA_SCHEDULER_HORIZON_DAYS"),
   /** Max slots returned per request (default 48). */
   ESI_BETA_SCHEDULER_MAX_SLOTS: getEnv("ESI_BETA_SCHEDULER_MAX_SLOTS"),
+  /** Secret for signing host calendar ICS tokens (optional; falls back to service role prefix). */
+  ESI_BETA_CALENDAR_SECRET: getEnv("ESI_BETA_CALENDAR_SECRET"),
 };

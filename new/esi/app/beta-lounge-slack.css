@@ -1,0 +1,432 @@
+
+/* ─── Discord / Slack layout ─────────────────────────────────────── */
+
+.esi-beta-slack {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: calc(100vh - 8rem);
+  max-height: calc(100vh - 6rem);
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .esi-beta-slack {
+    grid-template-columns: 1fr;
+    min-height: auto;
+    max-height: none;
+  }
+  .esi-beta-slack__sidebar {
+    display: none;
+  }
+}
+
+.esi-beta-slack__sidebar {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--esi-border);
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
+  padding: 0.75rem 0.5rem;
+  overflow-y: auto;
+}
+
+.esi-beta-slack__workspace {
+  padding: 0.35rem 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--esi-border);
+  margin-bottom: 0.5rem;
+}
+
+.esi-beta-slack__workspace-name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.esi-beta-slack__workspace-you {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+  word-break: break-all;
+}
+
+.esi-beta-slack__channels-label {
+  margin: 0.5rem 0.35rem 0.25rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-slack__channel {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--esi-text-muted);
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.35rem;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.esi-beta-slack__channel:hover {
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+  color: var(--esi-text);
+}
+
+.esi-beta-slack__channel.is-active {
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+  color: var(--esi-text);
+  font-weight: 600;
+}
+
+.esi-beta-slack__hash {
+  opacity: 0.55;
+  font-weight: 600;
+}
+
+.esi-beta-slack__footer-nav {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--esi-border);
+}
+
+.esi-beta-slack__main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.esi-beta-slack__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--esi-border);
+}
+
+.esi-beta-slack__header h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.esi-beta-slack__header p {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-slack__feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.esi-beta-slack__msg {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+}
+
+.esi-beta-slack__msg.is-reply {
+  margin-left: 2.5rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--esi-border);
+}
+
+.esi-beta-slack__msg.is-staff .esi-beta-slack__avatar {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-beta-slack__avatar {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.45rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--esi-text) 12%, var(--esi-bg));
+  flex-shrink: 0;
+}
+
+.esi-beta-slack__msg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-slack__msg-head strong {
+  color: var(--esi-text);
+  font-size: 0.88rem;
+}
+
+.esi-beta-slack__badge {
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--esi-border);
+}
+
+.esi-beta-slack__resolved {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-slack__thread-title {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.esi-beta-slack__msg-text {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.esi-beta-slack__thread-btn {
+  margin-top: 0.35rem;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 0.76rem;
+  color: var(--esi-accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.esi-beta-slack__composer-wrap {
+  border-top: 1px solid var(--esi-border);
+  padding: 0.65rem 1rem 0.75rem;
+}
+
+.esi-beta-slack__replying {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  color: var(--esi-text-muted);
+  margin-bottom: 0.35rem;
+}
+
+.esi-beta-slack__replying button {
+  border: none;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+  color: var(--esi-text);
+}
+
+.esi-beta-slack__composer {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.esi-beta-slack__composer textarea {
+  flex: 1;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.55rem 0.65rem;
+  font-size: 0.88rem;
+  resize: none;
+  min-height: 2.5rem;
+}
+
+.esi-beta-slack__composer-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.68rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-slack__panel {
+  padding: 1.25rem 1.35rem;
+  overflow-y: auto;
+}
+
+.esi-beta-slack__panel--wide {
+  max-width: none;
+}
+
+.esi-beta-slack__panel h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.esi-beta-slack__error {
+  margin: 0 1rem;
+}
+
+/* ─── Host calendar prep ─────────────────────────────────────────── */
+
+.esi-beta-host-cal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.esi-beta-host-cal__head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.esi-beta-host-cal__lede {
+  margin: 0.35rem 0 0;
+  font-size: 0.84rem;
+  color: var(--esi-text-muted);
+  max-width: 36rem;
+}
+
+.esi-beta-host-cal__sync {
+  border: 1px solid var(--esi-border);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.esi-beta-host-cal__sync-label {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.esi-beta-host-cal__sync-url {
+  display: block;
+  font-size: 0.72rem;
+  word-break: break-all;
+  padding: 0.35rem 0;
+}
+
+.esi-beta-host-cal__hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.76rem;
+  color: var(--esi-text-muted);
+  line-height: 1.45;
+}
+
+.esi-beta-host-cal__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 800px) {
+  .esi-beta-host-cal__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-beta-host-cal__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.esi-beta-host-cal__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  padding: 0.55rem 0.65rem;
+  margin-bottom: 0.4rem;
+  cursor: pointer;
+}
+
+.esi-beta-host-cal__item.is-active {
+  border-color: var(--esi-text);
+}
+
+.esi-beta-host-cal__kind {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-host-cal__when {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.esi-beta-host-cal__who {
+  font-size: 0.74rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-host-cal__progress {
+  font-size: 0.68rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-host-cal__prep h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.esi-beta-host-cal__context {
+  border: 1px solid var(--esi-border);
+  padding: 0.65rem 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.esi-beta-host-cal__context ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.esi-beta-host-cal__checklist {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.esi-beta-host-cal__checklist li {
+  margin-bottom: 0.35rem;
+}
+
+.esi-beta-host-cal__checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.esi-beta-host-cal__notes textarea {
+  width: 100%;
+  margin-top: 0.35rem;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.5rem;
+  font-size: 0.86rem;
+}
