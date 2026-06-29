@@ -48,6 +48,10 @@ const PAGE_META: Record<string, PageMeta> = {
     eyebrow: "Beta engineers",
     title: "Beta Lounge",
   },
+  "/team-chat": {
+    eyebrow: "Team · Internal",
+    title: "Team chat",
+  },
   "/admin": {
     eyebrow: "Team · Internal",
     title: "Admin",

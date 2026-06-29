@@ -83,6 +83,12 @@ function RailIcon({ name }: { name: string }) {
           <path d="M5.5 8h5M8 5.5v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       );
+    case "teamchat":
+      return (
+        <svg {...common}>
+          <path d="M2.5 4.5h4v4h-4zM9.5 4.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -96,7 +102,8 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 const BETA_LINK = { href: "/beta-lounge", label: "Beta lounge", icon: "beta" } as const;
-const ADMIN_LINK = { href: "/admin", label: "Analytics", icon: "analytics" } as const;
+const TEAM_CHAT_LINK = { href: "/team-chat", label: "Team chat", icon: "teamchat" } as const;
+const ADMIN_LINK = { href: "/admin", label: "Admin", icon: "analytics" } as const;
 
 type WorkspaceRailProps = {
   userName: string;
@@ -147,6 +154,7 @@ export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false,
       {isAdmin ? (
         <>
           <div className="esi-workspace__rail-divider" aria-hidden />
+          {link(TEAM_CHAT_LINK)}
           {link(ADMIN_LINK)}
         </>
       ) : null}

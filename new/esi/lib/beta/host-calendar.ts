@@ -40,17 +40,25 @@ export async function getOrCreateHostCalendarToken(hostEmail: string): Promise<s
   if (!admin) return null;
 
   const email = hostEmail.trim().toLowerCase();
-  const { data: existing } = await admin
+  const { data: existing, error: selectError } = await admin
     .from("beta_host_calendar_tokens")
     .select("token")
     .eq("host_email", email)
     .maybeSingle();
 
+  if (selectError) {
+    if (/beta_host_calendar_tokens|relation|does not exist/i.test(selectError.message)) return null;
+    throw new Error(selectError.message);
+  }
+
   if (existing?.token) return String(existing.token);
 
   const token = randomBytes(24).toString("hex");
   const { error } = await admin.from("beta_host_calendar_tokens").insert({ host_email: email, token });
-  if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message);
+  if (error) {
+    if (/beta_host_calendar_tokens|relation|does not exist/i.test(error.message)) return null;
+    if (!/duplicate|unique/i.test(error.message)) throw new Error(error.message);
+  }
   return token;
 }
 
@@ -146,11 +154,15 @@ async function getOrCreatePrep(
     return { checklist: defaultChecklist(booking.kind), host_notes: "", member_context: {} };
   }
 
-  const { data: existing } = await admin
+  const { data: existing, error: selectError } = await admin
     .from("beta_booking_prep")
     .select("*")
     .eq("booking_id", booking.id)
     .maybeSingle();
+
+  if (selectError && !/beta_booking_prep|relation|does not exist/i.test(selectError.message)) {
+    throw new Error(selectError.message);
+  }
 
   const member_context = await buildMemberContext(booking.member_email, booking.member_user_id);
   const autoDone = await autoDoneIds(member_context, booking.kind);
@@ -164,13 +176,17 @@ async function getOrCreatePrep(
   }
 
   const checklist = defaultChecklist(booking.kind, autoDone);
-  await admin.from("beta_booking_prep").insert({
+  const { error: insertError } = await admin.from("beta_booking_prep").insert({
     booking_id: booking.id,
     host_email: booking.host_email,
     checklist,
     host_notes: "",
     member_context,
   });
+
+  if (insertError && !/beta_booking_prep|relation|does not exist/i.test(insertError.message)) {
+    throw new Error(insertError.message);
+  }
 
   return { checklist, host_notes: "", member_context };
 }

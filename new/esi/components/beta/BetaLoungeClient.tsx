@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BETA_LOUNGE_CHANNELS } from "@/lib/beta/lounge-channels";
 import type { BetaLoungeKind } from "@/lib/beta/lounge-kinds";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
-import { BetaHostCalendarPanel } from "@/components/beta/BetaHostCalendarPanel";
 
 type FeedMessage = {
   id: string;
@@ -21,14 +20,13 @@ type FeedMessage = {
   status?: "open" | "resolved";
 };
 
-type SideView = "chat" | "book" | "kit" | "calendar";
+type SideView = "chat" | "book" | "kit";
 
 type Slot = { startsAt: string; hostName: string };
 
 type Props = {
   userEmail: string;
   isStaff: boolean;
-  isHost: boolean;
 };
 
 function formatTime(iso: string) {
@@ -61,7 +59,7 @@ const KIT_LINKS = [
   { href: "/changelog", label: "Changelog" },
 ] as const;
 
-export function BetaLoungeClient({ userEmail, isStaff, isHost }: Props) {
+export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const [view, setView] = useState<SideView>("chat");
   const [channel, setChannel] = useState<BetaLoungeKind>("general");
   const [messages, setMessages] = useState<FeedMessage[]>([]);
@@ -238,14 +236,10 @@ export function BetaLoungeClient({ userEmail, isStaff, isHost }: Props) {
           >
             🧰 Beta kit
           </button>
-          {isStaff || isHost ? (
-            <button
-              type="button"
-              className={`esi-beta-slack__channel${view === "calendar" ? " is-active" : ""}`}
-              onClick={() => setView("calendar")}
-            >
-              📋 Host calendar
-            </button>
+          {isStaff ? (
+            <Link href="/team-chat" className="esi-beta-slack__channel esi-beta-slack__channel-link">
+              💬 Team chat
+            </Link>
           ) : null}
         </nav>
       </aside>
@@ -381,12 +375,6 @@ export function BetaLoungeClient({ userEmail, isStaff, isHost }: Props) {
                 </li>
               ))}
             </ul>
-          </div>
-        ) : null}
-
-        {view === "calendar" && (isStaff || isHost) ? (
-          <div className="esi-beta-slack__panel esi-beta-slack__panel--wide">
-            <BetaHostCalendarPanel hostEmail={userEmail} />
           </div>
         ) : null}
       </div>

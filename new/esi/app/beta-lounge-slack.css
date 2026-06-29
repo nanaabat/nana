@@ -86,6 +86,11 @@
   font-weight: 600;
 }
 
+.esi-beta-slack__channel-link {
+  text-decoration: none;
+  display: flex;
+}
+
 .esi-beta-slack__hash {
   opacity: 0.55;
   font-weight: 600;

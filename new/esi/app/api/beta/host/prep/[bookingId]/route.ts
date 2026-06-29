@@ -1,22 +1,21 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { isEmailAdmin } from "@/lib/auth/require-admin";
-import { updateBookingPrep } from "@/lib/beta/host-calendar";
-import { isSchedulerHost } from "@/lib/beta/host-calendar";
+import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { updateBookingPrep, isSchedulerHost } from "@/lib/beta/host-calendar";
 import type { PrepChecklistItem } from "@/lib/beta/host-prep-templates";
-import { getBetaLoungeUserOrNull } from "@/lib/beta/require-lounge-access";
 
 type RouteContext = { params: Promise<{ bookingId: string }> };
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const user = await getBetaLoungeUserOrNull();
-  if (!user?.email) {
-    return jsonError(request, 403, { code: "beta_required", message: "Access required" });
+  const admin = await getAdminUserOrNull();
+  if (!admin?.email) {
+    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
   }
 
-  const isStaff = await isEmailAdmin(user.email);
-  const isHost = isSchedulerHost(user.email);
-  if (!isStaff && !isHost) {
-    return jsonError(request, 403, { code: "forbidden", message: "Team lead access required" });
+  if (!isSchedulerHost(admin.email)) {
+    return jsonError(request, 403, {
+      code: "forbidden",
+      message: "Add your email to ESI_BETA_SCHEDULER_HOSTS for host calendar access",
+    });
   }
 
   const { bookingId } = await context.params;
@@ -30,7 +29,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   try {
     await updateBookingPrep({
       bookingId,
-      hostEmail: user.email,
+      hostEmail: admin.email,
       checklist: body.checklist,
       host_notes: body.host_notes,
     });
