@@ -1,15 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ForkDiagram, InheritDiagram, RejoinDiagram } from "@/components/landing/ChapterBranchDiagrams";
+import {
+  ChapterBranchScene,
+  chapterSceneProgress,
+} from "@/components/landing/ChapterBranchScenes";
 import { ChapterLaptopStage } from "@/components/landing/ChapterLaptopStage";
 import { ChapterNarrative } from "@/components/landing/ChapterNarrative";
 import { ChapterStoryRail } from "@/components/landing/ChapterStoryRail";
 import { LandingAppleLead } from "@/components/landing/LandingAppleLead";
 import { LANDING_CHAPTERS, LANDING_CHAPTERS_INTRO, type ChapterStory } from "@/lib/copy/chapters";
-import { easeOutBack } from "@/lib/motion/anime-ease";
 
 const SCROLL_VH_PER_STORY = 100;
+
+function scrollToChapterPanel(i: number) {
+  const chapter = LANDING_CHAPTERS[i];
+  if (!chapter) return;
+  const id = `story-${chapter.id}`;
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.history.replaceState(null, "", `#${id}`);
+}
 
 function chapterScrollTop(track: HTMLElement, chapterIndex: number, beatFrac = 0.12) {
   const rect = track.getBoundingClientRect();
@@ -20,14 +30,11 @@ function chapterScrollTop(track: HTMLElement, chapterIndex: number, beatFrac = 0
 }
 
 function renderChapterScreen(id: ChapterStory["id"], active: boolean, beat: number) {
-  const b = active ? easeOutBack(beat) : 0;
-  const progress = active ? b : 0;
+  const progress = active ? chapterSceneProgress(beat) : 0;
 
   return (
     <div className={`esi-stories__chapter-stage ${active ? "is-active" : ""}`}>
-      {id === "inherit" ? <InheritDiagram drawProgress={progress} /> : null}
-      {id === "rejoin" ? <RejoinDiagram drawProgress={progress} /> : null}
-      {id === "fork" ? <ForkDiagram drawProgress={progress} /> : null}
+      <ChapterBranchScene chapterId={id} drawProgress={progress} />
     </div>
   );
 }
@@ -76,6 +83,59 @@ function StoryPanelStacked({ story, chapterIndex }: { story: ChapterStory; chapt
         </div>
       </div>
     </article>
+  );
+}
+
+function StoriesStackStage() {
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const panels = LANDING_CHAPTERS.map((s) => document.getElementById(`story-${s.id}`)).filter(
+      (el): el is HTMLElement => el !== null,
+    );
+    if (!panels.length) return;
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        let best: { idx: number; ratio: number } | null = null;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const idx = LANDING_CHAPTERS.findIndex((s) => `story-${s.id}` === entry.target.id);
+          if (idx < 0) continue;
+          const ratio = entry.intersectionRatio;
+          if (!best || ratio > best.ratio) best = { idx, ratio };
+        }
+        if (best && best.ratio >= 0.25) {
+          setActive(best.idx);
+          const chapter = LANDING_CHAPTERS[best.idx];
+          if (chapter && window.location.hash !== `#story-${chapter.id}`) {
+            window.history.replaceState(null, "", `#story-${chapter.id}`);
+          }
+        }
+      },
+      { threshold: [0.25, 0.4, 0.55, 0.7], rootMargin: "-18% 0px -35% 0px" },
+    );
+
+    panels.forEach((el) => obs.observe(el));
+    return () => obs.disconnect();
+  }, []);
+
+  const scrollToChapter = useCallback((i: number) => {
+    scrollToChapterPanel(i);
+    setActive(i);
+  }, []);
+
+  return (
+    <>
+      <div className="esi-landing__stories-mobile-rail">
+        <ChapterStoryRail active={active} onSelect={scrollToChapter} />
+      </div>
+      <div className="esi-landing__stories-stack">
+        {LANDING_CHAPTERS.map((story, i) => (
+          <StoryPanelStacked key={story.id} story={story} chapterIndex={i} />
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -153,15 +213,21 @@ function StoriesScrollStage() {
   }, [useSticky, updateIndex]);
 
   useEffect(() => {
-    const hash = window.location.hash.replace(/^#/, "");
-    if (!hash.startsWith("story-")) return;
-    const idx = LANDING_CHAPTERS.findIndex((s) => `story-${s.id}` === hash);
-    if (idx < 0) return;
-    if (useSticky) {
-      requestAnimationFrame(() => scrollToBeat(idx));
-    } else {
-      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    const goToChapterHash = (hash: string) => {
+      if (!hash.startsWith("story-")) return;
+      const idx = LANDING_CHAPTERS.findIndex((s) => `story-${s.id}` === hash);
+      if (idx < 0) return;
+      if (useSticky) {
+        scrollToBeat(idx);
+      } else {
+        scrollToChapterPanel(idx);
+      }
+    };
+
+    const apply = () => goToChapterHash(window.location.hash.replace(/^#/, ""));
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
   }, [useSticky, scrollToBeat]);
 
   useEffect(() => {
@@ -178,13 +244,7 @@ function StoriesScrollStage() {
   }, [useSticky, active, scrollToBeat]);
 
   if (!useSticky) {
-    return (
-      <div className="esi-landing__stories-stack">
-        {LANDING_CHAPTERS.map((story, i) => (
-          <StoryPanelStacked key={story.id} story={story} chapterIndex={i} />
-        ))}
-      </div>
-    );
+    return <StoriesStackStage />;
   }
 
   return (
