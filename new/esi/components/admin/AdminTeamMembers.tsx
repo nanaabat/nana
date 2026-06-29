@@ -1,20 +1,84 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { TeamAdminRow } from "@/lib/db/team-admins";
+import {
+  accessProfileForSource,
+  addConfirmMessage,
+  ADMIN_NEVER_GETS,
+  capabilityLabel,
+  removeConfirmMessage,
+  SECURITY_AFTER_ADD,
+  SECURITY_BEFORE_ADD,
+  SECURITY_DURING_ADD,
+} from "@/lib/admin/team-access";
 
 type Props = {
   adminEmail: string;
   isOgAdmin: boolean;
 };
 
+function SecurityChecklist({
+  title,
+  items,
+  id,
+}: {
+  title: string;
+  items: { id: string; title: string; detail: string }[];
+  id: string;
+}) {
+  return (
+    <section className="esi-admin__panel esi-admin__panel--security" aria-labelledby={id}>
+      <h2 id={id} className="esi-admin__panel-title">
+        {title}
+      </h2>
+      <ul className="esi-admin__security-list esi-admin__security-list--detailed">
+        {items.map((item) => (
+          <li key={item.id}>
+            <strong>{item.title}</strong>
+            <span className="esi-admin__security-detail">{item.detail}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function AccessBadges({ source }: { source: "env" | "db" }) {
+  const profile = accessProfileForSource(source);
+  return (
+    <div className="esi-admin-access">
+      <p className="esi-admin-access__level">
+        <span className={`esi-admin-access__badge is-${profile.level}`}>{profile.label}</span>
+        <span className="esi-admin-access__short">{profile.short}</span>
+      </p>
+      <ul className="esi-admin-access__caps" aria-label={`Access for ${profile.label}`}>
+        {profile.capabilities.map((cap) => (
+          <li key={cap}>{capabilityLabel(cap)}</li>
+        ))}
+      </ul>
+      <p className="esi-admin-access__meta">
+        Configured in <code>{profile.configuredIn}</code>
+        {profile.canManageRoster ? " · Can add/remove team admins" : " · Cannot change roster"}
+        {profile.removableViaUi ? " · Removable here" : " · Remove via env/Vercel only"}
+      </p>
+    </div>
+  );
+}
+
 export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
   const [admins, setAdmins] = useState<TeamAdminRow[]>([]);
   const [email, setEmail] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const viewerProfile = useMemo(
+    () => accessProfileForSource(isOgAdmin ? "env" : "db"),
+    [isOgAdmin]
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,7 +104,9 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
 
   async function addAdmin() {
     const next = email.trim();
-    if (!next) return;
+    if (!next || !acknowledged) return;
+    if (!confirm(addConfirmMessage(next))) return;
+
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -57,7 +123,10 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
         return;
       }
       setEmail("");
-      setNotice(`Added ${next} to the admin team.`);
+      setAcknowledged(false);
+      setNotice(
+        `Added ${next}. They should sign in with that exact email, open /admin, and confirm Analytics + publishing tabs. Remove access here when they offboard.`
+      );
       await load();
     } catch {
       setError("Network error adding admin");
@@ -67,7 +136,7 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
   }
 
   async function removeAdmin(target: string) {
-    if (!confirm(`Remove ${target} from the admin team?`)) return;
+    if (!confirm(removeConfirmMessage(target))) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -81,7 +150,7 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
         setError(data.error ?? "Could not remove admin");
         return;
       }
-      setNotice(`Removed ${target}.`);
+      setNotice(`Removed ${target}. Admin console access revoked immediately. Their Esi account remains.`);
       await load();
     } catch {
       setError("Network error removing admin");
@@ -102,11 +171,31 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
       {error ? <p className="esi-admin__error">{error}</p> : null}
 
       <section className="esi-admin__panel">
-        <h2 className="esi-admin__panel-title">Admin team</h2>
+        <h2 className="esi-admin__panel-title">Your access</h2>
         <p className="esi-admin__panel-note">
-          OG admins from <code>ESI_ADMIN_EMAILS</code> always have access. Signed in as{" "}
-          <strong>{adminEmail}</strong>
-          {isOgAdmin ? " (OG admin — can add/remove team members)" : " (added admin — view only)"}.
+          Signed in as <strong>{adminEmail}</strong>.
+        </p>
+        <AccessBadges source={isOgAdmin ? "env" : "db"} />
+      </section>
+
+      <section className="esi-admin__panel esi-admin__panel--security">
+        <h2 className="esi-admin__panel-title">What admins never receive</h2>
+        <ul className="esi-admin__security-list">
+          {ADMIN_NEVER_GETS.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </section>
+
+      {isOgAdmin ? <SecurityChecklist id="before-add" title="Before you add someone" items={SECURITY_BEFORE_ADD} /> : null}
+
+      <section className="esi-admin__panel">
+        <h2 className="esi-admin__panel-title">Admin team roster</h2>
+        <p className="esi-admin__panel-note">
+          OG admins (<code>ESI_ADMIN_EMAILS</code>) always have access. Team admins are stored in the database.
+          {viewerProfile.canManageRoster
+            ? " You can add or remove team admins below."
+            : " Only OG admins can change this roster."}
         </p>
 
         {loading && !admins.length ? (
@@ -114,72 +203,96 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
         ) : !admins.length ? (
           <p className="esi-admin__empty">No admins configured.</p>
         ) : (
-          <table className="esi-admin-beta-table">
-            <thead>
-              <tr>
-                <th>Email</th>
-                <th>Source</th>
-                <th>Added</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {admins.map((row) => (
-                <tr key={row.email}>
-                  <td>{row.email}</td>
-                  <td>
-                    <span className={`esi-admin-beta-status is-${row.source === "env" ? "accepted" : "pending"}`}>
-                      {row.source === "env" ? "OG · env" : "Team · DB"}
-                    </span>
-                  </td>
-                  <td>{row.created_at ? new Date(row.created_at).toLocaleString() : "—"}</td>
-                  <td className="esi-admin-beta-actions">
-                    {row.source === "db" && isOgAdmin ? (
-                      <button
-                        type="button"
-                        className="esi-admin-beta-btn is-reject"
-                        disabled={busy}
-                        onClick={() => void removeAdmin(row.email)}
-                      >
-                        Remove
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="esi-admin-roster">
+            {admins.map((row) => (
+              <article key={row.email} className="esi-admin-roster__card">
+                <div className="esi-admin-roster__head">
+                  <div>
+                    <p className="esi-admin-roster__email">{row.email}</p>
+                    <p className="esi-admin-roster__meta">
+                      <span className={`esi-admin-beta-status is-${row.source === "env" ? "accepted" : "pending"}`}>
+                        {row.source === "env" ? "OG · env" : "Team · DB"}
+                      </span>
+                      {row.created_at ? (
+                        <span>Added {new Date(row.created_at).toLocaleString()}</span>
+                      ) : (
+                        <span>Founding admin (env)</span>
+                      )}
+                    </p>
+                  </div>
+                  {row.source === "db" && isOgAdmin ? (
+                    <button
+                      type="button"
+                      className="esi-admin-beta-btn is-reject"
+                      disabled={busy}
+                      onClick={() => void removeAdmin(row.email)}
+                    >
+                      Remove access
+                    </button>
+                  ) : null}
+                </div>
+                <AccessBadges source={row.source} />
+              </article>
+            ))}
+          </div>
         )}
       </section>
 
       {isOgAdmin ? (
-        <section className="esi-admin__panel">
-          <h2 className="esi-admin__panel-title">Add team admin</h2>
-          <p className="esi-admin__panel-note">
-            Grant another email access to this console (Analytics, Changelog, Team news, Beta invites).
-          </p>
-          <div className="esi-admin-publish__form">
-            <label>
-              Email
-              <input
-                type="email"
-                placeholder="teammate@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={busy}
-              />
-            </label>
-            <div className="esi-admin-publish__form-actions">
-              <button type="button" className="esi-btn esi-btn--primary" disabled={busy || !email.trim()} onClick={() => void addAdmin()}>
-                Add admin
-              </button>
+        <>
+          <SecurityChecklist id="during-add" title="What happens when you add them" items={SECURITY_DURING_ADD} />
+
+          <section className="esi-admin__panel">
+            <h2 className="esi-admin__panel-title">Add team admin</h2>
+            <p className="esi-admin__panel-note">
+              Grants <strong>Team admin</strong> access: full console and publishing, but no roster control.
+            </p>
+            <AccessBadges source="db" />
+            <div className="esi-admin-publish__form">
+              <label>
+                Work email (must match their Esi sign-in)
+                <input
+                  type="email"
+                  placeholder="teammate@company.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={busy}
+                  autoComplete="off"
+                />
+              </label>
+              <label className="esi-admin-access__ack">
+                <input
+                  type="checkbox"
+                  checked={acknowledged}
+                  onChange={(e) => setAcknowledged(e.target.checked)}
+                  disabled={busy}
+                />
+                <span>
+                  I verified their identity, confirmed they need this access, and they will sign in with this
+                  exact email (MFA encouraged).
+                </span>
+              </label>
+              <div className="esi-admin-publish__form-actions">
+                <button
+                  type="button"
+                  className="esi-btn esi-btn--primary"
+                  disabled={busy || !email.trim() || !acknowledged}
+                  onClick={() => void addAdmin()}
+                >
+                  Add admin
+                </button>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+
+          <SecurityChecklist id="after-add" title="After they&apos;re added" items={SECURITY_AFTER_ADD} />
+        </>
       ) : (
         <section className="esi-admin__panel esi-admin__panel--security">
+          <h2 className="esi-admin__panel-title">Roster changes</h2>
           <p className="esi-admin__panel-note">
-            Only OG admins listed in <code>ESI_ADMIN_EMAILS</code> can add or remove team members.
+            Only OG admins in <code>ESI_ADMIN_EMAILS</code> can add or remove team members. Ask an OG admin if
+            someone new needs access or should be removed.
           </p>
         </section>
       )}

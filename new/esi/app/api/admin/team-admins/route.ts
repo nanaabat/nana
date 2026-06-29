@@ -1,10 +1,18 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { accessProfileForSource } from "@/lib/admin/team-access";
 import { getAdminUserOrNull, isOgAdminEmail } from "@/lib/auth/require-admin";
 import {
   addTeamAdminEmail,
   fetchTeamAdminRoster,
   removeTeamAdminEmail,
 } from "@/lib/db/team-admins";
+
+function rosterWithAccess(admins: Awaited<ReturnType<typeof fetchTeamAdminRoster>>) {
+  return admins.map((row) => ({
+    ...row,
+    access: accessProfileForSource(row.source),
+  }));
+}
 
 export async function GET(request: Request) {
   const admin = await getAdminUserOrNull();
@@ -13,7 +21,14 @@ export async function GET(request: Request) {
   }
 
   const roster = await fetchTeamAdminRoster();
-  return jsonOk(request, { admins: roster });
+  return jsonOk(request, {
+    admins: rosterWithAccess(roster),
+    viewer: {
+      email: admin.email,
+      is_og: isOgAdminEmail(admin.email),
+      access: accessProfileForSource(isOgAdminEmail(admin.email) ? "env" : "db"),
+    },
+  });
 }
 
 export async function POST(request: Request) {
@@ -39,7 +54,16 @@ export async function POST(request: Request) {
 
   try {
     const row = await addTeamAdminEmail(email, admin.id);
-    return jsonOk(request, { admin: row }, { status: 201 });
+    return jsonOk(
+      request,
+      {
+        admin: {
+          ...row,
+          access: accessProfileForSource(row.source),
+        },
+      },
+      { status: 201 }
+    );
   } catch (e) {
     return jsonError(request, 400, {
       code: "add_failed",
