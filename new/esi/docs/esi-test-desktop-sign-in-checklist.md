@@ -24,14 +24,15 @@ After changing vars, **redeploy** so the Next.js build picks them up.
 - **Site URL:** `https://esi-test.vercel.app`  
   (or your canonical test domain if you use a custom hostname)
 
-**Redirect URLs** — add **exact** entries (Supabase matching is strict), including:
+**Redirect URLs** — add **wildcard** entries so OAuth can return to the host you started on (required when **esi-test** and **esi-main** share one Supabase project):
 
-- `https://esi-test.vercel.app/auth/callback`
-- `http://localhost:3000/auth/callback` (optional, for local web dev)
+- `https://esi-test.vercel.app/**`
+- `https://esi-main.vercel.app/**`
+- `http://localhost:3000/**` (optional, for local web dev)
 
-If you use a **custom domain** for test, add that origin’s `/auth/callback` too.
+Or run: `SUPABASE_ACCESS_TOKEN=sbp_... node scripts/sync-supabase-auth-urls.mjs`
 
-**Why:** Google OAuth and magic links only return to URLs allowlisted here. If this is wrong, `/auth/callback` never completes and desktop never receives a finalized session.
+**Why:** If `https://esi-test.vercel.app/auth/callback` is missing, Supabase falls back to **Site URL** (often `esi-main`) and you leave the test site after Google sign-in.
 
 ## 3) Google Cloud (if using “Continue with Google”)
 
