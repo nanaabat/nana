@@ -27,7 +27,7 @@ export async function setLoginNextCookie(path: string): Promise<void> {
   const safe = sanitizeLoginNext(path);
   if (!safe) return;
   const cookieStore = await cookies();
-  cookieStore.set(LOGIN_NEXT_COOKIE, safe, {
+  cookieStore.set(LOGIN_NEXT_COOKIE, encodeURIComponent(safe), {
     path: "/",
     maxAge: 15 * 60,
     sameSite: "lax",
