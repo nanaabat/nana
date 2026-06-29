@@ -6,11 +6,20 @@ import { BETA_LOUNGE_CHANNELS } from "@/lib/beta/lounge-channels";
 import type { BetaLoungeKind } from "@/lib/beta/lounge-kinds";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
+import { ChatAlertsBar } from "@/components/chat/ChatAlertsBar";
+import { chatExternalLinks } from "@/lib/chat/external-links";
+import {
+  notificationCopy,
+  pickMessagesForNotification,
+  readBrowserNotifyEnabled,
+  showBrowserChatNotification,
+} from "@/lib/chat/browser-notifications";
 
 type FeedMessage = {
   id: string;
   type: "thread" | "reply";
   thread_id: string;
+  author_email?: string;
   author_name: string;
   author_initial: string;
   body: string;
@@ -74,6 +83,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const [setupMessage, setSetupMessage] = useState<string | null>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const lastTsRef = useRef<string | null>(null);
+  const seenIdsRef = useRef<Set<string>>(new Set());
 
   const channels = BETA_LOUNGE_CHANNELS.filter((c) => !c.staffOnly || isStaff);
   const activeChannel = channels.find((c) => c.id === channel) ?? channels[0];
@@ -111,18 +121,32 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
         }
         if (incoming.length) lastTsRef.current = incoming[incoming.length - 1]?.created_at ?? null;
         if (!silent) setError(null);
+
+        if (readBrowserNotifyEnabled()) {
+          const channelLabel = activeChannel?.label ?? channel;
+          for (const msg of pickMessagesForNotification(incoming, seenIdsRef.current, userEmail)) {
+            const copy = notificationCopy(msg, channelLabel);
+            showBrowserChatNotification({
+              ...copy,
+              tag: `lounge-${channel}-${msg.id}`,
+              href: "/beta-lounge",
+            });
+          }
+        }
+        for (const m of incoming) seenIdsRef.current.add(m.id);
       } catch (e) {
         if (!silent) setError(e instanceof Error ? e.message : "Load failed");
       } finally {
         if (!silent) setLoading(false);
       }
     },
-    [channel]
+    [channel, activeChannel?.label, userEmail]
   );
 
   useEffect(() => {
     if (view !== "chat") return;
     lastTsRef.current = null;
+    seenIdsRef.current = new Set();
     void loadFeed();
   }, [channel, view, loadFeed]);
 
@@ -263,6 +287,8 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
               </div>
             </header>
 
+            <ChatAlertsBar channelLabel={activeChannel?.label ?? channel} context="lounge" />
+
             {error ? <p className="esi-beta-lounge__error esi-beta-slack__error">{error}</p> : null}
             {setupMessage ? (
               <p className="esi-beta-lounge__error esi-beta-slack__error esi-beta-slack__setup">{setupMessage}</p>
@@ -354,6 +380,16 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
               <div className="esi-beta-lounge__booking-card">
                 <p>
                   <strong>Booked:</strong> {formatSlot(activeBooking.starts_at)}
+                </p>
+                <p className="esi-beta-lounge__hint">
+                  <a
+                    href={chatExternalLinks("office-hours", "lounge").video_meet_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="esi-chat-alerts__link"
+                  >
+                    Join video call for this session →
+                  </a>
                 </p>
               </div>
             ) : (

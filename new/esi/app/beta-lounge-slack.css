@@ -435,3 +435,56 @@
   padding: 0.5rem;
   font-size: 0.86rem;
 }
+
+/* ─── Chat alerts (notifications + video / WhatsApp / iMessage) ─── */
+
+.esi-chat-alerts {
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--esi-border);
+  background: color-mix(in srgb, var(--esi-text) 3%, var(--esi-bg));
+}
+
+.esi-chat-alerts__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.esi-chat-alerts__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.esi-chat-alerts__btn:hover {
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-bg));
+}
+
+.esi-chat-alerts__btn.is-on {
+  border-color: color-mix(in srgb, #22a06b 50%, var(--esi-border));
+  background: color-mix(in srgb, #22a06b 12%, var(--esi-bg));
+}
+
+.esi-chat-alerts__link {
+  font-weight: 500;
+}
+
+.esi-chat-alerts__hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+}
+
+.esi-chat-alerts__hint code {
+  font-size: 0.65rem;
+}

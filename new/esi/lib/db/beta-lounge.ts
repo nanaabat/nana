@@ -1,5 +1,7 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { BetaLoungeKind } from "@/lib/beta/lounge-kinds";
+import { sendLoungeReplyNotify } from "@/lib/email/send-lounge-reply-notify";
+import { isResendConfigured } from "@/lib/email/resend";
 
 export type BetaLoungeThreadRow = {
   id: string;
@@ -226,6 +228,22 @@ export async function createBetaLoungeReply(input: {
         updated_at: new Date().toISOString(),
       })
       .eq("id", input.thread_id);
+
+    const replierEmail = input.author_email.trim().toLowerCase();
+    const authorEmail = thread.author_email.trim().toLowerCase();
+    if (
+      isResendConfigured() &&
+      authorEmail &&
+      authorEmail !== replierEmail
+    ) {
+      void sendLoungeReplyNotify({
+        to: authorEmail,
+        channel: thread.kind,
+        replier_name: input.is_staff ? "Esi team" : displayNameFromEmail(replierEmail),
+        reply_body: input.body,
+        thread_title: thread.title,
+      }).catch(() => undefined);
+    }
   }
 
   return mapReply(data as Record<string, unknown>);
