@@ -23,7 +23,26 @@ export const TEAM_CHAT_CHANNELS = [
 
 export type TeamChatChannelId = (typeof TEAM_CHAT_CHANNELS)[number]["id"];
 
-export type TeamChatFeedKey = TeamChatChannelId | `dm:${string}`;
+export type TeamChatFeedKey = TeamChatChannelId | `dm:${string}` | `custom:${string}`;
+
+export function customTeamChannelKey(slug: string): `custom:${string}` {
+  return `custom:${slug}`;
+}
+
+export function parseCustomTeamSlug(feedKey: string): string | null {
+  if (!feedKey.startsWith("custom:")) return null;
+  const slug = feedKey.slice(7);
+  return /^[a-z0-9-]{2,48}$/.test(slug) ? slug : null;
+}
+
+export function slugifyTeamChannelLabel(label: string): string {
+  return label
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
 
 export function isTeamChatChannelId(value: string): value is TeamChatChannelId {
   return TEAM_CHAT_CHANNELS.some((c) => c.id === value);
@@ -31,7 +50,9 @@ export function isTeamChatChannelId(value: string): value is TeamChatChannelId {
 
 export function isTeamChatFeedKey(value: string): value is TeamChatFeedKey {
   if (isTeamChatChannelId(value)) return true;
-  return /^dm:[0-9a-f-]{36}$/i.test(value);
+  if (/^dm:[0-9a-f-]{36}$/i.test(value)) return true;
+  if (parseCustomTeamSlug(value)) return true;
+  return false;
 }
 
 export function dmFeedKey(threadId: string): `dm:${string}` {

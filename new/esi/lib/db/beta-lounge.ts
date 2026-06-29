@@ -107,7 +107,7 @@ export function replyWithDisplayName(reply: BetaLoungeReplyRow) {
 }
 
 export async function listBetaLoungeThreads(params?: {
-  kind?: BetaLoungeKind;
+  kind?: string;
   status?: "open" | "resolved";
   limit?: number;
 }): Promise<BetaLoungeThreadRow[]> {
@@ -153,7 +153,7 @@ export async function getBetaLoungeThread(id: string): Promise<BetaLoungeThreadR
 export async function createBetaLoungeThread(input: {
   author_user_id: string;
   author_email: string;
-  kind: BetaLoungeKind;
+  kind: string;
   title: string;
   body: string;
 }): Promise<BetaLoungeThreadRow> {
@@ -344,7 +344,7 @@ function initialFromEmail(email: string): string {
 }
 
 export async function fetchChannelFeed(
-  channel: BetaLoungeKind,
+  channel: string,
   since?: string
 ): Promise<LoungeFeedMessage[]> {
   const threads = await listBetaLoungeThreads({ kind: channel, limit: 80 });

@@ -46,6 +46,13 @@ type DmThread = {
   last_preview: string | null;
 };
 
+type CustomChannel = {
+  slug: string;
+  label: string;
+  description: string;
+  feed_key: string;
+};
+
 type RosterMember = { email: string; name: string };
 
 type Nav =
@@ -79,6 +86,8 @@ export function AdminTeamChat({ adminEmail }: Props) {
   const [inbox, setInbox] = useState<InboxItem[]>([]);
   const [dmThreads, setDmThreads] = useState<DmThread[]>([]);
   const [roster, setRoster] = useState<RosterMember[]>([]);
+  const [customChannels, setCustomChannels] = useState<CustomChannel[]>([]);
+  const [creatingChannel, setCreatingChannel] = useState(false);
   const [drafts, setDrafts] = useState<{ feedKey: string; preview: string }[]>([]);
   const [showNewDm, setShowNewDm] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -100,17 +109,20 @@ export function AdminTeamChat({ adminEmail }: Props) {
 
   const refreshMeta = useCallback(async () => {
     try {
-      const [inboxRes, dmRes, rosterRes] = await Promise.all([
+      const [inboxRes, dmRes, rosterRes, channelsRes] = await Promise.all([
         fetch("/api/admin/team-chat/inbox", { credentials: "include" }),
         fetch("/api/admin/team-chat/dms", { credentials: "include" }),
         fetch("/api/admin/team-chat/roster", { credentials: "include" }),
+        fetch("/api/admin/team-chat/channels", { credentials: "include" }),
       ]);
       const inboxData = await readJsonResponse(inboxRes);
       const dmData = await readJsonResponse(dmRes);
       const rosterData = await readJsonResponse(rosterRes);
+      const channelsData = await readJsonResponse(channelsRes);
       if (inboxRes.ok) setInbox((inboxData.items as InboxItem[]) ?? []);
       if (dmRes.ok) setDmThreads((dmData.threads as DmThread[]) ?? []);
       if (rosterRes.ok) setRoster((rosterData.roster as RosterMember[]) ?? []);
+      if (channelsRes.ok) setCustomChannels((channelsData.channels as CustomChannel[]) ?? []);
       setDrafts(listDraftKeys());
     } catch {
       /* optional meta */
@@ -207,6 +219,30 @@ export function AdminTeamChat({ adminEmail }: Props) {
   function openChannel(id: TeamChatFeedKey, label: string, description: string) {
     setNav({ kind: "feed", key: id, label, description });
     setShowNewDm(false);
+  }
+
+  async function createChannel() {
+    const label = window.prompt("Channel name");
+    if (!label?.trim()) return;
+    setCreatingChannel(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/team-chat/channels", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label: label.trim() }),
+      });
+      const data = await readJsonResponse(res);
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not create channel"));
+      const ch = data.channel as CustomChannel;
+      setCustomChannels((prev) => [...prev, ch]);
+      openChannel(ch.feed_key as TeamChatFeedKey, ch.label, ch.description || "Custom channel");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Create channel failed");
+    } finally {
+      setCreatingChannel(false);
+    }
   }
 
   async function startDm(peerEmail: string, peerName: string) {
@@ -309,7 +345,12 @@ export function AdminTeamChat({ adminEmail }: Props) {
       return;
     }
     const ch = TEAM_CHAT_CHANNELS.find((c) => c.id === feedKey);
-    openChannel(feedKey as TeamChatFeedKey, ch?.label ?? feedKey, ch?.description ?? "");
+    if (ch) {
+      openChannel(feedKey as TeamChatFeedKey, ch.label, ch.description);
+      return;
+    }
+    const custom = customChannels.find((c) => c.feed_key === feedKey);
+    openChannel(feedKey as TeamChatFeedKey, custom?.label ?? feedKey, custom?.description ?? "");
   }
 
   const headerPrefix = nav.kind === "feed" && nav.key.startsWith("dm:") ? "@" : "#";
@@ -357,6 +398,25 @@ export function AdminTeamChat({ adminEmail }: Props) {
                 {ch.label}
               </button>
             ))}
+            {customChannels.map((ch) => (
+              <button
+                key={ch.feed_key}
+                type="button"
+                className={`esi-beta-slack__channel${nav.kind === "feed" && nav.key === ch.feed_key ? " is-active" : ""}`}
+                onClick={() => openChannel(ch.feed_key as TeamChatFeedKey, ch.label, ch.description)}
+              >
+                <span className="esi-beta-slack__hash">#</span>
+                {ch.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="esi-beta-slack__channel esi-beta-slack__channel--indent"
+              disabled={creatingChannel}
+              onClick={() => void createChannel()}
+            >
+              ＋ Create channel
+            </button>
           </nav>
 
           <nav className="esi-beta-slack__channels esi-beta-slack__channels--grow">
@@ -432,7 +492,13 @@ export function AdminTeamChat({ adminEmail }: Props) {
                   {drafts.map((d) => (
                     <li key={d.feedKey}>
                       <button type="button" className="esi-team-chat__inbox-item" onClick={() => openDraftItem(d.feedKey)}>
-                        <strong>{d.feedKey.startsWith("dm:") ? "Direct message" : `#${d.feedKey}`}</strong>
+                        <strong>
+                          {d.feedKey.startsWith("dm:")
+                            ? "Direct message"
+                            : d.feedKey.startsWith("custom:")
+                              ? `#${customChannels.find((c) => c.feed_key === d.feedKey)?.label ?? d.feedKey.slice(7)}`
+                              : `#${d.feedKey}`}
+                        </strong>
                         <span className="esi-team-chat__inbox-preview">{d.preview}</span>
                       </button>
                     </li>

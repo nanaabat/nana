@@ -3,6 +3,8 @@ import {
   initialFromEmail,
   isTeamChatChannelId,
   isTeamChatFeedKey,
+  parseCustomTeamSlug,
+  slugifyTeamChannelLabel,
   type TeamChatFeedKey,
   dmFeedKey,
 } from "@/lib/admin/team-chat-channels";
@@ -52,8 +54,16 @@ export type TeamChatInboxItem = {
   created_at: string;
 };
 
+export type TeamChatCustomChannel = {
+  slug: string;
+  label: string;
+  description: string;
+  created_by_email: string;
+  created_at: string;
+};
+
 export const TEAM_CHAT_MIGRATION_HINT =
-  "Team chat tables are missing. Apply migrations 20260631180000_team_chat.sql and 20260701120000_team_chat_dms_pins.sql in Supabase.";
+  "Team chat tables are missing. Apply migrations 20260631180000_team_chat.sql, 20260701120000_team_chat_dms_pins.sql, and 20260701140000_chat_channels_dms.sql in Supabase.";
 
 function isMissingTable(message: string): boolean {
   return /esi_team_chat|relation|does not exist|could not find the table/i.test(message);
@@ -98,9 +108,89 @@ function orderedEmails(a: string, b: string): [string, string] {
   return x < y ? [x, y] : [y, x];
 }
 
+export async function listTeamCustomChannels(): Promise<TeamChatCustomChannel[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data, error } = await admin
+    .from("esi_team_chat_custom_channels")
+    .select("*")
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    if (isMissingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  return (data ?? []).map((row) => ({
+    slug: String(row.slug),
+    label: String(row.label),
+    description: String(row.description ?? ""),
+    created_by_email: String(row.created_by_email),
+    created_at: String(row.created_at),
+  }));
+}
+
+export async function createTeamCustomChannel(input: {
+  label: string;
+  description?: string;
+  created_by_email: string;
+}): Promise<TeamChatCustomChannel> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const label = input.label.trim().slice(0, 64);
+  if (label.length < 2) throw new Error("Channel name is too short");
+
+  let slug = slugifyTeamChannelLabel(label);
+  if (slug.length < 2) throw new Error("Invalid channel name");
+
+  const existing = await listTeamCustomChannels();
+  const taken = new Set(existing.map((c) => c.slug));
+  let candidate = slug;
+  let n = 2;
+  while (taken.has(candidate)) {
+    candidate = `${slug}-${n}`;
+    n += 1;
+  }
+  slug = candidate;
+
+  const { data, error } = await admin
+    .from("esi_team_chat_custom_channels")
+    .insert({
+      slug,
+      label,
+      description: (input.description ?? "").trim().slice(0, 200),
+      created_by_email: input.created_by_email.trim().toLowerCase(),
+    })
+    .select("*")
+    .single();
+
+  if (error) throw new Error(formatTeamChatDbError(error));
+
+  return {
+    slug: String(data.slug),
+    label: String(data.label),
+    description: String(data.description ?? ""),
+    created_by_email: String(data.created_by_email),
+    created_at: String(data.created_at),
+  };
+}
+
+async function teamCustomChannelExists(slug: string): Promise<boolean> {
+  const channels = await listTeamCustomChannels();
+  return channels.some((c) => c.slug === slug);
+}
+
 export async function assertFeedAccess(feedKey: TeamChatFeedKey, userEmail: string): Promise<void> {
   const email = userEmail.trim().toLowerCase();
   if (isTeamChatChannelId(feedKey)) return;
+
+  const customSlug = parseCustomTeamSlug(feedKey);
+  if (customSlug) {
+    if (!(await teamCustomChannelExists(customSlug))) throw new Error("Channel not found");
+    return;
+  }
 
   const threadId = feedKey.startsWith("dm:") ? feedKey.slice(3) : null;
   if (!threadId) throw new Error("Invalid conversation");
@@ -359,6 +449,7 @@ export async function fetchTeamChatInbox(userEmail: string, limit = 40): Promise
   if (repliesError) throw new Error(repliesError.message);
 
   const channelLabels = new Map<string, string>();
+  const customChannels = await listTeamCustomChannels();
   for (const row of replies ?? []) {
     const ch = String(row.channel);
     if (channelLabels.has(ch)) continue;
@@ -366,6 +457,10 @@ export async function fetchTeamChatInbox(userEmail: string, limit = 40): Promise
       channelLabels.set(ch, `#${ch}`);
     } else if (ch.startsWith("dm:")) {
       channelLabels.set(ch, "Direct message");
+    } else if (ch.startsWith("custom:")) {
+      const slug = parseCustomTeamSlug(ch);
+      const custom = customChannels.find((c) => c.slug === slug);
+      channelLabels.set(ch, `#${custom?.label ?? slug ?? ch}`);
     } else {
       channelLabels.set(ch, ch);
     }
