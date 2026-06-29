@@ -83,4 +83,10 @@ export const env = {
   ESI_BETA_SCHEDULER_MAX_SLOTS: getEnv("ESI_BETA_SCHEDULER_MAX_SLOTS"),
   /** Secret for signing host calendar ICS tokens (optional; falls back to service role prefix). */
   ESI_BETA_CALENDAR_SECRET: getEnv("ESI_BETA_CALENDAR_SECRET"),
+  /** E.164 digits for WhatsApp / SMS team shortcuts in chat, e.g. 15551234567 */
+  ESI_CHAT_WHATSAPP_E164: getEnv("ESI_CHAT_WHATSAPP_E164"),
+  /** Optional separate SMS/iMessage number; falls back to WhatsApp number */
+  ESI_CHAT_SMS_E164: getEnv("ESI_CHAT_SMS_E164"),
+  /** Default video room URL (Google Meet new room or Daily.co link) */
+  ESI_CHAT_VIDEO_MEET_URL: getEnv("ESI_CHAT_VIDEO_MEET_URL"),
 };

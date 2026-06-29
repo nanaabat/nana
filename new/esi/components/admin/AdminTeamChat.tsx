@@ -3,11 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TEAM_CHAT_CHANNELS, type TeamChatChannelId } from "@/lib/admin/team-chat-channels";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
+import { ChatAlertsBar } from "@/components/chat/ChatAlertsBar";
+import {
+  notificationCopy,
+  pickMessagesForNotification,
+  readBrowserNotifyEnabled,
+  showBrowserChatNotification,
+} from "@/lib/chat/browser-notifications";
 
 type FeedMessage = {
   id: string;
   type: "message" | "reply";
   thread_id: string;
+  author_email?: string;
   author_name: string;
   author_initial: string;
   body: string;
@@ -40,6 +48,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
   const [sending, setSending] = useState(false);
   const feedRef = useRef<HTMLDivElement>(null);
   const lastTsRef = useRef<string | null>(null);
+  const seenIdsRef = useRef<Set<string>>(new Set());
 
   const activeChannel = TEAM_CHAT_CHANNELS.find((c) => c.id === channel) ?? TEAM_CHAT_CHANNELS[0];
 
@@ -76,17 +85,31 @@ export function AdminTeamChat({ adminEmail }: Props) {
         }
         if (incoming.length) lastTsRef.current = incoming[incoming.length - 1]?.created_at ?? null;
         if (!silent) setError(null);
+
+        if (readBrowserNotifyEnabled()) {
+          const channelLabel = activeChannel.label;
+          for (const msg of pickMessagesForNotification(incoming, seenIdsRef.current, adminEmail)) {
+            const copy = notificationCopy({ ...msg, type: msg.type === "reply" ? "reply" : "thread" }, channelLabel);
+            showBrowserChatNotification({
+              ...copy,
+              tag: `team-${channel}-${msg.id}`,
+              href: "/team-chat",
+            });
+          }
+        }
+        for (const m of incoming) seenIdsRef.current.add(m.id);
       } catch (e) {
         if (!silent) setError(e instanceof Error ? e.message : "Load failed");
       } finally {
         if (!silent) setLoading(false);
       }
     },
-    [channel]
+    [channel, activeChannel.label, adminEmail]
   );
 
   useEffect(() => {
     lastTsRef.current = null;
+    seenIdsRef.current = new Set();
     void loadFeed();
   }, [channel, loadFeed]);
 
@@ -171,6 +194,8 @@ export function AdminTeamChat({ adminEmail }: Props) {
               <p>{activeChannel.description}</p>
             </div>
           </header>
+
+          <ChatAlertsBar channelLabel={activeChannel.label} context="team" />
 
           {error ? <p className="esi-beta-lounge__error esi-beta-slack__error">{error}</p> : null}
           {setupMessage ? (
