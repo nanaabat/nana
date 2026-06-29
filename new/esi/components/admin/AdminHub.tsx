@@ -5,11 +5,12 @@ import { LandingAnalyticsDashboard } from "@/components/admin/LandingAnalyticsDa
 import { AdminContentPublisher } from "@/components/admin/AdminContentPublisher";
 import { AdminBetaRequests } from "@/components/admin/AdminBetaRequests";
 import { AdminTeamMembers } from "@/components/admin/AdminTeamMembers";
+import { AdminTeamChat } from "@/components/admin/AdminTeamChat";
 import { BetaHostCalendarPanel } from "@/components/beta/BetaHostCalendarPanel";
 import "@/app/admin-analytics.css";
 import "@/app/beta-lounge.css";
 
-type AdminTab = "analytics" | "beta" | "host_calendar" | "changelog" | "team_news" | "team";
+type AdminTab = "analytics" | "team_chat" | "beta" | "host_calendar" | "changelog" | "team_news" | "team";
 
 const TABS: {
   id: AdminTab;
@@ -24,6 +25,16 @@ const TABS: {
     icon: (
       <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
         <path d="M2 12.5V9M6 12.5V5M10 12.5V8M14 12.5V3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    id: "team_chat",
+    label: "Team chat",
+    blurb: "Internal Slack-style chat for admins — not visible to beta engineers",
+    icon: (
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
+        <path d="M2.5 4.5h4v4h-4zM9.5 4.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" stroke="currentColor" strokeWidth="1.2" />
       </svg>
     ),
   },
@@ -129,6 +140,8 @@ export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProp
 
       {tab === "analytics" ? (
         <LandingAnalyticsDashboard adminEmail={adminEmail} embedded />
+      ) : tab === "team_chat" ? (
+        <AdminTeamChat adminEmail={adminEmail} />
       ) : tab === "beta" ? (
         <AdminBetaRequests adminEmail={adminEmail} embedded />
       ) : tab === "host_calendar" ? (

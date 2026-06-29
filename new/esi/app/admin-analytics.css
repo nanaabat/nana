@@ -1102,3 +1102,22 @@
   margin-top: 0.2rem;
   flex-shrink: 0;
 }
+
+/* ----------------------------- Team chat (admin) ----------------------------- */
+
+.esi-admin__team-chat {
+  margin-top: 0.25rem;
+}
+
+.esi-admin__team-chat .esi-beta-slack {
+  min-height: 28rem;
+  max-height: calc(100vh - 13rem);
+}
+
+.esi-admin--team-chat-page .esi-admin__hero--compact {
+  margin-bottom: 0.75rem;
+}
+
+.esi-admin--team-chat-page .esi-admin__team-chat .esi-beta-slack {
+  max-height: calc(100vh - 11rem);
+}

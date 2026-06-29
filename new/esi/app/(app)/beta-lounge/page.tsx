@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { BetaLoungeClient } from "@/components/beta/BetaLoungeClient";
 import { getBetaMembershipForUser } from "@/lib/beta/membership";
-import { isSchedulerHost } from "@/lib/beta/host-calendar";
 import { getCurrentUser } from "@/lib/auth/session";
 import Link from "next/link";
 
@@ -31,10 +30,6 @@ export default async function BetaLoungePage() {
   }
 
   return (
-    <BetaLoungeClient
-      userEmail={user.email}
-      isStaff={membership.is_staff}
-      isHost={isSchedulerHost(user.email)}
-    />
+    <BetaLoungeClient userEmail={user.email} isStaff={membership.is_staff} />
   );
 }

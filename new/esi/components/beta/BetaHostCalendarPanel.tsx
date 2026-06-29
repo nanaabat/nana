@@ -30,6 +30,16 @@ function formatWhen(iso: string) {
   });
 }
 
+async function readJsonResponse(res: Response): Promise<Record<string, unknown>> {
+  const text = await res.text();
+  if (!text.trim()) return {};
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    throw new Error("Invalid response from server");
+  }
+}
+
 export function BetaHostCalendarPanel({ hostEmail }: Props) {
   const [events, setEvents] = useState<HostEvent[]>([]);
   const [icsUrl, setIcsUrl] = useState<string | null>(null);
@@ -44,11 +54,14 @@ export function BetaHostCalendarPanel({ hostEmail }: Props) {
     setError(null);
     try {
       const res = await fetch("/api/beta/host/calendar", { credentials: "include" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Could not load calendar");
-      setEvents(data.events ?? []);
-      setIcsUrl(data.ics_url ?? null);
-      if (!selectedId && data.events?.[0]?.id) setSelectedId(data.events[0].id);
+      const data = await readJsonResponse(res);
+      if (!res.ok) {
+        throw new Error(typeof data.error === "string" ? data.error : "Could not load calendar");
+      }
+      const loaded = (data.events as HostEvent[] | undefined) ?? [];
+      setEvents(loaded);
+      setIcsUrl(typeof data.ics_url === "string" ? data.ics_url : null);
+      if (!selectedId && loaded[0]?.id) setSelectedId(loaded[0].id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Load failed");
     } finally {

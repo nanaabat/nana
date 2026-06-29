@@ -41,6 +41,7 @@ export function surfaceForPath(pathname: string): SurfaceMatch {
   if (normalized === "/billing") return { surface: "billing", feature: "plan" };
   if (normalized === "/settings") return { surface: "settings" };
   if (normalized === "/admin") return { surface: "admin" };
+  if (normalized === "/team-chat") return { surface: "admin", feature: "team_chat" };
   if (normalized === "/changelog") return { surface: "changelog" };
   if (normalized.startsWith("/changelog/")) return { surface: "changelog", feature: "article" };
   if (normalized === "/time-travel") return { surface: "team_blog" };
