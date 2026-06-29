@@ -4,6 +4,7 @@
 
 html:has(.esi-workspace) body {
   background: var(--esi-bg);
+  color: var(--esi-text);
 }
 
 .esi-workspace {
@@ -16,14 +17,7 @@ html:has(.esi-workspace) body {
 }
 
 .esi-workspace__ambient {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse 42% 38% at 8% 22%, rgba(255, 255, 255, 0.055), transparent 72%),
-    radial-gradient(ellipse 38% 34% at 92% 12%, rgba(255, 255, 255, 0.04), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(255, 255, 255, 0.03), transparent 65%);
+  display: none;
 }
 
 .esi-workspace__rail {
@@ -33,9 +27,8 @@ html:has(.esi-workspace) body {
   width: 15.5rem;
   flex-shrink: 0;
   flex-direction: column;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(12, 12, 13, 0.72);
-  backdrop-filter: blur(12px);
+  border-right: 1px solid var(--esi-border);
+  background: var(--esi-bg);
 }
 
 .esi-workspace__rail-brand {
@@ -47,7 +40,7 @@ html:has(.esi-workspace) body {
 }
 
 .esi-workspace__rail-brand .esi-wordmark {
-  color: #ffffff;
+  color: var(--esi-text);
   font-size: 1.15rem;
 }
 
@@ -57,8 +50,8 @@ html:has(.esi-workspace) body {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(157, 157, 163, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--esi-text-muted);
+  border: 1px solid var(--esi-border);
   border-radius: 999px;
   padding: 0.2rem 0.45rem;
 }
@@ -75,23 +68,22 @@ html:has(.esi-workspace) body {
   gap: 0.7rem;
   margin-bottom: 0.2rem;
   padding: 0.62rem 0.7rem;
-  border-radius: 0.65rem;
+  border-radius: 0;
   font-size: 0.86rem;
   font-weight: 500;
-  color: rgba(228, 228, 231, 0.62);
+  color: var(--esi-text-muted);
   text-decoration: none;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 .esi-workspace__rail-link:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--esi-text);
 }
 
 .esi-workspace__rail-link.is-active {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: var(--esi-text);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--esi-text);
 }
 
 .esi-workspace__rail-icon {
@@ -111,12 +103,12 @@ html:has(.esi-workspace) body {
 .esi-workspace__rail-divider {
   height: 1px;
   margin: 0.65rem 0.7rem;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--esi-border);
 }
 
 .esi-workspace__rail-footer {
   padding: 0.85rem 0.9rem 1.1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--esi-border);
 }
 
 .esi-workspace__rail-user {
@@ -127,7 +119,7 @@ html:has(.esi-workspace) body {
   margin: 0;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -156,7 +148,7 @@ html:has(.esi-workspace) body {
 }
 
 .esi-workspace__rail-meta a:hover {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-workspace__main {
@@ -176,9 +168,8 @@ html:has(.esi-workspace) body {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(12, 12, 13, 0.55);
-  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--esi-border);
+  background: var(--esi-bg);
 }
 
 .esi-workspace__header-left {
@@ -201,7 +192,7 @@ html:has(.esi-workspace) body {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-workspace__header-center {
@@ -213,9 +204,9 @@ html:has(.esi-workspace) body {
 .esi-workspace__mode {
   display: inline-flex;
   padding: 0.2rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 0;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
 }
 
 .esi-workspace__mode-btn {
@@ -232,12 +223,12 @@ html:has(.esi-workspace) body {
 }
 
 .esi-workspace__mode-btn:hover {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-workspace__mode-btn.is-active {
-  color: #141414;
-  background: #f4f4f5;
+  color: var(--esi-on-accent);
+  background: var(--esi-accent);
 }
 
 .esi-workspace__header-actions {
@@ -250,31 +241,32 @@ html:has(.esi-workspace) body {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: 0;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
   padding: 0.45rem 0.9rem;
   font-size: 0.78rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .esi-workspace__cta:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--esi-text);
+  background: var(--esi-bg);
 }
 
 .esi-workspace__cta--primary {
-  background: #f4f4f5;
-  color: #141414;
-  border-color: transparent;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
 }
 
 .esi-workspace__cta--primary:hover {
-  background: #ffffff;
+  background: var(--esi-accent-hover);
+  border-color: var(--esi-accent-hover);
 }
 
 .esi-workspace__content {
@@ -292,20 +284,15 @@ html:has(.esi-workspace) body {
   position: relative;
   margin-bottom: 2rem;
   padding: 1.75rem 1.85rem;
-  border-radius: 1.15rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 48%, transparent 100%),
-    rgba(255, 255, 255, 0.02);
+  border-radius: 0;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
   overflow: hidden;
 }
 
 .esi-workspace-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse 55% 80% at 100% 0%, rgba(255, 255, 255, 0.07), transparent 60%);
+  content: none;
+  display: none;
 }
 
 .esi-workspace-hero__inner {
@@ -323,7 +310,7 @@ html:has(.esi-workspace) body {
   font-weight: 600;
   line-height: 1.12;
   letter-spacing: -0.03em;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-workspace-hero__lede {
@@ -465,7 +452,7 @@ html:has(.esi-workspace) body {
 }
 
 .esi-workspace-vault-card--new:hover {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-portfolio-hero__profile {
@@ -485,25 +472,25 @@ html:has(.esi-workspace) body {
 }
 
 html:has(.esi-workspace) .esi-feed__tabs {
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
 }
 
 html:has(.esi-workspace) .esi-feed__tab.is-active {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
 }
 
 html:has(.esi-workspace) .esi-feed__composer,
 html:has(.esi-workspace) .esi-feed__card,
 html:has(.esi-workspace) .esi-studio-chronicle__vault {
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
 }
 
 html:has(.esi-workspace) .esi-studio-chronicle__empty {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.02);
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
 }
 
 /* ─── Time machine cockpit ─────────────────────────────────────────── */
@@ -539,7 +526,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   font-size: clamp(1.35rem, 2.8vw, 1.85rem);
   font-weight: 600;
   letter-spacing: -0.03em;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-tm-cockpit__lede {
@@ -1623,12 +1610,12 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 }
 
 .esi-pricing-layout--billing {
-  --esi-pricing-card: rgba(255, 255, 255, 0.03);
-  --esi-pricing-card-border: rgba(255, 255, 255, 0.1);
-  --esi-pricing-cycle-bg: rgba(255, 255, 255, 0.04);
-  --esi-pricing-cycle-border: rgba(255, 255, 255, 0.1);
-  --esi-pricing-cycle-active: rgba(255, 255, 255, 0.1);
-  --esi-pricing-muted: rgba(255, 255, 255, 0.58);
+  --esi-pricing-card: var(--esi-bg);
+  --esi-pricing-card-border: var(--esi-border);
+  --esi-pricing-cycle-bg: var(--esi-bg);
+  --esi-pricing-cycle-border: var(--esi-border);
+  --esi-pricing-cycle-active: var(--esi-bg);
+  --esi-pricing-muted: var(--esi-text-muted);
 }
 
 .esi-pricing__grid--billing {
