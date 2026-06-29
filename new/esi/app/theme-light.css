@@ -204,12 +204,12 @@ html[data-esi-theme="light"] {
     rgba(244, 244, 245, 0.95);
 }
 
-/* ─── Workspace ─── */
+/* ─── Workspace (OS light) — flat field; see workspace-landing-theme.css ─── */
 &:has(.esi-workspace) {
   --esi-bg: #ffffff;
-  --esi-surface: #f4f4f5;
-  --esi-surface-elevated: #ebebec;
-  --esi-border: #d4d4d8;
+  --esi-surface: #ffffff;
+  --esi-surface-elevated: #ffffff;
+  --esi-border: #d2d2d7;
 }
 
 &:has(.esi-workspace) body,
@@ -218,15 +218,12 @@ html[data-esi-theme="light"] {
 }
 
 .esi-workspace__ambient {
-  background:
-    radial-gradient(ellipse 42% 38% at 8% 22%, rgba(0, 0, 0, 0.03), transparent 72%),
-    radial-gradient(ellipse 38% 34% at 92% 12%, rgba(0, 0, 0, 0.025), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(0, 0, 0, 0.02), transparent 65%);
+  display: none;
 }
 
 .esi-workspace__rail {
-  border-right-color: rgba(0, 0, 0, 0.08);
-  background: rgba(255, 255, 255, 0.92);
+  border-right-color: var(--esi-border);
+  background: #ffffff;
 }
 
 .esi-workspace__rail-brand .esi-wordmark,
@@ -242,37 +239,37 @@ html[data-esi-theme="light"] {
 }
 
 .esi-workspace__rail-tier {
-  border-color: rgba(0, 0, 0, 0.1);
+  border-color: var(--esi-border);
 }
 
 .esi-workspace__rail-link {
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--esi-text-muted);
 }
 
 .esi-workspace__rail-link:hover,
 .esi-workspace__rail-link.is-active {
-  background: rgba(0, 0, 0, 0.04);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  background: transparent;
+  box-shadow: inset 2px 0 0 var(--esi-text);
 }
 
 .esi-workspace__rail-divider,
 .esi-workspace__rail-footer {
-  border-color: rgba(0, 0, 0, 0.08);
+  border-color: var(--esi-border);
   background: transparent;
 }
 
 .esi-workspace__rail-divider {
-  background: rgba(0, 0, 0, 0.08);
+  background: var(--esi-border);
 }
 
 .esi-workspace__header {
-  border-bottom-color: rgba(0, 0, 0, 0.08);
-  background: rgba(255, 255, 255, 0.88);
+  border-bottom-color: var(--esi-border);
+  background: #ffffff;
 }
 
 .esi-workspace__mode {
-  border-color: rgba(0, 0, 0, 0.1);
-  background: rgba(0, 0, 0, 0.03);
+  border-color: var(--esi-border);
+  background: #ffffff;
 }
 
 .esi-workspace__mode-btn.is-active {
@@ -281,13 +278,13 @@ html[data-esi-theme="light"] {
 }
 
 .esi-workspace__cta {
-  border-color: rgba(0, 0, 0, 0.12);
-  background: rgba(0, 0, 0, 0.04);
+  border-color: var(--esi-border);
+  background: #ffffff;
 }
 
 .esi-workspace__cta:hover {
-  background: rgba(0, 0, 0, 0.07);
-  border-color: rgba(0, 0, 0, 0.18);
+  border-color: var(--esi-text);
+  background: #ffffff;
 }
 
 .esi-workspace__cta--primary {
@@ -300,14 +297,12 @@ html[data-esi-theme="light"] {
 }
 
 .esi-workspace-hero {
-  border-color: rgba(0, 0, 0, 0.08);
-  background:
-    linear-gradient(145deg, rgba(0, 0, 0, 0.03) 0%, rgba(0, 0, 0, 0.01) 48%, transparent 100%),
-    rgba(0, 0, 0, 0.02);
+  border-color: var(--esi-border);
+  background: #ffffff;
 }
 
 .esi-workspace-hero::before {
-  background: radial-gradient(ellipse 55% 80% at 100% 0%, rgba(0, 0, 0, 0.04), transparent 60%);
+  display: none;
 }
 
 /* ─── Demo shell ─── */

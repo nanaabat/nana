@@ -4,6 +4,7 @@ import "./globals.css";
 import "./theme-light.css";
 import "./theme-light-surfaces.css";
 import "./theme-forced.css";
+import "./workspace-landing-theme.css";
 import "./landing-aba.css";
 import "./landing-anime-stories.css";
 import "./landing-chapters.css";
@@ -29,7 +30,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1a1c" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
