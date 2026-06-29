@@ -5515,7 +5515,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(157, 157, 163, 0.75);
+  color: var(--esi-text-muted);
   text-align: center;
 }
 
@@ -6398,7 +6398,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-feed__edit-profile {
@@ -7043,7 +7043,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-public-profile__brand {
   font-size: 1.05rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
   text-decoration: none;
 }
 
@@ -7083,7 +7083,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   margin: 0;
   font-size: 1.6rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-public-profile__name {
@@ -7111,7 +7111,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 .esi-public-profile__powered span {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-public-profile__feed-title {
@@ -7296,7 +7296,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-profile-dual__name {
@@ -7419,7 +7419,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 .esi-studio-chronicle__vault-title a:hover {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-studio-chronicle__vault-meta {
@@ -7549,7 +7549,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 .esi-studio-chronicle__commit:hover .esi-studio-chronicle__commit-title {
-  color: #ffffff;
+  color: var(--esi-text);
 }
 
 .esi-studio-chronicle__commit-spine {
