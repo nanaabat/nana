@@ -37,6 +37,8 @@ export const env = {
   STRIPE_SECRET_KEY: getEnv("STRIPE_SECRET_KEY"),
   /** Stripe Price ID for Esi Beta Access ($20/mo). */
   STRIPE_PRICE_BETA_MONTHLY: getEnv("STRIPE_PRICE_BETA_MONTHLY"),
+  /** Optional revenue margin baked into checkout as a service fee (NOT tax). */
+  ESI_PRICE_BUFFER_PERCENT: getEnv("ESI_PRICE_BUFFER_PERCENT"),
   /** Stripe Price ID for Esi Beta annual (optional). */
   STRIPE_PRICE_BETA_YEARLY: getEnv("STRIPE_PRICE_BETA_YEARLY"),
   /** Stripe webhook signing secret (whsec_...). */
