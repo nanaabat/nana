@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ProPlanActiveFoot } from "@/components/billing/ProPlanActiveFoot";
 import {
   buildCheckoutPath,
   checkoutPathForTier,
@@ -16,6 +17,7 @@ import {
   type PricingTierId,
 } from "@/lib/pricing/tiers";
 import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
+import type { SubscriptionSummary } from "@/types/billing";
 
 function CheckIcon() {
   return (
@@ -34,7 +36,14 @@ function CheckIcon() {
 
 type PricingTiersProps = {
   isLoggedIn?: boolean;
-  variant?: "auth" | "page";
+  variant?: "auth" | "page" | "billing";
+  billing?: {
+    subscription: SubscriptionSummary | null;
+    checkoutSuccess?: boolean;
+    initialInviteCode?: string;
+    proActive: boolean;
+    activating?: boolean;
+  };
 };
 
 function ctaLabel(columnId: PricingColumnId, tier: (typeof pricingTiers)[PricingTierId]): string {
@@ -45,8 +54,9 @@ function ctaLabel(columnId: PricingColumnId, tier: (typeof pricingTiers)[Pricing
   return "Join waitlist";
 }
 
-export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTiersProps) {
+export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: PricingTiersProps) {
   const router = useRouter();
+  const isBilling = variant === "billing" && Boolean(billing);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
     free: "free",
@@ -59,6 +69,28 @@ export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTi
     (columnId: PricingColumnId, tierId: PricingTierId) => {
       const tier = pricingTiers[tierId];
       const label = ctaLabel(columnId, tier);
+
+      if (isBilling && billing) {
+        if (columnId === "free") {
+          if (!billing.proActive) {
+            return { label: "Current plan", disabled: true, current: true };
+          }
+          return { href: "/dashboard", label: "Open portfolio", primary: false };
+        }
+
+        if (columnId === "individual" && tierId === "pro") {
+          if (billing.proActive) {
+            return null;
+          }
+          const path =
+            checkoutPathForTier("pro", billingCycle) ??
+            buildCheckoutPath({
+              cycle: billingCycle,
+              invite: billing.initialInviteCode?.trim() || undefined,
+            });
+          return { href: path, label: "Get Pro", primary: true };
+        }
+      }
 
       if (columnId === "free") {
         return isLoggedIn
@@ -77,12 +109,17 @@ export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTi
 
       return { href: buildWaitlistPath(tierId), label, primary: false };
     },
-    [billingCycle, isLoggedIn],
+    [billing, billingCycle, isBilling, isLoggedIn],
   );
 
   const goToCheckout = useCallback(() => {
-    router.push(buildCheckoutPath({ cycle: billingCycle }));
-  }, [billingCycle, router]);
+    router.push(
+      buildCheckoutPath({
+        cycle: billingCycle,
+        invite: billing?.initialInviteCode?.trim() || undefined,
+      }),
+    );
+  }, [billing?.initialInviteCode, billingCycle, router]);
 
   const goToWaitlist = useCallback(
     (tierId: PricingTierId) => {
@@ -115,23 +152,51 @@ export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTi
         ) : null}
       </div>
 
-      <div className={`esi-pricing__grid${variant === "auth" ? " esi-pricing__grid--auth" : ""}`} role="list">
+      <div
+        className={`esi-pricing__grid${
+          variant === "auth"
+            ? " esi-pricing__grid--auth"
+            : variant === "billing"
+              ? " esi-pricing__grid--billing"
+              : ""
+        }`}
+        role="list"
+      >
         {pricingColumns.map((column) => {
           const tierId = selected[column.id];
           const tier = pricingTiers[tierId];
           const cta = resolveCta(column.id, tierId);
-          const isPrimary = "primary" in cta && cta.primary;
+          const isPrimary = cta != null && "primary" in cta && cta.primary;
+          const isCurrentFree = isBilling && billing && !billing.proActive && column.id === "free";
+          const isActivePro =
+            isBilling &&
+            billing &&
+            billing.proActive &&
+            column.id === "individual" &&
+            tierId === "pro";
           const subline = tierPriceSubline(tier, billingCycle);
 
           return (
             <article
               key={column.id}
-              className={`esi-pricing__card${isPrimary ? " esi-pricing__card--featured" : ""}`}
+              className={`esi-pricing__card${isPrimary || isActivePro ? " esi-pricing__card--featured" : ""}${
+                isCurrentFree ? " esi-pricing__card--current" : ""
+              }${isActivePro ? " esi-pricing__card--active" : ""}`}
               role="listitem"
             >
               <div className="esi-pricing__card-body">
                 <header className="esi-pricing__card-head">
-                  <h3 className="esi-pricing__card-title">{column.title}</h3>
+                  <div className="esi-pricing__card-head-row">
+                    <h3 className="esi-pricing__card-title">{column.title}</h3>
+                    {isCurrentFree ? (
+                      <span className="esi-pricing__plan-badge">Current plan</span>
+                    ) : null}
+                    {isActivePro ? (
+                      <span className="esi-pricing__plan-badge esi-pricing__plan-badge--active">
+                        {billing?.activating ? "Activating" : "Active"}
+                      </span>
+                    ) : null}
+                  </div>
                   <p className="esi-pricing__price">{tierPriceDisplay(tier, billingCycle)}</p>
                   {subline ? <p className="esi-pricing__price-sub">{subline}</p> : null}
                 </header>
@@ -147,6 +212,10 @@ export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTi
                         className={`esi-pricing__tab${tierId === opt.id ? " is-active" : ""}`}
                         onClick={() => {
                           if (column.id === "individual" && opt.id === "pro") {
+                            if (isBilling && billing?.proActive) {
+                              setSelected((s) => ({ ...s, [column.id]: opt.id }));
+                              return;
+                            }
                             goToCheckout();
                             return;
                           }
@@ -181,8 +250,18 @@ export function PricingTiers({ isLoggedIn = false, variant = "page" }: PricingTi
               </div>
 
               <div className="esi-pricing__card-foot">
-                {"href" in cta && cta.href ? (
-                  tier.checkout ? (
+                {isActivePro && billing ? (
+                  <ProPlanActiveFoot
+                    subscription={billing.subscription}
+                    checkoutSuccess={billing.checkoutSuccess}
+                    activating={billing.activating}
+                  />
+                ) : cta && "disabled" in cta && cta.disabled ? (
+                  <span className="esi-pricing__cta esi-pricing__cta--current" aria-disabled="true">
+                    {cta.label}
+                  </span>
+                ) : cta && "href" in cta && cta.href ? (
+                  tier.checkout && !isBilling ? (
                     <button
                       type="button"
                       className={`esi-pricing__cta${isPrimary ? " esi-pricing__cta--primary" : ""}`}
