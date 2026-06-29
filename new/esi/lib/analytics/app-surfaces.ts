@@ -15,6 +15,7 @@ export type AppSurface =
   | "join"
   | "auth"
   | "checkout"
+  | "beta_lounge"
   | "beta"
   | "waitlist"
   | "download"
@@ -47,6 +48,7 @@ export function surfaceForPath(pathname: string): SurfaceMatch {
   if (normalized === "/join") return { surface: "join" };
   if (normalized === "/login" || normalized === "/signup") return { surface: "auth" };
   if (normalized === "/checkout") return { surface: "checkout" };
+  if (normalized === "/beta-lounge") return { surface: "beta_lounge", feature: "community" };
   if (normalized === "/beta") return { surface: "beta" };
   if (normalized.startsWith("/waitlist")) return { surface: "waitlist" };
   if (normalized.startsWith("/download")) return { surface: "download" };
@@ -71,6 +73,7 @@ export const APP_SURFACE_LABELS: Record<AppSurface, string> = {
   join: "Join",
   auth: "Sign in",
   checkout: "Checkout",
+  beta_lounge: "Beta lounge",
   beta: "Beta program",
   waitlist: "Waitlist",
   download: "Download",

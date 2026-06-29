@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import "../workspace.css";
+import "../beta-lounge.css";
 import { AppLayoutClient } from "@/components/layout/AppLayoutClient";
 import { requestedAppPath } from "@/lib/auth/login-redirect";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
-import { subscriptionSummaryFromRow } from "@/lib/billing/require-subscription";
+import { getBetaMembershipForUser } from "@/lib/beta/membership";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 
@@ -36,9 +37,12 @@ export default async function AppLayout({
   const email = user?.email ?? "demo@esi.design";
 
   const subRow = user ? await fetchUserSubscription(user.id) : null;
-  const subscription = subscriptionSummaryFromRow(subRow);
-  const planLabel = subscription?.active ? "Pro" : "Free";
+  const membership = user
+    ? await getBetaMembershipForUser(user.id, user.email)
+    : { is_beta_engineer: false, is_staff: false, plan_label: "Free", subscription_status: null };
+  const planLabel = membership.plan_label;
   const isAdmin = await isCurrentUserAdmin();
+  const isBetaEngineer = membership.is_beta_engineer;
 
   return (
     <AppLayoutClient
@@ -46,6 +50,7 @@ export default async function AppLayout({
       userEmail={email}
       planLabel={planLabel}
       isAdmin={isAdmin}
+      isBetaEngineer={isBetaEngineer}
     >
       {children}
     </AppLayoutClient>
