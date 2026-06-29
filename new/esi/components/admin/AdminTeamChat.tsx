@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TEAM_CHAT_CHANNELS, type TeamChatChannelId } from "@/lib/admin/team-chat-channels";
+import {
+  TEAM_CHAT_CHANNELS,
+  dmFeedKey,
+  type TeamChatFeedKey,
+} from "@/lib/admin/team-chat-channels";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 import { ChatAlertsBar } from "@/components/chat/ChatAlertsBar";
 import {
@@ -10,6 +14,7 @@ import {
   readBrowserNotifyEnabled,
   showBrowserChatNotification,
 } from "@/lib/chat/browser-notifications";
+import { listDraftKeys, readDraft, writeDraft } from "@/lib/chat/team-chat-drafts";
 
 type FeedMessage = {
   id: string;
@@ -21,7 +26,32 @@ type FeedMessage = {
   body: string;
   created_at: string;
   reply_count?: number;
+  pinned?: boolean;
 };
+
+type InboxItem = {
+  id: string;
+  channel: string;
+  channel_label: string;
+  thread_id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+};
+
+type DmThread = {
+  id: string;
+  peer_email: string;
+  peer_name: string;
+  last_preview: string | null;
+};
+
+type RosterMember = { email: string; name: string };
+
+type Nav =
+  | { kind: "inbox" }
+  | { kind: "drafts" }
+  | { kind: "feed"; key: TeamChatFeedKey; label: string; description: string };
 
 type Props = {
   adminEmail: string;
@@ -38,8 +68,19 @@ function formatTime(iso: string) {
 }
 
 export function AdminTeamChat({ adminEmail }: Props) {
-  const [channel, setChannel] = useState<TeamChatChannelId>("general");
+  const [nav, setNav] = useState<Nav>({
+    kind: "feed",
+    key: "general",
+    label: "general",
+    description: TEAM_CHAT_CHANNELS[0].description,
+  });
   const [messages, setMessages] = useState<FeedMessage[]>([]);
+  const [pinned, setPinned] = useState<FeedMessage[]>([]);
+  const [inbox, setInbox] = useState<InboxItem[]>([]);
+  const [dmThreads, setDmThreads] = useState<DmThread[]>([]);
+  const [roster, setRoster] = useState<RosterMember[]>([]);
+  const [drafts, setDrafts] = useState<{ feedKey: string; preview: string }[]>([]);
+  const [showNewDm, setShowNewDm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [setupMessage, setSetupMessage] = useState<string | null>(null);
@@ -50,18 +91,38 @@ export function AdminTeamChat({ adminEmail }: Props) {
   const lastTsRef = useRef<string | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
 
-  const activeChannel = TEAM_CHAT_CHANNELS.find((c) => c.id === channel) ?? TEAM_CHAT_CHANNELS[0];
+  const feedKey = nav.kind === "feed" ? nav.key : null;
 
   const scrollToBottom = useCallback(() => {
     const el = feedRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, []);
 
+  const refreshMeta = useCallback(async () => {
+    try {
+      const [inboxRes, dmRes, rosterRes] = await Promise.all([
+        fetch("/api/admin/team-chat/inbox", { credentials: "include" }),
+        fetch("/api/admin/team-chat/dms", { credentials: "include" }),
+        fetch("/api/admin/team-chat/roster", { credentials: "include" }),
+      ]);
+      const inboxData = await readJsonResponse(inboxRes);
+      const dmData = await readJsonResponse(dmRes);
+      const rosterData = await readJsonResponse(rosterRes);
+      if (inboxRes.ok) setInbox((inboxData.items as InboxItem[]) ?? []);
+      if (dmRes.ok) setDmThreads((dmData.threads as DmThread[]) ?? []);
+      if (rosterRes.ok) setRoster((rosterData.roster as RosterMember[]) ?? []);
+      setDrafts(listDraftKeys());
+    } catch {
+      /* optional meta */
+    }
+  }, []);
+
   const loadFeed = useCallback(
     async (silent = false) => {
+      if (nav.kind !== "feed" || !feedKey) return;
       if (!silent) setLoading(true);
       try {
-        const params = new URLSearchParams({ channel });
+        const params = new URLSearchParams({ channel: feedKey });
         if (silent && lastTsRef.current) params.set("since", lastTsRef.current);
         const res = await fetch(`/api/admin/team-chat/feed?${params}`, { credentials: "include" });
         const data = await readJsonResponse(res);
@@ -72,6 +133,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
           setSetupMessage(null);
         }
         const incoming = (data.messages as FeedMessage[] | undefined) ?? [];
+        setPinned((data.pinned as FeedMessage[] | undefined) ?? []);
         if (silent && lastTsRef.current) {
           if (incoming.length) {
             setMessages((prev) => {
@@ -87,12 +149,14 @@ export function AdminTeamChat({ adminEmail }: Props) {
         if (!silent) setError(null);
 
         if (readBrowserNotifyEnabled()) {
-          const channelLabel = activeChannel.label;
           for (const msg of pickMessagesForNotification(incoming, seenIdsRef.current, adminEmail)) {
-            const copy = notificationCopy({ ...msg, type: msg.type === "reply" ? "reply" : "thread" }, channelLabel);
+            const copy = notificationCopy(
+              { ...msg, type: msg.type === "reply" ? "reply" : "thread" },
+              nav.label
+            );
             showBrowserChatNotification({
               ...copy,
-              tag: `team-${channel}-${msg.id}`,
+              tag: `team-${feedKey}-${msg.id}`,
               href: "/team-chat",
             });
           }
@@ -104,25 +168,71 @@ export function AdminTeamChat({ adminEmail }: Props) {
         if (!silent) setLoading(false);
       }
     },
-    [channel, activeChannel.label, adminEmail]
+    [nav, feedKey, adminEmail]
   );
 
   useEffect(() => {
+    void refreshMeta();
+  }, [refreshMeta]);
+
+  useEffect(() => {
+    if (nav.kind !== "feed" || !feedKey) return;
     lastTsRef.current = null;
     seenIdsRef.current = new Set();
+    setReplyThread(null);
+    setDraft(readDraft(feedKey));
     void loadFeed();
-  }, [channel, loadFeed]);
+  }, [nav, feedKey, loadFeed]);
 
   useEffect(() => {
+    if (nav.kind !== "feed") return;
     scrollToBottom();
-  }, [messages, scrollToBottom]);
+  }, [messages, nav.kind, scrollToBottom]);
 
   useEffect(() => {
-    const timer = setInterval(() => void loadFeed(true), 5000);
+    if (nav.kind !== "feed") return;
+    const timer = setInterval(() => {
+      void loadFeed(true);
+      void refreshMeta();
+    }, 5000);
     return () => clearInterval(timer);
-  }, [loadFeed]);
+  }, [nav.kind, loadFeed, refreshMeta]);
+
+  useEffect(() => {
+    if (nav.kind !== "feed" || !feedKey) return;
+    writeDraft(feedKey, draft);
+    setDrafts(listDraftKeys());
+  }, [draft, feedKey, nav.kind]);
+
+  function openChannel(id: TeamChatFeedKey, label: string, description: string) {
+    setNav({ kind: "feed", key: id, label, description });
+    setShowNewDm(false);
+  }
+
+  async function startDm(peerEmail: string, peerName: string) {
+    setSending(true);
+    try {
+      const res = await fetch("/api/admin/team-chat/dms", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ peer_email: peerEmail }),
+      });
+      const data = await readJsonResponse(res);
+      if (!res.ok) throw new Error(apiErrorMessage(data, "Could not start DM"));
+      const thread = data.thread as { id: string; feed_key: string };
+      openChannel(thread.feed_key as TeamChatFeedKey, peerName, `Private message with ${peerName}`);
+      setShowNewDm(false);
+      await refreshMeta();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "DM failed");
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function sendMessage() {
+    if (nav.kind !== "feed" || !feedKey) return;
     const text = draft.trim();
     if (!text || sending) return;
     setSending(true);
@@ -133,7 +243,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          channel,
+          channel: feedKey,
           message: text,
           thread_id: replyThread?.thread_id,
         }),
@@ -141,13 +251,38 @@ export function AdminTeamChat({ adminEmail }: Props) {
       const data = await readJsonResponse(res);
       if (!res.ok) throw new Error(apiErrorMessage(data, "Send failed"));
       setDraft("");
+      writeDraft(feedKey, "");
       setReplyThread(null);
       lastTsRef.current = null;
       await loadFeed();
+      await refreshMeta();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Send failed");
     } finally {
       setSending(false);
+    }
+  }
+
+  async function togglePin(msg: FeedMessage) {
+    if (nav.kind !== "feed" || !feedKey || msg.type !== "message") return;
+    try {
+      const res = await fetch("/api/admin/team-chat/pins", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          channel: feedKey,
+          message_id: msg.id,
+          pin: !msg.pinned,
+        }),
+      });
+      if (!res.ok) {
+        const data = await readJsonResponse(res);
+        throw new Error(apiErrorMessage(data, "Pin failed"));
+      }
+      await loadFeed();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Pin failed");
     }
   }
 
@@ -158,14 +293,56 @@ export function AdminTeamChat({ adminEmail }: Props) {
     }
   }
 
+  function openInboxItem(item: InboxItem) {
+    const label = item.channel_label.replace(/^#/, "");
+    openChannel(
+      item.channel as TeamChatFeedKey,
+      label,
+      item.channel.startsWith("dm:") ? "Direct message" : "Team channel"
+    );
+  }
+
+  function openDraftItem(feedKey: string) {
+    if (feedKey.startsWith("dm:")) {
+      const thread = dmThreads.find((t) => dmFeedKey(t.id) === feedKey);
+      openChannel(feedKey as TeamChatFeedKey, thread?.peer_name ?? "DM", "Draft");
+      return;
+    }
+    const ch = TEAM_CHAT_CHANNELS.find((c) => c.id === feedKey);
+    openChannel(feedKey as TeamChatFeedKey, ch?.label ?? feedKey, ch?.description ?? "");
+  }
+
+  const headerPrefix = nav.kind === "feed" && nav.key.startsWith("dm:") ? "@" : "#";
+
   return (
     <div className="esi-admin__team-chat">
       <div className="esi-beta-slack">
-        <aside className="esi-beta-slack__sidebar" aria-label="Team channels">
+        <aside className="esi-beta-slack__sidebar" aria-label="Team chat">
           <div className="esi-beta-slack__workspace">
             <p className="esi-beta-slack__workspace-name">Esi Team</p>
             <p className="esi-beta-slack__workspace-you">{adminEmail}</p>
           </div>
+
+          <nav className="esi-beta-slack__channels">
+            <p className="esi-beta-slack__channels-label">You</p>
+            <button
+              type="button"
+              className={`esi-beta-slack__channel${nav.kind === "inbox" ? " is-active" : ""}`}
+              onClick={() => setNav({ kind: "inbox" })}
+            >
+              📥 Inbox{inbox.length ? ` (${inbox.length})` : ""}
+            </button>
+            <button
+              type="button"
+              className={`esi-beta-slack__channel${nav.kind === "drafts" ? " is-active" : ""}`}
+              onClick={() => {
+                setDrafts(listDraftKeys());
+                setNav({ kind: "drafts" });
+              }}
+            >
+              📝 Drafts{drafts.length ? ` (${drafts.length})` : ""}
+            </button>
+          </nav>
 
           <nav className="esi-beta-slack__channels">
             <p className="esi-beta-slack__channels-label">Channels</p>
@@ -173,102 +350,205 @@ export function AdminTeamChat({ adminEmail }: Props) {
               <button
                 key={ch.id}
                 type="button"
-                className={`esi-beta-slack__channel${channel === ch.id ? " is-active" : ""}`}
-                onClick={() => {
-                  setChannel(ch.id);
-                  setReplyThread(null);
-                }}
+                className={`esi-beta-slack__channel${nav.kind === "feed" && nav.key === ch.id ? " is-active" : ""}`}
+                onClick={() => openChannel(ch.id, ch.label, ch.description)}
               >
                 <span className="esi-beta-slack__hash">#</span>
                 {ch.label}
               </button>
             ))}
           </nav>
+
+          <nav className="esi-beta-slack__channels esi-beta-slack__channels--grow">
+            <p className="esi-beta-slack__channels-label">Direct messages</p>
+            <button
+              type="button"
+              className="esi-beta-slack__channel"
+              onClick={() => setShowNewDm((v) => !v)}
+            >
+              ＋ Message teammate
+            </button>
+            {showNewDm
+              ? roster.map((m) => (
+                  <button
+                    key={m.email}
+                    type="button"
+                    className="esi-beta-slack__channel esi-beta-slack__channel--indent"
+                    disabled={sending}
+                    onClick={() => void startDm(m.email, m.name)}
+                  >
+                    @{m.name}
+                  </button>
+                ))
+              : null}
+            {dmThreads.map((dm) => (
+              <button
+                key={dm.id}
+                type="button"
+                className={`esi-beta-slack__channel${nav.kind === "feed" && nav.key === dmFeedKey(dm.id) ? " is-active" : ""}`}
+                onClick={() =>
+                  openChannel(dmFeedKey(dm.id), dm.peer_name, `Private with ${dm.peer_name}`)
+                }
+              >
+                @{dm.peer_name}
+              </button>
+            ))}
+          </nav>
         </aside>
 
         <div className="esi-beta-slack__main">
-          <header className="esi-beta-slack__header">
-            <span className="esi-beta-slack__hash">#</span>
-            <div>
-              <h1>{activeChannel.label}</h1>
-              <p>{activeChannel.description}</p>
+          {nav.kind === "inbox" ? (
+            <div className="esi-beta-slack__panel esi-team-chat__panel">
+              <h1>Inbox</h1>
+              <p className="esi-beta-lounge__hint">Replies to your messages across team chat.</p>
+              {!inbox.length ? (
+                <p className="esi-beta-lounge__empty">Nothing new — you are caught up.</p>
+              ) : (
+                <ul className="esi-team-chat__inbox">
+                  {inbox.map((item) => (
+                    <li key={item.id}>
+                      <button type="button" className="esi-team-chat__inbox-item" onClick={() => openInboxItem(item)}>
+                        <strong>{item.author_name}</strong>
+                        <span className="esi-team-chat__inbox-meta">
+                          {item.channel_label} · {formatTime(item.created_at)}
+                        </span>
+                        <span className="esi-team-chat__inbox-preview">{item.body.slice(0, 120)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-          </header>
-
-          <ChatAlertsBar channelLabel={activeChannel.label} context="team" />
-
-          {error ? <p className="esi-beta-lounge__error esi-beta-slack__error">{error}</p> : null}
-          {setupMessage ? (
-            <p className="esi-beta-lounge__error esi-beta-slack__error esi-beta-slack__setup">{setupMessage}</p>
           ) : null}
 
-          <div className="esi-beta-slack__feed" ref={feedRef}>
-            {loading && !messages.length ? (
-              <p className="esi-beta-lounge__empty">Loading messages…</p>
-            ) : !messages.length ? (
-              <p className="esi-beta-lounge__empty">
-                No messages yet — internal team chat only. Shift+Enter for a new line.
-              </p>
-            ) : (
-              messages.map((msg) => (
-                <article
-                  key={msg.id}
-                  className={`esi-beta-slack__msg is-staff${msg.type === "reply" ? " is-reply" : ""}`}
-                >
-                  <div className="esi-beta-slack__avatar" aria-hidden>
-                    {msg.author_initial}
-                  </div>
-                  <div className="esi-beta-slack__msg-body">
-                    <header className="esi-beta-slack__msg-head">
-                      <strong>{msg.author_name}</strong>
-                      <span className="esi-beta-slack__badge">Team</span>
-                      <time dateTime={msg.created_at}>{formatTime(msg.created_at)}</time>
-                    </header>
-                    <p className="esi-beta-slack__msg-text">{msg.body}</p>
-                    {msg.type === "message" ? (
-                      <button
-                        type="button"
-                        className="esi-beta-slack__thread-btn"
-                        onClick={() => setReplyThread(msg)}
-                      >
-                        {msg.reply_count ? `${msg.reply_count} replies` : "Reply in thread"}
+          {nav.kind === "drafts" ? (
+            <div className="esi-beta-slack__panel esi-team-chat__panel">
+              <h1>Drafts</h1>
+              <p className="esi-beta-lounge__hint">Unsent messages saved on this device.</p>
+              {!drafts.length ? (
+                <p className="esi-beta-lounge__empty">No drafts.</p>
+              ) : (
+                <ul className="esi-team-chat__inbox">
+                  {drafts.map((d) => (
+                    <li key={d.feedKey}>
+                      <button type="button" className="esi-team-chat__inbox-item" onClick={() => openDraftItem(d.feedKey)}>
+                        <strong>{d.feedKey.startsWith("dm:") ? "Direct message" : `#${d.feedKey}`}</strong>
+                        <span className="esi-team-chat__inbox-preview">{d.preview}</span>
                       </button>
-                    ) : null}
-                  </div>
-                </article>
-              ))
-            )}
-          </div>
-
-          <div className="esi-beta-slack__composer-wrap">
-            {replyThread ? (
-              <div className="esi-beta-slack__replying">
-                Replying in thread · {replyThread.body.slice(0, 60)}
-                <button type="button" onClick={() => setReplyThread(null)}>
-                  Cancel
-                </button>
-              </div>
-            ) : null}
-            <div className="esi-beta-slack__composer">
-              <textarea
-                rows={2}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={onComposerKeyDown}
-                placeholder={`Message #${activeChannel.label}`}
-                disabled={sending}
-              />
-              <button
-                type="button"
-                className="esi-beta-lounge__btn is-primary"
-                disabled={sending || !draft.trim()}
-                onClick={() => void sendMessage()}
-              >
-                Send
-              </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <p className="esi-beta-slack__composer-hint">Enter to send · Shift+Enter for new line</p>
-          </div>
+          ) : null}
+
+          {nav.kind === "feed" ? (
+            <>
+              <header className="esi-beta-slack__header">
+                <span className="esi-beta-slack__hash">{headerPrefix}</span>
+                <div>
+                  <h1>{nav.label}</h1>
+                  <p>{nav.description}</p>
+                </div>
+              </header>
+
+              <ChatAlertsBar channelLabel={nav.label} context="team" />
+
+              {error ? <p className="esi-beta-lounge__error esi-beta-slack__error">{error}</p> : null}
+              {setupMessage ? (
+                <p className="esi-beta-lounge__error esi-beta-slack__error esi-beta-slack__setup">{setupMessage}</p>
+              ) : null}
+
+              {pinned.length ? (
+                <div className="esi-team-chat__pinned">
+                  <p className="esi-team-chat__pinned-label">📌 Pinned</p>
+                  {pinned.map((p) => (
+                    <p key={p.id} className="esi-team-chat__pinned-item">
+                      <strong>{p.author_name}:</strong> {p.body.slice(0, 100)}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="esi-beta-slack__feed" ref={feedRef}>
+                {loading && !messages.length ? (
+                  <p className="esi-beta-lounge__empty">Loading messages…</p>
+                ) : !messages.length ? (
+                  <p className="esi-beta-lounge__empty">No messages yet — say hi to the team.</p>
+                ) : (
+                  messages.map((msg) => (
+                    <article
+                      key={msg.id}
+                      className={`esi-beta-slack__msg is-staff${msg.type === "reply" ? " is-reply" : ""}`}
+                    >
+                      <div className="esi-beta-slack__avatar" aria-hidden>
+                        {msg.author_initial}
+                      </div>
+                      <div className="esi-beta-slack__msg-body">
+                        <header className="esi-beta-slack__msg-head">
+                          <strong>{msg.author_name}</strong>
+                          <span className="esi-beta-slack__badge">Team</span>
+                          <time dateTime={msg.created_at}>{formatTime(msg.created_at)}</time>
+                          {msg.pinned ? <span className="esi-beta-slack__resolved">pinned</span> : null}
+                        </header>
+                        <p className="esi-beta-slack__msg-text">{msg.body}</p>
+                        <div className="esi-team-chat__msg-actions">
+                          {msg.type === "message" ? (
+                            <button
+                              type="button"
+                              className="esi-beta-slack__thread-btn"
+                              onClick={() => setReplyThread(msg)}
+                            >
+                              {msg.reply_count ? `${msg.reply_count} replies` : "Reply in thread"}
+                            </button>
+                          ) : null}
+                          {msg.type === "message" ? (
+                            <button
+                              type="button"
+                              className="esi-beta-slack__thread-btn"
+                              onClick={() => void togglePin(msg)}
+                            >
+                              {msg.pinned ? "Unpin" : "Pin"}
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+
+              <div className="esi-beta-slack__composer-wrap">
+                {replyThread ? (
+                  <div className="esi-beta-slack__replying">
+                    Replying in thread · {replyThread.body.slice(0, 60)}
+                    <button type="button" onClick={() => setReplyThread(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                ) : null}
+                <div className="esi-beta-slack__composer">
+                  <textarea
+                    rows={2}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={onComposerKeyDown}
+                    placeholder={`Message ${headerPrefix}${nav.label}`}
+                    disabled={sending}
+                  />
+                  <button
+                    type="button"
+                    className="esi-beta-lounge__btn is-primary"
+                    disabled={sending || !draft.trim()}
+                    onClick={() => void sendMessage()}
+                  >
+                    Send
+                  </button>
+                </div>
+                <p className="esi-beta-slack__composer-hint">Enter to send · Shift+Enter for new line · Drafts save automatically</p>
+              </div>
+            </>
+          ) : null}
         </div>
       </div>
     </div>

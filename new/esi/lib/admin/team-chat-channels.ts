@@ -23,10 +23,37 @@ export const TEAM_CHAT_CHANNELS = [
 
 export type TeamChatChannelId = (typeof TEAM_CHAT_CHANNELS)[number]["id"];
 
+export type TeamChatFeedKey = TeamChatChannelId | `dm:${string}`;
+
 export function isTeamChatChannelId(value: string): value is TeamChatChannelId {
   return TEAM_CHAT_CHANNELS.some((c) => c.id === value);
 }
 
+export function isTeamChatFeedKey(value: string): value is TeamChatFeedKey {
+  if (isTeamChatChannelId(value)) return true;
+  return /^dm:[0-9a-f-]{36}$/i.test(value);
+}
+
+export function dmFeedKey(threadId: string): `dm:${string}` {
+  return `dm:${threadId}`;
+}
+
+export function parseDmThreadId(feedKey: string): string | null {
+  if (!feedKey.startsWith("dm:")) return null;
+  const id = feedKey.slice(3);
+  return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
 export function teamChatChannel(id: TeamChatChannelId) {
   return TEAM_CHAT_CHANNELS.find((c) => c.id === id);
+}
+
+export function displayNameFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? "team";
+  return local.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function initialFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? "?";
+  return local.charAt(0).toUpperCase();
 }

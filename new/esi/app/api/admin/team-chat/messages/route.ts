@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { isTeamChatChannelId } from "@/lib/admin/team-chat-channels";
+import { isTeamChatFeedKey } from "@/lib/admin/team-chat-channels";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
 import {
   createTeamChatMessage,
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   }
 
   const channel = body.channel?.trim() ?? "general";
-  if (!isTeamChatChannelId(channel)) {
+  if (!isTeamChatFeedKey(channel)) {
     return jsonError(request, 400, { code: "invalid_channel", message: "Invalid channel" });
   }
 
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const row = await createTeamChatMessage({
+    await createTeamChatMessage({
       channel,
       author_user_id: admin.id,
       author_email: admin.email,
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     });
 
     const messages = await fetchTeamChatFeed(channel);
-    return jsonOk(request, { message: row, messages }, { status: 201 });
+    return jsonOk(request, { messages }, { status: 201 });
   } catch (e) {
     return jsonError(request, 503, {
       code: "send_failed",
