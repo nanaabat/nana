@@ -1,0 +1,79 @@
+/** Maps pathname → analytics surface + optional feature label. */
+export type AppSurface =
+  | "landing"
+  | "pricing"
+  | "dashboard"
+  | "studio"
+  | "vaults"
+  | "vault"
+  | "pulse"
+  | "billing"
+  | "settings"
+  | "admin"
+  | "changelog"
+  | "team_blog"
+  | "join"
+  | "auth"
+  | "checkout"
+  | "beta"
+  | "waitlist"
+  | "download"
+  | "docs"
+  | "other";
+
+export type SurfaceMatch = {
+  surface: AppSurface;
+  feature?: string;
+};
+
+export function surfaceForPath(pathname: string): SurfaceMatch {
+  const path = pathname.split("?")[0]?.split("#")[0] ?? "/";
+  const normalized = path.endsWith("/") && path.length > 1 ? path.slice(0, -1) : path;
+
+  if (normalized === "/" || normalized === "") return { surface: "landing" };
+  if (normalized === "/pricing") return { surface: "pricing" };
+  if (normalized === "/dashboard") return { surface: "dashboard", feature: "portfolio" };
+  if (normalized === "/studio") return { surface: "studio", feature: "time_machine" };
+  if (normalized === "/projects") return { surface: "vaults", feature: "vault_list" };
+  if (normalized.startsWith("/projects/")) return { surface: "vault", feature: "vault_timeline" };
+  if (normalized === "/activity") return { surface: "pulse", feature: "activity_heatmap" };
+  if (normalized === "/billing") return { surface: "billing", feature: "plan" };
+  if (normalized === "/settings") return { surface: "settings" };
+  if (normalized === "/admin") return { surface: "admin" };
+  if (normalized === "/changelog") return { surface: "changelog" };
+  if (normalized.startsWith("/changelog/")) return { surface: "changelog", feature: "article" };
+  if (normalized === "/time-travel") return { surface: "team_blog" };
+  if (normalized.startsWith("/time-travel/")) return { surface: "team_blog", feature: "article" };
+  if (normalized === "/join") return { surface: "join" };
+  if (normalized === "/login" || normalized === "/signup") return { surface: "auth" };
+  if (normalized === "/checkout") return { surface: "checkout" };
+  if (normalized === "/beta") return { surface: "beta" };
+  if (normalized.startsWith("/waitlist")) return { surface: "waitlist" };
+  if (normalized.startsWith("/download")) return { surface: "download" };
+  if (normalized.startsWith("/docs")) return { surface: "docs" };
+
+  return { surface: "other", feature: normalized.slice(1, 48) || undefined };
+}
+
+export const APP_SURFACE_LABELS: Record<AppSurface, string> = {
+  landing: "Landing",
+  pricing: "Pricing",
+  dashboard: "Dashboard",
+  studio: "Time machine",
+  vaults: "Vaults",
+  vault: "Vault detail",
+  pulse: "Pulse",
+  billing: "Billing",
+  settings: "Settings",
+  admin: "Admin",
+  changelog: "Changelog",
+  team_blog: "Team blog",
+  join: "Join",
+  auth: "Sign in",
+  checkout: "Checkout",
+  beta: "Beta program",
+  waitlist: "Waitlist",
+  download: "Download",
+  docs: "Docs",
+  other: "Other",
+};

@@ -20,6 +20,7 @@ import "./landing-join-team.css";
 import "./landing-mobile.css";
 import "./landing-closer-apple.css";
 import { ThemeOverride } from "@/components/ThemeOverride";
+import { SitePageAnalytics } from "@/components/analytics/SitePageAnalytics";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 
 export const metadata: Metadata = {
@@ -63,6 +64,7 @@ export default async function RootLayout({
           {themeBootstrap}
         </Script>
         <ThemeOverride />
+        <SitePageAnalytics />
         {children}
       </body>
     </html>
