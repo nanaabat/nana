@@ -19,10 +19,9 @@ const PAGE_META: Record<string, PageMeta> = {
     secondaryAction: { label: "Pair desktop", href: "/download/desktop" },
   },
   "/dashboard": {
-    eyebrow: "Public · Portfolio",
-    title: "Your feed",
-    primaryAction: { label: "Post moment", href: "/dashboard" },
-    secondaryAction: { label: "Visitor page", href: "/settings" },
+    eyebrow: "Public",
+    title: "Portfolio",
+    secondaryAction: { label: "Edit profile", href: "/settings" },
   },
   "/projects": {
     eyebrow: "Vaults",
