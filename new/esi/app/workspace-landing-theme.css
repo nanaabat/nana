@@ -564,6 +564,44 @@ html:has(.esi-workspace) .esi-workspace-vault-card__dot {
   background: color-mix(in srgb, var(--esi-text) 28%, transparent);
 }
 
+/* ─── Admin console (/admin) ─── */
+
+html:has(.esi-workspace) .esi-admin,
+html:has(.esi-workspace) .esi-admin__title,
+html:has(.esi-workspace) .esi-admin-stat__value,
+html:has(.esi-workspace) .esi-admin__panel-title,
+html:has(.esi-workspace) .esi-admin-beta-table th,
+html:has(.esi-workspace) .esi-admin-beta-table td {
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-admin__eyebrow,
+html:has(.esi-workspace) .esi-admin__lede,
+html:has(.esi-workspace) .esi-admin-stat__label,
+html:has(.esi-workspace) .esi-admin-stat__hint,
+html:has(.esi-workspace) .esi-admin__panel-note,
+html:has(.esi-workspace) .esi-admin__empty,
+html:has(.esi-workspace) .esi-admin__status,
+html:has(.esi-workspace) .esi-admin__whoami,
+html:has(.esi-workspace) .esi-admin-beta-table code {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-admin-stat,
+html:has(.esi-workspace) .esi-admin__panel,
+html:has(.esi-workspace) .esi-admin__tabs,
+html:has(.esi-workspace) .esi-admin-beta-table th,
+html:has(.esi-workspace) .esi-admin-beta-table td {
+  border-color: var(--esi-border);
+  background: var(--esi-bg);
+  border-radius: 0;
+}
+
+html:has(.esi-workspace) .esi-admin__tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
 html:has(.esi-workspace) .esi-pricing__card--current,
 html:has(.esi-workspace) .esi-pricing__card--active {
   border-color: var(--esi-border);

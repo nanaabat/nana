@@ -11,7 +11,7 @@ import {
   THEME_COOKIE,
 } from "@/lib/theme/resolve-server-landing-theme";
 
-const APP_ROUTES = ["/dashboard", "/studio", "/projects", "/activity", "/billing", "/settings"];
+const APP_ROUTES = ["/dashboard", "/studio", "/projects", "/activity", "/billing", "/settings", "/admin"];
 
 function isAppRoute(pathname: string): boolean {
   return (
