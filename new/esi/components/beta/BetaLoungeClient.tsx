@@ -239,11 +239,11 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   }, [messages, view, chatNav.kind, scrollToBottom]);
 
   useEffect(() => {
-    if (view !== "chat" || chatNav.kind !== "feed") return;
+    if (view !== "chat") return;
     const timer = setInterval(() => {
-      void loadFeed(true);
       void refreshMeta();
-    }, 6000);
+      if (chatNav.kind === "feed") void loadFeed(true);
+    }, 5000);
     return () => clearInterval(timer);
   }, [view, chatNav.kind, loadFeed, refreshMeta]);
 
@@ -541,7 +541,9 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
         {view === "chat" && chatNav.kind === "inbox" ? (
           <div className="esi-beta-slack__panel esi-team-chat__panel">
             <h1>Inbox</h1>
-            <p className="esi-beta-lounge__hint">Replies to your messages across Beta Lounge.</p>
+            <p className="esi-beta-lounge__hint">
+              Replies to your posts, private messages, and threads you joined.
+            </p>
             {!inbox.length ? (
               <p className="esi-beta-lounge__empty">Nothing new — you are caught up.</p>
             ) : (

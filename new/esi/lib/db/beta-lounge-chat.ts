@@ -13,6 +13,7 @@ import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { isSubscriptionStatusActive } from "@/lib/billing/require-subscription";
 import type { SubscriptionStatus } from "@/types/billing";
 import { displayNameFromEmail, initialFromEmail } from "@/lib/admin/team-chat-channels";
+import { notifyBetaLoungeDmRecipient, senderDisplayName } from "@/lib/chat/inbox-notify";
 import {
   fetchChannelFeed,
   formatLoungeDbError,
@@ -438,21 +439,76 @@ export async function fetchBetaLoungeInbox(userEmail: string, limit = 40): Promi
 
   const me = userEmail.trim().toLowerCase();
   const items: BetaLoungeInboxItem[] = [];
+  const seen = new Set<string>();
 
-  const threads = await listBetaLoungeThreads({ limit: 100 });
-  const myThreads = threads.filter((t) => t.author_email === me);
-  for (const thread of myThreads) {
+  function push(item: BetaLoungeInboxItem) {
+    if (seen.has(item.id)) return;
+    seen.add(item.id);
+    items.push(item);
+  }
+
+  function channelLabelForKind(kind: string): string {
+    const ch = channelForKind(kind);
+    if (ch) return `#${ch.label}`;
+    if (kind.startsWith("custom:")) return `#${kind.slice(7)}`;
+    if (kind.startsWith("dm:")) return "Direct message";
+    return `#${kind}`;
+  }
+
+  const threads = await listBetaLoungeThreads({ limit: 150 });
+  const myThreadIds = new Set<string>();
+
+  for (const thread of threads) {
+    if (thread.author_email !== me) continue;
+    myThreadIds.add(thread.id);
     const replies = await listBetaLoungeReplies(thread.id);
     for (const reply of replies) {
       if (reply.author_email === me) continue;
-      const ch = channelForKind(thread.kind);
-      const label = ch?.label ?? (thread.kind.startsWith("custom:") ? thread.kind.slice(7) : thread.kind);
-      items.push({
+      push({
         id: reply.id,
         feed_key: thread.kind,
-        channel_label: `#${label}`,
+        channel_label: channelLabelForKind(thread.kind),
         thread_id: thread.id,
-        author_name: reply.is_staff ? "Esi team" : displayNameFromEmail(reply.author_email),
+        author_name: senderDisplayName(reply.author_email, reply.is_staff),
+        body: reply.body,
+        created_at: reply.created_at,
+      });
+    }
+  }
+
+  const { data: myReplies, error: myRepliesError } = await admin
+    .from("beta_lounge_replies")
+    .select("thread_id")
+    .eq("author_email", me)
+    .limit(200);
+
+  if (myRepliesError && !isMissingTable(myRepliesError.message)) throw new Error(myRepliesError.message);
+
+  const participatedIds = new Set<string>();
+  for (const row of myReplies ?? []) {
+    const threadId = String(row.thread_id);
+    if (!myThreadIds.has(threadId)) participatedIds.add(threadId);
+  }
+
+  for (const threadId of participatedIds) {
+    const cached = threads.find((t) => t.id === threadId);
+    const thread =
+      cached ??
+      (await (async () => {
+        const { getBetaLoungeThread } = await import("@/lib/db/beta-lounge");
+        return getBetaLoungeThread(threadId);
+      })());
+    if (!thread) continue;
+
+    const replies = await listBetaLoungeReplies(threadId);
+    for (const reply of replies) {
+      if (reply.author_email === me) continue;
+      push({
+        id: reply.id,
+        feed_key: thread.kind,
+        channel_label: channelLabelForKind(thread.kind),
+        thread_id: threadId,
+        author_name: senderDisplayName(reply.author_email, reply.is_staff),
         body: reply.body,
         created_at: reply.created_at,
       });
@@ -471,18 +527,15 @@ export async function fetchBetaLoungeInbox(userEmail: string, limit = 40): Promi
     const peer =
       String(row.email_a) === me ? String(row.email_b) : String(row.email_a);
     const messages = await listBetaDmMessages({ threadId, limit: 200 });
-    const tops = messages.filter((m) => !m.parent_id && m.author_email === me);
-    const topIds = new Set(tops.map((t) => t.id));
 
     for (const msg of messages) {
-      if (!msg.parent_id || !topIds.has(msg.parent_id)) continue;
       if (msg.author_email === me) continue;
-      items.push({
+      push({
         id: msg.id,
         feed_key: dmFeedKey(threadId),
         channel_label: `@${displayNameFromEmail(peer)}`,
-        thread_id: msg.parent_id,
-        author_name: msg.is_staff ? "Esi team" : displayNameFromEmail(msg.author_email),
+        thread_id: msg.parent_id ?? msg.id,
+        author_name: senderDisplayName(msg.author_email, msg.is_staff),
         body: msg.body,
         created_at: msg.created_at,
       });
@@ -537,6 +590,27 @@ export async function createBetaLoungeFeedMessage(input: {
       .single();
 
     if (error) throw new Error(formatLoungeDbError(error));
+
+    const { data: dmRow } = await admin
+      .from("beta_lounge_dm_threads")
+      .select("email_a, email_b")
+      .eq("id", threadId)
+      .maybeSingle();
+
+    if (dmRow) {
+      const a = String(dmRow.email_a);
+      const b = String(dmRow.email_b);
+      const peer = a === input.author_email.trim().toLowerCase() ? b : a;
+      void notifyBetaLoungeDmRecipient({
+        dm_thread_id: threadId,
+        sender_email: input.author_email,
+        sender_name: senderDisplayName(input.author_email, input.is_staff),
+        body: input.body,
+        peer_email: peer,
+        is_reply: Boolean(input.parent_id),
+      });
+    }
+
     return { id: String(data.id), type: input.parent_id ? "message" : "thread" };
   }
 

@@ -202,10 +202,9 @@ export function AdminTeamChat({ adminEmail }: Props) {
   }, [messages, nav.kind, scrollToBottom]);
 
   useEffect(() => {
-    if (nav.kind !== "feed") return;
     const timer = setInterval(() => {
-      void loadFeed(true);
       void refreshMeta();
+      if (nav.kind === "feed") void loadFeed(true);
     }, 5000);
     return () => clearInterval(timer);
   }, [nav.kind, loadFeed, refreshMeta]);
@@ -460,7 +459,9 @@ export function AdminTeamChat({ adminEmail }: Props) {
           {nav.kind === "inbox" ? (
             <div className="esi-beta-slack__panel esi-team-chat__panel">
               <h1>Inbox</h1>
-              <p className="esi-beta-lounge__hint">Replies to your messages across team chat.</p>
+              <p className="esi-beta-lounge__hint">
+                Replies to your posts, team DMs, and threads you joined.
+              </p>
               {!inbox.length ? (
                 <p className="esi-beta-lounge__empty">Nothing new — you are caught up.</p>
               ) : (

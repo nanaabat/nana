@@ -82,14 +82,15 @@ export function notificationCopy(
   msg: NotifiableMessage,
   channelLabel: string
 ): { title: string; body: string } {
+  const label = channelLabel.startsWith("@") ? channelLabel : `#${channelLabel.replace(/^#/, "")}`;
   if (msg.type === "reply") {
     return {
-      title: `Reply in #${channelLabel}`,
+      title: `Reply in ${label}`,
       body: `${msg.author_name}: ${msg.body.slice(0, 120)}`,
     };
   }
   return {
-    title: `#${channelLabel}`,
+    title: label.startsWith("@") ? `Message from ${label.slice(1)}` : label,
     body: `${msg.author_name}: ${msg.body.slice(0, 120)}`,
   };
 }
