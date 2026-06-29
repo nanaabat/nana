@@ -61,7 +61,7 @@ const TABS: {
   {
     id: "team",
     label: "Team access",
-    blurb: "Add or remove admin emails (OG admins manage roster)",
+    blurb: "Who has admin access, what they can do, and security before/during/after adding",
     icon: (
       <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
         <circle cx="6" cy="5.5" r="2.2" stroke="currentColor" strokeWidth="1.2" />
