@@ -25,6 +25,7 @@ type Stats = {
 
 type Props = {
   adminEmail: string;
+  embedded?: boolean;
 };
 
 function formatWhen(iso: string | null | undefined) {
@@ -32,7 +33,7 @@ function formatWhen(iso: string | null | undefined) {
   return new Date(iso).toLocaleString();
 }
 
-export function AdminBetaRequests({ adminEmail }: Props) {
+export function AdminBetaRequests({ adminEmail, embedded = false }: Props) {
   const [requests, setRequests] = useState<BetaRequest[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,22 +89,24 @@ export function AdminBetaRequests({ adminEmail }: Props) {
   }
 
   return (
-    <div className="esi-admin">
-      <header className="esi-admin__hero">
-        <div className="esi-admin__hero-row">
-          <div>
-            <p className="esi-admin__eyebrow">Team · Internal console</p>
-            <h1 className="esi-admin__title">Beta invites</h1>
-            <p className="esi-admin__lede">
-              Accept applicants — Esi emails them a single-use invite code from your pool.
-            </p>
+    <div className={embedded ? "esi-admin-embedded" : "esi-admin"}>
+      {embedded ? null : (
+        <header className="esi-admin__hero">
+          <div className="esi-admin__hero-row">
+            <div>
+              <p className="esi-admin__eyebrow">Team · Internal console</p>
+              <h1 className="esi-admin__title">Beta invites</h1>
+              <p className="esi-admin__lede">
+                Accept applicants — Esi emails them a single-use invite code from your pool.
+              </p>
+            </div>
+            <span className="esi-admin__whoami" title={adminEmail}>
+              <span className="esi-admin__whoami-dot" aria-hidden />
+              {adminEmail}
+            </span>
           </div>
-          <span className="esi-admin__whoami" title={adminEmail}>
-            <span className="esi-admin__whoami-dot" aria-hidden />
-            {adminEmail}
-          </span>
-        </div>
-      </header>
+        </header>
+      )}
 
       {stats ? (
         <div className="esi-admin__stats">
