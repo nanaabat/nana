@@ -1,5 +1,13 @@
 import { jsonOk } from "@/lib/api/http-error";
-import { estimateCheckout } from "@/lib/billing/checkout-estimate";
+import {
+  applyPriceBuffer,
+  estimateCheckout,
+  grossUpForStripeFee,
+  resolveBufferPercent,
+  subtotalForCycle,
+} from "@/lib/billing/checkout-estimate";
+import { isStripeConfigured, previewTax } from "@/lib/billing/stripe";
+import { env } from "@/config/env";
 import type { BillingCycle } from "@/lib/pricing/tiers";
 
 function geoFromRequest(request: Request): { country: string; region: string } {
@@ -26,13 +34,34 @@ export async function GET(request: Request) {
 
   const country = overrideCountry?.toUpperCase() || detected.country;
   const region = overrideRegion?.toUpperCase() ?? detected.region;
+  const bufferPercent = resolveBufferPercent(env.ESI_PRICE_BUFFER_PERCENT);
 
-  const estimate = estimateCheckout({
+  let estimate = estimateCheckout({
     billingCycle,
     country,
     region,
     complimentary,
+    bufferPercent,
   });
+
+  if (!complimentary && isStripeConfigured()) {
+    const subtotalUsd = subtotalForCycle(billingCycle);
+    const { bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
+    const { chargeableUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
+    const tax = await previewTax({
+      amountUsd: chargeableUsd,
+      address: { country, state: region || undefined },
+    });
+    if (tax.active) {
+      estimate = {
+        ...estimate,
+        taxUsd: tax.taxUsd,
+        taxRatePercent: tax.taxRatePercent,
+        taxLabel: tax.jurisdiction || estimate.taxLabel,
+        totalUsd: Math.round((chargeableUsd + tax.taxUsd) * 100) / 100,
+      };
+    }
+  }
 
   return jsonOk(request, {
     ...estimate,
