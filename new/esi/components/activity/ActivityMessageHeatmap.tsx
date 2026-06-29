@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
 type Level = 0 | 1 | 2 | 3;
 
@@ -38,12 +38,13 @@ export function ActivityMessageHeatmap({
 
   const text = useMemo(() => clampMessage(message), [message]);
 
-  const levelClasses = [
-    "bg-[var(--esi-surface-elevated)]",
-    "bg-[var(--esi-heat-low)]",
-    "bg-[var(--esi-heat-mid)]",
-    "bg-[var(--esi-heat-high)]",
-  ];
+function messageCellStyle(level: Level): CSSProperties {
+  if (level === 0) {
+    return { boxShadow: "inset 0 0 0 1px var(--esi-border)" };
+  }
+  const pct = level === 1 ? 24 : level === 2 ? 52 : 82;
+  return { backgroundColor: `color-mix(in srgb, var(--esi-text) ${pct}%, transparent)` };
+}
 
   useEffect(() => {
     // Render message into a small canvas, then sample pixels into a grid.
@@ -69,7 +70,8 @@ export function ActivityMessageHeatmap({
     if (!hi) return;
 
     hi.clearRect(0, 0, hiCanvas.width, hiCanvas.height);
-    hi.fillStyle = "#ffffff";
+    const theme = document.documentElement.getAttribute("data-esi-theme");
+    hi.fillStyle = theme === "light" ? "#1d1d1f" : "#f5f5f7";
     hi.textBaseline = "middle";
     hi.textAlign = "center";
     // Pick a size that fits; tighten for longer text.
@@ -109,7 +111,8 @@ export function ActivityMessageHeatmap({
                   {Array.from({ length: 64 }).map((__, c) => (
                     <div
                       key={c}
-                      className={`h-3 w-3 rounded-sm ${levelClasses[0]}`}
+                      className="h-3 w-3 rounded-sm"
+                      style={messageCellStyle(0)}
                       aria-hidden
                     />
                   ))}
@@ -120,7 +123,8 @@ export function ActivityMessageHeatmap({
                   {row.map((lvl, c) => (
                     <div
                       key={c}
-                      className={`h-3 w-3 rounded-sm ${levelClasses[lvl]}`}
+                      className="h-3 w-3 rounded-sm"
+                      style={messageCellStyle(lvl)}
                       aria-hidden
                     />
                   ))}
@@ -134,7 +138,8 @@ export function ActivityMessageHeatmap({
           {[0, 1, 2, 3].map((l) => (
             <span
               key={l}
-              className={`h-3 w-3 rounded-sm ${levelClasses[l]}`}
+              className="h-3 w-3 rounded-sm"
+              style={messageCellStyle(l as Level)}
               aria-hidden
             />
           ))}
