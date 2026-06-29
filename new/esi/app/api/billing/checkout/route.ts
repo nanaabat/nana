@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import {
   createBetaCheckoutSession,
+  createBetaSubscriptionIntent,
   isStripeConfigured,
 } from "@/lib/billing/stripe";
 
@@ -18,7 +19,19 @@ export async function POST(request: Request) {
     });
   }
 
-  let body: { invite_code?: string; billing_cycle?: "monthly" | "yearly" };
+  let body: {
+    invite_code?: string;
+    billing_cycle?: "monthly" | "yearly";
+    ui_mode?: "hosted" | "embedded" | "elements";
+    address?: {
+      country?: string;
+      state?: string;
+      postal_code?: string;
+      line1?: string;
+      line2?: string;
+      city?: string;
+    };
+  };
   try {
     body = await request.json();
   } catch {
@@ -33,14 +46,42 @@ export async function POST(request: Request) {
     });
   }
 
+  const billingCycle = body.billing_cycle === "yearly" ? "yearly" : "monthly";
+
   try {
-    const { url } = await createBetaCheckoutSession({
+    if (body.ui_mode === "elements") {
+      const { clientSecret, subscriptionId, amountUsd } =
+        await createBetaSubscriptionIntent({
+          userId: user.id,
+          email: user.email,
+          inviteCode,
+          billingCycle,
+          address: body.address
+            ? {
+                country: body.address.country,
+                state: body.address.state,
+                postalCode: body.address.postal_code,
+                line1: body.address.line1,
+                line2: body.address.line2,
+                city: body.address.city,
+              }
+            : undefined,
+        });
+      return jsonOk(request, {
+        client_secret: clientSecret,
+        subscription_id: subscriptionId,
+        amount_usd: amountUsd,
+      });
+    }
+
+    const { url, clientSecret } = await createBetaCheckoutSession({
       userId: user.id,
       email: user.email,
       inviteCode,
-      billingCycle: body.billing_cycle === "yearly" ? "yearly" : "monthly",
+      billingCycle,
+      uiMode: body.ui_mode === "embedded" ? "embedded" : "hosted",
     });
-    return jsonOk(request, { url });
+    return jsonOk(request, { url, client_secret: clientSecret });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "checkout_failed";
     if (msg.startsWith("invite_")) {
