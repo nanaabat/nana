@@ -268,11 +268,6 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
           >
             🧰 Beta kit
           </button>
-          {isStaff ? (
-            <Link href="/team-chat" className="esi-beta-slack__channel esi-beta-slack__channel-link">
-              💬 Team chat
-            </Link>
-          ) : null}
         </nav>
       </aside>
 

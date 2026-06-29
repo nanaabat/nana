@@ -488,3 +488,80 @@
 .esi-chat-alerts__hint code {
   font-size: 0.65rem;
 }
+
+.esi-beta-slack__channels--grow {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.esi-beta-slack__channel--indent {
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+}
+
+.esi-team-chat__panel {
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+}
+
+.esi-team-chat__inbox {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.esi-team-chat__inbox-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--esi-border);
+  background: color-mix(in srgb, var(--esi-text) 3%, var(--esi-bg));
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+  color: var(--esi-text);
+}
+
+.esi-team-chat__inbox-item:hover {
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-bg));
+}
+
+.esi-team-chat__inbox-meta {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-team-chat__inbox-preview {
+  font-size: 0.84rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-team-chat__pinned {
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--esi-border);
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
+}
+
+.esi-team-chat__pinned-label {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--esi-text-muted);
+}
+
+.esi-team-chat__pinned-item {
+  margin: 0.25rem 0;
+  font-size: 0.82rem;
+}
+
+.esi-team-chat__msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
