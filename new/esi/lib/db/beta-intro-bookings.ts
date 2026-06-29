@@ -9,6 +9,8 @@ export type BetaIntroBookingRow = {
   ends_at: string;
   applicant_email: string;
   status: "confirmed" | "cancelled";
+  booking_kind: "intro" | "office";
+  member_user_id: string | null;
   created_at: string;
 };
 
@@ -82,6 +84,7 @@ export async function createIntroBooking(params: {
       ends_at: endsAt.toISOString(),
       applicant_email: applicantEmail,
       status: "confirmed",
+      booking_kind: "intro",
     })
     .select("*")
     .single();
@@ -110,6 +113,81 @@ export async function cancelIntroBooking(params: {
     .eq("id", params.bookingId)
     .eq("applicant_email", email)
     .eq("status", "confirmed")
+    .select("id");
+
+  if (error) throw new Error(error.message);
+  if (!data?.length) return { ok: false, reason: "not_found" };
+  return { ok: true };
+}
+
+export async function createOfficeBooking(params: {
+  memberUserId: string;
+  memberEmail: string;
+  startsAt: string;
+}): Promise<
+  | { ok: true; booking: BetaIntroBookingRow }
+  | { ok: false; reason: "not_configured" | "slot_unavailable" | "invalid_slot" }
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "not_configured" };
+
+  const config = getBetaIntroSchedulerConfig();
+  if (!config.hosts.length) return { ok: false, reason: "not_configured" };
+
+  const startsAt = new Date(params.startsAt);
+  if (Number.isNaN(startsAt.getTime())) {
+    return { ok: false, reason: "invalid_slot" };
+  }
+
+  const endsAt = new Date(startsAt.getTime() + config.slotMinutes * 60 * 1000);
+  const memberEmail = params.memberEmail.trim().toLowerCase();
+
+  const existing = await listConfirmedIntroBookings(new Date().toISOString());
+  if (!existing) return { ok: false, reason: "not_configured" };
+
+  const hostEmail = resolveHostForSlot(startsAt.toISOString(), existing);
+  if (!hostEmail) return { ok: false, reason: "slot_unavailable" };
+
+  const { data, error } = await admin
+    .from("beta_intro_bookings")
+    .insert({
+      host_email: hostEmail,
+      starts_at: startsAt.toISOString(),
+      ends_at: endsAt.toISOString(),
+      applicant_email: memberEmail,
+      member_user_id: params.memberUserId,
+      status: "confirmed",
+      booking_kind: "office",
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    if (/duplicate|unique/i.test(error.message)) {
+      return { ok: false, reason: "slot_unavailable" };
+    }
+    throw new Error(error.message);
+  }
+
+  return { ok: true, booking: data as BetaIntroBookingRow };
+}
+
+export async function cancelOfficeBooking(params: {
+  bookingId: string;
+  memberUserId: string;
+  memberEmail: string;
+}): Promise<{ ok: true } | { ok: false; reason: "not_found" | "not_configured" }> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "not_configured" };
+
+  const email = params.memberEmail.trim().toLowerCase();
+  const { data, error } = await admin
+    .from("beta_intro_bookings")
+    .update({ status: "cancelled" })
+    .eq("id", params.bookingId)
+    .eq("booking_kind", "office")
+    .eq("status", "confirmed")
+    .or(`member_user_id.eq.${params.memberUserId},applicant_email.eq.${email}`)
     .select("id");
 
   if (error) throw new Error(error.message);

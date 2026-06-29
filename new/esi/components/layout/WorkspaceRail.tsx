@@ -76,6 +76,13 @@ function RailIcon({ name }: { name: string }) {
           <path d="M2 12V8M6 12V5M10 12V9M14 12V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
         </svg>
       );
+    case "beta":
+      return (
+        <svg {...common}>
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M5.5 8h5M8 5.5v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -88,6 +95,7 @@ function isActive(pathname: string, href: string): boolean {
   return false;
 }
 
+const BETA_LINK = { href: "/beta-lounge", label: "Beta lounge", icon: "beta" } as const;
 const ADMIN_LINK = { href: "/admin", label: "Analytics", icon: "analytics" } as const;
 
 type WorkspaceRailProps = {
@@ -95,11 +103,12 @@ type WorkspaceRailProps = {
   userEmail: string;
   planLabel: string;
   isAdmin?: boolean;
+  isBetaEngineer?: boolean;
 };
 
 type RailItem = { href: string; label: string; icon: string };
 
-export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false }: WorkspaceRailProps) {
+export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false, isBetaEngineer = false }: WorkspaceRailProps) {
   const pathname = usePathname() ?? "/studio";
 
   function link(item: RailItem) {
@@ -129,6 +138,12 @@ export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false 
         {PRIMARY.map(link)}
         <div className="esi-workspace__rail-divider" aria-hidden />
         {SECONDARY.map(link)}
+      {isBetaEngineer ? (
+        <>
+          <div className="esi-workspace__rail-divider" aria-hidden />
+          {link(BETA_LINK)}
+        </>
+      ) : null}
       {isAdmin ? (
         <>
           <div className="esi-workspace__rail-divider" aria-hidden />

@@ -11,6 +11,7 @@ interface AppShellProps {
   userEmail: string;
   planLabel: string;
   isAdmin?: boolean;
+  isBetaEngineer?: boolean;
 }
 
 export function AppShell({
@@ -23,6 +24,7 @@ export function AppShell({
   userEmail,
   planLabel,
   isAdmin = false,
+  isBetaEngineer = false,
 }: AppShellProps) {
   return (
       <div className="esi-workspace">
@@ -31,6 +33,7 @@ export function AppShell({
         userEmail={userEmail}
         planLabel={planLabel}
         isAdmin={isAdmin}
+        isBetaEngineer={isBetaEngineer}
       />
       <div className="esi-workspace__main">
         <WorkspaceHeader
