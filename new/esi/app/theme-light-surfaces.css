@@ -353,13 +353,13 @@ html[data-esi-theme="light"] {
   }
 
   .esi-workspace-vault-card {
-    border-color: rgba(0, 0, 0, 0.08);
-    background: rgba(0, 0, 0, 0.02);
+    border-color: var(--esi-border);
+    background: var(--esi-bg);
   }
 
   .esi-workspace-vault-card:hover {
-    border-color: rgba(0, 0, 0, 0.14);
-    background: rgba(0, 0, 0, 0.04);
+    border-color: var(--esi-text);
+    background: var(--esi-bg);
   }
 
   .esi-workspace-vault-card__dot {
@@ -372,25 +372,25 @@ html[data-esi-theme="light"] {
   }
 
   html:has(.esi-workspace) .esi-feed__tabs {
-    border-color: rgba(0, 0, 0, 0.08);
-    background: rgba(0, 0, 0, 0.03);
+    border-color: var(--esi-border);
+    background: var(--esi-bg);
   }
 
   html:has(.esi-workspace) .esi-feed__tab.is-active {
-    background: rgba(0, 0, 0, 0.08);
-    color: var(--esi-text);
+    background: var(--esi-accent);
+    color: var(--esi-on-accent);
   }
 
   html:has(.esi-workspace) .esi-feed__composer,
   html:has(.esi-workspace) .esi-feed__card,
   html:has(.esi-workspace) .esi-studio-chronicle__vault {
-    border-color: rgba(0, 0, 0, 0.08);
-    background: rgba(0, 0, 0, 0.02);
+    border-color: var(--esi-border);
+    background: var(--esi-bg);
   }
 
   html:has(.esi-workspace) .esi-studio-chronicle__empty {
-    border-color: rgba(0, 0, 0, 0.1);
-    background: rgba(0, 0, 0, 0.02);
+    border-color: var(--esi-border);
+    background: var(--esi-bg);
   }
 
   .esi-tm-cockpit__vault-tab {
@@ -403,10 +403,8 @@ html[data-esi-theme="light"] {
   }
 
   .esi-tm-machine {
-    border-color: rgba(0, 0, 0, 0.1);
-    background:
-      radial-gradient(ellipse 90% 70% at 50% 0%, rgba(0, 0, 0, 0.04), transparent 58%),
-      rgba(0, 0, 0, 0.02);
+    border-color: var(--esi-border);
+    background: var(--esi-bg);
   }
 
   .esi-tm-machine__bezel {

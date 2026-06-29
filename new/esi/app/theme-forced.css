@@ -120,16 +120,16 @@ html[data-esi-theme="dark"]:has(.esi-waitlist-page) {
 
 html[data-esi-theme="light"]:has(.esi-workspace) {
   --esi-bg: #ffffff;
-  --esi-surface: #f4f4f5;
-  --esi-surface-elevated: #ebebec;
-  --esi-border: #d4d4d8;
+  --esi-surface: #ffffff;
+  --esi-surface-elevated: #ffffff;
+  --esi-border: #d2d2d7;
 }
 
 html[data-esi-theme="dark"]:has(.esi-workspace) {
-  --esi-bg: #0c0c0d;
-  --esi-surface: rgba(255, 255, 255, 0.03);
-  --esi-surface-elevated: rgba(255, 255, 255, 0.05);
-  --esi-border: rgba(255, 255, 255, 0.08);
+  --esi-bg: #000000;
+  --esi-surface: #000000;
+  --esi-surface-elevated: #000000;
+  --esi-border: rgba(255, 255, 255, 0.12);
 }
 
 /* Light component overrides (mirrors theme-light.css) */
@@ -231,38 +231,28 @@ html[data-esi-theme="light"] .esi-workspace {
 }
 
 html[data-esi-theme="light"] .esi-workspace__rail {
-  border-right-color: rgba(0, 0, 0, 0.08);
-  background: rgba(255, 255, 255, 0.92);
-}
-
-html[data-esi-theme="light"] .esi-workspace__rail-brand .esi-wordmark,
-html[data-esi-theme="light"] .esi-workspace__header-title,
-html[data-esi-theme="light"] .esi-workspace-hero__display {
-  color: var(--esi-text);
-}
-
-html[data-esi-theme="light"] .esi-workspace__rail-link {
-  color: rgba(0, 0, 0, 0.55);
+  border-right-color: var(--esi-border);
+  background: #ffffff;
 }
 
 html[data-esi-theme="light"] .esi-workspace__header {
-  border-bottom-color: rgba(0, 0, 0, 0.08);
-  background: rgba(255, 255, 255, 0.88);
+  border-bottom-color: var(--esi-border);
+  background: #ffffff;
 }
 
 html[data-esi-theme="dark"]:has(.esi-workspace) body,
 html[data-esi-theme="dark"] .esi-workspace {
-  background: #0c0c0d;
+  background: #000000;
 }
 
 html[data-esi-theme="dark"] .esi-workspace__rail {
-  border-right-color: rgba(255, 255, 255, 0.06);
-  background: rgba(12, 12, 13, 0.72);
+  border-right-color: var(--esi-border);
+  background: #000000;
 }
 
 html[data-esi-theme="dark"] .esi-workspace__header {
-  border-bottom-color: rgba(255, 255, 255, 0.06);
-  background: rgba(12, 12, 13, 0.55);
+  border-bottom-color: var(--esi-border);
+  background: #000000;
 }
 
 html[data-esi-theme="light"] .esi-pricing-page__header {

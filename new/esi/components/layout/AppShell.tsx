@@ -23,8 +23,7 @@ export function AppShell({
   planLabel,
 }: AppShellProps) {
   return (
-    <div className="esi-workspace">
-      <div className="esi-workspace__ambient" aria-hidden />
+      <div className="esi-workspace">
       <WorkspaceRail
         userName={userDisplayName}
         userEmail={userEmail}
