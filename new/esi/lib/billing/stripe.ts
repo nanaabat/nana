@@ -275,8 +275,7 @@ export async function createBetaSubscriptionIntent(params: {
   const meta = inviteMetadata(invite);
 
   // Base price + optional revenue margin ("service fee", not tax), grossed up
-  // so Stripe's processing fee is recovered. Tax is NOT folded in — Stripe Tax
-  // adds it on top (tax_behavior: exclusive) based on the billing address.
+  // so Stripe's processing fee is recovered. Beta is all-in — no sales tax added.
   const subtotalUsd = subtotalForCycle(cycle);
   const bufferPercent = resolveBufferPercent(env.ESI_PRICE_BUFFER_PERCENT);
   const { bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
@@ -300,11 +299,7 @@ export async function createBetaSubscriptionIntent(params: {
     city: address.city || undefined,
   };
 
-  // Probe Stripe Tax so we only enable automatic_tax when it's actually
-  // activated (otherwise subscription creation would fail outright).
-  const taxPreview = await previewTax({ amountUsd: chargeableUsd, address });
-  const taxEnabled = taxPreview.active;
-
+  // Beta checkout is all-in at chargeableUsd — do not add Stripe Tax on top.
   const existing = await fetchUserSubscription(params.userId);
   let customerId = existing?.stripe_customer_id ?? null;
   if (!customerId) {
@@ -327,12 +322,12 @@ export async function createBetaSubscriptionIntent(params: {
           product: productId,
           unit_amount: unitAmount,
           recurring: { interval },
-          tax_behavior: "exclusive",
+          tax_behavior: "inclusive",
         },
         quantity: 1,
       },
     ],
-    automatic_tax: { enabled: taxEnabled },
+    automatic_tax: { enabled: false },
     payment_behavior: "default_incomplete",
     payment_settings: {
       save_default_payment_method: "on_subscription",
@@ -348,8 +343,8 @@ export async function createBetaSubscriptionIntent(params: {
       billing_cycle: cycle,
       subtotal_usd: subtotalUsd.toFixed(2),
       processing_fee_usd: processingFeeUsd.toFixed(2),
-      tax_usd: taxPreview.taxUsd.toFixed(2),
-      tax_jurisdiction: taxPreview.jurisdiction,
+      tax_usd: "0.00",
+      tax_jurisdiction: "",
     },
   });
 
@@ -371,12 +366,10 @@ export async function createBetaSubscriptionIntent(params: {
     throw new Error("subscription_missing_client_secret");
   }
 
-  // Prefer the authoritative invoice total (includes Stripe Tax); fall back to
-  // our computed charge + previewed tax if the invoice isn't expanded.
   const amountUsd =
     invoice && typeof invoice !== "string" && invoice.total != null
       ? invoice.total / 100
-      : chargeableUsd + taxPreview.taxUsd;
+      : chargeableUsd;
 
   await trackCheckoutStarted({ userId: params.userId, invite, billingCycle: cycle });
 

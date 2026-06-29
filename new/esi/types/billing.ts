@@ -47,6 +47,6 @@ export const BETA_PRICE_USD = 20;
 
 /** Shown wherever we quote the monthly price — Stripe may add fees and tax. */
 export const BETA_PRICE_FOOTNOTE =
-  "Estimates include Stripe processing and sales tax by location. Final amounts confirmed on Stripe.";
+  "Includes Stripe processing. Final amount confirmed at checkout.";
 
 export const ACTIVE_SUBSCRIPTION_STATUSES: SubscriptionStatus[] = ["active", "trialing"];

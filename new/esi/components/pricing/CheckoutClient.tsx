@@ -4,11 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startProCheckout } from "@/lib/billing/start-pro-checkout";
-import {
-  COUNTRY_OPTIONS,
-  US_STATE_OPTIONS,
-  type CheckoutEstimate,
-} from "@/lib/billing/checkout-estimate";
+import { type CheckoutEstimate } from "@/lib/billing/checkout-estimate";
 import {
   buildCheckoutPath,
   pricingPage,
@@ -56,9 +52,6 @@ export function CheckoutClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [estimate, setEstimate] = useState<CheckoutEstimate | null>(null);
-  const [country, setCountry] = useState("US");
-  const [region, setRegion] = useState("");
-  const [showLocation, setShowLocation] = useState(false);
 
   useEffect(() => {
     setBillingCycle(initialCycle);
@@ -84,8 +77,6 @@ export function CheckoutClient({
   const loadEstimate = useCallback(async () => {
     const params = new URLSearchParams({ cycle: billingCycle });
     if (complimentary) params.set("complimentary", "1");
-    if (country) params.set("country", country);
-    if (region) params.set("region", region);
     try {
       const res = await fetch(`/api/billing/estimate?${params.toString()}`);
       const data = await res.json();
@@ -95,22 +86,19 @@ export function CheckoutClient({
           bufferUsd: data.bufferUsd ?? 0,
           bufferPercent: data.bufferPercent ?? 0,
           stripeFeeUsd: data.stripeFeeUsd,
-          taxUsd: data.taxUsd,
-          taxRatePercent: data.taxRatePercent,
-          taxLabel: data.taxLabel,
+          taxUsd: 0,
+          taxRatePercent: 0,
+          taxLabel: "",
           jurisdiction: data.jurisdiction,
           chargeableUsd: data.chargeableUsd ?? data.totalUsd,
           totalUsd: data.totalUsd,
           periodLabel: data.periodLabel,
         });
-        if (!region && data.detected?.region && country === "US") {
-          setRegion(data.detected.region);
-        }
       }
     } catch {
       // keep last estimate
     }
-  }, [billingCycle, complimentary, country, region]);
+  }, [billingCycle, complimentary]);
 
   useEffect(() => {
     void loadEstimate();
@@ -225,9 +213,7 @@ export function CheckoutClient({
   const subtotal = estimate?.subtotalUsd ?? 0;
   const bufferUsd = estimate?.bufferUsd ?? 0;
   const bufferPct = estimate?.bufferPercent ?? 0;
-  const tax = estimate?.taxUsd ?? 0;
   const stripeFee = estimate?.stripeFeeUsd ?? 0;
-  const taxPct = estimate?.taxRatePercent ?? 0;
   const period = estimate?.periodLabel ?? (billingCycle === "yearly" ? "per year" : "per month");
 
   return (
@@ -304,67 +290,11 @@ export function CheckoutClient({
                   <dt>Processing</dt>
                   <dd>${formatUsd(stripeFee)}</dd>
                 </div>
-                <div>
-                  <dt>
-                    Tax ({taxPct > 0 ? `${taxPct}%` : "0%"})
-                    <button
-                      type="button"
-                      className="esi-checkout-split__tax-edit"
-                      onClick={() => setShowLocation((v) => !v)}
-                      aria-label="Change tax location"
-                    >
-                      ⓘ
-                    </button>
-                  </dt>
-                  <dd>${formatUsd(tax)}</dd>
-                </div>
                 <div className="esi-checkout-split__breakdown-total">
                   <dt>Total due today</dt>
                   <dd>${formatUsd(total)}</dd>
                 </div>
               </dl>
-
-              {showLocation ? (
-                <div className="esi-checkout-split__location-panel">
-                  <label className="esi-checkout-split__location-field">
-                    <span>Country</span>
-                    <select
-                      className="esi-checkout-split__location-select"
-                      value={country}
-                      onChange={(e) => {
-                        setCountry(e.target.value);
-                        if (e.target.value !== "US") setRegion("");
-                      }}
-                    >
-                      {COUNTRY_OPTIONS.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {country === "US" ? (
-                    <label className="esi-checkout-split__location-field">
-                      <span>State</span>
-                      <select
-                        className="esi-checkout-split__location-select"
-                        value={region}
-                        onChange={(e) => setRegion(e.target.value)}
-                      >
-                        <option value="">Auto-detect</option>
-                        {US_STATE_OPTIONS.map((s) => (
-                          <option key={s.code} value={s.code}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : null}
-                  {estimate.taxLabel ? (
-                    <p className="esi-checkout-split__location-note">{estimate.taxLabel}</p>
-                  ) : null}
-                </div>
-              ) : null}
             </>
           ) : null}
         </div>
@@ -451,8 +381,8 @@ export function CheckoutClient({
                   <CheckoutPaymentForm
                     inviteCode={inviteCode.trim()}
                     billingCycle={billingCycle}
-                    country={country}
-                    region={region}
+                    country="US"
+                    region=""
                     onError={setError}
                   />
                 </>
