@@ -18,7 +18,7 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
   --esi-surface-elevated: #ffffff;
   --esi-border: #d2d2d7;
   --esi-text: #1d1d1f;
-  --esi-text-muted: #6e6e73;
+  --esi-text-muted: #48484a;
   --esi-accent: #1d1d1f;
   --esi-accent-hover: #000000;
   --esi-on-accent: #ffffff;
@@ -27,7 +27,7 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
   --esi-pricing-cycle-bg: #ffffff;
   --esi-pricing-cycle-border: #d2d2d7;
   --esi-pricing-cycle-active: #ffffff;
-  --esi-pricing-muted: #6e6e73;
+  --esi-pricing-muted: #48484a;
   --esi-tm-ink-r: 29;
   --esi-tm-ink-g: 29;
   --esi-tm-ink-b: 31;
@@ -45,7 +45,7 @@ html[data-esi-theme="dark"]:has(.esi-workspace) {
   --esi-surface-elevated: #000000;
   --esi-border: rgba(255, 255, 255, 0.12);
   --esi-text: #f5f5f7;
-  --esi-text-muted: rgba(245, 245, 247, 0.55);
+  --esi-text-muted: rgba(245, 245, 247, 0.62);
   --esi-accent: #f5f5f7;
   --esi-accent-hover: #ffffff;
   --esi-on-accent: #000000;
@@ -417,8 +417,45 @@ html:has(.esi-workspace) .esi-pulse__share {
 }
 
 html:has(.esi-workspace) .esi-pulse__range.is-active {
-  background: var(--esi-bg);
-  border: 1px solid var(--esi-border);
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border: 1px solid var(--esi-accent);
+  border-radius: 0;
+}
+
+html:has(.esi-workspace) .esi-pulse__tab {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-pulse__range,
+html:has(.esi-workspace) .esi-pulse__range:not(.is-active) {
+  color: var(--esi-text-muted);
+  border-radius: 0;
+}
+
+html:has(.esi-workspace) .esi-activity-stats {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-activity-stats__item p:first-child {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-activity-stats__item p:last-child {
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-activity-heatmap__header,
+html:has(.esi-workspace) .esi-activity-heatmap__y,
+html:has(.esi-workspace) .esi-activity-heatmap__legend {
+  color: var(--esi-text-muted);
+}
+
+html:has(.esi-workspace) .esi-pulse__copied {
+  font-size: 0.76rem;
+  color: var(--esi-text-muted);
 }
 
 /* ─── Profile / settings dual cards ─── */
