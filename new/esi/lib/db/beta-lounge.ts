@@ -277,3 +277,97 @@ export async function listMemberOfficeBookings(
     status: string;
   }[];
 }
+
+export type LoungeFeedMessage = {
+  id: string;
+  type: "thread" | "reply";
+  thread_id: string;
+  author_user_id: string;
+  author_email: string;
+  author_name: string;
+  author_initial: string;
+  body: string;
+  is_staff: boolean;
+  created_at: string;
+  reply_count?: number;
+  thread_title?: string;
+  status?: "open" | "resolved";
+};
+
+function initialFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? "?";
+  return local.charAt(0).toUpperCase();
+}
+
+export async function fetchChannelFeed(
+  channel: BetaLoungeKind,
+  since?: string
+): Promise<LoungeFeedMessage[]> {
+  const threads = await listBetaLoungeThreads({ kind: channel, limit: 80 });
+  const messages: LoungeFeedMessage[] = [];
+
+  for (const thread of threads) {
+    if (since && thread.created_at <= since) {
+      const replies = await listBetaLoungeReplies(thread.id);
+      for (const reply of replies) {
+        if (reply.created_at > since) {
+          messages.push({
+            id: reply.id,
+            type: "reply",
+            thread_id: thread.id,
+            author_user_id: reply.author_user_id,
+            author_email: reply.author_email,
+            author_name: reply.is_staff ? "Esi team" : displayNameFromEmail(reply.author_email),
+            author_initial: reply.is_staff ? "E" : initialFromEmail(reply.author_email),
+            body: reply.body,
+            is_staff: reply.is_staff,
+            created_at: reply.created_at,
+            thread_title: thread.title,
+          });
+        }
+      }
+      continue;
+    }
+
+    messages.push({
+      id: thread.id,
+      type: "thread",
+      thread_id: thread.id,
+      author_user_id: thread.author_user_id,
+      author_email: thread.author_email,
+      author_name: displayNameFromEmail(thread.author_email),
+      author_initial: initialFromEmail(thread.author_email),
+      body: thread.body,
+      is_staff: false,
+      created_at: thread.created_at,
+      reply_count: thread.reply_count,
+      thread_title: thread.title,
+      status: thread.status,
+    });
+
+    const replies = await listBetaLoungeReplies(thread.id);
+    for (const reply of replies) {
+      if (since && reply.created_at <= since) continue;
+      messages.push({
+        id: reply.id,
+        type: "reply",
+        thread_id: thread.id,
+        author_user_id: reply.author_user_id,
+        author_email: reply.author_email,
+        author_name: reply.is_staff ? "Esi team" : displayNameFromEmail(reply.author_email),
+        author_initial: reply.is_staff ? "E" : initialFromEmail(reply.author_email),
+        body: reply.body,
+        is_staff: reply.is_staff,
+        created_at: reply.created_at,
+        thread_title: thread.title,
+      });
+    }
+  }
+
+  return messages.sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+export function titleFromMessage(body: string): string {
+  const line = body.split("\n").find((l) => l.trim())?.trim() ?? body.trim();
+  return line.slice(0, 120) || "New message";
+}

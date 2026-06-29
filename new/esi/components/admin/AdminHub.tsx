@@ -5,9 +5,11 @@ import { LandingAnalyticsDashboard } from "@/components/admin/LandingAnalyticsDa
 import { AdminContentPublisher } from "@/components/admin/AdminContentPublisher";
 import { AdminBetaRequests } from "@/components/admin/AdminBetaRequests";
 import { AdminTeamMembers } from "@/components/admin/AdminTeamMembers";
+import { BetaHostCalendarPanel } from "@/components/beta/BetaHostCalendarPanel";
 import "@/app/admin-analytics.css";
+import "@/app/beta-lounge.css";
 
-type AdminTab = "analytics" | "beta" | "changelog" | "team_news" | "team";
+type AdminTab = "analytics" | "beta" | "host_calendar" | "changelog" | "team_news" | "team";
 
 const TABS: {
   id: AdminTab;
@@ -33,6 +35,17 @@ const TABS: {
       <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
         <path d="M2.5 4.5h11v8h-11z" stroke="currentColor" strokeWidth="1.3" />
         <path d="M2.5 7h11M5.5 4.5V3M10.5 4.5V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    id: "host_calendar",
+    label: "Host calendar",
+    blurb: "Upcoming intro & office sessions with prep to-dos — sync to Google or Outlook",
+    icon: (
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
+        <rect x="2" y="3" width="12" height="11" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M2 6h12M5 1.5V4M11 1.5V4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -75,9 +88,10 @@ const TABS: {
 type AdminHubProps = {
   adminEmail: string;
   isOgAdmin: boolean;
+  isHost?: boolean;
 };
 
-export function AdminHub({ adminEmail, isOgAdmin }: AdminHubProps) {
+export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProps) {
   const [tab, setTab] = useState<AdminTab>("analytics");
   const active = TABS.find((t) => t.id === tab) ?? TABS[0];
 
@@ -117,6 +131,14 @@ export function AdminHub({ adminEmail, isOgAdmin }: AdminHubProps) {
         <LandingAnalyticsDashboard adminEmail={adminEmail} embedded />
       ) : tab === "beta" ? (
         <AdminBetaRequests adminEmail={adminEmail} embedded />
+      ) : tab === "host_calendar" ? (
+        isHost ? (
+          <BetaHostCalendarPanel hostEmail={adminEmail} />
+        ) : (
+          <p className="esi-admin__panel-note">
+            Add your email to <code>ESI_BETA_SCHEDULER_HOSTS</code> to see host prep calendar and ICS sync.
+          </p>
+        )
       ) : tab === "team" ? (
         <AdminTeamMembers adminEmail={adminEmail} isOgAdmin={isOgAdmin} />
       ) : (

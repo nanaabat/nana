@@ -4,6 +4,7 @@ import { env } from "@/config/env";
 import { getAdminUserOrNull, isOgAdminEmail } from "@/lib/auth/require-admin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { AdminHub } from "@/components/admin/AdminHub";
+import { isSchedulerHost } from "@/lib/beta/host-calendar";
 
 function configuredAdminCount(): number {
   const raw = env.ESI_ADMIN_EMAILS?.trim();
@@ -53,6 +54,7 @@ export default async function AdminPage() {
     <AdminHub
       adminEmail={admin.email ?? "admin"}
       isOgAdmin={isOgAdminEmail(admin.email)}
+      isHost={isSchedulerHost(admin.email)}
     />
   );
 }
