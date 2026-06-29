@@ -21,6 +21,18 @@
   .esi-beta-slack__sidebar {
     display: none;
   }
+  .esi-beta-slack.is-mobile-nav-open .esi-beta-slack__sidebar {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(15rem, 85vw);
+    max-height: 100vh;
+    box-shadow: 0 0 0 9999px color-mix(in srgb, var(--esi-text) 35%, transparent);
+  }
+  .esi-beta-slack__mobile-nav-toggle {
+    display: inline-flex;
+  }
 }
 
 .esi-beta-slack__sidebar {
@@ -250,7 +262,8 @@
   align-items: flex-end;
 }
 
-.esi-beta-slack__composer textarea {
+.esi-beta-slack__composer textarea,
+.esi-chat-composer-wrap textarea {
   flex: 1;
   border: 1px solid var(--esi-border);
   background: var(--esi-bg);
@@ -259,6 +272,7 @@
   font-size: 0.88rem;
   resize: none;
   min-height: 2.5rem;
+  width: 100%;
 }
 
 .esi-beta-slack__composer-hint {
@@ -564,4 +578,89 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
+}
+
+.esi-beta-slack__channel {
+  position: relative;
+}
+
+.esi-chat-unread-badge {
+  margin-left: auto;
+  min-width: 1.15rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  background: color-mix(in srgb, var(--esi-accent, #6366f1) 85%, black);
+  color: #fff;
+}
+
+.esi-chat-mention {
+  color: var(--esi-accent, #6366f1);
+  background: color-mix(in srgb, var(--esi-accent, #6366f1) 12%, transparent);
+  border-radius: 0.2rem;
+  padding: 0 0.15rem;
+  font-weight: 600;
+}
+
+.esi-chat-composer-wrap {
+  position: relative;
+  flex: 1;
+}
+
+.esi-chat-mention-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 0.25rem);
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--esi-border);
+  border-radius: 0.45rem;
+  background: var(--esi-bg);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--esi-text) 12%, transparent);
+  max-height: 12rem;
+  overflow-y: auto;
+  z-index: 20;
+}
+
+.esi-chat-mention-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--esi-text);
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.3rem;
+  font-size: 0.84rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.esi-chat-mention-menu button span {
+  color: var(--esi-text-muted);
+  font-size: 0.76rem;
+}
+
+.esi-chat-mention-menu button.is-active,
+.esi-chat-mention-menu button:hover {
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-beta-slack__mobile-nav-toggle {
+  display: none;
+  align-items: center;
+  margin: 0.5rem 0.75rem 0;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--esi-border);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
+  color: var(--esi-text);
+  font-size: 0.82rem;
+  cursor: pointer;
 }

@@ -66,3 +66,32 @@ export function senderDisplayName(email: string, isStaff?: boolean): string {
   if (isStaff) return "Esi team";
   return displayNameFromEmail(email);
 }
+
+export async function notifyMentionRecipient(input: {
+  surface: "beta_lounge" | "team_chat";
+  recipient_email: string;
+  sender_email: string;
+  sender_name: string;
+  feed_key: string;
+  body: string;
+}): Promise<void> {
+  if (!isResendConfigured()) return;
+
+  const to = input.recipient_email.trim().toLowerCase();
+  const sender = input.sender_email.trim().toLowerCase();
+  if (!to || to === sender) return;
+
+  const path = input.surface === "beta_lounge" ? "/beta-lounge" : "/team-chat";
+  const label =
+    input.feed_key.startsWith("dm:") ? "Direct message" : `#${input.feed_key.replace(/^custom:/, "")}`;
+
+  await sendChatEmailNotify({
+    to,
+    subject: `${input.sender_name} mentioned you in ${label}`,
+    sender_name: input.sender_name,
+    context_label: `Mention in ${label}`,
+    body: input.body,
+    open_url: chatOpenUrl(path),
+    open_label: input.surface === "beta_lounge" ? "Open Beta Lounge" : "Open team chat",
+  }).catch(() => undefined);
+}

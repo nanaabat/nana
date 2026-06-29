@@ -9,6 +9,9 @@ import {
   dmFeedKey,
 } from "@/lib/admin/team-chat-channels";
 import { notifyTeamChatRecipient, senderDisplayName } from "@/lib/chat/inbox-notify";
+import type { MentionMember } from "@/lib/chat/mentions";
+import { sanitizeChatMessageBody } from "@/lib/chat/message-security";
+import { recordChatMentions } from "@/lib/db/chat-social";
 import { fetchTeamAdminRoster } from "@/lib/db/team-admins";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
@@ -604,6 +607,7 @@ export async function createTeamChatMessage(input: {
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
   await assertFeedAccess(input.channel, input.author_email);
+  const body = sanitizeChatMessageBody(input.body, 8000);
 
   if (input.parent_id) {
     const { data: parent, error: parentError } = await admin
@@ -624,7 +628,7 @@ export async function createTeamChatMessage(input: {
       channel: input.channel,
       author_user_id: input.author_user_id,
       author_email: input.author_email.trim().toLowerCase(),
-      body: input.body.trim().slice(0, 8000),
+      body,
       parent_id: input.parent_id ?? null,
     })
     .select("*")
@@ -633,14 +637,33 @@ export async function createTeamChatMessage(input: {
   if (error) throw new Error(formatTeamChatDbError(error));
   const row = mapRow(data as Record<string, unknown>);
 
+  const roster = await teamMentionRoster(input.author_email);
+  await recordChatMentions({
+    surface: "team_chat",
+    message_id: row.id,
+    feed_key: input.channel,
+    author_email: input.author_email,
+    body,
+    roster,
+  });
+
   void notifyTeamChatMessageRecipients({
     channel: input.channel,
     author_email: input.author_email,
-    body: input.body,
+    body,
     parent_id: input.parent_id ?? null,
   });
 
   return row;
+}
+
+async function teamMentionRoster(authorEmail: string): Promise<MentionMember[]> {
+  const roster = await fetchTeamChatRoster(authorEmail);
+  const me = authorEmail.trim().toLowerCase();
+  return [
+    ...roster.map((m) => ({ email: m.email, name: m.name })),
+    { email: me, name: displayNameFromEmail(me) },
+  ];
 }
 
 async function notifyTeamChatMessageRecipients(input: {

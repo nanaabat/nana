@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   TEAM_CHAT_CHANNELS,
   dmFeedKey,
@@ -8,6 +8,9 @@ import {
 } from "@/lib/admin/team-chat-channels";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 import { ChatAlertsBar } from "@/components/chat/ChatAlertsBar";
+import { ChatMentionComposer } from "@/components/chat/ChatMentionComposer";
+import { ChatMessageText } from "@/components/chat/ChatMessageText";
+import { ChatUnreadBadge } from "@/components/chat/ChatUnreadBadge";
 import {
   notificationCopy,
   pickMessagesForNotification,
@@ -39,6 +42,22 @@ type InboxItem = {
   created_at: string;
 };
 
+type MentionItem = {
+  id: string;
+  feed_key: string;
+  channel_label: string;
+  author_email: string;
+  body_preview: string;
+  created_at: string;
+};
+
+type UnreadSummary = {
+  total: number;
+  inbox_unread: number;
+  mentions_unread: number;
+  by_feed: Record<string, number>;
+};
+
 type DmThread = {
   id: string;
   peer_email: string;
@@ -57,6 +76,7 @@ type RosterMember = { email: string; name: string };
 
 type Nav =
   | { kind: "inbox" }
+  | { kind: "mentions" }
   | { kind: "drafts" }
   | { kind: "feed"; key: TeamChatFeedKey; label: string; description: string };
 
@@ -84,6 +104,14 @@ export function AdminTeamChat({ adminEmail }: Props) {
   const [messages, setMessages] = useState<FeedMessage[]>([]);
   const [pinned, setPinned] = useState<FeedMessage[]>([]);
   const [inbox, setInbox] = useState<InboxItem[]>([]);
+  const [mentions, setMentions] = useState<MentionItem[]>([]);
+  const [unread, setUnread] = useState<UnreadSummary>({
+    total: 0,
+    inbox_unread: 0,
+    mentions_unread: 0,
+    by_feed: {},
+  });
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [dmThreads, setDmThreads] = useState<DmThread[]>([]);
   const [roster, setRoster] = useState<RosterMember[]>([]);
   const [customChannels, setCustomChannels] = useState<CustomChannel[]>([]);
@@ -101,6 +129,23 @@ export function AdminTeamChat({ adminEmail }: Props) {
   const seenIdsRef = useRef<Set<string>>(new Set());
 
   const feedKey = nav.kind === "feed" ? nav.key : null;
+  const mentionRoster = useMemo(
+    () => roster.map((m) => ({ email: m.email, name: m.name })),
+    [roster]
+  );
+
+  const markFeedRead = useCallback(async (key: string) => {
+    try {
+      await fetch("/api/admin/team-chat/read", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feed_key: key }),
+      });
+    } catch {
+      /* optional */
+    }
+  }, []);
 
   const scrollToBottom = useCallback(() => {
     const el = feedRef.current;
@@ -109,20 +154,26 @@ export function AdminTeamChat({ adminEmail }: Props) {
 
   const refreshMeta = useCallback(async () => {
     try {
-      const [inboxRes, dmRes, rosterRes, channelsRes] = await Promise.all([
+      const [inboxRes, dmRes, rosterRes, channelsRes, unreadRes, mentionsRes] = await Promise.all([
         fetch("/api/admin/team-chat/inbox", { credentials: "include" }),
         fetch("/api/admin/team-chat/dms", { credentials: "include" }),
         fetch("/api/admin/team-chat/roster", { credentials: "include" }),
         fetch("/api/admin/team-chat/channels", { credentials: "include" }),
+        fetch("/api/admin/team-chat/unread", { credentials: "include" }),
+        fetch("/api/admin/team-chat/mentions", { credentials: "include" }),
       ]);
       const inboxData = await readJsonResponse(inboxRes);
       const dmData = await readJsonResponse(dmRes);
       const rosterData = await readJsonResponse(rosterRes);
       const channelsData = await readJsonResponse(channelsRes);
+      const unreadData = await readJsonResponse(unreadRes);
+      const mentionsData = await readJsonResponse(mentionsRes);
       if (inboxRes.ok) setInbox((inboxData.items as InboxItem[]) ?? []);
       if (dmRes.ok) setDmThreads((dmData.threads as DmThread[]) ?? []);
       if (rosterRes.ok) setRoster((rosterData.roster as RosterMember[]) ?? []);
       if (channelsRes.ok) setCustomChannels((channelsData.channels as CustomChannel[]) ?? []);
+      if (unreadRes.ok && unreadData.unread) setUnread(unreadData.unread as UnreadSummary);
+      if (mentionsRes.ok) setMentions((mentionsData.items as MentionItem[]) ?? []);
       setDrafts(listDraftKeys());
     } catch {
       /* optional meta */
@@ -210,6 +261,16 @@ export function AdminTeamChat({ adminEmail }: Props) {
   }, [nav.kind, loadFeed, refreshMeta]);
 
   useEffect(() => {
+    if (nav.kind === "inbox") {
+      void markFeedRead("__inbox__").then(() => refreshMeta());
+    } else if (nav.kind === "mentions") {
+      void markFeedRead("__mentions__").then(() => refreshMeta());
+    } else if (nav.kind === "feed" && feedKey) {
+      void markFeedRead(feedKey).then(() => refreshMeta());
+    }
+  }, [nav.kind, feedKey, markFeedRead, refreshMeta]);
+
+  useEffect(() => {
     if (nav.kind !== "feed" || !feedKey) return;
     writeDraft(feedKey, draft);
     setDrafts(listDraftKeys());
@@ -218,6 +279,12 @@ export function AdminTeamChat({ adminEmail }: Props) {
   function openChannel(id: TeamChatFeedKey, label: string, description: string) {
     setNav({ kind: "feed", key: id, label, description });
     setShowNewDm(false);
+    setMobileNavOpen(false);
+  }
+
+  function openMentionItem(item: MentionItem) {
+    const label = item.channel_label.replace(/^[@#]/, "");
+    openChannel(item.feed_key as TeamChatFeedKey, label, "Mention");
   }
 
   async function createChannel() {
@@ -356,7 +423,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
 
   return (
     <div className="esi-admin__team-chat">
-      <div className="esi-beta-slack">
+      <div className={`esi-beta-slack${mobileNavOpen ? " is-mobile-nav-open" : ""}`}>
         <aside className="esi-beta-slack__sidebar" aria-label="Team chat">
           <div className="esi-beta-slack__workspace">
             <p className="esi-beta-slack__workspace-name">Esi Team</p>
@@ -368,9 +435,24 @@ export function AdminTeamChat({ adminEmail }: Props) {
             <button
               type="button"
               className={`esi-beta-slack__channel${nav.kind === "inbox" ? " is-active" : ""}`}
-              onClick={() => setNav({ kind: "inbox" })}
+              onClick={() => {
+                setNav({ kind: "inbox" });
+                setMobileNavOpen(false);
+              }}
             >
-              📥 Inbox{inbox.length ? ` (${inbox.length})` : ""}
+              📥 Inbox
+              <ChatUnreadBadge count={unread.inbox_unread} />
+            </button>
+            <button
+              type="button"
+              className={`esi-beta-slack__channel${nav.kind === "mentions" ? " is-active" : ""}`}
+              onClick={() => {
+                setNav({ kind: "mentions" });
+                setMobileNavOpen(false);
+              }}
+            >
+              @ Mentions
+              <ChatUnreadBadge count={unread.mentions_unread} />
             </button>
             <button
               type="button"
@@ -378,6 +460,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
               onClick={() => {
                 setDrafts(listDraftKeys());
                 setNav({ kind: "drafts" });
+                setMobileNavOpen(false);
               }}
             >
               📝 Drafts{drafts.length ? ` (${drafts.length})` : ""}
@@ -395,6 +478,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
               >
                 <span className="esi-beta-slack__hash">#</span>
                 {ch.label}
+                <ChatUnreadBadge count={unread.by_feed[ch.id]} />
               </button>
             ))}
             {customChannels.map((ch) => (
@@ -406,6 +490,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
               >
                 <span className="esi-beta-slack__hash">#</span>
                 {ch.label}
+                <ChatUnreadBadge count={unread.by_feed[ch.feed_key]} />
               </button>
             ))}
             <button
@@ -450,12 +535,48 @@ export function AdminTeamChat({ adminEmail }: Props) {
                 }
               >
                 @{dm.peer_name}
+                <ChatUnreadBadge count={unread.by_feed[dmFeedKey(dm.id)]} />
               </button>
             ))}
           </nav>
         </aside>
 
         <div className="esi-beta-slack__main">
+          <button
+            type="button"
+            className="esi-beta-slack__mobile-nav-toggle"
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen((v) => !v)}
+          >
+            {mobileNavOpen ? "Close menu" : "Channels"}
+          </button>
+
+          {nav.kind === "mentions" ? (
+            <div className="esi-beta-slack__panel esi-team-chat__panel">
+              <h1>Mentions</h1>
+              <p className="esi-beta-lounge__hint">Messages where someone @mentioned you.</p>
+              {!mentions.length ? (
+                <p className="esi-beta-lounge__empty">No mentions yet.</p>
+              ) : (
+                <ul className="esi-team-chat__inbox">
+                  {mentions.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="esi-team-chat__inbox-item"
+                        onClick={() => openMentionItem(item)}
+                      >
+                        <strong>{item.channel_label}</strong>
+                        <span className="esi-team-chat__inbox-meta">{formatTime(item.created_at)}</span>
+                        <span className="esi-team-chat__inbox-preview">{item.body_preview}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
+
           {nav.kind === "inbox" ? (
             <div className="esi-beta-slack__panel esi-team-chat__panel">
               <h1>Inbox</h1>
@@ -558,7 +679,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
                           <time dateTime={msg.created_at}>{formatTime(msg.created_at)}</time>
                           {msg.pinned ? <span className="esi-beta-slack__resolved">pinned</span> : null}
                         </header>
-                        <p className="esi-beta-slack__msg-text">{msg.body}</p>
+                        <ChatMessageText body={msg.body} roster={mentionRoster} />
                         <div className="esi-team-chat__msg-actions">
                           {msg.type === "message" ? (
                             <button
@@ -595,13 +716,14 @@ export function AdminTeamChat({ adminEmail }: Props) {
                   </div>
                 ) : null}
                 <div className="esi-beta-slack__composer">
-                  <textarea
+                  <ChatMentionComposer
                     rows={2}
                     value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
+                    onChange={setDraft}
                     onKeyDown={onComposerKeyDown}
-                    placeholder={`Message ${headerPrefix}${nav.label}`}
+                    roster={mentionRoster}
                     disabled={sending}
+                    placeholder={`Message ${headerPrefix}${nav.label}`}
                   />
                   <button
                     type="button"
@@ -612,7 +734,9 @@ export function AdminTeamChat({ adminEmail }: Props) {
                     Send
                   </button>
                 </div>
-                <p className="esi-beta-slack__composer-hint">Enter to send · Shift+Enter for new line · Drafts save automatically</p>
+                <p className="esi-beta-slack__composer-hint">
+                  Enter to send · Shift+Enter for new line · Type @ to mention · Drafts save automatically
+                </p>
               </div>
             </>
           ) : null}

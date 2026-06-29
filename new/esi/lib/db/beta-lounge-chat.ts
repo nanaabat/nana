@@ -14,6 +14,9 @@ import { isSubscriptionStatusActive } from "@/lib/billing/require-subscription";
 import type { SubscriptionStatus } from "@/types/billing";
 import { displayNameFromEmail, initialFromEmail } from "@/lib/admin/team-chat-channels";
 import { notifyBetaLoungeDmRecipient, senderDisplayName } from "@/lib/chat/inbox-notify";
+import type { MentionMember } from "@/lib/chat/mentions";
+import { sanitizeChatMessageBody } from "@/lib/chat/message-security";
+import { recordChatMentions } from "@/lib/db/chat-social";
 import {
   fetchChannelFeed,
   formatLoungeDbError,
@@ -557,6 +560,20 @@ export async function createBetaLoungeFeedMessage(input: {
   title?: string;
 }): Promise<{ id: string; type: "thread" | "message" }> {
   await assertBetaLoungeFeedAccess(input.feed_key, input.author_email);
+  const body = sanitizeChatMessageBody(input.body, 4000);
+
+  async function recordMentions(messageId: string) {
+    const roster = await betaMentionRoster(input.author_email);
+    await recordChatMentions({
+      surface: "beta_lounge",
+      message_id: messageId,
+      feed_key: input.feed_key,
+      author_email: input.author_email,
+      body,
+      roster,
+      is_staff: input.is_staff,
+    });
+  }
 
   const threadId = parseDmThreadId(input.feed_key);
   if (threadId) {
@@ -582,7 +599,7 @@ export async function createBetaLoungeFeedMessage(input: {
         thread_id: threadId,
         author_user_id: input.author_user_id,
         author_email: input.author_email.trim().toLowerCase(),
-        body: input.body.trim().slice(0, 4000),
+        body,
         parent_id: input.parent_id ?? null,
         is_staff: input.is_staff,
       })
@@ -605,13 +622,15 @@ export async function createBetaLoungeFeedMessage(input: {
         dm_thread_id: threadId,
         sender_email: input.author_email,
         sender_name: senderDisplayName(input.author_email, input.is_staff),
-        body: input.body,
+        body,
         peer_email: peer,
         is_reply: Boolean(input.parent_id),
       });
     }
 
-    return { id: String(data.id), type: input.parent_id ? "message" : "thread" };
+    const result = { id: String(data.id), type: input.parent_id ? ("message" as const) : ("thread" as const) };
+    await recordMentions(result.id);
+    return result;
   }
 
   if (input.parent_id) {
@@ -620,9 +639,10 @@ export async function createBetaLoungeFeedMessage(input: {
       thread_id: input.parent_id,
       author_user_id: input.author_user_id,
       author_email: input.author_email,
-      body: input.body,
+      body,
       is_staff: input.is_staff,
     });
+    await recordMentions(reply.id);
     return { id: reply.id, type: "message" };
   }
 
@@ -639,10 +659,16 @@ export async function createBetaLoungeFeedMessage(input: {
     author_user_id: input.author_user_id,
     author_email: input.author_email,
     kind: kind as never,
-    title: input.title ?? titleFromMessage(input.body),
-    body: input.body,
+    title: input.title ?? titleFromMessage(body),
+    body,
   });
+  await recordMentions(thread.id);
   return { id: thread.id, type: "thread" };
+}
+
+async function betaMentionRoster(authorEmail: string): Promise<MentionMember[]> {
+  const { team, beta } = await fetchBetaLoungeRoster(authorEmail);
+  return [...team, ...beta].map((m) => ({ email: m.email, name: m.name }));
 }
 
 export async function fetchBetaLoungeRoster(currentEmail: string): Promise<{
