@@ -1616,3 +1616,98 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
     padding-inline: 1rem;
   }
 }
+
+/* Billing page — pricing-style plan grid inside workspace */
+.esi-workspace__canvas:has(.esi-pricing-layout--billing) {
+  max-width: 72rem;
+}
+
+.esi-pricing-layout--billing {
+  --esi-pricing-card: rgba(255, 255, 255, 0.03);
+  --esi-pricing-card-border: rgba(255, 255, 255, 0.1);
+  --esi-pricing-cycle-bg: rgba(255, 255, 255, 0.04);
+  --esi-pricing-cycle-border: rgba(255, 255, 255, 0.1);
+  --esi-pricing-cycle-active: rgba(255, 255, 255, 0.1);
+  --esi-pricing-muted: rgba(255, 255, 255, 0.58);
+}
+
+.esi-pricing__grid--billing {
+  margin-top: 0.25rem;
+}
+
+.esi-pricing__card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.esi-pricing__plan-badge {
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 0.18rem 0.55rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-pricing__plan-badge--active {
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #86efac;
+}
+
+.esi-pricing__card--current {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.esi-pricing__card--active {
+  border-color: rgba(34, 197, 94, 0.22);
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.08) inset;
+}
+
+.esi-pricing__cta--current {
+  opacity: 0.72;
+  cursor: default;
+}
+
+.esi-pricing__billing-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.esi-pricing__billing-notice {
+  margin: 0 0 0.15rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(34, 197, 94, 0.22);
+  background: rgba(34, 197, 94, 0.08);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #bbf7d0;
+}
+
+.esi-pricing__billing-meta {
+  margin: 0 0 0.15rem;
+  font-size: 0.75rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-pricing__billing-error {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--esi-error);
+}
+
+.esi-pricing__billing-footnote {
+  margin: 1.25rem auto 0;
+  max-width: 42rem;
+  text-align: center;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--esi-text-muted);
+}
+
