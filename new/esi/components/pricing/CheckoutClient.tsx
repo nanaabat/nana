@@ -92,11 +92,14 @@ export function CheckoutClient({
       if (res.ok) {
         setEstimate({
           subtotalUsd: data.subtotalUsd,
+          bufferUsd: data.bufferUsd ?? 0,
+          bufferPercent: data.bufferPercent ?? 0,
           stripeFeeUsd: data.stripeFeeUsd,
           taxUsd: data.taxUsd,
           taxRatePercent: data.taxRatePercent,
           taxLabel: data.taxLabel,
           jurisdiction: data.jurisdiction,
+          chargeableUsd: data.chargeableUsd ?? data.totalUsd,
           totalUsd: data.totalUsd,
           periodLabel: data.periodLabel,
         });
@@ -220,6 +223,8 @@ export function CheckoutClient({
     }
   }
   const subtotal = estimate?.subtotalUsd ?? 0;
+  const bufferUsd = estimate?.bufferUsd ?? 0;
+  const bufferPct = estimate?.bufferPercent ?? 0;
   const tax = estimate?.taxUsd ?? 0;
   const stripeFee = estimate?.stripeFeeUsd ?? 0;
   const taxPct = estimate?.taxRatePercent ?? 0;
@@ -289,6 +294,16 @@ export function CheckoutClient({
                   <dt>Subtotal</dt>
                   <dd>${formatUsd(subtotal)}</dd>
                 </div>
+                {bufferUsd > 0 ? (
+                  <div>
+                    <dt>Service fee ({bufferPct}%)</dt>
+                    <dd>${formatUsd(bufferUsd)}</dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt>Processing</dt>
+                  <dd>${formatUsd(stripeFee)}</dd>
+                </div>
                 <div>
                   <dt>
                     Tax ({taxPct > 0 ? `${taxPct}%` : "0%"})
@@ -302,10 +317,6 @@ export function CheckoutClient({
                     </button>
                   </dt>
                   <dd>${formatUsd(tax)}</dd>
-                </div>
-                <div>
-                  <dt>Processing</dt>
-                  <dd>${formatUsd(stripeFee)}</dd>
                 </div>
                 <div className="esi-checkout-split__breakdown-total">
                   <dt>Total due today</dt>
