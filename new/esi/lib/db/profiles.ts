@@ -18,6 +18,8 @@ export type ProfileRow = {
   default_vault_visibility: "private" | "unlisted" | "public";
   onboarding_complete: boolean;
   pulse_public: boolean;
+  pulse_note: string;
+  avatar_object_position: string;
   created_at: string;
   updated_at: string;
 };
@@ -53,6 +55,8 @@ function mapPublicProfile(row: ProfileRow): PublicProfile {
     bio: row.bio,
     tagline: row.tagline,
     avatarUrl: row.avatar_url ?? undefined,
+    avatarObjectPosition: row.avatar_object_position || "50% 50%",
+    pulseNote: row.pulse_note || undefined,
   };
 }
 
@@ -88,6 +92,8 @@ export function profileRowFromUser(user: User): Omit<ProfileRow, "created_at" | 
     default_vault_visibility: DEFAULT_PRIVATE_PROFILE.defaultVaultVisibility,
     onboarding_complete: false,
     pulse_public: false,
+    pulse_note: "",
+    avatar_object_position: "50% 50%",
   };
 }
 
@@ -106,6 +112,9 @@ function mapRow(raw: Record<string, unknown>): ProfileRow {
         : "private",
     onboarding_complete: Boolean(raw.onboarding_complete),
     pulse_public: raw.pulse_public != null ? Boolean(raw.pulse_public) : false,
+    pulse_note: raw.pulse_note != null ? String(raw.pulse_note) : "",
+    avatar_object_position:
+      raw.avatar_object_position != null ? String(raw.avatar_object_position) : "50% 50%",
     created_at: String(raw.created_at),
     updated_at: String(raw.updated_at),
   };
@@ -195,6 +204,8 @@ export async function updateProfileForUser(
     default_vault_visibility: "private" | "unlisted" | "public";
     onboarding_complete: boolean;
     pulse_public: boolean;
+    pulse_note: string;
+    avatar_object_position: string;
   }>
 ): Promise<ProfileRow> {
   const admin = createSupabaseServiceRoleClient();
@@ -210,6 +221,10 @@ export async function updateProfileForUser(
   if (patch.default_vault_visibility != null) updates.default_vault_visibility = patch.default_vault_visibility;
   if (patch.onboarding_complete != null) updates.onboarding_complete = patch.onboarding_complete;
   if (patch.pulse_public != null) updates.pulse_public = patch.pulse_public;
+  if (patch.pulse_note != null) updates.pulse_note = patch.pulse_note.trim().slice(0, 200);
+  if (patch.avatar_object_position != null) {
+    updates.avatar_object_position = patch.avatar_object_position.trim().slice(0, 32);
+  }
 
   const { data, error } = await admin
     .from("esi_profiles")
@@ -305,6 +320,8 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     projectId: raw.project_id != null ? String(raw.project_id) : undefined,
     mediaUrl: raw.media_url != null ? String(raw.media_url) : undefined,
     mediaKind: raw.media_kind as ProfileMoment["mediaKind"] | undefined,
+    mediaObjectPosition:
+      raw.media_object_position != null ? String(raw.media_object_position) : "50% 50%",
   };
 }
 
@@ -339,6 +356,7 @@ export async function createProfileMoment(input: {
   projectId?: string;
   mediaUrl?: string;
   mediaKind?: ProfileMoment["mediaKind"];
+  mediaObjectPosition?: string;
 }): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -353,6 +371,7 @@ export async function createProfileMoment(input: {
       project_id: input.projectId ?? null,
       media_url: input.mediaUrl ?? null,
       media_kind: input.mediaKind ?? null,
+      media_object_position: input.mediaObjectPosition ?? "50% 50%",
     })
     .select("*")
     .single();
@@ -372,6 +391,31 @@ export async function deleteProfileMoment(userId: string, momentId: string): Pro
     .eq("id", momentId);
 
   if (error) throw new Error(error.message);
+}
+
+export async function updateProfileMoment(
+  userId: string,
+  momentId: string,
+  patch: { media_object_position?: string },
+): Promise<ProfileMoment> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const updates: Record<string, unknown> = {};
+  if (patch.media_object_position != null) {
+    updates.media_object_position = patch.media_object_position.trim().slice(0, 32);
+  }
+
+  const { data, error } = await admin
+    .from("esi_profile_moments")
+    .update(updates)
+    .eq("user_id", userId)
+    .eq("id", momentId)
+    .select("*")
+    .single();
+
+  if (error) throw new Error(error.message);
+  return mapMomentRow(data as Record<string, unknown>);
 }
 
 export async function getProfileStateForUser(user: User) {

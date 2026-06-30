@@ -81,16 +81,29 @@ export function PortfolioExperience({
   const showPulse = Boolean(pulse) && (pulsePublic || isOwner);
   const showPulsePrompt = isOwner && !pulsePublic && Boolean(pulse);
 
-  async function togglePulsePublic(next: boolean) {
-    setPrivateProfile((prev) => (prev ? { ...prev, pulsePublic: next } : prev));
+  async function savePulse(patch: { pulsePublic?: boolean; pulseNote?: string }) {
+    setPrivateProfile((prev) =>
+      prev
+        ? {
+            ...prev,
+            pulsePublic: patch.pulsePublic ?? prev.pulsePublic,
+          }
+        : prev,
+    );
+    if (patch.pulseNote != null) {
+      setProfile((prev) => ({ ...prev, pulseNote: patch.pulseNote }));
+    }
     try {
       await fetch("/api/profile", {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pulsePublic: next }),
+        body: JSON.stringify({
+          pulsePublic: patch.pulsePublic,
+          pulseNote: patch.pulseNote,
+        }),
       });
-      if (next && !pulse && profile.handle) {
+      if (patch.pulsePublic && !pulse && profile.handle) {
         const res = await fetch(`/api/public/pulse/${encodeURIComponent(profile.handle)}`, {
           credentials: "include",
         });
@@ -100,7 +113,20 @@ export function PortfolioExperience({
         }
       }
     } catch {
-      // keep optimistic toggle
+      // keep optimistic state
+    }
+  }
+
+  async function saveMediaPosition(momentId: string, position: string) {
+    try {
+      await fetch(`/api/moments/${momentId}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaObjectPosition: position }),
+      });
+    } catch {
+      // ignore
     }
   }
 
@@ -153,9 +179,10 @@ export function PortfolioExperience({
           <PublicPulseStrip
             pulse={pulse}
             handle={profile.handle}
+            pulseNote={profile.pulseNote}
             isOwner={isOwner}
             pulsePublic={privateProfile?.pulsePublic ?? pulsePublic}
-            onTogglePublic={isOwner ? togglePulsePublic : undefined}
+            onSave={isOwner ? savePulse : undefined}
           />
         ) : showPulsePrompt && pulse ? (
           <div className="esi-public-pulse esi-public-pulse--off">
@@ -166,7 +193,7 @@ export function PortfolioExperience({
             <button
               type="button"
               className="esi-public-profile__edit-btn"
-              onClick={() => void togglePulsePublic(true)}
+              onClick={() => void savePulse({ pulsePublic: true })}
             >
               Make pulse public
             </button>
@@ -175,7 +202,7 @@ export function PortfolioExperience({
 
         <section aria-labelledby="portfolio-feed-heading">
           <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
-            Portfolio feed
+            Feed
           </h2>
           {composer}
           <PortfolioFeed
@@ -187,13 +214,14 @@ export function PortfolioExperience({
             }
             emptyBody={
               activePhase === "ALL"
-                ? "When this designer posts photos, clips, or public vault updates, they appear here."
+                ? "Vault chronicles, photos, and clips appear here as you capture versions on the timeline."
                 : `Try another Chronicle phase — ${CHRONICLE_PHASES.join(", ")}.`
             }
             onDelete={onDelete}
             vaultLinkOverride={vaultLinkOverride}
             profileHandle={profile.handle}
             isOwner={isOwner}
+            onMediaPositionChange={isOwner ? saveMediaPosition : undefined}
           />
         </section>
       </main>

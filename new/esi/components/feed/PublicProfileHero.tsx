@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { PublicProfile } from "@/types/profile";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
+import { ImageCropDialog, FramedImage } from "@/components/ui/ImageFrameEditor";
 
 type PublicProfileHeroProps = {
   profile: PublicProfile;
@@ -15,6 +16,8 @@ type PublicProfileHeroProps = {
 export function PublicProfileHero({ profile, isOwner = false, onProfileChange }: PublicProfileHeroProps) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [avatarPosition, setAvatarPosition] = useState(profile.avatarObjectPosition ?? "50% 50%");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(profile);
   const [saving, setSaving] = useState(false);
@@ -71,22 +74,36 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
     setEditing(false);
   }
 
-  function saveAvatar(file: File | null) {
+  function onFilePicked(file: File | null) {
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setError("Photo must be under 2 MB.");
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Photo must be under 4 MB.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") return;
-      setDraft((prev) => ({ ...prev, avatarUrl: reader.result as string }));
-      void patchProfile({ avatarUrl: reader.result as string });
-    };
-    reader.readAsDataURL(file);
+    setCropFile(file);
+  }
+
+  function saveAvatarDataUrl(dataUrl: string) {
+    setCropFile(null);
+    setDraft((prev) => ({ ...prev, avatarUrl: dataUrl }));
+    void patchProfile({ avatarUrl: dataUrl, avatarObjectPosition: avatarPosition });
+  }
+
+  function saveAvatarPosition(position: string) {
+    setAvatarPosition(position);
+    if (display.avatarUrl) void patchProfile({ avatarObjectPosition: position });
   }
 
   return (
+    <>
+      {cropFile ? (
+        <ImageCropDialog
+          file={cropFile}
+          onCancel={() => setCropFile(null)}
+          onConfirm={saveAvatarDataUrl}
+          title="Adjust profile photo"
+        />
+      ) : null}
     <section className="esi-public-profile__hero">
       <div className="esi-public-profile__avatar-wrap">
         <button
@@ -97,8 +114,13 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
           aria-label={isOwner ? "Change profile photo" : undefined}
         >
           {display.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={display.avatarUrl} alt="" className="esi-feed__avatar-img" />
+            <FramedImage
+              src={display.avatarUrl}
+              objectPosition={avatarPosition}
+              editable={isOwner}
+              onPositionChange={saveAvatarPosition}
+              className="esi-public-profile__avatar-frame"
+            />
           ) : (
             <span className="esi-feed__avatar-fallback">{initials}</span>
           )}
@@ -110,9 +132,11 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
               type="file"
               accept="image/*"
               className="esi-public-profile__avatar-input"
-              onChange={(e) => saveAvatar(e.target.files?.[0] ?? null)}
+              onChange={(e) => onFilePicked(e.target.files?.[0] ?? null)}
             />
-            <span className="esi-public-profile__avatar-hint">Add photo</span>
+            <span className="esi-public-profile__avatar-hint">
+              {display.avatarUrl ? "Adjust photo" : "Add photo"}
+            </span>
           </>
         ) : null}
       </div>
@@ -222,5 +246,6 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
         </p>
       </div>
     </section>
+    </>
   );
 }
