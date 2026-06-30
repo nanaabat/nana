@@ -220,6 +220,8 @@ export function PortfolioExperience({
             onDelete={onDelete}
             vaultLinkOverride={vaultLinkOverride}
             profileHandle={profile.handle}
+            profileDisplayName={profile.displayName}
+            profileAvatarUrl={profile.avatarUrl}
             isOwner={isOwner}
             onMediaPositionChange={isOwner ? saveMediaPosition : undefined}
           />

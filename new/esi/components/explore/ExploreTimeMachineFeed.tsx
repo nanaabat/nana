@@ -36,11 +36,10 @@ export function ExploreTimeMachineFeed({ items }: Props) {
     <section className="esi-explore-feed" aria-labelledby="explore-feed-heading">
       <div className="esi-explore-feed__head">
         <h2 id="explore-feed-heading" className="esi-explore-feed__title">
-          Time machine
+          Feed
         </h2>
         <p className="esi-explore-feed__lede">
-          Public vaults, chronicle reels, photos, and notes from designers — scrub timelines and open
-          profiles to go deeper.
+          Public work from designers — photos, videos, and chronicle reels in one scroll.
         </p>
       </div>
 
@@ -62,7 +61,6 @@ export function ExploreTimeMachineFeed({ items }: Props) {
             ? "When designers publish vaults and moments, they appear here in chronological order."
             : `Try another Chronicle phase — ${CHRONICLE_PHASES.join(", ")}.`
         }
-        showAuthor
       />
     </section>
   );

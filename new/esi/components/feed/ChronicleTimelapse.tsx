@@ -17,6 +17,8 @@ type ChronicleTimelapseProps = {
   stateCount?: number;
   phase?: string;
   autoPlay?: boolean;
+  /** Square feed layout — fills media frame, minimal overlay. */
+  feedMode?: boolean;
 };
 
 function formatWhen(iso: string): string {
@@ -30,6 +32,7 @@ export function ChronicleTimelapse({
   stateCount,
   phase,
   autoPlay = true,
+  feedMode = false,
 }: ChronicleTimelapseProps) {
   const [frames, setFrames] = useState<ChronicleTimelapseFrame[]>([]);
   const [index, setIndex] = useState(0);
@@ -72,32 +75,33 @@ export function ChronicleTimelapse({
 
   const current = visualFrames[index] ?? frames[frames.length - 1] ?? null;
 
+  const reelClass = `esi-chronicle-reel${feedMode ? " esi-chronicle-reel--feed" : ""}`;
+
   if (loading) {
     return (
-      <div className="esi-chronicle-reel esi-chronicle-reel--loading">
+      <div className={`${reelClass} esi-chronicle-reel--loading`}>
         <span className="esi-chronicle-reel__phase">{phase ?? "CHRONICLE"}</span>
         <p className="esi-chronicle-reel__title">{projectTitle ?? "Vault"}</p>
-        <p className="esi-chronicle-reel__meta">Loading timeline…</p>
+        <p className="esi-chronicle-reel__meta">Loading…</p>
       </div>
     );
   }
 
   if (!current?.previewUrl) {
     return (
-      <div className="esi-chronicle-reel esi-chronicle-reel--empty">
+      <div className={`${reelClass} esi-chronicle-reel--empty`}>
         <span className="esi-chronicle-reel__phase">{phase ?? "CHRONICLE"}</span>
         <p className="esi-chronicle-reel__title">{projectTitle ?? "Vault"}</p>
         <p className="esi-chronicle-reel__meta">
-          {stateCount ?? frames.length} version{(stateCount ?? frames.length) === 1 ? "" : "s"} captured
+          {stateCount ?? frames.length} version{(stateCount ?? frames.length) === 1 ? "" : "s"}
         </p>
-        <p className="esi-chronicle-reel__hint">Open vault to time-travel the full chronicle</p>
       </div>
     );
   }
 
   return (
     <div
-      className="esi-chronicle-reel"
+      className={reelClass}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
@@ -125,11 +129,19 @@ export function ChronicleTimelapse({
       </div>
 
       <div className="esi-chronicle-reel__hud">
-        <span className="esi-chronicle-reel__phase">{phase ?? "CHRONICLE"}</span>
-        <p className="esi-chronicle-reel__title">{projectTitle ?? current.label}</p>
-        <p className="esi-chronicle-reel__meta">
-          v{current.index}/{frames.length} · {formatWhen(current.createdAt)}
-        </p>
+        {!feedMode ? (
+          <>
+            <span className="esi-chronicle-reel__phase">{phase ?? "CHRONICLE"}</span>
+            <p className="esi-chronicle-reel__title">{projectTitle ?? current.label}</p>
+            <p className="esi-chronicle-reel__meta">
+              v{current.index}/{frames.length} · {formatWhen(current.createdAt)}
+            </p>
+          </>
+        ) : (
+          <p className="esi-chronicle-reel__feed-meta">
+            v{current.index}/{frames.length} · {formatWhen(current.createdAt)}
+          </p>
+        )}
         <div className="esi-chronicle-reel__controls">
           <button
             type="button"
@@ -139,7 +151,7 @@ export function ChronicleTimelapse({
               setPlaying((p) => !p);
             }}
           >
-            {playing ? "Pause" : "Play"} reel
+            {playing ? "Pause" : "Play"}
           </button>
           {visualFrames.length > 1 ? (
             <input

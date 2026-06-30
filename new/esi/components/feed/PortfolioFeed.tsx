@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import type { ProfileMoment } from "@/types/profile";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
@@ -16,9 +15,11 @@ type PortfolioFeedProps = {
   onDelete?: (id: string) => void;
   vaultLinkOverride?: string;
   profileHandle?: string;
+  profileDisplayName?: string;
+  profileAvatarUrl?: string;
   isOwner?: boolean;
   onMediaPositionChange?: (momentId: string, position: string) => void;
-  showAuthor?: boolean;
+  layout?: "instagram" | "masonry";
 };
 
 function formatWhen(iso: string): string {
@@ -26,25 +27,38 @@ function formatWhen(iso: string): string {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+function relativeWhen(iso: string): string {
+  const d = new Date(iso);
+  const diff = Date.now() - d.getTime();
+  const days = Math.floor(diff / 86400000);
+  if (days < 1) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days}d ago`;
+  return formatWhen(iso);
+}
+
 function kindLabel(kind: ProfileMoment["kind"]): string {
   switch (kind) {
     case "media":
-      return "Photo / video";
+      return "Photo";
     case "project":
-      return "Vault update";
+      return "Chronicle";
     case "live":
-      return "Live moment";
+      return "Live";
     case "behind":
-      return "Behind the scenes";
+      return "BTS";
     default:
       return "Moment";
   }
 }
 
-function cardSizeClass(moment: ProfileMoment): string {
-  if (moment.mediaUrl) return "esi-portfolio-feed__card--tall";
-  if (moment.kind === "project" && (moment.stateCount ?? 0) >= 8) return "esi-portfolio-feed__card--wide";
-  return "esi-portfolio-feed__card--base";
+function authorInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }
 
 export function PortfolioFeed({
@@ -54,12 +68,12 @@ export function PortfolioFeed({
   onDelete,
   vaultLinkOverride,
   profileHandle,
+  profileDisplayName,
+  profileAvatarUrl,
   isOwner = false,
   onMediaPositionChange,
-  showAuthor = false,
+  layout = "instagram",
 }: PortfolioFeedProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-
   async function copyShareLink(handle?: string) {
     const h = handle ?? profileHandle;
     if (!h || typeof window === "undefined") return;
@@ -80,145 +94,136 @@ export function PortfolioFeed({
     );
   }
 
+  const feedClass =
+    layout === "instagram"
+      ? "esi-portfolio-feed esi-portfolio-feed--instagram"
+      : "esi-portfolio-feed esi-portfolio-feed--masonry";
+
   return (
-    <div className="esi-portfolio-feed" role="list">
+    <div className={feedClass} role="list">
       {moments.map((moment) => {
-        const expanded = expandedId === moment.id;
         const phase = chroniclePhaseForMoment(moment);
         const vaultHref = vaultLinkOverride ?? (moment.projectId ? `/projects/${moment.projectId}` : null);
         const itemHandle = moment.author?.handle ?? profileHandle;
-        const authorInitials = moment.author
-          ? moment.author.displayName
-              .split(/\s+/)
-              .map((p) => p[0])
-              .join("")
-              .slice(0, 2)
-              .toUpperCase()
-          : "";
+        const displayName = moment.author?.displayName ?? profileDisplayName;
+        const avatarUrl = moment.author?.avatarUrl ?? profileAvatarUrl;
+        const isChronicle = Boolean(moment.projectId && isSyntheticProjectMoment(moment.id));
 
         return (
           <article
             key={moment.author ? `${moment.author.handle}-${moment.id}` : moment.id}
-            className={`esi-portfolio-feed__card ${cardSizeClass(moment)}${expanded ? " is-expanded" : ""}`}
+            className="esi-ig-post"
             role="listitem"
           >
-            {showAuthor && moment.author ? (
-              <Link href={`/u/${moment.author.handle}`} className="esi-portfolio-feed__author">
-                <span className="esi-portfolio-feed__author-avatar" aria-hidden>
-                  {moment.author.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={moment.author.avatarUrl} alt="" />
-                  ) : (
-                    authorInitials
-                  )}
-                </span>
-                <span className="esi-portfolio-feed__author-meta">
-                  <span className="esi-portfolio-feed__author-handle">@{moment.author.handle}</span>
-                  <span className="esi-portfolio-feed__author-name">{moment.author.displayName}</span>
-                </span>
-              </Link>
+            {itemHandle ? (
+              <header className="esi-ig-post__head">
+                <Link href={`/u/${itemHandle}`} className="esi-ig-post__user">
+                  <span className="esi-ig-post__avatar" aria-hidden>
+                    {avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={avatarUrl} alt="" />
+                    ) : (
+                      authorInitials(displayName ?? itemHandle)
+                    )}
+                  </span>
+                  <span className="esi-ig-post__user-meta">
+                    <span className="esi-ig-post__handle">@{itemHandle}</span>
+                    {displayName ? (
+                      <span className="esi-ig-post__name">{displayName}</span>
+                    ) : null}
+                  </span>
+                </Link>
+                <span className="esi-ig-post__badge">{kindLabel(moment.kind)}</span>
+              </header>
             ) : null}
-            <button
-              type="button"
-              className="esi-portfolio-feed__card-hit"
-              aria-expanded={expanded}
-              onClick={() => setExpandedId(expanded ? null : moment.id)}
-            >
-              <div className="esi-portfolio-feed__card-media">
-                {moment.projectId && isSyntheticProjectMoment(moment.id) ? (
-                  <ChronicleTimelapse
-                    projectId={moment.projectId}
-                    projectTitle={moment.projectTitle}
-                    stateCount={moment.stateCount}
-                    phase={phase}
+
+            <div className="esi-ig-post__media">
+              {isChronicle ? (
+                <ChronicleTimelapse
+                  projectId={moment.projectId!}
+                  projectTitle={moment.projectTitle}
+                  stateCount={moment.stateCount}
+                  phase={phase}
+                  feedMode
+                />
+              ) : moment.mediaUrl ? (
+                moment.mediaKind === "video" ? (
+                  <video
+                    src={moment.mediaUrl}
+                    className="esi-ig-post__visual"
+                    muted
+                    playsInline
+                    controls
+                    loop
                   />
-                ) : moment.mediaUrl ? (
-                  moment.mediaKind === "video" ? (
-                    <video src={moment.mediaUrl} className="esi-portfolio-feed__visual" muted playsInline controls />
-                  ) : (
-                    <FramedImage
-                      src={moment.mediaUrl}
-                      objectPosition={moment.mediaObjectPosition ?? "50% 50%"}
-                      editable={isOwner && expanded}
-                      onPositionChange={(pos) => onMediaPositionChange?.(moment.id, pos)}
-                      className="esi-portfolio-feed__visual-wrap"
-                    />
-                  )
                 ) : (
-                  <div className="esi-portfolio-feed__placeholder">
-                    <span className="esi-portfolio-feed__phase">{phase}</span>
-                    <span className="esi-portfolio-feed__kind">{kindLabel(moment.kind)}</span>
-                    {moment.projectTitle ? (
-                      <strong className="esi-portfolio-feed__project">{moment.projectTitle}</strong>
-                    ) : null}
-                    {moment.stateCount != null ? (
-                      <span className="esi-portfolio-feed__meta">{moment.stateCount} states</span>
-                    ) : null}
-                  </div>
-                )}
-                <span className="esi-portfolio-feed__expand-hint">
-                  {expanded ? "Close" : "More"}
-                </span>
-              </div>
-
-              <div className="esi-portfolio-feed__card-body">
-                <div className="esi-portfolio-feed__card-head">
-                  <span className="esi-feed__card-badge">{kindLabel(moment.kind)}</span>
-                  <time className="esi-feed__card-time" dateTime={moment.createdAt}>
-                    {formatWhen(moment.createdAt)}
-                  </time>
-                </div>
-                <p className="esi-portfolio-feed__caption">{moment.caption}</p>
-              </div>
-            </button>
-
-            {expanded ? (
-              <div className="esi-portfolio-feed__drawer">
-                <p className="esi-portfolio-feed__drawer-phase">Chronicle · {phase}</p>
-                <p className="esi-portfolio-feed__drawer-caption">{moment.caption}</p>
-
-                <div className="esi-portfolio-feed__actions">
-                  {vaultHref ? (
-                    <>
-                      <Link href={vaultHref} className="esi-portfolio-feed__action">
-                        Open vault
-                      </Link>
-                      {isOwner ? (
-                        <Link href="/studio" className="esi-portfolio-feed__action">
-                          Time machine
-                        </Link>
-                      ) : null}
-                    </>
+                  <FramedImage
+                    src={moment.mediaUrl}
+                    objectPosition={moment.mediaObjectPosition ?? "50% 50%"}
+                    editable={isOwner}
+                    onPositionChange={(pos) => onMediaPositionChange?.(moment.id, pos)}
+                    className="esi-ig-post__visual-wrap"
+                  />
+                )
+              ) : (
+                <div className="esi-ig-post__placeholder">
+                  <span className="esi-ig-post__phase">{phase}</span>
+                  {moment.projectTitle ? (
+                    <strong className="esi-ig-post__placeholder-title">{moment.projectTitle}</strong>
                   ) : null}
-                  {profileHandle || itemHandle ? (
-                    <Link
-                      href={`/u/${itemHandle}`}
-                      className="esi-portfolio-feed__action"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {showAuthor ? "View profile" : "Public page"}
-                    </Link>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="esi-portfolio-feed__action"
-                    onClick={() => copyShareLink(itemHandle)}
-                  >
-                    Copy link
-                  </button>
+                  <p className="esi-ig-post__placeholder-caption">{moment.caption}</p>
                 </div>
+              )}
+            </div>
 
-                {onDelete && !isSyntheticProjectMoment(moment.id) ? (
-                  <button
-                    type="button"
-                    className="esi-feed__card-delete"
-                    onClick={() => onDelete(moment.id)}
-                  >
-                    Remove from feed
-                  </button>
-                ) : null}
-              </div>
+            <div className="esi-ig-post__actions">
+              {vaultHref ? (
+                <Link href={vaultHref} className="esi-ig-post__action">
+                  Open vault
+                </Link>
+              ) : null}
+              {isOwner && isChronicle ? (
+                <Link href="/studio" className="esi-ig-post__action">
+                  Time machine
+                </Link>
+              ) : null}
+              {itemHandle ? (
+                <Link href={`/u/${itemHandle}`} className="esi-ig-post__action">
+                  Profile
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                className="esi-ig-post__action"
+                onClick={() => copyShareLink(itemHandle)}
+              >
+                Share
+              </button>
+            </div>
+
+            <div className="esi-ig-post__body">
+              {moment.stateCount != null && isChronicle ? (
+                <p className="esi-ig-post__stat">
+                  {moment.stateCount} version{moment.stateCount === 1 ? "" : "s"} · {phase}
+                </p>
+              ) : null}
+              <p className="esi-ig-post__caption">
+                {itemHandle ? <strong>@{itemHandle}</strong> : null}{" "}
+                {moment.caption}
+              </p>
+              <time className="esi-ig-post__time" dateTime={moment.createdAt}>
+                {relativeWhen(moment.createdAt)}
+              </time>
+            </div>
+
+            {onDelete && !isSyntheticProjectMoment(moment.id) ? (
+              <button
+                type="button"
+                className="esi-ig-post__delete"
+                onClick={() => onDelete(moment.id)}
+              >
+                Remove
+              </button>
             ) : null}
           </article>
         );
