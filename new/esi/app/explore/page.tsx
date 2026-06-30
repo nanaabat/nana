@@ -1,13 +1,18 @@
 import Link from "next/link";
 import { ExploreDesignersGrid } from "@/components/explore/ExploreDesignersGrid";
+import { ExploreTimeMachineFeed } from "@/components/explore/ExploreTimeMachineFeed";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
+import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import { listExploreDesigners } from "@/lib/db/profiles";
 import "@/app/signup-chronicle.css";
 
 export default async function ExplorePage() {
-  const designers = await listExploreDesigners(48);
+  const [designers, feedItems] = await Promise.all([
+    listExploreDesigners(48),
+    listExploreFeedItems(64),
+  ]);
 
   return (
     <div className="esi-signup-page esi-signup-page--explore">
@@ -35,7 +40,17 @@ export default async function ExplorePage() {
         />
         <p className="esi-signup__lede">{FREE_SIGNUP.explore.lede}</p>
 
-        <ExploreDesignersGrid designers={designers} />
+        <ExploreTimeMachineFeed items={feedItems} />
+
+        <section className="esi-explore-designers" aria-labelledby="explore-designers-heading">
+          <h2 id="explore-designers-heading" className="esi-explore-designers__title">
+            Designers
+          </h2>
+          <p className="esi-explore-designers__lede">
+            Jump to a profile — vaults, pulse, and full chronicle feed on each page.
+          </p>
+          <ExploreDesignersGrid designers={designers} />
+        </section>
       </main>
     </div>
   );

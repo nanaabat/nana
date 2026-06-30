@@ -1,15 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import type { ProfileMoment } from "@/types/profile";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
+import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import { chroniclePhaseForMoment } from "@/lib/portfolio/chronicle-phases";
 import { ChronicleTimelapse } from "@/components/feed/ChronicleTimelapse";
 import { FramedImage } from "@/components/ui/ImageFrameEditor";
 
 type PortfolioFeedProps = {
-  moments: ProfileMoment[];
+  moments: PortfolioFeedMoment[];
   emptyTitle: string;
   emptyBody: string;
   onDelete?: (id: string) => void;
@@ -17,6 +18,7 @@ type PortfolioFeedProps = {
   profileHandle?: string;
   isOwner?: boolean;
   onMediaPositionChange?: (momentId: string, position: string) => void;
+  showAuthor?: boolean;
 };
 
 function formatWhen(iso: string): string {
@@ -54,13 +56,20 @@ export function PortfolioFeed({
   profileHandle,
   isOwner = false,
   onMediaPositionChange,
+  showAuthor = false,
 }: PortfolioFeedProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const shareUrl = useMemo(() => {
-    if (typeof window === "undefined" || !profileHandle) return null;
-    return `${window.location.origin}/u/${profileHandle}`;
-  }, [profileHandle]);
+  async function copyShareLink(handle?: string) {
+    const h = handle ?? profileHandle;
+    if (!h || typeof window === "undefined") return;
+    const url = `${window.location.origin}/u/${h}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      // ignore
+    }
+  }
 
   if (moments.length === 0) {
     return (
@@ -71,28 +80,44 @@ export function PortfolioFeed({
     );
   }
 
-  async function copyShareLink() {
-    if (!shareUrl) return;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-    } catch {
-      // ignore
-    }
-  }
-
   return (
     <div className="esi-portfolio-feed" role="list">
       {moments.map((moment) => {
         const expanded = expandedId === moment.id;
         const phase = chroniclePhaseForMoment(moment);
         const vaultHref = vaultLinkOverride ?? (moment.projectId ? `/projects/${moment.projectId}` : null);
+        const itemHandle = moment.author?.handle ?? profileHandle;
+        const authorInitials = moment.author
+          ? moment.author.displayName
+              .split(/\s+/)
+              .map((p) => p[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase()
+          : "";
 
         return (
           <article
-            key={moment.id}
+            key={moment.author ? `${moment.author.handle}-${moment.id}` : moment.id}
             className={`esi-portfolio-feed__card ${cardSizeClass(moment)}${expanded ? " is-expanded" : ""}`}
             role="listitem"
           >
+            {showAuthor && moment.author ? (
+              <Link href={`/u/${moment.author.handle}`} className="esi-portfolio-feed__author">
+                <span className="esi-portfolio-feed__author-avatar" aria-hidden>
+                  {moment.author.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={moment.author.avatarUrl} alt="" />
+                  ) : (
+                    authorInitials
+                  )}
+                </span>
+                <span className="esi-portfolio-feed__author-meta">
+                  <span className="esi-portfolio-feed__author-handle">@{moment.author.handle}</span>
+                  <span className="esi-portfolio-feed__author-name">{moment.author.displayName}</span>
+                </span>
+              </Link>
+            ) : null}
             <button
               type="button"
               className="esi-portfolio-feed__card-hit"
@@ -165,17 +190,21 @@ export function PortfolioFeed({
                       ) : null}
                     </>
                   ) : null}
-                  {profileHandle ? (
+                  {profileHandle || itemHandle ? (
                     <Link
-                      href={`/u/${profileHandle}`}
+                      href={`/u/${itemHandle}`}
                       className="esi-portfolio-feed__action"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Public page
+                      {showAuthor ? "View profile" : "Public page"}
                     </Link>
                   ) : null}
-                  <button type="button" className="esi-portfolio-feed__action" onClick={copyShareLink}>
+                  <button
+                    type="button"
+                    className="esi-portfolio-feed__action"
+                    onClick={() => copyShareLink(itemHandle)}
+                  >
                     Copy link
                   </button>
                 </div>
