@@ -5,6 +5,7 @@ import type { ProfileMoment } from "@/types/profile";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import { chroniclePhaseForMoment } from "@/lib/portfolio/chronicle-phases";
+import { ProfileFlipCarouselFeed } from "@/components/feed/ProfileFlipCarouselFeed";
 import { ChronicleTimelapse } from "@/components/feed/ChronicleTimelapse";
 import { FramedImage } from "@/components/ui/ImageFrameEditor";
 
@@ -97,11 +98,22 @@ export function PortfolioFeed({
     );
   }
 
-  const feedClass =
-    layout === "instagram"
-      ? `esi-portfolio-feed esi-portfolio-feed--instagram esi-portfolio-feed--${feedContext}`
-      : "esi-portfolio-feed esi-portfolio-feed--masonry";
+  if (feedContext === "profile") {
+    return (
+      <ProfileFlipCarouselFeed
+        moments={moments}
+        emptyTitle={emptyTitle}
+        emptyBody={emptyBody}
+        onDelete={onDelete}
+        vaultLinkOverride={vaultLinkOverride}
+        profileHandle={profileHandle}
+        isOwner={isOwner}
+        onMediaPositionChange={onMediaPositionChange}
+      />
+    );
+  }
 
+  const feedClass = `esi-portfolio-feed esi-portfolio-feed--instagram esi-portfolio-feed--${feedContext}`;
   const isExplore = feedContext === "explore";
 
   return (
