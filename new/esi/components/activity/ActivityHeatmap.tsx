@@ -155,7 +155,10 @@ export function ActivityHeatmap({
       const m = w[0].date.slice(5, 7);
       if (m !== lastMonth) {
         lastMonth = m;
-        const monthName = new Date(`${w[0].date}T00:00:00.000Z`).toLocaleString("en-US", { month: "short" });
+        const monthName = new Date(`${w[0].date}T00:00:00.000Z`).toLocaleString("en-US", {
+          month: "short",
+          timeZone: "UTC",
+        });
         labels.push({ idx, label: monthName });
       }
     });
@@ -163,29 +166,33 @@ export function ActivityHeatmap({
     return { weeks, monthLabels: labels, maxHeat };
   }, [days, byDate]);
 
+  const monthLabelByWeek = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const m of monthLabels) map.set(m.idx, m.label);
+    return map;
+  }, [monthLabels]);
+
   const maxForScale = Math.max(maxHeat, 1);
   const stops = legendStops(variant);
 
   return (
     <div className="esi-activity-heatmap" role="img" aria-label={ariaLabel}>
-      <div className="esi-activity-heatmap__header mb-2 flex items-center justify-between">
-        <div className="flex gap-3 text-xs text-[var(--esi-text-muted)]">
-          {monthLabels.map((m) => (
-            <span key={`${m.idx}-${m.label}`} style={{ marginLeft: m.idx === 0 ? 0 : 0 }}>
-              {m.label}
-            </span>
-          ))}
-        </div>
-      </div>
-
       <div className="esi-activity-heatmap__body flex gap-3">
         <div className="esi-activity-heatmap__y text-xs text-[var(--esi-text-muted)]">
-          <div className="h-3" />
+          <div className="esi-activity-heatmap__month-spacer h-3" aria-hidden />
           <div className="mt-[14px]">M</div>
           <div className="mt-[14px]">W</div>
           <div className="mt-[14px]">F</div>
         </div>
-        <div className="esi-activity-heatmap__grid flex gap-1">
+        <div className="esi-activity-heatmap__columns min-w-0 flex-1">
+          <div className="esi-activity-heatmap__months mb-2 flex gap-1">
+            {weeks.map((_, wIdx) => (
+              <div key={`month-${wIdx}`} className="esi-activity-heatmap__month h-3 w-3 shrink-0 text-[10px] leading-3 text-[var(--esi-text-muted)]">
+                {monthLabelByWeek.get(wIdx) ?? ""}
+              </div>
+            ))}
+          </div>
+          <div className="esi-activity-heatmap__grid flex gap-1">
           {weeks.map((week, wIdx) => (
             <div key={wIdx} className="flex flex-col gap-0.5">
               {week.map((cell) => {
@@ -216,6 +223,7 @@ export function ActivityHeatmap({
               })}
             </div>
           ))}
+          </div>
         </div>
       </div>
 
