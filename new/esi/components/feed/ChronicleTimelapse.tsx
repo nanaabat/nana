@@ -19,6 +19,8 @@ type ChronicleTimelapseProps = {
   autoPlay?: boolean;
   /** Square feed layout — fills media frame, minimal overlay. */
   feedMode?: boolean;
+  /** Portrait carousel card — Apple-style public profile feed. */
+  carouselMode?: boolean;
 };
 
 function formatWhen(iso: string): string {
@@ -33,6 +35,7 @@ export function ChronicleTimelapse({
   phase,
   autoPlay = true,
   feedMode = false,
+  carouselMode = false,
 }: ChronicleTimelapseProps) {
   const [frames, setFrames] = useState<ChronicleTimelapseFrame[]>([]);
   const [index, setIndex] = useState(0);
@@ -75,7 +78,7 @@ export function ChronicleTimelapse({
 
   const current = visualFrames[index] ?? frames[frames.length - 1] ?? null;
 
-  const reelClass = `esi-chronicle-reel${feedMode ? " esi-chronicle-reel--feed" : ""}`;
+  const reelClass = `esi-chronicle-reel${feedMode ? " esi-chronicle-reel--feed" : ""}${carouselMode ? " esi-chronicle-reel--carousel" : ""}`;
 
   if (loading) {
     return (
