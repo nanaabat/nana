@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicProfileView } from "@/components/feed/PublicProfileView";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getPublicPulseSummary } from "@/lib/db/public-pulse";
 import {
   getProfileByHandle,
   listPublicMomentsForUser,
@@ -34,6 +35,15 @@ export default async function PublicProfilePage({ params }: PageProps) {
     listPublicProjectsForUser(row.user_id),
   ]);
 
+  let pulse = null;
+  if (row.pulse_public || isOwner) {
+    try {
+      pulse = await getPublicPulseSummary(row.user_id);
+    } catch {
+      pulse = null;
+    }
+  }
+
   return (
     <PublicProfileView
       profile={{
@@ -43,9 +53,20 @@ export default async function PublicProfilePage({ params }: PageProps) {
         tagline: row.tagline,
         avatarUrl: row.avatar_url ?? undefined,
       }}
+      privateProfile={
+        isOwner
+          ? {
+              studioNote: row.studio_note,
+              defaultVaultVisibility: row.default_vault_visibility,
+              pulsePublic: row.pulse_public,
+            }
+          : undefined
+      }
       moments={moments}
       publicProjects={publicProjects}
       isOwner={isOwner}
+      pulsePublic={row.pulse_public}
+      pulse={pulse}
     />
   );
 }

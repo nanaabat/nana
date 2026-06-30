@@ -123,11 +123,31 @@ export function ProfileSettings() {
               onBlur={() => patchProfile({ bio: publicProfile.bio })}
             />
           </label>
-          <label className="esi-profile-settings__field">
-            <span>Profile photo</span>
+        <label className="esi-profile-settings__field">
+          <span>Profile photo</span>
+          <div className="esi-profile-settings__avatar-row">
+            {publicProfile.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={publicProfile.avatarUrl} alt="" className="esi-profile-settings__avatar-preview" />
+            ) : (
+              <span className="esi-profile-settings__avatar-empty">No photo</span>
+            )}
             <input type="file" accept="image/*" onChange={(e) => saveAvatar(e.target.files?.[0] ?? null)} />
-          </label>
+          </div>
+        </label>
         </div>
+        <label className="esi-profile-settings__field esi-profile-settings__field--checkbox">
+          <input
+            type="checkbox"
+            checked={privateProfile.pulsePublic}
+            onChange={(e) => {
+              const pulsePublic = e.target.checked;
+              setPrivateProfile({ ...privateProfile, pulsePublic });
+              void patchProfile({ pulsePublic });
+            }}
+          />
+          <span>Show pulse (activity heatmap + streak) on your public profile</span>
+        </label>
       </section>
 
       <section className="esi-profile-settings__block">

@@ -13,6 +13,7 @@ export const DEFAULT_PUBLIC_PROFILE: PublicProfile = {
 export const DEFAULT_PRIVATE_PROFILE: PrivateProfile = {
   studioNote: "Behind the scenes: pair folders, link vaults, and build your Chronicle.",
   defaultVaultVisibility: "private",
+  pulsePublic: false,
 };
 
 function safeParse(raw: string | null): EsiProfileState | null {

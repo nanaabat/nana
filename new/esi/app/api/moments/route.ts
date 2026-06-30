@@ -36,17 +36,36 @@ export async function POST(request: Request) {
     const visibility = String(form.get("visibility") ?? "public");
     const kind = String(form.get("kind") ?? "media");
     const projectId = form.get("projectId") ? String(form.get("projectId")) : undefined;
+    const file = form.get("file");
 
     if (!caption) {
       return jsonError(request, 400, { code: "caption_required", message: "Caption is required" });
     }
 
+    let mediaUrl: string | undefined;
+    let mediaKind: "photo" | "video" | undefined;
+
+    if (file instanceof File && file.size > 0) {
+      if (file.size > 2 * 1024 * 1024) {
+        return jsonError(request, 400, {
+          code: "file_too_large",
+          message: "Media must be under 2 MB.",
+        });
+      }
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const mime = file.type || "application/octet-stream";
+      mediaUrl = `data:${mime};base64,${buffer.toString("base64")}`;
+      mediaKind = mime.startsWith("video/") ? "video" : "photo";
+    }
+
     const moment = await createProfileMoment({
       userId: user.id,
-      kind: kind as "media" | "project" | "live" | "behind",
+      kind: mediaUrl ? "media" : (kind as "media" | "project" | "live" | "behind"),
       visibility: visibility === "private" ? "private" : "public",
       caption,
       projectId,
+      mediaUrl,
+      mediaKind,
     });
 
     return jsonOk(request, { moment }, { status: 201 });

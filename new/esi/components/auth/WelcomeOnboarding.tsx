@@ -24,6 +24,7 @@ export function WelcomeOnboarding({
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [tagline, setTagline] = useState(initialTagline);
   const [bio, setBio] = useState(initialBio);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,6 +42,7 @@ export function WelcomeOnboarding({
           displayName: displayName.trim(),
           tagline: tagline.trim(),
           bio: bio.trim(),
+          avatarUrl: avatarPreview,
           onboardingComplete: true,
         }),
       });
@@ -84,6 +86,27 @@ export function WelcomeOnboarding({
       <label className="esi-signup__field">
         <span>Display name</span>
         <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required maxLength={80} />
+      </label>
+
+      <label className="esi-signup__field">
+        <span>Profile photo</span>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (typeof reader.result === "string") setAvatarPreview(reader.result);
+            };
+            reader.readAsDataURL(file);
+          }}
+        />
+        {avatarPreview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarPreview} alt="" className="esi-signup__avatar-preview" />
+        ) : null}
       </label>
 
       <label className="esi-signup__field">
