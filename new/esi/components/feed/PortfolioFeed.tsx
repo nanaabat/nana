@@ -20,6 +20,8 @@ type PortfolioFeedProps = {
   isOwner?: boolean;
   onMediaPositionChange?: (momentId: string, position: string) => void;
   layout?: "instagram" | "masonry";
+  /** Explore = home feed with author on each post. Profile = on /u/handle, no repeated identity. */
+  feedContext?: "explore" | "profile";
 };
 
 function formatWhen(iso: string): string {
@@ -73,6 +75,7 @@ export function PortfolioFeed({
   isOwner = false,
   onMediaPositionChange,
   layout = "instagram",
+  feedContext = "profile",
 }: PortfolioFeedProps) {
   async function copyShareLink(handle?: string) {
     const h = handle ?? profileHandle;
@@ -96,8 +99,10 @@ export function PortfolioFeed({
 
   const feedClass =
     layout === "instagram"
-      ? "esi-portfolio-feed esi-portfolio-feed--instagram"
+      ? `esi-portfolio-feed esi-portfolio-feed--instagram esi-portfolio-feed--${feedContext}`
       : "esi-portfolio-feed esi-portfolio-feed--masonry";
+
+  const isExplore = feedContext === "explore";
 
   return (
     <div className={feedClass} role="list">
@@ -112,10 +117,10 @@ export function PortfolioFeed({
         return (
           <article
             key={moment.author ? `${moment.author.handle}-${moment.id}` : moment.id}
-            className="esi-ig-post"
+            className={`esi-ig-post esi-ig-post--${feedContext}`}
             role="listitem"
           >
-            {itemHandle ? (
+            {isExplore && itemHandle ? (
               <header className="esi-ig-post__head">
                 <Link href={`/u/${itemHandle}`} className="esi-ig-post__user">
                   <span className="esi-ig-post__avatar" aria-hidden>
@@ -135,7 +140,18 @@ export function PortfolioFeed({
                 </Link>
                 <span className="esi-ig-post__badge">{kindLabel(moment.kind)}</span>
               </header>
-            ) : null}
+            ) : (
+              <div className="esi-ig-post__meta">
+                <span className="esi-ig-post__badge">{kindLabel(moment.kind)}</span>
+                <span className="esi-ig-post__meta-dot" aria-hidden>
+                  ·
+                </span>
+                <span className="esi-ig-post__phase-label">{phase}</span>
+                <time className="esi-ig-post__meta-time" dateTime={moment.createdAt}>
+                  {formatWhen(moment.createdAt)}
+                </time>
+              </div>
+            )}
 
             <div className="esi-ig-post__media">
               {isChronicle ? (
@@ -187,7 +203,7 @@ export function PortfolioFeed({
                   Time machine
                 </Link>
               ) : null}
-              {itemHandle ? (
+              {isExplore && itemHandle ? (
                 <Link href={`/u/${itemHandle}`} className="esi-ig-post__action">
                   Profile
                 </Link>
@@ -208,12 +224,18 @@ export function PortfolioFeed({
                 </p>
               ) : null}
               <p className="esi-ig-post__caption">
-                {itemHandle ? <strong>@{itemHandle}</strong> : null}{" "}
+                {isExplore && itemHandle ? (
+                  <>
+                    <strong>@{itemHandle}</strong>{" "}
+                  </>
+                ) : null}
                 {moment.caption}
               </p>
-              <time className="esi-ig-post__time" dateTime={moment.createdAt}>
-                {relativeWhen(moment.createdAt)}
-              </time>
+              {isExplore ? (
+                <time className="esi-ig-post__time" dateTime={moment.createdAt}>
+                  {relativeWhen(moment.createdAt)}
+                </time>
+              ) : null}
             </div>
 
             {onDelete && !isSyntheticProjectMoment(moment.id) ? (

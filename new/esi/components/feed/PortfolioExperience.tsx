@@ -224,6 +224,7 @@ export function PortfolioExperience({
             profileAvatarUrl={profile.avatarUrl}
             isOwner={isOwner}
             onMediaPositionChange={isOwner ? saveMediaPosition : undefined}
+            feedContext="profile"
           />
         </section>
       </main>
