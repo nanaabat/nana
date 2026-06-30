@@ -31,7 +31,17 @@ export interface PublicProfile {
 export interface PrivateProfile {
   studioNote: string;
   defaultVaultVisibility: "private" | "unlisted" | "public";
+  /** When true, streak + heatmap appear on the public portfolio page. */
+  pulsePublic: boolean;
 }
+
+/** Anonymized activity shown on public profiles when pulse is enabled. */
+export type PublicPulseSummary = {
+  activeDays: number;
+  currentStreakDays: number;
+  longestStreakDays: number;
+  days: { date: string; count: number; events?: number }[];
+};
 
 export interface EsiProfileState {
   public: PublicProfile;

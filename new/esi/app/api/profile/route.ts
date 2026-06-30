@@ -72,6 +72,12 @@ export async function PATCH(request: Request) {
     if (body.onboardingComplete === true || body.onboarding_complete === true) {
       patch.onboarding_complete = true;
     }
+    if (body.pulsePublic === true || body.pulse_public === true) {
+      patch.pulse_public = true;
+    }
+    if (body.pulsePublic === false || body.pulse_public === false) {
+      patch.pulse_public = false;
+    }
 
     const row = await updateProfileForUser(user.id, patch);
     const handle = isPlaceholderProfileHandle(row.handle) ? row.handle : row.handle;
@@ -87,6 +93,7 @@ export async function PATCH(request: Request) {
       private: {
         studioNote: row.studio_note,
         defaultVaultVisibility: row.default_vault_visibility,
+        pulsePublic: row.pulse_public,
       },
       publicUrl: `/u/${handle}`,
       onboardingComplete: row.onboarding_complete,

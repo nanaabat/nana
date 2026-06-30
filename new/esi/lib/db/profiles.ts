@@ -17,6 +17,7 @@ export type ProfileRow = {
   studio_note: string;
   default_vault_visibility: "private" | "unlisted" | "public";
   onboarding_complete: boolean;
+  pulse_public: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -59,6 +60,7 @@ function mapPrivateProfile(row: ProfileRow): PrivateProfile {
   return {
     studioNote: row.studio_note,
     defaultVaultVisibility: row.default_vault_visibility,
+    pulsePublic: row.pulse_public,
   };
 }
 
@@ -85,6 +87,7 @@ export function profileRowFromUser(user: User): Omit<ProfileRow, "created_at" | 
     studio_note: DEFAULT_PRIVATE_PROFILE.studioNote,
     default_vault_visibility: DEFAULT_PRIVATE_PROFILE.defaultVaultVisibility,
     onboarding_complete: false,
+    pulse_public: false,
   };
 }
 
@@ -102,6 +105,7 @@ function mapRow(raw: Record<string, unknown>): ProfileRow {
         ? raw.default_vault_visibility
         : "private",
     onboarding_complete: Boolean(raw.onboarding_complete),
+    pulse_public: raw.pulse_public != null ? Boolean(raw.pulse_public) : false,
     created_at: String(raw.created_at),
     updated_at: String(raw.updated_at),
   };
@@ -190,6 +194,7 @@ export async function updateProfileForUser(
     studio_note: string;
     default_vault_visibility: "private" | "unlisted" | "public";
     onboarding_complete: boolean;
+    pulse_public: boolean;
   }>
 ): Promise<ProfileRow> {
   const admin = createSupabaseServiceRoleClient();
@@ -204,6 +209,7 @@ export async function updateProfileForUser(
   if (patch.studio_note != null) updates.studio_note = patch.studio_note.trim().slice(0, 500);
   if (patch.default_vault_visibility != null) updates.default_vault_visibility = patch.default_vault_visibility;
   if (patch.onboarding_complete != null) updates.onboarding_complete = patch.onboarding_complete;
+  if (patch.pulse_public != null) updates.pulse_public = patch.pulse_public;
 
   const { data, error } = await admin
     .from("esi_profiles")

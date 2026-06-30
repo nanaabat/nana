@@ -1,0 +1,202 @@
+"use client";
+
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { ChronicleRail } from "@/components/feed/ChronicleRail";
+import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
+import { PublicProfileHero } from "@/components/feed/PublicProfileHero";
+import { PublicPulseStrip } from "@/components/feed/PublicPulseStrip";
+import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
+import {
+  CHRONICLE_PHASES,
+  chroniclePhaseForMoment,
+  filterMomentsByPhase,
+  type ChroniclePhase,
+} from "@/lib/portfolio/chronicle-phases";
+import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
+
+type PortfolioExperienceProps = {
+  profile: PublicProfile;
+  privateProfile?: PrivateProfile;
+  moments: ProfileMoment[];
+  publicProjects?: PublicProjectSummary[];
+  isOwner?: boolean;
+  pulsePublic?: boolean;
+  pulse?: PublicPulseSummary | null;
+  vaultLinkOverride?: string;
+  onDelete?: (id: string) => void;
+  composer?: ReactNode;
+  variant?: "public" | "dashboard";
+};
+
+export function PortfolioExperience({
+  profile: initialProfile,
+  privateProfile: initialPrivate,
+  moments,
+  publicProjects = [],
+  isOwner = false,
+  pulsePublic = false,
+  pulse: initialPulse = null,
+  vaultLinkOverride,
+  onDelete,
+  composer,
+  variant = "public",
+}: PortfolioExperienceProps) {
+  const [profile, setProfile] = useState(initialProfile);
+  const [privateProfile, setPrivateProfile] = useState(initialPrivate);
+  const [pulse, setPulse] = useState(initialPulse);
+  const [activePhase, setActivePhase] = useState<ChroniclePhase | "ALL">("ALL");
+
+  useEffect(() => {
+    setProfile(initialProfile);
+  }, [initialProfile]);
+
+  useEffect(() => {
+    setPrivateProfile(initialPrivate);
+  }, [initialPrivate]);
+
+  useEffect(() => {
+    setPulse(initialPulse);
+  }, [initialPulse]);
+
+  const feedMoments = useMemo(
+    () => buildPublicPortfolioFeed(moments, publicProjects),
+    [moments, publicProjects],
+  );
+
+  const phaseCounts = useMemo(() => {
+    const counts: Partial<Record<ChroniclePhase, number>> = {};
+    for (const m of feedMoments) {
+      const phase = chroniclePhaseForMoment(m);
+      counts[phase] = (counts[phase] ?? 0) + 1;
+    }
+    return counts;
+  }, [feedMoments]);
+
+  const filteredMoments = useMemo(
+    () => filterMomentsByPhase(feedMoments, activePhase),
+    [feedMoments, activePhase],
+  );
+
+  const showPulse = Boolean(pulse) && (pulsePublic || isOwner);
+  const showPulsePrompt = isOwner && !pulsePublic && Boolean(pulse);
+
+  async function togglePulsePublic(next: boolean) {
+    setPrivateProfile((prev) => (prev ? { ...prev, pulsePublic: next } : prev));
+    try {
+      await fetch("/api/profile", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pulsePublic: next }),
+      });
+      if (next && !pulse && profile.handle) {
+        const res = await fetch(`/api/public/pulse/${encodeURIComponent(profile.handle)}`, {
+          credentials: "include",
+        });
+        if (res.ok) {
+          const json = (await res.json()) as { pulse?: PublicPulseSummary | null };
+          if (json.pulse) setPulse(json.pulse);
+        }
+      }
+    } catch {
+      // keep optimistic toggle
+    }
+  }
+
+  const shellClass =
+    variant === "public" ? "esi-public-profile" : "esi-public-profile esi-public-profile--dashboard";
+
+  return (
+    <div className={shellClass}>
+      {variant === "public" ? <div className="esi-public-profile__ambient" aria-hidden /> : null}
+
+      {variant === "public" ? (
+        <header className="esi-public-profile__header">
+          <Link href="/" className="esi-public-profile__brand">
+            Esi
+          </Link>
+          {isOwner ? (
+            <Link href="/studio" className="esi-public-profile__owner-link">
+              Time machine
+            </Link>
+          ) : (
+            <Link href="/begin" className="esi-public-profile__owner-link">
+              Begin with Esi
+            </Link>
+          )}
+          <Link href="/explore" className="esi-public-profile__explore-link">
+            Browse designers
+          </Link>
+        </header>
+      ) : null}
+
+      <main className="esi-public-profile__main">
+        <ChronicleRail
+          activePhase={activePhase}
+          onPhaseChange={setActivePhase}
+          momentCounts={phaseCounts}
+        />
+
+        <PublicProfileHero
+          profile={profile}
+          isOwner={isOwner}
+          onProfileChange={(next, publicUrl) => {
+            setProfile(next);
+            if (publicUrl && publicUrl !== `/u/${profile.handle}`) {
+              window.history.replaceState(null, "", publicUrl);
+            }
+          }}
+        />
+
+        {showPulse && pulse ? (
+          <PublicPulseStrip
+            pulse={pulse}
+            handle={profile.handle}
+            isOwner={isOwner}
+            pulsePublic={privateProfile?.pulsePublic ?? pulsePublic}
+            onTogglePublic={isOwner ? togglePulsePublic : undefined}
+          />
+        ) : showPulsePrompt && pulse ? (
+          <div className="esi-public-pulse esi-public-pulse--off">
+            <p className="esi-public-pulse__eyebrow">Pulse</p>
+            <p className="esi-public-pulse__lede">
+              Your activity heatmap is private. Turn it on to show visitors your design rhythm.
+            </p>
+            <button
+              type="button"
+              className="esi-public-profile__edit-btn"
+              onClick={() => void togglePulsePublic(true)}
+            >
+              Make pulse public
+            </button>
+          </div>
+        ) : null}
+
+        <section aria-labelledby="portfolio-feed-heading">
+          <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
+            Portfolio feed
+          </h2>
+          {composer}
+          <PortfolioFeed
+            moments={filteredMoments}
+            emptyTitle={
+              activePhase === "ALL"
+                ? "No public moments yet"
+                : `No ${activePhase.toLowerCase()} moments yet`
+            }
+            emptyBody={
+              activePhase === "ALL"
+                ? "When this designer posts photos, clips, or public vault updates, they appear here."
+                : `Try another Chronicle phase — ${CHRONICLE_PHASES.join(", ")}.`
+            }
+            onDelete={onDelete}
+            vaultLinkOverride={vaultLinkOverride}
+            profileHandle={profile.handle}
+            isOwner={isOwner}
+          />
+        </section>
+      </main>
+    </div>
+  );
+}
