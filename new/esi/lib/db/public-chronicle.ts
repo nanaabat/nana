@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSignedUrlForStoragePath } from "@/lib/db/states";
+import { designFileKind } from "@/lib/utils/file-kind";
 import { getInlinePreviewFile, getStateTitle } from "@/lib/utils/state-display";
 import type { StateWithFile } from "@/types/state";
 
@@ -10,6 +11,10 @@ export type PublicChronicleFrame = {
   previewKind: "image" | "video" | "none";
   createdAt: string;
   index: number;
+  filename?: string;
+  ext?: string;
+  fileKind?: string;
+  isLatest?: boolean;
 };
 
 const STATE_SELECT = `id, project_id, created_at, state_type, commit_message, state_files(id, storage_path, original_filename, mime_type, artifact_role)`;
@@ -85,6 +90,8 @@ export async function listPublicChronicleFrames(
   for (let i = 0; i < data.length; i++) {
     const state = normalizeState(data[i] as Record<string, unknown>);
     const preview = getInlinePreviewFile(state);
+    const filename = state.original_filename ?? preview?.original_filename ?? undefined;
+    const { ext, label: fileKind } = designFileKind(filename);
     let previewUrl: string | null = null;
     let previewKind: PublicChronicleFrame["previewKind"] = "none";
 
@@ -101,6 +108,10 @@ export async function listPublicChronicleFrames(
       previewKind,
       createdAt: state.created_at,
       index: i + 1,
+      filename,
+      ext,
+      fileKind,
+      isLatest: i === data.length - 1,
     });
   }
 

@@ -846,7 +846,7 @@
 }
 
 .esi-portfolio-feed--explore.esi-portfolio-feed--instagram {
-  max-width: 470px;
+  max-width: min(100%, 40rem);
 }
 
 .esi-portfolio-feed--profile.esi-portfolio-feed--instagram {
@@ -1001,6 +1001,65 @@
   background: #0a0a0b;
   overflow: hidden;
   border-radius: 0.2rem;
+}
+
+.esi-ig-post__media--vault {
+  aspect-ratio: auto;
+  background: transparent;
+  overflow: visible;
+  border-radius: 0;
+}
+
+.esi-tm-machine--feed {
+  border-radius: 0.35rem;
+}
+
+.esi-tm-machine--feed .esi-tm-machine__body {
+  min-height: 14rem;
+}
+
+.esi-tm-machine--feed .esi-tm-machine__viewport {
+  min-height: 11rem;
+}
+
+.esi-tm-machine__feed-lede {
+  margin: 0;
+  padding: 0.65rem 1rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+  border-bottom: 1px solid var(--esi-border);
+}
+
+.esi-tm-machine--feed.esi-tm-machine--loading,
+.esi-tm-machine--feed.esi-tm-machine--empty {
+  min-height: 12rem;
+  display: grid;
+  place-items: center;
+  gap: 0.65rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.esi-tm-machine__loading,
+.esi-tm-machine__empty-copy {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-tm-machine__empty-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.esi-tm-machine__readout--feed {
+  padding-bottom: 0.35rem;
+}
+
+.esi-tm-machine__readout--feed .esi-tm-machine__readout-actions {
+  flex-wrap: wrap;
 }
 
 .esi-ig-post__visual {
