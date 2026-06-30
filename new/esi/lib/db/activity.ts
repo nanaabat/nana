@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { countOooMomentsByDayForUser } from "@/lib/db/ooo-moments";
 
 export type ActivityLevel = 0 | 1 | 2 | 3;
 
@@ -139,6 +140,12 @@ export async function getActivitySummaryBeta(params?: {
         const iso = new Date(row.created_at as string).toISOString().slice(0, 10);
         countsByDay.set(iso, (countsByDay.get(iso) ?? 0) + 1);
       }
+    }
+
+    // Rhino live capture → OOO moments (pulse)
+    const oooCounts = await countOooMomentsByDayForUser(params.userId, startIso, endIso);
+    for (const [day, count] of oooCounts) {
+      countsByDay.set(day, (countsByDay.get(day) ?? 0) + count);
     }
   }
 
