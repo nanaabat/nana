@@ -75,7 +75,7 @@ See:
 
 ### 2.1 OOO model version names (current UI)
 Stored/selected values today:
-- `moment`, `echo`, `trace`, `snapshot`, `chronicle`
+- `moment`, `echo`, `trace`, `snapshot`, `arc` (legacy `chronicle` → `arc`)
 
 ### 2.2 MVP requirement (beta): persist selected model version into State rows
 Right now, the desktop UI sends `ooo_version` as a multipart field, but the server commit contract (`POST /api/projects/:id/states`) currently only uses:

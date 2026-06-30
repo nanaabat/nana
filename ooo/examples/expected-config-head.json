@@ -1,0 +1,27 @@
+{
+  "schema_version": "0.1.0-draft",
+  "record_id": "rec_01JYWALLMOVE0001",
+  "entities": [
+    {
+      "node_id": "node_wall_north_42",
+      "kind": "Wall",
+      "class": "solid",
+      "descriptor": {
+        "bounds": {
+          "min": [0, 0, 0],
+          "max": [10, 0.3, 3]
+        },
+        "topology": {
+          "class": "prism",
+          "component_count": 1
+        }
+      },
+      "appearance": {},
+      "transform": {
+        "matrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 0, 0, 1]
+      },
+      "removed": false
+    }
+  ],
+  "relations": []
+}

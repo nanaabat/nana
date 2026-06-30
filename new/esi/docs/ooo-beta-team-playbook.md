@@ -34,7 +34,7 @@ Reference: [`new/esi/docs/esi-test-desktop-sign-in-checklist.md`](new/esi/docs/e
 ### 3.2 Team conventions we require
 1. Every commit includes:
    - a lane (`model`/`drawings`/`presentation`)
-   - an OOO model version name (Moment/Echo/Trace/Snapshot/Chronicle)
+   - an OOO bundle tier codename (Moment/Echo/Trace/Snapshot/Arc)
    - a commit message that includes the base state they are continuing (when applicable)
 2. Every state includes at least:
    - a `primary` file (restore source)

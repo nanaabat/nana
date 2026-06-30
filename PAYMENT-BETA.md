@@ -25,7 +25,9 @@ Use this file when asking about payment, Stripe, or beta access from **any machi
 | **Product + legal + analytics spec** | [`ooo/docs/esi-paid-beta-launch.md`](ooo/docs/esi-paid-beta-launch.md) |
 | **Stripe + Supabase setup checklist** | [`new/esi/docs/esi-paid-beta-stripe-setup.md`](new/esi/docs/esi-paid-beta-stripe-setup.md) |
 | **Rhino connect + Esi gate** | [`ooo/connectors/ooo-for-rhino/docs/ESI-PAID-BETA-CONNECT.md`](ooo/connectors/ooo-for-rhino/docs/ESI-PAID-BETA-CONNECT.md) |
+| **OOO ↔ Esi same memory (Time Machine, collab, fork)** | [`ooo/docs/esi-ooo-connect-plan.md`](ooo/docs/esi-ooo-connect-plan.md) |
 | Pilot readiness gates | [`ooo/docs/pilot-readiness-tests.md`](ooo/docs/pilot-readiness-tests.md) |
+| **esi-test hosted OOO + Time Machine (no localhost)** | [`ooo/docs/esi-test-ooo-hosting-plan.md`](ooo/docs/esi-test-ooo-hosting-plan.md) |
 
 ---
 

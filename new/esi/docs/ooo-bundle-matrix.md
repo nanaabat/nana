@@ -76,9 +76,9 @@ Bump policy: [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md); pill
 
 ---
 
-### Tier: **Snapshot / Chronicle** (placeholders)
+### Tier: **Snapshot / Arc** (placeholders)
 
-Reserved for future bundles (e.g. automation, multi-repo, enterprise IdP). Define modules when scope is locked.
+Reserved for future bundles (e.g. automation, multi-repo, enterprise IdP). **Arc** = longest narrative tier; do not confuse with OOO **Chronicle** (history log → Esi Timeline).
 
 ## 3) à la carte examples (enterprise)
 

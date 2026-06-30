@@ -21,6 +21,14 @@ const BOTTOM_TERM_H_MIN = 120;
 const BOTTOM_TERM_H_MAX = 720;
 const PUSH_HISTORY_CAP = 80;
 
+/** Bundle tier codename; legacy `chronicle` → `arc` (Chronicle is OOO history term only). */
+function normalizeOooVersion(value) {
+  const v = String(value || "moment").trim().toLowerCase();
+  if (v === "chronicle") return "arc";
+  if (["moment", "echo", "trace", "snapshot", "arc"].includes(v)) return v;
+  return "moment";
+}
+
 /** Revoked when preview/primary image attachment changes. */
 let composerThumbObjectUrl = null;
 let terminalBooted = false;
@@ -206,7 +214,7 @@ function persistState() {
           snapshot: t.snapshot || "",
           message: t.message || "",
           laneKey: t.laneKey,
-          oooVersion: t.oooVersion || "moment",
+          oooVersion: normalizeOooVersion(t.oooVersion),
         }))
       )
     );
@@ -352,7 +360,7 @@ function loadPersistedTabs() {
           snapshot: t.snapshot || "",
           message: t.message || "",
           laneKey: t.laneKey || "model",
-          oooVersion: t.oooVersion || "moment",
+          oooVersion: normalizeOooVersion(t.oooVersion),
         }));
         state.activeTabId = localStorage.getItem(LS_ACTIVE_TAB) || state.tabs[0].id;
         return;
@@ -984,7 +992,7 @@ function loadActiveTabToDom() {
   $("laneKey").value = tab.laneKey;
   const oooEl = $("oooVersion");
   if (oooEl) {
-    const v = tab.oooVersion || "moment";
+    const v = normalizeOooVersion(tab.oooVersion);
     oooEl.value = [...oooEl.options].some((o) => o.value === v) ? v : "moment";
   }
   requestAnimationFrame(() => syncComposerTextareaHeight());
@@ -1079,7 +1087,7 @@ function addCommitTab() {
     snapshot: "",
     message: "",
     laneKey: $("laneKey").value || "model",
-    oooVersion: $("oooVersion")?.value || "moment",
+    oooVersion: normalizeOooVersion($("oooVersion")?.value),
   };
   state.tabs.push(tab);
   state.activeTabId = tab.id;
@@ -4662,7 +4670,7 @@ async function handleCreateCommit() {
     ]);
 
     const laneKey = $("laneKey").value;
-    const oooVersion = $("oooVersion")?.value || "moment";
+    const oooVersion = normalizeOooVersion($("oooVersion")?.value);
     const form = new FormData();
     form.append("commit_message", commitMessage);
     form.append("lane_key", laneKey);
@@ -5594,7 +5602,7 @@ function closeAllCommitTabsToOne() {
       snapshot: "",
       message: "",
       laneKey: lane,
-      oooVersion: $("oooVersion")?.value || "moment",
+      oooVersion: normalizeOooVersion($("oooVersion")?.value),
     },
   ];
   state.activeTabId = state.tabs[0].id;
@@ -6036,7 +6044,7 @@ function handleComposerSlashEnter(e) {
   }
   if (low === "ooo" || low === "version") {
     commitStatus.textContent =
-      "OOO codenames: Moment, Echo, Trace, Snapshot, Chronicle — see docs/OOO.md";
+      "OOO bundle tiers: Moment, Echo, Trace, Snapshot, Arc — see docs/OOO.md";
     return;
   }
   if (low === "lane") {

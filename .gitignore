@@ -20,3 +20,7 @@ hardware/**/backup
 **/obj/
 **/*.rhp
 **/*.pdb
+
+# OOO local vault data (never commit)
+ooo/.ooo-data/
+**/.ooo-data/

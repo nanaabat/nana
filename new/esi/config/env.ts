@@ -1,4 +1,4 @@
-/**
+   /**
  * All env vars read through this file. Add validation when Supabase/Stripe are wired.
  * See docs/esi-code-structure-quick-reference.md.
  */

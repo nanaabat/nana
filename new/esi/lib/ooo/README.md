@@ -8,6 +8,7 @@ OOO is the engine layer for **2D/3D CAD creative memory**: vaults, commits, Chro
 lib/ooo/
   positioning.ts       engine ↔ product map, Esi features → OOO modules
   vocabulary.ts        OOO term definitions (Vault, Chronicle, Jump, …)
+  bundle-tiers.ts      SKU tier codenames (Moment…Arc — not Chronicle)
   module-ids.ts        engine modules (OOO-COMMIT-1, OOO-MAP-1, …)
   echo-model.ts        Echo bundle (OOO-ECHO-rN)
   engine-manifest.ts   GET /api/ooo/engine-manifest

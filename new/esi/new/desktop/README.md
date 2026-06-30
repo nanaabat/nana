@@ -55,7 +55,7 @@ See `package.json`. Console logs the version on startup.
 
 ## OOO versioning (preview)
 
-The commit composer includes an **OOO** dropdown with codenames (**Moment**, **Echo**, **Trace**, **Snapshot**, **Chronicle**).
+The commit composer includes an **OOO** dropdown with bundle tiers (**Moment**, **Echo**, **Trace**, **Snapshot**, **Arc**).
 See **[docs/OOO.md](./docs/OOO.md)** for the working codename definition (desktop behavior today).
 For the beta, see:
 - **[OOO Versioning Strategy](../../docs/ooo-versioning-strategy.md)**

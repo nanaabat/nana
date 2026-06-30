@@ -10,8 +10,14 @@ pub enum OooError {
     TimelineConflict { head: String, attempted: String },
     #[error("project id mismatch")]
     ProjectIdMismatch,
+    #[error("project not found: {0}")]
+    ProjectNotFound(String),
+    #[error("project already exists: {0}")]
+    ProjectExists(String),
     #[error("node not found: {0}")]
     NodeNotFound(String),
+    #[error("record not found: {0}")]
+    RecordNotFound(String),
     #[error("blob hash mismatch: expected {expected}, got {actual}")]
     BlobHashMismatch { expected: String, actual: String },
     #[error("io: {0}")]
