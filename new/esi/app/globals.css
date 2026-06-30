@@ -7666,3 +7666,43 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   color: var(--esi-text);
 }
 
+/* Activity heatmap — keep grid inside card (scroll, don't overflow). */
+.esi-activity-heatmap {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.esi-activity-heatmap__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--esi-text) 25%, transparent) transparent;
+}
+
+.esi-activity-heatmap__scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.esi-activity-heatmap__scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 28%, transparent);
+}
+
+.esi-activity-heatmap__track {
+  width: max-content;
+  min-width: 100%;
+  padding-bottom: 0.15rem;
+}
+
+.esi-activity-heatmap__months,
+.esi-activity-heatmap__grid {
+  width: max-content;
+}
+
+.esi-activity-heatmap__month {
+  overflow: visible;
+  white-space: nowrap;
+}
+

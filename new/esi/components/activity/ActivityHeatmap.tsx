@@ -148,18 +148,17 @@ export function ActivityHeatmap({
     const weeks: typeof all[] = [];
     for (let i = 0; i < all.length; i += 7) weeks.push(all.slice(i, i + 7));
 
-    // Month labels at the first week where month changes.
+    // Month labels at the first week where month changes (year-aware to avoid duplicate Jan).
     const labels: { idx: number; label: string }[] = [];
-    let lastMonth = "";
+    let lastMonthKey = "";
     weeks.forEach((w, idx) => {
-      const m = w[0].date.slice(5, 7);
-      if (m !== lastMonth) {
-        lastMonth = m;
-        const monthName = new Date(`${w[0].date}T00:00:00.000Z`).toLocaleString("en-US", {
-          month: "short",
-          timeZone: "UTC",
-        });
-        labels.push({ idx, label: monthName });
+      const monthKey = w[0].date.slice(0, 7);
+      if (monthKey !== lastMonthKey) {
+        lastMonthKey = monthKey;
+        const d = new Date(`${w[0].date}T00:00:00.000Z`);
+        const monthName = d.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+        const yearSuffix = d.getUTCMonth() === 0 && labels.length > 0 ? ` '${String(d.getUTCFullYear()).slice(-2)}` : "";
+        labels.push({ idx, label: `${monthName}${yearSuffix}` });
       }
     });
 
@@ -184,15 +183,19 @@ export function ActivityHeatmap({
           <div className="mt-[14px]">W</div>
           <div className="mt-[14px]">F</div>
         </div>
-        <div className="esi-activity-heatmap__columns min-w-0 flex-1">
-          <div className="esi-activity-heatmap__months mb-2 flex gap-1">
-            {weeks.map((_, wIdx) => (
-              <div key={`month-${wIdx}`} className="esi-activity-heatmap__month h-3 w-3 shrink-0 text-[10px] leading-3 text-[var(--esi-text-muted)]">
-                {monthLabelByWeek.get(wIdx) ?? ""}
-              </div>
-            ))}
-          </div>
-          <div className="esi-activity-heatmap__grid flex gap-1">
+        <div className="esi-activity-heatmap__columns esi-activity-heatmap__scroll min-w-0 flex-1">
+          <div className="esi-activity-heatmap__track">
+            <div className="esi-activity-heatmap__months mb-2 flex gap-1">
+              {weeks.map((_, wIdx) => (
+                <div
+                  key={`month-${wIdx}`}
+                  className="esi-activity-heatmap__month h-3 w-3 shrink-0 text-[10px] leading-3 text-[var(--esi-text-muted)]"
+                >
+                  {monthLabelByWeek.get(wIdx) ?? ""}
+                </div>
+              ))}
+            </div>
+            <div className="esi-activity-heatmap__grid flex gap-1">
           {weeks.map((week, wIdx) => (
             <div key={wIdx} className="flex flex-col gap-0.5">
               {week.map((cell) => {
@@ -223,6 +226,7 @@ export function ActivityHeatmap({
               })}
             </div>
           ))}
+            </div>
           </div>
         </div>
       </div>
