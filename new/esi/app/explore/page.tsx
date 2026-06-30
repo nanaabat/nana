@@ -7,6 +7,7 @@ import { FREE_SIGNUP } from "@/lib/copy/free-signup";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import { listExploreDesigners } from "@/lib/db/profiles";
 import "@/app/signup-chronicle.css";
+import "@/app/workspace.css";
 
 export default async function ExplorePage() {
   const [designers, feedItems] = await Promise.all([

@@ -6,6 +6,7 @@ import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import { chroniclePhaseForMoment } from "@/lib/portfolio/chronicle-phases";
 import { ProfileFlipCarouselFeed } from "@/components/feed/ProfileFlipCarouselFeed";
+import { PublicVaultMachineEmbed } from "@/components/feed/PublicVaultMachineEmbed";
 import { ChronicleTimelapse } from "@/components/feed/ChronicleTimelapse";
 import { FramedImage } from "@/components/ui/ImageFrameEditor";
 
@@ -165,8 +166,13 @@ export function PortfolioFeed({
               </div>
             )}
 
-            <div className="esi-ig-post__media">
-              {isChronicle ? (
+            <div className={`esi-ig-post__media${isChronicle && isExplore ? " esi-ig-post__media--vault" : ""}`}>
+              {isChronicle && isExplore ? (
+                <PublicVaultMachineEmbed
+                  projectId={moment.projectId!}
+                  projectTitle={moment.projectTitle}
+                />
+              ) : isChronicle ? (
                 <ChronicleTimelapse
                   projectId={moment.projectId!}
                   projectTitle={moment.projectTitle}
@@ -205,7 +211,7 @@ export function PortfolioFeed({
             </div>
 
             <div className="esi-ig-post__actions">
-              {vaultHref ? (
+              {vaultHref && !(isChronicle && isExplore) ? (
                 <Link href={vaultHref} className="esi-ig-post__action">
                   Open vault
                 </Link>

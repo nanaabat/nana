@@ -39,7 +39,7 @@ export function ExploreTimeMachineFeed({ items }: Props) {
           Feed
         </h2>
         <p className="esi-explore-feed__lede">
-          Public work from designers — photos, videos, and chronicle reels in one scroll.
+          Scrub vault timelines in the viewport — photos, videos, and chronicle versions from designers.
         </p>
       </div>
 
