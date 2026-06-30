@@ -115,6 +115,7 @@ export function PublicPulseStrip({
         days={pulse.days}
         ariaLabel={`Activity pulse for @${handle}`}
         variant="esi"
+        fitContainer
       />
 
       {isOwner && onSave ? (

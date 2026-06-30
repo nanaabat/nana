@@ -7701,6 +7701,10 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   width: max-content;
 }
 
+.esi-activity-heatmap__scroll--fit {
+  overflow: hidden;
+}
+
 .esi-activity-heatmap__month {
   overflow: visible;
   white-space: nowrap;
