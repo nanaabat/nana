@@ -614,11 +614,21 @@
 }
 
 .esi-public-pulse__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 1rem 1.25rem;
+  align-items: start;
   margin-bottom: 0.85rem;
+}
+
+@media (max-width: 720px) {
+  .esi-public-pulse__head {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-public-pulse__intro {
+  min-width: 0;
 }
 
 .esi-public-pulse__eyebrow {

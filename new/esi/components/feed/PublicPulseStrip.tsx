@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityHeatmap } from "@/components/activity/ActivityHeatmap";
 import type { PublicPulseSummary } from "@/types/profile";
 
@@ -23,23 +23,36 @@ export function PublicPulseStrip({
 }: PublicPulseStripProps) {
   const [editing, setEditing] = useState(false);
   const [draftNote, setDraftNote] = useState(pulseNote);
-  const [draftPublic, setDraftPublic] = useState(pulsePublic);
+  const [publicVisible, setPublicVisible] = useState(pulsePublic);
+
+  useEffect(() => {
+    setDraftNote(pulseNote);
+  }, [pulseNote]);
+
+  useEffect(() => {
+    setPublicVisible(pulsePublic);
+  }, [pulsePublic]);
 
   const lede =
-    draftNote.trim() ||
+    pulseNote.trim() ||
     (pulse.currentStreakDays > 0
       ? `${pulse.currentStreakDays} day streak · ${pulse.activeDays} active days`
       : `${pulse.activeDays} active days on the timeline`);
 
-  function save() {
-    onSave?.({ pulsePublic: draftPublic, pulseNote: draftNote.trim() });
+  function saveNote() {
+    onSave?.({ pulseNote: draftNote.trim(), pulsePublic: publicVisible });
     setEditing(false);
+  }
+
+  function togglePublic(next: boolean) {
+    setPublicVisible(next);
+    onSave?.({ pulsePublic: next, pulseNote: draftNote.trim() });
   }
 
   return (
     <section className="esi-public-pulse" aria-label="Designer pulse">
       <div className="esi-public-pulse__head">
-        <div>
+        <div className="esi-public-pulse__intro">
           <p className="esi-public-pulse__eyebrow">Pulse</p>
           {editing ? (
             <label className="esi-public-pulse__edit-note">
@@ -55,6 +68,7 @@ export function PublicPulseStrip({
             <p className="esi-public-pulse__lede">{lede}</p>
           )}
         </div>
+
         <dl className="esi-public-pulse__stats">
           <div>
             <dt>Streak</dt>
@@ -69,19 +83,19 @@ export function PublicPulseStrip({
             <dd>{pulse.activeDays}</dd>
           </div>
         </dl>
+
         {isOwner ? (
           <div className="esi-public-pulse__owner-actions">
             {editing ? (
               <>
-                <button type="button" className="esi-public-profile__edit-btn" onClick={save}>
-                  Save pulse
+                <button type="button" className="esi-public-profile__edit-btn" onClick={saveNote}>
+                  Save
                 </button>
                 <button
                   type="button"
                   className="esi-public-profile__edit-btn esi-public-profile__edit-btn--ghost"
                   onClick={() => {
                     setDraftNote(pulseNote);
-                    setDraftPublic(pulsePublic);
                     setEditing(false);
                   }}
                 >
@@ -103,13 +117,12 @@ export function PublicPulseStrip({
         variant="esi"
       />
 
-      {isOwner && (editing || onSave) ? (
+      {isOwner && onSave ? (
         <label className="esi-public-pulse__toggle">
           <input
             type="checkbox"
-            checked={draftPublic}
-            disabled={!editing}
-            onChange={(e) => setDraftPublic(e.target.checked)}
+            checked={publicVisible}
+            onChange={(e) => togglePublic(e.target.checked)}
           />
           <span>Show pulse on public profile</span>
         </label>
