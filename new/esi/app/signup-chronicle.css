@@ -475,9 +475,21 @@
   display: none;
 }
 
-.esi-public-profile__avatar-hint {
+.esi-public-profile__avatar-hint,
+.esi-public-profile__avatar-replace {
   font-size: 0.68rem;
   color: var(--esi-text-muted);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esi-public-profile__avatar-replace {
+  font-size: 0.62rem;
+  opacity: 0.85;
 }
 
 .esi-public-profile__identity {
@@ -1090,63 +1102,130 @@
   text-align: center;
 }
 
-.esi-image-crop {
+.esi-activity-heatmap__scroll--fit {
+  overflow: hidden;
+}
+
+.esi-avatar-crop {
   position: fixed;
   inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, #000 72%, transparent);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 1rem;
 }
 
-.esi-image-crop__panel {
+.esi-avatar-crop__backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #000 82%, transparent);
+}
+
+.esi-avatar-crop__sheet {
+  position: relative;
+  z-index: 1;
   width: min(100%, 22rem);
-  padding: 1rem;
-  border-radius: 0.75rem;
+  padding: 1.25rem 1rem 1rem;
+  border-radius: 1rem;
   border: 1px solid var(--esi-border);
-  background: #141416;
+  background: #121214;
+  text-align: center;
 }
 
-.esi-image-crop__title {
+.esi-avatar-crop__title {
   margin: 0;
+  font-size: 1rem;
   font-weight: 600;
 }
 
-.esi-image-crop__hint {
-  margin: 0.35rem 0 0.75rem;
+.esi-avatar-crop__hint {
+  margin: 0.35rem 0 1rem;
   font-size: 0.78rem;
   color: var(--esi-text-muted);
 }
 
-.esi-image-crop__stage {
+.esi-avatar-crop__viewport {
+  position: relative;
+  width: 280px;
+  height: 280px;
+  margin: 0 auto;
+  overflow: hidden;
   touch-action: none;
   cursor: grab;
+  background: #0a0a0b;
 }
 
-.esi-image-crop__canvas {
-  width: 100%;
-  border-radius: 0.5rem;
-  display: block;
+.esi-avatar-crop__viewport:active {
+  cursor: grabbing;
 }
 
-.esi-image-crop__zoom {
+.esi-avatar-crop__image {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.esi-avatar-crop__mask {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 9999px color-mix(in srgb, #000 68%, transparent);
+  pointer-events: none;
+}
+
+.esi-avatar-crop__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, #fff 88%, transparent);
+  pointer-events: none;
+}
+
+.esi-avatar-crop__loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 0.82rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-avatar-crop__zoom {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.65rem;
+  gap: 0.65rem;
+  margin: 1rem 0 0;
   font-size: 0.78rem;
+  color: var(--esi-text-muted);
 }
 
-.esi-image-crop__zoom input {
+.esi-avatar-crop__zoom input {
   flex: 1;
 }
 
-.esi-image-crop__actions {
+.esi-avatar-crop__actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 0.85rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.esi-avatar-crop__btn {
+  flex: 1;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.55rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-text);
+  color: #0c0c0d;
+  cursor: pointer;
+}
+
+.esi-avatar-crop__btn--ghost {
+  background: transparent;
+  color: var(--esi-text);
 }
 
 .esi-framed-image {
@@ -1164,30 +1243,6 @@
 
 .esi-framed-image.is-editable {
   cursor: grab;
-}
-
-.esi-framed-image__hint {
-  position: absolute;
-  right: 0.4rem;
-  bottom: 0.4rem;
-  font-size: 0.58rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0.15rem 0.35rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, #0c0c0d 78%, transparent);
-  color: var(--esi-text-muted);
-  pointer-events: none;
-}
-
-.esi-public-profile__avatar-frame {
-  width: 100%;
-  height: 100%;
-  border-radius: 999px;
-}
-
-.esi-public-profile__avatar-frame .esi-framed-image__img {
-  border-radius: 999px;
 }
 
 .esi-portfolio-feed__visual-wrap {

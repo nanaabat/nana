@@ -2,107 +2,160 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type ImageCropDialogProps = {
-  file: File;
+type ProfileAvatarCropProps = {
+  file?: File;
+  imageUrl?: string;
   onCancel: () => void;
   onConfirm: (dataUrl: string) => void;
-  aspect?: number;
-  title?: string;
 };
 
-/** Square crop + zoom before upload. */
-export function ImageCropDialog({
-  file,
-  onCancel,
-  onConfirm,
-  aspect = 1,
-  title = "Adjust photo",
-}: ImageCropDialogProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+const VIEWPORT = 280;
+const EXPORT = 512;
+
+/** Instagram-style circular profile photo crop — drag + zoom inside the circle. */
+export function ProfileAvatarCrop({ file, imageUrl, onCancel, onConfirm }: ProfileAvatarCropProps) {
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0, ox: 0, oy: 0 });
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    const url = URL.createObjectURL(file);
+    let url: string | null = null;
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.onload = () => setImage(img);
-    img.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
 
-  const renderPreview = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !image) return;
-    const size = 280;
-    canvas.width = size;
-    canvas.height = size / aspect;
+    if (file) {
+      url = URL.createObjectURL(file);
+      img.src = url;
+    } else if (imageUrl) {
+      img.src = imageUrl;
+    }
+
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [file, imageUrl]);
+
+  useEffect(() => {
+    if (!image) return;
+    setZoom(1);
+    setOffset({ x: 0, y: 0 });
+  }, [image]);
+
+  const baseScale = image
+    ? Math.max(VIEWPORT / image.width, VIEWPORT / image.height)
+    : 1;
+
+  function onPointerDown(e: React.PointerEvent) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(true);
+    dragStart.current = { x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y };
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    if (!dragging) return;
+    setOffset({
+      x: dragStart.current.ox + (e.clientX - dragStart.current.x),
+      y: dragStart.current.oy + (e.clientY - dragStart.current.y),
+    });
+  }
+
+  function onPointerUp(e: React.PointerEvent) {
+    setDragging(false);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  }
+
+  const exportCrop = useCallback(() => {
+    if (!image) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = EXPORT;
+    canvas.height = EXPORT;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    ctx.fillStyle = "#111";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    const scale = Math.max(canvas.width / image.width, canvas.height / image.height) * zoom;
+    const scale = baseScale * zoom;
     const w = image.width * scale;
     const h = image.height * scale;
-    const x = (canvas.width - w) / 2 + offset.x;
-    const y = (canvas.height - h) / 2 + offset.y;
+    const ratio = EXPORT / VIEWPORT;
+    const x = (EXPORT - w) / 2 + offset.x * ratio;
+    const y = (EXPORT - h) / 2 + offset.y * ratio;
+
+    ctx.beginPath();
+    ctx.arc(EXPORT / 2, EXPORT / 2, EXPORT / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
     ctx.drawImage(image, x, y, w, h);
-  }, [aspect, image, offset.x, offset.y, zoom]);
+    onConfirm(canvas.toDataURL("image/jpeg", 0.9));
+  }, [baseScale, image, offset.x, offset.y, onConfirm, zoom]);
 
-  useEffect(() => {
-    renderPreview();
-  }, [renderPreview]);
-
-  function exportCrop() {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    onConfirm(canvas.toDataURL("image/jpeg", 0.88));
-  }
+  const imgTransform = image
+    ? {
+        width: image.width * baseScale * zoom,
+        height: image.height * baseScale * zoom,
+        left: (VIEWPORT - image.width * baseScale * zoom) / 2 + offset.x,
+        top: (VIEWPORT - image.height * baseScale * zoom) / 2 + offset.y,
+      }
+    : null;
 
   return (
-    <div className="esi-image-crop" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="esi-image-crop__panel">
-        <p className="esi-image-crop__title">{title}</p>
-        <p className="esi-image-crop__hint">Drag to reposition · zoom to fit the frame</p>
+    <div className="esi-avatar-crop" role="dialog" aria-modal="true" aria-label="Adjust profile photo">
+      <div className="esi-avatar-crop__backdrop" onClick={onCancel} aria-hidden />
+      <div className="esi-avatar-crop__sheet">
+        <p className="esi-avatar-crop__title">Move and scale</p>
+        <p className="esi-avatar-crop__hint">Drag the photo · pinch or slide to zoom</p>
+
         <div
-          className="esi-image-crop__stage"
-          onPointerDown={(e) => {
-            setDragging(true);
-            dragStart.current = { x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y };
-          }}
-          onPointerMove={(e) => {
-            if (!dragging) return;
-            setOffset({
-              x: dragStart.current.ox + (e.clientX - dragStart.current.x),
-              y: dragStart.current.oy + (e.clientY - dragStart.current.y),
-            });
-          }}
-          onPointerUp={() => setDragging(false)}
-          onPointerLeave={() => setDragging(false)}
+          className="esi-avatar-crop__viewport"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
         >
-          <canvas ref={canvasRef} className="esi-image-crop__canvas" />
+          {image && imgTransform ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={image.src}
+              alt=""
+              className="esi-avatar-crop__image"
+              style={{
+                width: imgTransform.width,
+                height: imgTransform.height,
+                left: imgTransform.left,
+                top: imgTransform.top,
+              }}
+              draggable={false}
+            />
+          ) : (
+            <div className="esi-avatar-crop__loading">Loading…</div>
+          )}
+          <div className="esi-avatar-crop__mask" aria-hidden />
+          <div className="esi-avatar-crop__ring" aria-hidden />
         </div>
-        <label className="esi-image-crop__zoom">
+
+        <label className="esi-avatar-crop__zoom">
           <span>Zoom</span>
           <input
             type="range"
             min={1}
             max={3}
-            step={0.02}
+            step={0.01}
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
           />
         </label>
-        <div className="esi-image-crop__actions">
-          <button type="button" className="esi-public-profile__edit-btn esi-public-profile__edit-btn--ghost" onClick={onCancel}>
+
+        <div className="esi-avatar-crop__actions">
+          <button type="button" className="esi-avatar-crop__btn esi-avatar-crop__btn--ghost" onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className="esi-public-profile__edit-btn" onClick={exportCrop}>
-            Use photo
+          <button type="button" className="esi-avatar-crop__btn" onClick={exportCrop} disabled={!image}>
+            Done
           </button>
         </div>
       </div>
@@ -119,7 +172,7 @@ type FramedImageProps = {
   onPositionChange?: (position: string) => void;
 };
 
-/** Image in a fixed frame — drag to adjust focal point when editable. */
+/** Feed media framing — drag focal point when expanded (not used on avatar). */
 export function FramedImage({
   src,
   alt = "",
@@ -146,6 +199,7 @@ export function FramedImage({
       className={`esi-framed-image${editable ? " is-editable" : ""} ${className}`.trim()}
       onPointerDown={(e) => {
         if (!editable) return;
+        e.stopPropagation();
         dragging.current = true;
         start.current = { x: e.clientX, y: e.clientY, pos };
       }}
@@ -154,21 +208,15 @@ export function FramedImage({
         const { x, y } = parsePos(start.current.pos);
         const nx = Math.min(100, Math.max(0, x - (e.clientX - start.current.x) * 0.15));
         const ny = Math.min(100, Math.max(0, y - (e.clientY - start.current.y) * 0.15));
-        const next = `${nx.toFixed(1)}% ${ny.toFixed(1)}%`;
-        setPos(next);
+        setPos(`${nx.toFixed(1)}% ${ny.toFixed(1)}%`);
       }}
       onPointerUp={() => {
-        if (dragging.current && editable) onPositionChange?.(pos);
-        dragging.current = false;
-      }}
-      onPointerLeave={() => {
         if (dragging.current && editable) onPositionChange?.(pos);
         dragging.current = false;
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} style={{ objectPosition: pos }} className="esi-framed-image__img" />
-      {editable ? <span className="esi-framed-image__hint">Drag to adjust</span> : null}
     </div>
   );
 }

@@ -6,7 +6,7 @@
  * See docs/esi-mvp-ui-requirements.md §4.2.
  */
 
-import { useMemo } from "react";
+import { useMemo, useEffect, useRef, useState } from "react";
 
 export interface DayActivity {
   date: string;
@@ -24,6 +24,8 @@ interface ActivityHeatmapProps {
   ariaLabel?: string;
   /** `esi` = monochrome pulse grid; default = GitHub green */
   variant?: "default" | "esi";
+  /** Scale grid down to fit container width (public pulse card). */
+  fitContainer?: boolean;
 }
 
 /** Monochrome pulse fill — scales with --esi-text (works in light + dark workspace). */
@@ -94,7 +96,11 @@ export function ActivityHeatmap({
   maxCount,
   ariaLabel = "Activity by day",
   variant = "default",
+  fitContainer = false,
 }: ActivityHeatmapProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [fitScale, setFitScale] = useState(1);
   const max = maxCount ?? Math.max(1, ...days.map((d) => d.count));
   const byDate = new Map(days.map((d) => [d.date, d.count]));
 
@@ -174,6 +180,31 @@ export function ActivityHeatmap({
   const maxForScale = Math.max(maxHeat, 1);
   const stops = legendStops(variant);
 
+  useEffect(() => {
+    if (!fitContainer) {
+      setFitScale(1);
+      return;
+    }
+    const scroll = scrollRef.current;
+    const track = trackRef.current;
+    if (!scroll || !track) return;
+
+    const update = () => {
+      const natural = track.offsetWidth;
+      const available = scroll.clientWidth;
+      if (natural <= 0 || available <= 0) return;
+      const scale = Math.min(1, available / natural);
+      setFitScale(scale);
+      scroll.style.height = `${track.offsetHeight * scale}px`;
+    };
+
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(scroll);
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, [fitContainer, weeks.length]);
+
   return (
     <div className="esi-activity-heatmap" role="img" aria-label={ariaLabel}>
       <div className="esi-activity-heatmap__body flex gap-3">
@@ -183,8 +214,23 @@ export function ActivityHeatmap({
           <div className="mt-[14px]">W</div>
           <div className="mt-[14px]">F</div>
         </div>
-        <div className="esi-activity-heatmap__columns esi-activity-heatmap__scroll min-w-0 flex-1">
-          <div className="esi-activity-heatmap__track">
+        <div
+          ref={scrollRef}
+          className={`esi-activity-heatmap__columns esi-activity-heatmap__scroll min-w-0 flex-1${fitContainer ? " esi-activity-heatmap__scroll--fit" : ""}`}
+        >
+          <div
+            ref={trackRef}
+            className="esi-activity-heatmap__track"
+            style={
+              fitContainer
+                ? {
+                    transform: `scale(${fitScale})`,
+                    transformOrigin: "top left",
+                    width: fitScale < 1 ? `${100 / fitScale}%` : undefined,
+                  }
+                : undefined
+            }
+          >
             <div className="esi-activity-heatmap__months mb-2 flex gap-1">
               {weeks.map((_, wIdx) => (
                 <div
