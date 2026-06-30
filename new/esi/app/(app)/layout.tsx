@@ -3,6 +3,7 @@ import "../workspace.css";
 import "../beta-lounge.css";
 import "../beta-lounge-slack.css";
 import { AppLayoutClient } from "@/components/layout/AppLayoutClient";
+import { redirectToAuth } from "@/lib/auth/redirect-to-auth";
 import { requestedAppPath } from "@/lib/auth/login-redirect";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
@@ -29,8 +30,7 @@ export default async function AppLayout({
   }
 
   if (configured && !user) {
-    const next = await requestedAppPath();
-    redirect(`/login?next=${encodeURIComponent(next)}`);
+    await redirectToAuth(await requestedAppPath());
   }
 
   const displayName =

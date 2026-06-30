@@ -1,0 +1,411 @@
+import type { User } from "@supabase/supabase-js";
+import { DEFAULT_PRIVATE_PROFILE, DEFAULT_PUBLIC_PROFILE } from "@/lib/client/profile-store";
+import { RESERVED_PROFILE_HANDLES } from "@/lib/copy/free-signup";
+import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { createSupabaseServerClient } from "@/lib/db/server";
+import { isPlaceholderProfileHandle, ownerSlugFromEmail, slugify } from "@/lib/utils/slug";
+import type { PrivateProfile, ProfileMoment, PublicProfile } from "@/types/profile";
+
+export type ProfileRow = {
+  user_id: string;
+  handle: string;
+  display_name: string;
+  bio: string;
+  tagline: string;
+  avatar_url: string | null;
+  studio_note: string;
+  default_vault_visibility: "private" | "unlisted" | "public";
+  onboarding_complete: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ExploreDesigner = {
+  handle: string;
+  displayName: string;
+  tagline: string;
+  avatarUrl?: string;
+  publicProjectCount: number;
+};
+
+function isMissingTable(message: string): boolean {
+  return /esi_profiles|esi_profile_moments|relation|does not exist/i.test(message);
+}
+
+export function normalizeProfileHandle(raw: string): string {
+  return slugify(raw.replace(/^@+/, "").trim(), 40);
+}
+
+export function isValidProfileHandle(handle: string): boolean {
+  const h = handle.trim().toLowerCase();
+  if (h.length < 3 || h.length > 40) return false;
+  if (RESERVED_PROFILE_HANDLES.has(h)) return false;
+  if (!/^[a-z0-9][a-z0-9._-]*$/.test(h)) return false;
+  return true;
+}
+
+function mapPublicProfile(row: ProfileRow): PublicProfile {
+  return {
+    handle: row.handle,
+    displayName: row.display_name,
+    bio: row.bio,
+    tagline: row.tagline,
+    avatarUrl: row.avatar_url ?? undefined,
+  };
+}
+
+function mapPrivateProfile(row: ProfileRow): PrivateProfile {
+  return {
+    studioNote: row.studio_note,
+    defaultVaultVisibility: row.default_vault_visibility,
+  };
+}
+
+function defaultHandleForUser(user: User): string {
+  const payload = navUserPayloadFromUser(user);
+  const fromMeta = payload.ownerHandle;
+  if (!isPlaceholderProfileHandle(fromMeta)) return fromMeta;
+  return ownerSlugFromEmail(user.email);
+}
+
+function defaultDisplayName(user: User): string {
+  return navUserPayloadFromUser(user).displayName;
+}
+
+export function profileRowFromUser(user: User): Omit<ProfileRow, "created_at" | "updated_at"> {
+  const handle = defaultHandleForUser(user);
+  return {
+    user_id: user.id,
+    handle,
+    display_name: defaultDisplayName(user),
+    bio: DEFAULT_PUBLIC_PROFILE.bio,
+    tagline: DEFAULT_PUBLIC_PROFILE.tagline,
+    avatar_url: null,
+    studio_note: DEFAULT_PRIVATE_PROFILE.studioNote,
+    default_vault_visibility: DEFAULT_PRIVATE_PROFILE.defaultVaultVisibility,
+    onboarding_complete: false,
+  };
+}
+
+function mapRow(raw: Record<string, unknown>): ProfileRow {
+  return {
+    user_id: String(raw.user_id),
+    handle: String(raw.handle),
+    display_name: String(raw.display_name ?? ""),
+    bio: String(raw.bio ?? ""),
+    tagline: String(raw.tagline ?? ""),
+    avatar_url: raw.avatar_url != null ? String(raw.avatar_url) : null,
+    studio_note: String(raw.studio_note ?? DEFAULT_PRIVATE_PROFILE.studioNote),
+    default_vault_visibility:
+      raw.default_vault_visibility === "public" || raw.default_vault_visibility === "unlisted"
+        ? raw.default_vault_visibility
+        : "private",
+    onboarding_complete: Boolean(raw.onboarding_complete),
+    created_at: String(raw.created_at),
+    updated_at: String(raw.updated_at),
+  };
+}
+
+export async function ensureProfileForUser(user: User): Promise<ProfileRow | null> {
+  const existing = await getProfileByUserId(user.id);
+  if (existing) return existing;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const seed = profileRowFromUser(user);
+  const { data, error } = await admin
+    .from("esi_profiles")
+    .insert({
+      user_id: seed.user_id,
+      handle: seed.handle,
+      display_name: seed.display_name,
+      bio: seed.bio,
+      tagline: seed.tagline,
+      studio_note: seed.studio_note,
+      default_vault_visibility: seed.default_vault_visibility,
+      onboarding_complete: false,
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    if (isMissingTable(error.message)) return null;
+    if (/duplicate|unique/i.test(error.message)) {
+      return getProfileByUserId(user.id);
+    }
+    throw new Error(error.message);
+  }
+
+  return mapRow(data as Record<string, unknown>);
+}
+
+export async function getProfileByUserId(userId: string): Promise<ProfileRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const { data, error } = await admin
+    .from("esi_profiles")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTable(error.message)) return null;
+    throw new Error(error.message);
+  }
+
+  return data ? mapRow(data as Record<string, unknown>) : null;
+}
+
+export async function getProfileByHandle(handle: string): Promise<ProfileRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const normalized = normalizeProfileHandle(handle);
+  const { data, error } = await admin
+    .from("esi_profiles")
+    .select("*")
+    .ilike("handle", normalized)
+    .eq("onboarding_complete", true)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTable(error.message)) return null;
+    throw new Error(error.message);
+  }
+
+  return data ? mapRow(data as Record<string, unknown>) : null;
+}
+
+export async function updateProfileForUser(
+  userId: string,
+  patch: Partial<{
+    handle: string;
+    display_name: string;
+    bio: string;
+    tagline: string;
+    avatar_url: string | null;
+    studio_note: string;
+    default_vault_visibility: "private" | "unlisted" | "public";
+    onboarding_complete: boolean;
+  }>
+): Promise<ProfileRow> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (patch.handle != null) updates.handle = normalizeProfileHandle(patch.handle);
+  if (patch.display_name != null) updates.display_name = patch.display_name.trim().slice(0, 80);
+  if (patch.bio != null) updates.bio = patch.bio.trim().slice(0, 500);
+  if (patch.tagline != null) updates.tagline = patch.tagline.trim().slice(0, 120);
+  if (patch.avatar_url !== undefined) updates.avatar_url = patch.avatar_url;
+  if (patch.studio_note != null) updates.studio_note = patch.studio_note.trim().slice(0, 500);
+  if (patch.default_vault_visibility != null) updates.default_vault_visibility = patch.default_vault_visibility;
+  if (patch.onboarding_complete != null) updates.onboarding_complete = patch.onboarding_complete;
+
+  const { data, error } = await admin
+    .from("esi_profiles")
+    .update(updates)
+    .eq("user_id", userId)
+    .select("*")
+    .single();
+
+  if (error) {
+    if (isMissingTable(error.message)) throw new Error("Profile storage is not configured yet.");
+    if (/duplicate|unique/i.test(error.message)) throw new Error("That handle is already taken.");
+    throw new Error(error.message);
+  }
+
+  return mapRow(data as Record<string, unknown>);
+}
+
+export async function listExploreDesigners(limit = 24): Promise<ExploreDesigner[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data, error } = await admin
+    .from("esi_profiles")
+    .select("handle, display_name, tagline, avatar_url, user_id")
+    .eq("onboarding_complete", true)
+    .order("updated_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    if (isMissingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  const out: ExploreDesigner[] = [];
+  for (const row of data ?? []) {
+    const userId = String(row.user_id);
+    const { count } = await admin
+      .from("projects")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", userId)
+      .eq("visibility", "public");
+
+    out.push({
+      handle: String(row.handle),
+      displayName: String(row.display_name),
+      tagline: String(row.tagline),
+      avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined,
+      publicProjectCount: count ?? 0,
+    });
+  }
+
+  return out;
+}
+
+export async function listPublicProjectsForUser(userId: string) {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data, error } = await admin
+    .from("projects")
+    .select("id, title, slug, state_count, last_state_at")
+    .eq("owner_id", userId)
+    .eq("visibility", "public")
+    .order("updated_at", { ascending: false });
+
+  if (error) return [];
+
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    title: String(row.title),
+    slug: String(row.slug ?? row.title),
+    state_count: Number(row.state_count ?? 0),
+    last_state_at: row.last_state_at ? String(row.last_state_at) : null,
+  }));
+}
+
+export function toProfileApiResponse(row: ProfileRow) {
+  return {
+    public: mapPublicProfile(row),
+    private: mapPrivateProfile(row),
+    publicUrl: `/u/${row.handle}`,
+    onboardingComplete: row.onboarding_complete,
+  };
+}
+
+function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
+  return {
+    id: String(raw.id),
+    kind: raw.kind as ProfileMoment["kind"],
+    visibility: raw.visibility as ProfileMoment["visibility"],
+    caption: String(raw.caption ?? ""),
+    createdAt: String(raw.created_at),
+    projectId: raw.project_id != null ? String(raw.project_id) : undefined,
+    mediaUrl: raw.media_url != null ? String(raw.media_url) : undefined,
+    mediaKind: raw.media_kind as ProfileMoment["mediaKind"] | undefined,
+  };
+}
+
+export async function listMomentsForUser(userId: string): Promise<ProfileMoment[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data, error } = await admin
+    .from("esi_profile_moments")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    if (isMissingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  return (data ?? []).map((row) => mapMomentRow(row as Record<string, unknown>));
+}
+
+export async function listPublicMomentsForUser(userId: string): Promise<ProfileMoment[]> {
+  const moments = await listMomentsForUser(userId);
+  return moments.filter((m) => m.visibility === "public");
+}
+
+export async function createProfileMoment(input: {
+  userId: string;
+  kind: ProfileMoment["kind"];
+  visibility: ProfileMoment["visibility"];
+  caption: string;
+  projectId?: string;
+  mediaUrl?: string;
+  mediaKind?: ProfileMoment["mediaKind"];
+}): Promise<ProfileMoment> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { data, error } = await admin
+    .from("esi_profile_moments")
+    .insert({
+      user_id: input.userId,
+      kind: input.kind,
+      visibility: input.visibility,
+      caption: input.caption.trim().slice(0, 500),
+      project_id: input.projectId ?? null,
+      media_url: input.mediaUrl ?? null,
+      media_kind: input.mediaKind ?? null,
+    })
+    .select("*")
+    .single();
+
+  if (error) throw new Error(error.message);
+  return mapMomentRow(data as Record<string, unknown>);
+}
+
+export async function deleteProfileMoment(userId: string, momentId: string): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { error } = await admin
+    .from("esi_profile_moments")
+    .delete()
+    .eq("user_id", userId)
+    .eq("id", momentId);
+
+  if (error) throw new Error(error.message);
+}
+
+export async function getProfileStateForUser(user: User) {
+  const row = (await ensureProfileForUser(user)) ?? null;
+  if (!row) {
+    const handle = defaultHandleForUser(user);
+    const name = defaultDisplayName(user);
+    return {
+      public: { ...DEFAULT_PUBLIC_PROFILE, handle, displayName: name },
+      private: DEFAULT_PRIVATE_PROFILE,
+      publicUrl: handle ? `/u/${handle}` : null,
+      onboardingComplete: false,
+      usingDb: false,
+    };
+  }
+
+  return { ...toProfileApiResponse(row), usingDb: true };
+}
+
+export async function profileNeedsOnboarding(userId: string): Promise<boolean> {
+  const row = await getProfileByUserId(userId);
+  if (!row) return true;
+  return !row.onboarding_complete;
+}
+
+/** Server client read for owner (respects RLS when service role unavailable). */
+export async function getProfileForSessionUser(userId: string): Promise<ProfileRow | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return getProfileByUserId(userId);
+
+  const { data, error } = await supabase
+    .from("esi_profiles")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTable(error.message)) return null;
+    return getProfileByUserId(userId);
+  }
+
+  return data ? mapRow(data as Record<string, unknown>) : null;
+}

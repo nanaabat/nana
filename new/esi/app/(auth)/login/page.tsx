@@ -7,15 +7,14 @@ import { LoginShell } from "@/components/auth/LoginShell";
 import { LandingPricing } from "@/components/landing/LandingPricing";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
+import { readReturningVisitor } from "@/lib/auth/auth-entry";
 import {
   resolveLoginDestination,
   sanitizeLoginNext,
-  setLoginNextCookie,
 } from "@/lib/auth/login-next-cookie";
 
 /**
- * Sign-in page. Begin and "Sign in" both lead here.
- * Beta: Supabase magic link + Google (see docs/esi-begin-and-beta-auth-plan.md).
+ * Sign-in page for returning members. New visitors: use /signup or /begin.
  */
 type LoginPageProps = {
   searchParams: Promise<{
@@ -44,9 +43,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   const safeNext = sanitizeLoginNext(params.next ?? params.redirect);
-  if (safeNext) {
-    await setLoginNextCookie(safeNext);
-  }
 
   if (desktopExchangeKeyHash) {
     const cookieStore = await cookies();
@@ -58,6 +54,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     });
   }
 
+  const returning = await readReturningVisitor();
+
   return (
     <div className="esi-auth-page">
       <div className="esi-auth__ambient" aria-hidden>
@@ -65,7 +63,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
       </div>
 
-      <LoginShell>
+      <LoginShell returning={returning}>
         <Suspense
           fallback={
             <div className="esi-auth__skeleton" aria-hidden>
@@ -76,7 +74,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </div>
           }
         >
-          <LoginForm />
+          <LoginForm variant="login" returning={returning} authNext={safeNext ?? undefined} />
         </Suspense>
         <p className="esi-auth__legal">
           By continuing, you agree to our{" "}

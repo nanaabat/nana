@@ -13,11 +13,27 @@ import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { finalizeDesktopAuthRequest } from "@/lib/desktop/finalize-desktop-auth";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
+import { ensureProfileForUser } from "@/lib/db/profiles";
+import {
+  RETURNING_VISITOR_COOKIE,
+  RETURNING_VISITOR_MAX_AGE,
+} from "@/lib/auth/returning-visitor";
 import {
   clearLoginNextCookie,
   readLoginNextCookie,
   resolveLoginDestination,
 } from "@/lib/auth/login-next-cookie";
+
+function redirectWithReturning(origin: string, path: string): NextResponse {
+  const response = NextResponse.redirect(`${origin}${path}`);
+  response.cookies.set(RETURNING_VISITOR_COOKIE, "1", {
+    path: "/",
+    maxAge: RETURNING_VISITOR_MAX_AGE,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
+  return response;
+}
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -32,6 +48,11 @@ export async function GET(request: Request) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
 
       if (!error) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          await ensureProfileForUser(user).catch(() => undefined);
+        }
+
         const cookieStore = await cookies();
         const raw = cookieStore.get("esi_desktop_exchange_key_hash")?.value ?? null;
         let desktopExchangeKeyHash: string | null = null;
@@ -61,7 +82,7 @@ export async function GET(request: Request) {
         }
 
         await clearLoginNextCookie();
-        return NextResponse.redirect(`${origin}${next}`);
+        return redirectWithReturning(origin, next);
       }
     } catch {
       // Supabase not configured or exchange failed
