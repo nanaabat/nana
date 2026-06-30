@@ -5,6 +5,8 @@ import Link from "next/link";
 import type { ProfileMoment } from "@/types/profile";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
 import { chroniclePhaseForMoment } from "@/lib/portfolio/chronicle-phases";
+import { ChronicleTimelapse } from "@/components/feed/ChronicleTimelapse";
+import { FramedImage } from "@/components/ui/ImageFrameEditor";
 
 type PortfolioFeedProps = {
   moments: ProfileMoment[];
@@ -14,6 +16,7 @@ type PortfolioFeedProps = {
   vaultLinkOverride?: string;
   profileHandle?: string;
   isOwner?: boolean;
+  onMediaPositionChange?: (momentId: string, position: string) => void;
 };
 
 function formatWhen(iso: string): string {
@@ -50,6 +53,7 @@ export function PortfolioFeed({
   vaultLinkOverride,
   profileHandle,
   isOwner = false,
+  onMediaPositionChange,
 }: PortfolioFeedProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -96,12 +100,24 @@ export function PortfolioFeed({
               onClick={() => setExpandedId(expanded ? null : moment.id)}
             >
               <div className="esi-portfolio-feed__card-media">
-                {moment.mediaUrl ? (
+                {moment.projectId && isSyntheticProjectMoment(moment.id) ? (
+                  <ChronicleTimelapse
+                    projectId={moment.projectId}
+                    projectTitle={moment.projectTitle}
+                    stateCount={moment.stateCount}
+                    phase={phase}
+                  />
+                ) : moment.mediaUrl ? (
                   moment.mediaKind === "video" ? (
-                    <video src={moment.mediaUrl} className="esi-portfolio-feed__visual" muted playsInline />
+                    <video src={moment.mediaUrl} className="esi-portfolio-feed__visual" muted playsInline controls />
                   ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={moment.mediaUrl} alt="" className="esi-portfolio-feed__visual" />
+                    <FramedImage
+                      src={moment.mediaUrl}
+                      objectPosition={moment.mediaObjectPosition ?? "50% 50%"}
+                      editable={isOwner && expanded}
+                      onPositionChange={(pos) => onMediaPositionChange?.(moment.id, pos)}
+                      className="esi-portfolio-feed__visual-wrap"
+                    />
                   )
                 ) : (
                   <div className="esi-portfolio-feed__placeholder">

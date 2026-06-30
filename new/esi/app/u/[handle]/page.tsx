@@ -52,6 +52,8 @@ export default async function PublicProfilePage({ params }: PageProps) {
         bio: row.bio,
         tagline: row.tagline,
         avatarUrl: row.avatar_url ?? undefined,
+        pulseNote: row.pulse_note || undefined,
+        avatarObjectPosition: row.avatar_object_position || "50% 50%",
       }}
       privateProfile={
         isOwner

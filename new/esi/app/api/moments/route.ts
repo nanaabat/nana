@@ -36,6 +36,7 @@ export async function POST(request: Request) {
     const visibility = String(form.get("visibility") ?? "public");
     const kind = String(form.get("kind") ?? "media");
     const projectId = form.get("projectId") ? String(form.get("projectId")) : undefined;
+    const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
     const file = form.get("file");
 
     if (!caption) {
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
       projectId,
       mediaUrl,
       mediaKind,
+      mediaObjectPosition,
     });
 
     return jsonOk(request, { moment }, { status: 201 });

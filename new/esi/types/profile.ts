@@ -17,6 +17,8 @@ export interface ProfileMoment {
   mediaUrl?: string;
   mediaKind?: MomentMediaKind;
   stateCount?: number;
+  /** CSS object-position for feed media framing */
+  mediaObjectPosition?: string;
 }
 
 export interface PublicProfile {
@@ -26,6 +28,10 @@ export interface PublicProfile {
   avatarUrl?: string;
   /** Short line under handle on public feed */
   tagline: string;
+  /** CSS object-position for avatar, e.g. "50% 30%" */
+  avatarObjectPosition?: string;
+  /** Custom line on public pulse section */
+  pulseNote?: string;
 }
 
 export interface PrivateProfile {

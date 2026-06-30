@@ -62,6 +62,8 @@ export async function PATCH(request: Request) {
     if (typeof body.tagline === "string") patch.tagline = body.tagline;
     if (typeof body.avatarUrl === "string") patch.avatar_url = body.avatarUrl;
     if (body.avatarUrl === null) patch.avatar_url = null;
+    if (typeof body.avatarObjectPosition === "string") patch.avatar_object_position = body.avatarObjectPosition;
+    if (typeof body.pulseNote === "string") patch.pulse_note = body.pulseNote;
     if (typeof body.studioNote === "string") patch.studio_note = body.studioNote;
     if (typeof body.defaultVaultVisibility === "string") {
       const v = body.defaultVaultVisibility;
@@ -89,6 +91,8 @@ export async function PATCH(request: Request) {
         bio: row.bio,
         tagline: row.tagline,
         avatarUrl: row.avatar_url ?? undefined,
+        avatarObjectPosition: row.avatar_object_position,
+        pulseNote: row.pulse_note || undefined,
       },
       private: {
         studioNote: row.studio_note,
