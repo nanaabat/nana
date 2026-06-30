@@ -47,10 +47,11 @@ const footerSections = {
   platform: {
     title: "Platform",
     links: [
-      { label: "Web workspace", href: "/login" },
+      { label: "Web workspace", href: "/begin" },
       { label: ESI_DESK, href: "/download/desktop" },
       { label: "Pair a folder", href: "/#desktop" },
       { label: "Sign in", href: "/login" },
+      { label: "Get started", href: "/begin" },
     ],
   },
   legal: {
@@ -76,7 +77,7 @@ function withVariant(links: readonly SiteFooterLink[], variant: SiteFooterVarian
     if (link.href === "#pricing") return { ...link, href: "/pricing" };
     if (link.href === "#faq") return { ...link, href: "/login#faq" };
     if (link.label === "Sign in") return { ...link, href: "/login" };
-    if (link.label === "Begin") return { ...link, href: "/beta" };
+    if (link.label === "Begin" || link.label === "Get started") return { ...link, href: "/begin" };
     return link;
   });
 }

@@ -6,6 +6,7 @@ import { EsiLogo } from "@/components/brand/EsiLogo";
 import { ESI_DESK } from "@/lib/copy/brand";
 import { landing } from "@/components/landing-aba/landing-content";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
+import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 
 const navLinks = [
   { label: "Flow", href: "#story-inherit" },
@@ -86,7 +87,7 @@ export function LandingSiteHeader() {
       </li>
       <li>
         <Link
-          href="/pricing"
+          href={BEGIN_PATH}
           className="esi-landing__header-link esi-landing__header-link--emphasis"
           onClick={closeMenu}
         >

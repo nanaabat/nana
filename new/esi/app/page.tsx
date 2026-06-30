@@ -17,6 +17,7 @@ import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
+import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import { getServerLandingTheme } from "@/lib/theme/resolve-server-landing-theme";
 import { hostFollowsOs } from "@/lib/theme/resolve-esi-theme";
 
@@ -49,7 +50,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
   const user = await getCurrentUser();
   const ooo = await getEffectiveOOOEntitlements(user?.id ?? null);
   const initialMe = user ? navUserPayloadFromUser(user, ooo) : null;
-  const primaryCtaHref = initialMe ? "/dashboard" : "/login";
+  const primaryCtaHref = initialMe ? "/dashboard" : BEGIN_PATH;
   const primaryCtaLabel = initialMe ? landing.hero.ctaSignedIn : landing.hero.cta;
 
   const steps = [

@@ -16,6 +16,7 @@ import {
 import { betaProgramCopy, buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
+import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 
 type CheckoutStep = "invite" | "payment";
 
@@ -167,7 +168,7 @@ export function CheckoutClient({
     }
 
     if (!isLoggedIn) {
-      router.push(`/login?next=${encodeURIComponent(checkoutReturnPath())}`);
+      router.push(`${BEGIN_PATH}?next=${encodeURIComponent(checkoutReturnPath())}`);
       return;
     }
 
@@ -371,7 +372,11 @@ export function CheckoutClient({
                 </>
               ) : (
                 <p className="esi-checkout-split__signin">
-                  <Link href={`/login?next=${encodeURIComponent(checkoutReturnPath())}`}>Sign in</Link> to continue.
+                  <Link href={`${BEGIN_PATH}?next=${encodeURIComponent(checkoutReturnPath())}`}>
+                    Get started
+                  </Link>{" "}
+                  or <Link href={`/login?redirect=${encodeURIComponent(checkoutReturnPath())}`}>Sign in</Link> to
+                  continue.
                 </p>
               )}
 

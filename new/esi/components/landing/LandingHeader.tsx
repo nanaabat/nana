@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import type { NavUserPayload } from "@/lib/auth/nav-user";
+import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 
 export function LandingHeader({ initialMe }: { initialMe: NavUserPayload | null }) {
   const [me, setMe] = useState<NavUserPayload | null>(initialMe);
@@ -79,7 +80,7 @@ export function LandingHeader({ initialMe }: { initialMe: NavUserPayload | null 
       <Link href="/login" className={navLink}>
         Sign in
       </Link>
-      <Link href="/login">
+      <Link href={BEGIN_PATH}>
         <Button variant="primary" className="rounded-full px-6 py-3 text-base font-semibold">
           Begin
         </Button>

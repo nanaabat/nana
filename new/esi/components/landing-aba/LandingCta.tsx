@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { landing } from "@/components/landing-aba/landing-content";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
+import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 
 type Variant = "hero" | "film" | "closing";
 
@@ -27,7 +28,7 @@ export function LandingCta({
   signedInLabel?: string;
 }) {
   const { me, ready } = useLandingMe();
-  const href = me ? "/dashboard" : "/pricing";
+  const href = me ? "/dashboard" : BEGIN_PATH;
   const label = me
     ? (signedInLabelOverride ?? landing.hero.ctaSignedIn)
     : (labelOverride ?? landing.hero.cta);

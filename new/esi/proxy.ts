@@ -10,6 +10,11 @@ import {
   resolveLandingThemeFromInputs,
   THEME_COOKIE,
 } from "@/lib/theme/resolve-server-landing-theme";
+import { authEntryPath } from "@/lib/auth/auth-entry";
+import {
+  isReturningVisitor,
+  RETURNING_VISITOR_COOKIE,
+} from "@/lib/auth/returning-visitor";
 
 const APP_ROUTES = ["/dashboard", "/studio", "/projects", "/activity", "/billing", "/settings", "/admin", "/beta-lounge", "/team-chat"];
 
@@ -55,7 +60,7 @@ export async function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/signup") {
     const hash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
     if (hash) {
       response.cookies.set({
@@ -81,17 +86,27 @@ export async function proxy(request: NextRequest) {
     const isLoggedIn = Boolean(user);
 
     const isLoginPage = pathname === "/login";
+    const isSignupPage = pathname === "/signup";
+    const isWelcomePage = pathname === "/welcome";
     const isAuthCallback = pathname.startsWith("/auth/");
 
     if (isAuthCallback) return response;
 
-    if (isAppRoute(pathname) && !isLoggedIn) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(loginUrl);
+    if (isWelcomePage && !isLoggedIn) {
+      const signupUrl = new URL("/signup", request.url);
+      signupUrl.searchParams.set("next", "/welcome");
+      return NextResponse.redirect(signupUrl);
     }
 
-    if (isLoginPage && isLoggedIn) {
+    if (isAppRoute(pathname) && !isLoggedIn) {
+      const returning = isReturningVisitor(
+        request.cookies.get(RETURNING_VISITOR_COOKIE)?.value
+      );
+      const authPath = authEntryPath(pathname, returning);
+      return NextResponse.redirect(new URL(authPath, request.url));
+    }
+
+    if ((isLoginPage || isSignupPage) && isLoggedIn) {
       const desktopHash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
       if (desktopHash) {
         const finalize = new URL("/api/desktop/auth/finalize", request.url);
@@ -130,6 +145,11 @@ export const config = {
     "/beta-lounge",
     "/team-chat",
     "/login",
+    "/signup",
+    "/begin",
+    "/welcome",
+    "/explore",
+    "/u/:path*",
     "/auth/:path*",
   ],
 };

@@ -96,7 +96,7 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
       if (columnId === "free") {
         return isLoggedIn
           ? { href: "/dashboard", label: "Open dashboard", primary: false }
-          : { href: "/login", label, primary: false };
+          : { href: "/begin", label, primary: true };
       }
 
       if (tier.status === "coming_soon") {

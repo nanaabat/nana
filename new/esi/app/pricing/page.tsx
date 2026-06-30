@@ -14,6 +14,7 @@ export default async function PricingPage() {
         </Link>
         <nav className="esi-pricing-page__nav" aria-label="Account">
           <Link href="/login">Sign in</Link>
+          {!user ? <Link href="/begin">Get started free</Link> : null}
           {user ? <Link href="/dashboard">Dashboard</Link> : null}
         </nav>
       </header>

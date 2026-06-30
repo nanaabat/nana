@@ -63,13 +63,33 @@ export function PublicProfileView({
             Time machine
           </Link>
         ) : (
-          <Link href="/login" className="esi-public-profile__owner-link">
+          <Link href="/begin" className="esi-public-profile__owner-link">
             Begin with Esi
           </Link>
         )}
+        <Link href="/explore" className="esi-public-profile__explore-link">
+          Browse designers
+        </Link>
       </header>
 
       <main className="esi-public-profile__main">
+        <section className="esi-public-profile__chronicle-rail" aria-label="Chronicle">
+          <p className="esi-public-profile__chronicle-eyebrow">Chronicle</p>
+          <div className="esi-public-profile__chronicle-track">
+            {["SKETCH", "BUILD", "REFINE", "LAUNCH", "SHARE"].map((phase) => (
+              <span
+                key={phase}
+                className={`esi-public-profile__chronicle-phase${phase === "SHARE" ? " is-live" : ""}`}
+              >
+                {phase}
+              </span>
+            ))}
+          </div>
+          <p className="esi-public-profile__chronicle-caption">
+            Public timeline · portfolio moments and vaults shared on Esi
+          </p>
+        </section>
+
         <section className="esi-public-profile__hero">
           <div className="esi-feed__avatar esi-public-profile__avatar">
             {profile.avatarUrl ? (
