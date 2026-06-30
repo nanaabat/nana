@@ -61,6 +61,7 @@ export function ExploreTimeMachineFeed({ items }: Props) {
             ? "When designers publish vaults and moments, they appear here in chronological order."
             : `Try another Chronicle phase — ${CHRONICLE_PHASES.join(", ")}.`
         }
+        feedContext="explore"
       />
     </section>
   );
