@@ -463,6 +463,12 @@
   border: none;
   padding: 0;
   background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+.esi-public-profile__avatar.is-editable .esi-feed__avatar-img {
+  pointer-events: none;
 }
 
 .esi-public-profile__avatar.is-editable:hover {
@@ -1202,6 +1208,12 @@
 
 .esi-avatar-crop__zoom input {
   flex: 1;
+}
+
+.esi-avatar-crop__error {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  color: #f87171;
 }
 
 .esi-avatar-crop__actions {

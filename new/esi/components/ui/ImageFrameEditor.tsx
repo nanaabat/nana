@@ -18,6 +18,7 @@ export function ProfileAvatarCrop({ file, imageUrl, onCancel, onConfirm }: Profi
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const dragStart = useRef({ x: 0, y: 0, ox: 0, oy: 0 });
 
   useEffect(() => {
@@ -73,6 +74,7 @@ export function ProfileAvatarCrop({ file, imageUrl, onCancel, onConfirm }: Profi
 
   const exportCrop = useCallback(() => {
     if (!image) return;
+    setExportError(null);
     const canvas = document.createElement("canvas");
     canvas.width = EXPORT;
     canvas.height = EXPORT;
@@ -80,18 +82,18 @@ export function ProfileAvatarCrop({ file, imageUrl, onCancel, onConfirm }: Profi
     if (!ctx) return;
 
     const scale = baseScale * zoom;
-    const w = image.width * scale;
-    const h = image.height * scale;
     const ratio = EXPORT / VIEWPORT;
+    const w = image.width * scale * ratio;
+    const h = image.height * scale * ratio;
     const x = (EXPORT - w) / 2 + offset.x * ratio;
     const y = (EXPORT - h) / 2 + offset.y * ratio;
 
-    ctx.beginPath();
-    ctx.arc(EXPORT / 2, EXPORT / 2, EXPORT / 2, 0, Math.PI * 2);
-    ctx.closePath();
-    ctx.clip();
-    ctx.drawImage(image, x, y, w, h);
-    onConfirm(canvas.toDataURL("image/jpeg", 0.9));
+    try {
+      ctx.drawImage(image, x, y, w, h);
+      onConfirm(canvas.toDataURL("image/jpeg", 0.92));
+    } catch {
+      setExportError("Could not export this photo. Try Upload new instead.");
+    }
   }, [baseScale, image, offset.x, offset.y, onConfirm, zoom]);
 
   const imgTransform = image

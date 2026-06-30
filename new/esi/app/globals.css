@@ -6373,10 +6373,15 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   place-items: center;
 }
 
+.esi-feed__avatar > * {
+  grid-area: 1 / 1;
+}
+
 .esi-feed__avatar-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .esi-feed__avatar-fallback {
