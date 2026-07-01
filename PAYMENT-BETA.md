@@ -28,6 +28,7 @@ Use this file when asking about payment, Stripe, or beta access from **any machi
 | **OOO ↔ Esi same memory (Time Machine, collab, fork)** | [`ooo/docs/esi-ooo-connect-plan.md`](ooo/docs/esi-ooo-connect-plan.md) |
 | Pilot readiness gates | [`ooo/docs/pilot-readiness-tests.md`](ooo/docs/pilot-readiness-tests.md) |
 | **esi-test hosted OOO + Time Machine (no localhost)** | [`ooo/docs/esi-test-ooo-hosting-plan.md`](ooo/docs/esi-test-ooo-hosting-plan.md) |
+| **Go-live checklist (Vercel + GitHub + Supabase — you vs repo)** | [`new/esi/docs/esi-test-ooo-go-live.md`](new/esi/docs/esi-test-ooo-go-live.md) |
 
 ---
 
