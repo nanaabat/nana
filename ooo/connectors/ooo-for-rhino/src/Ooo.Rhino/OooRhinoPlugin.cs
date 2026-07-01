@@ -1,0 +1,96 @@
+using System;
+using System.Runtime.InteropServices;
+using Rhino;
+using Rhino.PlugIns;
+using Rhino.UI;
+using Ooo.Client;
+
+namespace Ooo.Rhino;
+
+/// <summary>OOO for Rhino — MVP 1A: spatial capture + history panel (Land in 1B).</summary>
+[Guid("4E8F1A2B-3C5D-4E6F-9A0B-1C2D3E4F5A6B")]
+public class OooRhinoPlugin : PlugIn
+{
+    public static OooRhinoPlugin Instance { get; private set; } = null!;
+
+    public OooHttpClient? Client { get; private set; }
+
+    /// <summary>Point the Core client at a new endpoint (after Esi session gate).</summary>
+    public void ResetClient(string baseUrl)
+    {
+        Client?.Dispose();
+        Client = new OooHttpClient(baseUrl);
+    }
+
+    public OooRhinoPlugin()
+    {
+        Instance = this;
+    }
+
+    protected override LoadReturnCode OnLoad(ref string errorMessage)
+    {
+        var baseUrl = Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080";
+        try
+        {
+            Client = new OooHttpClient(baseUrl);
+            CaptureService.Initialize();
+            MaterialCaptureService.Initialize();
+            RhinoDoc.EndOpenDocument += OnEndOpenDocument;
+            RhinoDoc.EndSaveDocument += OnEndSaveDocument;
+            RhinoDoc.CloseDocument += OnCloseDocument;
+            Panels.RegisterPanel(
+                this,
+                typeof(HistoryPanel),
+                "OOO History",
+                System.Drawing.SystemIcons.Information,
+                PanelType.PerDoc);
+            RhinoApp.WriteLine($"OOO for Rhino loaded. API: {baseUrl} (anchor: per-file .ooo/<name>.json)");
+            if (EsiPlatformClient.IsConfigured)
+            {
+                RhinoApp.WriteLine(
+                    $"Esi paid beta: {EsiPlatformClient.AppUrl} — connect requires active subscription + ESI_ACCESS_TOKEN.");
+            }
+            RhinoApp.WriteLine(OooRhinoFeature.LandEnabled
+                ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooShowHistory, OooLand, OooHistory"
+                : "Mode: MVP 1A (see history — Land off). Commands: OooConnect, OooShowHistory, OooHistory");
+            RhinoApp.WriteLine("Recovery: OooRecover (restore a lost/unsaved session). Self-test: OooSelfTest.");
+            RhinoApp.WriteLine("Branches: fork from the past to name a creative future (OooRenameBranch or History panel Rename).");
+            RhinoApp.WriteLine("Marriage: OooMergeBranch — fold a branch back into a parent line (choose ancestor when nested).");
+            RhinoApp.WriteLine("Trace appearance: OooTraceAppearance (debug sudden color/material).");
+            RhinoApp.WriteLine("Set OOO_MVP1B=1 to enable Land for MVP 1B testing.");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+            return LoadReturnCode.ErrorShowDialog;
+        }
+        return LoadReturnCode.Success;
+    }
+
+    private void OnEndOpenDocument(object? sender, DocumentOpenEventArgs e)
+    {
+        ConnectService.TryAutoConnectOnOpen(e.Document);
+    }
+
+    private void OnEndSaveDocument(object? sender, DocumentSaveEventArgs e)
+    {
+        if (e.Document is null) return;
+        SaveSyncService.OnDocumentSaved(e.Document, Client, e.FileName);
+    }
+
+    private void OnCloseDocument(object? sender, DocumentEventArgs e)
+    {
+        DocumentSession.RemoveDocument(e.Document.RuntimeSerialNumber);
+    }
+
+    protected override void OnShutdown()
+    {
+        RhinoDoc.EndOpenDocument -= OnEndOpenDocument;
+        RhinoDoc.EndSaveDocument -= OnEndSaveDocument;
+        RhinoDoc.CloseDocument -= OnCloseDocument;
+        CaptureService.Shutdown();
+        MaterialCaptureService.Shutdown();
+        Client?.Dispose();
+        Client = null;
+    }
+}

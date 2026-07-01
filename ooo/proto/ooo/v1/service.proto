@@ -1,0 +1,323 @@
+syntax = "proto3";
+
+package ooo.v1;
+
+import "google/protobuf/timestamp.proto";
+import "ooo/v1/cognition.proto";
+import "ooo/v1/deltas.proto";
+import "ooo/v1/geometry.proto";
+import "ooo/v1/record.proto";
+import "ooo/v1/spatial.proto";
+
+option go_package = "github.com/ooo-dev/ooo/gen/go/ooo/v1;ooov1";
+
+// OOO Memory OS — gRPC API v0.1.0-draft
+
+service OOOService {
+  // Projects
+  rpc CreateProject(CreateProjectRequest) returns (CreateProjectResponse);
+  rpc GetProject(GetProjectRequest) returns (GetProjectResponse);
+
+  // Records
+  rpc SubmitRecord(SubmitRecordRequest) returns (SubmitRecordResponse);
+  rpc GetRecord(GetRecordRequest) returns (GetRecordResponse);
+  rpc AttachMemory(AttachMemoryRequest) returns (AttachMemoryResponse);
+
+  // Lineage
+  rpc CreateTimeline(CreateTimelineRequest) returns (CreateTimelineResponse);
+  rpc CreateMarker(CreateMarkerRequest) returns (CreateMarkerResponse);
+  rpc GetLineage(GetLineageRequest) returns (GetLineageResponse);
+  rpc Rollback(RollbackRequest) returns (RollbackResponse);
+  rpc Reconcile(ReconcileRequest) returns (ReconcileResponse);
+
+  // Configuration
+  rpc GetConfiguration(GetConfigurationRequest) returns (GetConfigurationResponse);
+  rpc PullConfiguration(PullConfigurationRequest) returns (PullConfigurationResponse);
+  rpc GetDiff(GetDiffRequest) returns (GetDiffResponse);
+
+  // Identity
+  rpc ResolveNode(ResolveNodeRequest) returns (ResolveNodeResponse);
+  rpc RegisterNodes(RegisterNodesRequest) returns (RegisterNodesResponse);
+
+  // Geometry pool
+  rpc PoolHas(PoolHasRequest) returns (PoolHasResponse);
+  rpc PoolPut(PoolPutRequest) returns (PoolPutResponse);
+  rpc PoolGet(PoolGetRequest) returns (PoolGetResponse);
+
+  // Search & AI
+  rpc Search(SearchRequest) returns (SearchResponse);
+  rpc AssembleContext(AssembleContextRequest) returns (AssembleContextResponse);
+}
+
+// --- Projects ---
+
+message CreateProjectRequest {
+  string name = 1;
+  string organization_id = 2;
+}
+
+message CreateProjectResponse {
+  string project_id = 1;
+  string default_timeline_id = 2;
+}
+
+message GetProjectRequest {
+  string project_id = 1;
+}
+
+message GetProjectResponse {
+  string project_id = 1;
+  string name = 2;
+  repeated Timeline timelines = 3;
+}
+
+// --- Records ---
+
+message SubmitRecordRequest {
+  string project_id = 1;
+  string timeline_id = 2;
+  repeated string predecessors = 3;
+  Transaction transaction = 4;
+  RecordDeltas deltas = 5;
+  repeated SubmitEntityPayload entities = 6;
+  repeated GeometryBlobUpload geometry_blobs = 7;
+  RecordMemory memory = 8;
+  Provenance provenance = 9;
+}
+
+message SubmitRecordResponse {
+  string record_id = 1;
+  map<string, string> assigned_nodes = 2; // native_ref -> node_id
+  string timeline_head = 3;
+  repeated string pending_blobs = 4;
+}
+
+message GetRecordRequest {
+  string project_id = 1;
+  string record_id = 2;
+}
+
+message GetRecordResponse {
+  Record record = 1;
+}
+
+message AttachMemoryRequest {
+  string project_id = 1;
+  string record_id = 2;
+  RecordMemory memory = 3;
+}
+
+message AttachMemoryResponse {
+  string record_id = 1;
+}
+
+// --- Lineage ---
+
+message CreateTimelineRequest {
+  string project_id = 1;
+  string name = 2;
+  string forked_from = 3;
+}
+
+message CreateTimelineResponse {
+  Timeline timeline = 1;
+}
+
+message CreateMarkerRequest {
+  string project_id = 1;
+  string record_id = 2;
+  string name = 3;
+  string description = 4;
+}
+
+message CreateMarkerResponse {
+  Marker marker = 1;
+}
+
+message GetLineageRequest {
+  string project_id = 1;
+  string record_id = 2;
+  string direction = 3; // ancestors | descendants | full_dag
+  int32 depth = 4;
+}
+
+message GetLineageResponse {
+  repeated Record records = 1;
+}
+
+message RollbackRequest {
+  string project_id = 1;
+  string timeline_id = 2;
+  string target_record_id = 3;
+  string intent = 4;
+}
+
+message RollbackResponse {
+  string record_id = 1;
+}
+
+message ReconcileRequest {
+  string project_id = 1;
+  string target_timeline_id = 2;
+  repeated ReconcileSource sources = 3;
+}
+
+message ReconcileSource {
+  string timeline_id = 1;
+  string head_record_id = 2;
+}
+
+message ReconcileResponse {
+  string record_id = 1;
+  repeated Conflict conflicts = 2;
+}
+
+// --- Configuration ---
+
+message ConfigurationAt {
+  oneof at {
+    string record_id = 1;
+    string marker_id = 2;
+    TimelineHead timeline_head = 3;
+  }
+}
+
+message TimelineHead {
+  string timeline_id = 1;
+}
+
+message GetConfigurationRequest {
+  string project_id = 1;
+  ConfigurationAt at = 2;
+}
+
+message GetConfigurationResponse {
+  Configuration configuration = 1;
+  string record_id = 2;
+  string checkpoint_used = 3;
+  int32 records_replayed = 4;
+}
+
+message PullConfigurationRequest {
+  string project_id = 1;
+  ConfigurationAt at = 2;
+  string target_tool = 3;
+  string format = 4;
+}
+
+message PullConfigurationResponse {
+  Configuration configuration = 1;
+  map<string, string> node_map = 2; // node_id -> native_ref
+  map<string, string> geometry_handles = 3; // content_hash -> pool_uri
+  string record_id = 4;
+}
+
+message GetDiffRequest {
+  string project_id = 1;
+  string from_record_id = 2;
+  string to_record_id = 3;
+  repeated DeltaChannel channels = 4;
+}
+
+message GetDiffResponse {
+  repeated ChangeSummary changes = 1;
+}
+
+// --- Identity ---
+
+message ResolveNodeRequest {
+  string project_id = 1;
+  string native_ref = 2;
+}
+
+message ResolveNodeResponse {
+  oneof result {
+    string node_id = 1;
+    bool not_found = 2;
+  }
+}
+
+message RegisterNodesRequest {
+  string project_id = 1;
+  repeated SubmitEntityPayload entities = 2;
+}
+
+message RegisterNodesResponse {
+  map<string, string> mappings = 1;
+}
+
+// --- Pool ---
+
+message PoolHasRequest {
+  string project_id = 1;
+  string content_hash = 2;
+}
+
+message PoolHasResponse {
+  bool exists = 1;
+  string uri = 2;
+}
+
+message PoolPutRequest {
+  string project_id = 1;
+  GeometryBlobUpload blob = 2;
+}
+
+message PoolPutResponse {
+  string uri = 1;
+}
+
+message PoolGetRequest {
+  string project_id = 1;
+  string content_hash = 2;
+}
+
+message PoolGetResponse {
+  bytes bytes = 1;
+  GeometryRef ref = 2;
+}
+
+// --- Search ---
+
+message SearchRequest {
+  string project_id = 1;
+  string query = 1;
+  SearchFilters filters = 2;
+  int32 limit = 3;
+}
+
+message SearchFilters {
+  repeated string kinds = 1;
+  repeated ChangeClass change_classes = 2;
+  string actor = 3;
+  string timeline_id = 4;
+  google.protobuf.Timestamp from = 5;
+  google.protobuf.Timestamp to = 6;
+}
+
+message SearchResponse {
+  repeated Record records = 1;
+  repeated Decision decisions = 2;
+}
+
+message AssembleContextRequest {
+  string project_id = 1;
+  string query = 2;
+  ContextScope scope = 3;
+  string depth = 4; // summary | detailed | full_chain
+}
+
+message ContextScope {
+  string timeline_id = 1;
+  repeated string marker_ids = 2;
+  repeated string node_ids = 3;
+  google.protobuf.Timestamp from = 4;
+  google.protobuf.Timestamp to = 5;
+}
+
+message AssembleContextResponse {
+  repeated Record records = 1;
+  repeated Decision decisions = 2;
+  repeated Intent intents = 3;
+  string summary = 4;
+}

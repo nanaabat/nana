@@ -1,0 +1,43 @@
+# Architecture Decision Records
+
+Decisions that shape OOO's protocol and implementation. Format follows [ADR](https://adr.github.io/) conventions.
+
+## Status Legend
+
+| Status | Meaning |
+|--------|---------|
+| **Accepted** | Decided and reflected in docs/schemas |
+| **Proposed** | Recommendation ready; awaiting implementation validation |
+| **Open** | Under active discussion |
+
+## Index
+
+| ADR | Title | Status |
+|-----|-------|--------|
+| [001](001-node-id-ownership.md) | OOO owns NodeId; adapters own native_ref | Accepted |
+| [002](002-record-granularity.md) | One transaction equals one record | Accepted |
+| [003](003-content-addressed-geometry-pool.md) | Content-addressed geometry pool with canonical buffers | Accepted |
+| [004](004-parametric-relations.md) | Parametric definitions in scene graph; committed buffers in pool | Proposed |
+| [005](005-offline-sync.md) | Local-first append with server reconciliation | Proposed |
+| [006](006-concurrent-submit.md) | Optimistic append with fork-on-conflict | Proposed |
+| [007](007-geometric-intelligence-primitive.md) | SpatialEntity + GeometryDescriptor as intelligence unit | Accepted |
+| [008](008-deployment-modes.md) | Local daemon, self-hosted, embedded library | Accepted |
+| [009](009-open-vs-licensed-boundary.md) | Open protocol vs licensed engine | Accepted |
+| [010](010-rust-implementation-language.md) | Rust for OOO Core | Accepted |
+| [011](011-selectable-engine-profiles.md) | Selectable engine profiles (Chronicle/Jump/Merge pins) | Accepted |
+| [012](012-vault-binding-and-esi.md) | Vault bind on connect; Esi wraps OOO | Accepted |
+
+## Template
+
+New ADRs use the next number: `00N-short-title.md`
+
+```markdown
+# ADR-00N: Title
+
+**Status:** Proposed | Accepted | Deprecated
+**Date:** YYYY-MM-DD
+**Context:** ...
+**Decision:** ...
+**Consequences:** ...
+**Alternatives considered:** ...
+```

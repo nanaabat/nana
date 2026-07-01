@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Ooo.Rhino</RootNamespace>
+    <AssemblyName>Ooo.Rhino</AssemblyName>
+    <Description>OOO for Rhino 7 — same sources as Rhino 8 build</Description>
+    <TargetExt>.rhp</TargetExt>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Ooo.Rhino\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="RhinoCommon" Version="7.22.22124.13141" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ooo.Client\Ooo.Client.csproj" />
+  </ItemGroup>
+</Project>

@@ -16,7 +16,19 @@ import {
   RETURNING_VISITOR_COOKIE,
 } from "@/lib/auth/returning-visitor";
 
-const APP_ROUTES = ["/dashboard", "/studio", "/projects", "/activity", "/billing", "/settings", "/admin", "/beta-lounge", "/team-chat"];
+const APP_ROUTES = [
+  "/dashboard",
+  "/studio",
+  "/projects",
+  "/activity",
+  "/billing",
+  "/settings",
+  "/admin",
+  "/beta-lounge",
+  "/team-chat",
+  "/connect",
+  "/get-ooo",
+];
 
 function isAppRoute(pathname: string): boolean {
   return (
@@ -144,6 +156,9 @@ export const config = {
     "/admin",
     "/beta-lounge",
     "/team-chat",
+    "/connect",
+    "/connect/:path*",
+    "/get-ooo",
     "/login",
     "/signup",
     "/begin",

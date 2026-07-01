@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package ooo.v1;
+
+import "google/protobuf/timestamp.proto";
+import "ooo/v1/common.proto";
+import "ooo/v1/geometry.proto";
+
+option go_package = "github.com/ooo-dev/ooo/gen/go/ooo/v1;ooov1";
+
+message AppearanceRef {
+  optional string material_id = 1;
+  map<string, string> properties = 2;
+}
+
+message Relation {
+  string id = 1;
+  RelationKind type = 2;
+  string source = 3;
+  string target = 4;
+  map<string, string> params = 5;
+}
+
+message SpatialEntity {
+  string node_id = 1;
+  string kind = 2;
+  GeometricClass class = 3;
+  GeometryDescriptor descriptor = 4;
+  GeometrySource geometry = 5;
+  AppearanceRef appearance = 6;
+  Transform transform = 7;
+  map<string, string> attributes = 8;
+  map<string, string> native_refs = 9; // tool -> native_ref
+  bool removed = 10;
+}
+
+message Configuration {
+  string schema_version = 1;
+  string record_id = 2;
+  repeated SpatialEntity entities = 3;
+  repeated Relation relations = 4;
+}
+
+message Timeline {
+  string id = 1;
+  string name = 2;
+  string head = 3;
+  string forked_from = 4;
+  string project_id = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message Marker {
+  string id = 1;
+  string record_id = 2;
+  string name = 3;
+  string description = 4;
+  google.protobuf.Timestamp created_at = 5;
+  string created_by = 6;
+}

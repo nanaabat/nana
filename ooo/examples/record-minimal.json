@@ -1,0 +1,53 @@
+{
+  "id": "rec_01JYWALLMOVE0001",
+  "project_id": "proj_01JYPROJ0001",
+  "timeline_id": "tl_main",
+  "predecessors": ["rec_01JYWALLCREATE01"],
+  "timestamp": "2026-06-10T14:32:00Z",
+  "transaction": {
+    "kind": "atomic",
+    "label": "Move north facade wall 2m east"
+  },
+  "deltas": {
+    "spatial": {
+      "moved": [
+        {
+          "node_id": "node_wall_north_42",
+          "old_transform": {
+            "matrix": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
+          },
+          "new_transform": {
+            "matrix": [1,0,0,0, 0,1,0,0, 0,0,1,0, 2,0,0,1]
+          }
+        }
+      ]
+    }
+  },
+  "change_summary": [
+    {
+      "node_id": "node_wall_north_42",
+      "class": "MOVED",
+      "channels_changed": ["spatial"]
+    }
+  ],
+  "memory": {
+    "decisions": [
+      {
+        "id": "dec_01",
+        "question": "Should the north wall be central or east-offset?",
+        "chosen": "East-offset for daylight to corridor",
+        "alternatives": ["Central — shorter travel distance"],
+        "rationale": "Daylight study showed 40% improvement at corridor",
+        "evidence": ["rec_01JYWALLOPTION01"],
+        "author": "actor_sarah",
+        "created_at": "2026-06-10T14:32:00Z"
+      }
+    ]
+  },
+  "provenance": {
+    "actor": "actor_sarah",
+    "tool": "esi",
+    "session": "sess_01JYWORKDAY01"
+  },
+  "status": "confirmed"
+}
