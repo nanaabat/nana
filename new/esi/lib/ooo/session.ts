@@ -37,8 +37,8 @@ export type OooSessionPayload = {
   ooo_entitlements: OOOEntitlementsPayload;
   /** Paid beta subscription mirror (null when unauthenticated or table missing). */
   subscription: SubscriptionSummary | null;
-  /** Set when `ready` is false due to billing. */
-  block_reason?: AccessBlockReason;
+  /** Set when `ready` is false due to billing or missing hosted Core URL. */
+  block_reason?: AccessBlockReason | "hosted_core_missing";
   /** Selectable engine profiles (bundle pins + behavior variants). */
   engine_profiles: OooEngineProfile[];
   default_engine_profile_id: string;
