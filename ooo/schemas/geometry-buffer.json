@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ooo.dev/schemas/geometry-buffer.json",
+  "title": "OOO Geometry Buffer",
+  "$defs": {
+    "GeometryFormat": {
+      "type": "string",
+      "enum": ["ooo-mesh-v1", "ooo-curve-v1", "ooo-profile-v1", "ooo-brep-v1"]
+    },
+    "GeometryRef": {
+      "type": "object",
+      "required": ["content_hash", "format", "byte_length", "bounds", "precision"],
+      "properties": {
+        "content_hash": { "$ref": "common.json#/$defs/ContentHash" },
+        "format": { "$ref": "#/$defs/GeometryFormat" },
+        "byte_length": { "type": "integer", "minimum": 0 },
+        "bounds": { "$ref": "common.json#/$defs/AABB" },
+        "precision": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Quantization grid in meters"
+        }
+      },
+      "additionalProperties": false
+    },
+    "GeometryBlobUpload": {
+      "type": "object",
+      "required": ["content_hash", "format", "precision"],
+      "properties": {
+        "content_hash": { "$ref": "common.json#/$defs/ContentHash" },
+        "format": { "$ref": "#/$defs/GeometryFormat" },
+        "precision": { "type": "number", "minimum": 0 },
+        "bytes_base64": {
+          "type": "string",
+          "description": "Canonical buffer bytes, base64-encoded. Omitted if pool already has hash."
+        }
+      },
+      "additionalProperties": false
+    },
+    "GeometrySource": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["buffer", "parametric", "hybrid"]
+        },
+        "ref": { "$ref": "#/$defs/GeometryRef" },
+        "parametric": { "$ref": "geometry-descriptor.json#/$defs/ParametricDef" },
+        "committed": { "$ref": "#/$defs/GeometryRef" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "buffer" } } },
+          "then": { "required": ["ref"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "parametric" } } },
+          "then": { "required": ["parametric", "committed"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "hybrid" } } },
+          "then": { "required": ["parametric", "ref"] }
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

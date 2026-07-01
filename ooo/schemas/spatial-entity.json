@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ooo.dev/schemas/spatial-entity.json",
+  "title": "OOO Spatial Entity",
+  "$defs": {
+    "AppearanceRef": {
+      "type": "object",
+      "properties": {
+        "material_id": { "type": ["string", "null"] },
+        "properties": { "$ref": "common.json#/$defs/PropertyBag" }
+      },
+      "additionalProperties": false
+    },
+    "Relation": {
+      "type": "object",
+      "required": ["id", "type", "source", "target"],
+      "properties": {
+        "id": { "$ref": "common.json#/$defs/RelationId" },
+        "type": { "$ref": "common.json#/$defs/RelationKind" },
+        "source": { "$ref": "common.json#/$defs/NodeId" },
+        "target": { "$ref": "common.json#/$defs/NodeId" },
+        "params": { "$ref": "common.json#/$defs/PropertyBag" }
+      },
+      "additionalProperties": false
+    },
+    "SpatialEntity": {
+      "type": "object",
+      "required": ["node_id", "kind", "class", "transform"],
+      "properties": {
+        "node_id": { "$ref": "common.json#/$defs/NodeId" },
+        "kind": { "$ref": "common.json#/$defs/EntityKind" },
+        "class": { "$ref": "common.json#/$defs/GeometricClass" },
+        "descriptor": {
+          "$ref": "geometry-descriptor.json#/$defs/GeometryDescriptor"
+        },
+        "geometry": {
+          "$ref": "geometry-buffer.json#/$defs/GeometrySource"
+        },
+        "appearance": { "$ref": "#/$defs/AppearanceRef" },
+        "transform": { "$ref": "common.json#/$defs/Transform" },
+        "attributes": { "$ref": "common.json#/$defs/PropertyBag" },
+        "native_refs": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "ToolRef → NativeRef"
+        },
+        "removed": {
+          "type": "boolean",
+          "default": false,
+          "description": "True if entity was removed in this configuration"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Configuration": {
+      "type": "object",
+      "required": ["schema_version", "entities", "relations"],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "0.1.0-draft"
+        },
+        "record_id": { "$ref": "common.json#/$defs/RecordId" },
+        "entities": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SpatialEntity" }
+        },
+        "relations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Relation" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Marker": {
+      "type": "object",
+      "required": ["id", "record_id", "name"],
+      "properties": {
+        "id": { "$ref": "common.json#/$defs/MarkerId" },
+        "record_id": { "$ref": "common.json#/$defs/RecordId" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "created_at": { "$ref": "common.json#/$defs/Timestamp" },
+        "created_by": { "$ref": "common.json#/$defs/ActorRef" }
+      },
+      "additionalProperties": false
+    },
+    "Timeline": {
+      "type": "object",
+      "required": ["id", "name", "head", "project_id"],
+      "properties": {
+        "id": { "$ref": "common.json#/$defs/TimelineId" },
+        "name": { "type": "string" },
+        "head": { "$ref": "common.json#/$defs/RecordId" },
+        "forked_from": { "$ref": "common.json#/$defs/RecordId" },
+        "project_id": { "$ref": "common.json#/$defs/ProjectId" },
+        "created_at": { "$ref": "common.json#/$defs/Timestamp" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

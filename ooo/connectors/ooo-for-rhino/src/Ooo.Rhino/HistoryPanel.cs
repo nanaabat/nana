@@ -1,0 +1,769 @@
+using System;
+
+using System.Linq;
+
+using Eto.Drawing;
+
+using Eto.Forms;
+
+using Ooo.Client;
+
+using Rhino;
+
+using Rhino.UI;
+
+
+
+namespace Ooo.Rhino;
+
+
+
+/// <summary>MVP 1A history list with MVP 1B preview + land.</summary>
+
+[System.Runtime.InteropServices.Guid("7F3A2B1C-9D8E-4F5A-B6C7-8E9D0A1B2C3D")]
+
+public class HistoryPanel : Panel, IPanel
+
+{
+
+    private readonly uint _docSerial;
+
+    private readonly GridView _grid = new() { ShowHeader = true, AllowMultipleSelection = false };
+
+    private readonly Button _refresh = new() { Text = "Refresh" };
+
+    private readonly Button _land = new() { Text = "Land here" };
+
+    private readonly Button _landHead = new() { Text = "Return to latest" };
+
+    private readonly Button _landSaved = new() { Text = "Return to saved" };
+
+    private readonly Label _hint;
+
+    private readonly Label _status = new() { Text = "Not connected — run OooConnect" };
+
+    private readonly DropDown _branch = new() { ToolTip = "Active branch — switch futures or rename with the button beside it." };
+
+    private readonly Button _renameBranch = new() { Text = "Rename", ToolTip = "Give this branch a creative name (or OooRenameBranch in the command line)." };
+    private readonly Button _mergeBranch = new() { Text = "Merge ↑", ToolTip = "Fold this branch into its parent (OooMergeBranch)." };
+
+    private bool _suppressPreview;
+
+    private bool _suppressBranch;
+
+    private bool _analyticsPanelOpened;
+
+
+
+    public static Guid PanelId => new("7F3A2B1C-9D8E-4F5A-B6C7-8E9D0A1B2C3D");
+
+
+
+    public HistoryPanel(uint docSerial)
+
+    {
+
+        _docSerial = docSerial;
+
+        _land.Visible = OooRhinoFeature.LandEnabled;
+        _landSaved.Visible = OooRhinoFeature.LandEnabled;
+
+        _hint = new Label
+        {
+            Text = OooRhinoFeature.LandEnabled
+                ? "Land restores position (1B), color/material (1C), and shape (1D). Click a row to preview. "
+                  + "Editing the past on any line (main, child, grandchild…): stay on parent, branch+merge, or explore."
+                : "MVP 1A — view the story as you work. Land (1B–1D) ships with OOO_MVP1B=1.",
+            TextColor = Colors.Gray,
+        };
+
+
+
+        _grid.Columns.Add(new GridColumn
+
+        {
+
+            HeaderText = "Time",
+
+            DataCell = new TextBoxCell { Binding = Binding.Property<HistoryRow, string>(r => r.Time) },
+
+            Width = 130,
+
+        });
+
+        _grid.Columns.Add(new GridColumn
+
+        {
+
+            HeaderText = "Label",
+
+            DataCell = new TextBoxCell { Binding = Binding.Property<HistoryRow, string>(r => r.Label) },
+
+            Width = 180,
+
+        });
+
+        _grid.Columns.Add(new GridColumn
+
+        {
+
+            HeaderText = "Actor",
+
+            DataCell = new TextBoxCell { Binding = Binding.Property<HistoryRow, string>(r => r.Actor) },
+
+            Width = 70,
+
+        });
+
+
+
+        _refresh.Click += (_, _) => RefreshHistory();
+
+        _land.Click += (_, _) => LandSelected(force: true);
+
+        _landHead.Click += (_, _) => LandAtHead();
+        _landSaved.Click += (_, _) => LandAtSavedSync();
+
+        _grid.SelectionChanged += (_, _) => OnRowSelected();
+        _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
+
+        _branch.SelectedKeyChanged += (_, _) => OnBranchChanged();
+        _renameBranch.Click += (_, _) => OnRenameBranch();
+        _mergeBranch.Click += (_, _) => OnMergeBranch();
+
+        var branchRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items = { new Label { Text = "Branch:" }, _branch, _renameBranch, _mergeBranch },
+        };
+
+
+
+        var actionRow = new StackLayout
+
+        {
+
+            Orientation = Orientation.Horizontal,
+
+            Spacing = 8,
+
+            Items = { _refresh },
+
+        };
+
+        if (OooRhinoFeature.LandEnabled)
+
+        {
+
+            actionRow.Items.Add(_land);
+            actionRow.Items.Add(_landSaved);
+            actionRow.Items.Add(_landHead);
+
+        }
+
+
+
+        Content = new StackLayout
+
+        {
+
+            Orientation = Orientation.Vertical,
+
+            Padding = 8,
+
+            Spacing = 6,
+
+            Items =
+
+            {
+
+                new Label { Text = "OOO History", Font = SystemFonts.Bold() },
+
+                _hint,
+
+                _status,
+
+                branchRow,
+
+                _grid,
+
+                actionRow,
+
+            },
+
+        };
+
+
+
+        HistoryPanelHost.Register(this);
+
+        RefreshHistory();
+
+    }
+
+
+
+    public void DocumentChanged(uint documentSerialNumber) => RefreshHistory();
+
+
+
+    public void PanelShown(uint documentSerialNumber, ShowPanelReason reason) => RefreshHistory();
+
+
+
+    public void PanelHidden(uint documentSerialNumber, ShowPanelReason reason) { }
+
+
+
+    public void PanelClosing(uint documentSerialNumber, bool onCloseDocument) =>
+
+        HistoryPanelHost.Unregister(this);
+
+
+
+    /// <summary>Click a row → preview Land (redraw viewport). Suppressed during refresh/capture and mid-command.</summary>
+    private void OnRowSelected()
+    {
+        if (!OooRhinoFeature.LandEnabled || _suppressPreview) return;
+        if (_grid.SelectedItem is not HistoryRow row) return;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (session.CommandCaptureDepth > 0)
+        {
+            session.ViewingRecordId = row.RecordId;
+            _status.Text = $"Selected {row.Label} — finish the active command, then click the row again to preview";
+            return;
+        }
+
+        ApplyLand(row.RecordId, row.Label, force: true, previewOnly: true);
+    }
+
+    private void LandSelected(bool force)
+
+    {
+
+        if (!OooRhinoFeature.LandEnabled) return;
+
+
+
+        if (_grid.SelectedItem is not HistoryRow row)
+
+        {
+
+            _status.Text = "Select a history row to preview.";
+
+            return;
+
+        }
+
+
+
+        ApplyLand(row.RecordId, row.Label, force, previewOnly: false);
+
+    }
+
+
+
+    private void LandAtSavedSync()
+    {
+        if (!OooRhinoFeature.LandEnabled) return;
+
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null) return;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        var result = LandService.ReturnToSavedSync(doc, session, plugin.Client);
+        if (!result.Ok)
+        {
+            _status.Text = $"Return to saved failed: {result.Error}";
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(session.SyncedRecordId))
+        {
+            _suppressPreview = true;
+            HighlightRow(session.SyncedRecordId);
+            _suppressPreview = false;
+        }
+
+        _status.Text = FormatLandStatus("Saved file", result, session.SyncedRecordId ?? result.RecordId);
+    }
+
+    private void LandAtHead()
+
+    {
+
+        if (!OooRhinoFeature.LandEnabled) return;
+
+
+
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+
+        if (doc is null) return;
+
+
+
+        var plugin = OooRhinoPlugin.Instance;
+
+        if (plugin.Client is null) return;
+
+
+
+        var session = DocumentSession.ForDocument(_docSerial);
+
+        var result = LandService.ReturnToLatest(doc, session, plugin.Client);
+
+        if (!result.Ok)
+
+        {
+
+            _status.Text = $"Return to latest failed: {result.Error}";
+
+            return;
+
+        }
+
+
+
+        var head = session.TimelineHead;
+
+        if (!string.IsNullOrEmpty(head))
+
+        {
+
+            _suppressPreview = true;
+
+            HighlightRow(head);
+
+            _suppressPreview = false;
+
+        }
+
+
+
+        _status.Text = FormatLandStatus("Latest", result, head ?? result.RecordId);
+
+    }
+
+
+
+    /// <summary>Friendly name for a timeline id: tl_main → "main", a branch → "branch · &lt;short&gt; (from …)".</summary>
+    private static string BranchLabel(string projectId, string timelineId) =>
+        BranchService.DisplayLabel(projectId, timelineId);
+
+    private void PopulateBranches(OooHttpClient client, DocumentSession session)
+    {
+        try
+        {
+            var project = client.GetProjectAsync(session.ProjectId!).GetAwaiter().GetResult();
+            var ids = project.Timelines
+                .Select(t => t.Id)
+                .Where(id => !string.IsNullOrEmpty(id))
+                .ToList();
+            if (ids.Count == 0) ids.Add(TimelineFamily.RootTimelineId);
+            if (!ids.Contains(session.TimelineId)) ids.Add(session.TimelineId);
+
+            foreach (var entry in BranchRegistry.ForProject(session.ProjectId!))
+            {
+                if (!ids.Contains(entry.TimelineId))
+                    ids.Add(entry.TimelineId);
+            }
+
+            var tree = TimelineFamily.OrderedTree(session.ProjectId!, ids);
+
+            _suppressBranch = true;
+            _branch.Items.Clear();
+            foreach (var (id, depth) in tree)
+            {
+                var indent = depth > 0 ? new string(' ', Math.Min(depth * 2, 8)) + "└ " : "";
+                var label = BranchLabel(session.ProjectId!, id);
+                var gen = TimelineFamily.GenerationLabel(session.ProjectId!, id);
+                _branch.Items.Add(new ListItem
+                {
+                    Key = id,
+                    Text = $"{indent}{label}" + (depth > 0 ? $" [{gen}]" : ""),
+                });
+            }
+
+            _branch.SelectedKey = session.TimelineId;
+            _branch.Visible = tree.Count > 1;
+            _renameBranch.Visible = tree.Count > 1;
+            _renameBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId);
+            _mergeBranch.Visible = tree.Count > 1;
+            _mergeBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
+                                   && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
+            _suppressBranch = false;
+        }
+        catch
+        {
+            _suppressBranch = false;
+        }
+    }
+
+    private void OnBranchChanged()
+    {
+        if (_suppressBranch) return;
+        if (_branch.SelectedKey is not { Length: > 0 } tl) return;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.Equals(tl, session.TimelineId, StringComparison.Ordinal)) return;
+
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (doc is null || plugin.Client is null) return;
+
+        session.TimelineId = tl;
+        session.LandedRecordId = null;
+        session.LandedRecordLabel = null;
+        session.ViewingRecordId = null;
+
+        var result = LandService.ReturnToLatest(doc, session, plugin.Client);
+        _status.Text = result.Ok
+            ? $"Switched to {BranchLabel(session.ProjectId!, tl)} — {result.Applied} updated"
+            : $"Switch to {BranchLabel(session.ProjectId!, tl)} failed: {result.Error}";
+        _renameBranch.Enabled = !TimelineFamily.IsRoot(tl);
+        _mergeBranch.Enabled = !TimelineFamily.IsRoot(tl)
+                               && !BranchRegistry.IsMerged(session.ProjectId!, tl);
+        RefreshHistory();
+    }
+
+    private void OnMergeBranch()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        var result = MergeBackService.TryMergeIntoParent(doc, session, plugin.Client);
+        _status.Text = result.Ok
+            ? $"Married into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} — {result.MomentsFolded} moment(s)"
+            : $"Merge failed: {result.Error}";
+        if (result.Ok)
+            RefreshHistory();
+    }
+
+    private void OnRenameBranch()
+    {
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.IsNullOrEmpty(session.ProjectId))
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        if (TimelineFamily.IsRoot(session.TimelineId))
+        {
+            _status.Text = "Main timeline cannot be renamed — switch to a branch first.";
+            return;
+        }
+
+        if (!BranchService.TryRenameActiveBranch(session, interactive: true))
+            return;
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is not null)
+            PopulateBranches(plugin.Client, session);
+        RefreshHistory();
+        _status.Text = $"Branch renamed — {BranchLabel(session.ProjectId, session.TimelineId)}";
+    }
+
+    private void ApplyLand(string recordId, string label, bool force, bool previewOnly)
+
+    {
+
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+
+        if (doc is null) return;
+
+
+
+        var plugin = OooRhinoPlugin.Instance;
+
+        if (plugin.Client is null) return;
+
+
+
+        var session = DocumentSession.ForDocument(_docSerial);
+
+        session.LandedRecordLabel = label;
+        session.ViewingRecordId = recordId;
+
+
+
+        var result = LandService.ApplySpatial(doc, session, plugin.Client, recordId, force, previewOnly);
+
+        if (!result.Ok)
+
+        {
+
+            _status.Text = $"Land failed: {result.Error}";
+
+            return;
+
+        }
+
+
+
+        _status.Text = FormatLandStatus(label, result, recordId);
+
+        if (force)
+
+        {
+
+            _suppressPreview = true;
+
+            HighlightRow(recordId);
+
+            _suppressPreview = false;
+
+        }
+
+    }
+
+
+
+    private static string FormatLandStatus(string label, LandService.LandResult result, string recordId)
+
+    {
+
+        if (result.Applied > 0 || result.Hidden > 0)
+
+        {
+
+            return $"Preview: {label} — {result.Applied} updated"
+
+                + (result.Hidden > 0 ? $", {result.Hidden} hidden" : "");
+
+        }
+
+
+
+        return string.Equals(result.RecordId, recordId, StringComparison.Ordinal)
+
+            ? $"Preview: {label}"
+
+            : $"Already at {label}";
+
+    }
+
+
+
+    private void HighlightRow(string recordId)
+
+    {
+
+        if (_grid.DataStore is not System.Collections.Generic.IEnumerable<HistoryRow> rows) return;
+
+        var list = rows.ToList();
+
+        var idx = list.FindIndex(r => r.RecordId == recordId);
+
+        if (idx >= 0)
+
+            _grid.SelectRow(idx);
+
+    }
+
+
+
+    private void RefreshHistory()
+
+    {
+
+        var plugin = OooRhinoPlugin.Instance;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+
+        if (plugin.Client is null || string.IsNullOrEmpty(session.ProjectId))
+
+        {
+
+            _status.Text = "Not connected — run OooConnect";
+
+            _grid.DataStore = Array.Empty<HistoryRow>();
+
+            _land.Enabled = false;
+
+            return;
+
+        }
+
+
+
+        _land.Enabled = OooRhinoFeature.LandEnabled;
+
+
+
+        try
+
+        {
+
+            PopulateBranches(plugin.Client, session);
+
+            var history = BranchHistory.LoadForDisplay(plugin.Client, session.ProjectId!, session.TimelineId);
+
+            session.TimelineHead = history.TimelineHead;
+
+            var viewing = session.ViewingRecordId ?? session.LandedRecordId;
+
+            var atLatest = viewing is not null
+
+                && !string.IsNullOrEmpty(history.TimelineHead)
+
+                && string.Equals(viewing, history.TimelineHead, StringComparison.Ordinal);
+
+
+
+            var unsaved = HistoryIndexService.CountRecordsAfter(session.SyncedRecordId, history);
+            var savedNote = string.IsNullOrEmpty(session.SyncedRecordId)
+                ? ""
+                : unsaved > 0
+                    ? $" — saved @ sync, +{unsaved} unsaved in memory"
+                    : " — saved matches head";
+
+            var branchEntry = BranchRegistry.TryGet(session.ProjectId!, session.TimelineId);
+            var genNote = TimelineFamily.IsRoot(session.TimelineId)
+                ? ""
+                : $" · {TimelineFamily.GenerationLabel(session.ProjectId!, session.TimelineId)}";
+            var branchNote = branchEntry is null
+                ? genNote
+                : $" — {BranchLabel(session.ProjectId!, session.TimelineId)}{genNote}"
+                  + (history.Entries.Length > 0
+                      ? $" ({history.Entries.Length} records, +{BranchHistory.BranchOnlyCount(history, session.TimelineId, branchEntry?.ForkRecordId)} on line)"
+                      : "");
+
+            _status.Text = $"Project {session.ProjectId} — head: {history.TimelineHead ?? "—"}"
+                + branchNote
+                + savedNote
+                + (viewing is not null
+                    ? atLatest ? " — viewing: latest" : $" — preview: {viewing}"
+                    : " — select a row to preview");
+
+            if (!_analyticsPanelOpened)
+            {
+                _analyticsPanelOpened = true;
+                EsiPlatformClient.EmitFireAndForget("history.panel.opened");
+            }
+
+            var forkRecordId = branchEntry?.ForkRecordId;
+            string? firstBranchRecordId = null;
+            if (!string.Equals(session.TimelineId, "tl_main", StringComparison.Ordinal))
+            {
+                firstBranchRecordId = history.Entries
+                    .FirstOrDefault(e => string.Equals(e.TimelineId, session.TimelineId, StringComparison.Ordinal))
+                    ?.RecordId;
+            }
+
+            _grid.DataStore = history.Entries
+                .Where(e => !SelfLearnService.IsInternalTimelineLabel(e.Label))
+                .Select(e =>
+            {
+                var label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!;
+                var isSaved = !string.IsNullOrEmpty(session.SyncedRecordId)
+                    && string.Equals(e.RecordId, session.SyncedRecordId, StringComparison.Ordinal);
+                if (isSaved)
+                    label = "[saved] " + label;
+
+                if (firstBranchRecordId is not null
+                    && string.Equals(e.RecordId, firstBranchRecordId, StringComparison.Ordinal))
+                    label = "[branch start] " + label;
+
+                if (!string.IsNullOrEmpty(forkRecordId)
+                    && string.Equals(e.RecordId, forkRecordId, StringComparison.Ordinal))
+                    label = "[fork] " + label;
+
+                return new HistoryRow
+                {
+                    RecordId = e.RecordId,
+                    Time = e.Timestamp,
+                    Label = label,
+                    Actor = e.Actor,
+                };
+            }).ToList();
+
+
+
+            if (!string.IsNullOrEmpty(viewing))
+
+            {
+
+                _suppressPreview = true;
+
+                HighlightRow(viewing);
+
+                _suppressPreview = false;
+
+            }
+
+        }
+
+        catch (Exception ex)
+
+        {
+
+            _status.Text = $"Error: {ex.Message}";
+
+        }
+
+    }
+
+
+
+    private sealed class HistoryRow
+
+    {
+
+        public string RecordId { get; set; } = "";
+
+        public string Time { get; set; } = "";
+
+        public string Label { get; set; } = "";
+
+        public string Actor { get; set; } = "";
+
+    }
+
+}
+
+
+
+internal static class HistoryPanelHost
+
+{
+
+    private static readonly System.Collections.Generic.List<HistoryPanel> Panels = new();
+
+
+
+    public static void Register(HistoryPanel panel) => Panels.Add(panel);
+
+
+
+    public static void Unregister(HistoryPanel panel) => Panels.Remove(panel);
+
+
+
+    public static void RefreshAll()
+
+    {
+
+        foreach (var p in Panels.ToList())
+
+            p.DocumentChanged(0);
+
+    }
+
+}
+
+

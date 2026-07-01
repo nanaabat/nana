@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ooo.dev/schemas/common.json",
+  "title": "OOO Common Types",
+  "description": "Shared types for OOO schema definitions",
+  "$defs": {
+    "ProjectId": {
+      "type": "string",
+      "pattern": "^proj_",
+      "description": "Unique project identifier"
+    },
+    "TimelineId": {
+      "type": "string",
+      "pattern": "^tl_",
+      "description": "Timeline identifier"
+    },
+    "RecordId": {
+      "type": "string",
+      "pattern": "^rec_",
+      "description": "Record identifier"
+    },
+    "NodeId": {
+      "type": "string",
+      "pattern": "^node_",
+      "description": "Stable spatial entity identifier"
+    },
+    "RelationId": {
+      "type": "string",
+      "pattern": "^rel_"
+    },
+    "MarkerId": {
+      "type": "string",
+      "pattern": "^marker_"
+    },
+    "ActorRef": {
+      "type": "string",
+      "description": "Human, agent, or system actor"
+    },
+    "ToolRef": {
+      "type": "string",
+      "description": "Source tool: esi, revit, rhino, etc."
+    },
+    "SessionRef": {
+      "type": "string"
+    },
+    "NativeRef": {
+      "type": "string",
+      "description": "Tool-scoped entity reference, e.g. revit:abc123"
+    },
+    "ContentHash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "Vector3": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "AABB": {
+      "type": "object",
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "$ref": "#/$defs/Vector3" },
+        "max": { "$ref": "#/$defs/Vector3" },
+        "approximate": {
+          "type": "boolean",
+          "default": false,
+          "description": "True for unbounded or estimated bounds"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Transform": {
+      "type": "object",
+      "required": ["matrix"],
+      "properties": {
+        "matrix": {
+          "type": "array",
+          "description": "4x4 row-major transform matrix",
+          "items": { "type": "number" },
+          "minItems": 16,
+          "maxItems": 16
+        }
+      },
+      "additionalProperties": false
+    },
+    "EntityKind": {
+      "type": "string",
+      "description": "Semantic entity type",
+      "examples": [
+        "Wall", "Slab", "Beam", "Column", "Door", "Window",
+        "Layer", "Dimension", "Mesh", "Component", "Block", "Group"
+      ]
+    },
+    "GeometricClass": {
+      "type": "string",
+      "enum": [
+        "solid", "shell", "surface", "curve", "profile",
+        "mesh-closed", "mesh-open", "point", "annotation",
+        "assembly", "instance"
+      ]
+    },
+    "TopologyClass": {
+      "type": "string",
+      "enum": [
+        "prism", "shell", "mesh-closed", "mesh-open", "surface",
+        "curve", "profile", "point", "compound", "unknown"
+      ]
+    },
+    "ChangeClass": {
+      "type": "string",
+      "enum": [
+        "CREATED", "REMOVED", "MOVED", "RESIZED", "DEFORMED",
+        "RETOPOLOGIZED", "REPLACED", "MATERIAL_ONLY",
+        "RELATION_ONLY", "MOVED_DEFORMED"
+      ]
+    },
+    "RelationKind": {
+      "type": "string",
+      "enum": [
+        "contains", "instances", "references", "constrains",
+        "annotates", "drives", "split_from", "merged_into"
+      ]
+    },
+    "TransactionKind": {
+      "type": "string",
+      "enum": ["atomic", "macro"]
+    },
+    "PropertyBag": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "MetricDelta": {
+      "type": "object",
+      "required": ["before", "after", "delta"],
+      "properties": {
+        "before": { "type": ["number", "null"] },
+        "after": { "type": ["number", "null"] },
+        "delta": { "type": ["number", "null"] },
+        "delta_pct": { "type": ["number", "null"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}

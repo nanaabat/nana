@@ -1,0 +1,1 @@
+{"id":"rec_mvp1a_smoke_57664","project_id":"proj_01KTYE75XSFG2QP4WGRSZAX76K","timeline_id":"tl_main","predecessors":["rec_mvp1a_smoke_57664"],"timestamp":"2026-06-12T17:31:32Z","transaction":{"kind":"atomic","label":"MVP 1A smoke genesis"},"provenance":{"actor":"mvp1a-smoke","tool":"script"},"status":"confirmed"}

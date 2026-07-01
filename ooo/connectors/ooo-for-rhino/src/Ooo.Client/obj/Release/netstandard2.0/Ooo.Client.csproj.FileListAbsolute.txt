@@ -1,0 +1,11 @@
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\obj\Release\netstandard2.0\Ooo.Client.csproj.AssemblyReference.cache
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\obj\Release\netstandard2.0\Ooo.Client.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\obj\Release\netstandard2.0\Ooo.Client.AssemblyInfoInputs.cache
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\obj\Release\netstandard2.0\Ooo.Client.AssemblyInfo.cs
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\obj\Release\netstandard2.0\Ooo.Client.csproj.CoreCompileInputs.cache
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\obj\Release\netstandard2.0\Ooo.Client.sourcelink.json
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\bin\Release\netstandard2.0\Ooo.Client.deps.json
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\bin\Release\netstandard2.0\Ooo.Client.dll
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\bin\Release\netstandard2.0\Ooo.Client.pdb
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\obj\Release\netstandard2.0\Ooo.Client.dll
+C:\Users\nanaa\OneDrive\Desktop\nana\ooo\connectors\ooo-for-rhino\src\Ooo.Client\obj\Release\netstandard2.0\Ooo.Client.pdb

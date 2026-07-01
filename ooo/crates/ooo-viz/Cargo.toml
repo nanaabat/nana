@@ -1,0 +1,15 @@
+[package]
+name = "ooo-viz"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "G0 configuration preview — bounds wireframes as standalone HTML"
+
+[dependencies]
+ooo-types = { workspace = true }
+
+[dev-dependencies]
+ooo-replay = { workspace = true }
+serde_json = { workspace = true }

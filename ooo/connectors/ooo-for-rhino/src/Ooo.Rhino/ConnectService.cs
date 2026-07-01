@@ -1,0 +1,445 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Ooo.Client;
+using Rhino;
+using Rhino.Commands;
+
+namespace Ooo.Rhino;
+
+/// <summary>Bind a Rhino document to an OOO vault (connect + vault anchor).</summary>
+public static class ConnectService
+{
+    public static Result Connect(
+        RhinoDoc doc,
+        string? projectIdOverride = null,
+        string? projectNameForCreate = null,
+        bool quiet = false)
+    {
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            if (!quiet) RhinoApp.WriteLine("OOO client not initialized.");
+            return Result.Failure;
+        }
+
+        if (!EsiPlatformClient.IsConfigured && !IsLocalDevBypass())
+        {
+            if (!quiet)
+            {
+                RhinoApp.WriteLine(
+                    "OOO beta: Sign in at Esi → Get OOO → Set up this PC (installs plugin + authorizes).");
+            }
+            return Result.Failure;
+        }
+
+        if (EsiPlatformClient.IsConfigured)
+        {
+            var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
+            if (!gate.Ok)
+            {
+                if (!quiet) RhinoApp.WriteLine($"OOO: {gate.Message}");
+                return Result.Failure;
+            }
+
+            if (!string.IsNullOrWhiteSpace(gate.OooEndpoint)
+                && !string.Equals(
+                    plugin.Client.BaseAddress.ToString().TrimEnd('/'),
+                    gate.OooEndpoint,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                plugin.ResetClient(gate.OooEndpoint);
+                if (!quiet) RhinoApp.WriteLine($"OOO: using Esi Core endpoint → {gate.OooEndpoint}");
+            }
+        }
+
+        var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        var envProject = Environment.GetEnvironmentVariable("OOO_PROJECT_ID");
+
+        // Identity priority (strict isolation — a file keeps its OWN project, never inherits another's):
+        //   explicit arg  >  in-file embedded id (path-validated)  >  per-file sidecar anchor
+        //   >  same-path session  >  global OOO_PROJECT_ID (fallback only)  >  create new.
+        string? projectId = null;
+        var hasEmbedded = OooDocumentIdentity.TryGetVaultId(doc, out var embeddedId);
+
+        if (!string.IsNullOrWhiteSpace(projectIdOverride))
+        {
+            projectId = projectIdOverride;
+        }
+        else if (hasEmbedded && EmbeddedIdentityAppliesHere(doc, out _))
+        {
+            projectId = embeddedId;
+            if (!quiet) RhinoApp.WriteLine($"OOO: identity embedded in this .3dm → {projectId}");
+        }
+        else
+        {
+            // The embedded id, if any, belongs to another file (Save-As/copy) — do not inherit it.
+            if (!quiet && hasEmbedded && EmbeddedIdentityAppliesHere(doc, out var staleSource) == false
+                && staleSource is not null)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO: this .3dm looks like a Save-As/copy of '{staleSource}' (which still exists) — "
+                    + "creating a separate project so the two files' histories stay isolated.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(doc.Path) && VaultAnchor.TryLoad(doc.Path, out var anchor))
+            {
+                projectId = anchor.VaultId;
+                if (!quiet)
+                {
+                    RhinoApp.WriteLine($"OOO: vault anchor for this file → {projectId}");
+                    RhinoApp.WriteLine($"OOO: anchor file → {VaultAnchor.ConfigPathForDocument(doc.Path) ?? VaultAnchor.LegacyConfigPathForDocument(doc.Path)}");
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(session.ProjectId)
+                && VaultAnchor.HostPathsEqual(session.ConnectedDocumentPath, doc.Path))
+            {
+                projectId = session.ProjectId;
+                if (!quiet) RhinoApp.WriteLine($"OOO: reusing session project {projectId}");
+            }
+            else if (!hasEmbedded && !string.IsNullOrWhiteSpace(envProject))
+            {
+                // Only fall back to the global env id for files with NO identity of their own — never
+                // for a Save-As/copy that already carries (a stale) embedded id.
+                projectId = envProject!;
+                if (!quiet)
+                    RhinoApp.WriteLine(
+                        $"OOO: using global OOO_PROJECT_ID={projectId} (fallback — this file has no identity yet). "
+                        + "Each saved file will then keep its own embedded identity.");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(projectId))
+        {
+            if (!quiet && !string.IsNullOrWhiteSpace(doc.Path))
+            {
+                var legacyPath = VaultAnchor.LegacyConfigPathForDocument(doc.Path);
+                if (legacyPath is not null && File.Exists(legacyPath))
+                {
+                    RhinoApp.WriteLine(
+                        "OOO: folder anchor belongs to another file — creating a new project for this .3dm.");
+                }
+            }
+
+            var name = projectNameForCreate ?? doc.Name;
+            if (string.IsNullOrWhiteSpace(name)) name = "rhino-session";
+            try
+            {
+                var created = plugin.Client.CreateProjectAsync(name).GetAwaiter().GetResult();
+                projectId = created.ProjectId;
+                if (!quiet) RhinoApp.WriteLine($"OOO: created project {projectId}");
+            }
+            catch (Exception ex)
+            {
+                if (!quiet) RhinoApp.WriteLine($"OOO create project failed: {ex.Message}");
+                return Result.Failure;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(projectId))
+        {
+            if (!quiet) RhinoApp.WriteLine("OOO connect failed: could not resolve a project id.");
+            return Result.Failure;
+        }
+
+        // Firewall: sandbox projects are an isolated self-test namespace and must never be bound to a
+        // live document (that is how learning experiments stay walled off from real user history).
+        if (SandboxGuard.IsSandbox(projectId))
+        {
+            if (!quiet)
+                RhinoApp.WriteLine("OOO: refusing to connect a live document to a sandbox project.");
+            return Result.Failure;
+        }
+
+        session.ProjectId = projectId;
+        session.Actor = Environment.UserName;
+        session.LandedRecordId = null;
+        session.ViewingRecordId = null;
+
+        try
+        {
+            EnsureGenesisAsync(plugin.Client, session, projectId).GetAwaiter().GetResult();
+            var history = plugin.Client.GetHistoryAsync(projectId, session.TimelineId).GetAwaiter().GetResult();
+            session.TimelineHead = history.TimelineHead;
+            session.GenesisRecordId = history.Entries.Length > 0
+                ? history.Entries[0].RecordId
+                : session.TimelineHead;
+            CaptureService.BaselineObjectsAsync(
+                    doc,
+                    session,
+                    plugin.Client,
+                    session.GenesisRecordId,
+                    syncedRecordId: LoadSyncedRecordId(doc, session))
+                .GetAwaiter().GetResult();
+
+            var baselineRecord = session.SyncedRecordId
+                                 ?? session.GenesisRecordId
+                                 ?? session.TimelineHead;
+            if (!string.IsNullOrEmpty(baselineRecord))
+            {
+                session.ClearAppearanceBaselines();
+                MaterialCaptureService.SeedBaselinesFromRecord(
+                    session, plugin.Client, projectId, session.TimelineId, baselineRecord);
+            }
+
+            HistoryIndexService.RebuildFirstSeenRecords(session, plugin.Client, history);
+
+            var genesisAnchor = session.GenesisRecordId ?? session.TimelineHead;
+            if (!string.IsNullOrEmpty(genesisAnchor) && !string.IsNullOrEmpty(session.TimelineHead))
+            {
+                var repairedHead = TimelineRepair.SyncMissingCreatesToCore(
+                    doc, session, plugin.Client, genesisAnchor, session.TimelineHead);
+                if (repairedHead is not null)
+                {
+                    session.TimelineHead = repairedHead;
+                    history = plugin.Client.GetHistoryAsync(projectId, session.TimelineId)
+                        .GetAwaiter().GetResult();
+                    HistoryIndexService.RebuildFirstSeenRecords(session, plugin.Client, history);
+                }
+            }
+
+            var unsaved = HistoryIndexService.CountRecordsAfter(session.SyncedRecordId, history);
+
+            string? esiProjectUrl = Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
+            if (EsiPlatformClient.IsConfigured)
+            {
+                var docTitle = string.IsNullOrWhiteSpace(doc.Name) ? "Rhino vault" : doc.Name;
+                var link = EsiPlatformClient.LinkVaultAsync(projectId, docTitle).GetAwaiter().GetResult();
+                if (link != null && !string.IsNullOrWhiteSpace(link.EsiProjectUrl))
+                {
+                    esiProjectUrl = link.EsiProjectUrl;
+                    if (!quiet)
+                        RhinoApp.WriteLine($"OOO ↔ Esi: project linked — {esiProjectUrl}");
+                }
+            }
+
+            WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
+            if (!quiet)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO connected: {projectId} — {history.Entries.Length} record(s), head={history.TimelineHead}");
+                if (!string.IsNullOrEmpty(session.SyncedRecordId))
+                {
+                    RhinoApp.WriteLine(
+                        $"OOO: saved file ↔ {session.SyncedRecordId}"
+                        + (unsaved > 0
+                            ? $" — {unsaved} newer record(s) in memory (preview without saving)"
+                            : " — matches timeline head"));
+                }
+
+                RhinoApp.WriteLine("OOO: use Move / Rotate / Scale on existing objects to grow history.");
+                if (OooRhinoFeature.LandEnabled)
+                    RhinoApp.WriteLine("OOO: change object/layer color or material — Appearance rows appear; Land restores look (1C).");
+            }
+
+            session.ConnectedDocumentPath = doc.Path;
+
+            // Stamp the file's own traceable identity (only on explicit connect, to avoid surprise
+            // dirty flags). bound_path records which file this id belongs to, so a later Save-As/copy
+            // can be detected and isolated. From the next save on, the identity travels with the .3dm.
+            var endpoint = plugin.Client.BaseAddress.ToString().TrimEnd('/');
+            if (!quiet)
+                OooDocumentIdentity.Stamp(doc, projectId, endpoint, doc.Path);
+
+            // Recovery journal: remember this session so a future Untitled/crashed file can find it.
+            SessionJournal.Record(new SessionJournal.Entry
+            {
+                ProjectId = projectId,
+                Endpoint = endpoint,
+                DocName = string.IsNullOrWhiteSpace(doc.Name) ? "(unsaved)" : doc.Name,
+                DocPath = doc.Path,
+                DocUid = OooDocumentIdentity.GetDocUid(doc),
+                TimelineHead = session.TimelineHead,
+                RecordCount = history.Entries.Length,
+            });
+
+            HistoryPanelHost.RefreshAll();
+            return Result.Success;
+        }
+        catch (Exception ex)
+        {
+            session.ProjectId = null;
+            session.ConnectedDocumentPath = null;
+            session.TimelineHead = null;
+            if (!quiet) RhinoApp.WriteLine($"OOO connect failed: {ex.Message}");
+            return Result.Failure;
+        }
+    }
+
+    /// <summary>
+    /// True if the .3dm's embedded OOO identity legitimately belongs to THIS file. It does not when the
+    /// file is a Save-As/copy of another OOO .3dm — detected when the embedded <c>bound_path</c> differs
+    /// from the current path AND the original file still exists on disk. A move/rename of the original
+    /// (bound_path no longer present) keeps the identity. <paramref name="staleSourcePath"/> reports the
+    /// original file when the identity does not apply.
+    /// </summary>
+    private static bool EmbeddedIdentityAppliesHere(RhinoDoc doc, out string? staleSourcePath)
+    {
+        staleSourcePath = null;
+        var boundPath = OooDocumentIdentity.GetBoundPath(doc);
+        if (string.IsNullOrWhiteSpace(boundPath)) return true;          // legacy stamp without a bound path
+        if (string.IsNullOrWhiteSpace(doc.Path)) return true;           // unsaved (Untitled) — keep identity
+        if (VaultAnchor.HostPathsEqual(boundPath, doc.Path)) return true; // same file
+
+        // bound_path differs from this file's path.
+        if (File.Exists(boundPath))
+        {
+            staleSourcePath = boundPath;   // the original still exists → this is a copy/Save-As
+            return false;
+        }
+
+        return true; // original is gone → treat as a moved/renamed original, keep the identity
+    }
+
+    /// <summary>
+    /// Save-As fork: the in-memory document (carrying another file's OOO identity) was just written to a
+    /// NEW path. Branch a fresh project so the new file owns its history and the source project is never
+    /// touched. Reuses the standard connect path to bootstrap + baseline the current geometry, write the
+    /// per-file anchor, and stamp the new file's embedded identity.
+    /// </summary>
+    internal static void ForkForSaveAs(RhinoDoc doc, OooHttpClient client, DocumentSession session, string sourcePath)
+    {
+        var sourceProject = session.ProjectId;
+        var newProjectId = "proj_" + Guid.NewGuid().ToString("N");
+
+        RhinoApp.WriteLine(
+            $"OOO: Save-As detected ({Path.GetFileName(sourcePath)} → {(string.IsNullOrWhiteSpace(doc.Name) ? doc.Path : doc.Name)}). "
+            + $"Forking new project {newProjectId} so this file keeps its own history "
+            + $"(source {sourceProject} untouched).");
+
+        // This is now a distinct document — give it a fresh per-document uid.
+        OooDocumentIdentity.ResetDocUid(doc);
+
+        var result = Connect(doc, projectIdOverride: newProjectId, projectNameForCreate: doc.Name, quiet: false);
+        RhinoApp.WriteLine(result == Result.Success
+            ? $"OOO: fork complete → {doc.Name} now records to {newProjectId}. "
+              + "Save once more to embed this file's identity (isolation already holds via its anchor)."
+            : "OOO: Save-As fork did not complete — see messages above.");
+    }
+
+    public static void TryAutoConnectOnOpen(RhinoDoc doc)
+    {
+        if (!OooRhinoFeature.AutoConnectOnOpen) return;
+        if (string.IsNullOrWhiteSpace(doc.Path)) return;
+
+        var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        if (!string.IsNullOrEmpty(session.ProjectId)) return;
+
+        var hasAnchor = VaultAnchor.TryLoad(doc.Path, out _);
+        var hasEmbedded = OooDocumentIdentity.TryGetVaultId(doc, out _);
+        if (!hasAnchor && !hasEmbedded) return;
+
+        var result = Connect(doc, quiet: true);
+        if (result == Result.Success)
+        {
+            RhinoApp.WriteLine(
+                $"OOO: reconnected on open — {session.ProjectId}, "
+                + $"{session.TimelineHead ?? "no head"} "
+                + (string.IsNullOrEmpty(session.SyncedRecordId)
+                    ? "(unsaved since last sync)"
+                    : $"(saved ↔ {BranchService.ShortRecordId(session.SyncedRecordId)})"));
+        }
+    }
+
+    private static void WriteVaultAnchor(
+        RhinoDoc doc,
+        OooHttpClient client,
+        string projectId,
+        DocumentSession session,
+        bool quiet,
+        bool preserveSavedSync = false,
+        string? esiProjectUrlOverride = null)
+    {
+        if (string.IsNullOrWhiteSpace(doc.Path))
+        {
+            if (!quiet)
+            {
+                RhinoApp.WriteLine(
+                    "OOO: save the .3dm to write a per-file vault anchor (.ooo/<filename>.json).");
+            }
+            return;
+        }
+
+        VaultAnchor.TryLoad(doc.Path, out var existingAnchor);
+
+        var anchor = new VaultAnchor
+        {
+            VaultId = projectId,
+            OooEndpoint = client.BaseAddress.ToString().TrimEnd('/'),
+            Protocol = VaultAnchor.DefaultProtocol,
+            EngineProfileId = Environment.GetEnvironmentVariable("OOO_ENGINE_PROFILE_ID")
+                ?? VaultAnchor.DefaultEngineProfileId,
+            EsiProjectUrl = esiProjectUrlOverride
+                ?? Environment.GetEnvironmentVariable("ESI_PROJECT_URL"),
+            HostPath = doc.Path,
+            LastSyncedRecordId = preserveSavedSync
+                && !string.IsNullOrEmpty(existingAnchor.LastSyncedRecordId)
+                ? existingAnchor.LastSyncedRecordId
+                : session.SyncedRecordId,
+        };
+
+        try
+        {
+            anchor.Save(doc.Path);
+            if (!quiet)
+            {
+                var path = VaultAnchor.ConfigPathForDocument(doc.Path);
+                RhinoApp.WriteLine($"OOO: vault anchor written → {path}");
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!quiet) RhinoApp.WriteLine($"OOO: could not write vault anchor: {ex.Message}");
+        }
+    }
+
+    internal static async Task EnsureGenesisAsync(OooHttpClient client, DocumentSession session, string projectId)
+    {
+        GetProjectResponse project;
+        try
+        {
+            project = await client.GetProjectAsync(projectId).ConfigureAwait(false);
+        }
+        catch
+        {
+            var created = await client.CreateProjectAsync("rhino-session", projectId).ConfigureAwait(false);
+            projectId = created.ProjectId;
+            project = await client.GetProjectAsync(projectId).ConfigureAwait(false);
+        }
+
+        var head = project.Timelines.FirstOrDefault()?.Head;
+        if (!string.IsNullOrEmpty(head))
+        {
+            session.TimelineHead = head;
+            return;
+        }
+
+        var bootstrapId = RecordBuilder.MintRecordId();
+        var bootstrap = RecordBuilder.Bootstrap(projectId, bootstrapId);
+        var resp = await client.SubmitRecordAsync(projectId, bootstrap).ConfigureAwait(false);
+        session.TimelineHead = resp.TimelineHead;
+    }
+
+    private static string? LoadSyncedRecordId(RhinoDoc doc, DocumentSession session)
+    {
+        if (!string.IsNullOrEmpty(session.SyncedRecordId))
+            return session.SyncedRecordId;
+
+        if (!string.IsNullOrWhiteSpace(doc.Path) && VaultAnchor.TryLoad(doc.Path, out var anchor))
+        {
+            session.SyncedRecordId = anchor.LastSyncedRecordId;
+            return anchor.LastSyncedRecordId;
+        }
+
+        return null;
+    }
+
+    /// <summary>Local MVP: OOO_API on localhost without Esi config.json.</summary>
+    private static bool IsLocalDevBypass()
+    {
+        var oooApi = Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080";
+        return oooApi.Contains("127.0.0.1", StringComparison.OrdinalIgnoreCase)
+            || oooApi.Contains("localhost", StringComparison.OrdinalIgnoreCase);
+    }
+}

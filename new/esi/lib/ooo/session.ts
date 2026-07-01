@@ -52,12 +52,20 @@ export type OooSessionPayload = {
   dev_preview?: boolean;
 };
 
+/** True when this deployment is esi-test, esi-main, or any non-localhost public URL. */
+export function isHostedEsiDeployment(): boolean {
+  const app = env.NEXT_PUBLIC_APP_URL.trim().toLowerCase();
+  if (!app) return false;
+  if (app.includes("localhost") || app.includes("127.0.0.1")) return false;
+  return true;
+}
+
 export function resolveOooCoreEndpoint(): string {
-  const url =
-    env.ESI_OOO_CORE_URL?.trim() ||
-    env.NEXT_PUBLIC_ESI_OOO_CORE_URL?.trim() ||
-    "http://127.0.0.1:8080";
-  return url.replace(/\/+$/, "");
+  const hosted =
+    env.ESI_OOO_CORE_URL?.trim() || env.NEXT_PUBLIC_ESI_OOO_CORE_URL?.trim() || "";
+  if (hosted) return hosted.replace(/\/+$/, "");
+  if (isHostedEsiDeployment()) return "";
+  return "http://127.0.0.1:8080";
 }
 
 export async function buildOooSessionPayload(userId: string | null): Promise<OooSessionPayload> {
@@ -74,14 +82,20 @@ export async function buildOooSessionPayload(userId: string | null): Promise<Ooo
   const hasCommitModule = isModuleEnabled(entitlements, "OOO-COMMIT-1");
   const access = resolveOooAccess({ requireSubscription, subscription, hasCommitModule });
 
+  const hostedCoreMissing = isHostedEsiDeployment() && !ooo_endpoint;
+  const ready = access.ready && !hostedCoreMissing;
+  const block_reason = hostedCoreMissing
+    ? ("hosted_core_missing" as const)
+    : access.block_reason;
+
   return {
-    ready: access.ready,
+    ready,
     protocol: OOO_PROTOCOL_VERSION,
     mvp1_ship: OOO_MVP1_SHIP,
     ooo_endpoint,
     ooo_entitlements: entitlements,
     subscription,
-    ...(access.block_reason ? { block_reason: access.block_reason } : {}),
+    ...(block_reason ? { block_reason } : {}),
     engine_profiles,
     default_engine_profile_id,
     vault_anchor_schema: {

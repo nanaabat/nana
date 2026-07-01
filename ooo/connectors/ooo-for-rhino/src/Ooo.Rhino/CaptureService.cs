@@ -1,0 +1,1003 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Ooo.Client;
+using Rhino;
+using Rhino.Commands;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+
+namespace Ooo.Rhino;
+
+/// <summary>
+/// MVP 1A/1B — capture spatial transforms by observing Rhino world state,
+/// batching multi-select into one atomic record per transform moment.
+/// </summary>
+public static class CaptureService
+{
+    // Only OUR OWN tooling is skipped (anything starting with "Ooo") — capturing it would create a
+    // feedback loop. Everything else, INCLUDING Undo/Redo, is captured by observing the net document
+    // change. Undo/Redo must be captured: otherwise the document silently diverges from the timeline
+    // (an undone Delete leaves the object in the doc but "removed" in history), and the next edit then
+    // diffs against a stale baseline and writes a corrupted record. Our own Land runs are guarded by
+    // session.SuppressCapture, so their internal undo records are never captured here.
+    private const double MoveEpsilon = 1e-6; // below this, a "move" is numerical jitter, not a real edit.
+
+    private static bool ShouldSkipCommand(string? commandName)
+    {
+        if (string.IsNullOrWhiteSpace(commandName)) return false;
+        return commandName.StartsWith("Ooo", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsUndoLike(string? commandName) =>
+        !string.IsNullOrWhiteSpace(commandName)
+        && commandName.IndexOf("Undo", StringComparison.OrdinalIgnoreCase) >= 0;
+
+    /// <summary>
+    /// Trim/Boolean/Split/Delete replace or consume geometry — only trust Rhino's ReplaceRhinoObject
+    /// signal (ReshapeWatch), not a blanket pre-command survivor scan (that floods false reshapes).
+    /// Delegates to <see cref="CapturePolicy"/> (bootstrap + learned + diff inference).
+    /// </summary>
+    private static bool TreatAsDestructive(string? commandName, int created, int removed, int moved) =>
+        CapturePolicy.TreatAsDestructive(commandName, created, removed, moved);
+
+    /// <summary>Draw/copy commands that birth new objects — never treat survivors as reshapes.</summary>
+    private static bool TreatAsSpawn(string? commandName, int created, int removed, int moved) =>
+        CapturePolicy.TreatAsSpawn(commandName, created, removed, moved);
+
+    private static bool _hooked;
+
+    public static void Initialize()
+    {
+        if (_hooked) return;
+        Command.BeginCommand += OnBeginCommand;
+        RhinoDoc.BeforeTransformObjects += OnBeforeTransformObjects;
+        Command.EndCommand += OnEndCommand;
+        _hooked = true;
+    }
+
+    public static void Shutdown()
+    {
+        if (!_hooked) return;
+        Command.BeginCommand -= OnBeginCommand;
+        RhinoDoc.BeforeTransformObjects -= OnBeforeTransformObjects;
+        Command.EndCommand -= OnEndCommand;
+        _hooked = false;
+    }
+
+    private static void OnBeginCommand(object? sender, CommandEventArgs e)
+    {
+        if (e.Document is null) return;
+        var session = DocumentSession.ForDocument(e.Document.RuntimeSerialNumber);
+        session.ActiveCommandName = e.CommandEnglishName;
+
+        if (string.IsNullOrEmpty(session.ProjectId)) return;
+
+        // Land preview is wrapped in a Rhino undo record; reverting it is navigation, not a user edit.
+        if (IsUndoLike(e.CommandEnglishName) && session.ExpectLandUndoRevert)
+        {
+            session.SuppressCapture = true;
+            session.ExpectLandUndoRevert = false;
+        }
+        else if (!ShouldSkipCommand(e.CommandEnglishName))
+        {
+            session.ExpectLandUndoRevert = false;
+        }
+
+        if (session.SuppressCapture) return;
+        if (ShouldSkipCommand(e.CommandEnglishName)) return;
+
+        session.CommandCaptureDepth++;
+
+        // Snapshot the document object set so EndCommand can detect newly created objects
+        // (Copy, Mirror-copy, drawn lines, Paste, Array) regardless of which command made them.
+        // Also snapshot each object's appearance so EndCommand can detect color/material edits (1C).
+        var ids = new HashSet<Guid>();
+        var appearance = new Dictionary<Guid, Dictionary<string, string>>();
+        foreach (var obj in e.Document.Objects.GetObjectList(ObjectType.AnyObject))
+        {
+            if (obj.IsDeleted) continue;
+            ids.Add(obj.Id);
+            appearance[obj.Id] = AppearanceState.Snapshot(obj);
+        }
+        session.PreCommandObjectIds = ids;
+        session.PreCommandAppearance = appearance;
+    }
+
+    private static void OnBeforeTransformObjects(object? sender, RhinoTransformObjectsEventArgs e)
+    {
+        if (e.ObjectCount == 0) return;
+
+        var doc = ResolveDocument(sender, e);
+        if (doc is null) return;
+
+        var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture) return;
+        if (OooRhinoPlugin.Instance.Client is null) return;
+        if (string.IsNullOrEmpty(session.TimelineHead)) return;
+
+        // Copy / Mirror-copy / Array: the transform applies to NEW duplicate objects, not the
+        // source objects in e.Objects. The sources stay put, so they must NOT be recorded as moved.
+        // The new duplicates are captured at EndCommand by the created-object diff (CollectCreatedObjects).
+        if (e.ObjectsWillBeCopied) return;
+
+        var items = e.Objects
+            .Where(o => o is not null && !o.IsDeleted)
+            .Select(o => (o!.Id, Label: o.Name ?? o.ShortDescription(false)))
+            .ToArray();
+        if (items.Length == 0) return;
+
+        session.PendingTransform = e.Transform;
+        session.PendingTransformItems = items;
+        session.PendingPreTransformMatrices ??= new Dictionary<Guid, double[]>();
+
+        foreach (var o in e.Objects)
+        {
+            if (o is null || o.IsDeleted) continue;
+
+            if (!session.HasGenesisSnapshot(o.Id) && o.Geometry is not null)
+                session.EnsureGenesisSnapshot(o.Id, o.Geometry, TransformMatrix.Identity());
+
+            session.PendingPreTransformMatrices[o.Id] = CapturePreMatrix(session, o);
+        }
+    }
+
+    private static void OnEndCommand(object? sender, CommandEventArgs e)
+    {
+        var doc = e.Document;
+        if (doc is null) return;
+
+        var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture) return;
+        if (OooRhinoPlugin.Instance.Client is null) return;
+
+        try
+        {
+            if (e.CommandResult != Result.Success)
+            {
+                session.ClearPendingCapture();
+                return;
+            }
+
+            if (ShouldSkipCommand(e.CommandEnglishName))
+                return;
+
+            // Undo/Redo after history preview undoes Trim/Land in Rhino — not a new timeline moment.
+            if (IsUndoLike(e.CommandEnglishName) && session.HistoryPreviewActive)
+                return;
+
+            var commandName = e.CommandEnglishName;
+            var moves = new List<RecordBuilder.SpatialMovePayload>();
+            var labels = new List<string>();
+            var movedGuids = new HashSet<Guid>();
+
+            // 1. Existing objects transformed in this moment (Move/Rotate/Scale/Gumball, multi-select).
+            //    Prefer Rhino's BeforeTransformObjects signal; otherwise observe world-state changes.
+            //    Both paths are command-agnostic — the command name is only ever used as a label.
+            if (session.PendingTransformItems is { Length: > 0 })
+                CollectPendingMoves(doc, session, commandName, moves, labels, movedGuids);
+
+            if (moves.Count == 0)
+                CollectObservedMoves(doc, session, moves, labels, movedGuids);
+
+            // 2. Newly created objects in this moment (Copy, Mirror-copy, drawn lines, Paste, Array),
+            //    plus revived objects — ones previously removed that reappear (e.g. Undo of a Delete
+            //    or Boolean). Revived objects keep their original birth record; only their death is undone.
+            var creates = new List<RecordBuilder.SpatialCreatePayload>();
+            var createdGuids = new List<Guid>();
+            var revivedGuids = new List<Guid>();
+            CollectCreatedObjects(doc, session, movedGuids, creates, createdGuids, revivedGuids, labels);
+
+            // 3. Objects consumed/deleted in this moment (Boolean, Trim, Split, Union, Delete).
+            var removedNodeIds = new List<string>();
+            var removedGuids = new List<Guid>();
+            CollectRemovedObjects(doc, session, removedNodeIds, removedGuids, labels);
+
+            // 4. Appearance changes on existing objects (panel/layer edits) plus create-time look for
+            //    new objects in this command. Pool blobs are geometry-only — color/material live in the
+            //    timeline material channel (MVP 1C).
+            var materials = new List<RecordBuilder.MaterialChangePayload>();
+            var client = OooRhinoPlugin.Instance.Client!;
+            MaterialCaptureService.CollectInitialAppearanceForCreates(
+                doc, session, client, creates, createdGuids, materials, labels);
+            var appearanceCandidates = session.TrackedObjectIds.ToList();
+            MaterialCaptureService.CollectAppearanceChanges(doc, session, appearanceCandidates, materials, labels);
+            MaterialCaptureService.CollectRenderMaterialChanges(doc, session, client, appearanceCandidates, materials, labels);
+            MaterialCaptureService.CollectLayerChanges(doc, session, client, appearanceCandidates, materials, labels);
+
+            // 5. In-place geometry reshapes (1D): Fillet, Offset, control-point edits — same GUID,
+            //    new shape. Flush ReshapeWatch plus any surviving pre-command objects whose identity-pose
+            //    hash changed (command-agnostic; works even when Rhino never named the command).
+            var modifies = new List<RecordBuilder.GeometryModifyPayload>();
+            var reshapeCandidates = new HashSet<Guid>();
+            var createdSet = new HashSet<Guid>(createdGuids);
+            createdSet.UnionWith(revivedGuids);
+
+            var createdCount = creates.Count;
+            var removedCount = removedNodeIds.Count;
+            var movedCount = moves.Count;
+
+            if (TreatAsDestructive(commandName, createdCount, removedCount, movedCount))
+            {
+                session.ReshapeWatch.Clear();
+            }
+            else if (TreatAsSpawn(commandName, createdCount, removedCount, movedCount))
+            {
+                session.ReshapeWatch.Clear();
+            }
+            else if (session.ReshapeWatch.Count > 0)
+            {
+                foreach (var id in session.ReshapeWatch)
+                {
+                    if (removedGuids.Contains(id) || createdSet.Contains(id)) continue;
+                    reshapeCandidates.Add(id);
+                }
+                session.ReshapeWatch.Clear();
+            }
+
+            if (session.PreCommandObjectIds is { } beforeIds
+                && !TreatAsDestructive(commandName, createdCount, removedCount, movedCount)
+                && !TreatAsSpawn(commandName, createdCount, removedCount, movedCount))
+            {
+                foreach (var id in beforeIds)
+                {
+                    if (movedGuids.Contains(id) || removedGuids.Contains(id) || createdSet.Contains(id))
+                        continue;
+                    if (doc.Objects.FindId(id) is { IsDeleted: false })
+                        reshapeCandidates.Add(id);
+                }
+            }
+
+            if (reshapeCandidates.Count > 0)
+                CollectReshapes(doc, session, client, reshapeCandidates, modifies, labels);
+
+            // Trim/Boolean/Split: survivors keep their node id but get new pool geometry — must write
+            // geometry.modified or Land replays pre-op shapes (rectangle edges + full circles).
+            if (TreatAsDestructive(commandName, createdCount, removedCount, movedCount))
+                CollectSurvivorGeometryAfterDestructive(
+                    doc, session, client, removedGuids, createdSet, modifies, labels);
+
+            if (moves.Count == 0 && creates.Count == 0 && removedNodeIds.Count == 0
+                && materials.Count == 0 && modifies.Count == 0)
+            {
+                if (session.PendingTransformItems is { Length: > 0 })
+                {
+                    RhinoApp.WriteLine(
+                        "OOO: transform not captured — no geometry change detected (cancelled or zero distance).");
+                }
+                return;
+            }
+
+            SubmitBatch(doc, session, commandName, moves, creates, createdGuids, revivedGuids, removedNodeIds, removedGuids, materials, modifies, labels);
+            session.LandedRecordId = null;
+        }
+        catch (Exception ex)
+        {
+            RhinoApp.WriteLine($"OOO capture error: {ex.Message}");
+        }
+        finally
+        {
+            session.ClearPendingCapture();
+            if (session.CommandCaptureDepth > 0)
+                session.CommandCaptureDepth--;
+        }
+    }
+
+    private static RhinoDoc? ResolveDocument(object? sender, RhinoTransformObjectsEventArgs e)
+    {
+        if (sender is RhinoDoc senderDoc) return senderDoc;
+        var fromObject = e.Objects?.FirstOrDefault(o => o is not null)?.Document;
+        return fromObject ?? RhinoDoc.ActiveDoc;
+    }
+
+    private static double[] CapturePreMatrix(DocumentSession session, RhinoObject obj) =>
+        ObjectRegistry.ObservedLogicalMatrix(session, obj);
+
+    /// <summary>Logical post-transform from Rhino observation (not command composition alone).</summary>
+    private static double[] CapturePostMatrix(
+        RhinoObject obj,
+        DocumentSession session,
+        double[] oldMatrix,
+        Transform commandTransform)
+    {
+        if (obj is InstanceObject)
+            return RhinoTransformUtil.ObjectWorldMatrix(obj);
+
+        if (obj.GetDynamicTransform(out var xf) && !RhinoTransformUtil.IsIdentityTransform(xf))
+            return RhinoTransformUtil.ToMatrix(xf);
+
+        var oldXf = RhinoTransformUtil.FromMatrix(oldMatrix);
+        var newXf = commandTransform * oldXf;
+        return RhinoTransformUtil.ToMatrix(newXf);
+    }
+
+    /// <summary>Post-command observation for gumball / UI paths (includes baked-geometry bbox delta).</summary>
+    private static double[] CaptureObservedPostMatrix(
+        RhinoObject obj,
+        DocumentSession session,
+        double[] oldMatrix)
+    {
+        var observed = CapturePostMatrix(obj, session, oldMatrix, Transform.Identity);
+        if (!TransformMatrix.Equals(observed, oldMatrix))
+            return observed;
+
+        if (!session.TryGetGenesisSnapshot(obj.Id, out var genesis))
+            return oldMatrix;
+
+        var posed = genesis.Geometry.Duplicate();
+        posed.Transform(RhinoTransformUtil.FromMatrix(oldMatrix));
+        var beforeBox = posed.GetBoundingBox(true);
+        var afterBox = obj.Geometry.GetBoundingBox(true);
+        if (!beforeBox.IsValid || !afterBox.IsValid)
+            return oldMatrix;
+
+        const double eps = 1e-9;
+        var beforeSize = (beforeBox.Max - beforeBox.Min).Length;
+        var afterSize = (afterBox.Max - afterBox.Min).Length;
+        if (beforeBox.Center.DistanceTo(afterBox.Center) < eps
+            && Math.Abs(beforeSize - afterSize) < eps)
+            return oldMatrix;
+
+        var delta = Transform.Translation(afterBox.Center - beforeBox.Center);
+        return RhinoTransformUtil.ToMatrix(delta * RhinoTransformUtil.FromMatrix(oldMatrix));
+    }
+
+    /// <summary>Gumball / UI transforms that skip BeforeTransformObjects — diff session vs Rhino.</summary>
+    private static void CollectObservedMoves(
+        RhinoDoc doc,
+        DocumentSession session,
+        List<RecordBuilder.SpatialMovePayload> moves,
+        List<string> labels,
+        HashSet<Guid> movedGuids)
+    {
+        foreach (var id in session.TrackedObjectIds.ToList())
+        {
+            var obj = doc.Objects.FindId(id);
+            if (obj is null || obj.IsDeleted) continue;
+
+            if (!session.TryGetObject(id, out var state)) continue;
+            if (string.IsNullOrEmpty(state.NodeId)) continue;
+
+            var oldMatrix = (double[])state.Matrix.Clone();
+            var newMatrix = CaptureObservedPostMatrix(obj, session, oldMatrix);
+
+            if (TransformMatrix.Equals(oldMatrix, newMatrix, MoveEpsilon)) continue;
+
+            moves.Add(new RecordBuilder.SpatialMovePayload(state.NodeId, oldMatrix, newMatrix));
+            labels.Add(obj.Name ?? obj.ShortDescription(false));
+            movedGuids.Add(id);
+        }
+    }
+
+    /// <summary>Existing objects transformed via BeforeTransformObjects (Move/Rotate/Scale, multi-select).</summary>
+    private static void CollectPendingMoves(
+        RhinoDoc doc,
+        DocumentSession session,
+        string commandName,
+        List<RecordBuilder.SpatialMovePayload> moves,
+        List<string> labels,
+        HashSet<Guid> movedGuids)
+    {
+        if (session.PendingTransformItems is not { Length: > 0 } pending)
+            return;
+        if (string.IsNullOrEmpty(session.TimelineHead))
+        {
+            RhinoApp.WriteLine("OOO: no timeline head — run OooConnect first.");
+            return;
+        }
+
+        var projectId = session.ProjectId!;
+        var client = OooRhinoPlugin.Instance.Client!;
+        var commandTransform = session.PendingTransform ?? Transform.Identity;
+
+        foreach (var (id, label) in pending)
+        {
+            var obj = doc.Objects.FindId(id);
+            if (obj is null || obj.IsDeleted) continue;
+
+            if (!session.HasGenesisSnapshot(id) && obj.Geometry is not null)
+                session.EnsureGenesisSnapshot(id, obj.Geometry, TransformMatrix.Identity());
+
+            var oldMatrix = session.PendingPreTransformMatrices?.TryGetValue(id, out var snap) == true
+                ? snap
+                : CapturePreMatrix(session, obj);
+
+            var newMatrix = CapturePostMatrix(obj, session, oldMatrix, commandTransform);
+
+            if (TransformMatrix.Equals(oldMatrix, newMatrix, MoveEpsilon))
+                continue;
+
+            if (!session.TryGetObject(id, out var state))
+            {
+                var resolved = client.ResolveNodeAsync(projectId, RecordBuilder.NativeRef(id))
+                    .GetAwaiter().GetResult();
+                session.SetObject(id, resolved.NodeId, oldMatrix);
+                if (!session.TryGetObject(id, out state)) continue;
+            }
+
+            if (string.IsNullOrEmpty(state.NodeId)) continue;
+
+            moves.Add(new RecordBuilder.SpatialMovePayload(state.NodeId, oldMatrix, newMatrix));
+            labels.Add(label);
+            movedGuids.Add(id);
+        }
+    }
+
+    /// <summary>
+    /// Objects added to the document during this command but not already moved/tracked — i.e.
+    /// Copy, Mirror-copy, Paste, Array, drawn lines/curves. These are born at the new record.
+    /// </summary>
+    private static void CollectCreatedObjects(
+        RhinoDoc doc,
+        DocumentSession session,
+        HashSet<Guid> movedGuids,
+        List<RecordBuilder.SpatialCreatePayload> creates,
+        List<Guid> createdGuids,
+        List<Guid> revivedGuids,
+        List<string> labels)
+    {
+        if (session.PreCommandObjectIds is not { } before) return;
+
+        var projectId = session.ProjectId!;
+        var client = OooRhinoPlugin.Instance.Client!;
+
+        foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
+        {
+            if (obj.IsDeleted || obj.Geometry is null) continue;
+
+            var id = obj.Id;
+            if (movedGuids.Contains(id)) continue;    // already captured as a move
+
+            var tracked = session.TryGetObject(id, out _);
+            var revived = tracked && session.HasRemovedRecord(id); // was dead, now back (Undo of delete/boolean)
+
+            if (before.Contains(id) && !revived) continue; // existed before the command and still alive
+            if (tracked && !revived) continue;             // already tracked and alive — not new
+
+            var resolved = client.ResolveNodeAsync(projectId, RecordBuilder.NativeRef(id))
+                .GetAwaiter().GetResult();
+            if (string.IsNullOrEmpty(resolved.NodeId)) continue;
+
+            var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
+            var geometryRef = PersistGenesisGeometry(doc, session, client, projectId, obj, matrix);
+
+            creates.Add(new RecordBuilder.SpatialCreatePayload(
+                resolved.NodeId,
+                KindFor(obj),
+                GeometricClassFor(obj),
+                matrix,
+                geometryRef));
+
+            if (revived)
+                revivedGuids.Add(id);
+            else
+                createdGuids.Add(id);
+
+            labels.Add(obj.Name ?? obj.ShortDescription(false));
+        }
+    }
+
+    /// <summary>
+    /// Persist a created object's genesis (identity-pose) geometry to the Core pool so it can be
+    /// rebuilt after a reopen — even if the .3dm was never re-saved with this edit. Best-effort:
+    /// any failure returns null and we fall back to the in-memory genesis snapshot.
+    /// </summary>
+    private static RecordBuilder.GeometryRefPayload? PersistGenesisGeometry(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        string projectId,
+        RhinoObject obj,
+        double[] matrix)
+    {
+        try
+        {
+            var genesisGeo = obj.Geometry!.Duplicate();
+            if (RhinoTransformUtil.FromMatrix(matrix).TryGetInverse(out var inv))
+                genesisGeo.Transform(inv);
+
+            var bytes = RhinoGeometryBlob.Serialize(genesisGeo, AppearanceState.ForGeometryPool(obj.Attributes));
+            if (bytes is null || bytes.Length == 0) return null;
+
+            var contentHash = client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+
+            var box = genesisGeo.GetBoundingBox(true);
+            var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
+            var max = box.IsValid ? new[] { box.Max.X, box.Max.Y, box.Max.Z } : new[] { 0.0, 0.0, 0.0 };
+
+            return new RecordBuilder.GeometryRefPayload(
+                contentHash,
+                RhinoGeometryBlob.Format,
+                bytes.Length,
+                min,
+                max,
+                doc.ModelAbsoluteTolerance);
+        }
+        catch (Exception ex)
+        {
+            RhinoApp.WriteLine($"OOO: genesis geometry not persisted ({ex.Message}); using in-memory snapshot.");
+            return null;
+        }
+    }
+
+    /// <summary>Identity-pose geometry bytes for an object (its shape with any logical transform removed).</summary>
+    private static byte[]? IdentityPoseBytes(DocumentSession session, RhinoObject obj, out GeometryBase? identityGeo)
+    {
+        identityGeo = null;
+        if (obj.Geometry is null) return null;
+        var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
+        var geo = obj.Geometry.Duplicate();
+        if (RhinoTransformUtil.FromMatrix(matrix).TryGetInverse(out var inv))
+            geo.Transform(inv);
+        var bytes = RhinoGeometryBlob.Serialize(geo, AppearanceState.ForGeometryPool(obj.Attributes));
+        if (bytes is null || bytes.Length == 0) return null;
+        identityGeo = geo;
+        return bytes;
+    }
+
+    /// <summary>
+    /// Seed the baseline geometry-shape fingerprint for a node and ensure its current shape blob is in the
+    /// pool, so a later reshape can be detected AND the pre-reshape shape can still be rebuilt at old records.
+    /// Best-effort; never blocks tracking.
+    /// </summary>
+    public static void SeedGeometryShape(
+        RhinoDoc doc, DocumentSession session, OooHttpClient client, RhinoObject obj, string nodeId)
+    {
+        if (string.IsNullOrEmpty(nodeId) || session.TryGetGeomShape(nodeId, out _)) return;
+        try
+        {
+            var bytes = IdentityPoseBytes(session, obj, out var geo);
+            if (bytes is null || geo is null) return;
+
+            var (hash, _) = OooHttpClient.PoolAddress(bytes);
+            client.PoolPutAsync(session.ProjectId!, bytes).GetAwaiter().GetResult();
+
+            var box = geo.GetBoundingBox(true);
+            var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
+            var max = box.IsValid ? new[] { box.Max.X, box.Max.Y, box.Max.Z } : new[] { 0.0, 0.0, 0.0 };
+            var geomRef = new RecordBuilder.GeometryRefPayload(
+                hash, RhinoGeometryBlob.Format, bytes.Length, min, max, doc.ModelAbsoluteTolerance);
+
+            session.SetGeomShape(nodeId, hash);
+            session.SetLastGeomRef(nodeId, geomRef);
+        }
+        catch (Exception ex)
+        {
+            RhinoApp.WriteLine($"OOO: geometry-shape baseline skipped for {nodeId} ({ex.Message}).");
+        }
+    }
+
+    /// <summary>
+    /// Drift recovery (1D): for each candidate whose geometry was REPLACED, decide if its SHAPE actually
+    /// changed (vs a pure move) by comparing the identity-pose content hash to the last recorded one. On a
+    /// real reshape, persist the new genesis blob and emit a geometry.modified delta so the new shape time-
+    /// travels (old records keep the old blob). This is command-agnostic: it fires for any operation that
+    /// replaced geometry — even one OOO has never seen — recovering it from the observed result.
+    /// </summary>
+    public static void CollectReshapes(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        IEnumerable<Guid> candidates,
+        List<RecordBuilder.GeometryModifyPayload> modifies,
+        List<string> labels)
+    {
+        var projectId = session.ProjectId!;
+        foreach (var id in candidates.Distinct())
+        {
+            var obj = doc.Objects.FindId(id);
+            if (obj is null || obj.IsDeleted || obj.Geometry is null) continue;
+            if (!session.TryGetObject(id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
+            var node = st.NodeId;
+
+            var bytes = IdentityPoseBytes(session, obj, out var geo);
+            if (bytes is null || geo is null) continue;
+            var (hash, _) = OooHttpClient.PoolAddress(bytes);
+
+            if (!session.TryGetGeomShape(node, out var prev))
+            {
+                // Never seen this node's shape before — seed it (and ensure the blob exists), don't emit.
+                client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+                session.SetGeomShape(node, hash);
+                continue;
+            }
+            if (string.Equals(prev, hash, StringComparison.Ordinal)) continue; // moved/no-op, not reshaped
+
+            client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+            var box = geo.GetBoundingBox(true);
+            var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
+            var max = box.IsValid ? new[] { box.Max.X, box.Max.Y, box.Max.Z } : new[] { 0.0, 0.0, 0.0 };
+            var newRef = new RecordBuilder.GeometryRefPayload(
+                hash, RhinoGeometryBlob.Format, bytes.Length, min, max, doc.ModelAbsoluteTolerance);
+            var oldRef = session.GetLastGeomRef(node) ?? newRef;
+
+            modifies.Add(new RecordBuilder.GeometryModifyPayload(node, oldRef, newRef));
+            labels.Add(obj.Name is { Length: > 0 } n ? n : "reshape");
+
+            session.CacheGenesisByHash(hash, geo);
+            session.SetGenesisSnapshot(id, geo, TransformMatrix.Identity());
+            session.SetGeomShape(node, hash);
+            session.SetLastGeomRef(node, newRef);
+        }
+    }
+
+    /// <summary>
+    /// Tracked objects that existed before the command but are gone after it — consumed/deleted by
+    /// Boolean (Difference/Union/Intersection), Trim, Split, Delete, etc. Recorded as removed so they
+    /// die at this record: Land shows them before it and drops them from here forward.
+    /// </summary>
+    private static void CollectRemovedObjects(
+        RhinoDoc doc,
+        DocumentSession session,
+        List<string> removedNodeIds,
+        List<Guid> removedGuids,
+        List<string> labels)
+    {
+        if (session.PreCommandObjectIds is not { } before) return;
+
+        foreach (var id in before)
+        {
+            if (!session.TryGetObject(id, out var state)) continue; // only tracked objects
+            if (string.IsNullOrEmpty(state.NodeId)) continue;
+            if (session.TryGetRemovedRecord(id, out _)) continue;   // already removed earlier
+
+            var obj = doc.Objects.FindId(id);
+            if (obj is not null && !obj.IsDeleted) continue;        // still present — not removed
+
+            removedNodeIds.Add(state.NodeId);
+            removedGuids.Add(id);
+            labels.Add("(removed)");
+        }
+
+        // Trim/Boolean can consume tracked objects that were not in the pre-command snapshot.
+        foreach (var id in session.TrackedObjectIds.ToList())
+        {
+            if (removedGuids.Contains(id)) continue;
+            if (session.TryGetRemovedRecord(id, out _)) continue;
+            if (!session.TryGetObject(id, out var state) || string.IsNullOrEmpty(state.NodeId)) continue;
+
+            var obj = doc.Objects.FindId(id);
+            if (obj is not null && !obj.IsDeleted) continue;
+
+            removedNodeIds.Add(state.NodeId);
+            removedGuids.Add(id);
+            labels.Add("(removed)");
+        }
+    }
+
+    /// <summary>
+    /// After Trim/Boolean/Split, any tracked survivor whose shape changed needs geometry.modified
+    /// so Core replay matches the post-op viewport (not create-time pool blobs).
+    /// </summary>
+    private static void CollectSurvivorGeometryAfterDestructive(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        List<Guid> removedGuids,
+        HashSet<Guid> createdGuids,
+        List<RecordBuilder.GeometryModifyPayload> modifies,
+        List<string> labels)
+    {
+        var removed = new HashSet<Guid>(removedGuids);
+        var candidates = new HashSet<Guid>();
+        foreach (var id in session.TrackedObjectIds)
+        {
+            if (removed.Contains(id) || createdGuids.Contains(id)) continue;
+            var obj = doc.Objects.FindId(id);
+            if (obj is null || obj.IsDeleted || obj.Geometry is null) continue;
+            candidates.Add(id);
+        }
+
+        if (candidates.Count == 0) return;
+        CollectReshapes(doc, session, client, candidates, modifies, labels);
+    }
+
+    private static void SubmitBatch(
+        RhinoDoc doc,
+        DocumentSession session,
+        string commandName,
+        List<RecordBuilder.SpatialMovePayload> moves,
+        List<RecordBuilder.SpatialCreatePayload> creates,
+        List<Guid> createdGuids,
+        List<Guid> revivedGuids,
+        List<string> removedNodeIds,
+        List<Guid> removedGuids,
+        List<RecordBuilder.MaterialChangePayload> materials,
+        List<RecordBuilder.GeometryModifyPayload> modifies,
+        List<string> labels)
+    {
+        var projectId = session.ProjectId!;
+        var client = OooRhinoPlugin.Instance.Client!;
+
+        // Branch point: if we're editing an earlier moment, ask whether to fork (keeps the old timeline).
+        var target = BranchService.ResolveWriteTarget(session, client);
+        if (target is null)
+        {
+            RhinoApp.WriteLine("OOO: change not recorded (branch cancelled).");
+            return;
+        }
+        session.TimelineId = target.Timeline;
+        var head = TimelineRepair.EnsureCreatesBeforeRemove(
+            doc, session, client, target.Predecessor, removedGuids);
+        if (!string.Equals(head, target.Predecessor, StringComparison.Ordinal))
+            session.TimelineHead = head;
+        var action = DescribeCommand(string.IsNullOrWhiteSpace(commandName) ? session.ActiveCommandName : commandName);
+
+        var recordLabel = modifies.Count > 0 && moves.Count == 0 && creates.Count == 0
+                          && removedNodeIds.Count == 0 && materials.Count == 0
+            ? UnfamiliarEdit.DecorateLabel(
+                modifies.Count == 1 ? $"Reshape: {labels.FirstOrDefault() ?? "object"}" : $"Reshape ({modifies.Count})",
+                commandName,
+                reshapeOrIdleObserved: true)
+            : BuildBatchLabel(action, labels);
+        var recordId = RecordBuilder.MintRecordId();
+        var payload = RecordBuilder.SpatialBatch(
+            projectId,
+            recordId,
+            head,
+            moves,
+            creates,
+            removedNodeIds,
+            materials,
+            recordLabel,
+            session.Actor,
+            timeline: target.Timeline,
+            geometryModifies: modifies);
+
+        var resp = client.SubmitRecordAsync(projectId, payload).GetAwaiter().GetResult();
+        head = PastEditFinalize.Apply(doc, session, client, target, resp.TimelineHead, recordLabel);
+
+        foreach (var move in moves)
+        {
+            foreach (var id in session.TrackedObjectIds.ToList())
+            {
+                if (session.TryGetObject(id, out var st) && st.NodeId == move.NodeId)
+                    session.UpdateMatrix(id, move.NewMatrix);
+            }
+        }
+
+        // Register created objects with genesis + FirstSeen = this record so Land hides them
+        // before this moment and places them from here forward.
+        foreach (var id in createdGuids)
+        {
+            var obj = doc.Objects.FindId(id);
+            if (obj is null || obj.IsDeleted || obj.Geometry is null) continue;
+            var resolved = client.ResolveNodeAsync(projectId, RecordBuilder.NativeRef(id))
+                .GetAwaiter().GetResult();
+            ObjectRegistry.RegisterFromDocumentPose(session, obj, resolved.NodeId, recordId);
+            MaterialCaptureService.SeedFingerprint(session, obj, resolved.NodeId);
+            SeedGeometryShape(doc, session, client, obj, resolved.NodeId);
+        }
+
+        // Revived objects (Undo of a delete/boolean): undo their death but KEEP their original birth
+        // record, refresh their current pose, and re-anchor genesis to the restored geometry.
+        foreach (var id in revivedGuids)
+        {
+            session.ClearRemovedRecord(id);
+            var obj = doc.Objects.FindId(id);
+            if (obj is null || obj.IsDeleted || obj.Geometry is null) continue;
+            if (session.TryGetObject(id, out var revivedState) && !string.IsNullOrEmpty(revivedState.NodeId))
+                session.UpdateMatrix(id, ObjectRegistry.ObservedLogicalMatrix(session, obj));
+        }
+
+        // Mark consumed objects as dead at this record (keep genesis so Land can restore them before it).
+        foreach (var id in removedGuids)
+            session.SetRemovedRecord(id, recordId);
+
+        RegisterUntrackedDocumentObjects(doc, session, client, recordId);
+
+        var parts = new List<string>(4);
+        parts.Add($"{moves.Count} moved");
+        if (creates.Count > 0) parts.Add($"{creates.Count} created");
+        if (removedNodeIds.Count > 0) parts.Add($"{removedNodeIds.Count} removed");
+        if (materials.Count > 0) parts.Add($"{materials.Count} appearance");
+        if (modifies.Count > 0) parts.Add($"{modifies.Count} reshaped");
+        RhinoApp.WriteLine($"OOO: recorded {string.Join(", ", parts)} in one moment — head {head}");
+
+        // Observe (don't override): feed the learning layer so OOO improves its model of how each
+        // command behaves over time. Capture correctness still comes from direct document diffing.
+        var observedCommand = string.IsNullOrWhiteSpace(commandName) ? session.ActiveCommandName : commandName;
+
+        EsiPlatformClient.EmitFireAndForget("record.submitted", new Dictionary<string, object>
+        {
+            ["command"] = observedCommand ?? commandName ?? "unknown",
+            ["record_id"] = recordId,
+        });
+
+        var branchLabel = BranchService.DisplayLabel(projectId, session.TimelineId);
+        EsiPlatformClient.SyncMomentFireAndForget(
+            projectId,
+            recordId,
+            session.TimelineId,
+            recordLabel,
+            session.Actor,
+            observedCommand ?? commandName,
+            branchLabel);
+
+        LearningJournal.RecordCapture(observedCommand, moves.Count, creates.Count, removedNodeIds.Count);
+        if (modifies.Count > 0)
+            LearningJournal.RecordReshape(observedCommand, modifies.Count);
+
+        TimelineRepair.LearnFromUndo(doc, session, client, observedCommand, revivedGuids, createdGuids);
+
+        SelfLearnService.CaptureGroundTruth(doc, session, client, head);
+        SelfLearnService.ScheduleAutoCorrect(doc, session, head);
+
+        HistoryPanelHost.RefreshAll();
+    }
+
+    private static string BuildBatchLabel(string action, IReadOnlyList<string> labels)
+    {
+        if (labels.Count == 0) return action;
+        if (labels.Count == 1) return $"{action}: {labels[0]}";
+
+        var names = string.Join(", ", labels.Take(3));
+        if (labels.Count > 3)
+            names += $" (+{labels.Count - 3} more)";
+
+        return $"{action} ({labels.Count} objects): {names}";
+    }
+
+    private static string DescribeCommand(string commandName) =>
+        string.IsNullOrWhiteSpace(commandName) ? "Transform" : commandName;
+
+    /// <summary>Native Rhino object-type tag stored on the created entity (informational).</summary>
+    private static string KindFor(RhinoObject obj) => obj.ObjectType.ToString();
+
+    /// <summary>Map Rhino geometry to an OOO GeometricClass (lowercase serde value).</summary>
+    internal static string GeometricClassForObject(RhinoObject obj)
+    {
+        if (obj is InstanceObject) return "instance";
+
+        return obj.Geometry switch
+        {
+            Brep brep => brep.IsSolid ? "solid" : "surface",
+            Extrusion ext => ext.IsSolid ? "solid" : "surface",
+            Mesh mesh => mesh.IsClosed ? "mesh-closed" : "mesh-open",
+            SubD => "solid",
+            Surface => "surface",
+            Curve => "curve",
+            global::Rhino.Geometry.Point => "point",
+            PointCloud => "point",
+            _ => "solid",
+        };
+    }
+
+    internal static RecordBuilder.GeometryRefPayload? PersistGenesisGeometryForRepair(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        string projectId,
+        RhinoObject obj,
+        double[] matrix) =>
+        PersistGenesisGeometry(doc, session, client, projectId, obj, matrix);
+
+    internal static byte[]? IdentityPoseBytesForRepair(
+        DocumentSession session, RhinoObject obj, out GeometryBase? identityGeo) =>
+        IdentityPoseBytes(session, obj, out identityGeo);
+
+    /// <summary>Re-sync shape fingerprints after Land so the next command does not false-positive reshape.</summary>
+    internal static void RefreshGeometryFingerprintAfterLand(
+        RhinoDoc doc, DocumentSession session, OooHttpClient client, RhinoObject obj, string nodeId) =>
+        SeedGeometryShape(doc, session, client, obj, nodeId);
+
+    /// <summary>Map Rhino geometry to an OOO GeometricClass (lowercase serde value).</summary>
+    private static string GeometricClassFor(RhinoObject obj) => GeometricClassForObject(obj);
+
+    /// <summary>Register objects and genesis snapshots for absolute Land.</summary>
+    public static System.Threading.Tasks.Task BaselineObjectsAsync(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        string? genesisRecordId,
+        string? syncedRecordId)
+    {
+        var projectId = session.ProjectId!;
+        var syncedMatrixByNode = TryLoadMatricesAt(client, session, projectId, syncedRecordId);
+
+        foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
+        {
+            if (obj.IsDeleted || obj.Geometry is null) continue;
+
+            var guid = obj.Id;
+            var nativeRef = RecordBuilder.NativeRef(guid);
+            var resolved = client.ResolveNodeAsync(projectId, nativeRef).GetAwaiter().GetResult();
+
+            if (syncedMatrixByNode is not null
+                && syncedMatrixByNode.TryGetValue(resolved.NodeId, out var syncMatrix))
+            {
+                ObjectRegistry.RegisterFromSyncedMatrix(
+                    session,
+                    obj,
+                    resolved.NodeId,
+                    syncMatrix,
+                    genesisRecordId);
+            }
+            else
+            {
+                ObjectRegistry.RegisterFromDocumentPose(session, obj, resolved.NodeId, genesisRecordId);
+            }
+
+            MaterialCaptureService.SeedFingerprint(session, obj, resolved.NodeId);
+            SeedGeometryShape(doc, session, client, obj, resolved.NodeId);
+        }
+
+        return System.Threading.Tasks.Task.CompletedTask;
+    }
+
+    /// <summary>Re-anchor genesis to match saved .3dm geometry at a history record.</summary>
+    public static void ResyncGenesisToRecord(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        string atRecordId)
+    {
+        var projectId = session.ProjectId!;
+        var pull = client
+            .PullConfigurationAsync(projectId, atRecordId, "rhino", session.TimelineId)
+            .GetAwaiter()
+            .GetResult();
+        var matrixByNode = ObjectRegistry.MatricesByNode(pull);
+
+        RegisterUntrackedDocumentObjects(doc, session, client, atRecordId);
+
+        foreach (var guid in session.TrackedObjectIds.ToList())
+        {
+            var obj = doc.Objects.FindId(guid);
+            if (obj is null || obj.IsDeleted || obj.Geometry is null) continue;
+            if (!session.TryGetObject(guid, out var state)) continue;
+            if (!matrixByNode.TryGetValue(state.NodeId, out var matrix)) continue;
+
+            ObjectRegistry.RegisterFromSyncedMatrix(session, obj, state.NodeId, matrix, null);
+            session.UpdateMatrix(guid, matrix);
+        }
+    }
+
+    private static void RegisterUntrackedDocumentObjects(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client,
+        string firstSeenRecordId)
+    {
+        var projectId = session.ProjectId!;
+        foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
+        {
+            if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (session.TryGetObject(obj.Id, out _)) continue;
+
+            var resolved = client.ResolveNodeAsync(projectId, RecordBuilder.NativeRef(obj.Id))
+                .GetAwaiter()
+                .GetResult();
+            ObjectRegistry.RegisterFromDocumentPose(session, obj, resolved.NodeId, firstSeenRecordId);
+            MaterialCaptureService.SeedFingerprint(session, obj, resolved.NodeId);
+            SeedGeometryShape(doc, session, client, obj, resolved.NodeId);
+        }
+    }
+
+    private static Dictionary<string, double[]>? TryLoadMatricesAt(
+        OooHttpClient client,
+        DocumentSession session,
+        string projectId,
+        string? atRecordId)
+    {
+        if (string.IsNullOrEmpty(atRecordId)) return null;
+
+        try
+        {
+            var pull = client.PullConfigurationAsync(
+                    projectId,
+                    atRecordId,
+                    "rhino",
+                    session.TimelineId)
+                .GetAwaiter()
+                .GetResult();
+
+            var map = ObjectRegistry.MatricesByNode(pull);
+            return map.Count > 0 ? map : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}

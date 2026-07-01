@@ -1,0 +1,9 @@
+target/
+.ooo-data/
+**/.ooo/
+connectors/
+docs/
+examples/
+*.md
+.git/
+.gitignore

@@ -1,0 +1,55 @@
+{
+  "project_id": "proj_01JYPROJ0001",
+  "timeline_id": "tl_main",
+  "predecessors": ["rec_01JYWALLCREATE01"],
+  "transaction": {
+    "kind": "atomic",
+    "label": "Set wall material to CLT"
+  },
+  "deltas": {
+    "material": {
+      "modified": [
+        {
+          "node_id": "node_wall_north_42",
+          "property": "structural_material",
+          "old_value": "concrete",
+          "new_value": "CLT"
+        }
+      ]
+    }
+  },
+  "entities": [
+    {
+      "native_ref": "esi:wall-north-42",
+      "node_id": "node_wall_north_42",
+      "kind": "Wall",
+      "class": "solid",
+      "descriptor": {
+        "bounds": {
+          "min": [2, 0, 0],
+          "max": [12, 0.3, 3]
+        },
+        "metrics": {
+          "volume": 9.0,
+          "surface_area": 78.0,
+          "length": null,
+          "perimeter": null,
+          "area": null
+        },
+        "topology": {
+          "class": "prism",
+          "genus": 0,
+          "component_count": 1,
+          "euler_characteristic": 2,
+          "fingerprint": null
+        }
+      }
+    }
+  ],
+  "geometry_blobs": [],
+  "provenance": {
+    "actor": "actor_sarah",
+    "tool": "esi",
+    "session": "sess_01JYWORKDAY01"
+  }
+}

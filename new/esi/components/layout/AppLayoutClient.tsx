@@ -16,7 +16,7 @@ const PAGE_META: Record<string, PageMeta> = {
     eyebrow: "Private · Time machine",
     title: "Chronicle",
     primaryAction: { label: "Link vault", href: "/projects/new" },
-    secondaryAction: { label: "Pair desktop", href: "/download/desktop" },
+    secondaryAction: { label: "Get OOO", href: "/get-ooo" },
   },
   "/dashboard": {
     eyebrow: "Public",
@@ -55,6 +55,18 @@ const PAGE_META: Record<string, PageMeta> = {
   "/admin": {
     eyebrow: "Team · Internal",
     title: "Admin",
+  },
+  "/connect/rhino": {
+    eyebrow: "Rhino",
+    title: "Connect OOO for Rhino",
+    primaryAction: { label: "Open studio", href: "/studio" },
+    secondaryAction: { label: "Get OOO", href: "/get-ooo" },
+  },
+  "/get-ooo": {
+    eyebrow: "Download",
+    title: "Get OOO",
+    primaryAction: { label: "Open studio", href: "/studio" },
+    secondaryAction: { label: "Billing", href: "/billing" },
   },
 };
 

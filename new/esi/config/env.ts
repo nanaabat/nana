@@ -30,6 +30,9 @@ export const env = {
   /** Public copy for client hints (same default as server). */
   NEXT_PUBLIC_ESI_OOO_CORE_URL:
     getEnv("NEXT_PUBLIC_ESI_OOO_CORE_URL") || getEnv("ESI_OOO_CORE_URL"),
+  /** Base URL for OOO for Rhino plugin zips (rhino7.zip, rhino8.zip). */
+  ESI_RHINO_PLUGIN_RELEASE_BASE_URL: getEnv("ESI_RHINO_PLUGIN_RELEASE_BASE_URL"),
+  ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN: getEnv("ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN"),
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: getEnv(
     "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
   ),

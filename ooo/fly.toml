@@ -1,0 +1,35 @@
+# Fly.io app for esi-test hosted OOO Core.
+# First deploy: fly launch --no-deploy --copy-config (from ooo/) then fly volumes create ooo_data --size 1 --region iad
+# See docs/deploy-ooo-core-fly.md
+
+app = "ooo-esi-test"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  OOO_DATA_DIR = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[mounts]]
+  source = "ooo_data"
+  destination = "/data"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
