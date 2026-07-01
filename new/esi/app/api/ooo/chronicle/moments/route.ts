@@ -1,14 +1,13 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { listOooMoments, upsertOooMoment } from "@/lib/db/ooo-moments";
 import { getVaultLinkByVaultId } from "@/lib/db/ooo-vault-links";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  if (!user) {
-    return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
-  }
-
+  const access = await requireOooBetaAccess(request, user?.id ?? null);
+  if (!access.ok) return access.response;
   const { searchParams } = new URL(request.url);
   const vaultId = searchParams.get("vault_id")?.trim();
   if (!vaultId) {
@@ -16,7 +15,7 @@ export async function GET(request: Request) {
   }
 
   const link = await getVaultLinkByVaultId(vaultId);
-  if (!link || link.owner_id !== user.id) {
+  if (!link || link.owner_id !== user!.id) {
     return jsonError(request, 403, { code: "forbidden", message: "Vault not linked to your account" });
   }
 
@@ -27,10 +26,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
-  if (!user) {
-    return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
-  }
-
+  const access = await requireOooBetaAccess(request, user?.id ?? null);
+  if (!access.ok) return access.response;
   let body: {
     vault_id?: string;
     record_id?: string;
@@ -56,7 +53,7 @@ export async function POST(request: Request) {
   }
 
   const link = await getVaultLinkByVaultId(vaultId);
-  if (!link || link.owner_id !== user.id) {
+  if (!link || link.owner_id !== user!.id) {
     return jsonError(request, 403, {
       code: "vault_not_linked",
       message: "Connect in Rhino first — vault must be linked to your Esi project",
@@ -64,7 +61,7 @@ export async function POST(request: Request) {
   }
 
   await upsertOooMoment({
-    user_id: user.id,
+    user_id: user!.id,
     vault_id: vaultId,
     record_id: recordId,
     timeline_id: body.timeline_id,
