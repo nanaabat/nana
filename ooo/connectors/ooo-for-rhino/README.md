@@ -97,3 +97,7 @@ Rhino Move/Rotate/Scale
 Land spatial (1B) uses `pull-configuration` → updates transforms via `rhino:{guid}`.
 
 See [docs/adapters/rhino.md](../../docs/adapters/rhino.md) · [MVP 1 Sub-Stages](../../docs/mvp1-sub-stages.md)
+
+## Beta release (esi-test)
+
+CI workflow **OOO for Rhino plugin release (beta)** publishes `rhino7.zip` and `rhino8.zip` to GitHub release tag [`rhino-beta`](https://github.com/nanaabat/nana/releases/tag/rhino-beta). esi-test serves them via `/api/rhino/download` when `ESI_RHINO_PLUGIN_RELEASE_BASE_URL` points at that release.
