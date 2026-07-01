@@ -129,11 +129,12 @@ Alternatives (Railway / VPS) work the same way — persistent volume for `.ooo-d
 
 ```env
 NEXT_PUBLIC_APP_URL=https://esi-test.vercel.app
-ESI_OOO_CORE_URL=https://ooo-test.YOUR_HOST.com
-NEXT_PUBLIC_ESI_OOO_CORE_URL=https://ooo-test.YOUR_HOST.com
+ESI_OOO_CORE_URL=https://ooo-esi-test.fly.dev
+NEXT_PUBLIC_ESI_OOO_CORE_URL=https://ooo-esi-test.fly.dev
+ESI_RHINO_PLUGIN_RELEASE_BASE_URL=https://github.com/nanaabat/nana/releases/download/rhino-beta/
+ESI_BETA_REQUIRE_SUBSCRIPTION=1
 SUPABASE_SERVICE_ROLE_KEY=...   # test project
 STRIPE_*=...                    # test/sandbox if billing on
-ESI_BETA_REQUIRE_SUBSCRIPTION=0 # optional for early connect testing
 ```
 
 **Redeploy esi-test** after env change.

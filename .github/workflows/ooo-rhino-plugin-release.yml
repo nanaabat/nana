@@ -1,0 +1,45 @@
+name: OOO for Rhino plugin release (beta)
+
+on:
+  push:
+    branches: [main, staging]
+    paths:
+      - "ooo/connectors/ooo-for-rhino/**"
+      - ".github/workflows/ooo-rhino-plugin-release.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ooo-rhino-plugin-release
+  cancel-in-progress: false
+
+jobs:
+  build_and_release:
+    name: Build rhino7.zip + rhino8.zip
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build and pack
+        shell: pwsh
+        working-directory: ooo/connectors/ooo-for-rhino
+        run: .\scripts\build-all.ps1 -Pack
+
+      - name: Publish GitHub release (rhino-beta)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rhino-beta
+          name: OOO for Rhino (beta)
+          body: |
+            Paid beta plugin builds for Rhino 7 and 8.
+            esi-test downloads via `/api/rhino/download` when `ESI_RHINO_PLUGIN_RELEASE_BASE_URL` points here.
+          files: |
+            ooo/connectors/ooo-for-rhino/dist/rhino7.zip
+            ooo/connectors/ooo-for-rhino/dist/rhino8.zip
+          fail_on_unmatched_files: true

@@ -24,6 +24,16 @@ public static class ConnectService
             return Result.Failure;
         }
 
+        if (!EsiPlatformClient.IsConfigured && !IsLocalDevBypass())
+        {
+            if (!quiet)
+            {
+                RhinoApp.WriteLine(
+                    "OOO beta: Sign in at Esi → Get OOO → Set up this PC (installs plugin + authorizes).");
+            }
+            return Result.Failure;
+        }
+
         if (EsiPlatformClient.IsConfigured)
         {
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
@@ -423,5 +433,13 @@ public static class ConnectService
         }
 
         return null;
+    }
+
+    /// <summary>Local MVP: OOO_API on localhost without Esi config.json.</summary>
+    private static bool IsLocalDevBypass()
+    {
+        var oooApi = Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080";
+        return oooApi.Contains("127.0.0.1", StringComparison.OrdinalIgnoreCase)
+            || oooApi.Contains("localhost", StringComparison.OrdinalIgnoreCase);
     }
 }

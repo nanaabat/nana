@@ -1,13 +1,12 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { linkVaultToEsiProject } from "@/lib/db/ooo-vault-links";
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
-  if (!user) {
-    return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
-  }
-
+  const access = await requireOooBetaAccess(request, user?.id ?? null);
+  if (!access.ok) return access.response;
   let body: { vault_id?: string; title?: string; fork_parent_vault_id?: string };
   try {
     body = await request.json();
@@ -21,7 +20,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const link = await linkVaultToEsiProject(user, {
+    const link = await linkVaultToEsiProject(user!, {
       vault_id: vaultId,
       title: body.title,
       fork_parent_vault_id: body.fork_parent_vault_id ?? null,

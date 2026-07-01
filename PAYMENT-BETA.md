@@ -47,6 +47,8 @@ Use this file when asking about payment, Stripe, or beta access from **any machi
 - `EsiPlatformClient.cs` — session check + analytics when `ESI_APP_URL` set
 - `OooConnect` blocked without active Esi subscription
 - Events: connect, record, land, history panel, `OooReportWrongLand`
+- **Beta distribution:** `/get-ooo` → **Set up this PC** (silent install Rhino 7/8 + authorize)
+- CI: `.github/workflows/ooo-rhino-plugin-release.yml` → `rhino-beta` release (`rhino7.zip`, `rhino8.zip`)
 
 ---
 
@@ -57,7 +59,10 @@ Use this file when asking about payment, Stripe, or beta access from **any machi
 - [ ] Seed invite codes in Supabase
 - [ ] Legal: Beta terms + Privacy updates before first live charge
 - [ ] Deploy Esi web after env configured
-- [ ] Deploy Rhino plugin on tester machines
+- [ ] **esi-test Vercel:** `ESI_OOO_CORE_URL`, `ESI_RHINO_PLUGIN_RELEASE_BASE_URL`, `ESI_BETA_REQUIRE_SUBSCRIPTION=1`
+- [ ] **Fly.io:** deploy OOO Core (`ooo/scripts/fly-bootstrap.ps1` or CI `ooo-core-fly-deploy.yml` + `FLY_API_TOKEN`)
+- [ ] **Rhino plugin release:** push connector → CI publishes `rhino-beta` tag
+- [ ] Apply `20260618120000_ooo_connect.sql` on test Supabase
 
 Local dev without paywall: `ESI_BETA_REQUIRE_SUBSCRIPTION=0`
 

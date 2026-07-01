@@ -1,14 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-
-type OooSessionHint = {
-  ooo_endpoint: string;
-  ready: boolean;
-};
+import type { OooSessionPayload } from "@/lib/ooo/session";
 
 async function downloadFrom(url: string, filename: string) {
   const res = await fetch(url);
@@ -25,24 +21,29 @@ async function downloadFrom(url: string, filename: string) {
   URL.revokeObjectURL(objectUrl);
 }
 
-export function RhinoConnectWizard() {
-  const [loading, setLoading] = useState<"config" | "script" | null>(null);
-  const [done, setDone] = useState<"config" | "script" | null>(null);
+type Props = {
+  session: OooSessionPayload | null;
+};
+
+export function RhinoConnectWizard({ session }: Props) {
+  const [loading, setLoading] = useState<"install" | "config" | null>(null);
+  const [done, setDone] = useState<"install" | "config" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [sessionHint, setSessionHint] = useState<OooSessionHint | null>(null);
 
-  useEffect(() => {
-    fetch("/api/ooo/session")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.ooo_endpoint) {
-          setSessionHint({ ooo_endpoint: data.ooo_endpoint, ready: Boolean(data.ready) });
-        }
-      })
-      .catch(() => {});
-  }, []);
+  async function setupThisPc() {
+    setError(null);
+    setLoading("install");
+    try {
+      await downloadFrom("/api/rhino/setup?download=install", "esi-ooo-setup.ps1");
+      setDone("install");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Network error");
+    } finally {
+      setLoading(null);
+    }
+  }
 
-  async function authorizeConfig() {
+  async function authorizeConfigOnly() {
     setError(null);
     setLoading("config");
     try {
@@ -55,83 +56,61 @@ export function RhinoConnectWizard() {
     }
   }
 
-  async function downloadScript() {
-    setError(null);
-    setLoading("script");
-    try {
-      await downloadFrom("/api/rhino/setup?download=script", "esi-rhino-setup.ps1");
-      setDone("script");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Network error");
-    } finally {
-      setLoading(null);
-    }
-  }
-
-  const coreIsLocal =
-    sessionHint?.ooo_endpoint.includes("127.0.0.1") ||
-    sessionHint?.ooo_endpoint.includes("localhost");
+  const endpoint = session?.ooo_endpoint ?? "";
 
   return (
     <Card className="flex max-w-xl flex-col gap-4 p-6">
-      <h2 className="text-lg font-semibold">Authorize OOO for Rhino</h2>
+      <h2 className="text-lg font-semibold">Set up this PC</h2>
       <p className="text-sm text-[var(--esi-text-muted)]">
-        Same memory in Rhino and on Esi. When you connect a file, every record appears on your Time
-        Machine. Collaborators and forks use the same vault id — OOO keeps history exact.
+        Paid beta only. Installs OOO for Rhino (7 or 8), writes your Esi credentials, and points Rhino at
+        the hosted OOO Core — same timeline as Studio for everyone on your team.
       </p>
 
-      {sessionHint && (
+      {endpoint && (
         <p className="rounded-md bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
-          OOO Core: <code className="text-[var(--esi-text)]">{sessionHint.ooo_endpoint}</code>
-          {coreIsLocal && (
-            <>
-              {" "}
-              — local only. Host Core on Fly and set{" "}
-              <code className="text-[var(--esi-text)]">ESI_OOO_CORE_URL</code> on esi-test for always-on.
-            </>
-          )}
+          OOO Core: <code className="text-[var(--esi-text)]">{endpoint}</code>
         </p>
       )}
 
       <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text)]">
-        <li>Install <strong>OOO for Rhino</strong> (.rhp) on your machine</li>
         <li>
-          Click <strong>Authorize this PC</strong> — save{" "}
-          <code className="text-xs">config.json</code> to{" "}
-          <code className="text-xs">%USERPROFILE%\.esi\config.json</code>
+          Click <strong>Set up this PC</strong> and run the downloaded script in PowerShell (right-click →
+          Run with PowerShell)
         </li>
-        <li>In Rhino: <code className="text-xs">OooConnect</code> — binds file ↔ Esi project</li>
-        <li>Model — moments sync to Studio Time Machine; pulse increases on Activity</li>
+        <li>Re-open Rhino if it was running — the script closes it to install the plugin</li>
         <li>
-          <code className="text-xs">OooDisconnect</code> — stop live capture; history stays saved
+          Open a <strong>saved</strong> .3dm → <code className="text-xs">OooConnect</code>
         </li>
+        <li>Model — moments appear on Studio Time Machine (Live · OOO)</li>
       </ol>
 
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={authorizeConfig} disabled={loading !== null}>
-          {loading === "config" ? "Preparing…" : "Authorize this PC"}
+        <Button variant="primary" onClick={setupThisPc} disabled={loading !== null}>
+          {loading === "install" ? "Preparing…" : "Set up this PC"}
         </Button>
-        <Button variant="secondary" onClick={downloadScript} disabled={loading !== null}>
-          {loading === "script" ? "Preparing…" : "Auto-setup (PowerShell)"}
+        <Button variant="secondary" onClick={authorizeConfigOnly} disabled={loading !== null}>
+          {loading === "config" ? "Preparing…" : "Re-authorize only"}
         </Button>
       </div>
 
-      {done === "config" && (
+      {done === "install" && (
         <p className="text-sm text-green-700">
-          Downloaded <code className="text-xs">config.json</code>. Move it to{" "}
-          <code className="text-xs">%USERPROFILE%\.esi\config.json</code>, then run{" "}
-          <code className="text-xs">OooConnect</code> in Rhino.
+          Downloaded <code className="text-xs">esi-ooo-setup.ps1</code>. Run it in PowerShell, then{" "}
+          <code className="text-xs">OooConnect</code> in Rhino on a saved file.
         </p>
       )}
-      {done === "script" && (
+      {done === "config" && (
         <p className="text-sm text-green-700">
-          Script downloaded. Run it in PowerShell, then <code className="text-xs">OooConnect</code> in
-          Rhino.
+          Downloaded <code className="text-xs">config.json</code> — move to{" "}
+          <code className="text-xs">%USERPROFILE%\.esi\config.json</code> if you already have the plugin.
         </p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <p className="text-xs text-[var(--esi-text-muted)]">
-        Need beta access? <Link href="/billing">Billing</Link>
+        Subscription:{" "}
+        <Link href="/billing" className="underline">
+          Billing
+        </Link>
       </p>
     </Card>
   );

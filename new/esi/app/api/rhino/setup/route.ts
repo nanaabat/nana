@@ -1,6 +1,9 @@
 import { getCurrentUser, getSession } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { env } from "@/config/env";
+import { buildFullInstallScript } from "@/lib/rhino/install-script";
+import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 function buildSetupScript(appUrl: string, accessToken: string): string {
   return `# Esi → OOO for Rhino setup (generated)
@@ -20,12 +23,11 @@ function buildConfigJson(appUrl: string, accessToken: string): string {
   return JSON.stringify({ appUrl, accessToken }, null, 2);
 }
 
-/** Handoff credentials for Rhino connector (~/.esi/config.json). */
+/** Paid beta handoff: config + optional silent Rhino plugin install. */
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  if (!user) {
-    return jsonError(request, 401, { code: "unauthorized", message: "Sign in first" });
-  }
+  const access = await requireOooBetaAccess(request, user?.id ?? null);
+  if (!access.ok) return access.response;
 
   const session = await getSession();
   const token = session?.access_token;
@@ -36,6 +38,7 @@ export async function GET(request: Request) {
   const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
   const url = new URL(request.url);
   const download = url.searchParams.get("download");
+  const oooEndpoint = resolveOooCoreEndpoint();
 
   if (download === "config") {
     return new Response(buildConfigJson(appUrl, token), {
@@ -57,12 +60,26 @@ export async function GET(request: Request) {
     });
   }
 
+  if (download === "install") {
+    return new Response(buildFullInstallScript(appUrl, token), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="esi-ooo-setup.ps1"',
+      },
+    });
+  }
+
   return jsonOk(request, {
     app_url: appUrl,
+    ooo_endpoint: oooEndpoint,
     access_token: token,
     config_path: "~/.esi/config.json",
     plugin_docs: "ooo/connectors/ooo-for-rhino/README.md",
     download_config_url: "/api/rhino/setup?download=config",
     download_script_url: "/api/rhino/setup?download=script",
+    download_install_url: "/api/rhino/setup?download=install",
+    rhino_download_url: "/api/rhino/download?version=8",
+    supported_rhino_versions: ["8", "7"],
   });
 }
