@@ -11,7 +11,7 @@ import { DEFAULT_PUBLIC_PROFILE } from "@/lib/client/profile-store";
 import type { PublicPulseSummary } from "@/types/profile";
 import { useEffect, useState } from "react";
 
-export function PortfolioDashboard() {
+export function PortfolioDashboard({ signedIn = false }: { signedIn?: boolean }) {
   const { projects, activityStats, activityTotal, activityDays } = useWorkspaceData();
   const { profile, privateProfile, publicUrl, apiMoments, postMoment, deleteMoment, meHandle } =
     useEsiProfile(projects);
@@ -77,8 +77,8 @@ export function PortfolioDashboard() {
         </div>
       </div>
 
-      <Suspense fallback={null}>
-        <EchoCard />
+      <Suspense fallback={<EchoCard signedIn={signedIn} />}>
+        <EchoCard signedIn={signedIn} />
       </Suspense>
 
       <PortfolioExperience

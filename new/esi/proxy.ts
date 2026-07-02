@@ -28,6 +28,7 @@ const APP_ROUTES = [
   "/team-chat",
   "/connect",
   "/get-ooo",
+  "/echo",
 ];
 
 function isAppRoute(pathname: string): boolean {
@@ -159,6 +160,7 @@ export const config = {
     "/connect",
     "/connect/:path*",
     "/get-ooo",
+    "/echo",
     "/login",
     "/signup",
     "/begin",

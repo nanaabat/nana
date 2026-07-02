@@ -7,6 +7,7 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 
 const PRIMARY = [
   { href: "/studio", label: "Time machine", icon: "timeline" },
+  { href: "/echo", label: "Echo", icon: "echo" },
   { href: "/dashboard", label: "Portfolio", icon: "portfolio" },
   { href: "/projects", label: "Vaults", icon: "vaults" },
 ] as const;
@@ -63,6 +64,13 @@ function RailIcon({ name }: { name: string }) {
           />
         </svg>
       );
+    case "echo":
+      return (
+        <svg {...common}>
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.2" opacity="0.55" />
+        </svg>
+      );
     case "plan":
       return (
         <svg {...common}>
@@ -96,8 +104,10 @@ function RailIcon({ name }: { name: string }) {
 
 function isActive(pathname: string, href: string): boolean {
   if (pathname === href) return true;
+  if (href === "/dashboard" && pathname === "/dashboard") return true;
   if (href === "/projects" && pathname.startsWith("/projects/")) return true;
-  if (href !== "/dashboard" && href !== "/studio" && pathname.startsWith(`${href}/`)) return true;
+  if (href !== "/dashboard" && href !== "/studio" && href !== "/echo" && pathname.startsWith(`${href}/`))
+    return true;
   return false;
 }
 
