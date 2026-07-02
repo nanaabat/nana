@@ -30,6 +30,11 @@ export const env = {
   /** Public copy for client hints (same default as server). */
   NEXT_PUBLIC_ESI_OOO_CORE_URL:
     getEnv("NEXT_PUBLIC_ESI_OOO_CORE_URL") || getEnv("ESI_OOO_CORE_URL"),
+  /**
+   * Shared HMAC secret with the hosted OOO Core (Fly). When set, /api/ooo/session
+   * returns a short-lived core_token and the Core rejects untokened requests.
+   */
+  OOO_CORE_AUTH_SECRET: getEnv("OOO_CORE_AUTH_SECRET"),
   /** Base URL for OOO for Rhino plugin zips (rhino7.zip, rhino8.zip). */
   ESI_RHINO_PLUGIN_RELEASE_BASE_URL: getEnv("ESI_RHINO_PLUGIN_RELEASE_BASE_URL"),
   ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN: getEnv("ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN"),

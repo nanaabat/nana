@@ -85,6 +85,7 @@ public class OooRhinoPlugin : PlugIn
 
     protected override void OnShutdown()
     {
+        AccessRecheckService.Stop();
         RhinoDoc.EndOpenDocument -= OnEndOpenDocument;
         RhinoDoc.EndSaveDocument -= OnEndSaveDocument;
         RhinoDoc.CloseDocument -= OnCloseDocument;

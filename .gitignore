@@ -8,6 +8,11 @@ coverage
 .vscode
 .DS_Store
 
+# local secrets (Vercel CLI link + pulled env)
+.env.local
+.env*.local
+.vercel/
+
 # firmware and builds
 hardware/firmware/build
 hardware/firmware/.pio

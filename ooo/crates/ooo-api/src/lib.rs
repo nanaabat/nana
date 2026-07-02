@@ -1,3 +1,4 @@
+mod auth;
 mod error;
 mod routes;
 
@@ -58,6 +59,7 @@ pub fn router(data: DataRoot) -> Router {
             post(routes::resolve_node),
         )
         .with_state(state)
+        .layer(axum::middleware::from_fn(auth::require_core_token))
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http())
 }

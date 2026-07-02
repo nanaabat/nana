@@ -10,6 +10,8 @@ description = "OOO Core HTTP API — Step 0 / MVP 0"
 [dependencies]
 axum = "0.8"
 base64 = "0.22"
+hmac = "0.12"
+sha2 = "0.10"
 ooo-replay = { workspace = true }
 ooo-store = { workspace = true }
 ooo-types = { workspace = true }

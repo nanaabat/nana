@@ -52,6 +52,10 @@ public static class ConnectService
                 plugin.ResetClient(gate.OooEndpoint);
                 if (!quiet) RhinoApp.WriteLine($"OOO: using Esi Core endpoint → {gate.OooEndpoint}");
             }
+
+            // Hosted Core requires the short-lived token minted for this (active) subscription.
+            plugin.Client.SetBearerToken(gate.CoreToken);
+            AccessRecheckService.Start();
         }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);

@@ -15,6 +15,7 @@ import {
   isModuleEnabled,
   type OOOEntitlementsPayload,
 } from "@/lib/ooo/entitlements";
+import { mintOooCoreToken } from "@/lib/ooo/core-token";
 import {
   resolveOooAccess,
   shouldRequirePaidSubscription,
@@ -34,6 +35,8 @@ export type OooSessionPayload = {
   mvp1_ship: typeof OOO_MVP1_SHIP;
   /** Where connectors and sidecar Core should talk (local dev or hosted). */
   ooo_endpoint: string;
+  /** Short-lived bearer token for the hosted Core (only when ready + secret configured). */
+  core_token?: string;
   ooo_entitlements: OOOEntitlementsPayload;
   /** Paid beta subscription mirror (null when unauthenticated or table missing). */
   subscription: SubscriptionSummary | null;
@@ -88,8 +91,11 @@ export async function buildOooSessionPayload(userId: string | null): Promise<Ooo
     ? ("hosted_core_missing" as const)
     : access.block_reason;
 
+  const core_token = ready && userId ? mintOooCoreToken(userId) : null;
+
   return {
     ready,
+    ...(core_token ? { core_token } : {}),
     protocol: OOO_PROTOCOL_VERSION,
     mvp1_ship: OOO_MVP1_SHIP,
     ooo_endpoint,
