@@ -16,12 +16,18 @@ const PAGE_META: Record<string, PageMeta> = {
     eyebrow: "Private · Time machine",
     title: "Chronicle",
     primaryAction: { label: "Link vault", href: "/projects/new" },
-    secondaryAction: { label: "Echo", href: "/dashboard?echo=setup" },
+    secondaryAction: { label: "Echo", href: "/echo" },
   },
   "/dashboard": {
     eyebrow: "Public",
     title: "Portfolio",
-    secondaryAction: { label: "Echo setup", href: "/dashboard?echo=setup" },
+    secondaryAction: { label: "Echo", href: "/echo" },
+  },
+  "/echo": {
+    eyebrow: "Beta · Memory",
+    title: "Echo",
+    primaryAction: { label: "Open Time Machine", href: "/studio" },
+    secondaryAction: { label: "Portfolio", href: "/dashboard" },
   },
   "/projects": {
     eyebrow: "Vaults",

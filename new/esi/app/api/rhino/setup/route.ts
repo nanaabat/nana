@@ -1,4 +1,4 @@
-import { getCurrentUser, getSession } from "@/lib/auth/session";
+import { getCurrentUser, getServerAccessToken } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { env } from "@/config/env";
@@ -29,10 +29,12 @@ export async function GET(request: Request) {
   const access = await requireOooBetaAccess(request, user?.id ?? null);
   if (!access.ok) return access.response;
 
-  const session = await getSession();
-  const token = session?.access_token;
+  const token = await getServerAccessToken();
   if (!token) {
-    return jsonError(request, 401, { code: "no_session", message: "No session token" });
+    return jsonError(request, 401, {
+      code: "no_session",
+      message: "Sign in again, then retry Set up this PC.",
+    });
   }
 
   const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");

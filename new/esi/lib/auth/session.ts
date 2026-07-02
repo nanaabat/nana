@@ -27,6 +27,21 @@ export async function getCurrentUser(): Promise<User | null> {
   }
 }
 
+/** Server-only: Supabase access token for Rhino handoff / setup scripts. */
+export async function getServerAccessToken(): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null;
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    return session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Client-only: get session. Use in Client Components. */
 export async function getSession() {
   if (!isSupabaseConfigured()) return null;
