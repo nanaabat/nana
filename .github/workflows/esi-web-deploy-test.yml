@@ -5,6 +5,7 @@ on:
     branches: [staging]
     paths:
       - "new/esi/**"
+      - ".github/workflows/esi-web-deploy-test.yml"
   workflow_dispatch: {}
 
 concurrency:
@@ -38,15 +39,19 @@ jobs:
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
-          working-directory: new/esi
+          vercel-project-id: prj_g1YjtrYQPYltOQEp9fPr0xHKuxdp
           vercel-args: "--prod"
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: prj_g1YjtrYQPYltOQEp9fPr0xHKuxdp
 
       - name: Smoke check
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" https://esi-test.vercel.app/api/ooo/session)
-          if [ "$code" = "404" ]; then
-            echo "FAIL: /api/ooo/session still 404 after deploy"
-            exit 1
-          fi
-          echo "OK: /api/ooo/session returned $code"
+          for path in /api/ooo/session /echo /api/echo/status; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app${path}")
+            if [ "$code" = "404" ]; then
+              echo "FAIL: ${path} still 404 after deploy"
+              exit 1
+            fi
+            echo "OK: ${path} returned $code"
+          done
