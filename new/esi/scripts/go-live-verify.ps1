@@ -41,6 +41,8 @@ $allOk = $true
 if (-not (Test-HttpOk "OOO Core /health" "$CoreUrl/health" @(200))) { $allOk = $false }
 if (-not (Test-HttpOk "Esi /api/ooo/session" "$AppUrl/api/ooo/session" @(401, 403))) { $allOk = $false }
 if (-not (Test-HttpOk "Esi /get-ooo" "$AppUrl/get-ooo" @(200, 307))) { $allOk = $false }
+if (-not (Test-HttpOk "Esi /echo" "$AppUrl/echo" @(200, 307))) { $allOk = $false }
+if (-not (Test-HttpOk "Esi /api/echo/status" "$AppUrl/api/echo/status" @(401, 403))) { $allOk = $false }
 
 Write-Host ""
 Write-Host "Manual checks:" -ForegroundColor Yellow
