@@ -19,7 +19,8 @@ function Build-Target {
     $csproj = Get-ChildItem -Path $ProjectDir -Filter "*.csproj" | Select-Object -First 1 -ExpandProperty FullName
     if (-not $csproj) { Write-Error "No csproj in $ProjectDir" }
     Write-Host "Building $Label..." -ForegroundColor Cyan
-    dotnet build $csproj -c Release --verbosity quiet | Out-Null
+    $verbosity = if ($env:CI -eq 'true') { 'minimal' } else { 'quiet' }
+    dotnet build $csproj -c Release --verbosity $verbosity
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $bin = Join-Path $ProjectDir "bin\Release\net48"
     if (-not (Test-Path $bin)) {

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { env } from "@/config/env";
 
 export const SUPPORTED_RHINO_VERSIONS = ["8", "7"] as const;
@@ -19,7 +21,7 @@ export function rhinoPluginDownloadUrl(version: SupportedRhinoVersion): string |
   return `${base}${rhinoPluginZipName(version)}`;
 }
 
-export async function fetchRhinoPluginZip(
+async function fetchRhinoPluginZipFromGitHub(
   version: SupportedRhinoVersion
 ): Promise<Response | null> {
   const url = rhinoPluginDownloadUrl(version);
@@ -34,6 +36,30 @@ export async function fetchRhinoPluginZip(
   const res = await fetch(url, { headers, cache: "no-store" });
   if (!res.ok) return null;
   return res;
+}
+
+/** Bundled with esi-test deploy when GitHub release is private or not yet published. */
+async function fetchRhinoPluginZipFromBundle(
+  version: SupportedRhinoVersion
+): Promise<Response | null> {
+  const filePath = join(process.cwd(), "public", "rhino-beta", rhinoPluginZipName(version));
+  try {
+    const body = await readFile(filePath);
+    return new Response(body, {
+      status: 200,
+      headers: { "Content-Type": "application/zip" },
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchRhinoPluginZip(
+  version: SupportedRhinoVersion
+): Promise<Response | null> {
+  const fromGitHub = await fetchRhinoPluginZipFromGitHub(version);
+  if (fromGitHub) return fromGitHub;
+  return fetchRhinoPluginZipFromBundle(version);
 }
 
 export function parseRhinoVersionParam(raw: string | null): SupportedRhinoVersion | null {
