@@ -95,6 +95,27 @@ export async function listOooLanes(vaultId: string): Promise<OooTimelineLane[]> 
   }));
 }
 
+/** Echo dashboard card: the user's most recent moment across all vaults. */
+export async function getLatestOooMomentForUser(
+  userId: string
+): Promise<{ recorded_at: string; label: string | null; command: string | null } | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("ooo_moments")
+    .select("recorded_at, label, command")
+    .eq("owner_id", userId)
+    .order("recorded_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return {
+    recorded_at: String(data.recorded_at),
+    label: data.label != null ? String(data.label) : null,
+    command: data.command != null ? String(data.command) : null,
+  };
+}
+
 /** Pulse: count moments per day for a user (Rhino live capture). */
 export async function countOooMomentsByDayForUser(
   userId: string,

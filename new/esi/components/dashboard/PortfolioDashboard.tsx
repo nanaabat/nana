@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EchoCard } from "@/components/dashboard/EchoCard";
 import { MomentComposer } from "@/components/feed/MomentComposer";
 import { PortfolioExperience } from "@/components/feed/PortfolioExperience";
 import { useWorkspaceData } from "@/hooks/useWorkspaceData";
@@ -74,6 +75,8 @@ export function PortfolioDashboard() {
           </Link>
         </div>
       </div>
+
+      <EchoCard />
 
       <PortfolioExperience
         profile={publicProfile}

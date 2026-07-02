@@ -54,7 +54,7 @@ type Panel = {
 };
 
 const PANELS: Panel[] = [
-  { id: "blank", position: "tl", tag: "v00 · BLANK", highlight: "The clock starts.", rest: "Your timeline is already listening.", phase: 0 },
+  { id: "blank", position: "tl", tag: "v00 · BLANK", highlight: "The clock starts.", rest: "Your timeline has already begun.", phase: 0 },
   {
     id: "connect",
     position: "tr",
