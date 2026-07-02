@@ -42,7 +42,7 @@ async function fetchRhinoPluginZipFromGitHub(
 async function fetchRhinoPluginZipFromBundle(
   version: SupportedRhinoVersion
 ): Promise<Response | null> {
-  const filePath = join(process.cwd(), "public", "rhino-beta", rhinoPluginZipName(version));
+  const filePath = join(process.cwd(), "data", "rhino-beta", rhinoPluginZipName(version));
   try {
     const body = await readFile(filePath);
     return new Response(body, {
