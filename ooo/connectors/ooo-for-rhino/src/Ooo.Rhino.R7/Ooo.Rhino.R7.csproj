@@ -7,9 +7,13 @@
     <AssemblyName>Ooo.Rhino</AssemblyName>
     <Description>OOO for Rhino 7 — same sources as Rhino 8 build</Description>
     <TargetExt>.rhp</TargetExt>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <DefineConstants>$(DefineConstants);RHINO7</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Ooo.Rhino\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Ooo.Rhino\**\*.cs" Exclude="..\Ooo.Rhino\Properties\AssemblyInfo.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Ooo.Rhino\Properties\AssemblyInfo.cs" Link="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="RhinoCommon" Version="7.22.22124.13141" />

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyDescriptionAttribute("HTTP client for OOO Core REST API")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+26e766c90433ae9f7b68644216dc7c7beac58344")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7647f2d41f167b8796ec919d130b121438369c34")]
 [assembly: System.Reflection.AssemblyProductAttribute("Ooo.Client")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Ooo.Client")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

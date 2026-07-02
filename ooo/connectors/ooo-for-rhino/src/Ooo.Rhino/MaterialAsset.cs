@@ -25,9 +25,14 @@ public static class MaterialAsset
         var tmp = Path.Combine(Path.GetTempPath(), $"ooo_mat_{Guid.NewGuid():N}.rmtl");
         try
         {
+#if RHINO7
+            // Rhino 7 SDK lacks SaveToFile(EmbedFilesChoice); spatial beta still ships without material blobs.
+            return null;
+#else
             if (!material.SaveToFile(tmp, RenderContent.EmbedFilesChoice.AlwaysEmbed))
                 return null;
             return File.ReadAllBytes(tmp);
+#endif
         }
         catch
         {
