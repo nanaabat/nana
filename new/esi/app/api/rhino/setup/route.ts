@@ -6,7 +6,7 @@ import { buildFullInstallScript } from "@/lib/rhino/install-script";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 function buildSetupScript(appUrl: string, accessToken: string): string {
-  return `# Esi → OOO for Rhino setup (generated)
+  return `# Esi → Echo setup (generated)
 $dir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 @'
@@ -15,7 +15,7 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
   "accessToken": "${accessToken}"
 }
 '@ | Set-Content -Path (Join-Path $dir "config.json") -Encoding UTF8
-Write-Host "OOO for Rhino authorized. Open Rhino and run OooConnect."
+Write-Host "Echo authorized. Open Rhino and run OooConnect."
 `;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { EchoCard } from "@/components/dashboard/EchoCard";
 import { MomentComposer } from "@/components/feed/MomentComposer";
@@ -76,7 +77,9 @@ export function PortfolioDashboard() {
         </div>
       </div>
 
-      <EchoCard />
+      <Suspense fallback={null}>
+        <EchoCard />
+      </Suspense>
 
       <PortfolioExperience
         profile={publicProfile}

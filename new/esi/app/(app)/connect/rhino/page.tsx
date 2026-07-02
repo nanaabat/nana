@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
-
-/** Legacy URL — canonical Get OOO page is /get-ooo */
-export default function ConnectRhinoPage() {
-  redirect("/get-ooo");
-}
+import { redirect } from "next/navigation";
+
+/** Legacy URL — Echo setup lives on the dashboard. */
+export default function ConnectRhinoPage() {
+  redirect("/dashboard?echo=setup");
+}
