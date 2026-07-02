@@ -792,6 +792,68 @@
   color: var(--esi-text-muted);
 }
 
+.esi-echo-card__banner {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-accent) 12%, var(--esi-surface));
+  border: 1px solid color-mix(in srgb, var(--esi-accent) 28%, var(--esi-border));
+}
+
+.esi-echo-card__link-btn {
+  font-size: 0.85rem;
+  color: var(--esi-text-muted);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.esi-echo-card__link-btn:hover {
+  color: var(--esi-text);
+}
+
+.esi-echo-card__cta--button {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.esi-echo-card__details {
+  margin-top: 0.25rem;
+  font-size: 0.82rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-echo-card__details summary {
+  cursor: pointer;
+  color: var(--esi-text);
+  font-weight: 500;
+  user-select: none;
+}
+
+.esi-echo-card__details p {
+  margin: 0.5rem 0 0;
+  line-height: 1.5;
+}
+
+.esi-echo-card__setup {
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--esi-border);
+}
+
+.esi-echo-card__setup .flex.max-w-xl {
+  max-width: none;
+  border: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .esi-public-pulse {
   margin: 0 0 1.75rem;
   padding: 1rem 1.1rem;

@@ -16,12 +16,12 @@ const PAGE_META: Record<string, PageMeta> = {
     eyebrow: "Private · Time machine",
     title: "Chronicle",
     primaryAction: { label: "Link vault", href: "/projects/new" },
-    secondaryAction: { label: "Get OOO", href: "/get-ooo" },
+    secondaryAction: { label: "Echo", href: "/dashboard?echo=setup" },
   },
   "/dashboard": {
     eyebrow: "Public",
     title: "Portfolio",
-    secondaryAction: { label: "Edit profile", href: "/settings" },
+    secondaryAction: { label: "Echo setup", href: "/dashboard?echo=setup" },
   },
   "/projects": {
     eyebrow: "Vaults",
@@ -57,16 +57,16 @@ const PAGE_META: Record<string, PageMeta> = {
     title: "Admin",
   },
   "/connect/rhino": {
-    eyebrow: "Rhino",
-    title: "Connect OOO for Rhino",
-    primaryAction: { label: "Open studio", href: "/studio" },
-    secondaryAction: { label: "Get OOO", href: "/get-ooo" },
+    eyebrow: "Echo",
+    title: "Set up Echo",
+    primaryAction: { label: "Open Time Machine", href: "/studio" },
+    secondaryAction: { label: "Portfolio", href: "/dashboard" },
   },
   "/get-ooo": {
-    eyebrow: "Download",
-    title: "Get OOO",
-    primaryAction: { label: "Open studio", href: "/studio" },
-    secondaryAction: { label: "Billing", href: "/billing" },
+    eyebrow: "Echo",
+    title: "Echo",
+    primaryAction: { label: "Open Time Machine", href: "/studio" },
+    secondaryAction: { label: "Dashboard", href: "/dashboard?echo=setup" },
   },
 };
 

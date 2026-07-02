@@ -250,7 +250,7 @@ export function CheckoutClient({
               <span className="esi-checkout-split__product-price">${formatUsd(subtotal)}</span>
             </div>
             <p className="esi-checkout-split__product-desc">
-              Studio workspace, desktop pairing, and OOO for Rhino.
+              Studio workspace, desktop pairing, and Echo in Rhino.
             </p>
             <p className="esi-checkout-split__product-meta">
               {billingCycle === "yearly" ? priceSub ?? "Billed annually" : "Billed monthly"}

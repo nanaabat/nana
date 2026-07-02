@@ -62,8 +62,8 @@ export function RhinoConnectWizard({ session }: Props) {
     <Card className="flex max-w-xl flex-col gap-4 p-6">
       <h2 className="text-lg font-semibold">Set up this PC</h2>
       <p className="text-sm text-[var(--esi-text-muted)]">
-        Paid beta only. Adds Echo to Rhino (7 or 8) and links this PC to your account — same timeline
-        as Studio for everyone on your team.
+        Included with your beta. Adds Echo to Rhino (7 or 8) and links this PC to your timeline — the
+        same moments appear in Time Machine for your whole team.
       </p>
 
       {endpoint && (
@@ -81,7 +81,7 @@ export function RhinoConnectWizard({ session }: Props) {
         <li>
           Open a <strong>saved</strong> .3dm → <code className="text-xs">OooConnect</code>
         </li>
-        <li>Model — moments appear on your Time Machine (Live · OOO)</li>
+        <li>Model — moments land on your Time Machine (Live · OOO)</li>
       </ol>
 
       <div className="flex flex-wrap gap-2">

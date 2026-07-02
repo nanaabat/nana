@@ -205,7 +205,7 @@ export async function createBetaCheckoutSession(params: {
     const session = await stripe.checkout.sessions.create({
       ...common,
       ui_mode: "embedded",
-      return_url: appUrl("/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}"),
+      return_url: appUrl("/dashboard?echo=setup&checkout=success&session_id={CHECKOUT_SESSION_ID}"),
     });
 
     await trackCheckoutStarted({ userId: params.userId, invite, billingCycle: cycle });
@@ -218,7 +218,7 @@ export async function createBetaCheckoutSession(params: {
 
   const session = await stripe.checkout.sessions.create({
     ...common,
-    success_url: appUrl("/billing?checkout=success"),
+    success_url: appUrl("/dashboard?echo=setup&checkout=success"),
     cancel_url: appUrl(
       buildCheckoutPath({
         cycle: params.billingCycle ?? "monthly",

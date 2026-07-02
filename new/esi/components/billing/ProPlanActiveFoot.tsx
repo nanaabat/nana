@@ -53,7 +53,7 @@ export function ProPlanActiveFoot({
       ) : null}
 
       {checkoutSuccess ? (
-        <Link href="/dashboard" className="esi-pricing__cta esi-pricing__cta--primary">
+        <Link href="/dashboard?echo=setup&checkout=success" className="esi-pricing__cta esi-pricing__cta--primary">
           Go to your dashboard — set up Echo
         </Link>
       ) : (

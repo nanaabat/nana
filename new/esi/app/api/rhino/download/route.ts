@@ -43,7 +43,7 @@ export async function GET(request: Request) {
   if (!upstream) {
     return jsonError(request, 503, {
       code: "plugin_not_published",
-      message: `OOO for Rhino ${version} package not published yet. Check back after the next release.`,
+      message: `Echo for Rhino ${version} is not published yet. Try again after the next release.`,
       details: { version },
     });
   }
