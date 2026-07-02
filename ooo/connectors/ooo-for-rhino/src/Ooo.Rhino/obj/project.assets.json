@@ -1055,11 +1055,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Rhino\\Ooo.Rhino.csproj",
+      "projectUniqueName": "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Rhino\\Ooo.Rhino.csproj",
       "projectName": "Ooo.Rhino",
-      "projectPath": "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Rhino\\Ooo.Rhino.csproj",
+      "projectPath": "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Rhino\\Ooo.Rhino.csproj",
       "packagesPath": "C:\\Users\\nanaa\\.nuget\\packages\\",
-      "outputPath": "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Rhino\\obj\\",
+      "outputPath": "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Rhino\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\nanaa\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -1074,8 +1074,8 @@
         "net48": {
           "targetAlias": "net48",
           "projectReferences": {
-            "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj": {
-              "projectPath": "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj"
+            "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj": {
+              "projectPath": "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj"
             }
           }
         }

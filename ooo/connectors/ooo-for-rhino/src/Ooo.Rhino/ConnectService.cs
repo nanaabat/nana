@@ -439,7 +439,7 @@ public static class ConnectService
     private static bool IsLocalDevBypass()
     {
         var oooApi = Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080";
-        return oooApi.Contains("127.0.0.1", StringComparison.OrdinalIgnoreCase)
-            || oooApi.Contains("localhost", StringComparison.OrdinalIgnoreCase);
+        return oooApi.IndexOf("127.0.0.1", StringComparison.OrdinalIgnoreCase) >= 0
+            || oooApi.IndexOf("localhost", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 }

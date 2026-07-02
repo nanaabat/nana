@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "e9MhXC2ozfg=",
+  "dgSpecHash": "W0SnWzwWLAM=",
   "success": true,
-  "projectFilePath": "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj",
+  "projectFilePath": "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\nanaa\\.nuget\\packages\\microsoft.bcl.asyncinterfaces\\8.0.0\\microsoft.bcl.asyncinterfaces.8.0.0.nupkg.sha512",
     "C:\\Users\\nanaa\\.nuget\\packages\\microsoft.netcore.platforms\\1.1.0\\microsoft.netcore.platforms.1.1.0.nupkg.sha512",

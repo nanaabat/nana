@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj": {}
+    "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj": {}
   },
   "projects": {
-    "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj": {
+    "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj",
+        "projectUniqueName": "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj",
         "projectName": "Ooo.Client",
-        "projectPath": "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj",
+        "projectPath": "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\Ooo.Client.csproj",
         "packagesPath": "C:\\Users\\nanaa\\.nuget\\packages\\",
-        "outputPath": "c:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\obj\\",
+        "outputPath": "C:\\Users\\nanaa\\OneDrive\\Desktop\\nana\\ooo\\connectors\\ooo-for-rhino\\src\\Ooo.Client\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\nanaa\\AppData\\Roaming\\NuGet\\NuGet.Config"
