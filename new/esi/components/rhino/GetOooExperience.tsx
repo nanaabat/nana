@@ -4,10 +4,10 @@ import { Card } from "@/components/ui/Card";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 const STEPS = [
-  { n: 1, title: "Subscribe", body: "Active Esi beta ($20/mo) — invite + billing." },
-  { n: 2, title: "Set up this PC", body: "One click installs OOO for Rhino (7 or 8) and authorizes Esi." },
+  { n: 1, title: "Subscribe", body: "Active Esi beta ($20/mo) — Echo is included." },
+  { n: 2, title: "Set up this PC", body: "One click adds Echo to Rhino (7 or 8) and links your account." },
   { n: 3, title: "Connect", body: "Open a saved .3dm in Rhino and run OooConnect." },
-  { n: 4, title: "Studio", body: "Time Machine → Live · OOO — same memory online." },
+  { n: 4, title: "Travel", body: "Time Machine → Live · OOO — your timeline, online and in Rhino." },
 ] as const;
 
 type Props = {
@@ -21,7 +21,7 @@ function BetaPaywall({ session }: { session: OooSessionPayload | null }) {
       <Card className="border-amber-200 bg-amber-50 p-6 dark:border-amber-900 dark:bg-amber-950/30">
         <h2 className="font-semibold">Sign in to continue</h2>
         <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-          OOO for Rhino is included with the paid Esi beta. Sign in with the account you used at checkout.
+          Echo is included with the paid Esi beta. Sign in with the account you used at checkout.
         </p>
         <Link
           href="/login?next=/get-ooo"
@@ -45,7 +45,7 @@ function BetaPaywall({ session }: { session: OooSessionPayload | null }) {
 
   const body =
     reason === "subscription_missing" || reason === "subscription_inactive"
-      ? "OOO for Rhino and the online Time Machine are part of the $20/mo Esi beta. Subscribe to unlock setup."
+      ? "Echo and the online Time Machine are part of the $20/mo Esi beta. Subscribe to unlock setup."
       : reason === "hosted_core_missing"
         ? "Hosted OOO Core is not wired on this site yet. Your subscription is OK — try again after the next deploy."
         : "Your account does not have OOO beta access yet.";
@@ -76,14 +76,14 @@ export function GetOooExperience({ signedIn, session }: Props) {
   return (
     <div className="mx-auto max-w-3xl space-y-8 py-8">
       <div>
-        <h1 className="text-2xl font-semibold">Get OOO</h1>
+        <h1 className="text-2xl font-semibold">Echo</h1>
         <p className="mt-2 text-[var(--esi-text-muted)]">
-          Paid Esi beta — OOO runs in the cloud for every subscriber. Install Rhino plugin and authorize
-          once; no local server, no manual .rhp steps.
+          Your model&apos;s memory. Echo keeps every moment of your model so you can travel back to any
+          of them — set up once per PC, and your timeline follows you everywhere.
         </p>
         {coreOnline && (
           <p className="mt-2 text-xs text-green-700">
-            OOO cloud online: <code>{session!.ooo_endpoint}</code>
+            Echo cloud online: <code>{session!.ooo_endpoint}</code>
           </p>
         )}
       </div>
@@ -104,9 +104,9 @@ export function GetOooExperience({ signedIn, session }: Props) {
           </Link>
         </div>
         <div className="flex flex-col gap-3">
-          <h2 className="font-semibold">OOO for Rhino</h2>
+          <h2 className="font-semibold">Echo in Rhino</h2>
           <p className="text-sm text-[var(--esi-text-muted)]">
-            Rhino 7 or 8 on Windows. The setup script installs the plugin silently and links your Esi
+            Works inside Rhino 7 and 8 on Windows. One setup script adds Echo and links your Esi
             account — Rhino 6 is not supported in beta.
           </p>
         </div>

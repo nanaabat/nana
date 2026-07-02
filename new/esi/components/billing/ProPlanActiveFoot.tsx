@@ -42,7 +42,7 @@ export function ProPlanActiveFoot({
         <p className="esi-pricing__billing-notice esi-pricing__billing-notice--success">
           {activating
             ? "Payment received — Pro is activating. Studio unlocks in a moment."
-            : "Payment received — Pro is active. Studio and OOO for Rhino are unlocked."}
+            : "Payment received — Pro is active. Studio and Echo are unlocked."}
         </p>
       ) : null}
 
@@ -52,9 +52,15 @@ export function ProPlanActiveFoot({
         </p>
       ) : null}
 
-      <Link href="/studio" className="esi-pricing__cta esi-pricing__cta--primary">
-        Open Studio
-      </Link>
+      {checkoutSuccess ? (
+        <Link href="/dashboard" className="esi-pricing__cta esi-pricing__cta--primary">
+          Go to your dashboard — set up Echo
+        </Link>
+      ) : (
+        <Link href="/studio" className="esi-pricing__cta esi-pricing__cta--primary">
+          Open Studio
+        </Link>
+      )}
       <button
         type="button"
         className="esi-pricing__cta"
