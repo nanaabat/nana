@@ -20,7 +20,8 @@ function Build-Target {
     if (-not $csproj) { Write-Error "No csproj in $ProjectDir" }
     Write-Host "Building $Label..." -ForegroundColor Cyan
     $verbosity = if ($env:CI -eq 'true') { 'minimal' } else { 'quiet' }
-    dotnet build $csproj -c Release --verbosity $verbosity
+    # Stream dotnet output via Write-Host so it never pollutes the function's return value.
+    dotnet build $csproj -c Release --verbosity $verbosity | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $bin = Join-Path $ProjectDir "bin\Release\net48"
     if (-not (Test-Path $bin)) {

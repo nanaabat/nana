@@ -191,15 +191,29 @@ public static class EsiPlatformClient
 
     public sealed class OooSessionResponse
     {
+        [JsonPropertyName("ready")]
         public bool Ready { get; set; }
+
+        [JsonPropertyName("block_reason")]
         public string? BlockReason { get; set; }
+
+        [JsonPropertyName("ooo_endpoint")]
         public string OooEndpoint { get; set; } = "";
+
+        /// <summary>Short-lived bearer token the hosted Core requires (paid beta).</summary>
+        [JsonPropertyName("core_token")]
+        public string? CoreToken { get; set; }
+
+        [JsonPropertyName("subscription")]
         public SubscriptionPayload? Subscription { get; set; }
     }
 
     public sealed class SubscriptionPayload
     {
+        [JsonPropertyName("status")]
         public string Status { get; set; } = "";
+
+        [JsonPropertyName("active")]
         public bool Active { get; set; }
     }
 
@@ -208,7 +222,14 @@ public static class EsiPlatformClient
         public bool Ok { get; set; }
         public string Message { get; set; } = "";
         public string? OooEndpoint { get; set; }
+        public string? CoreToken { get; set; }
         public OooSessionResponse? Session { get; set; }
+
+        /// <summary>
+        /// True when Esi explicitly denied access (expired sign-in or inactive subscription) —
+        /// as opposed to a transient network failure. Callers may hard-disconnect on this.
+        /// </summary>
+        public bool AccessDenied { get; set; }
     }
 
     public static async Task<ConnectGateResult> EnsureConnectAllowedAsync(CancellationToken ct = default)
@@ -238,6 +259,7 @@ public static class EsiPlatformClient
                 return new ConnectGateResult
                 {
                     Ok = false,
+                    AccessDenied = true,
                     Message = "Esi session expired — sign in again and refresh ESI_ACCESS_TOKEN.",
                 };
             }
@@ -264,7 +286,13 @@ public static class EsiPlatformClient
                     ["reason"] = reason,
                     ["subscription_status"] = session.Subscription?.Status ?? "",
                 });
-                return new ConnectGateResult { Ok = false, Message = msg, Session = session };
+                return new ConnectGateResult
+                {
+                    Ok = false,
+                    AccessDenied = true,
+                    Message = msg,
+                    Session = session,
+                };
             }
 
             var endpoint = string.IsNullOrWhiteSpace(session.OooEndpoint)
@@ -280,6 +308,7 @@ public static class EsiPlatformClient
             {
                 Ok = true,
                 OooEndpoint = endpoint.TrimEnd('/'),
+                CoreToken = session.CoreToken,
                 Session = session,
             };
         }

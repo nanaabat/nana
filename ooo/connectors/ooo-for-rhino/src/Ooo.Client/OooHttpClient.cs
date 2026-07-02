@@ -37,6 +37,14 @@ public sealed class OooHttpClient : IDisposable
         _http.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
     }
 
+    /// <summary>Attach or refresh the hosted Core bearer token (null clears it).</summary>
+    public void SetBearerToken(string? token)
+    {
+        _http.DefaultRequestHeaders.Authorization = string.IsNullOrWhiteSpace(token)
+            ? null
+            : new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+    }
+
     public Uri BaseAddress => _http.BaseAddress!;
 
     public async Task<bool> HealthAsync(CancellationToken ct = default)
