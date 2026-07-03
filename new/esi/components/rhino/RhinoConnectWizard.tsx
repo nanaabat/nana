@@ -124,8 +124,10 @@ export function RhinoConnectWizard({ session }: Props) {
       <details className="text-xs text-[var(--esi-text-muted)]">
         <summary className="cursor-pointer">Manual install (advanced)</summary>
         <p className="mt-2">
-          Open Rhino, then double-click{" "}
-          <code className="text-xs">%USERPROFILE%\.esi\Ooo.Rhino.rhp</code> after setup.
+          Open Rhino, open Explorer to{" "}
+          <code className="text-xs">%ProgramData%\Esi\Echo</code>, and drag{" "}
+          <code className="text-xs">Ooo.Rhino.rhp</code> into the Rhino window (do not
+          double-click the file).
         </p>
       </details>
 
