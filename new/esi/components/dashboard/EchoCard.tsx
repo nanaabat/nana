@@ -108,8 +108,8 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
 
       {checkoutSuccess && ready ? (
         <p className="esi-echo-card__banner">
-          Payment received — Echo is included with your beta. Set up this PC below, then open Rhino and
-          run <code className="text-xs">OooConnect</code> on a saved file.
+          Payment received — Echo is included with your beta. Follow the steps below to authorize this PC
+          and install Echo in Rhino, then run <code className="text-xs">OooConnect</code> on a saved file.
         </p>
       ) : null}
 
@@ -185,6 +185,23 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
             <p className="esi-echo-card__body">Preparing setup…</p>
           ) : (
             <RhinoConnectWizard session={session} />
+          )}
+        </div>
+      ) : setupOpen && status && !ready ? (
+        <div className="esi-echo-card__setup">
+          <p className="esi-echo-card__body">
+            {status.block_reason === "hosted_core_missing"
+              ? "Echo cloud is not configured on this site yet. Try again shortly or contact support."
+              : status.block_reason === "subscription_missing" ||
+                  status.block_reason === "subscription_inactive"
+                ? "Active beta subscription required before setup."
+                : "Echo is not ready for this account yet."}
+          </p>
+          {(status.block_reason === "subscription_missing" ||
+            status.block_reason === "subscription_inactive") && (
+            <Link href="/billing" className="esi-echo-card__cta">
+              Go to Billing
+            </Link>
           )}
         </div>
       ) : null}
