@@ -67,22 +67,22 @@ export async function GET(request: Request) {
       });
     }
 
-    if (download === "auto" || download === "install") {
-      return new Response(buildFullInstallScript(appUrl, token, rhinoVersion), {
-        status: 200,
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-          "Content-Disposition": 'attachment; filename="EchoSetup.ps1"',
-        },
-      });
-    }
-
-    if (download === "cmd") {
+    if (download === "auto" || download === "cmd") {
       return new Response(buildEchoSetupCmd(appUrl, token, rhinoVersion), {
         status: 200,
         headers: {
           "Content-Type": "application/octet-stream",
           "Content-Disposition": 'attachment; filename="EchoSetup.cmd"',
+        },
+      });
+    }
+
+    if (download === "install") {
+      return new Response(buildFullInstallScript(appUrl, token, rhinoVersion), {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="EchoSetup.ps1"',
         },
       });
     }

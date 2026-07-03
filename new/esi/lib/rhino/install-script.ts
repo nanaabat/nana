@@ -41,10 +41,9 @@ $pf = $env:ProgramFiles
 $pf86 = \${env:ProgramFiles(x86)}
 
 function Test-EchoPluginInstalled([string]$Major) {
-  $root = "HKCU:\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins"
-  if (-not (Test-Path $root)) { return $false }
   try {
-    $hits = reg query $root /s 2>$null | Select-String -Pattern "OooConnect"
+    $hits = reg query "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins" /s 2>$null |
+      Select-String -Pattern "OooConnect"
     return [bool]$hits
   } catch {
     return $false
@@ -77,12 +76,12 @@ function Install-EchoForRhino {
     return $false
   }
 
-  # Rhino macro: parentheses for paths (not nested quotes). Exit when done.
+  # Rhino macro: parentheses for paths. Exit when done.
   $macroPath = "($persistRhp)"
   $scriptArg = "_-PlugInManager _Install $macroPath _Enter _Enter _-Exit"
   Write-Host "  Running Rhino installer..." -ForegroundColor Cyan
 
-  $proc = Start-Process -FilePath $RhinoExe -ArgumentList @("/nosplash", "/runscript=$scriptArg") -PassThru -Wait
+  Start-Process -FilePath $RhinoExe -ArgumentList @("/nosplash", "/runscript=$scriptArg") -PassThru -Wait | Out-Null
   Start-Sleep -Seconds 2
 
   if (Test-EchoPluginInstalled $Major) {
@@ -90,7 +89,7 @@ function Install-EchoForRhino {
     return $true
   }
 
-  Write-Host "  Rhino opened but Echo did not register — trying Options load..." -ForegroundColor Yellow
+  Write-Host "  Retrying via Options load..." -ForegroundColor Yellow
   $loadArg = "_-Options _Plugins _Load $macroPath _Enter _-Exit"
   Start-Process -FilePath $RhinoExe -ArgumentList @("/nosplash", "/runscript=$loadArg") -PassThru -Wait | Out-Null
   Start-Sleep -Seconds 2
@@ -129,7 +128,8 @@ foreach ($t in $ordered) {
 Write-Host ""
 if (-not $installed) {
   Write-Host "  Echo could not be installed automatically." -ForegroundColor Yellow
-  Write-Host "  Manual fallback: double-click $esiDir\\Ooo.Rhino.rhp in Rhino." -ForegroundColor Yellow
+  Write-Host "  Manual fallback: open Rhino, then double-click:" -ForegroundColor Yellow
+  Write-Host "  $esiDir\\Ooo.Rhino.rhp" -ForegroundColor Yellow
   Write-Host "  Or sign in again at $AppUrl/echo and re-download Echo Setup." -ForegroundColor Yellow
   exit 1
 }
@@ -137,40 +137,43 @@ if (-not $installed) {
 Write-Host "  Done! Open Rhino, open a saved .3dm, and run: OooConnect" -ForegroundColor Green
 Write-Host ""
 `;
+
 }
 
-function toPowerShellEncodedCommand(script: string): string {
-  return Buffer.from(script, "utf16le").toString("base64");
-}
+const ECHO_SETUP_DATA_MARKER = "---ECHO-SETUP-DATA---";
 
-/** Single double-click .cmd — runs install script with no separate files. */
+/** Self-extracting .cmd — double-click; embeds full script (no command-line length limit). */
 export function buildEchoSetupCmd(
   appUrl: string,
   accessToken: string,
   preferredVersion: "7" | "8" = "8",
 ): string {
-  const encoded = toPowerShellEncodedCommand(
-    buildFullInstallScript(appUrl, accessToken, preferredVersion),
-  );
+  const ps1 = buildFullInstallScript(appUrl, accessToken, preferredVersion);
+  const payload = Buffer.from(ps1, "utf8").toString("base64");
+
   return `@echo off
+setlocal
 title Echo Setup - Esi
 echo.
 echo   Echo Setup - Esi
-echo   Authorizing this PC and installing Echo in Rhino.
+echo   Installing Echo for Rhino - please wait...
 echo   Rhino will open briefly, install the plugin, then close.
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${encoded}
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $m='${ECHO_SETUP_DATA_MARKER}'; $raw = Get-Content -LiteralPath '%~f0' -Raw -Encoding UTF8; $parts = $raw -split [regex]::Escape($m), 2; if ($parts.Length -lt 2) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('EchoSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($parts[1].Trim()))); & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/echo and download Echo Setup again.
-  echo   Or double-click %%USERPROFILE%%\\.esi\\Ooo.Rhino.rhp inside Rhino.
+  echo   Or open Rhino and double-click %%USERPROFILE%%\\.esi\\Ooo.Rhino.rhp
   echo.
   pause
   exit /b 1
 )
 echo.
-echo   Next: open Rhino, open a saved .3dm file, and run OooConnect
+echo   Success! Open Rhino, open a saved .3dm, and run OooConnect
 echo.
 pause
+exit /b 0
+${ECHO_SETUP_DATA_MARKER}
+${payload}
 `;
 }
