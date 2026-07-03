@@ -3,9 +3,9 @@ export const ECHO_SETUP_VERSION = "1.4.0";
 
 export const ECHO_SETUP_INSTALL_METHOD = "yak" as const;
 
-/** e.g. ooo-echo-v1.4.0-rh8.cmd */
+/** e.g. EchoSetup-v1.4.0-rh8.cmd */
 export function echoSetupFilename(rhinoVersion: "7" | "8"): string {
-  return `ooo-echo-v${ECHO_SETUP_VERSION}-rh${rhinoVersion}.cmd`;
+  return `EchoSetup-v${ECHO_SETUP_VERSION}-rh${rhinoVersion}.cmd`;
 }
 
 export function echoSetupVersionPayload() {

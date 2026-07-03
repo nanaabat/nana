@@ -61,8 +61,8 @@ export function RhinoConnectWizard({ session }: Props) {
     try {
       const filename =
         rhinoVersion === "8"
-          ? liveSetup?.filenames.rhino8 ?? "ooo-echo-v1.4.0-rh8.cmd"
-          : liveSetup?.filenames.rhino7 ?? "ooo-echo-v1.4.0-rh7.cmd";
+          ? liveSetup?.filenames.rhino8 ?? "EchoSetup-v1.4.0-rh8.cmd"
+          : liveSetup?.filenames.rhino7 ?? "EchoSetup-v1.4.0-rh7.cmd";
       await downloadFrom(
         `/api/rhino/setup?download=auto&version=${rhinoVersion}`,
         filename,
@@ -90,7 +90,7 @@ export function RhinoConnectWizard({ session }: Props) {
       {liveSetup ? (
         <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
           Live setup on server:{" "}
-          <code className="text-[var(--esi-text)]">ooo-echo-v{liveSetup.version}</code>
+          <code className="text-[var(--esi-text)]">EchoSetup v{liveSetup.version}</code>
           {" · "}
           installs via {liveSetup.install_method}
         </p>
@@ -130,8 +130,8 @@ export function RhinoConnectWizard({ session }: Props) {
               Double-click{" "}
               <code className="text-xs">
                 {rhinoVersion === "8"
-                  ? liveSetup?.filenames.rhino8 ?? "ooo-echo-v1.4.0-rh8.cmd"
-                  : liveSetup?.filenames.rhino7 ?? "ooo-echo-v1.4.0-rh7.cmd"}
+                  ? liveSetup?.filenames.rhino8 ?? "EchoSetup-v1.4.0-rh8.cmd"
+                  : liveSetup?.filenames.rhino7 ?? "EchoSetup-v1.4.0-rh7.cmd"}
               </code>
             </li>
             <li>
@@ -142,7 +142,7 @@ export function RhinoConnectWizard({ session }: Props) {
             <li>
               Or open Command Prompt, run:{" "}
               <code className="text-xs">
-                cd %USERPROFILE%\\Downloads &amp;&amp; ooo-echo-v{liveSetup?.version ?? "1.4.0"}-rh
+                cd %USERPROFILE%\\Downloads &amp;&amp; EchoSetup-v{liveSetup?.version ?? "1.4.0"}-rh
                 {rhinoVersion}.cmd
               </code>
             </li>
