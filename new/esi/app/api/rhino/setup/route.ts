@@ -23,6 +23,8 @@ function buildConfigJson(appUrl: string, accessToken: string): string {
   return JSON.stringify({ appUrl, accessToken }, null, 2);
 }
 
+export const runtime = "nodejs";
+
 /** Paid beta handoff: config + optional silent Rhino plugin install. */
 export async function GET(request: Request) {
   try {
