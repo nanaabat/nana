@@ -90,7 +90,7 @@ export async function fetchRhinoPluginZip(
 /** Extract first .rhp from a zip buffer (store or deflate). */
 function extractRhpFromZip(zip: Buffer): Buffer | null {
   let offset = 0;
-  while offset + 30 <= zip.length) {
+  while (offset + 30 <= zip.length) {
     if (zip.readUInt32LE(offset) !== 0x04034b50) break;
 
     const compression = zip.readUInt16LE(offset + 8);

@@ -68,7 +68,7 @@ function Install-EchoForRhino {
 
 $installed = $false
 $pf = $env:ProgramFiles
-$pf86 = ${env:ProgramFiles(x86)}
+$pf86 = \${env:ProgramFiles(x86)}
 
 $targets = @(
   @{ Label = "Rhino 8"; Exe = Join-Path $pf "Rhino 8\\System\\Rhino.exe"; Ver = "8" },
