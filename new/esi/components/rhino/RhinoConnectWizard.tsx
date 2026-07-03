@@ -6,8 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
-const ESI_CONFIG_PATH = "%USERPROFILE%\\.esi\\config.json";
-
 function parseDownloadError(data: Record<string, unknown>, fallback: string): string {
   const msg = data.error ?? data.message;
   if (typeof msg === "string" && msg.trim()) return msg;
@@ -34,72 +32,33 @@ type Props = {
 };
 
 export function RhinoConnectWizard({ session }: Props) {
-  const [loading, setLoading] = useState<"all" | "config" | "plugin" | null>(null);
-  const [configDone, setConfigDone] = useState(false);
-  const [pluginDone, setPluginDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rhinoVersion, setRhinoVersion] = useState<"8" | "7">("8");
 
-  async function downloadConfig() {
+  async function downloadEchoSetup() {
     setError(null);
-    setLoading("config");
+    setLoading(true);
     try {
-      await downloadFrom("/api/rhino/setup?download=config", "config.json");
-      setConfigDone(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Config download failed");
-    } finally {
-      setLoading(null);
-    }
-  }
-
-  async function downloadPlugin() {
-    setError(null);
-    setLoading("plugin");
-    try {
-      await downloadFrom(
-        `/api/rhino/download?version=${rhinoVersion}&format=rhp`,
-        "Ooo.Rhino.rhp",
-      );
-      setPluginDone(true);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Plugin download failed";
-      setError(
-        `${msg} — you can also try the zip: /api/rhino/download?version=${rhinoVersion}&format=zip`,
-      );
-    } finally {
-      setLoading(null);
-    }
-  }
-
-  async function downloadAll() {
-    setError(null);
-    setLoading("all");
-    try {
-      await downloadFrom("/api/rhino/setup?download=config", "config.json");
-      setConfigDone(true);
-      await downloadFrom(
-        `/api/rhino/download?version=${rhinoVersion}&format=rhp`,
-        "Ooo.Rhino.rhp",
-      );
-      setPluginDone(true);
+      await downloadFrom("/api/rhino/setup?download=auto", "EchoSetup.cmd");
+      setDone(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Download failed");
     } finally {
-      setLoading(null);
+      setLoading(false);
     }
   }
 
   const endpoint = session?.ooo_endpoint ?? "";
-  const allDone = configDone && pluginDone;
 
   return (
     <Card className="flex max-w-xl flex-col gap-4 p-6">
       <div>
-        <h2 className="text-lg font-semibold">Set up Echo (one time per PC)</h2>
+        <h2 className="text-lg font-semibold">Install Echo on this PC</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          Download two files, double-click the plugin in Rhino, run{" "}
-          <code className="text-xs">OooConnect</code>. No scripts.
+          One download, one double-click — Echo authorizes this PC and installs into Rhino
+          automatically (like running a setup wizard). Then run{" "}
+          <code className="text-xs">OooConnect</code> in Rhino once.
         </p>
       </div>
 
@@ -109,55 +68,49 @@ export function RhinoConnectWizard({ session }: Props) {
         </p>
       ) : null}
 
-      <label className="text-sm text-[var(--esi-text-muted)]">
-        Rhino
-        <select
-          className="ml-2 rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 py-1.5 text-sm"
-          value={rhinoVersion}
-          onChange={(e) => setRhinoVersion(e.target.value as "8" | "7")}
-          disabled={loading !== null}
-        >
-          <option value="8">Rhino 8</option>
-          <option value="7">Rhino 7</option>
-        </select>
-      </label>
+      <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
+        {loading ? "Preparing…" : "Download Echo Setup"}
+      </Button>
 
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={downloadAll} disabled={loading !== null}>
-          {loading === "all" ? "Downloading…" : "Download both files"}
-        </Button>
-        <Button variant="secondary" onClick={downloadConfig} disabled={loading !== null}>
-          {loading === "config" ? "…" : configDone ? "Config ✓" : "Config only"}
-        </Button>
-        <Button variant="secondary" onClick={downloadPlugin} disabled={loading !== null}>
-          {loading === "plugin" ? "…" : pluginDone ? "Plugin ✓" : "Plugin only"}
-        </Button>
-      </div>
-
-      {allDone ? (
+      {done ? (
         <div className="rounded-md border border-green-800/30 bg-green-950/20 px-3 py-3 text-sm text-green-200">
-          <p className="font-medium">Finish in Rhino:</p>
+          <p className="font-medium">Run the installer:</p>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
             <li>
-              Move <code className="text-xs">config.json</code> →{" "}
-              <code className="text-xs">{ESI_CONFIG_PATH}</code>
+              Open your <strong>Downloads</strong> folder
             </li>
             <li>
-              Double-click <code className="text-xs">Ooo.Rhino.rhp</code>
+              Double-click <code className="text-xs">EchoSetup.cmd</code>
             </li>
+            <li>Wait until it says Done (Rhino may flash open briefly)</li>
             <li>
-              Saved <code className="text-xs">.3dm</code> → <code className="text-xs">OooConnect</code>
+              In Rhino: open a saved <code className="text-xs">.3dm</code> → run{" "}
+              <code className="text-xs">OooConnect</code>
             </li>
           </ol>
+          <p className="mt-2 text-xs text-green-100/80">
+            Windows may ask to confirm — Echo Setup is from Esi and only installs the Rhino
+            plugin for your account.
+          </p>
         </div>
-      ) : (
-        <p className="text-xs text-[var(--esi-text-muted)]">
-          Paste <code>%USERPROFILE%\.esi</code> in File Explorer to create the config folder.
-          {configDone && !pluginDone ? " Config is done — download the plugin next." : null}
-        </p>
-      )}
+      ) : null}
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
+
+      <details className="text-xs text-[var(--esi-text-muted)]">
+        <summary className="cursor-pointer">Manual install (advanced)</summary>
+        <p className="mt-2">
+          If auto-setup is blocked, download{" "}
+          <a href="/api/rhino/setup?download=config" className="underline">
+            config.json
+          </a>{" "}
+          to <code>%USERPROFILE%\.esi\</code> and{" "}
+          <a href="/api/rhino/download?version=8&format=rhp" className="underline">
+            Ooo.Rhino.rhp
+          </a>{" "}
+          (double-click in Rhino).
+        </p>
+      </details>
 
       <p className="text-xs text-[var(--esi-text-muted)]">
         <Link href="/legal/terms#subscription" className="underline">
