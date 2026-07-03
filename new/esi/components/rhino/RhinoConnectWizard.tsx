@@ -6,14 +6,27 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
-const ESI_CONFIG_DIR = "%USERPROFILE%\\.esi";
-const ESI_CONFIG_PATH = `${ESI_CONFIG_DIR}\\config.json`;
+const ESI_CONFIG_PATH = "%USERPROFILE%\\.esi\\config.json";
+
+function parseDownloadError(data: Record<string, unknown>, fallback: string): string {
+  const msg = data.error ?? data.message;
+  if (typeof msg === "string" && msg.trim()) return msg;
+  const code = data.code;
+  if (code === "plugin_not_published") {
+    return "Echo for Rhino is not published on this server yet — try again in a few minutes.";
+  }
+  if (code === "unauthorized") return "Sign in again, then retry.";
+  if (code === "beta_access_denied" || code === "subscription_missing") {
+    return "Active beta subscription required. Check Billing.";
+  }
+  return fallback;
+}
 
 async function downloadFrom(url: string, filename: string) {
   const res = await fetch(url, { credentials: "include" });
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.message ?? data.error ?? "Download failed");
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    throw new Error(parseDownloadError(data, `Download failed (${res.status})`));
   }
   const blob = await res.blob();
   const objectUrl = URL.createObjectURL(blob);
@@ -29,49 +42,39 @@ type Props = {
 };
 
 export function RhinoConnectWizard({ session }: Props) {
-  const [loading, setLoading] = useState<"config" | "plugin" | null>(null);
-  const [done, setDone] = useState<"config" | "plugin" | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rhinoVersion, setRhinoVersion] = useState<"8" | "7">("8");
 
-  async function downloadConfig() {
+  async function downloadSetupFiles() {
     setError(null);
-    setLoading("config");
+    setDone(false);
+    setLoading(true);
     try {
+      setProgress("Downloading config.json…");
       await downloadFrom("/api/rhino/setup?download=config", "config.json");
-      setDone("config");
+      setProgress(`Downloading Echo for Rhino ${rhinoVersion}…`);
+      await downloadFrom(`/api/rhino/download?version=${rhinoVersion}`, `rhino${rhinoVersion}.zip`);
+      setProgress(null);
+      setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not download config");
+      setProgress(null);
+      setError(e instanceof Error ? e.message : "Download failed");
     } finally {
-      setLoading(null);
-    }
-  }
-
-  async function downloadPlugin() {
-    setError(null);
-    setLoading("plugin");
-    try {
-      await downloadFrom(
-        `/api/rhino/download?version=${rhinoVersion}`,
-        `rhino${rhinoVersion}.zip`,
-      );
-      setDone("plugin");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not download Echo for Rhino");
-    } finally {
-      setLoading(null);
+      setLoading(false);
     }
   }
 
   const endpoint = session?.ooo_endpoint ?? "";
 
   return (
-    <Card className="flex max-w-xl flex-col gap-5 p-6">
+    <Card className="flex max-w-xl flex-col gap-4 p-6">
       <div>
-        <h2 className="text-lg font-semibold">Set up Echo on this PC</h2>
+        <h2 className="text-lg font-semibold">Set up Echo (one time per PC)</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          No PowerShell scripts — just two normal downloads and Rhino&apos;s built-in plugin installer.
-          Echo links this computer to your timeline in Time Machine.
+          Two downloads, then one command in Rhino. No scripts to run.
         </p>
       </div>
 
@@ -81,96 +84,82 @@ export function RhinoConnectWizard({ session }: Props) {
         </p>
       ) : null}
 
-      <ol className="space-y-5 text-sm text-[var(--esi-text)]">
-        <li className="flex flex-col gap-2">
-          <strong>1. Authorize this PC</strong>
-          <p className="text-[var(--esi-text-muted)]">
-            Download <code className="text-xs">config.json</code>, then move it to:
-          </p>
-          <code className="block rounded-md bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs">
-            {ESI_CONFIG_PATH}
-          </code>
-          <p className="text-xs text-[var(--esi-text-muted)]">
-            Create the <code>.esi</code> folder if it doesn&apos;t exist (File Explorer → paste path in
-            the address bar).
-          </p>
-          <Button variant="primary" onClick={downloadConfig} disabled={loading !== null}>
-            {loading === "config" ? "Preparing…" : "Download config.json"}
-          </Button>
-          {done === "config" ? (
-            <p className="text-sm text-green-700">
-              Saved — move <code className="text-xs">config.json</code> into{" "}
-              <code className="text-xs">{ESI_CONFIG_DIR}</code> before opening Rhino.
-            </p>
-          ) : null}
-        </li>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-sm text-[var(--esi-text-muted)]">
+          Rhino
+          <select
+            className="ml-2 rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 py-1.5 text-sm"
+            value={rhinoVersion}
+            onChange={(e) => setRhinoVersion(e.target.value as "8" | "7")}
+            disabled={loading}
+          >
+            <option value="8">Rhino 8</option>
+            <option value="7">Rhino 7</option>
+          </select>
+        </label>
+        <Button variant="primary" onClick={downloadSetupFiles} disabled={loading}>
+          {loading ? "Downloading…" : "Download setup files"}
+        </Button>
+      </div>
 
-        <li className="flex flex-col gap-2">
-          <strong>2. Install Echo in Rhino</strong>
-          <p className="text-[var(--esi-text-muted)]">
-            Download the plugin zip for your Rhino version, extract it, then double-click{" "}
-            <code className="text-xs">Ooo.Rhino.rhp</code> (or use Rhino → Tools → Plug-in Manager →
-            Install).
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="text-xs text-[var(--esi-text-muted)]">
-              Rhino version
-              <select
-                className="ml-2 rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 py-1 text-sm text-[var(--esi-text)]"
-                value={rhinoVersion}
-                onChange={(e) => setRhinoVersion(e.target.value as "8" | "7")}
-                disabled={loading !== null}
-              >
-                <option value="8">Rhino 8</option>
-                <option value="7">Rhino 7</option>
-              </select>
-            </label>
-            <Button variant="secondary" onClick={downloadPlugin} disabled={loading !== null}>
-              {loading === "plugin" ? "Preparing…" : `Download Echo for Rhino ${rhinoVersion}`}
-            </Button>
-          </div>
-          {done === "plugin" ? (
-            <p className="text-sm text-green-700">
-              Extract the zip, then install <code className="text-xs">Ooo.Rhino.rhp</code>. Restart
-              Rhino if it was open.
-            </p>
-          ) : null}
-        </li>
+      {progress ? <p className="text-sm text-[var(--esi-text-muted)]">{progress}</p> : null}
 
-        <li className="flex flex-col gap-1">
-          <strong>3. Connect in Rhino</strong>
-          <p className="text-[var(--esi-text-muted)]">
-            Open a <strong>saved</strong> <code className="text-xs">.3dm</code> file, then run{" "}
-            <code className="text-xs">OooConnect</code>. Moments appear in Time Machine (Live · OOO).
-          </p>
-        </li>
-      </ol>
+      {done ? (
+        <div className="rounded-md border border-green-800/30 bg-green-950/20 px-3 py-3 text-sm text-green-200">
+          <p className="font-medium">Files downloaded — finish in Rhino:</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-green-100/90">
+            <li>
+              Move <code className="text-xs">config.json</code> to{" "}
+              <code className="text-xs">{ESI_CONFIG_PATH}</code>
+            </li>
+            <li>
+              Unzip <code className="text-xs">rhino{rhinoVersion}.zip</code> → double-click{" "}
+              <code className="text-xs">Ooo.Rhino.rhp</code>
+            </li>
+            <li>
+              Open a saved <code className="text-xs">.3dm</code> → run{" "}
+              <code className="text-xs">OooConnect</code>
+            </li>
+          </ol>
+        </div>
+      ) : (
+        <p className="text-xs text-[var(--esi-text-muted)]">
+          The button downloads both files. Paste{" "}
+          <code className="text-[var(--esi-text)]">%USERPROFILE%\.esi</code> into File Explorer to
+          create the folder.
+        </p>
+      )}
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-      <details className="text-xs text-[var(--esi-text-muted)]">
-        <summary className="cursor-pointer">Troubleshooting</summary>
-        <ul className="mt-2 list-disc space-y-1 pl-4">
+      <details className="text-sm text-[var(--esi-text-muted)]">
+        <summary className="cursor-pointer font-medium text-[var(--esi-text)]">
+          When you cancel your subscription
+        </summary>
+        <ul className="mt-2 list-disc space-y-2 pl-4">
           <li>
-            <strong>Download failed / sign in again</strong> — refresh this page while signed in, then
-            retry.
+            Cancel anytime from{" "}
+            <Link href="/billing" className="underline">
+              Billing
+            </Link>{" "}
+            → <strong>Manage billing</strong> (Stripe).
           </li>
           <li>
-            <strong>Plugin not published</strong> — Echo for Rhino may still be building; try again in
-            a few minutes or contact support.
+            Echo in Rhino <strong>disconnects within ~15 minutes</strong> and won&apos;t reconnect
+            until you resubscribe.
           </li>
+          <li>New plugin downloads and cloud sync are blocked; your existing timeline data stays on Esi.</li>
           <li>
-            <strong>OooConnect says not authorized</strong> — confirm{" "}
-            <code>{ESI_CONFIG_PATH}</code> exists and contains your token.
+            Optional cleanup on this PC: delete{" "}
+            <code className="text-xs">{ESI_CONFIG_PATH}</code> and remove the plugin in Rhino →
+            Tools → Plug-in Manager.
           </li>
-          <li>Rhino 6 is not supported — use Rhino 7 or 8 on Windows.</li>
         </ul>
       </details>
 
       <p className="text-xs text-[var(--esi-text-muted)]">
-        Subscription:{" "}
         <Link href="/billing" className="underline">
-          Billing
+          Billing &amp; cancellation
         </Link>
       </p>
     </Card>
