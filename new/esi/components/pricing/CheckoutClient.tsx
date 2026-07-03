@@ -411,7 +411,7 @@ export function CheckoutClient({
               <p className="esi-checkout-split__legal">
                 {complimentary
                   ? "Complimentary access — no charge."
-                  : "By subscribing, you authorize Esi to charge you according to the terms until you cancel."}
+                  : "By subscribing you agree to our Terms (including Echo beta, billing, and cancellation)."}
               </p>
             </>
           )}

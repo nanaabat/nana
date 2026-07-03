@@ -48,6 +48,14 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
           Copy-Item "ooo/connectors/ooo-for-rhino/dist/rhino7.zip" $dest -Force
           Copy-Item "ooo/connectors/ooo-for-rhino/dist/rhino8.zip" $dest -Force
+          foreach ($v in @("7","8")) {
+            $tmp = Join-Path $env:RUNNER_TEMP "rhino-extract-$v"
+            Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+            Expand-Archive (Join-Path $dest "rhino$v.zip") -DestinationPath $tmp -Force
+            $rhp = Get-ChildItem $tmp -Recurse -Filter "Ooo.Rhino.rhp" | Select-Object -First 1
+            if (-not $rhp) { throw "Ooo.Rhino.rhp missing in rhino$v.zip" }
+            Copy-Item $rhp.FullName (Join-Path $dest "Ooo.Rhino.rhp$v") -Force
+          }
 
       - name: Publish GitHub release (rhino-beta)
         uses: softprops/action-gh-release@v2
@@ -69,6 +77,6 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "Sync Rhino beta plugin zips to esi-test bundle."
-          file_pattern: new/esi/data/rhino-beta/*.zip
+          file_pattern: new/esi/data/rhino-beta/*
           branch: staging
           skip_dirty_check: true
