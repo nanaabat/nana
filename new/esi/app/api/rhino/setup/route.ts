@@ -2,7 +2,7 @@ import { getCurrentUser, getServerAccessToken } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { env } from "@/config/env";
-import { buildFullInstallScript } from "@/lib/rhino/install-script";
+import { buildEchoSetupCmd, buildFullInstallScript } from "@/lib/rhino/install-script";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 function buildSetupScript(appUrl: string, accessToken: string): string {
@@ -70,7 +70,17 @@ export async function GET(request: Request) {
         status: 200,
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
-          "Content-Disposition": 'attachment; filename="esi-ooo-setup.ps1"',
+          "Content-Disposition": 'attachment; filename="EchoSetup.ps1"',
+        },
+      });
+    }
+
+    if (download === "auto" || download === "cmd") {
+      return new Response(buildEchoSetupCmd(appUrl, token), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": 'attachment; filename="EchoSetup.cmd"',
         },
       });
     }
@@ -81,8 +91,8 @@ export async function GET(request: Request) {
       access_token: token,
       config_path: "~/.esi/config.json",
       plugin_docs: "ooo/connectors/ooo-for-rhino/README.md",
+      download_auto_url: "/api/rhino/setup?download=auto",
       download_config_url: "/api/rhino/setup?download=config",
-      download_script_url: "/api/rhino/setup?download=script",
       download_install_url: "/api/rhino/setup?download=install",
       rhino_download_url: "/api/rhino/download?version=8&format=rhp",
       supported_rhino_versions: ["8", "7"],
