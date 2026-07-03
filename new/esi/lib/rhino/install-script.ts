@@ -95,7 +95,8 @@ function Invoke-RhinoMacro {
     [string]$Macro,
     [int]$TimeoutSec = 180
   )
-  $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", "/runscript=`"$Macro`"") -PassThru
+  $runArg = '/runscript="' + $Macro + '"'
+  $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", $runArg) -PassThru
   $finished = $proc.WaitForExit($TimeoutSec * 1000)
   if (-not $finished) {
     Get-Process -Name "Rhino" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
