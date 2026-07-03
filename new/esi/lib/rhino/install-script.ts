@@ -1,5 +1,7 @@
 /** One-click Echo setup for Rhino 7/8 on Windows (authorize + install plugin). */
 
+import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
+
 export function buildFullInstallScript(
   appUrl: string,
   accessToken: string,
@@ -10,13 +12,14 @@ export function buildFullInstallScript(
 
   return `# Echo Setup - Esi (auto-install for Rhino)
 $ErrorActionPreference = "Stop"
+$EchoSetupVersion = '${ECHO_SETUP_VERSION}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
 $AppUrl = '${safeUrl}'
 $Token = '${safeToken}'
 $PreferredVersion = '${preferredVersion}'
 
 Write-Host ""
-Write-Host "  Echo Setup - Esi" -ForegroundColor Cyan
+Write-Host "  Echo Setup v$EchoSetupVersion (ooo-echo) - Esi" -ForegroundColor Cyan
 Write-Host "  Installing Echo for Rhino..." -ForegroundColor Cyan
 Write-Host ""
 
@@ -278,10 +281,10 @@ export function buildEchoSetupCmd(
   return `@echo off
 setlocal
 cd /d "%~dp0"
-title Echo Setup - Esi
+title Echo Setup v${ECHO_SETUP_VERSION} - Esi
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
-echo   Echo Setup - Esi
+echo   Echo Setup v${ECHO_SETUP_VERSION} (ooo-echo) - Esi
 echo   Installing Echo for Rhino - please wait...
 echo   Rhino will open briefly, install the plugin, then close.
 echo.
