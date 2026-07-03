@@ -10,6 +10,7 @@ export function buildFullInstallScript(
 
   return `# Echo Setup - Esi (auto-install for Rhino)
 $ErrorActionPreference = "Stop"
+try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
 $AppUrl = '${safeUrl}'
 $Token = '${safeToken}'
 $PreferredVersion = '${preferredVersion}'
@@ -110,18 +111,14 @@ $targets = @(
   @{ Label = "Rhino 7 (x86)"; Exe = Join-Path $pf86 "Rhino 7\\System\\Rhino.exe"; Ver = "7"; Major = "7" }
 )
 
-$ordered = @(
-  $targets | Where-Object { $_.Ver -eq $PreferredVersion },
-  $targets | Where-Object { $_.Ver -ne $PreferredVersion }
-) | ForEach-Object { $_ }
+$first = @($targets | Where-Object { $_.Ver -eq $PreferredVersion })
+$rest = @($targets | Where-Object { $_.Ver -ne $PreferredVersion })
 
 $installed = $false
-foreach ($t in $ordered) {
-  foreach ($row in $t) {
-    if ($installed) { break }
-    if (Install-EchoForRhino -Label $row.Label -RhinoExe $row.Exe -ApiVersion $row.Ver -Major $row.Major) {
-      $installed = $true
-    }
+foreach ($row in ($first + $rest)) {
+  if ($installed) { break }
+  if (Install-EchoForRhino -Label $row.Label -RhinoExe $row.Exe -ApiVersion $row.Ver -Major $row.Major) {
+    $installed = $true
   }
 }
 
@@ -151,13 +148,15 @@ export function buildEchoSetupCmd(
 
   return `@echo off
 setlocal
+cd /d "%~dp0"
 title Echo Setup - Esi
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
 echo   Echo Setup - Esi
 echo   Installing Echo for Rhino - please wait...
 echo   Rhino will open briefly, install the plugin, then close.
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('EchoSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload))); & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('EchoSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload))); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/echo and download Echo Setup again.

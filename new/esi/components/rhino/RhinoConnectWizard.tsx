@@ -99,7 +99,13 @@ export function RhinoConnectWizard({ session }: Props) {
               Double-click <code className="text-xs">EchoSetup.cmd</code>
             </li>
             <li>
-              If Windows asks, choose <strong>Run</strong> (or Run anyway)
+              If Windows says &quot;cannot access&quot;: right-click{" "}
+              <code className="text-xs">EchoSetup.cmd</code> → <strong>Properties</strong> →
+              check <strong>Unblock</strong> → OK, then double-click again
+            </li>
+            <li>
+              Or open Command Prompt, run:{" "}
+              <code className="text-xs">cd %USERPROFILE%\\Downloads &amp;&amp; EchoSetup.cmd</code>
             </li>
             <li>
               Wait until it says <strong>Success</strong> — Rhino opens, installs Echo, then
