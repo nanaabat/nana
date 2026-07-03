@@ -38,10 +38,22 @@ public static class EsiPlatformClient
 
     public static bool IsConfigured => !string.IsNullOrWhiteSpace(AppUrl);
 
+    /// <summary>Hosted OOO Core URL from ~/.esi/config.json (written by Echo Setup).</summary>
+    public static string? ConfiguredCoreEndpoint
+    {
+        get
+        {
+            var fromConfig = TryLoadConfig()?.OooEndpoint;
+            if (!string.IsNullOrWhiteSpace(fromConfig)) return NormalizeBaseUrl(fromConfig);
+            return null;
+        }
+    }
+
     private sealed class EsiLocalConfig
     {
         public string? AppUrl { get; set; }
         public string? AccessToken { get; set; }
+        public string? OooEndpoint { get; set; }
     }
 
     private static EsiLocalConfig? TryLoadConfig()
