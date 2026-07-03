@@ -140,8 +140,6 @@ Write-Host ""
 
 }
 
-const ECHO_SETUP_DATA_MARKER = "---ECHO-SETUP-DATA---";
-
 /** Self-extracting .cmd — double-click; embeds full script (no command-line length limit). */
 export function buildEchoSetupCmd(
   appUrl: string,
@@ -159,7 +157,7 @@ echo   Echo Setup - Esi
 echo   Installing Echo for Rhino - please wait...
 echo   Rhino will open briefly, install the plugin, then close.
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $m='${ECHO_SETUP_DATA_MARKER}'; $raw = Get-Content -LiteralPath '%~f0' -Raw -Encoding UTF8; $parts = $raw -split [regex]::Escape($m), 2; if ($parts.Length -lt 2) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('EchoSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($parts[1].Trim()))); & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('EchoSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload))); & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/echo and download Echo Setup again.
@@ -173,7 +171,6 @@ echo   Success! Open Rhino, open a saved .3dm, and run OooConnect
 echo.
 pause
 exit /b 0
-${ECHO_SETUP_DATA_MARKER}
 ${payload}
 `;
 }
