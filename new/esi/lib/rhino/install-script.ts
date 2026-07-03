@@ -73,6 +73,27 @@ function Test-EchoPluginInstalled([string]$Major) {
   }
 }
 
+function Invoke-RhinoMacro {
+  param(
+    [string]$RhinoExe,
+    [string]$WorkDir,
+    [string]$Macro,
+    [int]$TimeoutSec = 120
+  )
+  $q = [char]34
+  $argLine = "${q}${RhinoExe}${q} /nosplash /runscript=${Macro}"
+  $proc = Start-Process -FilePath "cmd.exe" -ArgumentList @("/c", $argLine) -WorkingDirectory $WorkDir -PassThru
+  $finished = $proc.WaitForExit($TimeoutSec * 1000)
+  if (-not $finished) {
+    try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
+    Get-Process -Name "Rhino" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+    return $false
+  }
+  Start-Sleep -Seconds 2
+  return $true
+}
+
 function Install-EchoForRhino {
   param(
     [string]$Label,
@@ -81,6 +102,11 @@ function Install-EchoForRhino {
     [string]$Major
   )
   if (-not (Test-Path $RhinoExe)) { return $false }
+
+  $wasInstalled = Test-EchoPluginInstalled $Major
+  if ($wasInstalled) {
+    Write-Host "  Echo already registered - refreshing from latest bundle..." -ForegroundColor Yellow
+  }
 
   Write-Host "  Installing Echo for $Label..." -ForegroundColor Cyan
   New-Item -ItemType Directory -Force -Path $installDir | Out-Null
@@ -117,31 +143,32 @@ function Install-EchoForRhino {
 
   Write-Host "  Registering Echo with Rhino (full plugin bundle)..." -ForegroundColor Cyan
 
-  # Method 1: open .rhp with Rhino (same as double-click when all DLLs are beside it)
-  try {
-    $open = Start-Process -FilePath $rhp -PassThru -ErrorAction Stop
-    if ($open) { $open.WaitForExit(180000) }
-  } catch {}
+  $q = [char]34
+  $quotedRhp = "${q}${rhp}${q}"
 
-  Start-Sleep -Seconds 2
+  # McNeel-supported: Options > Plug-ins > Load (all DLLs must sit beside the .rhp)
+  $loadMacro = "_-Options _Plugins _Load ${quotedRhp} _Enter _-Exit"
+  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $installDir -Macro $loadMacro)
+
+  if (-not (Test-EchoPluginInstalled $Major)) {
+    Write-Host "  Retrying via PlugInManager install..." -ForegroundColor Yellow
+    $pmMacro = "_-PlugInManager _Install ${quotedRhp} _Enter _Enter _-Exit"
+    [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $installDir -Macro $pmMacro)
+  }
+
   if (Test-EchoPluginInstalled $Major) {
-    Write-Host "  [OK] Echo installed for $Label (OooConnect available)" -ForegroundColor Green
+    if ($wasInstalled) {
+      Write-Host "  [OK] Echo refreshed for $Label (OooConnect available)" -ForegroundColor Green
+    } else {
+      Write-Host "  [OK] Echo newly installed for $Label (OooConnect available)" -ForegroundColor Green
+    }
     return $true
   }
 
-  # Method 2: Options > Plug-ins > Install (McNeel-supported macro)
-  Write-Host "  Loading via Rhino plug-in manager..." -ForegroundColor Yellow
-  $loadArg = "_-Options _Plugins _Load $rhp _Enter _-Exit"
-  Start-Process -FilePath $RhinoExe -ArgumentList @("/nosplash", "/runscript=$loadArg") -PassThru -Wait | Out-Null
-  Start-Sleep -Seconds 2
-
-  if (Test-EchoPluginInstalled $Major) {
-    Write-Host "  [OK] Echo installed for $Label" -ForegroundColor Green
-    return $true
-  }
-
-  Write-Host "  Could not verify Echo in $Label" -ForegroundColor Red
-  Write-Host "  Manual: open Rhino, run _PlugInManager, Install -> $rhp" -ForegroundColor Yellow
+  Write-Host "  Auto-install could not register Echo in $Label" -ForegroundColor Red
+  Write-Host "  Manual (30 seconds): open Rhino, drag this file into the window:" -ForegroundColor Yellow
+  Write-Host "  $rhp" -ForegroundColor Yellow
+  try { Start-Process "explorer.exe" -ArgumentList $installDir } catch {}
   return $false
 }
 
@@ -166,8 +193,8 @@ foreach ($row in ($first + $rest)) {
 Write-Host ""
 if (-not $installed) {
   Write-Host "  Echo could not be installed automatically." -ForegroundColor Yellow
-  Write-Host "  Manual fallback: open Rhino -> _PlugInManager -> Install ->" -ForegroundColor Yellow
-  Write-Host "  $installDir\\Ooo.Rhino.rhp (keep all .dll files in that folder)" -ForegroundColor Yellow
+  Write-Host "  Manual fallback: open Rhino and drag Ooo.Rhino.rhp from:" -ForegroundColor Yellow
+  Write-Host "  $installDir" -ForegroundColor Yellow
   Write-Host "  Or sign in again at $AppUrl/echo and re-download Echo Setup." -ForegroundColor Yellow
   exit 1
 }
