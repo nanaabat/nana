@@ -73,7 +73,7 @@ async function fetchRhinoPluginZipFromBundle(
 ): Promise<Response | null> {
   const body = await readBundledZip(version);
   if (!body) return null;
-  return new Response(body, {
+  return new Response(new Uint8Array(body), {
     status: 200,
     headers: { "Content-Type": "application/zip" },
   });
