@@ -173,7 +173,7 @@ if (-not $installed) {
 }
 
 Write-Host "  Done! Open Rhino, open a saved .3dm, and run: OooConnect" -ForegroundColor Green
-Write-Host "  Saves sync to Esi cloud — view your timeline on the Echo tab." -ForegroundColor Green
+Write-Host "  Saves sync to Esi cloud - view your timeline on the Echo tab." -ForegroundColor Green
 Write-Host ""
 `;
 
