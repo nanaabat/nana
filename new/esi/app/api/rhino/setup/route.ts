@@ -43,6 +43,8 @@ export async function GET(request: Request) {
     const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
     const url = new URL(request.url);
     const download = url.searchParams.get("download");
+    const versionParam = url.searchParams.get("version")?.trim();
+    const rhinoVersion: "7" | "8" = versionParam === "7" ? "7" : "8";
     const oooEndpoint = resolveOooCoreEndpoint();
 
     if (download === "config") {
@@ -65,8 +67,8 @@ export async function GET(request: Request) {
       });
     }
 
-    if (download === "install") {
-      return new Response(buildFullInstallScript(appUrl, token), {
+    if (download === "auto" || download === "install") {
+      return new Response(buildFullInstallScript(appUrl, token, rhinoVersion), {
         status: 200,
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
@@ -75,8 +77,8 @@ export async function GET(request: Request) {
       });
     }
 
-    if (download === "auto" || download === "cmd") {
-      return new Response(buildEchoSetupCmd(appUrl, token), {
+    if (download === "cmd") {
+      return new Response(buildEchoSetupCmd(appUrl, token, rhinoVersion), {
         status: 200,
         headers: {
           "Content-Type": "application/octet-stream",

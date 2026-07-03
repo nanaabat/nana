@@ -35,12 +35,16 @@ export function RhinoConnectWizard({ session }: Props) {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rhinoVersion, setRhinoVersion] = useState<"8" | "7">("8");
 
   async function downloadEchoSetup() {
     setError(null);
     setLoading(true);
     try {
-      await downloadFrom("/api/rhino/setup?download=auto", "EchoSetup.cmd");
+      await downloadFrom(
+        `/api/rhino/setup?download=auto&version=${rhinoVersion}`,
+        "EchoSetup.ps1",
+      );
       setDone(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Download failed");
@@ -56,9 +60,9 @@ export function RhinoConnectWizard({ session }: Props) {
       <div>
         <h2 className="text-lg font-semibold">Install Echo on this PC</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          One download, one double-click — Echo authorizes this PC and installs into Rhino
-          automatically (like running a setup wizard). Then run{" "}
-          <code className="text-xs">OooConnect</code> in Rhino once.
+          Download Echo Setup, run it once — it authorizes this PC and installs Echo into
+          Rhino automatically. Then run <code className="text-xs">OooConnect</code> on a saved
+          file.
         </p>
       </div>
 
@@ -67,6 +71,19 @@ export function RhinoConnectWizard({ session }: Props) {
           Echo cloud: <code className="text-[var(--esi-text)]">{endpoint}</code>
         </p>
       ) : null}
+
+      <label className="text-sm text-[var(--esi-text-muted)]">
+        Rhino
+        <select
+          className="ml-2 rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 py-1.5 text-sm"
+          value={rhinoVersion}
+          onChange={(e) => setRhinoVersion(e.target.value as "8" | "7")}
+          disabled={loading}
+        >
+          <option value="8">Rhino 8</option>
+          <option value="7">Rhino 7</option>
+        </select>
+      </label>
 
       <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
         {loading ? "Preparing…" : "Download Echo Setup"}
@@ -80,17 +97,20 @@ export function RhinoConnectWizard({ session }: Props) {
               Open your <strong>Downloads</strong> folder
             </li>
             <li>
-              Double-click <code className="text-xs">EchoSetup.cmd</code>
+              Right-click <code className="text-xs">EchoSetup.ps1</code> →{" "}
+              <strong>Run with PowerShell</strong>
             </li>
-            <li>Wait until it says Done (Rhino may flash open briefly)</li>
+            <li>
+              Wait until it says Done — Rhino opens, installs Echo, then closes automatically
+            </li>
             <li>
               In Rhino: open a saved <code className="text-xs">.3dm</code> → run{" "}
               <code className="text-xs">OooConnect</code>
             </li>
           </ol>
           <p className="mt-2 text-xs text-green-100/80">
-            Windows may ask to confirm — Echo Setup is from Esi and only installs the Rhino
-            plugin for your account.
+            If Windows blocks the script, choose Run anyway — Echo Setup is from Esi and only
+            installs the Rhino plugin for your account.
           </p>
         </div>
       ) : null}
@@ -100,15 +120,13 @@ export function RhinoConnectWizard({ session }: Props) {
       <details className="text-xs text-[var(--esi-text-muted)]">
         <summary className="cursor-pointer">Manual install (advanced)</summary>
         <p className="mt-2">
-          If auto-setup is blocked, download{" "}
+          Double-click{" "}
+          <code className="text-xs">%USERPROFILE%\.esi\Ooo.Rhino.rhp</code> inside Rhino after
+          setup, or download{" "}
           <a href="/api/rhino/setup?download=config" className="underline">
             config.json
           </a>{" "}
-          to <code>%USERPROFILE%\.esi\</code> and{" "}
-          <a href="/api/rhino/download?version=8&format=rhp" className="underline">
-            Ooo.Rhino.rhp
-          </a>{" "}
-          (double-click in Rhino).
+          to <code>%USERPROFILE%\.esi\</code>.
         </p>
       </details>
 
