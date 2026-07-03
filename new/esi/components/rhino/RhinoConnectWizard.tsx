@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { OooSessionPayload } from "@/lib/ooo/session";
+
+type EchoSetupVersionInfo = {
+  version: string;
+  install_method: string;
+  filenames: { rhino8: string; rhino7: string };
+};
 
 function parseDownloadError(data: Record<string, unknown>, fallback: string): string {
   const msg = data.error ?? data.message;
@@ -36,14 +42,30 @@ export function RhinoConnectWizard({ session }: Props) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rhinoVersion, setRhinoVersion] = useState<"8" | "7">("8");
+  const [liveSetup, setLiveSetup] = useState<EchoSetupVersionInfo | null>(null);
+
+  useEffect(() => {
+    fetch("/api/rhino/setup/version", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.version === "string") {
+          setLiveSetup(data as EchoSetupVersionInfo);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   async function downloadEchoSetup() {
     setError(null);
     setLoading(true);
     try {
+      const filename =
+        rhinoVersion === "8"
+          ? liveSetup?.filenames.rhino8 ?? "ooo-echo-v1.4.0-rh8.cmd"
+          : liveSetup?.filenames.rhino7 ?? "ooo-echo-v1.4.0-rh7.cmd";
       await downloadFrom(
         `/api/rhino/setup?download=auto&version=${rhinoVersion}`,
-        "EchoSetup.cmd",
+        filename,
       );
       setDone(true);
     } catch (e) {
@@ -64,6 +86,15 @@ export function RhinoConnectWizard({ session }: Props) {
           connects to Esi cloud so your timeline syncs across computers.
         </p>
       </div>
+
+      {liveSetup ? (
+        <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
+          Live setup on server:{" "}
+          <code className="text-[var(--esi-text)]">ooo-echo-v{liveSetup.version}</code>
+          {" · "}
+          installs via {liveSetup.install_method}
+        </p>
+      ) : null}
 
       {endpoint ? (
         <p className="rounded-md bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
@@ -96,16 +127,29 @@ export function RhinoConnectWizard({ session }: Props) {
               Open your <strong>Downloads</strong> folder
             </li>
             <li>
-              Double-click <code className="text-xs">EchoSetup.cmd</code>
+              Double-click{" "}
+              <code className="text-xs">
+                {rhinoVersion === "8"
+                  ? liveSetup?.filenames.rhino8 ?? "ooo-echo-v1.4.0-rh8.cmd"
+                  : liveSetup?.filenames.rhino7 ?? "ooo-echo-v1.4.0-rh7.cmd"}
+              </code>
             </li>
             <li>
-              If Windows says &quot;cannot access&quot;: right-click{" "}
-              <code className="text-xs">EchoSetup.cmd</code> → <strong>Properties</strong> →
+              If Windows says &quot;cannot access&quot;: right-click the{" "}
+              <code className="text-xs">.cmd</code> file → <strong>Properties</strong> →
               check <strong>Unblock</strong> → OK, then double-click again
             </li>
             <li>
               Or open Command Prompt, run:{" "}
-              <code className="text-xs">cd %USERPROFILE%\\Downloads &amp;&amp; EchoSetup.cmd</code>
+              <code className="text-xs">
+                cd %USERPROFILE%\\Downloads &amp;&amp; ooo-echo-v{liveSetup?.version ?? "1.4.0"}-rh
+                {rhinoVersion}.cmd
+              </code>
+            </li>
+            <li>
+              Confirm the window title says{" "}
+              <strong>Echo Setup v{liveSetup?.version ?? "1.4.0"}</strong> — if not, re-download
+              from /echo
             </li>
             <li>
               Wait until it says <strong>Success</strong> — Rhino opens, installs Echo, then
