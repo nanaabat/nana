@@ -65,12 +65,39 @@ function Test-ValidPluginBundle([string]$Dir) {
 
 function Test-EchoPluginInstalled([string]$Major) {
   try {
-    $hits = reg query "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins" /s 2>$null |
-      Select-String -Pattern "OooConnect"
-    return [bool]$hits
+    $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+    $plugKey = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
+    $cmdOut = reg query "$plugKey\\CommandList" /v OooConnect 2>$null
+    if (-not $cmdOut) { return $false }
+    $fileOut = reg query "$plugKey\\PlugIn" /v FileName 2>$null
+    if (-not $fileOut) { return $false }
+    $file = ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
+    return [bool]($file -and (Test-Path -LiteralPath $file))
   } catch {
     return $false
   }
+}
+
+function Enable-EchoLoadProtection([string]$Major) {
+  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+  $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
+  reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add $base /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
+}
+
+function Build-EchoRhi([string]$InstallDir, [string]$Major) {
+  $folderName = if ($Major -eq "8") { "Rhino 8" } else { "Rhino 7" }
+  $stage = Join-Path $env:TEMP ("echo-rhi-" + [guid]::NewGuid().ToString("n"))
+  $pkg = Join-Path $stage "Echo"
+  $verDir = Join-Path $pkg $folderName
+  New-Item -ItemType Directory -Force -Path $verDir | Out-Null
+  Copy-Item "$InstallDir\\*" $verDir -Include "*.rhp", "*.dll" -Force
+  $zipPath = Join-Path $env:TEMP ("echo-" + [guid]::NewGuid().ToString("n") + ".zip")
+  $rhiPath = [IO.Path]::ChangeExtension($zipPath, ".rhi")
+  Compress-Archive -Path $pkg -DestinationPath $zipPath -Force
+  Move-Item -LiteralPath $zipPath -Destination $rhiPath -Force
+  Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
+  return $rhiPath
 }
 
 function Invoke-RhinoMacro {
@@ -78,16 +105,28 @@ function Invoke-RhinoMacro {
     [string]$RhinoExe,
     [string]$WorkDir,
     [string]$Macro,
-    [int]$TimeoutSec = 120
+    [int]$TimeoutSec = 180
   )
-  $q = [char]34
-  $argLine = "${q}${RhinoExe}${q} /nosplash /runscript=${Macro}"
-  $proc = Start-Process -FilePath "cmd.exe" -ArgumentList @("/c", $argLine) -WorkingDirectory $WorkDir -PassThru
+  $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", "/runscript=$Macro") -PassThru
   $finished = $proc.WaitForExit($TimeoutSec * 1000)
   if (-not $finished) {
-    try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
     Get-Process -Name "Rhino" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
+    return $false
+  }
+  Start-Sleep -Seconds 2
+  return $true
+}
+
+function Install-EchoRhi([string]$RhiPath) {
+  $rhiexec = Join-Path $env:ProgramFiles "McNeel\\Rhino Installer Engine\\x64\\rhiexec.exe"
+  if (-not (Test-Path $rhiexec)) { return $false }
+  try { Unblock-File -LiteralPath $RhiPath -ErrorAction SilentlyContinue } catch {}
+  $proc = Start-Process -FilePath $rhiexec -ArgumentList @($RhiPath) -PassThru
+  $finished = $proc.WaitForExit(180000)
+  if (-not $finished) {
+    Get-Process -Name "Rhino" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process -Name "rhiexec" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     return $false
   }
   Start-Sleep -Seconds 2
@@ -143,17 +182,18 @@ function Install-EchoForRhino {
 
   Write-Host "  Registering Echo with Rhino (full plugin bundle)..." -ForegroundColor Cyan
 
-  $q = [char]34
-  $quotedRhp = "${q}${rhp}${q}"
+  Enable-EchoLoadProtection $Major
 
-  # McNeel-supported: Options > Plug-ins > Load (all DLLs must sit beside the .rhp)
-  $loadMacro = "_-Options _Plugins _Load ${quotedRhp} _Enter _-Exit"
+  # McNeel script syntax: _PlugIns (not _Plugins), path in parentheses - not quotes
+  $loadMacro = "_-Options _PlugIns _Load ($rhp) _Enter _-Exit"
+  Write-Host "  Loading plugin via Rhino..." -ForegroundColor Cyan
   [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $installDir -Macro $loadMacro)
 
   if (-not (Test-EchoPluginInstalled $Major)) {
-    Write-Host "  Retrying via PlugInManager install..." -ForegroundColor Yellow
-    $pmMacro = "_-PlugInManager _Install ${quotedRhp} _Enter _Enter _-Exit"
-    [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $installDir -Macro $pmMacro)
+    Write-Host "  Retrying via Rhino installer (.rhi)..." -ForegroundColor Yellow
+    $rhiPath = Build-EchoRhi -InstallDir $installDir -Major $Major
+    [void](Install-EchoRhi -RhiPath $rhiPath)
+    Remove-Item -LiteralPath $rhiPath -Force -ErrorAction SilentlyContinue
   }
 
   if (Test-EchoPluginInstalled $Major) {
