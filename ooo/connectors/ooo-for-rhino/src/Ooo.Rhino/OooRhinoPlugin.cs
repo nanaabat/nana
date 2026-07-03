@@ -29,7 +29,9 @@ public class OooRhinoPlugin : PlugIn
 
     protected override LoadReturnCode OnLoad(ref string errorMessage)
     {
-        var baseUrl = Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080";
+        var baseUrl = Environment.GetEnvironmentVariable("OOO_API")
+            ?? EsiPlatformClient.ConfiguredCoreEndpoint
+            ?? "http://127.0.0.1:8080";
         try
         {
             Client = new OooHttpClient(baseUrl);
@@ -48,7 +50,7 @@ public class OooRhinoPlugin : PlugIn
             if (EsiPlatformClient.IsConfigured)
             {
                 RhinoApp.WriteLine(
-                    $"Esi paid beta: {EsiPlatformClient.AppUrl} — connect requires active subscription + ESI_ACCESS_TOKEN.");
+                    $"Esi Echo: {EsiPlatformClient.AppUrl} — run OooConnect on a saved file to sync timeline to cloud.");
             }
             RhinoApp.WriteLine(OooRhinoFeature.LandEnabled
                 ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooShowHistory, OooLand, OooHistory"

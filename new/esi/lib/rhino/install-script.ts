@@ -20,14 +20,26 @@ Write-Host "  Echo Setup - Esi" -ForegroundColor Cyan
 Write-Host "  Installing Echo for Rhino..." -ForegroundColor Cyan
 Write-Host ""
 
-# --- 1. Authorize this PC ---
+# --- 1. Authorize this PC + fetch Esi cloud endpoint ---
 $esiDir = Join-Path $env:USERPROFILE ".esi"
+$installDir = Join-Path $env:ProgramData "Esi\\Echo"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
-@{
+$headers = @{ Authorization = "Bearer $Token" }
+$config = @{
   appUrl = $AppUrl
   accessToken = $Token
-} | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "config.json") -Encoding UTF8
-Write-Host "  [OK] Authorized this PC" -ForegroundColor Green
+}
+try {
+  $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $headers -UseBasicParsing
+  if ($session.ooo_endpoint) {
+    $config.ooo_endpoint = $session.ooo_endpoint
+    Write-Host "  Echo cloud: $($session.ooo_endpoint)" -ForegroundColor Cyan
+  }
+} catch {
+  Write-Host "  Note: could not prefetch cloud endpoint (OooConnect will resolve it)" -ForegroundColor Yellow
+}
+$config | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "config.json") -Encoding UTF8
+Write-Host "  [OK] Authorized this PC for Esi sync" -ForegroundColor Green
 
 # --- 2. Close Rhino if running (plugin DLLs lock on Windows) ---
 $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
@@ -37,9 +49,19 @@ if ($rhinoProc) {
   Start-Sleep -Seconds 3
 }
 
-$headers = @{ Authorization = "Bearer $Token" }
 $pf = $env:ProgramFiles
 $pf86 = \${env:ProgramFiles(x86)}
+
+function Test-ValidPluginBundle([string]$Dir) {
+  $rhp = Join-Path $Dir "Ooo.Rhino.rhp"
+  $client = Join-Path $Dir "Ooo.Client.dll"
+  if (-not (Test-Path $rhp)) { return $false }
+  if (-not (Test-Path $client)) { return $false }
+  $b = [IO.File]::ReadAllBytes($rhp)
+  if ($b.Length -lt 50000) { return $false }
+  if ($b[0] -eq 0x7B) { return $false }
+  return ($b[0] -eq 0x4D -and $b[1] -eq 0x5A)
+}
 
 function Test-EchoPluginInstalled([string]$Major) {
   try {
@@ -61,37 +83,55 @@ function Install-EchoForRhino {
   if (-not (Test-Path $RhinoExe)) { return $false }
 
   Write-Host "  Installing Echo for $Label..." -ForegroundColor Cyan
-  $persistRhp = Join-Path $esiDir "Ooo.Rhino.rhp"
-  $downloadUrl = "$AppUrl/api/rhino/download?version=$ApiVersion&format=rhp"
+  New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+  if (Test-Path $installDir) {
+    Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  }
+  New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+
+  $zipPath = Join-Path $env:TEMP ("echo-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
+  $downloadUrl = "$AppUrl/api/rhino/download?version=$ApiVersion&format=zip"
 
   try {
-    Invoke-WebRequest -Uri $downloadUrl -Headers $headers -OutFile $persistRhp -UseBasicParsing
+    Invoke-WebRequest -Uri $downloadUrl -Headers $headers -OutFile $zipPath -UseBasicParsing
+    Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
   } catch {
-    Write-Host "  Failed to download plugin for $Label" -ForegroundColor Red
+    Write-Host "  Failed to download plugin bundle for $Label" -ForegroundColor Red
     Write-Host "  $($_.Exception.Message)" -ForegroundColor Red
     return $false
+  } finally {
+    Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
   }
 
-  if (-not (Test-Path $persistRhp)) {
-    Write-Host "  Plugin file missing after download" -ForegroundColor Red
+  if (-not (Test-ValidPluginBundle $installDir)) {
+    Write-Host "  Invalid plugin bundle (need Ooo.Rhino.rhp + Ooo.Client.dll together)" -ForegroundColor Red
     return $false
   }
 
-  # Rhino macro: parentheses for paths. Exit when done.
-  $macroPath = "($persistRhp)"
-  $scriptArg = "_-PlugInManager _Install $macroPath _Enter _Enter _-Exit"
-  Write-Host "  Running Rhino installer..." -ForegroundColor Cyan
+  Get-ChildItem $installDir -File | Where-Object { $_.Extension -in ".rhp", ".dll" } | ForEach-Object {
+    try { Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue } catch {}
+  }
 
-  Start-Process -FilePath $RhinoExe -ArgumentList @("/nosplash", "/runscript=$scriptArg") -PassThru -Wait | Out-Null
+  $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
+  Copy-Item $rhp (Join-Path $esiDir "Ooo.Rhino.rhp") -Force -ErrorAction SilentlyContinue
+
+  Write-Host "  Registering Echo with Rhino (full plugin bundle)..." -ForegroundColor Cyan
+
+  # Method 1: open .rhp with Rhino (same as double-click when all DLLs are beside it)
+  try {
+    $open = Start-Process -FilePath $rhp -PassThru -ErrorAction Stop
+    if ($open) { $open.WaitForExit(180000) }
+  } catch {}
+
   Start-Sleep -Seconds 2
-
   if (Test-EchoPluginInstalled $Major) {
     Write-Host "  [OK] Echo installed for $Label (OooConnect available)" -ForegroundColor Green
     return $true
   }
 
-  Write-Host "  Retrying via Options load..." -ForegroundColor Yellow
-  $loadArg = "_-Options _Plugins _Load $macroPath _Enter _-Exit"
+  # Method 2: Options > Plug-ins > Install (McNeel-supported macro)
+  Write-Host "  Loading via Rhino plug-in manager..." -ForegroundColor Yellow
+  $loadArg = "_-Options _Plugins _Load $rhp _Enter _-Exit"
   Start-Process -FilePath $RhinoExe -ArgumentList @("/nosplash", "/runscript=$loadArg") -PassThru -Wait | Out-Null
   Start-Sleep -Seconds 2
 
@@ -101,6 +141,7 @@ function Install-EchoForRhino {
   }
 
   Write-Host "  Could not verify Echo in $Label" -ForegroundColor Red
+  Write-Host "  Manual: open Rhino, run _PlugInManager, Install -> $rhp" -ForegroundColor Yellow
   return $false
 }
 
@@ -125,13 +166,14 @@ foreach ($row in ($first + $rest)) {
 Write-Host ""
 if (-not $installed) {
   Write-Host "  Echo could not be installed automatically." -ForegroundColor Yellow
-  Write-Host "  Manual fallback: open Rhino, then double-click:" -ForegroundColor Yellow
-  Write-Host "  $esiDir\\Ooo.Rhino.rhp" -ForegroundColor Yellow
+  Write-Host "  Manual fallback: open Rhino -> _PlugInManager -> Install ->" -ForegroundColor Yellow
+  Write-Host "  $installDir\\Ooo.Rhino.rhp (keep all .dll files in that folder)" -ForegroundColor Yellow
   Write-Host "  Or sign in again at $AppUrl/echo and re-download Echo Setup." -ForegroundColor Yellow
   exit 1
 }
 
 Write-Host "  Done! Open Rhino, open a saved .3dm, and run: OooConnect" -ForegroundColor Green
+Write-Host "  Saves sync to Esi cloud — view your timeline on the Echo tab." -ForegroundColor Green
 Write-Host ""
 `;
 

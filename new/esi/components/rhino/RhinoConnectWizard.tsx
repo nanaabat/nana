@@ -60,8 +60,8 @@ export function RhinoConnectWizard({ session }: Props) {
       <div>
         <h2 className="text-lg font-semibold">Install Echo on this PC</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          One download, one double-click — Echo authorizes this PC and installs into Rhino.
-          Then run <code className="text-xs">OooConnect</code> on a saved file.
+          One download, one double-click — Echo authorizes this PC, installs into Rhino, and
+          connects to Esi cloud so your timeline syncs across computers.
         </p>
       </div>
 
