@@ -19,7 +19,7 @@ $Token = '${safeToken}'
 $PreferredVersion = '${preferredVersion}'
 
 Write-Host ""
-Write-Host "  Echo Setup v$EchoSetupVersion (ooo-echo) - Esi" -ForegroundColor Cyan
+Write-Host "  Echo Setup v$EchoSetupVersion - Esi" -ForegroundColor Cyan
 Write-Host "  Installing Echo for Rhino..." -ForegroundColor Cyan
 Write-Host ""
 
@@ -284,7 +284,7 @@ cd /d "%~dp0"
 title Echo Setup v${ECHO_SETUP_VERSION} - Esi
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
-echo   Echo Setup v${ECHO_SETUP_VERSION} (ooo-echo) - Esi
+echo   Echo Setup v${ECHO_SETUP_VERSION} - Esi
 echo   Installing Echo for Rhino - please wait...
 echo   Rhino will open briefly, install the plugin, then close.
 echo.
