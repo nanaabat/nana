@@ -29,7 +29,9 @@ export default function LegalIndexPage() {
           <Link href="/legal/terms" className="font-medium text-[var(--esi-text)] hover:underline">
             Terms of Service
           </Link>
-          <p className="mt-1 text-[var(--esi-text-muted)]">Rules for using Esi products and services.</p>
+          <p className="mt-1 text-[var(--esi-text-muted)]">
+            Rules for Esi, Echo (Rhino), subscriptions, cancellation, and beta disclaimers.
+          </p>
         </li>
         <li className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
           <Link href="/legal/privacy" className="font-medium text-[var(--esi-text)] hover:underline">

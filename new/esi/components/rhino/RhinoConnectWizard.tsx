@@ -13,11 +13,14 @@ function parseDownloadError(data: Record<string, unknown>, fallback: string): st
   if (typeof msg === "string" && msg.trim()) return msg;
   const code = data.code;
   if (code === "plugin_not_published") {
-    return "Echo for Rhino is not published on this server yet — try again in a few minutes.";
+    return "Echo for Rhino is not on the server yet — try again in a few minutes.";
   }
   if (code === "unauthorized") return "Sign in again, then retry.";
+  if (code === "session_unavailable") {
+    return "Could not verify your subscription — wait a minute and retry.";
+  }
   if (code === "beta_access_denied" || code === "subscription_missing") {
-    return "Active beta subscription required. Check Billing.";
+    return "Active beta subscription required. See Billing.";
   }
   return fallback;
 }
@@ -55,8 +58,11 @@ export function RhinoConnectWizard({ session }: Props) {
     try {
       setProgress("Downloading config.json…");
       await downloadFrom("/api/rhino/setup?download=config", "config.json");
-      setProgress(`Downloading Echo for Rhino ${rhinoVersion}…`);
-      await downloadFrom(`/api/rhino/download?version=${rhinoVersion}`, `rhino${rhinoVersion}.zip`);
+      setProgress("Downloading Echo plugin…");
+      await downloadFrom(
+        `/api/rhino/download?version=${rhinoVersion}&format=rhp`,
+        "Ooo.Rhino.rhp",
+      );
       setProgress(null);
       setDone(true);
     } catch (e) {
@@ -74,7 +80,8 @@ export function RhinoConnectWizard({ session }: Props) {
       <div>
         <h2 className="text-lg font-semibold">Set up Echo (one time per PC)</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          Two downloads, then one command in Rhino. No scripts to run.
+          Two downloads — no scripts. Rhino installs the plugin when you double-click the{" "}
+          <code className="text-xs">.rhp</code> file (standard McNeel install).
         </p>
       </div>
 
@@ -106,15 +113,15 @@ export function RhinoConnectWizard({ session }: Props) {
 
       {done ? (
         <div className="rounded-md border border-green-800/30 bg-green-950/20 px-3 py-3 text-sm text-green-200">
-          <p className="font-medium">Files downloaded — finish in Rhino:</p>
+          <p className="font-medium">Finish in Rhino:</p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-green-100/90">
             <li>
               Move <code className="text-xs">config.json</code> to{" "}
               <code className="text-xs">{ESI_CONFIG_PATH}</code>
             </li>
             <li>
-              Unzip <code className="text-xs">rhino{rhinoVersion}.zip</code> → double-click{" "}
-              <code className="text-xs">Ooo.Rhino.rhp</code>
+              Double-click <code className="text-xs">Ooo.Rhino.rhp</code> — Rhino installs Echo
+              (same as any Rhino plugin)
             </li>
             <li>
               Open a saved <code className="text-xs">.3dm</code> → run{" "}
@@ -124,42 +131,21 @@ export function RhinoConnectWizard({ session }: Props) {
         </div>
       ) : (
         <p className="text-xs text-[var(--esi-text-muted)]">
-          The button downloads both files. Paste{" "}
-          <code className="text-[var(--esi-text)]">%USERPROFILE%\.esi</code> into File Explorer to
-          create the folder.
+          Paste <code className="text-[var(--esi-text)]">%USERPROFILE%\.esi</code> into File Explorer
+          to create the config folder.
         </p>
       )}
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-      <details className="text-sm text-[var(--esi-text-muted)]">
-        <summary className="cursor-pointer font-medium text-[var(--esi-text)]">
-          When you cancel your subscription
-        </summary>
-        <ul className="mt-2 list-disc space-y-2 pl-4">
-          <li>
-            Cancel anytime from{" "}
-            <Link href="/billing" className="underline">
-              Billing
-            </Link>{" "}
-            → <strong>Manage billing</strong> (Stripe).
-          </li>
-          <li>
-            Echo in Rhino <strong>disconnects within ~15 minutes</strong> and won&apos;t reconnect
-            until you resubscribe.
-          </li>
-          <li>New plugin downloads and cloud sync are blocked; your existing timeline data stays on Esi.</li>
-          <li>
-            Optional cleanup on this PC: delete{" "}
-            <code className="text-xs">{ESI_CONFIG_PATH}</code> and remove the plugin in Rhino →
-            Tools → Plug-in Manager.
-          </li>
-        </ul>
-      </details>
-
       <p className="text-xs text-[var(--esi-text-muted)]">
+        Subscription, cancellation, and beta terms:{" "}
+        <Link href="/legal/terms#subscription" className="underline">
+          Terms of Service
+        </Link>
+        {" · "}
         <Link href="/billing" className="underline">
-          Billing &amp; cancellation
+          Billing
         </Link>
       </p>
     </Card>

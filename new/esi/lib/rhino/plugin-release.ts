@@ -15,6 +15,14 @@ export function rhinoPluginZipName(version: SupportedRhinoVersion): string {
   return `rhino${version}.zip`;
 }
 
+export function rhinoPluginRhpName(version: SupportedRhinoVersion): string {
+  return `Ooo.Rhino.rhp`;
+}
+
+function bundledRhpPath(version: SupportedRhinoVersion): string {
+  return join(process.cwd(), "data", "rhino-beta", `Ooo.Rhino.rhp${version}`);
+}
+
 export function rhinoPluginDownloadUrl(version: SupportedRhinoVersion): string | null {
   const base = getRhinoPluginReleaseBaseUrl();
   if (!base) return null;
@@ -60,6 +68,19 @@ export async function fetchRhinoPluginZip(
   const fromGitHub = await fetchRhinoPluginZipFromGitHub(version);
   if (fromGitHub) return fromGitHub;
   return fetchRhinoPluginZipFromBundle(version);
+}
+
+/** Standalone .rhp for double-click install in Rhino (no zip step). */
+export async function readRhinoPluginRhp(
+  version: SupportedRhinoVersion
+): Promise<Buffer | null> {
+  try {
+    return await readFile(bundledRhpPath(version));
+  } catch {
+    const zipRes = await fetchRhinoPluginZip(version);
+    if (!zipRes?.ok) return null;
+    return null;
+  }
 }
 
 export function parseRhinoVersionParam(raw: string | null): SupportedRhinoVersion | null {

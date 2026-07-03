@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  /** Bundle Echo plugin files for /api/rhino/download on Vercel serverless. */
+  outputFileTracingIncludes: {
+    "/api/rhino/download": ["./data/rhino-beta/**/*"],
+    "/api/rhino/setup": ["./data/rhino-beta/**/*"],
+  },
   async headers() {
     return [
       {
