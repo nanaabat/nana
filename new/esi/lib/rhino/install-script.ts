@@ -85,21 +85,6 @@ function Enable-EchoLoadProtection([string]$Major) {
   reg add $base /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
 }
 
-function Build-EchoRhi([string]$InstallDir, [string]$Major) {
-  $folderName = if ($Major -eq "8") { "Rhino 8" } else { "Rhino 7" }
-  $stage = Join-Path $env:TEMP ("echo-rhi-" + [guid]::NewGuid().ToString("n"))
-  $pkg = Join-Path $stage "Echo"
-  $verDir = Join-Path $pkg $folderName
-  New-Item -ItemType Directory -Force -Path $verDir | Out-Null
-  Copy-Item "$InstallDir\\*" $verDir -Include "*.rhp", "*.dll" -Force
-  $zipPath = Join-Path $env:TEMP ("echo-" + [guid]::NewGuid().ToString("n") + ".zip")
-  $rhiPath = [IO.Path]::ChangeExtension($zipPath, ".rhi")
-  Compress-Archive -Path $pkg -DestinationPath $zipPath -Force
-  Move-Item -LiteralPath $zipPath -Destination $rhiPath -Force
-  Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
-  return $rhiPath
-}
-
 function Invoke-RhinoMacro {
   param(
     [string]$RhinoExe,
@@ -107,7 +92,7 @@ function Invoke-RhinoMacro {
     [string]$Macro,
     [int]$TimeoutSec = 180
   )
-  $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", "/runscript=$Macro") -PassThru
+  $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", "/runscript=`"$Macro`"") -PassThru
   $finished = $proc.WaitForExit($TimeoutSec * 1000)
   if (-not $finished) {
     Get-Process -Name "Rhino" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -118,19 +103,55 @@ function Invoke-RhinoMacro {
   return $true
 }
 
-function Install-EchoRhi([string]$RhiPath) {
-  $rhiexec = Join-Path $env:ProgramFiles "McNeel\\Rhino Installer Engine\\x64\\rhiexec.exe"
-  if (-not (Test-Path $rhiexec)) { return $false }
-  try { Unblock-File -LiteralPath $RhiPath -ErrorAction SilentlyContinue } catch {}
-  $proc = Start-Process -FilePath $rhiexec -ArgumentList @($RhiPath) -PassThru
-  $finished = $proc.WaitForExit(180000)
-  if (-not $finished) {
-    Get-Process -Name "Rhino" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    Get-Process -Name "rhiexec" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    return $false
+function Start-RhinoBrief([string]$RhinoExe) {
+  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $env:TEMP -Macro "_-Exit")
+}
+
+function Install-EchoViaYak {
+  param(
+    [string]$InstallDir,
+    [string]$RhinoExe,
+    [string]$Major
+  )
+  $yakExe = Join-Path (Split-Path $RhinoExe -Parent) "Yak.exe"
+  if (-not (Test-Path $yakExe)) { return $false }
+
+  $manifest = @"
+name: echo
+version: 1.0.0
+authors:
+  - OOO
+description: Echo for Rhino - Esi cloud sync
+"@
+  Set-Content -Path (Join-Path $InstallDir "manifest.yml") -Value $manifest -Encoding UTF8
+
+  Push-Location $InstallDir
+  try {
+    & $yakExe build 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { return $false }
+    $yakFile = Get-ChildItem -Filter "*.yak" | Select-Object -First 1
+    if (-not $yakFile) { return $false }
+    & $yakExe install $yakFile.FullName 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { return $false }
+  } finally {
+    Pop-Location
   }
-  Start-Sleep -Seconds 2
-  return $true
+
+  Start-RhinoBrief -RhinoExe $RhinoExe
+  return (Test-EchoPluginInstalled $Major)
+}
+
+function Install-EchoViaPlugInsLoad {
+  param(
+    [string]$InstallDir,
+    [string]$RhinoExe,
+    [string]$Major
+  )
+  $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
+  Enable-EchoLoadProtection $Major
+  $loadMacro = "_-Options _PlugIns _Load ($rhp) _Enter _-Exit"
+  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro)
+  return (Test-EchoPluginInstalled $Major)
 }
 
 function Install-EchoForRhino {
@@ -178,25 +199,23 @@ function Install-EchoForRhino {
   }
 
   $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
-  Copy-Item $rhp (Join-Path $esiDir "Ooo.Rhino.rhp") -Force -ErrorAction SilentlyContinue
 
-  Write-Host "  Registering Echo with Rhino (full plugin bundle)..." -ForegroundColor Cyan
+  Write-Host "  Registering Echo with Rhino (Package Manager)..." -ForegroundColor Cyan
 
-  Enable-EchoLoadProtection $Major
-
-  # McNeel script syntax: _PlugIns (not _Plugins), path in parentheses - not quotes
-  $loadMacro = "_-Options _PlugIns _Load ($rhp) _Enter _-Exit"
-  Write-Host "  Loading plugin via Rhino..." -ForegroundColor Cyan
-  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $installDir -Macro $loadMacro)
-
-  if (-not (Test-EchoPluginInstalled $Major)) {
-    Write-Host "  Retrying via Rhino installer (.rhi)..." -ForegroundColor Yellow
-    $rhiPath = Build-EchoRhi -InstallDir $installDir -Major $Major
-    [void](Install-EchoRhi -RhiPath $rhiPath)
-    Remove-Item -LiteralPath $rhiPath -Force -ErrorAction SilentlyContinue
+  $ok = $false
+  Write-Host "  Installing via Yak (Rhino Package Manager)..." -ForegroundColor Cyan
+  if (Install-EchoViaYak -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
+    $ok = $true
   }
 
-  if (Test-EchoPluginInstalled $Major) {
+  if (-not $ok) {
+    Write-Host "  Retrying via Plug-ins Load..." -ForegroundColor Yellow
+    if (Install-EchoViaPlugInsLoad -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
+      $ok = $true
+    }
+  }
+
+  if ($ok) {
     if ($wasInstalled) {
       Write-Host "  [OK] Echo refreshed for $Label (OooConnect available)" -ForegroundColor Green
     } else {
@@ -206,8 +225,9 @@ function Install-EchoForRhino {
   }
 
   Write-Host "  Auto-install could not register Echo in $Label" -ForegroundColor Red
-  Write-Host "  Manual (30 seconds): open Rhino, drag this file into the window:" -ForegroundColor Yellow
+  Write-Host "  Manual (30 seconds): open Rhino, then drag this file into the Rhino window:" -ForegroundColor Yellow
   Write-Host "  $rhp" -ForegroundColor Yellow
+  Write-Host "  (Do not double-click the .rhp file - that causes File Open Error)" -ForegroundColor Yellow
   try { Start-Process "explorer.exe" -ArgumentList $installDir } catch {}
   return $false
 }
@@ -269,7 +289,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Con
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/echo and download Echo Setup again.
-  echo   Or open Rhino and double-click %%USERPROFILE%%\\.esi\\Ooo.Rhino.rhp
+  echo   Or open Rhino, open Explorer to %%ProgramData%%\\Esi\\Echo, drag Ooo.Rhino.rhp in.
   echo.
   pause
   exit /b 1
