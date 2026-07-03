@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type EchoSetupVersionInfo = {
@@ -55,17 +56,22 @@ export function RhinoConnectWizard({ session }: Props) {
       .catch(() => {});
   }, []);
 
+  const setupFilename =
+    rhinoVersion === "8"
+      ? liveSetup?.filenames.rhino8 ?? `EchoSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`
+      : liveSetup?.filenames.rhino7 ?? `EchoSetup-v${ECHO_SETUP_VERSION}-rh7.cmd`;
+
+  const liveVersion = liveSetup?.version ?? null;
+  const versionMismatch =
+    liveVersion !== null && liveVersion !== ECHO_SETUP_VERSION;
+
   async function downloadEchoSetup() {
     setError(null);
     setLoading(true);
     try {
-      const filename =
-        rhinoVersion === "8"
-          ? liveSetup?.filenames.rhino8 ?? "EchoSetup-v1.4.0-rh8.cmd"
-          : liveSetup?.filenames.rhino7 ?? "EchoSetup-v1.4.0-rh7.cmd";
       await downloadFrom(
         `/api/rhino/setup?download=auto&version=${rhinoVersion}`,
-        filename,
+        setupFilename,
       );
       setDone(true);
     } catch (e) {
@@ -87,14 +93,21 @@ export function RhinoConnectWizard({ session }: Props) {
         </p>
       </div>
 
-      {liveSetup ? (
-        <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
-          Live setup on server:{" "}
-          <code className="text-[var(--esi-text)]">EchoSetup v{liveSetup.version}</code>
-          {" · "}
-          installs via {liveSetup.install_method}
-        </p>
-      ) : null}
+      <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
+        Setup version:{" "}
+        <code className="text-[var(--esi-text)]">EchoSetup v{ECHO_SETUP_VERSION}</code>
+        {liveVersion ? (
+          <>
+            {" · "}
+            server: v{liveVersion}
+            {versionMismatch ? (
+              <span className="text-amber-600"> (deploy pending — hard-refresh in a minute)</span>
+            ) : null}
+          </>
+        ) : (
+          <span className="text-amber-600"> · checking server…</span>
+        )}
+      </p>
 
       {endpoint ? (
         <p className="rounded-md bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
@@ -116,8 +129,11 @@ export function RhinoConnectWizard({ session }: Props) {
       </label>
 
       <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
-        {loading ? "Preparing…" : "Download Echo Setup"}
+        {loading ? "Preparing…" : `Download EchoSetup v${ECHO_SETUP_VERSION}`}
       </Button>
+      <p className="text-xs text-[var(--esi-text-muted)]">
+        Saves as <code className="text-[var(--esi-text)]">{setupFilename}</code>
+      </p>
 
       {done ? (
         <div className="rounded-md border border-green-800/30 bg-green-950/20 px-3 py-3 text-sm text-green-200">
@@ -128,11 +144,7 @@ export function RhinoConnectWizard({ session }: Props) {
             </li>
             <li>
               Double-click{" "}
-              <code className="text-xs">
-                {rhinoVersion === "8"
-                  ? liveSetup?.filenames.rhino8 ?? "EchoSetup-v1.4.0-rh8.cmd"
-                  : liveSetup?.filenames.rhino7 ?? "EchoSetup-v1.4.0-rh7.cmd"}
-              </code>
+              <code className="text-xs">{setupFilename}</code>
             </li>
             <li>
               If Windows says &quot;cannot access&quot;: right-click the{" "}
@@ -142,14 +154,13 @@ export function RhinoConnectWizard({ session }: Props) {
             <li>
               Or open Command Prompt, run:{" "}
               <code className="text-xs">
-                cd %USERPROFILE%\\Downloads &amp;&amp; EchoSetup-v{liveSetup?.version ?? "1.4.0"}-rh
-                {rhinoVersion}.cmd
+                cd %USERPROFILE%\\Downloads &amp;&amp; {setupFilename}
               </code>
             </li>
             <li>
               Confirm the window title says{" "}
-              <strong>Echo Setup v{liveSetup?.version ?? "1.4.0"}</strong> — if not, re-download
-              from /echo
+              <strong>Echo Setup v{ECHO_SETUP_VERSION}</strong> — if not, hard-refresh /echo and
+              download again
             </li>
             <li>
               Wait until it says <strong>Success</strong> — Rhino opens, installs Echo, then

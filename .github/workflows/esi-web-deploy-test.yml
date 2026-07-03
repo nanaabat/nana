@@ -47,7 +47,7 @@ jobs:
 
       - name: Smoke check
         run: |
-          for path in /api/ooo/session /echo /api/echo/status; do
+          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app${path}")
             if [ "$code" = "404" ]; then
               echo "FAIL: ${path} still 404 after deploy"
@@ -55,3 +55,5 @@ jobs:
             fi
             echo "OK: ${path} returned $code"
           done
+          curl -sf "https://esi-test.vercel.app/api/rhino/setup/version" | grep -q '"version"'
+          echo "OK: echo setup version payload present"
