@@ -32,15 +32,23 @@ jobs:
           npm run test
 
       - name: Install Vercel CLI
-        run: npm install -g vercel@latest
+        run: npm install -g vercel@43.3.0
+
+      - name: Align git author for Vercel Hobby deploy gate
+        run: |
+          git config user.email "nanaabat22@gmail.com"
+          git config user.name "nana aprewa"
+          git commit --amend --no-edit --author="nana aprewa <nanaabat22@gmail.com>"
 
       - name: Deploy to Vercel (esi-test production)
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
-        # Monorepo: Vercel project rootDirectory is new/esi (relative to repo root)
+        run: |
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
 
       - name: Smoke check
         run: |
