@@ -14,6 +14,12 @@ import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 
 const SCROLL_VH_PER_STORY = 100;
 
+/** True once the sticky chapter track has entered the viewport. */
+function isStoriesTrackEngaged(track: HTMLElement): boolean {
+  const rect = track.getBoundingClientRect();
+  return rect.top < window.innerHeight * 0.85 && rect.bottom > window.innerHeight * 0.15;
+}
+
 function scrollToChapterPanel(i: number) {
   const chapter = LANDING_CHAPTERS[i];
   if (!chapter) return;
@@ -106,7 +112,7 @@ function StoriesStackStage() {
           const ratio = entry.intersectionRatio;
           if (!best || ratio > best.ratio) best = { idx, ratio };
         }
-        if (best && best.ratio >= 0.25) {
+        if (best && best.ratio >= 0.25 && window.scrollY > window.innerHeight * 0.35) {
           setActive(best.idx);
           const chapter = LANDING_CHAPTERS[best.idx];
           if (chapter && window.location.hash !== `#story-${chapter.id}`) {
@@ -154,6 +160,7 @@ function StoriesScrollStage() {
     const track = trackRef.current;
     if (!track) return;
     const rect = track.getBoundingClientRect();
+    if (!isStoriesTrackEngaged(track)) return;
     const scrollable = rect.height - window.innerHeight;
     if (scrollable <= 0) return;
     const p = Math.min(1, Math.max(0, -rect.top / scrollable));

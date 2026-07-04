@@ -2,6 +2,7 @@ import { LandingAnalytics } from "@/components/analytics/LandingAnalytics";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
 import { LandingCta } from "@/components/landing-aba/LandingCta";
 import { LandingDeferredStory } from "@/components/landing-aba/LandingDeferredSections";
+import { LandingHomeScroll } from "@/components/landing-aba/LandingHomeScroll";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { LandingSection } from "@/components/landing-aba/LandingSection";
@@ -23,6 +24,7 @@ export function AbaLanding() {
   return (
     <LandingMeProvider>
       <LandingAnalytics />
+      <LandingHomeScroll />
       <div className="esi-landing esi-landing--aba min-h-screen">
         <div className="esi-landing__story-canvas" aria-hidden />
         <div className="relative z-10">

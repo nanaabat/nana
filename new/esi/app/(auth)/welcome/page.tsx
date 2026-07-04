@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { WelcomeOnboarding } from "@/components/auth/WelcomeOnboarding";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ensureProfileForUser, profileRowFromUser } from "@/lib/db/profiles";
@@ -29,9 +30,9 @@ export default async function WelcomePage() {
       </div>
 
       <header className="esi-signup__header">
-        <Link href="/" className="esi-signup__logo">
+        <EsiHomeLink className="esi-signup__logo">
           <EsiLogo />
-        </Link>
+        </EsiHomeLink>
       </header>
 
       <main className="esi-signup__welcome-main">

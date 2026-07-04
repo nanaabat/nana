@@ -6,6 +6,7 @@ import { LoginForm } from "@/components/auth/LoginForm";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
 import { LoginVisual } from "@/components/auth/LoginVisual";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { EsiTagline } from "@/components/brand/EsiTagline";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
@@ -58,9 +59,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
       </div>
 
       <header className="esi-signup__header">
-        <Link href="/" className="esi-signup__logo">
+        <EsiHomeLink className="esi-signup__logo">
           <EsiLogo />
-        </Link>
+        </EsiHomeLink>
         <nav className="esi-signup__nav" aria-label="Site">
           <Link href="/explore">Browse designers</Link>
           <Link href="/pricing">Pricing</Link>

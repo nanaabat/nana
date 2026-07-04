@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { BetaProgramJoin } from "@/components/pricing/BetaProgramJoin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isBetaIntroSchedulerConfigured } from "@/lib/scheduling/beta-intro-config";
@@ -11,9 +12,9 @@ export default async function BetaProgramPage() {
   return (
     <div className="esi-auth-page esi-beta-program-page">
       <header className="esi-pricing-page__header">
-        <Link href="/" className="esi-pricing-page__logo">
+        <EsiHomeLink className="esi-pricing-page__logo">
           <EsiLogo />
-        </Link>
+        </EsiHomeLink>
         <nav className="esi-pricing-page__nav" aria-label="Account">
           <Link href="/pricing">Pricing</Link>
           <Link href="/login">Sign in</Link>
