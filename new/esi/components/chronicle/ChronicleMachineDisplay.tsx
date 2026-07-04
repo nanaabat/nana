@@ -115,7 +115,7 @@ export function ChronicleMachineDisplay({
       <div className={`${machineClass} esi-tm-machine--empty`}>
         <p className="esi-tm-machine__empty-title">{emptyTitle ?? title}</p>
         <p className="esi-tm-machine__empty-copy">
-          {emptyCopy ?? "Waiting for first History sync — Connect in Rhino or Land a commit on web."}
+          {emptyCopy ?? "Waiting for first History sync — run OooConnect in Rhino (folder bind is automatic)."}
         </p>
         {!demoMode ? (
           <Link href={`/projects/${projectId}`} className="esi-workspace__cta esi-workspace__cta--primary">

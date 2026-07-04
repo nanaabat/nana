@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
 
 type UrlMode = "web" | "id";
 
@@ -52,7 +54,8 @@ function CodeBlock({
 }
 
 /**
- * OOO quick setup: vault address, optional `ooo init`, and Esi Desktop folder bind.
+ * OOO Connect — Rhino/Desktop binds the folder via .ooo/config.json.
+ * Manual web upload is only for legacy imports without OOO History.
  */
 export function VaultQuickSetup({
   vaultTitle,
@@ -72,35 +75,24 @@ export function VaultQuickSetup({
   const newFolderSnippet = useMemo(
     () =>
       [
-        `# New folder — OOO local anchor (optional CLI; Esi Desktop can link instead)`,
+        `# Optional — CLI instead of OooConnect`,
         `mkdir "${slug.replace(/"/g, '\\"')}" && cd "${slug.replace(/"/g, '\\"')}"`,
-        ``,
-        `# Install CLI: cd packages/ooo-cli && npm install -g .`,
         `ooo init --web-origin ${webOrigin}`,
-        ``,
-        `# Open .ooo/config.json and set vault.id (and optional title/slug):`,
-        `#   "vault": { "id": "${vaultId}", "title": "...", "slug": "${slug}" }`,
-        ``,
-        `# First state: web composer below, or Esi Desktop commit panel.`,
+        `# Set vault.id in .ooo/config.json:`,
+        `#   "vault": { "id": "${vaultId}", "title": "${vaultTitle.replace(/"/g, '\\"')}", "slug": "${slug}" }`,
       ].join("\n"),
-    [vaultId, webOrigin, slug]
+    [vaultId, vaultTitle, webOrigin, slug],
   );
 
   const existingFolderSnippet = useMemo(
     () =>
       [
-        `# Existing project folder`,
+        `# Existing folder — prefer OooConnect in Rhino (writes config for you)`,
         `cd path/to/your/folder`,
-        ``,
-        `# If .ooo/config.json does not exist yet:`,
-        `ooo init --web-origin ${webOrigin}`,
-        ``,
-        `# If it already exists, ooo init will refuse — open .ooo/config.json and set vault.id:`,
+        `# Manual fallback: set vault.id in .ooo/config.json`,
         `"id": "${vaultId}"`,
-        ``,
-        `# Link the same folder in Esi Desktop (sign in → select vault → link folder).`,
       ].join("\n"),
-    [vaultId, webOrigin]
+    [vaultId],
   );
 
   const copyDisplay = useCallback(() => {
@@ -124,40 +116,52 @@ export function VaultQuickSetup({
     });
   }, [existingFolderSnippet]);
 
-  const scrollDesktop = useCallback(() => {
-    document.getElementById("esi-desktop-setup")?.scrollIntoView({ behavior: "smooth" });
-  }, []);
-
   return (
     <section
-      className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-5"
-      aria-labelledby="vault-quick-setup-heading"
+      id="connect"
+      className="scroll-mt-24 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-5"
+      aria-labelledby="vault-connect-heading"
     >
-      <h2
-        id="vault-quick-setup-heading"
-        className="text-lg font-semibold text-[var(--esi-text)]"
-      >
-        OOO quick setup
+      <h2 id="vault-connect-heading" className="text-lg font-semibold text-[var(--esi-text)]">
+        OOO Connect
       </h2>
       <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-        Your vault is ready. Use the <strong className="text-[var(--esi-text)]">web URL</strong>{" "}
-        or <strong className="text-[var(--esi-text)]">OOO CLI</strong> (
-        <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">ooo</code>) to bind a local
-        folder to this vault, then record your first state in the Chronicle.
+        {OOO_CONNECT_COPY.bind} Same vault id on every machine — PC1, PC2, Rhino, and this web
+        timeline stay in sync.
       </p>
 
+      <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
+        <li>
+          <Link href="/get-ooo" className="font-medium text-[var(--esi-accent)] hover:underline">
+            Install Echo &amp; authorize this PC
+          </Link>
+        </li>
+        <li>
+          In Rhino: open your saved <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">.3dm</code>{" "}
+          → run <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">OooConnect</code> and pick
+          this vault (<strong className="text-[var(--esi-text)]">{vaultTitle}</strong>).
+        </li>
+        <li>OOO History rows sync to the Chronicle — no separate folder pairing step.</li>
+      </ol>
+
       <div className="mt-5 flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" className="text-sm" onClick={scrollDesktop}>
-          Set up in Esi Desktop
-        </Button>
-        <span className="self-center text-xs text-[var(--esi-text-muted)]">
-          or follow the terminal steps below
-        </span>
+        <Link
+          href="/get-ooo"
+          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-accent)] px-4 py-2 text-sm font-medium text-[var(--esi-on-accent)] hover:bg-[var(--esi-accent-hover)]"
+        >
+          Connect in Rhino
+        </Link>
+        <Link
+          href="#legacy-upload"
+          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text)] hover:bg-[var(--esi-surface-elevated)]"
+        >
+          Legacy web upload
+        </Link>
       </div>
 
       <div className="mt-6">
         <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
-          Remote vault address
+          Vault id (already in Connect manifest)
         </p>
         <div className="mt-2 inline-flex rounded-lg border border-[var(--esi-border)] bg-[var(--esi-bg)] p-0.5">
           <button
@@ -201,77 +205,47 @@ export function VaultQuickSetup({
         </div>
       </div>
 
-      <p className="mt-6 text-sm text-[var(--esi-text-muted)]">
-        Get started by{" "}
-        <strong className="text-[var(--esi-text)]">creating a file in the browser</strong>{" "}
-        (commit composer below),{" "}
-        <strong className="text-[var(--esi-text)]">uploading an existing file</strong>, or
-        using the CLI. We recommend adding a README in your design workspace; OOO stores{" "}
-        <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">.ooo/config.json</code> for
-        the local anchor.
+      <p className="mt-6 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-bg)] px-3 py-2 text-sm text-[var(--esi-text-muted)]">
+        {OOO_CONNECT_COPY.legacyUpload}
       </p>
 
-      <div className="mt-8">
-        <h3 className="text-sm font-semibold text-[var(--esi-text)]">
-          …or create a new folder on the command line
-        </h3>
-        <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-          Uses the <code className="rounded bg-[var(--esi-bg)] px-1">ooo</code> CLI (
-          <code className="rounded bg-[var(--esi-bg)] px-1">packages/ooo-cli</code> in the Esi
-          codebase). Run <code className="rounded bg-[var(--esi-bg)] px-1">ooo help</code> for
-          commands.
+      <details className="mt-6 text-sm text-[var(--esi-text-muted)]">
+        <summary className="cursor-pointer font-medium text-[var(--esi-text)]">
+          Advanced — CLI or manual config.json
+        </summary>
+        <p className="mt-2 text-xs">
+          Only if you cannot run OooConnect. Prefer Connect — it writes{" "}
+          <code className="rounded bg-[var(--esi-bg)] px-1">.ooo/config.json</code> for you.
         </p>
-        <CodeBlock
-          id="ooo-new-folder"
-          title="Terminal"
-          code={newFolderSnippet}
-          copied={block1Copied}
-          onCopy={copyBlock1}
-        />
-      </div>
-
-      <div className="mt-8">
-        <h3 className="text-sm font-semibold text-[var(--esi-text)]">
-          …or point an existing folder at this vault
-        </h3>
-        <CodeBlock
-          id="ooo-existing"
-          title="Terminal"
-          code={existingFolderSnippet}
-          copied={block2Copied}
-          onCopy={copyBlock2}
-        />
-      </div>
-
-      <div
-        id="esi-desktop-setup"
-        className="mt-8 scroll-mt-24 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-bg)] p-4"
-      >
-        <h3 className="text-sm font-semibold text-[var(--esi-text)]">Esi Desktop</h3>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
-          <li>
-            Install and run <strong className="text-[var(--esi-text)]">Esi Desktop</strong>{" "}
-            (<code className="rounded bg-[var(--esi-surface-elevated)] px-1 text-xs">
-              new/desktop
-            </code>
-            : <code className="rounded bg-[var(--esi-surface-elevated)] px-1 text-xs">npm run dev</code>
-            ).
-          </li>
-          <li>
-            Sign in with the <strong className="text-[var(--esi-text)]">same account</strong>{" "}
-            as this browser session.
-          </li>
-          <li>
-            <strong className="text-[var(--esi-text)]">Refresh vaults</strong>, select this
-            vault, then <strong className="text-[var(--esi-text)]">link</strong> your local
-            project folder.
-          </li>
-          <li>
-            Use the commit panel to push; states appear in this vault&apos;s Chronicle on the
-            web.
-          </li>
-        </ol>
-      </div>
+        <div className="mt-4">
+          <h3 className="text-sm font-semibold text-[var(--esi-text)]">New folder (CLI)</h3>
+          <CodeBlock
+            id="ooo-new-folder"
+            title="Terminal"
+            code={newFolderSnippet}
+            copied={block1Copied}
+            onCopy={copyBlock1}
+          />
+        </div>
+        <div className="mt-6">
+          <h3 className="text-sm font-semibold text-[var(--esi-text)]">Existing folder (manual id)</h3>
+          <CodeBlock
+            id="ooo-existing"
+            title="Terminal"
+            code={existingFolderSnippet}
+            copied={block2Copied}
+            onCopy={copyBlock2}
+          />
+        </div>
+        <div className="mt-6 rounded-lg border border-[var(--esi-border)] bg-[var(--esi-bg)] p-4">
+          <h3 className="text-sm font-semibold text-[var(--esi-text)]">Esi Desktop</h3>
+          <p className="mt-2 text-xs">
+            Desktop uses the same Connect manifest. Sign in, select this vault, run Connect on the
+            folder — it writes the same <code className="rounded bg-[var(--esi-surface-elevated)] px-1 text-xs">.ooo/config.json</code>{" "}
+            anchor. No separate “link folder” step beyond Connect.
+          </p>
+        </div>
+      </details>
     </section>
   );
 }

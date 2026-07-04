@@ -70,4 +70,9 @@ export const OOO_CONNECT_COPY = {
   resume: "Open the project on another machine — use the same vault.id in .ooo/config.json and sync history.",
   offline: "Actions queue locally when offline; flush on reconnect using the same client_event_id.",
   genesis: "Project genesis",
+  /** Primary path — no separate folder pairing step. */
+  bind: "OooConnect writes .ooo/config.json in your project folder. That is the bind — History syncs to this vault automatically.",
+  /** Only when the work never had OOO History (e.g. importing old files on web). */
+  legacyUpload:
+    "No OOO History yet? Upload a file below to seed the vault. Otherwise use OooConnect in Rhino — it handles folder binding.",
 } as const;
