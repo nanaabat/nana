@@ -17,9 +17,10 @@ const footerSections = {
     title: "Product",
     links: [
       { label: "Esi", href: "/" },
+      { label: "Echo for Rhino", href: "/echo" },
       { label: "Pricing", href: "/pricing" },
       { label: ESI_DESK, href: "/download/desktop" },
-      { label: "Live demo", href: "/demo" },
+      { label: "Live demo", href: "/explore" },
     ],
   },
   features: {
@@ -36,12 +37,12 @@ const footerSections = {
     title: "Resources",
     links: [
       { label: "FAQ", href: "#faq" },
-      { label: "Flow", href: "/#story-inherit" },
+      { label: "Flow", href: "/#story-flow" },
       { label: "Changelog", href: "/changelog" },
       { label: "Team notes", href: "/time-travel" },
       { label: "Join us", href: "/join" },
       { label: "Legal hub", href: "/legal" },
-      { label: "Begin", href: "/beta" },
+      { label: "Begin", href: "/begin" },
     ],
   },
   platform: {
@@ -49,6 +50,7 @@ const footerSections = {
     links: [
       { label: "Web workspace", href: "/begin" },
       { label: ESI_DESK, href: "/download/desktop" },
+      { label: "Echo for Rhino", href: "/echo" },
       { label: "Pair a folder", href: "/#desktop" },
       { label: "Sign in", href: "/login" },
       { label: "Get started", href: "/begin" },
@@ -60,7 +62,7 @@ const footerSections = {
       { label: "Privacy", href: "/legal/privacy" },
       { label: "Terms", href: "/legal/terms" },
       { label: "Installer agreement", href: "/legal/installer-agreement" },
-      { label: "Usage limits", href: "#pricing" },
+      { label: "Usage limits", href: "/legal/usage-limits" },
     ],
   },
 } as const;
@@ -71,11 +73,11 @@ function withVariant(links: readonly SiteFooterLink[], variant: SiteFooterVarian
       if (link.label === "Sign in" || link.label === "Begin") {
         return { ...link, href: "#esi-login-heading" };
       }
+      if (link.href === "#faq") return { ...link, href: "/login#faq" };
       return link;
     }
 
-    if (link.href === "#pricing") return { ...link, href: "/pricing" };
-    if (link.href === "#faq") return { ...link, href: "/login#faq" };
+    if (link.href === "#faq") return { ...link, href: "/pricing#faq" };
     if (link.label === "Sign in") return { ...link, href: "/login" };
     if (link.label === "Begin" || link.label === "Get started") return { ...link, href: "/begin" };
     return link;
