@@ -152,9 +152,31 @@ function Install-EchoViaPlugInsLoad {
     [string]$Major
   )
   $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
+  $rhpMacro = ($rhp -replace '\\\\', '/')
   Enable-EchoLoadProtection $Major
-  $loadMacro = "_-Options _PlugIns _Load ($rhp) _Enter _-Exit"
-  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro)
+  $loadMacro = "_-Options _PlugIns _Load ($rhpMacro) _Enter _-Exit"
+  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 240)
+  if (Test-EchoPluginInstalled $Major) { return $true }
+  $loadMacro2 = '_-PlugIns _Load "' + $rhp + '" _Enter _-Exit'
+  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro2 -TimeoutSec 240)
+  return (Test-EchoPluginInstalled $Major)
+}
+
+function Install-EchoViaRegistry {
+  param(
+    [string]$InstallDir,
+    [string]$RhinoExe,
+    [string]$Major
+  )
+  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+  $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
+  if (-not (Test-Path -LiteralPath $rhp)) { return $false }
+  $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
+  reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$rhp" /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v Name /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
+  Start-RhinoBrief -RhinoExe $RhinoExe
   return (Test-EchoPluginInstalled $Major)
 }
 
@@ -215,6 +237,13 @@ function Install-EchoForRhino {
   if (-not $ok) {
     Write-Host "  Retrying via Plug-ins Load..." -ForegroundColor Yellow
     if (Install-EchoViaPlugInsLoad -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
+      $ok = $true
+    }
+  }
+
+  if (-not $ok) {
+    Write-Host "  Retrying via registry + Rhino start..." -ForegroundColor Yellow
+    if (Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
       $ok = $true
     }
   }
