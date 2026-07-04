@@ -207,6 +207,11 @@ public static class LandService
                 ["applied"] = applied,
                 ["skipped"] = skipped,
             });
+            ViewportCaptureService.UploadForRecord(
+                doc,
+                session,
+                atRecordId,
+                session.LandedRecordLabel ?? $"Land @ {atRecordId}");
             return new LandResult(true, applied, skipped, atRecordId, null, removed);
         }
         catch (Exception ex)

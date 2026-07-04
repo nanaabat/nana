@@ -12,6 +12,8 @@ public sealed class DocumentSession
     private static readonly ConcurrentDictionary<uint, DocumentSession> ByDoc = new();
 
     public string? ProjectId { get; set; }
+    /// <summary>Esi projects.id — for chronicle viewport uploads.</summary>
+    public string? EsiProjectId { get; set; }
     public string? ConnectedDocumentPath { get; set; }
     public string TimelineId { get; set; } = "tl_main";
     public string? TimelineHead { get; set; }
@@ -69,6 +71,7 @@ public sealed class DocumentSession
         foreach (var s in ByDoc.Values)
         {
             s.ProjectId = null;
+            s.EsiProjectId = null;
             s.ConnectedDocumentPath = null;
             s.TimelineHead = null;
         }

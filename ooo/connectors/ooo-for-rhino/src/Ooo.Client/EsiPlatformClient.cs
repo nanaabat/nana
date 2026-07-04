@@ -323,6 +323,61 @@ public static class EsiPlatformClient
         resp.EnsureSuccessStatusCode();
     }
 
+    public static string? EsiProjectIdFromUrl(string? esiProjectUrl)
+    {
+        if (string.IsNullOrWhiteSpace(esiProjectUrl)) return null;
+        var trimmed = esiProjectUrl.Trim().TrimEnd('/');
+        var lastSlash = trimmed.LastIndexOf('/');
+        if (lastSlash < 0 || lastSlash >= trimmed.Length - 1) return null;
+        return trimmed.Substring(lastSlash + 1);
+    }
+
+    public static void UploadViewportFireAndForget(
+        string esiProjectId,
+        string clientEventId,
+        byte[] pngBytes,
+        string? label = null)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(esiProjectId) || pngBytes.Length == 0) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await UploadViewportAsync(esiProjectId, clientEventId, pngBytes, label).ConfigureAwait(false);
+            }
+            catch
+            {
+                // viewport mirror must not break modeling
+            }
+        });
+    }
+
+    public static async Task UploadViewportAsync(
+        string esiProjectId,
+        string clientEventId,
+        byte[] pngBytes,
+        string? label = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+
+        using var http = CreateAuthedHttp(appUrl, token);
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(clientEventId), "client_event_id");
+        if (!string.IsNullOrWhiteSpace(label))
+            form.Add(new StringContent(label), "label");
+        var image = new ByteArrayContent(pngBytes);
+        image.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+        form.Add(image, "preview_file", "viewport.png");
+
+        var resp = await http
+            .PostAsync($"api/projects/{esiProjectId}/ooo/viewport", form, ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+    }
+
     /// <summary>Mirror one OOO record to Esi Time Machine (moment).</summary>
     public static void SyncMomentFireAndForget(
         string vaultId,

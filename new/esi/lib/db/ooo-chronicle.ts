@@ -1,5 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSignedUrlForStoragePath } from "@/lib/db/states";
+import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
@@ -196,11 +197,17 @@ export async function listOooChronicleTimeline(
       filename = preview.filename;
       ext = preview.ext;
       fileKind = preview.fileKind;
-    } else if (typeof payload.filename === "string") {
-      filename = payload.filename;
-      const kind = designFileKind(filename);
-      ext = kind.ext;
-      fileKind = kind.label;
+    } else {
+      const viewportUrl = await previewUrlForViewportPayload(payload);
+      if (viewportUrl) {
+        previewUrl = viewportUrl;
+        previewKind = "image";
+      } else if (typeof payload.filename === "string") {
+        filename = payload.filename;
+        const kind = designFileKind(filename);
+        ext = kind.ext;
+        fileKind = kind.label;
+      }
     }
 
     frames.push({
@@ -348,6 +355,14 @@ export async function ingestOooHistoryRows(input: {
   for (const row of input.rows) {
     if (existing.has(row.client_event_id)) {
       skipped += 1;
+      if (row.change_unit_label?.trim()) {
+        await admin
+          .from("ooo_events")
+          .update({ change_unit_label: row.change_unit_label.trim().slice(0, 500) })
+          .eq("project_id", input.projectId)
+          .eq("client_event_id", row.client_event_id)
+          .is("change_unit_label", null);
+      }
       continue;
     }
 
