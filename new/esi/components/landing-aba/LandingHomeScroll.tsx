@@ -1,23 +1,19 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
+import { isLandingFreshLoad, scrollLandingToHero } from "@/lib/landing/landing-home-scroll";
 
-/** Keep fresh `/` visits at the hero; chapter hashes are handled by LandingFeatureStories. */
+/** Backup pin after hydration — bootstrap script runs before paint on full loads. */
 export function LandingHomeScroll() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const path = window.location.pathname;
     if (path !== "/" && path !== "") return;
 
-    const prevRestoration = history.scrollRestoration;
     history.scrollRestoration = "manual";
 
-    if (!window.location.hash) {
-      window.scrollTo(0, 0);
+    if (isLandingFreshLoad() || !window.location.hash) {
+      scrollLandingToHero();
     }
-
-    return () => {
-      history.scrollRestoration = prevRestoration;
-    };
   }, []);
 
   return null;

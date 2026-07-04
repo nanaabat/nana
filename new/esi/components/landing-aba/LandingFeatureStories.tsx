@@ -10,6 +10,7 @@ import { ChapterNarrative } from "@/components/landing-aba/ChapterNarrative";
 import { ChapterStoryRail } from "@/components/landing-aba/ChapterStoryRail";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
 import { LANDING_CHAPTERS, LANDING_CHAPTERS_INTRO, type ChapterStory } from "@/lib/copy/chapters";
+import { clearLandingFreshLoad, isLandingFreshLoad } from "@/lib/landing/landing-home-scroll";
 import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 
 const SCROLL_VH_PER_STORY = 100;
@@ -234,10 +235,17 @@ function StoriesScrollStage() {
       }
     };
 
-    const apply = () => goToChapterHash(window.location.hash.replace(/^#/, ""));
-    apply();
-    window.addEventListener("hashchange", apply);
-    return () => window.removeEventListener("hashchange", apply);
+    const applyHash = () => goToChapterHash(window.location.hash.replace(/^#/, ""));
+
+    const skipMountScroll = isLandingFreshLoad();
+    if (skipMountScroll) {
+      clearLandingFreshLoad();
+    } else {
+      applyHash();
+    }
+
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
   }, [useSticky, scrollToBeat]);
 
   useEffect(() => {

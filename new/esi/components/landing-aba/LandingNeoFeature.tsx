@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NeoFeatureStage } from "@/components/landing-aba/neo-feature/NeoFeatureStage";
+import { isLandingFreshLoad } from "@/lib/landing/landing-home-scroll";
 
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
@@ -55,6 +56,8 @@ export function LandingNeoFeature() {
 
   useEffect(() => {
     if (!ready) return;
+    if (isLandingFreshLoad()) return;
+
     const run = () => {
       updateProgress();
       if (window.location.hash === "#neo-compare" || window.location.hash === "#story-fork") {
