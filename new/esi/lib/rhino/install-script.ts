@@ -6,9 +6,15 @@ export function buildFullInstallScript(
   appUrl: string,
   accessToken: string,
   preferredVersion: "7" | "8" = "8",
+  refreshToken?: string | null,
 ): string {
   const safeUrl = appUrl.replace(/'/g, "''");
   const safeToken = accessToken.replace(/'/g, "''");
+  const safeRefresh = (refreshToken ?? "").replace(/'/g, "''");
+  const refreshLine =
+    safeRefresh.length > 0
+      ? `$RefreshToken = '${safeRefresh}'`
+      : `$RefreshToken = $null`;
 
   return `# Echo Setup - Esi (auto-install for Rhino)
 $ErrorActionPreference = "Stop"
@@ -16,6 +22,7 @@ $EchoSetupVersion = '${ECHO_SETUP_VERSION}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
 $AppUrl = '${safeUrl}'
 $Token = '${safeToken}'
+${refreshLine}
 $PreferredVersion = '${preferredVersion}'
 
 Write-Host ""
@@ -32,6 +39,7 @@ $config = @{
   appUrl = $AppUrl
   accessToken = $Token
 }
+if ($RefreshToken) { $config.refreshToken = $RefreshToken }
 try {
   $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $headers -UseBasicParsing
   if ($session.ooo_endpoint) {
@@ -43,6 +51,11 @@ try {
 }
 $config | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "config.json") -Encoding UTF8
 Write-Host "  [OK] Authorized this PC for Esi sync" -ForegroundColor Green
+try {
+  [Environment]::SetEnvironmentVariable("OOO_MVP1B", "1", "User")
+  $env:OOO_MVP1B = "1"
+  Write-Host "  [OK] Enabled timeline travel (Land + merge)" -ForegroundColor Green
+} catch {}
 
 # --- 2. Close Rhino if running (plugin DLLs lock on Windows) ---
 $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
@@ -323,8 +336,9 @@ export function buildEchoSetupCmd(
   appUrl: string,
   accessToken: string,
   preferredVersion: "7" | "8" = "8",
+  refreshToken?: string | null,
 ): string {
-  const ps1 = buildFullInstallScript(appUrl, accessToken, preferredVersion);
+  const ps1 = buildFullInstallScript(appUrl, accessToken, preferredVersion, refreshToken);
   const payload = Buffer.from(ps1, "utf8").toString("base64");
 
   return `@echo off

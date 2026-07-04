@@ -23,6 +23,7 @@ import {
   type AccessBlockReason,
 } from "@/lib/billing/require-subscription";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
 import type { SubscriptionSummary } from "@/types/billing";
 
 export const OOO_PROTOCOL_VERSION = "1.0.0-mvp";
@@ -53,6 +54,8 @@ export type OooSessionPayload = {
   };
   /** Local only: Supabase not configured — session works without login. */
   dev_preview?: boolean;
+  /** OOO vault ids linked to this user's Esi projects (Rhino late-join handoff). */
+  linked_vaults?: Array<{ vault_id: string; esi_project_id: string; esi_project_url: string }>;
 };
 
 /** True when this deployment is esi-test, esi-main, or any non-localhost public URL. */
@@ -92,10 +95,20 @@ export async function buildOooSessionPayload(userId: string | null): Promise<Ooo
     : access.block_reason;
 
   const core_token = ready && userId ? mintOooCoreToken(userId) : null;
+  const linked_vaults = userId ? await listVaultLinksForUser(userId) : [];
 
   return {
     ready,
     ...(core_token ? { core_token } : {}),
+    ...(linked_vaults.length > 0
+      ? {
+          linked_vaults: linked_vaults.map((v) => ({
+            vault_id: v.vault_id,
+            esi_project_id: v.esi_project_id,
+            esi_project_url: v.esi_project_url,
+          })),
+        }
+      : {}),
     protocol: OOO_PROTOCOL_VERSION,
     mvp1_ship: OOO_MVP1_SHIP,
     ooo_endpoint,

@@ -49,6 +49,18 @@ public static class AccessRecheckService
                 return;
             }
 
+            // Try one token refresh before hard disconnect (Supabase JWT may have expired).
+            if (gate.AccessDenied
+                && EsiPlatformClient.TryRefreshAccessTokenAsync().GetAwaiter().GetResult())
+            {
+                gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
+                if (gate.Ok)
+                {
+                    plugin.Client.SetBearerToken(gate.CoreToken);
+                    return;
+                }
+            }
+
             // Transient network failures must not kill a working session — only an
             // explicit denial from Esi (subscription inactive / sign-in expired) does.
             if (!gate.AccessDenied) return;
