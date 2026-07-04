@@ -93,6 +93,7 @@ public static class ConnectService
             if (!string.IsNullOrWhiteSpace(doc.Path) && VaultAnchor.TryLoad(doc.Path, out var anchor))
             {
                 projectId = anchor.VaultId;
+                session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(anchor.EsiProjectUrl);
                 if (!quiet)
                 {
                     RhinoApp.WriteLine($"OOO: vault anchor for this file → {projectId}");
@@ -228,9 +229,14 @@ public static class ConnectService
                 {
                     esiProjectUrl = link.EsiProjectUrl;
                     esiProjectId = link.EsiProjectId;
+                    session.EsiProjectId = esiProjectId;
                     if (!quiet)
                         RhinoApp.WriteLine($"OOO ↔ Esi: project linked — {esiProjectUrl}");
                 }
+            }
+            else if (!string.IsNullOrWhiteSpace(esiProjectUrl))
+            {
+                session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(esiProjectUrl);
             }
 
             if (!string.IsNullOrWhiteSpace(esiProjectId))
@@ -241,6 +247,15 @@ public static class ConnectService
                     VaultTitleFromDocument(doc),
                     history.Entries,
                     branchLabel);
+
+                if (!string.IsNullOrWhiteSpace(session.TimelineHead))
+                {
+                    var headEntry = history.Entries.Length > 0
+                        ? history.Entries[history.Entries.Length - 1]
+                        : null;
+                    var headLabel = headEntry?.Label ?? "Connected";
+                    ViewportCaptureService.UploadForRecord(doc, session, session.TimelineHead, headLabel);
+                }
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
@@ -479,8 +494,8 @@ public static class ConnectService
         if (name.Equals("Rhino vault", StringComparison.OrdinalIgnoreCase)
             || name.Equals("rhino-session", StringComparison.OrdinalIgnoreCase))
             return "Untitled vault";
-        if (name.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase))
-            name = name[..^4].Trim();
+        if (name.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase) && name.Length > 4)
+            name = name.Substring(0, name.Length - 4).Trim();
         return string.IsNullOrWhiteSpace(name) ? "Untitled vault" : name;
     }
 

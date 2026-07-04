@@ -814,6 +814,8 @@ public static class CaptureService
             observedCommand ?? commandName,
             branchLabel);
 
+        ViewportCaptureService.UploadForRecord(doc, session, recordId, recordLabel);
+
         LearningJournal.RecordCapture(observedCommand, moves.Count, creates.Count, removedNodeIds.Count);
         if (modifies.Count > 0)
             LearningJournal.RecordReshape(observedCommand, modifies.Count);
