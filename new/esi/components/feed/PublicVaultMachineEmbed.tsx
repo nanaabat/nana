@@ -33,8 +33,19 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
     );
   }
 
-  const ext = frame.ext ?? "file";
-  const kind = frame.fileKind ?? "Design file";
+  const ext = frame.ext ?? "step";
+  const kind = frame.fileKind ?? (frame.eventKind === "action" ? "Rhino command" : "Design file");
+
+  if (!frame.previewUrl && frame.eventKind === "action") {
+    return (
+      <div key={frame.stateId} className="esi-tm-machine__project-file esi-tm-machine__project-file--action">
+        <p className="esi-tm-machine__file-kind">OOO History</p>
+        <p className="esi-tm-machine__file-name">{frame.label}</p>
+        {frame.actorLabel ? <p className="esi-tm-machine__file-ver">{frame.actorLabel}</p> : null}
+        <p className="esi-tm-machine__file-ver">{versionLabel}</p>
+      </div>
+    );
+  }
 
   return (
     <div key={frame.stateId} className="esi-tm-machine__project-file">
@@ -185,7 +196,9 @@ export function PublicVaultMachineEmbed({ projectId, projectTitle }: Props) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={f.previewUrl} alt="" className="esi-tm-machine__frame-img" />
               ) : (
-                <span className="esi-tm-machine__frame-fallback">{(f.ext ?? "file").toUpperCase()}</span>
+                <span className="esi-tm-machine__frame-fallback">
+                  {f.eventKind === "action" ? "CMD" : (f.ext ?? "file").toUpperCase()}
+                </span>
               )}
             </button>
           );

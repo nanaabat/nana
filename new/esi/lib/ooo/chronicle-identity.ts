@@ -1,0 +1,72 @@
+/**
+ * OOO Chronicle identity — one vault, any machine, history = time machine.
+ *
+ * Connect binds a local folder (.ooo/config.json) to a cloud vault (projects.id).
+ * OOO History rows are ooo_events; the spindle scrubs the same timeline on web + Rhino.
+ */
+
+export type OooVaultConfig = {
+  schema_version?: number;
+  vocabulary?: string;
+  vault: {
+    /** Must equal ESI projects.id — the only cross-device anchor. */
+    id: string | null;
+    title?: string | null;
+    slug?: string | null;
+  };
+  web_origin?: string | null;
+  working_branch?: string | null;
+};
+
+/** What Rhino / desktop must write under `.ooo/config.json` after Connect. */
+export function oooConfigForProject(input: {
+  projectId: string;
+  title: string;
+  slug?: string;
+  webOrigin: string;
+  workingBranch?: string;
+}): OooVaultConfig {
+  return {
+    schema_version: 1,
+    vocabulary: "ooo-v1",
+    vault: {
+      id: input.projectId,
+      title: input.title,
+      slug: input.slug ?? null,
+    },
+    web_origin: input.webOrigin.replace(/\/+$/, ""),
+    working_branch: input.workingBranch ?? "main",
+  };
+}
+
+export function isValidVaultBinding(config: OooVaultConfig | null, projectId: string): boolean {
+  return Boolean(config?.vault?.id && config.vault.id === projectId);
+}
+
+/** Ingest payload — one Rhino OOO History row. */
+export type OooHistoryIngestRow = {
+  /** Required for idempotent sync (Rhino row id or hash). */
+  client_event_id: string;
+  event_kind?: "intent" | "action" | "artifact" | "review" | "decision" | "merge" | "replay_marker" | "agent_task";
+  event_name: string;
+  /** Display label in History table, e.g. "ExtrudeCrv (2 objects): extrusion, object" */
+  change_unit_label?: string;
+  intent?: string;
+  lane_key?: "model" | "drawings" | "presentation" | "other";
+  branch_name?: string;
+  parent_client_event_id?: string;
+  source_tool?: string;
+  source_tool_version?: string;
+  adapter_version?: string;
+  actor_type?: "human" | "system" | "agent";
+  happened_at?: string;
+  payload?: Record<string, unknown>;
+  /** When Land creates a checkpoint, link optional state id. */
+  state_id?: string;
+};
+
+export const OOO_CONNECT_COPY = {
+  lede: "Connect binds this folder to one vault id. OOO History on any PC with the same id continues the same timeline.",
+  resume: "Open the project on another machine — use the same vault.id in .ooo/config.json and sync history.",
+  genesis: "Project genesis",
+} as const;
