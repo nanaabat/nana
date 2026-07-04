@@ -1,5 +1,5 @@
 /** Bump when EchoSetup.cmd install logic changes — check /api/rhino/setup/version after deploy. */
-export const ECHO_SETUP_VERSION = "1.4.2";
+export const ECHO_SETUP_VERSION = "1.4.3";
 
 export const ECHO_SETUP_INSTALL_METHOD = "yak" as const;
 
