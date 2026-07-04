@@ -34,6 +34,7 @@ public static class ConnectService
             return Result.Failure;
         }
 
+        EsiPlatformClient.OooSessionResponse? esiSession = null;
         if (EsiPlatformClient.IsConfigured)
         {
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
@@ -42,6 +43,8 @@ public static class ConnectService
                 if (!quiet) RhinoApp.WriteLine($"OOO: {gate.Message}");
                 return Result.Failure;
             }
+
+            esiSession = gate.Session;
 
             if (!string.IsNullOrWhiteSpace(gate.OooEndpoint)
                 && !string.Equals(
@@ -116,6 +119,16 @@ public static class ConnectService
 
         if (string.IsNullOrWhiteSpace(projectId))
         {
+            var linked = esiSession?.LinkedVaults;
+            if (linked is { Length: > 0 } && !quiet)
+            {
+                RhinoApp.WriteLine(
+                    "OOO: this file has no vault yet. To join an existing Esi timeline, open the .3dm "
+                    + "from your other PC, or set OOO_PROJECT_ID to one of:");
+                foreach (var v in linked)
+                    RhinoApp.WriteLine($"  • {v.VaultId} ({v.EsiProjectUrl})");
+            }
+
             if (!quiet && !string.IsNullOrWhiteSpace(doc.Path))
             {
                 var legacyPath = VaultAnchor.LegacyConfigPathForDocument(doc.Path);
@@ -234,7 +247,15 @@ public static class ConnectService
 
                 RhinoApp.WriteLine("OOO: use Move / Rotate / Scale on existing objects to grow history.");
                 if (OooRhinoFeature.LandEnabled)
+                {
                     RhinoApp.WriteLine("OOO: change object/layer color or material — Appearance rows appear; Land restores look (1C).");
+                    if (history.Entries.Length > 1)
+                    {
+                        RhinoApp.WriteLine(
+                            "OOO: to travel the full timeline on this PC, pick a history row and click Land "
+                            + "(or run OooLand). Merge branches with OooMergeBranch.");
+                    }
+                }
             }
 
             session.ConnectedDocumentPath = doc.Path;

@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -53,6 +54,7 @@ public static class EsiPlatformClient
     {
         public string? AppUrl { get; set; }
         public string? AccessToken { get; set; }
+        public string? RefreshToken { get; set; }
         public string? OooEndpoint { get; set; }
     }
 
@@ -117,6 +119,110 @@ public static class EsiPlatformClient
             return null;
         }
         set => _cachedToken = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    public static string? RefreshToken
+    {
+        get
+        {
+            var fromConfig = TryLoadConfig()?.RefreshToken;
+            return string.IsNullOrWhiteSpace(fromConfig) ? null : fromConfig.Trim();
+        }
+    }
+
+    /// <summary>Persist access + refresh tokens to ~/.esi/config.json (Echo Setup schema).</summary>
+    public static void PersistTokens(string accessToken, string? refreshToken = null)
+    {
+        try
+        {
+            var dir = ConfigDir();
+            Directory.CreateDirectory(dir);
+            var path = ConfigFilePath();
+            EsiLocalConfig cfg;
+            if (File.Exists(path))
+            {
+                cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions)
+                      ?? new EsiLocalConfig();
+            }
+            else
+            {
+                cfg = new EsiLocalConfig { AppUrl = AppUrl };
+            }
+
+            cfg.AccessToken = accessToken.Trim();
+            if (!string.IsNullOrWhiteSpace(refreshToken))
+                cfg.RefreshToken = refreshToken.Trim();
+            if (string.IsNullOrWhiteSpace(cfg.AppUrl) && !string.IsNullOrWhiteSpace(AppUrl))
+                cfg.AppUrl = AppUrl;
+
+            File.WriteAllText(path, JsonSerializer.Serialize(cfg, JsonOptions));
+            AccessToken = accessToken;
+        }
+        catch
+        {
+            // must not break modeling
+        }
+    }
+
+    private static bool TokenExpiresWithin(string jwt, TimeSpan within)
+    {
+        try
+        {
+            var parts = jwt.Split('.');
+            if (parts.Length < 2) return true;
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            switch (payload.Length % 4)
+            {
+                case 2: payload += "=="; break;
+                case 3: payload += "="; break;
+            }
+
+            using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload)));
+            if (!doc.RootElement.TryGetProperty("exp", out var expEl)) return true;
+            var exp = DateTimeOffset.FromUnixTimeSeconds(expEl.GetInt64());
+            return exp <= DateTimeOffset.UtcNow.Add(within);
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    /// <summary>Renew Supabase JWT using refresh_token stored by Echo Setup.</summary>
+    public static async Task<bool> TryRefreshAccessTokenAsync(CancellationToken ct = default)
+    {
+        var appUrl = AppUrl;
+        var refresh = RefreshToken;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(refresh))
+            return false;
+
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
+            var resp = await http
+                .PostAsJsonAsync("api/desktop/auth/refresh", new { refresh_token = refresh }, JsonOptions, ct)
+                .ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) return false;
+
+            var body = await resp.Content.ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct).ConfigureAwait(false);
+            if (body?.Token is null || string.IsNullOrWhiteSpace(body.Token)) return false;
+
+            PersistTokens(body.Token, body.RefreshToken ?? refresh);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private sealed class RefreshResponse
+    {
+        [JsonPropertyName("token")]
+        public string? Token { get; set; }
+
+        [JsonPropertyName("refresh_token")]
+        public string? RefreshToken { get; set; }
     }
 
     public sealed class VaultLinkResponse
@@ -216,8 +322,23 @@ public static class EsiPlatformClient
         [JsonPropertyName("core_token")]
         public string? CoreToken { get; set; }
 
+        [JsonPropertyName("linked_vaults")]
+        public LinkedVaultPayload[]? LinkedVaults { get; set; }
+
         [JsonPropertyName("subscription")]
         public SubscriptionPayload? Subscription { get; set; }
+    }
+
+    public sealed class LinkedVaultPayload
+    {
+        [JsonPropertyName("vault_id")]
+        public string VaultId { get; set; } = "";
+
+        [JsonPropertyName("esi_project_id")]
+        public string EsiProjectId { get; set; } = "";
+
+        [JsonPropertyName("esi_project_url")]
+        public string EsiProjectUrl { get; set; } = "";
     }
 
     public sealed class SubscriptionPayload
@@ -257,30 +378,45 @@ public static class EsiPlatformClient
             {
                 Ok = false,
                 Message =
-                    "Esi sign-in required — open Esi → Connect OOO for Rhino to authorize this machine, "
+                    "Esi sign-in required — open Esi → Echo to download Echo Setup and authorize this PC, "
                     + $"or save config to {ConfigFilePath()}",
             };
         }
 
+        // Proactively renew JWT before it expires (~1h Supabase default).
+        if (TokenExpiresWithin(token, TimeSpan.FromMinutes(10)))
+            await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+
+        token = AccessToken ?? token;
+
         try
         {
-            using var http = CreateAuthedHttp(appUrl, token);
-            var resp = await http.GetAsync("api/ooo/session", ct).ConfigureAwait(false);
-            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            var sessionResult = await FetchSessionAsync(appUrl, token, ct).ConfigureAwait(false);
+            if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                if (await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false))
+                {
+                    token = AccessToken!;
+                    sessionResult = await FetchSessionAsync(appUrl, token, ct).ConfigureAwait(false);
+                }
+            }
+
+            if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
                 return new ConnectGateResult
                 {
                     Ok = false,
                     AccessDenied = true,
-                    Message = "Esi session expired — sign in again and refresh ESI_ACCESS_TOKEN.",
+                    Message =
+                        "Esi session expired — open Esi → Echo, download Echo Setup again, and double-click it "
+                        + "(or sign in at " + appUrl.TrimEnd('/') + "/echo).",
                 };
             }
 
-            resp.EnsureSuccessStatusCode();
-            var session = await resp.Content.ReadFromJsonAsync<OooSessionResponse>(JsonOptions, ct)
-                .ConfigureAwait(false);
-            if (session is null)
+            if (!sessionResult.Ok || sessionResult.Session is null)
                 return new ConnectGateResult { Ok = false, Message = "Esi returned an empty session." };
+
+            var session = sessionResult.Session;
 
             if (!session.Ready)
             {
@@ -333,6 +469,35 @@ public static class EsiPlatformClient
                 Message = $"Could not reach Esi ({appUrl}): {ex.Message}",
             };
         }
+    }
+
+    private sealed class SessionFetchResult
+    {
+        public bool Ok { get; set; }
+        public System.Net.HttpStatusCode StatusCode { get; set; }
+        public OooSessionResponse? Session { get; set; }
+    }
+
+    private static async Task<SessionFetchResult> FetchSessionAsync(
+        string appUrl,
+        string token,
+        CancellationToken ct)
+    {
+        using var http = CreateAuthedHttp(appUrl, token);
+        var resp = await http.GetAsync("api/ooo/session", ct).ConfigureAwait(false);
+        OooSessionResponse? session = null;
+        if (resp.IsSuccessStatusCode)
+        {
+            session = await resp.Content.ReadFromJsonAsync<OooSessionResponse>(JsonOptions, ct)
+                .ConfigureAwait(false);
+        }
+
+        return new SessionFetchResult
+        {
+            Ok = resp.IsSuccessStatusCode,
+            StatusCode = resp.StatusCode,
+            Session = session,
+        };
     }
 
     public static void EmitFireAndForget(string eventName, Dictionary<string, object>? props = null)

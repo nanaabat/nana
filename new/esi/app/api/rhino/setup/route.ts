@@ -1,4 +1,4 @@
-import { getCurrentUser, getServerAccessToken } from "@/lib/auth/session";
+import { getCurrentUser, getServerAccessToken, getServerRefreshToken } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { env } from "@/config/env";
@@ -24,8 +24,16 @@ Write-Host "Echo authorized. Open Rhino and run OooConnect."
 `;
 }
 
-function buildConfigJson(appUrl: string, accessToken: string): string {
-  return JSON.stringify({ appUrl, accessToken }, null, 2);
+function buildConfigJson(appUrl: string, accessToken: string, refreshToken?: string | null): string {
+  return JSON.stringify(
+    {
+      appUrl,
+      accessToken,
+      ...(refreshToken ? { refreshToken } : {}),
+    },
+    null,
+    2,
+  );
 }
 
 export const runtime = "nodejs";
@@ -45,6 +53,8 @@ export async function GET(request: Request) {
       });
     }
 
+    const refreshToken = await getServerRefreshToken();
+
     const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
     const url = new URL(request.url);
     const download = url.searchParams.get("download");
@@ -53,7 +63,7 @@ export async function GET(request: Request) {
     const oooEndpoint = resolveOooCoreEndpoint();
 
     if (download === "config") {
-      return new Response(buildConfigJson(appUrl, token), {
+      return new Response(buildConfigJson(appUrl, token, refreshToken), {
         status: 200,
         headers: {
           "Content-Type": "application/json; charset=utf-8",
@@ -74,7 +84,7 @@ export async function GET(request: Request) {
 
     if (download === "auto" || download === "cmd") {
       const filename = echoSetupFilename(rhinoVersion);
-      return new Response(buildEchoSetupCmd(appUrl, token, rhinoVersion), {
+      return new Response(buildEchoSetupCmd(appUrl, token, rhinoVersion, refreshToken), {
         status: 200,
         headers: {
           "Content-Type": "application/octet-stream",
@@ -86,7 +96,7 @@ export async function GET(request: Request) {
     }
 
     if (download === "install") {
-      return new Response(buildFullInstallScript(appUrl, token, rhinoVersion), {
+      return new Response(buildFullInstallScript(appUrl, token, rhinoVersion, refreshToken), {
         status: 200,
         headers: {
           "Content-Type": "text/plain; charset=utf-8",

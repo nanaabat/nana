@@ -42,6 +42,21 @@ export async function getServerAccessToken(): Promise<string | null> {
   }
 }
 
+/** Server-only: Supabase refresh token for Rhino handoff (long-lived session renewal). */
+export async function getServerRefreshToken(): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null;
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    return session?.refresh_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Client-only: get session. Use in Client Components. */
 export async function getSession() {
   if (!isSupabaseConfigured()) return null;
