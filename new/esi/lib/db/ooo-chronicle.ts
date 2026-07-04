@@ -104,22 +104,62 @@ async function previewForStateId(stateId: string): Promise<{
   return { previewUrl, previewKind, filename, ext, fileKind };
 }
 
+const DEFAULT_BRANCH = "main";
+
+function normalizeBranchName(raw: unknown): string {
+  const name = raw != null ? String(raw).trim() : "";
+  return name || DEFAULT_BRANCH;
+}
+
+/** Distinct branch names on this vault — spindle filters by active branch. */
+export async function listOooChronicleBranches(projectId: string): Promise<string[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [DEFAULT_BRANCH];
+
+  const { data, error } = await admin
+    .from("ooo_events")
+    .select("branch_name")
+    .eq("project_id", projectId);
+
+  if (error) {
+    if (isMissingTable(error.message)) return [DEFAULT_BRANCH];
+    return [DEFAULT_BRANCH];
+  }
+
+  const names = new Set<string>();
+  for (const row of data ?? []) {
+    names.add(normalizeBranchName((row as { branch_name?: string | null }).branch_name));
+  }
+  if (names.size === 0) return [DEFAULT_BRANCH];
+  return [...names].sort((a, b) => (a === DEFAULT_BRANCH ? -1 : b === DEFAULT_BRANCH ? 1 : a.localeCompare(b)));
+}
+
 /** OOO History timeline — primary source for time machine + public chronicle. */
 export async function listOooChronicleTimeline(
   projectId: string,
   limit = 64,
+  branchName?: string | null,
 ): Promise<PublicChronicleFrame[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
-  const { data: events, error } = await admin
+  let query = admin
     .from("ooo_events")
     .select(
-      "id, state_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at",
+      "id, state_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name",
     )
-    .eq("project_id", projectId)
-    .order("happened_at", { ascending: true })
-    .limit(limit);
+    .eq("project_id", projectId);
+
+  const branch = branchName != null ? normalizeBranchName(branchName) : null;
+  if (branch) {
+    if (branch === DEFAULT_BRANCH) {
+      query = query.or(`branch_name.is.null,branch_name.eq.${DEFAULT_BRANCH}`);
+    } else {
+      query = query.eq("branch_name", branch);
+    }
+  }
+
+  const { data: events, error } = await query.order("happened_at", { ascending: true }).limit(limit);
 
   if (error) {
     if (isMissingTable(error.message)) return listStateCommitFallback(projectId, limit);
@@ -174,6 +214,7 @@ export async function listOooChronicleTimeline(
       eventKind: String(row.event_kind || "action"),
       actorLabel: actorLabel(String(row.actor_type || "human"), payload),
       oooEventId: String(row.id),
+      branchName: normalizeBranchName(row.branch_name),
     });
   }
 

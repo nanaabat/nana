@@ -26,7 +26,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
       : "Recently"
     : "No activity yet";
   const stateLabel =
-    project.state_count === 1 ? "1 state" : `${project.state_count} states`;
+    project.state_count === 0
+      ? "Waiting for first History sync"
+      : project.state_count === 1
+        ? "1 state"
+        : `${project.state_count} states`;
 
   const handleDelete = useCallback(
     async (e: React.MouseEvent) => {

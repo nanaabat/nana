@@ -650,6 +650,34 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   font-size: 0.58rem;
 }
 
+.esi-tm-machine__branch-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--esi-border);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.esi-tm-machine__branch-tab {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--esi-border);
+  background: transparent;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.esi-tm-machine__branch-tab.is-active {
+  color: var(--esi-text);
+  border-color: var(--esi-accent);
+  background: rgba(255, 255, 255, 0.06);
+}
+
 /* Memory engine menu — Time machine bezel dropdown (scales with OOO profiles) */
 .esi-tm-engine-menu {
   position: relative;
