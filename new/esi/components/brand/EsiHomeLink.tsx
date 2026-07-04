@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from "react";
+import { scrollLandingToHero } from "@/lib/landing/landing-home-scroll";
 
 type EsiHomeLinkProps = Omit<ComponentPropsWithoutRef<typeof Link>, "href"> & {
   children: ReactNode;
@@ -10,10 +11,8 @@ type EsiHomeLinkProps = Omit<ComponentPropsWithoutRef<typeof Link>, "href"> & {
 
 /** Scroll landing to top and drop section hashes. */
 export function scrollLandingHome() {
-  window.history.replaceState(null, "", window.location.pathname + window.location.search);
-  window.scrollTo({ top: 0, left: 0, behavior: "instant" in window ? ("instant" as ScrollBehavior) : "auto" });
+  scrollLandingToHero();
 }
-
 /** Logo / wordmark — always returns to the landing page from the top. */
 export function EsiHomeLink({ children, onClick, ...props }: EsiHomeLinkProps) {
   const pathname = usePathname() ?? "";
