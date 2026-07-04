@@ -26,6 +26,11 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Remind EchoSetup version bump
+        shell: pwsh
+        run: |
+          Write-Host "::notice::If this release ships new plugin behavior, bump ECHO_SETUP_VERSION in new/esi/lib/rhino/echo-setup-version.ts so testers can tell installs apart."
+
       - name: Build and pack
         shell: pwsh
         working-directory: ooo/connectors/ooo-for-rhino
