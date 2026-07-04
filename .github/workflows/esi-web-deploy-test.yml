@@ -36,9 +36,9 @@ jobs:
 
       - name: Align git author for Vercel Hobby deploy gate
         run: |
-          git config user.email "nanaabat22@gmail.com"
-          git config user.name "nana aprewa"
-          git commit --amend --no-edit --author="nana aprewa <nanaabat22@gmail.com>"
+          git config user.email "33605761+nanaabat@users.noreply.github.com"
+          git config user.name "nanaabat"
+          git commit --amend --no-edit --author="nanaabat <33605761+nanaabat@users.noreply.github.com>"
 
       - name: Deploy to Vercel (esi-test production)
         env:
