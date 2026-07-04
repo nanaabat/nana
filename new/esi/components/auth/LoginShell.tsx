@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EsiTagline } from "@/components/brand/EsiTagline";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { ESI_DESK } from "@/lib/copy/brand";
 import { LoginVisual } from "@/components/auth/LoginVisual";
 import { landing } from "@/components/landing/landing-content";
@@ -17,12 +18,11 @@ export function LoginShell({ children, returning = false }: LoginShellProps) {
   return (
     <div className="esi-auth">
       <header className="esi-auth__header">
-        <Link
-          href="/"
+        <EsiHomeLink
           className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
         >
           <EsiLogo />
-        </Link>
+        </EsiHomeLink>
         <nav className="esi-auth__nav" aria-label="Site">
           <Link href="#pricing" className={navLink}>
             Pricing

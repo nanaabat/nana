@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { WaitlistForm } from "@/components/pricing/WaitlistForm";
 import { WaitlistRollout } from "@/components/pricing/WaitlistRollout";
 import {
@@ -40,9 +41,9 @@ export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
             <Link href="/pricing" className="esi-checkout-split__back" aria-label="Back to pricing">
               ←
             </Link>
-            <Link href="/" className="esi-checkout-split__mark">
+            <EsiHomeLink className="esi-checkout-split__mark">
               <EsiLogoMark size={20} />
-            </Link>
+            </EsiHomeLink>
           </div>
 
           {content && tier ? (

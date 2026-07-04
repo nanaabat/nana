@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LandingPricing } from "@/components/landing/LandingPricing";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export default async function PricingPage() {
@@ -9,9 +10,9 @@ export default async function PricingPage() {
   return (
     <div className="esi-auth-page esi-pricing-page">
       <header className="esi-pricing-page__header">
-        <Link href="/" className="esi-pricing-page__logo">
+        <EsiHomeLink className="esi-pricing-page__logo">
           <EsiLogo />
-        </Link>
+        </EsiHomeLink>
         <nav className="esi-pricing-page__nav" aria-label="Account">
           <Link href="/login">Sign in</Link>
           {!user ? <Link href="/begin">Get started free</Link> : null}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EsiTagline } from "@/components/brand/EsiTagline";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { landing } from "@/components/landing/landing-content";
 import {
   esiSiteFooter,
@@ -19,12 +20,11 @@ export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFoot
     <footer className={`esi-site-footer${className ? ` ${className}` : ""}`}>
       <div className="esi-site-footer__inner">
         <div className="esi-site-footer__brand">
-          <Link
-            href="/"
+          <EsiHomeLink
             className="esi-site-footer__wordmark-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-pop-bg)]"
           >
             <span className="esi-site-footer__wordmark">{landing.hero.brandLine}</span>
-          </Link>
+          </EsiHomeLink>
 
           <p className="esi-site-footer__eyebrow">Chronicle</p>
           <p className="esi-site-footer__tagline">

@@ -3,6 +3,7 @@ import { ExploreDesignersGrid } from "@/components/explore/ExploreDesignersGrid"
 import { ExploreTimeMachineFeed } from "@/components/explore/ExploreTimeMachineFeed";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import { listExploreDesigners } from "@/lib/db/profiles";
@@ -22,9 +23,9 @@ export default async function ExplorePage() {
       </div>
 
       <header className="esi-signup__header">
-        <Link href="/" className="esi-signup__logo">
+        <EsiHomeLink className="esi-signup__logo">
           <EsiLogo />
-        </Link>
+        </EsiHomeLink>
         <nav className="esi-signup__nav" aria-label="Site">
           <Link href="/signup">Get started</Link>
           <Link href="/pricing">Pricing</Link>

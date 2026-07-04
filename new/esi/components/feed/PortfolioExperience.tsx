@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { ChronicleRail } from "@/components/feed/ChronicleRail";
 import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
 import { PublicProfileHero } from "@/components/feed/PublicProfileHero";
@@ -139,9 +140,9 @@ export function PortfolioExperience({
 
       {variant === "public" ? (
         <header className="esi-public-profile__header">
-          <Link href="/" className="esi-public-profile__brand">
+          <EsiHomeLink className="esi-public-profile__brand">
             Esi
-          </Link>
+          </EsiHomeLink>
           {isOwner ? (
             <Link href="/studio" className="esi-public-profile__owner-link">
               Time machine

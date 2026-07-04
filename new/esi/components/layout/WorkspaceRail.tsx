@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EsiWordmark } from "@/components/brand/EsiWordmark";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
 const PRIMARY = [
@@ -146,10 +147,10 @@ export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false,
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
-      <Link href="/studio" className="esi-workspace__rail-brand">
+      <EsiHomeLink className="esi-workspace__rail-brand">
         <EsiWordmark className="esi-wordmark" />
         <span className="esi-workspace__rail-tier">{planLabel}</span>
-      </Link>
+      </EsiHomeLink>
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">
         {PRIMARY.map(link)}

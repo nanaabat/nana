@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { ESI_DESK } from "@/lib/copy/brand";
 import { landing } from "@/components/landing-aba/landing-content";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
@@ -100,12 +101,11 @@ export function LandingSiteHeader() {
   return (
     <header className="esi-landing__header">
       <div className="esi-landing__header-inner">
-        <Link
-          href="/"
+        <EsiHomeLink
           className="esi-landing__logo-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
         >
           <EsiLogo />
-        </Link>
+        </EsiHomeLink>
 
         <nav className="esi-landing__header-nav" aria-label="Site">
           {menuOpen ? (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { EsiWordmark } from "@/components/brand/EsiWordmark";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { LandingSection } from "@/components/landing/LandingSection";
 import { LandingUiMockup } from "@/components/landing/LandingUiMockup";
@@ -81,12 +82,11 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
       <div className="relative z-10">
         <header className="esi-landing__header sticky top-0 z-40 border-b border-[var(--esi-border)]/90 bg-[var(--esi-bg)]/85 px-6 py-5 backdrop-blur-md md:px-10">
           <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-6">
-            <Link
-              href="/"
+            <EsiHomeLink
               className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
             >
               <EsiWordmark />
-            </Link>
+            </EsiHomeLink>
             <LandingHeader initialMe={initialMe} />
           </div>
         </header>
