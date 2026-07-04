@@ -25,7 +25,7 @@ export const TIME_MACHINE_STUDIO = {
   },
   ignition: {
     noVault: {
-      subtitle: "Link a vault. Pair your folder. OOO History fills the dial on web and Rhino.",
+      subtitle: "Link a vault, then OooConnect in Rhino — History fills the dial on web and CAD.",
       primaryCta: "Link first vault",
       secondaryCta: "See full demo",
       secondaryHref: "/demo",
@@ -49,8 +49,8 @@ export const TIME_MACHINE_STUDIO = {
     },
     path: [
       { label: "Vault", hint: "Create a home for the project" },
-      { label: "Pair", hint: "Connect desktop or upload" },
-      { label: "Scrub", hint: "Jump to any save on the dial" },
+      { label: "Connect", hint: "OooConnect binds the folder — no manual pairing" },
+      { label: "Scrub", hint: "Jump to any History row on the dial" },
     ] as const,
     tertiary: { label: "Get desktop", href: "/download/desktop" },
   },

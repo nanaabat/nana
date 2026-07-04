@@ -81,8 +81,8 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
         <div className="esi-studio-chronicle__empty">
           <p className="esi-studio-chronicle__empty-title">No commits yet</p>
           <p className="esi-studio-chronicle__empty-copy">
-            Link a vault and record your first state — desktop pairing or web upload — and it appears here on
-            the timeline.
+            Link a vault and run OooConnect in Rhino — History appears here automatically. Use web
+            upload only if the work never had OOO History.
           </p>
           {projects.length > 0 ? (
             <Link href={`/projects/${projects[0].id}`} className="esi-studio__cta">
