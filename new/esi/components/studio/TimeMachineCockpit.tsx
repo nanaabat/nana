@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { TimeMachineDisplay } from "@/components/studio/TimeMachineDisplay";
+import { ChronicleMachineDisplay } from "@/components/chronicle/ChronicleMachineDisplay";
 import { TimeMachineIgnition } from "@/components/studio/TimeMachineIgnition";
 import { TimeMachineOpening } from "@/components/studio/TimeMachineOpening";
 import { TIME_MACHINE_BRAND, TIME_MACHINE_STUDIO } from "@/lib/copy/time-machine";
+import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { StudioVaultChronicle } from "@/lib/db/states";
 import type { ProjectWithMeta } from "@/types/project";
 
 type TimeMachineCockpitProps = {
   projects: ProjectWithMeta[];
-  /** When set, skips API and uses showcase vaults (demo mode). */
   demoVaults?: StudioVaultChronicle[];
   demoProjectLinks?: boolean;
   selectedVaultId?: string | null;
@@ -28,11 +28,14 @@ export function TimeMachineCockpit({
   const [vaults, setVaults] = useState<StudioVaultChronicle[]>(demoVaults ?? []);
   const [loading, setLoading] = useState(!isDemo);
   const [internalVaultId, setInternalVaultId] = useState<string | null>(
-    demoVaults?.[0]?.project.id ?? null
+    demoVaults?.[0]?.project.id ?? null,
   );
   const selectedVaultId = controlledVaultId ?? internalVaultId;
   const setSelectedVaultId = onSelectVault ?? setInternalVaultId;
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [activeBranch, setActiveBranch] = useState("main");
+  const [branchFrames, setBranchFrames] = useState<PublicChronicleFrame[] | null>(null);
+  const [branchLoading, setBranchLoading] = useState(false);
 
   useEffect(() => {
     if (demoVaults?.length) {
@@ -65,30 +68,62 @@ export function TimeMachineCockpit({
       }
     }
     void load();
-  }, [projects, demoVaults]);
+  }, [projects, demoVaults, controlledVaultId, setSelectedVaultId]);
 
   const activeVault = useMemo(
     () => vaults.find((v) => v.project.id === selectedVaultId) ?? null,
-    [vaults, selectedVaultId]
+    [vaults, selectedVaultId],
   );
 
-  const states = activeVault?.states ?? [];
+  const waitingProject = useMemo(() => {
+    if (!selectedVaultId) return projects[0] ?? null;
+    return projects.find((p) => p.id === selectedVaultId) ?? projects[0] ?? null;
+  }, [projects, selectedVaultId]);
+
+  const frames = branchFrames ?? activeVault?.frames ?? [];
+  const branches = activeVault?.branches ?? ["main"];
 
   useEffect(() => {
-    if (!activeVault || activeVault.states.length === 0) return;
-    const sts = activeVault.states;
-    const currentIdx = sts.findIndex((s) => s.current);
-    setSelectedIndex(currentIdx >= 0 ? currentIdx : sts.length - 1);
-  }, [selectedVaultId, activeVault]);
+    setActiveBranch("main");
+    setBranchFrames(null);
+  }, [selectedVaultId]);
+
+  useEffect(() => {
+    if (!activeVault || isDemo || activeBranch === "main") {
+      setBranchFrames(null);
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      setBranchLoading(true);
+      try {
+        const qs = `?branch=${encodeURIComponent(activeBranch)}`;
+        const res = await fetch(
+          `/api/projects/${encodeURIComponent(activeVault.project.id)}/chronicle${qs}`,
+          { credentials: "include", cache: "no-store" },
+        );
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { frames?: PublicChronicleFrame[] };
+        if (!cancelled) setBranchFrames(json.frames ?? []);
+      } finally {
+        if (!cancelled) setBranchLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeVault, activeBranch, isDemo]);
+
+  useEffect(() => {
+    if (frames.length === 0) return;
+    setSelectedIndex(frames.length - 1);
+  }, [selectedVaultId, activeBranch, frames.length]);
 
   if (loading) {
     return (
-      <TimeMachineOpening
-        mode="loading"
-        stamp="live"
-        dialAnimate
-        subtitle=""
-      />
+      <TimeMachineOpening mode="loading" stamp="live" dialAnimate subtitle="" />
     );
   }
 
@@ -96,9 +131,13 @@ export function TimeMachineCockpit({
     return <TimeMachineIgnition variant="no-vault" />;
   }
 
-  if (vaults.length === 0) {
-    return <TimeMachineIgnition variant="awaiting-save" project={projects[0]} />;
+  const hasTimeline = vaults.some((v) => v.frames.length > 0 || v.states.length > 0);
+
+  if (!hasTimeline) {
+    return <TimeMachineIgnition variant="awaiting-history" project={waitingProject} />;
   }
+
+  const activeHasTimeline = Boolean(activeVault && (frames.length > 0 || activeVault.states.length > 0));
 
   return (
     <section className="esi-tm-cockpit" aria-labelledby="tm-cockpit-heading">
@@ -113,32 +152,51 @@ export function TimeMachineCockpit({
 
         {vaults.length > 1 ? (
           <div className="esi-tm-cockpit__vault-tabs" role="tablist" aria-label="Vaults">
-            {vaults.map((vault) => (
-              <button
-                key={vault.project.id}
-                type="button"
-                role="tab"
-                aria-selected={vault.project.id === selectedVaultId}
-                className={`esi-tm-cockpit__vault-tab${vault.project.id === selectedVaultId ? " is-active" : ""}`}
-                onClick={() => setSelectedVaultId(vault.project.id)}
-              >
-                {vault.project.title}
-                <span>{vault.project.state_count}</span>
-              </button>
-            ))}
+            {vaults.map((vault) => {
+              const stepCount = vault.frames.length || vault.project.event_count || vault.project.state_count;
+              return (
+                <button
+                  key={vault.project.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={vault.project.id === selectedVaultId}
+                  className={`esi-tm-cockpit__vault-tab${vault.project.id === selectedVaultId ? " is-active" : ""}`}
+                  onClick={() => setSelectedVaultId(vault.project.id)}
+                >
+                  {vault.project.title}
+                  <span>{stepCount}</span>
+                </button>
+              );
+            })}
           </div>
         ) : null}
       </header>
 
-      {activeVault && states.length > 0 ? (
-        <TimeMachineDisplay
-          vaultTitle={activeVault.project.title}
-          vaultId={activeVault.project.id}
-          states={states}
+      {activeVault && activeHasTimeline ? (
+        <ChronicleMachineDisplay
+          projectId={activeVault.project.id}
+          projectTitle={activeVault.project.title}
+          frames={frames}
           index={selectedIndex}
           onIndexChange={setSelectedIndex}
+          variant="studio"
           demoMode={demoProjectLinks}
+          loading={branchLoading}
+          branches={branches}
+          activeBranch={activeBranch}
+          onBranchChange={setActiveBranch}
         />
+      ) : activeVault ? (
+        <ChronicleMachineDisplay
+          projectId={activeVault.project.id}
+          projectTitle={activeVault.project.title}
+          frames={[]}
+          index={0}
+          onIndexChange={() => {}}
+          variant="studio"
+        />
+      ) : waitingProject ? (
+        <TimeMachineIgnition variant="awaiting-history" project={waitingProject} />
       ) : null}
     </section>
   );

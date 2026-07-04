@@ -17,7 +17,7 @@ export const TIME_MACHINE_BRAND = {
 
 export const TIME_MACHINE_STUDIO = {
   cockpit: {
-    lede: "Scrub the spindle — the vault appears in the viewport exactly as it was saved.",
+    lede: "Scrub the spindle — OOO History on web matches Rhino on any machine with the same vault id.",
   },
   loading: {
     line: "Loading your Chronicle…",
@@ -25,7 +25,7 @@ export const TIME_MACHINE_STUDIO = {
   },
   ignition: {
     noVault: {
-      subtitle: "Link a vault. Pair your folder. The dial fills with every save.",
+      subtitle: "Link a vault. Pair your folder. OOO History fills the dial on web and Rhino.",
       primaryCta: "Link first vault",
       secondaryCta: "See full demo",
       secondaryHref: "/demo",
@@ -38,6 +38,14 @@ export const TIME_MACHINE_STUDIO = {
       secondaryCta: "Preview the machine",
       secondaryHref: "/demo/studio",
       activePath: 2,
+    },
+    awaitingHistory: {
+      subtitle: (title: string) =>
+        `"${title}" is connected — waiting for first History sync from Rhino or web Land.`,
+      primaryCta: "Connect in Rhino",
+      secondaryCta: "Open vault",
+      secondaryHref: (projectId: string) => `/projects/${projectId}`,
+      activePath: 1,
     },
     path: [
       { label: "Vault", hint: "Create a home for the project" },

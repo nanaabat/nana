@@ -16,13 +16,22 @@ import type { User } from "@supabase/supabase-js";
 import type { ProjectWithMeta } from "@/types/project";
 import { buildPreviewPlan } from "@/lib/ooo/preview-planner";
 import { computeCanonicalHash } from "@/lib/ooo/canonical-hash";
+import {
+  getOooConnectSummary,
+  listOooChronicleBranches,
+  listOooChronicleTimeline,
+} from "@/lib/db/ooo-chronicle";
+import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 
 export type StudioVaultChronicle = {
   project: Pick<
     ProjectWithMeta,
     "id" | "title" | "slug" | "state_count" | "last_state_at" | "visibility"
-  >;
-  /** Oldest → newest for timeline rail */
+  > & { event_count: number };
+  /** Oldest → newest — OOO History (primary) */
+  frames: PublicChronicleFrame[];
+  branches: string[];
+  /** Legacy commits — kept for StudioChronicle rail until fully migrated */
   states: StateWithFile[];
 };
 
@@ -1127,8 +1136,7 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
     .from("projects")
     .select("id, title, slug, state_count, last_state_at, visibility")
     .eq("owner_id", user.id)
-    .gt("state_count", 0)
-    .order("last_state_at", { ascending: false });
+    .order("updated_at", { ascending: false });
 
   if (projectError) {
     throw new Error(`Failed to list vaults: ${projectError.message}`);
@@ -1161,18 +1169,41 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
     signedByProject.set(projectId, await signInlineAssetUrls(states));
   }
 
-  return projects.map((row) => {
+  const vaults: StudioVaultChronicle[] = [];
+
+  for (const row of projects) {
     const id = String(row.id);
-    return {
+    const summary = await getOooConnectSummary(id);
+    const [frames, branches] = await Promise.all([
+      listOooChronicleTimeline(id, 64, "main"),
+      listOooChronicleBranches(id),
+    ]);
+    const states = signedByProject.get(id) ?? [];
+    const hasTimeline = frames.length > 0 || states.length > 0;
+
+    if (!hasTimeline) continue;
+
+    vaults.push({
       project: {
         id,
         title: String(row.title),
         slug: String(row.slug ?? ""),
         state_count: Number(row.state_count ?? 0),
+        event_count: summary.eventCount,
         last_state_at: row.last_state_at != null ? String(row.last_state_at) : null,
         visibility: row.visibility as ProjectWithMeta["visibility"],
       },
-      states: signedByProject.get(id) ?? [],
-    };
+      frames,
+      branches,
+      states,
+    });
+  }
+
+  vaults.sort((a, b) => {
+    const aTime = a.frames[a.frames.length - 1]?.createdAt ?? a.project.last_state_at ?? "";
+    const bTime = b.frames[b.frames.length - 1]?.createdAt ?? b.project.last_state_at ?? "";
+    return bTime.localeCompare(aTime);
   });
+
+  return vaults;
 }

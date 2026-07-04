@@ -68,5 +68,6 @@ export type OooHistoryIngestRow = {
 export const OOO_CONNECT_COPY = {
   lede: "Connect binds this folder to one vault id. OOO History on any PC with the same id continues the same timeline.",
   resume: "Open the project on another machine — use the same vault.id in .ooo/config.json and sync history.",
+  offline: "Actions queue locally when offline; flush on reconnect using the same client_event_id.",
   genesis: "Project genesis",
 } as const;

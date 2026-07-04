@@ -50,6 +50,7 @@ export async function GET(_request: Request, context: RouteContext) {
     }),
     recent_steps: steps.slice(-5),
     ingest_url: `/api/projects/${projectId}/ooo/events`,
+    chronicle_url: `/api/projects/${projectId}/chronicle`,
     replay_url: `/api/projects/${projectId}/replay/events`,
   });
 }
