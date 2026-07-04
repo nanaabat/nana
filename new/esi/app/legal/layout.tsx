@@ -16,8 +16,14 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
             <Link href="/legal/terms" className="hover:text-[var(--esi-text)]">
               Terms
             </Link>
+            <Link href="/legal/usage-limits" className="hover:text-[var(--esi-text)]">
+              Usage limits
+            </Link>
             <Link href="/legal/privacy" className="hover:text-[var(--esi-text)]">
               Privacy
+            </Link>
+            <Link href="/echo" className="hover:text-[var(--esi-text)]">
+              Echo
             </Link>
           </nav>
         </div>

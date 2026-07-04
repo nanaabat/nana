@@ -31,8 +31,8 @@ export function EsiSiteFooter({ className = "", variant = "login" }: EsiSiteFoot
             <EsiTagline />
           </p>
 
-          <Link href="/download/desktop" className="esi-site-footer__release-notes">
-            View release notes
+          <Link href="/changelog" className="esi-site-footer__release-notes">
+            Changelog &amp; release notes
             <span className="esi-site-footer__release-notes-arrow" aria-hidden>
               →
             </span>

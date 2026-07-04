@@ -49,9 +49,13 @@ export default function TermsPage() {
               Machine). It requires a one-time install on each Windows PC you use.
             </li>
             <li>
-              Install is through Rhino&apos;s normal plugin mechanism (double-click{" "}
-              <code className="text-xs">.rhp</code> or Plug-in Manager). We do not require you to
-              run unsigned scripts; any optional automation is at your discretion.
+              Install is through Echo Setup (<code className="text-xs">EchoSetup-v*.cmd</code>)
+              from{" "}
+              <Link href="/echo" className="text-[var(--esi-accent)] underline underline-offset-2">
+                /echo
+              </Link>{" "}
+              while signed in — one double-click per PC. Manual install: drag{" "}
+              <code className="text-xs">Ooo.Rhino.rhp</code> into Rhino.
             </li>
             <li>
               Echo depends on hosted infrastructure (Esi web + OOO cloud). Outages may pause

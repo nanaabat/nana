@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      { source: "/demo", destination: "/explore" },
+      { source: "/demo/:path*", destination: "/explore" },
       { source: "/@nana-studio", destination: "/demo/profile" },
       { source: "/@:handle", destination: "/u/:handle" },
     ];
