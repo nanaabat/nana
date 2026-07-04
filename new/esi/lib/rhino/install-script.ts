@@ -120,6 +120,7 @@ function Install-EchoViaYak {
   $yakExe = Join-Path (Split-Path $RhinoExe -Parent) "Yak.exe"
   if (-not (Test-Path $yakExe)) { return $false }
 
+  $manifestPath = Join-Path $InstallDir "manifest.yml"
   $manifest = @"
 name: echo
 version: 1.0.0
@@ -127,17 +128,35 @@ authors:
   - OOO
 description: Echo for Rhino - Esi cloud sync
 "@
-  Set-Content -Path (Join-Path $InstallDir "manifest.yml") -Value $manifest -Encoding UTF8
+  Set-Content -Path $manifestPath -Value $manifest -Encoding UTF8
 
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
   Push-Location $InstallDir
   try {
-    & $yakExe build 2>&1 | Out-Null
+    $buildOut = @(& $yakExe build 2>&1)
+    $outText = ($buildOut | ForEach-Object { "$_" }) -join [Environment]::NewLine
+    if ($outText -match "Content version doesn't match manifest: '([^']+)'") {
+      $contentVer = $Matches[1]
+      $manifest = @"
+name: echo
+version: $contentVer
+authors:
+  - OOO
+description: Echo for Rhino - Esi cloud sync
+"@
+      Set-Content -Path $manifestPath -Value $manifest -Encoding UTF8
+      $null = @(& $yakExe build 2>&1)
+    }
     if ($LASTEXITCODE -ne 0) { return $false }
     $yakFile = Get-ChildItem -Filter "*.yak" | Select-Object -First 1
     if (-not $yakFile) { return $false }
-    & $yakExe install $yakFile.FullName 2>&1 | Out-Null
+    $null = @(& $yakExe install $yakFile.FullName 2>&1)
     if ($LASTEXITCODE -ne 0) { return $false }
+  } catch {
+    return $false
   } finally {
+    $ErrorActionPreference = $prevEap
     Pop-Location
   }
 
@@ -226,17 +245,17 @@ function Install-EchoForRhino {
 
   $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
 
-  Write-Host "  Registering Echo with Rhino (Package Manager)..." -ForegroundColor Cyan
+  Write-Host "  Registering Echo with Rhino..." -ForegroundColor Cyan
 
   $ok = $false
-  Write-Host "  Installing via Yak (Rhino Package Manager)..." -ForegroundColor Cyan
-  if (Install-EchoViaYak -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
+  Write-Host "  Installing via Plug-ins Load..." -ForegroundColor Cyan
+  if (Install-EchoViaPlugInsLoad -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
     $ok = $true
   }
 
-  if (-not $ok) {
-    Write-Host "  Retrying via Plug-ins Load..." -ForegroundColor Yellow
-    if (Install-EchoViaPlugInsLoad -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
+  if (-not $ok -and -not $wasInstalled) {
+    Write-Host "  Retrying via Yak (Package Manager)..." -ForegroundColor Yellow
+    if (Install-EchoViaYak -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
       $ok = $true
     }
   }
