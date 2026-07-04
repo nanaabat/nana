@@ -1,6 +1,8 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import { createProject } from "@/lib/db/projects";
+import { defaultVaultTitle } from "@/lib/ooo/default-vault-title";
 import { env } from "@/config/env";
 import type { OooVaultLink } from "@/types/ooo-moment";
 import type { User } from "@supabase/supabase-js";
@@ -76,7 +78,7 @@ export async function linkVaultToEsiProject(
     return existing;
   }
 
-  const title = (input.title?.trim() || "Rhino vault").slice(0, 120);
+  const title = defaultVaultTitle(input.title);
   const createdResult = await createProject(user, { title, visibility: "private" });
   if ("limitReached" in createdResult) {
     throw new Error("Project limit reached — upgrade or remove a vault before linking Rhino");
@@ -94,6 +96,9 @@ export async function linkVaultToEsiProject(
   });
 
   if (error) throw new Error(error.message);
+
+  const { ensureProjectGenesisEvent } = await import("@/lib/db/ooo-chronicle");
+  await ensureProjectGenesisEvent(created.id, user.id, title);
 
   return {
     vault_id: vaultId,

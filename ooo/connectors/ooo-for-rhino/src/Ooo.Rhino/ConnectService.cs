@@ -219,16 +219,28 @@ public static class ConnectService
             var unsaved = HistoryIndexService.CountRecordsAfter(session.SyncedRecordId, history);
 
             string? esiProjectUrl = Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
+            string? esiProjectId = null;
             if (EsiPlatformClient.IsConfigured)
             {
-                var docTitle = string.IsNullOrWhiteSpace(doc.Name) ? "Rhino vault" : doc.Name;
+                var docTitle = VaultTitleFromDocument(doc);
                 var link = EsiPlatformClient.LinkVaultAsync(projectId, docTitle).GetAwaiter().GetResult();
                 if (link != null && !string.IsNullOrWhiteSpace(link.EsiProjectUrl))
                 {
                     esiProjectUrl = link.EsiProjectUrl;
+                    esiProjectId = link.EsiProjectId;
                     if (!quiet)
                         RhinoApp.WriteLine($"OOO ↔ Esi: project linked — {esiProjectUrl}");
                 }
+            }
+
+            if (!string.IsNullOrWhiteSpace(esiProjectId))
+            {
+                var branchLabel = BranchService.DisplayLabel(projectId, session.TimelineId);
+                EsiPlatformClient.SyncChronicleHistoryFireAndForget(
+                    esiProjectId,
+                    VaultTitleFromDocument(doc),
+                    history.Entries,
+                    branchLabel);
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
@@ -458,6 +470,18 @@ public static class ConnectService
         }
 
         return null;
+    }
+
+    private static string VaultTitleFromDocument(RhinoDoc doc)
+    {
+        var name = doc.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name)) return "Untitled vault";
+        if (name.Equals("Rhino vault", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("rhino-session", StringComparison.OrdinalIgnoreCase))
+            return "Untitled vault";
+        if (name.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase))
+            name = name[..^4].Trim();
+        return string.IsNullOrWhiteSpace(name) ? "Untitled vault" : name;
     }
 
     /// <summary>Local MVP: OOO_API on localhost without Esi config.json.</summary>

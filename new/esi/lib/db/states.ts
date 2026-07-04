@@ -19,8 +19,8 @@ import { computeCanonicalHash } from "@/lib/ooo/canonical-hash";
 import {
   getOooConnectSummary,
   listOooChronicleBranches,
-  listOooChronicleTimeline,
 } from "@/lib/db/ooo-chronicle";
+import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 
 export type StudioVaultChronicle = {
@@ -1175,7 +1175,7 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
     const id = String(row.id);
     const summary = await getOooConnectSummary(id);
     const [frames, branches] = await Promise.all([
-      listOooChronicleTimeline(id, 64, "main"),
+      listUnifiedChronicleTimeline(id, 64, "main"),
       listOooChronicleBranches(id),
     ]);
     const states = signedByProject.get(id) ?? [];

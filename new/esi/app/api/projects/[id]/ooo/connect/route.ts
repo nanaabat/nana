@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getProjectRole } from "@/lib/db/project-access";
-import { getOooConnectSummary, listOooChronicleTimeline } from "@/lib/db/ooo-chronicle";
+import { getOooConnectSummary } from "@/lib/db/ooo-chronicle";
+import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { oooConfigForProject, OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
 import { env } from "@/config/env";
@@ -29,7 +30,7 @@ export async function GET(_request: Request, context: RouteContext) {
   if (error || !project) return NextResponse.json({ error: "Project not found" }, { status: 404 });
 
   const summary = await getOooConnectSummary(projectId);
-  const steps = await listOooChronicleTimeline(projectId, 8);
+  const steps = await listUnifiedChronicleTimeline(projectId, 8);
   const origin = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
 
   return NextResponse.json({
