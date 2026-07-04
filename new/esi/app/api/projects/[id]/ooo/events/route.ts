@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
-import { ensureProjectGenesisEvent, ingestOooHistoryRows } from "@/lib/db/ooo-chronicle";
+import { ingestRhinoHistoryBatch } from "@/lib/db/ooo-chronicle-bridge";
+import { defaultVaultTitle } from "@/lib/ooo/default-vault-title";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -39,14 +40,14 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   try {
-    if (body.ensure_genesis) {
-      await ensureProjectGenesisEvent(projectId, user.id, body.project_title ?? "Vault");
-    }
-
-    const result =
-      rows.length > 0
-        ? await ingestOooHistoryRows({ projectId, userId: user.id, rows })
-        : { inserted: 0, skipped: 0, ids: [] as string[] };
+    const title = defaultVaultTitle(body.project_title);
+    const result = await ingestRhinoHistoryBatch({
+      projectId,
+      userId: user.id,
+      projectTitle: title,
+      rows,
+      ensureGenesis: Boolean(body.ensure_genesis),
+    });
 
     return NextResponse.json({
       ok: true,

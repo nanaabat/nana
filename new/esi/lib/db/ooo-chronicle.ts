@@ -167,6 +167,9 @@ export async function listOooChronicleTimeline(
   }
 
   if (!events?.length) {
+    const { listMomentsChronicleFrames } = await import("@/lib/db/ooo-chronicle-bridge");
+    const moments = await listMomentsChronicleFrames(projectId);
+    if (moments.length > 0) return moments.slice(-limit);
     return listStateCommitFallback(projectId, limit);
   }
 

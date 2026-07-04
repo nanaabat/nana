@@ -247,6 +247,82 @@ public static class EsiPlatformClient
         return await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
     }
 
+    public static void SyncChronicleHistoryFireAndForget(
+        string esiProjectId,
+        string? projectTitle,
+        IReadOnlyList<HistoryEntry> entries,
+        string? branchLabel)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(esiProjectId) || entries.Count == 0) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await SyncChronicleHistoryAsync(esiProjectId, projectTitle, entries, branchLabel)
+                    .ConfigureAwait(false);
+            }
+            catch
+            {
+                // chronicle mirror must not break modeling
+            }
+        });
+    }
+
+    public static async Task SyncChronicleHistoryAsync(
+        string esiProjectId,
+        string? projectTitle,
+        IReadOnlyList<HistoryEntry> entries,
+        string? branchLabel,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+
+        using var http = CreateAuthedHttp(appUrl, token);
+        var events = new List<Dictionary<string, object?>>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.RecordId)) continue;
+            var label = !string.IsNullOrWhiteSpace(entry.Label)
+                ? entry.Label
+                : (!string.IsNullOrWhiteSpace(entry.Tool) ? entry.Tool : "History step");
+            events.Add(new Dictionary<string, object?>
+            {
+                ["client_event_id"] = entry.RecordId,
+                ["event_kind"] = "action",
+                ["event_name"] = !string.IsNullOrWhiteSpace(entry.Tool) ? entry.Tool : "rhino_action",
+                ["change_unit_label"] = label,
+                ["branch_name"] = branchLabel ?? "main",
+                ["source_tool"] = "rhino",
+                ["actor_type"] = "human",
+                ["happened_at"] = string.IsNullOrWhiteSpace(entry.Timestamp)
+                    ? DateTime.UtcNow.ToString("o")
+                    : entry.Timestamp,
+                ["payload"] = new Dictionary<string, object?>
+                {
+                    ["actor_label"] = string.IsNullOrWhiteSpace(entry.Actor) ? "Owner" : entry.Actor,
+                    ["record_id"] = entry.RecordId,
+                    ["timeline_id"] = entry.TimelineId,
+                },
+            });
+        }
+
+        if (events.Count == 0) return;
+
+        var body = new Dictionary<string, object?>
+        {
+            ["ensure_genesis"] = true,
+            ["project_title"] = projectTitle,
+            ["events"] = events,
+        };
+
+        var resp = await http
+            .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/events", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+    }
+
     /// <summary>Mirror one OOO record to Esi Time Machine (moment).</summary>
     public static void SyncMomentFireAndForget(
         string vaultId,

@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
+import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import { linkVaultToEsiProject } from "@/lib/db/ooo-vault-links";
 
 export async function POST(request: Request) {
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
       title: body.title,
       fork_parent_vault_id: body.fork_parent_vault_id ?? null,
     });
+    await syncMomentsToChronicle(link.esi_project_id, user!.id).catch(() => 0);
     return jsonOk(request, link);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "link_failed";

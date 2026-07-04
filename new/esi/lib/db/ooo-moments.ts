@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { mirrorMomentToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import type { OooMoment, OooTimelineLane } from "@/types/ooo-moment";
 
 export async function upsertOooMoment(input: {
@@ -33,6 +34,24 @@ export async function upsertOooMoment(input: {
   if (error) {
     if (/ooo_moments|relation|does not exist/i.test(error.message)) return;
     throw new Error(error.message);
+  }
+
+  const moment: OooMoment = {
+    id: "",
+    vault_id: input.vault_id,
+    record_id: input.record_id,
+    timeline_id: timelineId,
+    label: input.label ?? null,
+    actor: input.actor ?? null,
+    command: input.command ?? null,
+    branch_label: input.branch_label ?? null,
+    recorded_at: input.recorded_at ?? new Date().toISOString(),
+  };
+
+  try {
+    await mirrorMomentToChronicle({ userId: input.user_id, vaultId: input.vault_id, moment });
+  } catch {
+    /* chronicle mirror must not break Rhino capture */
   }
 
   if (input.branch_label) {

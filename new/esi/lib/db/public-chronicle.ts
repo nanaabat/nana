@@ -1,4 +1,5 @@
-import { listOooChronicleBranches, listOooChronicleTimeline } from "@/lib/db/ooo-chronicle";
+import { listOooChronicleBranches } from "@/lib/db/ooo-chronicle";
+import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
 import { canReadProject, getProjectRole } from "@/lib/db/project-access";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
@@ -51,7 +52,7 @@ export async function listProjectChronicle(
   if (!allowed) return null;
 
   const [frames, branches] = await Promise.all([
-    listOooChronicleTimeline(projectId, options?.limit ?? 64, options?.branchName ?? null),
+    listUnifiedChronicleTimeline(projectId, options?.limit ?? 64, options?.branchName ?? null),
     listOooChronicleBranches(projectId),
   ]);
 
