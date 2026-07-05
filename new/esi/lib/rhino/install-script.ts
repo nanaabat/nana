@@ -346,7 +346,7 @@ if (-not $installed) {
   exit 1
 }
 
-Write-Host "  Done! Open Rhino — you should see: OOO for Rhino v$EchoSetupVersion loaded" -ForegroundColor Green
+Write-Host "  Done! Open Rhino - you should see: OOO for Rhino v$EchoSetupVersion loaded" -ForegroundColor Green
 Write-Host "  Then run OooVersion, open a saved .3dm, and run OooConnect" -ForegroundColor Green
 Write-Host ""
 `;
