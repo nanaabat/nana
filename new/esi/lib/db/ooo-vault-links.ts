@@ -73,8 +73,10 @@ export async function syncVaultProjectTitle(
   const next = defaultVaultTitle(title);
   if (!next || next === "Untitled vault") return;
 
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const admin = createSupabaseServiceRoleClient();
+  const client = admin ?? (await createSupabaseServerClient());
+
+  const { error } = await client
     .from("projects")
     .update({ title: next, updated_at: new Date().toISOString() })
     .eq("id", projectId)

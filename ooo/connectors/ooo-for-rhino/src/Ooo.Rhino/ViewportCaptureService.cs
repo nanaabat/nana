@@ -1,7 +1,5 @@
 using System;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.IO;
+using System.Threading.Tasks;
 using Ooo.Client;
 using Rhino;
 
@@ -21,10 +19,10 @@ public static class ViewportCaptureService
 
         try
         {
-            using var bitmap = view.CaptureToBitmap(new Size(width, height));
+            using var bitmap = view.CaptureToBitmap(new System.Drawing.Size(width, height));
             if (bitmap == null) return null;
-            using var ms = new MemoryStream();
-            bitmap.Save(ms, ImageFormat.Png);
+            using var ms = new System.IO.MemoryStream();
+            bitmap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
             return ms.ToArray();
         }
         catch (Exception ex)
@@ -41,18 +39,39 @@ public static class ViewportCaptureService
         string? label)
     {
         if (!EsiPlatformClient.IsConfigured) return;
-        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
-        if (string.IsNullOrWhiteSpace(esiProjectId)) return;
         if (string.IsNullOrWhiteSpace(recordId)) return;
         if (session.SuppressCapture) return;
 
-        var png = CaptureActiveViewportPng(doc);
-        if (png == null || png.Length == 0) return;
+        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
+        if (string.IsNullOrWhiteSpace(esiProjectId))
+        {
+            RhinoApp.WriteLine("OOO: Esi viewport skipped — vault not linked (run OooConnect after Echo Setup v1.5.3+)");
+            return;
+        }
 
-        EsiPlatformClient.UploadViewportFireAndForget(
-            esiProjectId,
-            recordId,
-            png,
-            label);
+        var png = CaptureActiveViewportPng(doc);
+        if (png == null || png.Length == 0)
+        {
+            RhinoApp.WriteLine("OOO: Esi viewport skipped — could not capture Rhino view");
+            return;
+        }
+
+        var capturedRecordId = recordId;
+        var capturedLabel = label;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await EsiPlatformClient.UploadViewportAsync(esiProjectId, capturedRecordId, png, capturedLabel)
+                    .ConfigureAwait(false);
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                    RhinoApp.WriteLine($"OOO: Esi viewport synced ({capturedRecordId})")));
+            }
+            catch (Exception ex)
+            {
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                    RhinoApp.WriteLine($"OOO: Esi viewport failed — {ex.Message}")));
+            }
+        });
     }
 }
