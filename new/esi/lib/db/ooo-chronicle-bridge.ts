@@ -149,14 +149,53 @@ export async function listMomentsChronicleFrames(projectId: string): Promise<Pub
   return enrichFramesWithViewportPreviews(projectId, frames);
 }
 
+/** Ensure Rhino vault.id is linked to this Esi project when batch ingest includes vault_id. */
+async function ensureVaultLinkForProject(
+  userId: string,
+  projectId: string,
+  vaultId: string,
+): Promise<void> {
+  const trimmed = vaultId.trim();
+  if (!trimmed) return;
+
+  const byVault = await getVaultLinkByVaultId(trimmed);
+  if (byVault) {
+    if (byVault.owner_id === userId && byVault.esi_project_id !== projectId) {
+      const admin = createSupabaseServiceRoleClient();
+      await admin
+        ?.from("ooo_vault_links")
+        .update({ esi_project_id: projectId })
+        .eq("vault_id", trimmed)
+        .eq("owner_id", userId);
+    }
+    return;
+  }
+
+  const byProject = await getVaultLinkByProjectId(projectId);
+  if (byProject) return;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+
+  await admin.from("ooo_vault_links").insert({
+    vault_id: trimmed,
+    esi_project_id: projectId,
+    owner_id: userId,
+  });
+}
+
 export async function ingestRhinoHistoryBatch(input: {
   projectId: string;
   userId: string;
   projectTitle?: string;
+  vaultId?: string | null;
   rows: OooHistoryIngestRow[];
   ensureGenesis?: boolean;
 }) {
   const { ensureProjectGenesisEvent } = await import("@/lib/db/ooo-chronicle");
+  if (input.vaultId?.trim()) {
+    await ensureVaultLinkForProject(input.userId, input.projectId, input.vaultId).catch(() => {});
+  }
   if (input.ensureGenesis) {
     await ensureProjectGenesisEvent(
       input.projectId,
