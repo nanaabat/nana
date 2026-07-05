@@ -45,17 +45,37 @@ jobs:
 
       - name: Resolve Vercel project id
         id: vercel_meta
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
         run: |
           PROJECT_ID="${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}"
           if [ -z "$PROJECT_ID" ]; then
-            PROJECT_ID=$(node -p "require('./vercel-esi-test.project.json').projectId")
-            echo "::notice::VERCEL_PROJECT_ID_ESI_TEST secret missing — using vercel-esi-test.project.json ($PROJECT_ID)"
+            for URL in \
+              "https://api.vercel.com/v9/projects/esi-test?teamId=${VERCEL_ORG_ID}" \
+              "https://api.vercel.com/v9/projects/esi-test"
+            do
+              RESP=$(curl -fsS -H "Authorization: Bearer ${VERCEL_TOKEN}" "$URL" || true)
+              CANDIDATE=$(printf '%s' "$RESP" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const j=JSON.parse(s);if(j.id)console.log(j.id)}catch{}})")
+              if [ -n "$CANDIDATE" ]; then
+                PROJECT_ID="$CANDIDATE"
+                echo "::notice::Resolved esi-test project id via Vercel API: $PROJECT_ID"
+                break
+              fi
+            done
+          fi
+          if [ -z "$PROJECT_ID" ]; then
+            PROJECT_ID=$(node -p "require('./vercel-esi-test.project.json').projectId" 2>/dev/null || true)
+            if [ -n "$PROJECT_ID" ]; then
+              echo "::notice::Falling back to vercel-esi-test.project.json ($PROJECT_ID)"
+            fi
+          fi
+          if [ -z "$PROJECT_ID" ]; then
+            echo "::error::Set GitHub secret VERCEL_PROJECT_ID_ESI_TEST (Vercel → esi-test → Settings → General → Project ID)"
+            exit 1
           fi
           echo "project_id=$PROJECT_ID" >> "$GITHUB_OUTPUT"
-          EXPECTED=$(node -p "require('./lib/rhino/echo-setup-version.ts')?.ECHO_SETUP_VERSION" 2>/dev/null || true)
-          if [ -z "$EXPECTED" ]; then
-            EXPECTED=$(grep -oE 'ECHO_SETUP_VERSION = \"[^\"]+\"' lib/rhino/echo-setup-version.ts | head -1 | sed 's/.*\"\(.*\)\"/\1/')
-          fi
+          EXPECTED=$(grep -oE 'ECHO_SETUP_VERSION = "[^"]+"' lib/rhino/echo-setup-version.ts | head -1 | sed 's/.*"\(.*\)"/\1/')
           echo "expected_version=$EXPECTED" >> "$GITHUB_OUTPUT"
 
       - name: Deploy to Vercel (esi-test production)
