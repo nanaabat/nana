@@ -79,7 +79,7 @@ function Test-ValidPluginBundle([string]$Dir) {
   return ($b[0] -eq 0x4D -and $b[1] -eq 0x5A)
 }
 
-function Test-EchoPluginInstalled([string]$Major) {
+function Test-EchoPluginInstalled([string]$Major, [string]$ExpectedRhp) {
   try {
     $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
     $plugKey = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
@@ -88,9 +88,25 @@ function Test-EchoPluginInstalled([string]$Major) {
     $fileOut = reg query "$plugKey\\PlugIn" /v FileName 2>$null
     if (-not $fileOut) { return $false }
     $file = ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
-    return [bool]($file -and (Test-Path -LiteralPath $file))
+    if (-not ($file -and (Test-Path -LiteralPath $file))) { return $false }
+    if ($ExpectedRhp) {
+      $expected = (Resolve-Path -LiteralPath $ExpectedRhp -ErrorAction SilentlyContinue).Path
+      $actual = (Resolve-Path -LiteralPath $file -ErrorAction SilentlyContinue).Path
+      if ($expected -and $actual -and ($expected -ine $actual)) { return $false }
+    }
+    return $true
   } catch {
     return $false
+  }
+}
+
+function Uninstall-EchoYakPackage {
+  param([string]$RhinoExe)
+  $yakExe = Join-Path (Split-Path $RhinoExe -Parent) "Yak.exe"
+  if (-not (Test-Path $yakExe)) { return }
+  Write-Host "  Removing old Yak Package Manager copy (if any)..." -ForegroundColor Yellow
+  foreach ($pkg in @("echo", "Ooo.Rhino", "ooo.rhino")) {
+    $null = @(& $yakExe uninstall $pkg 2>&1)
   }
 }
 
@@ -136,10 +152,10 @@ function Install-EchoViaYak {
   $manifestPath = Join-Path $InstallDir "manifest.yml"
   $manifest = @"
 name: echo
-version: 1.0.0
+version: $EchoSetupVersion
 authors:
   - OOO
-description: Echo for Rhino - Esi cloud sync
+description: Echo for Rhino v$EchoSetupVersion - Esi cloud sync
 "@
   Set-Content -Path $manifestPath -Value $manifest -Encoding UTF8
 
@@ -174,7 +190,8 @@ description: Echo for Rhino - Esi cloud sync
   }
 
   Start-RhinoBrief -RhinoExe $RhinoExe
-  return (Test-EchoPluginInstalled $Major)
+  $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
+  return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
 }
 
 function Install-EchoViaPlugInsLoad {
@@ -188,10 +205,10 @@ function Install-EchoViaPlugInsLoad {
   Enable-EchoLoadProtection $Major
   $loadMacro = "_-Options _PlugIns _Load ($rhpMacro) _Enter _-Exit"
   [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 240)
-  if (Test-EchoPluginInstalled $Major) { return $true }
+  if (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp) { return $true }
   $loadMacro2 = '_-PlugIns _Load "' + $rhp + '" _Enter _-Exit'
   [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro2 -TimeoutSec 240)
-  return (Test-EchoPluginInstalled $Major)
+  return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
 }
 
 function Install-EchoViaRegistry {
@@ -209,7 +226,7 @@ function Install-EchoViaRegistry {
   reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
   reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
   Start-RhinoBrief -RhinoExe $RhinoExe
-  return (Test-EchoPluginInstalled $Major)
+  return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
 }
 
 function Install-EchoForRhino {
@@ -221,9 +238,13 @@ function Install-EchoForRhino {
   )
   if (-not (Test-Path $RhinoExe)) { return $false }
 
-  $wasInstalled = Test-EchoPluginInstalled $Major
+  $expectedRhp = Join-Path $installDir "Ooo.Rhino.rhp"
+  Uninstall-EchoYakPackage -RhinoExe $RhinoExe
+  $wasInstalled = Test-EchoPluginInstalled -Major $Major -ExpectedRhp $expectedRhp
   if ($wasInstalled) {
-    Write-Host "  Echo already registered - refreshing from latest bundle..." -ForegroundColor Yellow
+    Write-Host "  Echo v$EchoSetupVersion already on ProgramData path - refreshing bundle..." -ForegroundColor Yellow
+  } elseif (Test-EchoPluginInstalled -Major $Major) {
+    Write-Host "  Replacing old Echo copy (Yak or other path) with v$EchoSetupVersion..." -ForegroundColor Yellow
   }
 
   Write-Host "  Installing Echo for $Label..." -ForegroundColor Cyan
@@ -266,7 +287,7 @@ function Install-EchoForRhino {
     $ok = $true
   }
 
-  if (-not $ok -and -not $wasInstalled) {
+  if (-not $ok) {
     Write-Host "  Retrying via Yak (Package Manager)..." -ForegroundColor Yellow
     if (Install-EchoViaYak -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
       $ok = $true
@@ -281,16 +302,17 @@ function Install-EchoForRhino {
   }
 
   if ($ok) {
+    Set-Content -Path (Join-Path $installDir "echo-plugin-version.txt") -Value $EchoSetupVersion -Encoding UTF8 -Force
     if ($wasInstalled) {
-      Write-Host "  [OK] Echo refreshed for $Label (OooConnect available)" -ForegroundColor Green
+      Write-Host "  [OK] Echo v$EchoSetupVersion refreshed for $Label (run OooVersion in Rhino to confirm)" -ForegroundColor Green
     } else {
-      Write-Host "  [OK] Echo newly installed for $Label (OooConnect available)" -ForegroundColor Green
+      Write-Host "  [OK] Echo v$EchoSetupVersion installed for $Label (run OooVersion in Rhino to confirm)" -ForegroundColor Green
     }
     return $true
   }
 
   Write-Host "  Auto-install could not register Echo in $Label" -ForegroundColor Red
-  Write-Host "  Manual (30 seconds): open Rhino, then drag this file into the Rhino window:" -ForegroundColor Yellow
+  Write-Host "  If Package Manager still shows Ooo.Rhino v1.0.0: uninstall it there, then drag:" -ForegroundColor Yellow
   Write-Host "  $rhp" -ForegroundColor Yellow
   Write-Host "  (Do not double-click the .rhp file - that causes File Open Error)" -ForegroundColor Yellow
   try { Start-Process "explorer.exe" -ArgumentList $installDir } catch {}
@@ -324,8 +346,8 @@ if (-not $installed) {
   exit 1
 }
 
-Write-Host "  Done! Open Rhino, open a saved .3dm, and run: OooConnect" -ForegroundColor Green
-Write-Host "  Saves sync to Esi cloud - view your timeline on the Echo tab." -ForegroundColor Green
+Write-Host "  Done! Open Rhino — you should see: OOO for Rhino v$EchoSetupVersion loaded" -ForegroundColor Green
+Write-Host "  Then run OooVersion, open a saved .3dm, and run OooConnect" -ForegroundColor Green
 Write-Host ""
 `;
 
