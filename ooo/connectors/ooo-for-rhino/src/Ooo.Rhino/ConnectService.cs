@@ -248,14 +248,23 @@ public static class ConnectService
             else if (!string.IsNullOrWhiteSpace(esiProjectUrl))
             {
                 session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(esiProjectUrl);
+                session.EsiProjectUrl = esiProjectUrl;
             }
 
+            esiProjectId = EsiPlatformClient.ResolveEsiProjectId(projectId, esiProjectId ?? session.EsiProjectId);
             if (!string.IsNullOrWhiteSpace(esiProjectId))
             {
+                session.EsiProjectId = esiProjectId;
+                if (string.IsNullOrWhiteSpace(session.EsiProjectUrl))
+                    session.EsiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(projectId);
+
+                var docTitle = VaultTitleFromDocument(doc);
+                EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, docTitle);
+
                 var branchLabel = BranchService.DisplayLabel(projectId, session.TimelineId);
                 EsiPlatformClient.SyncChronicleHistoryFireAndForget(
                     esiProjectId,
-                    VaultTitleFromDocument(doc),
+                    docTitle,
                     history.Entries,
                     branchLabel);
 
@@ -267,6 +276,15 @@ public static class ConnectService
                     var headLabel = headEntry?.Label ?? "Connected";
                     ViewportCaptureService.UploadForRecord(doc, session, session.TimelineHead, headLabel);
                 }
+
+                if (!quiet)
+                {
+                    RhinoApp.WriteLine($"OOO ↔ Esi: viewport + title sync → {esiProjectId} ({docTitle})");
+                }
+            }
+            else if (EsiPlatformClient.IsConfigured && !quiet)
+            {
+                RhinoApp.WriteLine("OOO ↔ Esi: vault link missing — re-download Echo Setup v1.5.3+ and run OooConnect");
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);

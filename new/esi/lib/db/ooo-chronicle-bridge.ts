@@ -1,5 +1,5 @@
 import { ingestOooHistoryRows, listOooChronicleTimeline } from "@/lib/db/ooo-chronicle";
-import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
+import { previewUrlForViewportPayload, viewportPreviewApiUrl } from "@/lib/db/ooo-viewport-capture";
 import { getVaultLinkByProjectId, getVaultLinkByVaultId } from "@/lib/db/ooo-vault-links";
 import { listOooMoments } from "@/lib/db/ooo-moments";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -118,7 +118,14 @@ export async function enrichFramesWithViewportPreviews(
       const payload = key ? payloadByRecord.get(key) : undefined;
       if (!payload) return frame;
 
-      const viewportUrl = await previewUrlForViewportPayload(payload);
+      const viewportUrl = await previewUrlForViewportPayload(payload, projectId, key);
+      if (!viewportUrl && payload.viewport_storage_path) {
+        return {
+          ...frame,
+          previewUrl: viewportPreviewApiUrl(projectId, key),
+          previewKind: "image" as const,
+        };
+      }
       if (!viewportUrl) return frame;
 
       return {

@@ -147,7 +147,7 @@ export async function listOooChronicleTimeline(
   let query = admin
     .from("ooo_events")
     .select(
-      "id, state_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name",
+      "id, state_id, client_event_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name",
     )
     .eq("project_id", projectId);
 
@@ -183,6 +183,7 @@ export async function listOooChronicleTimeline(
       row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {};
     const label = displayLabel(row);
     const stateId = row.state_id != null ? String(row.state_id) : null;
+    const clientEventId = row.client_event_id != null ? String(row.client_event_id) : null;
 
     let previewUrl: string | null = null;
     let previewKind: PublicChronicleFrame["previewKind"] = "none";
@@ -190,7 +191,7 @@ export async function listOooChronicleTimeline(
     let ext: string | undefined;
     let fileKind: string | undefined;
 
-    const viewportUrl = await previewUrlForViewportPayload(payload);
+    const viewportUrl = await previewUrlForViewportPayload(payload, projectId, clientEventId);
     if (viewportUrl) {
       previewUrl = viewportUrl;
       previewKind = "image";

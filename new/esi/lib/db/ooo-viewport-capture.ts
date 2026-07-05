@@ -5,6 +5,10 @@ import { createSignedUrlForStoragePath } from "@/lib/db/states";
 
 const STORAGE_BUCKET = "state-files";
 
+export function viewportPreviewApiUrl(projectId: string, clientEventId: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/ooo/viewport/preview?client_event_id=${encodeURIComponent(clientEventId)}`;
+}
+
 export function oooViewportStoragePath(
   projectId: string,
   clientEventId: string,
@@ -75,14 +79,35 @@ export async function attachOooViewportCapture(input: {
     });
   }
 
-  const previewUrl = await createSignedUrlForStoragePath(storagePath);
+  const previewUrl = viewportPreviewApiUrl(input.projectId, input.clientEventId);
   return { storagePath, previewUrl };
+}
+
+/** Load a stored viewport PNG for same-origin preview (time machine spindle). */
+export async function loadOooViewportPng(input: {
+  projectId: string;
+  clientEventId: string;
+}): Promise<{ bytes: Uint8Array; storagePath: string } | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const storagePath = oooViewportStoragePath(input.projectId, input.clientEventId);
+  const { data, error } = await admin.storage.from(STORAGE_BUCKET).download(storagePath);
+  if (error || !data) return null;
+
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  if (bytes.length === 0) return null;
+  return { bytes, storagePath };
 }
 
 export async function previewUrlForViewportPayload(
   payload: Record<string, unknown>,
+  projectId: string,
+  clientEventId?: string | null,
 ): Promise<string | null> {
   const path = payload.viewport_storage_path;
   if (typeof path !== "string" || !path.trim()) return null;
+  const eventId = clientEventId?.trim();
+  if (eventId && projectId) return viewportPreviewApiUrl(projectId, eventId);
   return createSignedUrlForStoragePath(path.trim());
 }
