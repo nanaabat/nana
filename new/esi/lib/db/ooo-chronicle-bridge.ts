@@ -156,6 +156,11 @@ export async function ingestRhinoHistoryBatch(input: {
     );
   }
 
+  if (input.projectTitle?.trim()) {
+    const { syncVaultProjectTitle } = await import("@/lib/db/ooo-vault-links");
+    await syncVaultProjectTitle(input.userId, input.projectId, input.projectTitle).catch(() => {});
+  }
+
   if (input.rows.length === 0) {
     return { inserted: 0, skipped: 0, ids: [] as string[] };
   }

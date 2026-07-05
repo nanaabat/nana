@@ -14,6 +14,8 @@ public sealed class DocumentSession
     public string? ProjectId { get; set; }
     /// <summary>Esi projects.id — for chronicle viewport uploads.</summary>
     public string? EsiProjectId { get; set; }
+    /// <summary>Esi project URL — written into per-file vault anchor on save.</summary>
+    public string? EsiProjectUrl { get; set; }
     public string? ConnectedDocumentPath { get; set; }
     public string TimelineId { get; set; } = "tl_main";
     public string? TimelineHead { get; set; }
@@ -72,6 +74,7 @@ public sealed class DocumentSession
         {
             s.ProjectId = null;
             s.EsiProjectId = null;
+            s.EsiProjectUrl = null;
             s.ConnectedDocumentPath = null;
             s.TimelineHead = null;
         }

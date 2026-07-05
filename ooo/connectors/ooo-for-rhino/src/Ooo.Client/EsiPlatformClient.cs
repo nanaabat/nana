@@ -227,9 +227,53 @@ public static class EsiPlatformClient
 
     public sealed class VaultLinkResponse
     {
+        [JsonPropertyName("vault_id")]
         public string VaultId { get; set; } = "";
+
+        [JsonPropertyName("esi_project_id")]
         public string EsiProjectId { get; set; } = "";
+
+        [JsonPropertyName("esi_project_url")]
         public string EsiProjectUrl { get; set; } = "";
+    }
+
+    private static readonly object VaultLinkCacheGate = new();
+    private static readonly Dictionary<string, (string EsiProjectId, string EsiProjectUrl)> VaultLinkCache =
+        new(StringComparer.Ordinal);
+
+    private static void RememberVaultLink(string? vaultId, string? esiProjectId, string? esiProjectUrl)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId) || string.IsNullOrWhiteSpace(esiProjectId)) return;
+        lock (VaultLinkCacheGate)
+        {
+            VaultLinkCache[vaultId] = (
+                esiProjectId,
+                string.IsNullOrWhiteSpace(esiProjectUrl) ? "" : esiProjectUrl);
+        }
+    }
+
+    private static void CacheLinkedVaults(LinkedVaultPayload[]? links)
+    {
+        if (links is not { Length: > 0 }) return;
+        foreach (var link in links)
+            RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);
+    }
+
+    /// <summary>Resolve Esi projects.id for viewport uploads and chronicle batch sync.</summary>
+    public static string? ResolveEsiProjectId(string? vaultId, string? sessionEsiProjectId = null)
+    {
+        if (!string.IsNullOrWhiteSpace(sessionEsiProjectId)) return sessionEsiProjectId;
+        if (string.IsNullOrWhiteSpace(vaultId)) return null;
+        lock (VaultLinkCacheGate)
+            return VaultLinkCache.TryGetValue(vaultId, out var hit) ? hit.EsiProjectId : null;
+    }
+
+    public static string? ResolveEsiProjectUrl(string? vaultId, string? sessionEsiProjectUrl = null)
+    {
+        if (!string.IsNullOrWhiteSpace(sessionEsiProjectUrl)) return sessionEsiProjectUrl;
+        if (string.IsNullOrWhiteSpace(vaultId)) return null;
+        lock (VaultLinkCacheGate)
+            return VaultLinkCache.TryGetValue(vaultId, out var hit) ? hit.EsiProjectUrl : null;
     }
 
     /// <summary>Bind OOO vault to Esi project — same memory online and in Rhino.</summary>
@@ -244,7 +288,27 @@ public static class EsiPlatformClient
         var resp = await http.PostAsJsonAsync("api/ooo/projects/link", body, JsonOptions, ct)
             .ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode) return null;
-        return await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
+        var link = await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
+        if (link != null)
+            RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);
+        return link;
+    }
+
+    /// <summary>Refresh vault title on Esi when the .3dm is saved or renamed.</summary>
+    public static void SyncVaultTitleFireAndForget(string vaultId, string? title)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(vaultId)) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await LinkVaultAsync(vaultId, title).ConfigureAwait(false);
+            }
+            catch
+            {
+                // title mirror must not break modeling
+            }
+        });
     }
 
     public static void SyncChronicleHistoryFireAndForget(
@@ -621,6 +685,7 @@ public static class EsiPlatformClient
         {
             session = await resp.Content.ReadFromJsonAsync<OooSessionResponse>(JsonOptions, ct)
                 .ConfigureAwait(false);
+            CacheLinkedVaults(session?.LinkedVaults);
         }
 
         return new SessionFetchResult

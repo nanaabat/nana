@@ -230,8 +230,19 @@ public static class ConnectService
                     esiProjectUrl = link.EsiProjectUrl;
                     esiProjectId = link.EsiProjectId;
                     session.EsiProjectId = esiProjectId;
+                    session.EsiProjectUrl = esiProjectUrl;
                     if (!quiet)
                         RhinoApp.WriteLine($"OOO ↔ Esi: project linked — {esiProjectUrl}");
+                }
+                else if (!string.IsNullOrWhiteSpace(projectId))
+                {
+                    esiProjectId = EsiPlatformClient.ResolveEsiProjectId(projectId, session.EsiProjectId);
+                    esiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(projectId, session.EsiProjectUrl);
+                    if (!string.IsNullOrWhiteSpace(esiProjectId))
+                    {
+                        session.EsiProjectId = esiProjectId;
+                        session.EsiProjectUrl = esiProjectUrl;
+                    }
                 }
             }
             else if (!string.IsNullOrWhiteSpace(esiProjectUrl))
@@ -487,7 +498,7 @@ public static class ConnectService
         return null;
     }
 
-    private static string VaultTitleFromDocument(RhinoDoc doc)
+    internal static string VaultTitleFromDocument(RhinoDoc doc)
     {
         var name = doc.Name?.Trim();
         if (string.IsNullOrWhiteSpace(name)) return "Untitled vault";
