@@ -287,7 +287,7 @@ public static class EsiPlatformClient
         var body = new Dictionary<string, string?> { ["vault_id"] = vaultId, ["title"] = title };
         var resp = await http.PostAsJsonAsync("api/ooo/projects/link", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        if (!resp.IsSuccessStatusCode) return null;
+        await EnsureSuccessAsync(resp).ConfigureAwait(false);
         var link = await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
         if (link != null)
             RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);

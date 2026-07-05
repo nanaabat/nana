@@ -31,6 +31,8 @@ internal static class EsiRecordSyncService
 
         if (string.IsNullOrWhiteSpace(recordId)) return;
 
+        RhinoApp.WriteLine($"OOO: Esi sync starting for {recordId}…");
+
         var branchLabel = BranchService.DisplayLabel(vaultId, session.TimelineId);
         var actor = string.IsNullOrWhiteSpace(session.Actor) ? "Owner" : session.Actor;
         var command = string.IsNullOrWhiteSpace(commandName) ? "rhino_action" : commandName;

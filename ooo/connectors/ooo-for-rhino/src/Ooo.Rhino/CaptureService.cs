@@ -793,6 +793,8 @@ public static class CaptureService
         if (materials.Count > 0) parts.Add($"{materials.Count} appearance");
         if (modifies.Count > 0) parts.Add($"{modifies.Count} reshaped");
         RhinoApp.WriteLine($"OOO: recorded {string.Join(", ", parts)} in one moment — head {head}");
+        RhinoApp.WriteLine(
+            $"OOO: Echo v{OooPluginInfo.EchoSetupVersion} | Esi {(EsiPlatformClient.IsConfigured ? "configured" : "OFF — run /echo")}");
 
         // Observe (don't override): feed the learning layer so OOO improves its model of how each
         // command behaves over time. Capture correctness still comes from direct document diffing.
