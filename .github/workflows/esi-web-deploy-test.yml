@@ -93,6 +93,25 @@ jobs:
             > /dev/null
           echo "Pinned esi-test to node 22.x and cleared rootDirectory (deploy from new/esi cwd)"
 
+      - name: Sync esi-test env vars to Vercel (auth + OOO)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.ESI_TEST_NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_TEST_SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.ESI_TEST_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.ESI_TEST_STRIPE_SECRET_KEY }}
+          STRIPE_PRICE_BETA_MONTHLY: ${{ secrets.ESI_TEST_STRIPE_PRICE_BETA_MONTHLY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.ESI_TEST_STRIPE_WEBHOOK_SECRET }}
+          ESI_BETA_REQUIRE_SUBSCRIPTION: ${{ secrets.ESI_TEST_ESI_BETA_REQUIRE_SUBSCRIPTION }}
+          ESI_PRICE_BUFFER_PERCENT: ${{ secrets.ESI_TEST_ESI_PRICE_BUFFER_PERCENT }}
+          ESI_ADMIN_EMAILS: ${{ secrets.ESI_TEST_ESI_ADMIN_EMAILS }}
+          OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_TEST_OOO_CORE_AUTH_SECRET }}
+        run: node scripts/sync-esi-test-vercel-env.mjs
+
       - name: Deploy to Vercel (esi-test production)
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -122,3 +141,14 @@ jobs:
             exit 1
           fi
           echo "OK: echo setup version $LIVE_VERSION"
+          SESSION_BODY=$(curl -sf "https://esi-test.vercel.app/api/ooo/session" || echo "{}")
+          if printf '%s' "$SESSION_BODY" | grep -q '"dev_preview":true'; then
+            echo "FAIL: esi-test is in demo mode (Supabase env missing — check ESI_TEST_* GitHub secrets)"
+            exit 1
+          fi
+          SESSION_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app/api/ooo/session")
+          if [ "$SESSION_CODE" != "401" ]; then
+            echo "FAIL: /api/ooo/session expected 401 when signed out, got $SESSION_CODE"
+            exit 1
+          fi
+          echo "OK: real auth enabled (session 401, no dev_preview)"
