@@ -1,0 +1,56 @@
+name: OOO Core deploy (Render → esi-test)
+
+on:
+  push:
+    branches: [main, staging]
+    paths:
+      - "ooo/**"
+      - ".github/workflows/ooo-core-render-deploy.yml"
+  workflow_dispatch: {}
+
+concurrency:
+  group: ooo-core-render
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Trigger Render deploy for ooo-esi-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Render deploy hook
+        env:
+          HOOK: ${{ secrets.RENDER_OOO_CORE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::Set GitHub secret RENDER_OOO_CORE_DEPLOY_HOOK (Render → ooo-esi-test → Settings → Deploy Hook)"
+            echo "::notice::One-time setup: ooo/docs/deploy-ooo-core-render.md"
+            exit 0
+          fi
+
+      - name: POST deploy hook
+        env:
+          HOOK: ${{ secrets.RENDER_OOO_CORE_DEPLOY_HOOK }}
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$HOOK")
+          echo "Render deploy hook returned $code"
+          if [ "$code" != "200" ] && [ "$code" != "201" ] && [ "$code" != "202" ]; then
+            echo "::error::Deploy hook failed with HTTP $code"
+            exit 1
+          fi
+
+      - name: Health check (optional)
+        env:
+          OOO_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
+        run: |
+          URL="${OOO_URL:-https://ooo-esi-test.onrender.com}"
+          URL="${URL%/}"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "${URL}/health" || true)
+            if [ "$code" = "200" ]; then
+              echo "OK: ${URL}/health"
+              exit 0
+            fi
+            echo "Waiting for ${URL}/health ($code)…"
+            sleep 15
+          done
+          echo "::warning::Health check did not pass yet (Render may still be building or waking)"

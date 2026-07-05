@@ -110,6 +110,7 @@ jobs:
           ESI_PRICE_BUFFER_PERCENT: ${{ secrets.ESI_TEST_ESI_PRICE_BUFFER_PERCENT }}
           ESI_ADMIN_EMAILS: ${{ secrets.ESI_TEST_ESI_ADMIN_EMAILS }}
           OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_TEST_OOO_CORE_AUTH_SECRET }}
+          ESI_TEST_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
         run: node scripts/sync-esi-test-vercel-env.mjs
 
       - name: Deploy to Vercel (esi-test production)

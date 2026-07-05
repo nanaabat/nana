@@ -8,6 +8,7 @@
 | **GitHub** `nanaabat/nana` | Add secrets below | Workflows: Fly deploy, Rhino release, esi-test deploy |
 | **Supabase (test project)** | Run SQL migration in dashboard | `supabase/migrations/20260618120000_ooo_connect.sql` |
 | **Fly.io** | `flyctl auth login` + add `FLY_API_TOKEN` to GitHub | `ooo/fly.toml`, `ooo-core-fly-deploy.yml` |
+| **Render** (Fly alternative) | [deploy-ooo-core-render.md](../../ooo/docs/deploy-ooo-core-render.md) — free or ~$7/mo | `ooo/render.yaml`, `ooo-core-render-deploy.yml` |
 
 Your local `.env.local` does **not** contain Supabase keys — migrations and Vercel env must be done on the **test** Supabase project and **esi-test** Vercel project (not this laptop only).
 
@@ -22,8 +23,8 @@ Your local `.env.local` does **not** contain Supabase keys — migrations and Ve
 
 | Name | Value |
 |------|--------|
-| `ESI_OOO_CORE_URL` | `https://ooo-esi-test.fly.dev` |
-| `NEXT_PUBLIC_ESI_OOO_CORE_URL` | `https://ooo-esi-test.fly.dev` |
+| `ESI_OOO_CORE_URL` | `https://ooo-esi-test.fly.dev` **or** `https://ooo-esi-test.onrender.com` |
+| `NEXT_PUBLIC_ESI_OOO_CORE_URL` | same as `ESI_OOO_CORE_URL` |
 | `ESI_RHINO_PLUGIN_RELEASE_BASE_URL` | `https://github.com/nanaabat/nana/releases/download/rhino-beta/` |
 | `ESI_BETA_REQUIRE_SUBSCRIPTION` | `1` |
 
