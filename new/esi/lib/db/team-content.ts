@@ -110,16 +110,36 @@ function logTeamContentError(label: string, err: unknown): void {
   console.error(`[${label}]`, message.slice(0, 240));
 }
 
+const TEAM_CONTENT_DB_TIMEOUT_MS = 8_000;
+
+async function withDbTimeout<T>(label: string, query: PromiseLike<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${TEAM_CONTENT_DB_TIMEOUT_MS}ms`)),
+      TEAM_CONTENT_DB_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([Promise.resolve(query), timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export async function fetchPublishedChangelog(): Promise<ChangelogEntry[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return sortByDateDesc([...ESI_CHANGELOG]);
 
   try {
-    const { data, error } = await admin
-      .from("esi_changelog_entries")
-      .select("*")
-      .eq("published", true)
-      .order("date", { ascending: false });
+    const { data, error } = await withDbTimeout(
+      "fetchPublishedChangelog",
+      admin
+        .from("esi_changelog_entries")
+        .select("*")
+        .eq("published", true)
+        .order("date", { ascending: false }),
+    );
 
     if (error) {
       if (isMissingTable(error.message)) return sortByDateDesc([...ESI_CHANGELOG]);
@@ -140,11 +160,14 @@ export async function fetchPublishedTeamNews(): Promise<TeamThoughtItem[]> {
   if (!admin) return sortByDateDesc([...TEAM_THOUGHTS]);
 
   try {
-    const { data, error } = await admin
-      .from("esi_team_news_entries")
-      .select("*")
-      .eq("published", true)
-      .order("date", { ascending: false });
+    const { data, error } = await withDbTimeout(
+      "fetchPublishedTeamNews",
+      admin
+        .from("esi_team_news_entries")
+        .select("*")
+        .eq("published", true)
+        .order("date", { ascending: false }),
+    );
 
     if (error) {
       if (isMissingTable(error.message)) return sortByDateDesc([...TEAM_THOUGHTS]);
@@ -164,12 +187,15 @@ export async function fetchChangelogBySlug(slug: string): Promise<ChangelogEntry
   const admin = createSupabaseServiceRoleClient();
   if (admin) {
     try {
-      const { data, error } = await admin
-        .from("esi_changelog_entries")
-        .select("*")
-        .eq("slug", slug)
-        .eq("published", true)
-        .maybeSingle();
+      const { data, error } = await withDbTimeout(
+        "fetchChangelogBySlug",
+        admin
+          .from("esi_changelog_entries")
+          .select("*")
+          .eq("slug", slug)
+          .eq("published", true)
+          .maybeSingle(),
+      );
 
       if (!error && data) return rowToChangelog(data);
       if (error && !isMissingTable(error.message)) {
@@ -187,12 +213,15 @@ export async function fetchTeamNewsBySlug(slug: string): Promise<TeamThoughtItem
   const admin = createSupabaseServiceRoleClient();
   if (admin) {
     try {
-      const { data, error } = await admin
-        .from("esi_team_news_entries")
-        .select("*")
-        .eq("slug", slug)
-        .eq("published", true)
-        .maybeSingle();
+      const { data, error } = await withDbTimeout(
+        "fetchTeamNewsBySlug",
+        admin
+          .from("esi_team_news_entries")
+          .select("*")
+          .eq("slug", slug)
+          .eq("published", true)
+          .maybeSingle(),
+      );
 
       if (!error && data) return rowToTeamNews(data);
       if (error && !isMissingTable(error.message)) {
