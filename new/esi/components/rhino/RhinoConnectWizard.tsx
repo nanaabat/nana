@@ -62,6 +62,7 @@ export function RhinoConnectWizard({ session }: Props) {
       : liveSetup?.filenames.rhino7 ?? `EchoSetup-v${ECHO_SETUP_VERSION}-rh7.cmd`;
 
   const liveVersion = liveSetup?.version ?? null;
+  const displayVersion = liveVersion ?? ECHO_SETUP_VERSION;
   const versionMismatch =
     liveVersion !== null && liveVersion !== ECHO_SETUP_VERSION;
 
@@ -95,18 +96,15 @@ export function RhinoConnectWizard({ session }: Props) {
 
       <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
         Setup version:{" "}
-        <code className="text-[var(--esi-text)]">EchoSetup v{ECHO_SETUP_VERSION}</code>
-        {liveVersion ? (
-          <>
-            {" · "}
-            server: v{liveVersion}
-            {versionMismatch ? (
-              <span className="text-amber-600"> (deploy pending — hard-refresh in a minute)</span>
-            ) : null}
-          </>
-        ) : (
+        <code className="text-[var(--esi-text)]">EchoSetup v{displayVersion}</code>
+        {!liveVersion ? (
           <span className="text-amber-600"> · checking server…</span>
-        )}
+        ) : versionMismatch ? (
+          <span className="text-amber-600">
+            {" "}
+            · page cache v{ECHO_SETUP_VERSION} — hard-refresh /echo
+          </span>
+        ) : null}
       </p>
 
       {endpoint ? (
@@ -129,7 +127,7 @@ export function RhinoConnectWizard({ session }: Props) {
       </label>
 
       <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
-        {loading ? "Preparing…" : `Download EchoSetup v${ECHO_SETUP_VERSION}`}
+        {loading ? "Preparing…" : `Download EchoSetup v${displayVersion}`}
       </Button>
       <p className="text-xs text-[var(--esi-text-muted)]">
         Saves as <code className="text-[var(--esi-text)]">{setupFilename}</code>
@@ -159,7 +157,7 @@ export function RhinoConnectWizard({ session }: Props) {
             </li>
             <li>
               Confirm the window title says{" "}
-              <strong>Echo Setup v{ECHO_SETUP_VERSION}</strong> — if not, hard-refresh /echo and
+              <strong>Echo Setup v{displayVersion}</strong> — if not, hard-refresh /echo and
               download again
             </li>
             <li>
