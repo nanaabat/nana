@@ -337,6 +337,7 @@ public static class EsiPlatformClient
         string? projectTitle,
         IReadOnlyList<HistoryEntry> entries,
         string? branchLabel,
+        string? vaultId = null,
         CancellationToken ct = default)
     {
         var token = AccessToken;
@@ -380,11 +381,13 @@ public static class EsiPlatformClient
             ["project_title"] = projectTitle,
             ["events"] = events,
         };
+        if (!string.IsNullOrWhiteSpace(vaultId))
+            body["vault_id"] = vaultId;
 
         var resp = await http
             .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/events", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
+        await EnsureSuccessAsync(resp).ConfigureAwait(false);
     }
 
     public static string? EsiProjectIdFromUrl(string? esiProjectUrl)
@@ -439,7 +442,7 @@ public static class EsiPlatformClient
         var resp = await http
             .PostAsync($"api/projects/{esiProjectId}/ooo/viewport", form, ct)
             .ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
+        await EnsureSuccessAsync(resp).ConfigureAwait(false);
     }
 
     /// <summary>Mirror one OOO record to Esi Time Machine (moment).</summary>
@@ -494,7 +497,7 @@ public static class EsiPlatformClient
         };
         var resp = await http.PostAsJsonAsync("api/ooo/chronicle/moments", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
+        await EnsureSuccessAsync(resp).ConfigureAwait(false);
     }
 
     public static void EmitDisconnect()
@@ -743,6 +746,26 @@ public static class EsiPlatformClient
         var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return http;
+    }
+
+    private static async Task EnsureSuccessAsync(HttpResponseMessage resp)
+    {
+        if (resp.IsSuccessStatusCode) return;
+        var detail = "";
+        try
+        {
+            detail = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (detail.Length > 240) detail = detail[..240] + "…";
+        }
+        catch
+        {
+            // ignore
+        }
+
+        throw new HttpRequestException(
+            string.IsNullOrWhiteSpace(detail)
+                ? $"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}"
+                : $"HTTP {(int)resp.StatusCode}: {detail}");
     }
 
     private static string? NormalizeBaseUrl(string? url)
