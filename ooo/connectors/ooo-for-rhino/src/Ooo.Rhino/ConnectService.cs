@@ -282,9 +282,14 @@ public static class ConnectService
                     RhinoApp.WriteLine($"OOO ↔ Esi: viewport + title sync → {esiProjectId} ({docTitle})");
                 }
             }
-            else if (EsiPlatformClient.IsConfigured && !quiet)
+            else if (!quiet)
             {
-                RhinoApp.WriteLine("OOO ↔ Esi: vault link missing — re-download Echo Setup v1.5.3+ and run OooConnect");
+                if (!EsiPlatformClient.IsConfigured)
+                    RhinoApp.WriteLine("OOO ↔ Esi: OFF — install Echo Setup from /echo (no ~/.esi/config.json).");
+                else if (string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken))
+                    RhinoApp.WriteLine("OOO ↔ Esi: OFF — re-run Echo Setup from /echo to sign in.");
+                else
+                    RhinoApp.WriteLine("OOO ↔ Esi: vault link missing — run OooConnect again after Echo Setup.");
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
