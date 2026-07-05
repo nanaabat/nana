@@ -46,11 +46,17 @@ public class OooRhinoPlugin : PlugIn
                 "OOO History",
                 System.Drawing.SystemIcons.Information,
                 PanelType.PerDoc);
-            RhinoApp.WriteLine($"OOO for Rhino loaded. API: {baseUrl} (anchor: per-file .ooo/<name>.json)");
+            RhinoApp.WriteLine($"OOO for Rhino v{OooPluginInfo.EchoSetupVersion} loaded. API: {baseUrl} (anchor: per-file .ooo/<name>.json)");
             if (EsiPlatformClient.IsConfigured)
             {
+                var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken);
                 RhinoApp.WriteLine(
-                    $"Esi Echo: {EsiPlatformClient.AppUrl} — run OooConnect on a saved file to sync timeline to cloud.");
+                    $"Esi Echo: {EsiPlatformClient.AppUrl} — signed in: {signedIn}"
+                    + (signedIn ? " — run OooConnect to sync timeline to Studio." : " — re-run Echo Setup from /echo."));
+            }
+            else
+            {
+                RhinoApp.WriteLine("Esi sync: OFF — install Echo Setup from your Esi site (/echo) to sync Studio.");
             }
             RhinoApp.WriteLine(OooRhinoFeature.LandEnabled
                 ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooShowHistory, OooLand, OooHistory"

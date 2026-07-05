@@ -755,7 +755,7 @@ public static class EsiPlatformClient
         try
         {
             detail = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-            if (detail.Length > 240) detail = detail[..240] + "…";
+            if (detail.Length > 240) detail = detail.Substring(0, 240) + "…";
         }
         catch
         {
