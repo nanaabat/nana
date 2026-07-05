@@ -96,11 +96,13 @@ export async function enrichFramesWithViewportPreviews(
     .filter((id): id is string => Boolean(id));
   if (recordIds.length === 0) return frames;
 
-  const { data } = await admin
+  const { data, error } = await admin
     .from("ooo_events")
     .select("client_event_id, payload")
     .eq("project_id", projectId)
     .in("client_event_id", recordIds);
+
+  if (error) return frames;
 
   const payloadByRecord = new Map<string, Record<string, unknown>>();
   for (const row of data ?? []) {
@@ -151,15 +153,9 @@ export async function ingestRhinoHistoryBatch(input: {
   projectId: string;
   userId: string;
   projectTitle?: string;
-  vaultId?: string | null;
   rows: OooHistoryIngestRow[];
   ensureGenesis?: boolean;
 }) {
-  if (input.vaultId?.trim()) {
-    const { ensureVaultLinkForProject } = await import("@/lib/db/ooo-vault-links");
-    await ensureVaultLinkForProject(input.userId, input.vaultId.trim(), input.projectId);
-  }
-
   const { ensureProjectGenesisEvent } = await import("@/lib/db/ooo-chronicle");
   if (input.ensureGenesis) {
     await ensureProjectGenesisEvent(
