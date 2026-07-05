@@ -64,6 +64,25 @@ export async function listVaultLinksForUser(userId: string): Promise<OooVaultLin
   }));
 }
 
+/** Push Rhino filename stem to the linked Esi project title (skip empty / placeholder names). */
+export async function syncVaultProjectTitle(
+  userId: string,
+  projectId: string,
+  title?: string | null,
+): Promise<void> {
+  const next = defaultVaultTitle(title);
+  if (!next || next === "Untitled vault") return;
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("projects")
+    .update({ title: next, updated_at: new Date().toISOString() })
+    .eq("id", projectId)
+    .eq("owner_id", userId);
+
+  if (error) throw new Error(error.message);
+}
+
 /** Bind OOO vault to Esi project — creates Esi project on first connect from Rhino. */
 export async function linkVaultToEsiProject(
   user: User,
@@ -75,6 +94,7 @@ export async function linkVaultToEsiProject(
   const existing = await getVaultLinkByVaultId(vaultId);
   if (existing) {
     if (existing.owner_id !== user.id) throw new Error("Vault linked to another account");
+    await syncVaultProjectTitle(user.id, existing.esi_project_id, input.title).catch(() => {});
     return existing;
   }
 

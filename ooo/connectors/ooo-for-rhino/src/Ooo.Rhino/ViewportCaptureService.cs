@@ -41,7 +41,8 @@ public static class ViewportCaptureService
         string? label)
     {
         if (!EsiPlatformClient.IsConfigured) return;
-        if (string.IsNullOrWhiteSpace(session.EsiProjectId)) return;
+        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
+        if (string.IsNullOrWhiteSpace(esiProjectId)) return;
         if (string.IsNullOrWhiteSpace(recordId)) return;
         if (session.SuppressCapture) return;
 
@@ -49,7 +50,7 @@ public static class ViewportCaptureService
         if (png == null || png.Length == 0) return;
 
         EsiPlatformClient.UploadViewportFireAndForget(
-            session.EsiProjectId,
+            esiProjectId,
             recordId,
             png,
             label);
