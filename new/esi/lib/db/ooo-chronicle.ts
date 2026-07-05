@@ -1,8 +1,6 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSignedUrlForStoragePath } from "@/lib/db/states";
 import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
-import { getVaultLinkByProjectIdServiceRole } from "@/lib/db/ooo-vault-links";
-import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
@@ -15,6 +13,16 @@ const STATE_SELECT = `id, project_id, created_at, state_type, commit_message, st
 function isMissingTable(message: string): boolean {
   return /relation|does not exist|schema cache|PGRST/i.test(message);
 }
+
+function isOooSchemaMismatch(message: string): boolean {
+  return /column|schema cache|does not exist|unexpected input/i.test(message);
+}
+
+const OOO_EVENT_SELECT_FULL =
+  "id, state_id, client_event_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name";
+
+const OOO_EVENT_SELECT_LEGACY =
+  "id, state_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at";
 
 function normalizeState(row: Record<string, unknown>): StateWithFile {
   const files = Array.isArray(row.state_files)
@@ -146,18 +154,9 @@ export async function listOooChronicleTimeline(
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
-  try {
-    const link = await getVaultLinkByProjectIdServiceRole(projectId);
-    if (link) await syncMomentsToChronicle(projectId, link.owner_id);
-  } catch {
-    /* backfill must not break timeline reads */
-  }
-
   let query = admin
     .from("ooo_events")
-    .select(
-      "id, state_id, client_event_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name",
-    )
+    .select(OOO_EVENT_SELECT_FULL)
     .eq("project_id", projectId);
 
   const branch = branchName != null ? normalizeBranchName(branchName) : null;
@@ -169,16 +168,26 @@ export async function listOooChronicleTimeline(
     }
   }
 
-  const { data: rawEvents, error } = await query.order("happened_at", { ascending: false }).limit(limit);
+  let { data: events, error } = await query.order("happened_at", { ascending: true }).limit(limit);
+
+  if (error && isOooSchemaMismatch(error.message)) {
+    let legacyQuery = admin
+      .from("ooo_events")
+      .select(OOO_EVENT_SELECT_LEGACY)
+      .eq("project_id", projectId);
+    const legacy = await legacyQuery.order("happened_at", { ascending: true }).limit(limit);
+    events = legacy.data;
+    error = legacy.error;
+  }
 
   if (error) {
-    if (isMissingTable(error.message)) return listStateCommitFallback(projectId, limit);
+    if (isMissingTable(error.message) || isOooSchemaMismatch(error.message)) {
+      return listStateCommitFallback(projectId, limit);
+    }
     throw new Error(error.message);
   }
 
-  const events = [...(rawEvents ?? [])].reverse();
-
-  if (!events.length) {
+  if (!events?.length) {
     const { listMomentsChronicleFrames } = await import("@/lib/db/ooo-chronicle-bridge");
     const moments = await listMomentsChronicleFrames(projectId);
     if (moments.length > 0) return moments.slice(-limit);
@@ -194,7 +203,8 @@ export async function listOooChronicleTimeline(
       row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {};
     const label = displayLabel(row);
     const stateId = row.state_id != null ? String(row.state_id) : null;
-    const clientEventId = row.client_event_id != null ? String(row.client_event_id) : null;
+    const clientEventId =
+      row.client_event_id != null ? String(row.client_event_id) : null;
 
     let previewUrl: string | null = null;
     let previewKind: PublicChronicleFrame["previewKind"] = "none";
@@ -381,12 +391,7 @@ export async function ingestOooHistoryRows(input: {
       ? parentClientToId.get(row.parent_client_event_id) ?? null
       : null;
 
-    const basePayload = {
-      ...(row.payload ?? {}),
-      actor_label: row.payload?.actor_label ?? "Owner",
-      record_id: row.client_event_id,
-    };
-    const insertRow = {
+    const { error } = await admin.from("ooo_events").insert({
       id,
       project_id: input.projectId,
       state_id: row.state_id ?? null,
@@ -403,16 +408,12 @@ export async function ingestOooHistoryRows(input: {
       actor_user_id: input.userId,
       actor_type: row.actor_type ?? "human",
       intent: row.intent?.trim().slice(0, 500) ?? null,
-      payload: basePayload,
+      payload: {
+        ...(row.payload ?? {}),
+        actor_label: row.payload?.actor_label ?? "Owner",
+      },
       happened_at: row.happened_at ?? new Date().toISOString(),
-    };
-
-    let { error } = await admin.from("ooo_events").insert(insertRow);
-
-    if (error && /client_event_id|column/i.test(error.message)) {
-      const { client_event_id: _omit, ...legacyRow } = insertRow;
-      ({ error } = await admin.from("ooo_events").insert(legacyRow));
-    }
+    });
 
     if (error) {
       if (/duplicate|unique/i.test(error.message)) {

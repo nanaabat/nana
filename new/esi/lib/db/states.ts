@@ -1174,10 +1174,17 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
   for (const row of projects) {
     const id = String(row.id);
     const summary = await getOooConnectSummary(id);
-    const [frames, branches] = await Promise.all([
-      listUnifiedChronicleTimeline(id, 64, "main"),
-      listOooChronicleBranches(id),
-    ]);
+    let frames: PublicChronicleFrame[] = [];
+    let branches = ["main"];
+    try {
+      [frames, branches] = await Promise.all([
+        listUnifiedChronicleTimeline(id, 64, "main"),
+        listOooChronicleBranches(id),
+      ]);
+    } catch {
+      frames = [];
+      branches = ["main"];
+    }
     const states = signedByProject.get(id) ?? [];
     const hasTimeline = frames.length > 0 || states.length > 0;
 

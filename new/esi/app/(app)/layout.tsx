@@ -8,7 +8,6 @@ import { requestedAppPath } from "@/lib/auth/login-redirect";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
 import { getBetaMembershipForUser } from "@/lib/beta/membership";
-import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 
 /**
@@ -37,12 +36,24 @@ export default async function AppLayout({
     user?.user_metadata?.name ?? user?.user_metadata?.full_name ?? user?.email ?? "User";
   const email = user?.email ?? "demo@esi.design";
 
-  const subRow = user ? await fetchUserSubscription(user.id) : null;
-  const membership = user
-    ? await getBetaMembershipForUser(user.id, user.email)
-    : { is_beta_engineer: false, is_staff: false, plan_label: "Free", subscription_status: null };
+  let membership = {
+    is_beta_engineer: false,
+    is_staff: false,
+    plan_label: "Free",
+    subscription_status: null as string | null,
+  };
+  let isAdmin = false;
+
+  if (user) {
+    try {
+      membership = await getBetaMembershipForUser(user.id, user.email);
+      isAdmin = await isCurrentUserAdmin();
+    } catch {
+      // Keep shell usable when billing/admin tables are mid-migration on test.
+    }
+  }
+
   const planLabel = membership.plan_label;
-  const isAdmin = await isCurrentUserAdmin();
   const isBetaEngineer = membership.is_beta_engineer;
 
   return (
