@@ -31,8 +31,6 @@ internal static class EsiRecordSyncService
 
         if (string.IsNullOrWhiteSpace(recordId)) return;
 
-        ViewportCaptureService.UploadForRecord(doc, session, recordId, recordLabel);
-
         var branchLabel = BranchService.DisplayLabel(vaultId, session.TimelineId);
         var actor = string.IsNullOrWhiteSpace(session.Actor) ? "Owner" : session.Actor;
         var command = string.IsNullOrWhiteSpace(commandName) ? "rhino_action" : commandName;
@@ -68,6 +66,7 @@ internal static class EsiRecordSyncService
                 {
                     var active = DocumentSession.ForDocument(docSerial);
                     active.EsiProjectId = esiProjectId;
+                    ViewportCaptureService.UploadForRecord(active, active, capturedRecordId, label);
                 }));
 
                 var entry = new HistoryEntry
@@ -85,7 +84,8 @@ internal static class EsiRecordSyncService
                         esiProjectId,
                         docTitle,
                         new[] { entry },
-                        branchLabel)
+                        branchLabel,
+                        vaultId)
                     .ConfigureAwait(false);
 
                 try

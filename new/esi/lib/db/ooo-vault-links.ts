@@ -106,6 +106,36 @@ export async function syncVaultProjectTitle(
   if (error) throw new Error(error.message);
 }
 
+/** Repair vault ↔ project link when Rhino posts history to an Esi project id directly. */
+export async function ensureVaultLinkForProject(
+  userId: string,
+  vaultId: string,
+  esiProjectId: string,
+): Promise<void> {
+  const vault = vaultId.trim();
+  const projectId = esiProjectId.trim();
+  if (!vault || !projectId) return;
+
+  const existing = await getVaultLinkByVaultId(vault);
+  if (existing) {
+    if (existing.esi_project_id !== projectId) {
+      throw new Error("Vault is linked to a different Esi project");
+    }
+    return;
+  }
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { error } = await admin.from("ooo_vault_links").insert({
+    vault_id: vault,
+    esi_project_id: projectId,
+    owner_id: userId,
+    fork_parent_vault_id: null,
+  });
+  if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message);
+}
+
 /** Bind OOO vault to Esi project — creates Esi project on first connect from Rhino. */
 export async function linkVaultToEsiProject(
   user: User,

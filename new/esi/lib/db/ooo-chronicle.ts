@@ -381,7 +381,12 @@ export async function ingestOooHistoryRows(input: {
       ? parentClientToId.get(row.parent_client_event_id) ?? null
       : null;
 
-    const { error } = await admin.from("ooo_events").insert({
+    const basePayload = {
+      ...(row.payload ?? {}),
+      actor_label: row.payload?.actor_label ?? "Owner",
+      record_id: row.client_event_id,
+    };
+    const insertRow = {
       id,
       project_id: input.projectId,
       state_id: row.state_id ?? null,
@@ -398,12 +403,16 @@ export async function ingestOooHistoryRows(input: {
       actor_user_id: input.userId,
       actor_type: row.actor_type ?? "human",
       intent: row.intent?.trim().slice(0, 500) ?? null,
-      payload: {
-        ...(row.payload ?? {}),
-        actor_label: row.payload?.actor_label ?? "Owner",
-      },
+      payload: basePayload,
       happened_at: row.happened_at ?? new Date().toISOString(),
-    });
+    };
+
+    let { error } = await admin.from("ooo_events").insert(insertRow);
+
+    if (error && /client_event_id|column/i.test(error.message)) {
+      const { client_event_id: _omit, ...legacyRow } = insertRow;
+      ({ error } = await admin.from("ooo_events").insert(legacyRow));
+    }
 
     if (error) {
       if (/duplicate|unique/i.test(error.message)) {

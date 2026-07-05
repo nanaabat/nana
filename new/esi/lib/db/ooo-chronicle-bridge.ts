@@ -151,9 +151,15 @@ export async function ingestRhinoHistoryBatch(input: {
   projectId: string;
   userId: string;
   projectTitle?: string;
+  vaultId?: string | null;
   rows: OooHistoryIngestRow[];
   ensureGenesis?: boolean;
 }) {
+  if (input.vaultId?.trim()) {
+    const { ensureVaultLinkForProject } = await import("@/lib/db/ooo-vault-links");
+    await ensureVaultLinkForProject(input.userId, input.vaultId.trim(), input.projectId);
+  }
+
   const { ensureProjectGenesisEvent } = await import("@/lib/db/ooo-chronicle");
   if (input.ensureGenesis) {
     await ensureProjectGenesisEvent(

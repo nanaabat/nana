@@ -18,7 +18,12 @@ export async function POST(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Project not found" }, { status: 404 });
   }
 
-  let body: { events?: OooHistoryIngestRow[]; ensure_genesis?: boolean; project_title?: string };
+  let body: {
+    events?: OooHistoryIngestRow[];
+    ensure_genesis?: boolean;
+    project_title?: string;
+    vault_id?: string;
+  };
   try {
     body = await request.json();
   } catch {
@@ -45,6 +50,7 @@ export async function POST(request: Request, context: RouteContext) {
       projectId,
       userId: user.id,
       projectTitle: title,
+      vaultId: body.vault_id?.trim() || null,
       rows,
       ensureGenesis: Boolean(body.ensure_genesis),
     });
