@@ -24,6 +24,9 @@ public static class ConnectService
             return Result.Failure;
         }
 
+        if (!quiet)
+            RhinoApp.WriteLine($"OOO Echo plugin v{OooPluginInfo.EchoSetupVersion}");
+
         if (!EsiPlatformClient.IsConfigured && !IsLocalDevBypass())
         {
             if (!quiet)
