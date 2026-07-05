@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           cache-dependency-path: new/esi/package-lock.json
 
@@ -78,6 +78,20 @@ jobs:
           EXPECTED=$(grep -oE 'ECHO_SETUP_VERSION = "[^"]+"' lib/rhino/echo-setup-version.ts | head -1 | sed 's/.*"\(.*\)"/\1/')
           echo "expected_version=$EXPECTED" >> "$GITHUB_OUTPUT"
 
+      - name: Pin esi-test Node.js to 22.x on Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
+        run: |
+          curl -fsS -X PATCH \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"nodeVersion":"22.x"}' \
+            "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}?teamId=${VERCEL_ORG_ID}" \
+            > /dev/null
+          echo "Pinned esi-test nodeVersion to 22.x"
+
       - name: Deploy to Vercel (esi-test production)
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -85,8 +99,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-          vercel build --prod --token="$VERCEL_TOKEN"
-          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
+          vercel deploy --prod --yes --token="$VERCEL_TOKEN"
 
       - name: Smoke check
         env:

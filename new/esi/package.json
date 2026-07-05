@@ -2,6 +2,9 @@
   "name": "esi",
   "version": "0.1.6",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev -p 3000",
     "dev:alt": "next dev -p 3001",
