@@ -31,6 +31,7 @@ jobs:
       - name: Install & test
         run: |
           npm ci
+          npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.1
           npm run test
 
       - name: Install Vercel CLI
