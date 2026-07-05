@@ -10,6 +10,8 @@ export const metadata: Metadata = {
     "Features on the Esi timeline — pair & commit, scrub the Chronicle, lineage, reunion, fork, and more.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function ChangelogIndexPage() {
   const entries = await fetchPublishedChangelog();
 

@@ -10,6 +10,8 @@ import { listExploreDesigners } from "@/lib/db/profiles";
 import "@/app/signup-chronicle.css";
 import "@/app/workspace.css";
 
+export const dynamic = "force-dynamic";
+
 export default async function ExplorePage() {
   const [designers, feedItems] = await Promise.all([
     listExploreDesigners(48),

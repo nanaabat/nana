@@ -10,6 +10,8 @@ export const metadata: Metadata = {
     "Notes from the Esi team — what we're building, why it matters, and how you can shape it.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function TimeTravelIndexPage() {
   const entries = await fetchPublishedTeamNews();
 
