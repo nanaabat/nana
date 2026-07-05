@@ -198,7 +198,11 @@ public static class EsiPlatformClient
 
         try
         {
-            using var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
+            using var http = new HttpClient
+            {
+                BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/"),
+                Timeout = TimeSpan.FromSeconds(30),
+            };
             var resp = await http
                 .PostAsJsonAsync("api/desktop/auth/refresh", new { refresh_token = refresh }, JsonOptions, ct)
                 .ConfigureAwait(false);
@@ -743,7 +747,7 @@ public static class EsiPlatformClient
 
     private static HttpClient CreateAuthedHttp(string appUrl, string token)
     {
-        var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
+        var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/"), Timeout = TimeSpan.FromSeconds(30) };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return http;
     }
