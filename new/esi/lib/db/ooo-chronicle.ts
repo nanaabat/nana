@@ -171,12 +171,13 @@ export async function listOooChronicleTimeline(
   let { data: events, error } = await query.order("happened_at", { ascending: true }).limit(limit);
 
   if (error && isOooSchemaMismatch(error.message)) {
-    let legacyQuery = admin
+    const legacy = await admin
       .from("ooo_events")
       .select(OOO_EVENT_SELECT_LEGACY)
-      .eq("project_id", projectId);
-    const legacy = await legacyQuery.order("happened_at", { ascending: true }).limit(limit);
-    events = legacy.data;
+      .eq("project_id", projectId)
+      .order("happened_at", { ascending: true })
+      .limit(limit);
+    events = legacy.data as typeof events;
     error = legacy.error;
   }
 
