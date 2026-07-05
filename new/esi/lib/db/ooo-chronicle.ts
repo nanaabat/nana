@@ -190,24 +190,22 @@ export async function listOooChronicleTimeline(
     let ext: string | undefined;
     let fileKind: string | undefined;
 
-    if (stateId) {
+    const viewportUrl = await previewUrlForViewportPayload(payload);
+    if (viewportUrl) {
+      previewUrl = viewportUrl;
+      previewKind = "image";
+    } else if (stateId) {
       const preview = await previewForStateId(stateId);
       previewUrl = preview.previewUrl;
       previewKind = preview.previewKind;
       filename = preview.filename;
       ext = preview.ext;
       fileKind = preview.fileKind;
-    } else {
-      const viewportUrl = await previewUrlForViewportPayload(payload);
-      if (viewportUrl) {
-        previewUrl = viewportUrl;
-        previewKind = "image";
-      } else if (typeof payload.filename === "string") {
-        filename = payload.filename;
-        const kind = designFileKind(filename);
-        ext = kind.ext;
-        fileKind = kind.label;
-      }
+    } else if (typeof payload.filename === "string") {
+      filename = payload.filename;
+      const kind = designFileKind(filename);
+      ext = kind.ext;
+      fileKind = kind.label;
     }
 
     frames.push({
