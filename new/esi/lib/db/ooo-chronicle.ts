@@ -1,7 +1,7 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSignedUrlForStoragePath } from "@/lib/db/states";
 import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
-import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
+import { getVaultLinkByProjectIdServiceRole } from "@/lib/db/ooo-vault-links";
 import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
@@ -147,7 +147,7 @@ export async function listOooChronicleTimeline(
   if (!admin) return [];
 
   try {
-    const link = await getVaultLinkByProjectId(projectId);
+    const link = await getVaultLinkByProjectIdServiceRole(projectId);
     if (link) await syncMomentsToChronicle(projectId, link.owner_id);
   } catch {
     /* backfill must not break timeline reads */
@@ -169,14 +169,16 @@ export async function listOooChronicleTimeline(
     }
   }
 
-  const { data: events, error } = await query.order("happened_at", { ascending: true }).limit(limit);
+  const { data: rawEvents, error } = await query.order("happened_at", { ascending: false }).limit(limit);
 
   if (error) {
     if (isMissingTable(error.message)) return listStateCommitFallback(projectId, limit);
     throw new Error(error.message);
   }
 
-  if (!events?.length) {
+  const events = [...(rawEvents ?? [])].reverse();
+
+  if (!events.length) {
     const { listMomentsChronicleFrames } = await import("@/lib/db/ooo-chronicle-bridge");
     const moments = await listMomentsChronicleFrames(projectId);
     if (moments.length > 0) return moments.slice(-limit);
