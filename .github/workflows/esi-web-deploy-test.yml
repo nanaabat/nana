@@ -16,6 +16,9 @@ jobs:
   deploy:
     name: Deploy to esi-test.vercel.app
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: new/esi
     steps:
       - uses: actions/checkout@v4
 
@@ -26,12 +29,12 @@ jobs:
           cache-dependency-path: new/esi/package-lock.json
 
       - name: Install & test
-        working-directory: new/esi
         run: |
           npm ci
           npm run test
 
       - name: Install Vercel CLI
+        working-directory: ${{ github.workspace }}
         run: npm install -g vercel@43.3.0
 
       - name: Align git author for Vercel Hobby deploy gate
@@ -40,10 +43,25 @@ jobs:
           git config user.name "nanaabat"
           git commit --amend --no-edit --author="nanaabat <33605761+nanaabat@users.noreply.github.com>"
 
+      - name: Resolve Vercel project id
+        id: vercel_meta
+        run: |
+          PROJECT_ID="${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}"
+          if [ -z "$PROJECT_ID" ]; then
+            PROJECT_ID=$(node -p "require('./vercel-esi-test.project.json').projectId")
+            echo "::notice::VERCEL_PROJECT_ID_ESI_TEST secret missing — using vercel-esi-test.project.json ($PROJECT_ID)"
+          fi
+          echo "project_id=$PROJECT_ID" >> "$GITHUB_OUTPUT"
+          EXPECTED=$(node -p "require('./lib/rhino/echo-setup-version.ts')?.ECHO_SETUP_VERSION" 2>/dev/null || true)
+          if [ -z "$EXPECTED" ]; then
+            EXPECTED=$(grep -oE 'ECHO_SETUP_VERSION = \"[^\"]+\"' lib/rhino/echo-setup-version.ts | head -1 | sed 's/.*\"\(.*\)\"/\1/')
+          fi
+          echo "expected_version=$EXPECTED" >> "$GITHUB_OUTPUT"
+
       - name: Deploy to Vercel (esi-test production)
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
@@ -51,6 +69,8 @@ jobs:
           vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
 
       - name: Smoke check
+        env:
+          EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
         run: |
           for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app${path}")
@@ -60,5 +80,10 @@ jobs:
             fi
             echo "OK: ${path} returned $code"
           done
-          curl -sf "https://esi-test.vercel.app/api/rhino/setup/version" | grep -q '"version"'
-          echo "OK: echo setup version payload present"
+          LIVE_VERSION=$(curl -sf "https://esi-test.vercel.app/api/rhino/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+          echo "Live EchoSetup version: $LIVE_VERSION (expected $EXPECTED_VERSION)"
+          if [ -n "$EXPECTED_VERSION" ] && [ "$LIVE_VERSION" != "$EXPECTED_VERSION" ]; then
+            echo "FAIL: esi-test still serving EchoSetup $LIVE_VERSION, expected $EXPECTED_VERSION"
+            exit 1
+          fi
+          echo "OK: echo setup version $LIVE_VERSION"
