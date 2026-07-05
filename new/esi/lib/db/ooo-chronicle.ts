@@ -1,6 +1,8 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { createSignedUrlForStoragePath } from "@/lib/db/states";
 import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
+import { getVaultLinkByProjectId } from "@/lib/db/ooo-vault-links";
+import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
@@ -144,6 +146,13 @@ export async function listOooChronicleTimeline(
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
+  try {
+    const link = await getVaultLinkByProjectId(projectId);
+    if (link) await syncMomentsToChronicle(projectId, link.owner_id);
+  } catch {
+    /* backfill must not break timeline reads */
+  }
+
   let query = admin
     .from("ooo_events")
     .select(
@@ -222,7 +231,7 @@ export async function listOooChronicleTimeline(
       isLatest: i === total - 1,
       eventKind: String(row.event_kind || "action"),
       actorLabel: actorLabel(String(row.actor_type || "human"), payload),
-      oooEventId: String(row.id),
+      oooEventId: clientEventId ?? String(row.id),
       branchName: normalizeBranchName(row.branch_name),
     });
   }
