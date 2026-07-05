@@ -59,8 +59,8 @@ public class OooRhinoPlugin : PlugIn
                 RhinoApp.WriteLine("Esi sync: OFF — install Echo Setup from your Esi site (/echo) to sync Studio.");
             }
             RhinoApp.WriteLine(OooRhinoFeature.LandEnabled
-                ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooShowHistory, OooLand, OooHistory"
-                : "Mode: MVP 1A (see history — Land off). Commands: OooConnect, OooShowHistory, OooHistory");
+                ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooLand, OooHistory"
+                : "Mode: MVP 1A (see history — Land off). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooHistory");
             RhinoApp.WriteLine("Recovery: OooRecover (restore a lost/unsaved session). Self-test: OooSelfTest.");
             RhinoApp.WriteLine("Branches: fork from the past to name a creative future (OooRenameBranch or History panel Rename).");
             RhinoApp.WriteLine("Marriage: OooMergeBranch — fold a branch back into a parent line (choose ancestor when nested).");
