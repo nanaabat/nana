@@ -105,57 +105,79 @@ function mergeTeamNews(dbPublished: TeamThoughtItem[], staticItems: readonly Tea
   ]);
 }
 
+function logTeamContentError(label: string, err: unknown): void {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`[${label}]`, message.slice(0, 240));
+}
+
 export async function fetchPublishedChangelog(): Promise<ChangelogEntry[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return sortByDateDesc([...ESI_CHANGELOG]);
 
-  const { data, error } = await admin
-    .from("esi_changelog_entries")
-    .select("*")
-    .eq("published", true)
-    .order("date", { ascending: false });
+  try {
+    const { data, error } = await admin
+      .from("esi_changelog_entries")
+      .select("*")
+      .eq("published", true)
+      .order("date", { ascending: false });
 
-  if (error) {
-    if (isMissingTable(error.message)) return sortByDateDesc([...ESI_CHANGELOG]);
-    console.error("[fetchPublishedChangelog]", error.message);
+    if (error) {
+      if (isMissingTable(error.message)) return sortByDateDesc([...ESI_CHANGELOG]);
+      logTeamContentError("fetchPublishedChangelog", error);
+      return sortByDateDesc([...ESI_CHANGELOG]);
+    }
+
+    const published = (data ?? []).map((row) => rowToChangelog(row));
+    return mergeChangelog(published, ESI_CHANGELOG);
+  } catch (err) {
+    logTeamContentError("fetchPublishedChangelog", err);
     return sortByDateDesc([...ESI_CHANGELOG]);
   }
-
-  const published = (data ?? []).map((row) => rowToChangelog(row));
-  return mergeChangelog(published, ESI_CHANGELOG);
 }
 
 export async function fetchPublishedTeamNews(): Promise<TeamThoughtItem[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return sortByDateDesc([...TEAM_THOUGHTS]);
 
-  const { data, error } = await admin
-    .from("esi_team_news_entries")
-    .select("*")
-    .eq("published", true)
-    .order("date", { ascending: false });
+  try {
+    const { data, error } = await admin
+      .from("esi_team_news_entries")
+      .select("*")
+      .eq("published", true)
+      .order("date", { ascending: false });
 
-  if (error) {
-    if (isMissingTable(error.message)) return sortByDateDesc([...TEAM_THOUGHTS]);
-    throw new Error(error.message);
+    if (error) {
+      if (isMissingTable(error.message)) return sortByDateDesc([...TEAM_THOUGHTS]);
+      logTeamContentError("fetchPublishedTeamNews", error);
+      return sortByDateDesc([...TEAM_THOUGHTS]);
+    }
+
+    const published = (data ?? []).map((row) => rowToTeamNews(row));
+    return mergeTeamNews(published, TEAM_THOUGHTS);
+  } catch (err) {
+    logTeamContentError("fetchPublishedTeamNews", err);
+    return sortByDateDesc([...TEAM_THOUGHTS]);
   }
-
-  const published = (data ?? []).map((row) => rowToTeamNews(row));
-  return mergeTeamNews(published, TEAM_THOUGHTS);
 }
 
 export async function fetchChangelogBySlug(slug: string): Promise<ChangelogEntry | undefined> {
   const admin = createSupabaseServiceRoleClient();
   if (admin) {
-    const { data, error } = await admin
-      .from("esi_changelog_entries")
-      .select("*")
-      .eq("slug", slug)
-      .eq("published", true)
-      .maybeSingle();
+    try {
+      const { data, error } = await admin
+        .from("esi_changelog_entries")
+        .select("*")
+        .eq("slug", slug)
+        .eq("published", true)
+        .maybeSingle();
 
-    if (!error && data) return rowToChangelog(data);
-    if (error && !isMissingTable(error.message)) throw new Error(error.message);
+      if (!error && data) return rowToChangelog(data);
+      if (error && !isMissingTable(error.message)) {
+        logTeamContentError("fetchChangelogBySlug", error);
+      }
+    } catch (err) {
+      logTeamContentError("fetchChangelogBySlug", err);
+    }
   }
 
   return ESI_CHANGELOG.find((item) => item.slug === slug);
@@ -164,15 +186,21 @@ export async function fetchChangelogBySlug(slug: string): Promise<ChangelogEntry
 export async function fetchTeamNewsBySlug(slug: string): Promise<TeamThoughtItem | undefined> {
   const admin = createSupabaseServiceRoleClient();
   if (admin) {
-    const { data, error } = await admin
-      .from("esi_team_news_entries")
-      .select("*")
-      .eq("slug", slug)
-      .eq("published", true)
-      .maybeSingle();
+    try {
+      const { data, error } = await admin
+        .from("esi_team_news_entries")
+        .select("*")
+        .eq("slug", slug)
+        .eq("published", true)
+        .maybeSingle();
 
-    if (!error && data) return rowToTeamNews(data);
-    if (error && !isMissingTable(error.message)) throw new Error(error.message);
+      if (!error && data) return rowToTeamNews(data);
+      if (error && !isMissingTable(error.message)) {
+        logTeamContentError("fetchTeamNewsBySlug", error);
+      }
+    } catch (err) {
+      logTeamContentError("fetchTeamNewsBySlug", err);
+    }
   }
 
   return TEAM_THOUGHTS.find((item) => item.slug === slug);
