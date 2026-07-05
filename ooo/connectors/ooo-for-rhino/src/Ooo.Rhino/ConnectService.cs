@@ -224,17 +224,29 @@ public static class ConnectService
             if (EsiPlatformClient.IsConfigured)
             {
                 var docTitle = VaultTitleFromDocument(doc);
-                var link = EsiPlatformClient.LinkVaultAsync(projectId, docTitle).GetAwaiter().GetResult();
-                if (link != null && !string.IsNullOrWhiteSpace(link.EsiProjectUrl))
+                try
                 {
-                    esiProjectUrl = link.EsiProjectUrl;
-                    esiProjectId = link.EsiProjectId;
-                    session.EsiProjectId = esiProjectId;
-                    session.EsiProjectUrl = esiProjectUrl;
-                    if (!quiet)
-                        RhinoApp.WriteLine($"OOO ↔ Esi: project linked — {esiProjectUrl}");
+                    var link = EsiPlatformClient.LinkVaultAsync(projectId, docTitle).GetAwaiter().GetResult();
+                    if (link != null && !string.IsNullOrWhiteSpace(link.EsiProjectUrl))
+                    {
+                        esiProjectUrl = link.EsiProjectUrl;
+                        esiProjectId = link.EsiProjectId;
+                        session.EsiProjectId = esiProjectId;
+                        session.EsiProjectUrl = esiProjectUrl;
+                        if (!quiet)
+                            RhinoApp.WriteLine($"OOO ↔ Esi: project linked — {esiProjectUrl}");
+                    }
                 }
-                else if (!string.IsNullOrWhiteSpace(projectId))
+                catch (Exception ex)
+                {
+                    if (!quiet)
+                    {
+                        RhinoApp.WriteLine($"OOO ↔ Esi: vault link FAILED — {ex.Message}");
+                        RhinoApp.WriteLine("OOO ↔ Esi: Studio will not update until link works. Re-run Echo Setup from /echo, then OooConnect.");
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(esiProjectId) && !string.IsNullOrWhiteSpace(projectId))
                 {
                     esiProjectId = EsiPlatformClient.ResolveEsiProjectId(projectId, session.EsiProjectId);
                     esiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(projectId, session.EsiProjectUrl);
@@ -242,6 +254,8 @@ public static class ConnectService
                     {
                         session.EsiProjectId = esiProjectId;
                         session.EsiProjectUrl = esiProjectUrl;
+                        if (!quiet)
+                            RhinoApp.WriteLine($"OOO ↔ Esi: using cached project link — {esiProjectId}");
                     }
                 }
             }
@@ -262,11 +276,26 @@ public static class ConnectService
                 EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, docTitle);
 
                 var branchLabel = BranchService.DisplayLabel(projectId, session.TimelineId);
-                EsiPlatformClient.SyncChronicleHistoryFireAndForget(
-                    esiProjectId,
-                    docTitle,
-                    history.Entries,
-                    branchLabel);
+                try
+                {
+                    EsiPlatformClient.SyncChronicleHistoryAsync(
+                            esiProjectId,
+                            docTitle,
+                            history.Entries,
+                            branchLabel,
+                            projectId)
+                        .GetAwaiter().GetResult();
+                    if (!quiet)
+                    {
+                        RhinoApp.WriteLine(
+                            $"OOO ↔ Esi: pushed {history.Entries.Length} history step(s) to Studio");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (!quiet)
+                        RhinoApp.WriteLine($"OOO ↔ Esi: Studio history push FAILED — {ex.Message}");
+                }
 
                 if (!string.IsNullOrWhiteSpace(session.TimelineHead))
                 {

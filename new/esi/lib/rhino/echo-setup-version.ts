@@ -2,7 +2,7 @@
  * Bump whenever you publish a new OOO for Rhino build to EchoSetup (beta release or esi bundle).
  * Testers read this from the download filename, installer banner, and /api/rhino/setup/version.
  */
-export const ECHO_SETUP_VERSION = "1.5.10";
+export const ECHO_SETUP_VERSION = "1.5.11";
 
 export const ECHO_SETUP_INSTALL_METHOD = "plugins-load" as const;
 
