@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TeamThoughtArticle } from "@/components/time-travel/TeamThoughtArticle";
-import { fetchAllTeamNewsSlugs, fetchTeamNewsBySlug } from "@/lib/db/team-content";
+import { TEAM_THOUGHTS } from "@/lib/copy/team-thoughts";
+import { fetchTeamNewsBySlug } from "@/lib/db/team-content";
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
-  return (await fetchAllTeamNewsSlugs()).map((slug) => ({ slug }));
+  return TEAM_THOUGHTS.map((item) => ({ slug: item.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

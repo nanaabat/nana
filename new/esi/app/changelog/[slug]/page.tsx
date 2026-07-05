@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChangelogArticle } from "@/components/time-travel/ChangelogArticle";
-import { fetchAllChangelogSlugs, fetchChangelogBySlug } from "@/lib/db/team-content";
+import { ESI_CHANGELOG } from "@/lib/copy/changelog";
+import { fetchChangelogBySlug } from "@/lib/db/team-content";
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
-  return (await fetchAllChangelogSlugs()).map((slug) => ({ slug }));
+  return ESI_CHANGELOG.map((item) => ({ slug: item.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
