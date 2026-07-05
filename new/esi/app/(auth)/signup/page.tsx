@@ -16,6 +16,7 @@ import {
   sanitizeLoginNext,
 } from "@/lib/auth/login-next-cookie";
 import { ensureProfileForUser, profileNeedsOnboarding } from "@/lib/db/profiles";
+import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import "@/app/signup-chronicle.css";
 
 type SignupPageProps = {
@@ -44,9 +45,16 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
   const next = resolveLoginDestination(params.next, params.redirect, "/welcome");
 
   if (user) {
-    await ensureProfileForUser(user);
-    const needsWelcome = await profileNeedsOnboarding(user.id);
-    redirect(needsWelcome ? "/welcome" : next === "/welcome" ? "/dashboard" : next);
+    try {
+      await withSupabaseTimeout("signup.ensureProfile", ensureProfileForUser(user));
+      const needsWelcome = await withSupabaseTimeout(
+        "signup.onboarding",
+        profileNeedsOnboarding(user.id),
+      );
+      redirect(needsWelcome ? "/welcome" : next === "/welcome" ? "/dashboard" : next);
+    } catch {
+      redirect(next === "/welcome" ? "/dashboard" : next);
+    }
   }
 
   const safeNext = sanitizeLoginNext(params.next ?? params.redirect) ?? "/welcome";

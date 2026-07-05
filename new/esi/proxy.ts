@@ -6,6 +6,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseMiddlewareClient } from "@/lib/db/middleware";
 import {
+  hasSupabaseAuthCookies,
+  withSupabaseTimeout,
+} from "@/lib/db/supabase-timeout";
+import {
   prefersLightFromClientHint,
   resolveLandingThemeFromInputs,
   THEME_COOKIE,
@@ -92,18 +96,38 @@ export async function proxy(request: NextRequest) {
 
     if (!supabase) return response;
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    const isLoggedIn = Boolean(user);
-
     const isLoginPage = pathname === "/login";
     const isSignupPage = pathname === "/signup";
     const isWelcomePage = pathname === "/welcome";
     const isAuthCallback = pathname.startsWith("/auth/");
 
     if (isAuthCallback) return response;
+
+    const mightHaveSession = hasSupabaseAuthCookies(request.cookies.getAll());
+
+    if (!mightHaveSession) {
+      if (isWelcomePage) {
+        const signupUrl = new URL("/signup", request.url);
+        signupUrl.searchParams.set("next", "/welcome");
+        return NextResponse.redirect(signupUrl);
+      }
+
+      if (isAppRoute(pathname)) {
+        const returning = isReturningVisitor(
+          request.cookies.get(RETURNING_VISITOR_COOKIE)?.value,
+        );
+        const authPath = authEntryPath(pathname, returning);
+        return NextResponse.redirect(new URL(authPath, request.url));
+      }
+
+      return response;
+    }
+
+    const {
+      data: { user },
+    } = await withSupabaseTimeout("proxy.getUser", supabase.auth.getUser());
+
+    const isLoggedIn = Boolean(user);
 
     if (isWelcomePage && !isLoggedIn) {
       const signupUrl = new URL("/signup", request.url);

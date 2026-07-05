@@ -11,6 +11,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import { finalizeDesktopAuthRequest } from "@/lib/desktop/finalize-desktop-auth";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { ensureProfileForUser } from "@/lib/db/profiles";
@@ -45,12 +46,17 @@ export async function GET(request: Request) {
   if (code) {
     try {
       const supabase = await createSupabaseServerClient();
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      const { error } = await withSupabaseTimeout(
+        "auth.exchangeCodeForSession",
+        supabase.auth.exchangeCodeForSession(code),
+      );
 
       if (!error) {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {
+          data: { user },
+        } = await withSupabaseTimeout("auth.getUser", supabase.auth.getUser());
         if (user) {
-          await ensureProfileForUser(user).catch(() => undefined);
+          void ensureProfileForUser(user).catch(() => undefined);
         }
 
         const cookieStore = await cookies();
