@@ -93,6 +93,7 @@ jobs:
           echo "Pinned esi-test nodeVersion to 22.x"
 
       - name: Deploy to Vercel (esi-test production)
+        working-directory: ${{ github.workspace }}
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
