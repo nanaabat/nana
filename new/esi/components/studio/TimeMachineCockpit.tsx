@@ -36,6 +36,37 @@ export function TimeMachineCockpit({
   const [activeBranch, setActiveBranch] = useState("main");
   const [branchFrames, setBranchFrames] = useState<PublicChronicleFrame[] | null>(null);
   const [branchLoading, setBranchLoading] = useState(false);
+  const [creatorHandle, setCreatorHandle] = useState<string | null>(null);
+
+  async function loadStudioChronicle(preserveIndex = false) {
+    try {
+      const res = await fetch("/api/studio/chronicle", { credentials: "include", cache: "no-store" });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          vaults: StudioVaultChronicle[];
+          creatorHandle?: string | null;
+        };
+        setVaults(json.vaults);
+        if (json.creatorHandle) setCreatorHandle(json.creatorHandle);
+        if (!controlledVaultId && json.vaults[0]) {
+          setSelectedVaultId(json.vaults[0].project.id);
+        } else if (!json.vaults.length && projects[0]) {
+          setSelectedVaultId(projects[0].id);
+        }
+        if (!preserveIndex && json.vaults.length > 0) {
+          const active = json.vaults.find((v) => v.project.id === selectedVaultId) ?? json.vaults[0];
+          const count = active?.frames.length ?? 0;
+          if (count > 0) setSelectedIndex(count - 1);
+        }
+      } else if (projects[0]) {
+        setSelectedVaultId(projects[0].id);
+      }
+    } catch {
+      if (projects[0]) setSelectedVaultId(projects[0].id);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
     if (demoVaults?.length) {
@@ -48,27 +79,18 @@ export function TimeMachineCockpit({
     }
 
     async function load() {
-      try {
-        const res = await fetch("/api/studio/chronicle", { credentials: "include", cache: "no-store" });
-        if (res.ok) {
-          const json = (await res.json()) as { vaults: StudioVaultChronicle[] };
-          setVaults(json.vaults);
-          if (json.vaults[0]) {
-            setSelectedVaultId(json.vaults[0].project.id);
-          } else if (projects[0]) {
-            setSelectedVaultId(projects[0].id);
-          }
-        } else if (projects[0]) {
-          setSelectedVaultId(projects[0].id);
-        }
-      } catch {
-        if (projects[0]) setSelectedVaultId(projects[0].id);
-      } finally {
-        setLoading(false);
-      }
+      await loadStudioChronicle();
     }
     void load();
   }, [projects, demoVaults, controlledVaultId, setSelectedVaultId]);
+
+  useEffect(() => {
+    if (isDemo) return;
+    const timer = window.setInterval(() => {
+      void loadStudioChronicle(true);
+    }, 12_000);
+    return () => window.clearInterval(timer);
+  }, [isDemo, selectedVaultId]);
 
   const activeVault = useMemo(
     () => vaults.find((v) => v.project.id === selectedVaultId) ?? null,
@@ -185,6 +207,7 @@ export function TimeMachineCockpit({
           branches={branches}
           activeBranch={activeBranch}
           onBranchChange={setActiveBranch}
+          creatorHandle={creatorHandle}
         />
       ) : activeVault ? (
         <ChronicleMachineDisplay

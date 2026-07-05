@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
+import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
@@ -22,6 +23,7 @@ type ChronicleMachineDisplayProps = {
   branches?: string[];
   activeBranch?: string;
   onBranchChange?: (branch: string) => void;
+  creatorHandle?: string | null;
 };
 
 function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
@@ -85,6 +87,7 @@ export function ChronicleMachineDisplay({
   branches = [],
   activeBranch = "main",
   onBranchChange,
+  creatorHandle = null,
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const isFeed = variant === "feed";
@@ -267,6 +270,11 @@ export function ChronicleMachineDisplay({
             {demoMode ? "All vaults" : "Full Chronicle"}
           </Link>
           {!isFeed ? <TimeMachineAskButton projectId={projectId} /> : null}
+          <ChronicleVaultReelExport
+            projectTitle={title}
+            frames={frames}
+            creatorHandle={creatorHandle}
+          />
           {isFeed ? (
             <Link href={`/projects/${projectId}`} className="esi-workspace__cta">
               Open vault

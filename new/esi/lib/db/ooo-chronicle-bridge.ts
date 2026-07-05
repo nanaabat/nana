@@ -1,6 +1,8 @@
 import { ingestOooHistoryRows, listOooChronicleTimeline } from "@/lib/db/ooo-chronicle";
+import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
 import { getVaultLinkByProjectId, getVaultLinkByVaultId } from "@/lib/db/ooo-vault-links";
 import { listOooMoments } from "@/lib/db/ooo-moments";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import type { OooMoment } from "@/types/ooo-moment";
@@ -79,13 +81,63 @@ export function momentsToChronicleFrames(moments: OooMoment[]): PublicChronicleF
   });
 }
 
+/** Merge Rhino viewport PNGs from ooo_events onto moment-based frames. */
+export async function enrichFramesWithViewportPreviews(
+  projectId: string,
+  frames: PublicChronicleFrame[],
+): Promise<PublicChronicleFrame[]> {
+  if (frames.length === 0) return frames;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return frames;
+
+  const recordIds = frames
+    .map((f) => f.oooEventId ?? f.stateId)
+    .filter((id): id is string => Boolean(id));
+  if (recordIds.length === 0) return frames;
+
+  const { data } = await admin
+    .from("ooo_events")
+    .select("client_event_id, payload")
+    .eq("project_id", projectId)
+    .in("client_event_id", recordIds);
+
+  const payloadByRecord = new Map<string, Record<string, unknown>>();
+  for (const row of data ?? []) {
+    const id = row.client_event_id != null ? String(row.client_event_id) : "";
+    if (!id) continue;
+    payloadByRecord.set(
+      id,
+      row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {},
+    );
+  }
+
+  return Promise.all(
+    frames.map(async (frame) => {
+      const key = frame.oooEventId ?? frame.stateId;
+      const payload = key ? payloadByRecord.get(key) : undefined;
+      if (!payload) return frame;
+
+      const viewportUrl = await previewUrlForViewportPayload(payload);
+      if (!viewportUrl) return frame;
+
+      return {
+        ...frame,
+        previewUrl: viewportUrl,
+        previewKind: "image" as const,
+      };
+    }),
+  );
+}
+
 /** Chronicle frames from Rhino moments when ooo_events is still empty. */
 export async function listMomentsChronicleFrames(projectId: string): Promise<PublicChronicleFrame[]> {
   const link = await getVaultLinkByProjectId(projectId);
   if (!link) return [];
 
   const moments = await listOooMoments(link.vault_id);
-  return momentsToChronicleFrames(moments);
+  const frames = momentsToChronicleFrames(moments);
+  return enrichFramesWithViewportPreviews(projectId, frames);
 }
 
 export async function ingestRhinoHistoryBatch(input: {

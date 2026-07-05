@@ -10,8 +10,8 @@ namespace Ooo.Rhino;
 /// <summary>Lightweight viewport PNG for Esi time machine spindle.</summary>
 public static class ViewportCaptureService
 {
-    private const int DefaultWidth = 960;
-    private const int DefaultHeight = 540;
+    private const int DefaultWidth = 640;
+    private const int DefaultHeight = 360;
 
     public static byte[]? CaptureActiveViewportPng(RhinoDoc doc, int width = DefaultWidth, int height = DefaultHeight)
     {
