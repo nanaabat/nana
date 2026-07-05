@@ -117,7 +117,8 @@ export async function fetchPublishedChangelog(): Promise<ChangelogEntry[]> {
 
   if (error) {
     if (isMissingTable(error.message)) return sortByDateDesc([...ESI_CHANGELOG]);
-    throw new Error(error.message);
+    console.error("[fetchPublishedChangelog]", error.message);
+    return sortByDateDesc([...ESI_CHANGELOG]);
   }
 
   const published = (data ?? []).map((row) => rowToChangelog(row));
