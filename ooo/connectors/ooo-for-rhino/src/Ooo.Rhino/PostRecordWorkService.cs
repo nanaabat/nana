@@ -3,18 +3,14 @@ using Rhino;
 
 namespace Ooo.Rhino;
 
-/// <summary>
-/// Viewport capture, ground-truth learning, and history UI refresh run on the next idle tick
-/// so EndCommand returns immediately after the Core record is written.
-/// </summary>
+/// <summary>Heavy post-record work (ground-truth learning, history UI) on idle — viewport uploads immediately.</summary>
 internal static class PostRecordWorkService
 {
     public static void Schedule(
         RhinoDoc doc,
         DocumentSession session,
         OooHttpClient client,
-        string recordId,
-        string? recordLabel)
+        string recordId)
     {
         if (doc is null || string.IsNullOrWhiteSpace(recordId)) return;
 
@@ -33,7 +29,6 @@ internal static class PostRecordWorkService
                 || !string.Equals(activeSession.ProjectId, projectId, System.StringComparison.Ordinal))
                 return;
 
-            ViewportCaptureService.UploadForRecord(activeDoc, activeSession, recordId, recordLabel);
             SelfLearnService.CaptureGroundTruth(activeDoc, activeSession, client, recordId);
             HistoryPanelHost.RefreshAll();
         }
