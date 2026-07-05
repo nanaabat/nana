@@ -64,9 +64,11 @@ internal static class EsiRecordSyncService
 
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
+                    var activeDoc = RhinoDoc.FromRuntimeSerialNumber(docSerial);
+                    if (activeDoc is null) return;
                     var active = DocumentSession.ForDocument(docSerial);
                     active.EsiProjectId = esiProjectId;
-                    ViewportCaptureService.UploadForRecord(active, active, capturedRecordId, label);
+                    ViewportCaptureService.UploadForRecord(activeDoc, active, capturedRecordId, label);
                 }));
 
                 var entry = new HistoryEntry
