@@ -2,6 +2,8 @@
 
 **Chosen host:** [Fly.io](https://fly.io) — persistent volumes, always-on machines, TLS included.
 
+**Alternative:** [Render](deploy-ooo-core-render.md) — same Docker image, free tier or Starter + disk (no Fly card required).
+
 After deploy, set `ESI_OOO_CORE_URL` on **esi-test** Vercel to the Fly app URL so Rhino and Studio never need `127.0.0.1:8080`.
 
 Related: [esi-test-ooo-hosting-plan](esi-test-ooo-hosting-plan.md)
