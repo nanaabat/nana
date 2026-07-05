@@ -79,15 +79,28 @@ function Test-ValidPluginBundle([string]$Dir) {
   return ($b[0] -eq 0x4D -and $b[1] -eq 0x5A)
 }
 
+function Get-EchoPluginRegistryPath([string]$Major) {
+  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+  return "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
+}
+
+function Get-EchoPluginFileName([string]$Major) {
+  try {
+    $plugKey = Get-EchoPluginRegistryPath $Major
+    $fileOut = reg query "$plugKey\\PlugIn" /v FileName 2>$null
+    if (-not $fileOut) { return $null }
+    return ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
+  } catch {
+    return $null
+  }
+}
+
 function Test-EchoPluginInstalled([string]$Major, [string]$ExpectedRhp) {
   try {
-    $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
-    $plugKey = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
+    $plugKey = Get-EchoPluginRegistryPath $Major
     $cmdOut = reg query "$plugKey\\CommandList" /v OooConnect 2>$null
     if (-not $cmdOut) { return $false }
-    $fileOut = reg query "$plugKey\\PlugIn" /v FileName 2>$null
-    if (-not $fileOut) { return $false }
-    $file = ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
+    $file = Get-EchoPluginFileName $Major
     if (-not ($file -and (Test-Path -LiteralPath $file))) { return $false }
     if ($ExpectedRhp) {
       $expected = (Resolve-Path -LiteralPath $ExpectedRhp -ErrorAction SilentlyContinue).Path
@@ -100,21 +113,54 @@ function Test-EchoPluginInstalled([string]$Major, [string]$ExpectedRhp) {
   }
 }
 
-function Uninstall-EchoYakPackage {
-  param([string]$RhinoExe)
-  $yakExe = Join-Path (Split-Path $RhinoExe -Parent) "Yak.exe"
-  if (-not (Test-Path $yakExe)) { return }
-  Write-Host "  Removing old Yak Package Manager copy (if any)..." -ForegroundColor Yellow
-  foreach ($pkg in @("echo", "Ooo.Rhino", "ooo.rhino")) {
-    $null = @(& $yakExe uninstall $pkg 2>&1)
+function Write-EchoPluginDiagnostics([string]$Major, [string]$ExpectedRhp) {
+  $file = Get-EchoPluginFileName $Major
+  $plugKey = Get-EchoPluginRegistryPath $Major
+  $hasConnect = [bool](reg query "$plugKey\\CommandList" /v OooConnect 2>$null)
+  $hasVersion = [bool](reg query "$plugKey\\CommandList" /v OooVersion 2>$null)
+  Write-Host "  Diagnostic: OooConnect=$hasConnect OooVersion=$hasVersion" -ForegroundColor DarkYellow
+  if ($file) { Write-Host "  Diagnostic: registry FileName=$file" -ForegroundColor DarkYellow }
+  if ($ExpectedRhp) { Write-Host "  Diagnostic: expected FileName=$ExpectedRhp" -ForegroundColor DarkYellow }
+}
+
+function Set-EchoRegistryPath {
+  param([string]$Major, [string]$Rhp)
+  $base = Get-EchoPluginRegistryPath $Major
+  reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$Rhp" /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v Name /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
+  reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add $base /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
+}
+
+function Remove-EchoYakPackageDir {
+  param([string]$Major)
+  $pkgRoot = Join-Path $env:APPDATA ("McNeel\\Rhinoceros\\packages\\$Major.0\\echo")
+  if (Test-Path -LiteralPath $pkgRoot) {
+    Write-Host "  Removing Yak package folder: $pkgRoot" -ForegroundColor Yellow
+    Remove-Item -LiteralPath $pkgRoot -Recurse -Force -ErrorAction SilentlyContinue
   }
 }
 
+function Uninstall-EchoYakPackage {
+  param([string]$RhinoExe, [string]$Major)
+  $yakExe = Join-Path (Split-Path $RhinoExe -Parent) "Yak.exe"
+  if (Test-Path $yakExe) {
+    Write-Host "  Removing old Yak Package Manager copy (if any)..." -ForegroundColor Yellow
+    foreach ($pkg in @("echo", "Ooo.Rhino", "ooo.rhino")) {
+      $null = @(& $yakExe uninstall $pkg 2>&1)
+    }
+  }
+  Remove-EchoYakPackageDir -Major $Major
+}
+
 function Enable-EchoLoadProtection([string]$Major) {
-  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
-  $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
+  $base = Get-EchoPluginRegistryPath $Major
   reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
   reg add $base /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
 }
 
 function Invoke-RhinoMacro {
@@ -124,7 +170,8 @@ function Invoke-RhinoMacro {
     [string]$Macro,
     [int]$TimeoutSec = 180
   )
-  $runArg = '/runscript="' + $Macro + '"'
+  # Avoid nested double-quotes inside /runscript="..." (breaks paths with quotes).
+  $runArg = "/runscript=$Macro"
   $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", $runArg) -PassThru
   $finished = $proc.WaitForExit($TimeoutSec * 1000)
   if (-not $finished) {
@@ -202,11 +249,12 @@ function Install-EchoViaPlugInsLoad {
   )
   $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
   $rhpMacro = ($rhp -replace '\\\\', '/')
+  Set-EchoRegistryPath -Major $Major -Rhp $rhp
   Enable-EchoLoadProtection $Major
-  $loadMacro = "_-Options _PlugIns _Load ($rhpMacro) _Enter _-Exit"
+  $loadMacro = "_-PlugIns _Load $rhpMacro _Enter _-Exit"
   [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 240)
   if (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp) { return $true }
-  $loadMacro2 = '_-PlugIns _Load "' + $rhp + '" _Enter _-Exit'
+  $loadMacro2 = "_-PlugIns _Load ($rhpMacro) _Enter _-Exit"
   [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro2 -TimeoutSec 240)
   return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
 }
@@ -217,15 +265,13 @@ function Install-EchoViaRegistry {
     [string]$RhinoExe,
     [string]$Major
   )
-  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
   $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
   if (-not (Test-Path -LiteralPath $rhp)) { return $false }
-  $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
-  reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$rhp" /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v Name /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
-  Start-RhinoBrief -RhinoExe $RhinoExe
+  Set-EchoRegistryPath -Major $Major -Rhp $rhp
+  Enable-EchoLoadProtection $Major
+  $rhpMacro = ($rhp -replace '\\\\', '/')
+  $loadMacro = "_-PlugIns _Load $rhpMacro _Enter _-Exit"
+  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 240)
   return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
 }
 
@@ -239,7 +285,7 @@ function Install-EchoForRhino {
   if (-not (Test-Path $RhinoExe)) { return $false }
 
   $expectedRhp = Join-Path $installDir "Ooo.Rhino.rhp"
-  Uninstall-EchoYakPackage -RhinoExe $RhinoExe
+  Uninstall-EchoYakPackage -RhinoExe $RhinoExe -Major $Major
   $wasInstalled = Test-EchoPluginInstalled -Major $Major -ExpectedRhp $expectedRhp
   if ($wasInstalled) {
     Write-Host "  Echo v$EchoSetupVersion already on ProgramData path - refreshing bundle..." -ForegroundColor Yellow
@@ -288,17 +334,20 @@ function Install-EchoForRhino {
   }
 
   if (-not $ok) {
-    Write-Host "  Retrying via Yak (Package Manager)..." -ForegroundColor Yellow
-    if (Install-EchoViaYak -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
+    Write-Host "  Retrying via registry + Plug-ins Load..." -ForegroundColor Yellow
+    if (Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
       $ok = $true
     }
   }
 
-  if (-not $ok) {
-    Write-Host "  Retrying via registry + Rhino start..." -ForegroundColor Yellow
-    if (Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
-      $ok = $true
-    }
+  if (-not $ok -and (Test-EchoPluginInstalled -Major $Major)) {
+    Write-Host "  Echo registered on a different path - repointing registry to ProgramData..." -ForegroundColor Yellow
+    Set-EchoRegistryPath -Major $Major -Rhp $rhp
+    Remove-EchoYakPackageDir -Major $Major
+    $rhpMacro = ($rhp -replace '\\\\', '/')
+    $loadMacro = "_-PlugIns _Load $rhpMacro _Enter _-Exit"
+    [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $installDir -Macro $loadMacro -TimeoutSec 240)
+    if (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp) { $ok = $true }
   }
 
   if ($ok) {
@@ -312,7 +361,8 @@ function Install-EchoForRhino {
   }
 
   Write-Host "  Auto-install could not register Echo in $Label" -ForegroundColor Red
-  Write-Host "  If Package Manager still shows Ooo.Rhino v1.0.0: uninstall it there, then drag:" -ForegroundColor Yellow
+  Write-EchoPluginDiagnostics -Major $Major -ExpectedRhp $rhp
+  Write-Host "  Manual: quit Rhino, uninstall Ooo.Rhino in Package Manager, then drag:" -ForegroundColor Yellow
   Write-Host "  $rhp" -ForegroundColor Yellow
   Write-Host "  (Do not double-click the .rhp file - that causes File Open Error)" -ForegroundColor Yellow
   try { Start-Process "explorer.exe" -ArgumentList $installDir } catch {}
