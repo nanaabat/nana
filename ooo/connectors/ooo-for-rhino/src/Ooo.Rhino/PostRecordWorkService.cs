@@ -26,7 +26,7 @@ internal static class PostRecordWorkService
             RhinoApp.Idle -= OnIdle;
 
             var activeDoc = RhinoDoc.FromRuntimeSerialNumber(serial);
-            if (activeDoc is null || activeDoc.IsDisposed) return;
+            if (activeDoc is null) return;
 
             var activeSession = DocumentSession.ForDocument(serial);
             if (string.IsNullOrEmpty(activeSession.ProjectId)
