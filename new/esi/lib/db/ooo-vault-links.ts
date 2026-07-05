@@ -29,6 +29,16 @@ export async function getVaultLinkByVaultId(vaultId: string): Promise<OooVaultLi
   };
 }
 
+function mapVaultLinkRow(data: Record<string, unknown>): OooVaultLink {
+  return {
+    vault_id: String(data.vault_id),
+    esi_project_id: String(data.esi_project_id),
+    owner_id: String(data.owner_id),
+    esi_project_url: projectUrl(String(data.esi_project_id)),
+    fork_parent_vault_id: (data.fork_parent_vault_id as string | null) ?? null,
+  };
+}
+
 export async function getVaultLinkByProjectId(projectId: string): Promise<OooVaultLink | null> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
@@ -38,13 +48,24 @@ export async function getVaultLinkByProjectId(projectId: string): Promise<OooVau
     .maybeSingle();
 
   if (error || !data) return null;
-  return {
-    vault_id: String(data.vault_id),
-    esi_project_id: String(data.esi_project_id),
-    owner_id: String(data.owner_id),
-    esi_project_url: projectUrl(String(data.esi_project_id)),
-    fork_parent_vault_id: data.fork_parent_vault_id as string | null,
-  };
+  return mapVaultLinkRow(data as Record<string, unknown>);
+}
+
+/** Service-role lookup for server-side chronicle backfill (no cookie session required). */
+export async function getVaultLinkByProjectIdServiceRole(
+  projectId: string,
+): Promise<OooVaultLink | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const { data, error } = await admin
+    .from("ooo_vault_links")
+    .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")
+    .eq("esi_project_id", projectId)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return mapVaultLinkRow(data as Record<string, unknown>);
 }
 
 export async function listVaultLinksForUser(userId: string): Promise<OooVaultLink[]> {

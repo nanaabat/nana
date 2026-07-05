@@ -1,4 +1,5 @@
 using System;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Ooo.Client;
 using Rhino;
@@ -30,15 +31,6 @@ internal static class EsiRecordSyncService
 
         if (string.IsNullOrWhiteSpace(recordId)) return;
 
-        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, session.EsiProjectId);
-        if (string.IsNullOrWhiteSpace(esiProjectId))
-        {
-            RhinoApp.WriteLine("OOO: Esi sync skipped — vault not linked (run OooConnect)");
-            return;
-        }
-
-        session.EsiProjectId = esiProjectId;
-
         ViewportCaptureService.UploadForRecord(doc, session, recordId, recordLabel);
 
         var branchLabel = BranchService.DisplayLabel(vaultId, session.TimelineId);
@@ -48,20 +40,35 @@ internal static class EsiRecordSyncService
         var capturedRecordId = recordId;
         var docTitle = ConnectService.VaultTitleFromDocument(doc);
         var timelineId = session.TimelineId;
+        var sessionEsiProjectId = session.EsiProjectId;
+        var docSerial = doc.RuntimeSerialNumber;
 
         _ = Task.Run(async () =>
         {
             try
             {
-                await EsiPlatformClient.SyncMomentAsync(
-                        vaultId,
-                        capturedRecordId,
-                        timelineId,
-                        label,
-                        actor,
-                        command,
-                        branchLabel)
-                    .ConfigureAwait(false);
+                await EsiPlatformClient.TryRefreshAccessTokenAsync().ConfigureAwait(false);
+
+                var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(vaultId, sessionEsiProjectId);
+                if (string.IsNullOrWhiteSpace(esiProjectId))
+                {
+                    var link = await EsiPlatformClient.LinkVaultAsync(vaultId, docTitle).ConfigureAwait(false);
+                    esiProjectId = link?.EsiProjectId
+                        ?? EsiPlatformClient.ResolveEsiProjectId(vaultId, null);
+                }
+
+                if (string.IsNullOrWhiteSpace(esiProjectId))
+                {
+                    RhinoApp.InvokeOnUiThread(new Action(() =>
+                        RhinoApp.WriteLine("OOO: Esi sync skipped — vault not linked (run OooConnect)")));
+                    return;
+                }
+
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                {
+                    var active = DocumentSession.ForDocument(docSerial);
+                    active.EsiProjectId = esiProjectId;
+                }));
 
                 var entry = new HistoryEntry
                 {
@@ -72,6 +79,8 @@ internal static class EsiRecordSyncService
                     Actor = actor,
                     Tool = command,
                 };
+
+                // Chronicle (ooo_events) is what Studio reads — must succeed even if moments API fails.
                 await EsiPlatformClient.SyncChronicleHistoryAsync(
                         esiProjectId,
                         docTitle,
@@ -79,8 +88,31 @@ internal static class EsiRecordSyncService
                         branchLabel)
                     .ConfigureAwait(false);
 
+                try
+                {
+                    await EsiPlatformClient.SyncMomentAsync(
+                            vaultId,
+                            capturedRecordId,
+                            timelineId,
+                            label,
+                            actor,
+                            command,
+                            branchLabel)
+                        .ConfigureAwait(false);
+                }
+                catch (Exception momentEx)
+                {
+                    RhinoApp.InvokeOnUiThread(new Action(() =>
+                        RhinoApp.WriteLine($"OOO: Esi moment mirror skipped — {momentEx.Message}")));
+                }
+
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                     RhinoApp.WriteLine($"OOO: Esi history synced ({capturedRecordId})")));
+            }
+            catch (HttpRequestException ex)
+            {
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                    RhinoApp.WriteLine($"OOO: Esi sync failed — {ex.Message}")));
             }
             catch (Exception ex)
             {
