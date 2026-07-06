@@ -261,7 +261,7 @@ public static class ConnectService
                 var docTitle = VaultTitleFromDocument(doc);
                 EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, docTitle);
 
-                var branchLabel = BranchService.DisplayLabel(projectId, session.TimelineId);
+                var branchLabel = BranchService.ChronicleBranchLabel(projectId, session.TimelineId);
                 EsiPlatformClient.SyncChronicleHistoryFireAndForget(
                     esiProjectId,
                     docTitle,
