@@ -176,8 +176,9 @@ function Invoke-RhinoMacro {
     [string]$Macro,
     [int]$TimeoutSec = 180
   )
-  # Avoid nested double-quotes inside /runscript="..." (breaks paths with quotes).
-  $runArg = "/runscript=$Macro"
+  # /runscript must be one quoted token — otherwise Rhino treats each word as a file to open
+  # (e.g. "File type not supported (_Plugins)" or "(_Load)").
+  $runArg = "/runscript=`"$Macro`""
   $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", $runArg) -PassThru
   $finished = $proc.WaitForExit($TimeoutSec * 1000)
   if (-not $finished) {
@@ -247,7 +248,7 @@ description: Echo for Rhino - Esi cloud sync
   return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
 }
 
-function Install-EchoViaOptionsLoad {
+function Install-EchoViaPlugInManager {
   param(
     [string]$InstallDir,
     [string]$RhinoExe,
@@ -257,12 +258,8 @@ function Install-EchoViaOptionsLoad {
   $rhpMacro = Format-RhinoMacroPath $rhp
   Set-EchoRegistryPath -Major $Major -Rhp $rhp
   Enable-EchoLoadProtection $Major
-  # _PlugIns _Load opens a document — use Options > Plug-ins > Load (McNeel-supported).
-  $loadMacro = "_-Options _Plugins _Load $rhpMacro _Enter _-Exit"
+  $loadMacro = "_-PlugInManager _Install $rhpMacro _Enter _-Exit"
   [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 240)
-  if (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp) { return $true }
-  $loadMacro2 = "_-PlugInManager _Install $rhpMacro _Enter _-Exit"
-  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro2 -TimeoutSec 240)
   return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
 }
 
@@ -272,10 +269,19 @@ function Install-EchoViaPlugInsLoad {
     [string]$RhinoExe,
     [string]$Major
   )
-  return Install-EchoViaOptionsLoad -InstallDir $InstallDir -RhinoExe $RhinoExe -Major $Major
+  $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
+  $rhpMacro = Format-RhinoMacroPath $rhp
+  Set-EchoRegistryPath -Major $Major -Rhp $rhp
+  Enable-EchoLoadProtection $Major
+  $loadMacro = "_-PlugIns _Load $rhpMacro _Enter _-Exit"
+  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 240)
+  if (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp) { return $true }
+  $loadMacro2 = "_-PlugIns _Load ($rhpMacro) _Enter _-Exit"
+  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro2 -TimeoutSec 240)
+  return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
 }
 
-function Install-EchoViaRegistry {
+function Install-EchoViaRegistryStartup {
   param(
     [string]$InstallDir,
     [string]$RhinoExe,
@@ -285,10 +291,17 @@ function Install-EchoViaRegistry {
   if (-not (Test-Path -LiteralPath $rhp)) { return $false }
   Set-EchoRegistryPath -Major $Major -Rhp $rhp
   Enable-EchoLoadProtection $Major
-  $rhpMacro = Format-RhinoMacroPath $rhp
-  $loadMacro = "_-Options _Plugins _Load $rhpMacro _Enter _-Exit"
-  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 240)
+  Start-RhinoBrief -RhinoExe $RhinoExe
   return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
+}
+
+function Install-EchoViaRegistry {
+  param(
+    [string]$InstallDir,
+    [string]$RhinoExe,
+    [string]$Major
+  )
+  return Install-EchoViaRegistryStartup -InstallDir $InstallDir -RhinoExe $RhinoExe -Major $Major
 }
 
 function Install-EchoForRhino {
@@ -350,14 +363,21 @@ function Install-EchoForRhino {
   }
 
   if (-not $ok) {
-    Write-Host "  Installing via Options > Plug-ins > Load..." -ForegroundColor Cyan
-    if (Install-EchoViaOptionsLoad -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
+    Write-Host "  Installing via Plug-in Manager..." -ForegroundColor Cyan
+    if (Install-EchoViaPlugInManager -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
       $ok = $true
     }
   }
 
   if (-not $ok) {
-    Write-Host "  Retrying via registry + Plug-ins Load..." -ForegroundColor Yellow
+    Write-Host "  Installing via Plug-ins Load..." -ForegroundColor Cyan
+    if (Install-EchoViaPlugInsLoad -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
+      $ok = $true
+    }
+  }
+
+  if (-not $ok) {
+    Write-Host "  Retrying via registry startup load..." -ForegroundColor Yellow
     if (Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
       $ok = $true
     }
@@ -367,10 +387,8 @@ function Install-EchoForRhino {
     Write-Host "  Echo registered on a different path - repointing registry to ProgramData..." -ForegroundColor Yellow
     Set-EchoRegistryPath -Major $Major -Rhp $rhp
     Remove-EchoYakPackageDir -Major $Major
-    $rhpMacro = Format-RhinoMacroPath $rhp
-    $loadMacro = "_-Options _Plugins _Load $rhpMacro _Enter _-Exit"
-    [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $installDir -Macro $loadMacro -TimeoutSec 240)
-    if (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp) { $ok = $true }
+    if (Install-EchoViaPlugInManager -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) { $ok = $true }
+    elseif (Install-EchoViaRegistryStartup -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) { $ok = $true }
   }
 
   if ($ok) {
