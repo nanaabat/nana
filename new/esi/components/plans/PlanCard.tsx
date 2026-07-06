@@ -14,6 +14,7 @@ const PLAN_TAGLINES: Record<PlanSlug, string> = {
   free: "Get started · One project",
   plus: "Growth · Students · Small teams",
   pro: "Studios · Power users",
+  beta: "Beta engineers · Echo for Rhino",
 };
 
 export function PlanCard({
