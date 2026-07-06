@@ -198,11 +198,7 @@ public static class EsiPlatformClient
 
         try
         {
-            using var http = new HttpClient
-            {
-                BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/"),
-                Timeout = TimeSpan.FromSeconds(30),
-            };
+            using var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
             var resp = await http
                 .PostAsJsonAsync("api/desktop/auth/refresh", new { refresh_token = refresh }, JsonOptions, ct)
                 .ConfigureAwait(false);
@@ -291,7 +287,7 @@ public static class EsiPlatformClient
         var body = new Dictionary<string, string?> { ["vault_id"] = vaultId, ["title"] = title };
         var resp = await http.PostAsJsonAsync("api/ooo/projects/link", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        await EnsureSuccessAsync(resp).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) return null;
         var link = await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
         if (link != null)
             RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);
@@ -341,7 +337,6 @@ public static class EsiPlatformClient
         string? projectTitle,
         IReadOnlyList<HistoryEntry> entries,
         string? branchLabel,
-        string? vaultId = null,
         CancellationToken ct = default)
     {
         var token = AccessToken;
@@ -385,13 +380,11 @@ public static class EsiPlatformClient
             ["project_title"] = projectTitle,
             ["events"] = events,
         };
-        if (!string.IsNullOrWhiteSpace(vaultId))
-            body["vault_id"] = vaultId;
 
         var resp = await http
             .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/events", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        await EnsureSuccessAsync(resp).ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
     }
 
     public static string? EsiProjectIdFromUrl(string? esiProjectUrl)
@@ -435,18 +428,20 @@ public static class EsiPlatformClient
         if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
 
         using var http = CreateAuthedHttp(appUrl, token);
-        using var form = new MultipartFormDataContent();
-        form.Add(new StringContent(clientEventId), "client_event_id");
+
+        // JSON + base64 — reliable on Vercel (multipart from .NET often fails formData()).
+        var body = new Dictionary<string, string?>
+        {
+            ["client_event_id"] = clientEventId,
+            ["preview_base64"] = Convert.ToBase64String(pngBytes),
+        };
         if (!string.IsNullOrWhiteSpace(label))
-            form.Add(new StringContent(label), "label");
-        var image = new ByteArrayContent(pngBytes);
-        image.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
-        form.Add(image, "preview_file", "viewport.png");
+            body["label"] = label;
 
         var resp = await http
-            .PostAsync($"api/projects/{esiProjectId}/ooo/viewport", form, ct)
+            .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/viewport", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        await EnsureSuccessAsync(resp).ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
     }
 
     /// <summary>Mirror one OOO record to Esi Time Machine (moment).</summary>
@@ -501,7 +496,7 @@ public static class EsiPlatformClient
         };
         var resp = await http.PostAsJsonAsync("api/ooo/chronicle/moments", body, JsonOptions, ct)
             .ConfigureAwait(false);
-        await EnsureSuccessAsync(resp).ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
     }
 
     public static void EmitDisconnect()
@@ -747,29 +742,9 @@ public static class EsiPlatformClient
 
     private static HttpClient CreateAuthedHttp(string appUrl, string token)
     {
-        var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/"), Timeout = TimeSpan.FromSeconds(30) };
+        var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return http;
-    }
-
-    private static async Task EnsureSuccessAsync(HttpResponseMessage resp)
-    {
-        if (resp.IsSuccessStatusCode) return;
-        var detail = "";
-        try
-        {
-            detail = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-            if (detail.Length > 240) detail = detail.Substring(0, 240) + "…";
-        }
-        catch
-        {
-            // ignore
-        }
-
-        throw new HttpRequestException(
-            string.IsNullOrWhiteSpace(detail)
-                ? $"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}"
-                : $"HTTP {(int)resp.StatusCode}: {detail}");
     }
 
     private static string? NormalizeBaseUrl(string? url)

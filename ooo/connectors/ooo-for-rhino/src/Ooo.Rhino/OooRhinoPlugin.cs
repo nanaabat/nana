@@ -61,7 +61,8 @@ public class OooRhinoPlugin : PlugIn
             RhinoApp.WriteLine(OooRhinoFeature.LandEnabled
                 ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooLand, OooHistory"
                 : "Mode: MVP 1A (see history — Land off). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooHistory");
-            RhinoApp.WriteLine("Recovery: OooRecover (restore a lost/unsaved session). Self-test: OooSelfTest.");
+            RhinoApp.WriteLine("Recovery: OooRecover (restore a lost/unsaved session). Crash prompt on Untitled reopen when a session was not closed cleanly.");
+            RhinoApp.WriteLine("Self-test: OooSelfTest.");
             RhinoApp.WriteLine("Branches: fork from the past to name a creative future (OooRenameBranch or History panel Rename).");
             RhinoApp.WriteLine("Marriage: OooMergeBranch — fold a branch back into a parent line (choose ancestor when nested).");
             RhinoApp.WriteLine("Trace appearance: OooTraceAppearance (debug sudden color/material).");
@@ -78,6 +79,7 @@ public class OooRhinoPlugin : PlugIn
     private void OnEndOpenDocument(object? sender, DocumentOpenEventArgs e)
     {
         ConnectService.TryAutoConnectOnOpen(e.Document);
+        CrashRecoveryService.TryPromptRecoverUntitled(e.Document);
     }
 
     private void OnEndSaveDocument(object? sender, DocumentSaveEventArgs e)
@@ -88,6 +90,11 @@ public class OooRhinoPlugin : PlugIn
 
     private void OnCloseDocument(object? sender, DocumentEventArgs e)
     {
+        var session = DocumentSession.ForDocument(e.Document.RuntimeSerialNumber);
+        if (!string.IsNullOrEmpty(session.ProjectId))
+        {
+            SessionJournal.MarkClosedClean(session.ProjectId, e.Document.Name, e.Document.Path);
+        }
         DocumentSession.RemoveDocument(e.Document.RuntimeSerialNumber);
     }
 

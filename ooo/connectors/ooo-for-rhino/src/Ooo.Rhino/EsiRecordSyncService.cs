@@ -88,8 +88,7 @@ internal static class EsiRecordSyncService
                         esiProjectId,
                         docTitle,
                         new[] { entry },
-                        branchLabel,
-                        vaultId)
+                        branchLabel)
                     .ConfigureAwait(false);
 
                 try
