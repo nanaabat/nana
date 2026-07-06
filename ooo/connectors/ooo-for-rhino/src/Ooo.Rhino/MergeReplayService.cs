@@ -318,6 +318,13 @@ internal static class MergeReplayService
         }
 
         branchIds ??= Array.Empty<string>();
+        branchIds = FilterNativeBranchMoments(client, projectId, branchIds);
+
+        var branchEntry = BranchRegistry.TryGet(projectId, childTimeline);
+        var creationMode = branchEntry?.CreationMode ?? "explore";
+        var composeAtParentHead = string.Equals(creationMode, "explore", StringComparison.OrdinalIgnoreCase);
+        var skipParentFuture = composeAtParentHead
+            || string.Equals(creationMode, "merge_on_branch", StringComparison.OrdinalIgnoreCase);
 
         var parentHist = BranchHistory.LoadForDisplay(client, projectId, parentTimeline);
         var forkOnTarget = parentHist.Entries.Any(e =>
@@ -331,7 +338,22 @@ internal static class MergeReplayService
         int childReplayed;
         int futureReplayed = 0;
 
-        if (forkOnTarget)
+        if (composeAtParentHead || !forkOnTarget)
+        {
+            chainHead = parentHead;
+            childReplayed = ReplayRecordChain(
+                client, projectId, parentTimeline, actor, branchIds, ref chainHead,
+                marriage: true, childDisplayName, branchOptions);
+
+            if (!quiet)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO marriage: folded {childReplayed} branch moment(s) from {childDisplayName} onto "
+                    + $"{BranchService.DisplayLabel(projectId, parentTimeline)} head"
+                    + (skipParentFuture ? " (parent future kept as-is)" : ""));
+            }
+        }
+        else if (forkOnTarget)
         {
             chainHead = forkRecordId;
             if (foldTipOnly)
@@ -347,41 +369,68 @@ internal static class MergeReplayService
                     marriage: true, childDisplayName, branchOptions);
             }
 
-            var parentLineHist = client.GetHistoryAsync(projectId, parentTimeline).GetAwaiter().GetResult();
-            var futureIds = CollectFutureOnTimeline(
-                client, projectId, parentLineHist, forkRecordId, parentHead, parentTimeline);
-            futureReplayed = futureIds.Count;
-            if (futureReplayed > 0)
+            if (!skipParentFuture)
             {
-                chainHead = ReplayParentFuture(
-                    client, projectId, parentTimeline, forkRecordId, parentHead, chainHead,
-                    parentTimeline, actor, futureOptions);
+                var parentLineHist = client.GetHistoryAsync(projectId, parentTimeline).GetAwaiter().GetResult();
+                var futureIds = CollectFutureOnTimeline(
+                    client, projectId, parentLineHist, forkRecordId, parentHead, parentTimeline);
+                futureReplayed = futureIds.Count;
+                if (futureReplayed > 0)
+                {
+                    chainHead = ReplayParentFuture(
+                        client, projectId, parentTimeline, forkRecordId, parentHead, chainHead,
+                        parentTimeline, actor, futureOptions);
+                }
             }
 
             if (!quiet)
             {
                 RhinoApp.WriteLine(
-                    $"OOO marriage: folded {childReplayed} branch moment(s) from {childDisplayName} at fork, "
-                    + $"rebased {futureReplayed} parent future(s) onto "
-                    + $"{BranchService.DisplayLabel(projectId, parentTimeline)}");
+                    $"OOO marriage: folded {childReplayed} branch moment(s) from {childDisplayName} at fork"
+                    + (skipParentFuture
+                        ? $" onto {BranchService.DisplayLabel(projectId, parentTimeline)}"
+                        : $", rebased {futureReplayed} parent future(s) onto "
+                          + $"{BranchService.DisplayLabel(projectId, parentTimeline)}"));
             }
         }
         else
         {
             chainHead = parentHead;
-            childReplayed = ReplayRecordChain(
-                client, projectId, parentTimeline, actor, branchIds, ref chainHead,
-                marriage: true, childDisplayName, branchOptions);
-
-            if (!quiet)
-            {
-                RhinoApp.WriteLine(
-                    $"OOO marriage: folded {childReplayed} moment(s) from {childDisplayName} onto "
-                    + $"{BranchService.DisplayLabel(projectId, parentTimeline)} (compose at head)");
-            }
+            childReplayed = 0;
         }
 
         return (childReplayed, futureReplayed, chainHead);
+    }
+
+    /// <summary>Drop auto-replayed parent-future copies — only fold the modeler's branch edits.</summary>
+    private static List<string> FilterNativeBranchMoments(
+        OooHttpClient client,
+        string projectId,
+        IReadOnlyList<string> recordIds)
+    {
+        var kept = new List<string>(recordIds.Count);
+        foreach (var id in recordIds)
+        {
+            try
+            {
+                var rec = client.GetRecordAsync(projectId, id).GetAwaiter().GetResult();
+                if (rec.TryGetProperty("transaction", out var tx)
+                    && tx.TryGetProperty("label", out var labelEl))
+                {
+                    var label = labelEl.GetString() ?? "";
+                    if (label.StartsWith("[merged]", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                }
+            }
+            catch
+            {
+                // keep if unreadable
+            }
+
+            kept.Add(id);
+        }
+
+        return kept;
     }
 
     private static int ReplayRecordChain(

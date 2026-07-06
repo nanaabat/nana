@@ -33,7 +33,7 @@ internal static class EsiRecordSyncService
 
         RhinoApp.WriteLine($"OOO: Esi sync starting for {recordId}…");
 
-        var branchLabel = BranchService.DisplayLabel(vaultId, session.TimelineId);
+        var branchLabel = BranchService.ChronicleBranchLabel(vaultId, session.TimelineId);
         var actor = string.IsNullOrWhiteSpace(session.Actor) ? "Owner" : session.Actor;
         var command = string.IsNullOrWhiteSpace(commandName) ? "rhino_action" : commandName;
         var label = string.IsNullOrWhiteSpace(recordLabel) ? command : recordLabel;
@@ -66,11 +66,8 @@ internal static class EsiRecordSyncService
 
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
-                    var activeDoc = RhinoDoc.FromRuntimeSerialNumber(docSerial);
-                    if (activeDoc is null) return;
                     var active = DocumentSession.ForDocument(docSerial);
                     active.EsiProjectId = esiProjectId;
-                    ViewportCaptureService.UploadForRecord(activeDoc, active, capturedRecordId, label);
                 }));
 
                 var entry = new HistoryEntry

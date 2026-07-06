@@ -50,19 +50,16 @@ public static class ViewportCaptureService
         }
 
         var png = CaptureActiveViewportPng(doc);
-        if (png == null || png.Length == 0)
-        {
-            RhinoApp.WriteLine("OOO: Esi viewport skipped — could not capture Rhino view");
-            return;
-        }
+        if (png == null || png.Length == 0) return;
 
         var capturedRecordId = recordId;
         var capturedLabel = label;
+        var pngCopy = png;
         _ = Task.Run(async () =>
         {
             try
             {
-                await EsiPlatformClient.UploadViewportAsync(esiProjectId, capturedRecordId, png, capturedLabel)
+                await EsiPlatformClient.UploadViewportAsync(esiProjectId, capturedRecordId, pngCopy, capturedLabel)
                     .ConfigureAwait(false);
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                     RhinoApp.WriteLine($"OOO: Esi viewport synced ({capturedRecordId})")));

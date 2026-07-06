@@ -207,9 +207,10 @@ public static class LandService
                 ["applied"] = applied,
                 ["skipped"] = skipped,
             });
-            ViewportCaptureService.UploadForRecord(
+            PostRecordWorkService.Schedule(
                 doc,
                 session,
+                client,
                 atRecordId,
                 session.LandedRecordLabel ?? $"Land @ {atRecordId}");
             return new LandResult(true, applied, skipped, atRecordId, null, removed);

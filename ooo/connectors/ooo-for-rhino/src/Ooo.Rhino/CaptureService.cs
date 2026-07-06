@@ -804,15 +804,13 @@ public static class CaptureService
             ["record_id"] = recordId,
         });
 
-        var branchLabel = BranchService.DisplayLabel(projectId, session.TimelineId);
-        EsiPlatformClient.SyncMomentFireAndForget(
+        EsiRecordSyncService.AfterRecord(
+            doc,
+            session,
             projectId,
             recordId,
-            session.TimelineId,
             recordLabel,
-            session.Actor,
-            observedCommand ?? commandName,
-            branchLabel);
+            observedCommand ?? commandName);
 
         LearningJournal.RecordCapture(observedCommand, moves.Count, creates.Count, removedNodeIds.Count);
         if (modifies.Count > 0)
