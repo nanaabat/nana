@@ -3,8 +3,8 @@ import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { listProjectsForUser } from "@/lib/db/projects";
+import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { planStorageBytes } from "@/lib/constants/plans";
-import type { PlanSlug } from "@/types/user";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -13,10 +13,7 @@ export async function GET(request: Request) {
   }
 
   const entitlements = await getEffectiveOOOEntitlements(user.id);
-  const rawPlan = String((user.user_metadata as Record<string, unknown> | undefined)?.plan || "")
-    .trim()
-    .toLowerCase();
-  const plan: PlanSlug = rawPlan === "plus" || rawPlan === "pro" ? (rawPlan as PlanSlug) : "free";
+  const plan = await resolvePlanForUser(user.id, user.email);
   const projects = await listProjectsForUser(user.id).catch(() => []);
   const storageUsedBytes = projects.reduce((sum, p) => sum + Number(p.storage_bytes || 0), 0);
   const storageLimitBytes = planStorageBytes[plan];

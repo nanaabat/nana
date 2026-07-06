@@ -1,6 +1,6 @@
 /** User and plan. Shared by UI and API. */
 
-export type PlanSlug = "free" | "plus" | "pro";
+export type PlanSlug = "free" | "plus" | "pro" | "beta";
 
 export interface User {
   id: string;

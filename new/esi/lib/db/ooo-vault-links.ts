@@ -2,6 +2,7 @@ import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import { createProject } from "@/lib/db/projects";
+import { projectLimitMessage, resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { defaultVaultTitle } from "@/lib/ooo/default-vault-title";
 import { env } from "@/config/env";
 import type { OooVaultLink } from "@/types/ooo-moment";
@@ -29,16 +30,6 @@ export async function getVaultLinkByVaultId(vaultId: string): Promise<OooVaultLi
   };
 }
 
-function mapVaultLinkRow(data: Record<string, unknown>): OooVaultLink {
-  return {
-    vault_id: String(data.vault_id),
-    esi_project_id: String(data.esi_project_id),
-    owner_id: String(data.owner_id),
-    esi_project_url: projectUrl(String(data.esi_project_id)),
-    fork_parent_vault_id: (data.fork_parent_vault_id as string | null) ?? null,
-  };
-}
-
 export async function getVaultLinkByProjectId(projectId: string): Promise<OooVaultLink | null> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
@@ -48,24 +39,13 @@ export async function getVaultLinkByProjectId(projectId: string): Promise<OooVau
     .maybeSingle();
 
   if (error || !data) return null;
-  return mapVaultLinkRow(data as Record<string, unknown>);
-}
-
-/** Service-role lookup for server-side chronicle backfill (no cookie session required). */
-export async function getVaultLinkByProjectIdServiceRole(
-  projectId: string,
-): Promise<OooVaultLink | null> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return null;
-
-  const { data, error } = await admin
-    .from("ooo_vault_links")
-    .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")
-    .eq("esi_project_id", projectId)
-    .maybeSingle();
-
-  if (error || !data) return null;
-  return mapVaultLinkRow(data as Record<string, unknown>);
+  return {
+    vault_id: String(data.vault_id),
+    esi_project_id: String(data.esi_project_id),
+    owner_id: String(data.owner_id),
+    esi_project_url: projectUrl(String(data.esi_project_id)),
+    fork_parent_vault_id: data.fork_parent_vault_id as string | null,
+  };
 }
 
 export async function listVaultLinksForUser(userId: string): Promise<OooVaultLink[]> {
@@ -106,36 +86,6 @@ export async function syncVaultProjectTitle(
   if (error) throw new Error(error.message);
 }
 
-/** Repair vault ↔ project link when Rhino posts history to an Esi project id directly. */
-export async function ensureVaultLinkForProject(
-  userId: string,
-  vaultId: string,
-  esiProjectId: string,
-): Promise<void> {
-  const vault = vaultId.trim();
-  const projectId = esiProjectId.trim();
-  if (!vault || !projectId) return;
-
-  const existing = await getVaultLinkByVaultId(vault);
-  if (existing) {
-    if (existing.esi_project_id !== projectId) {
-      throw new Error("Vault is linked to a different Esi project");
-    }
-    return;
-  }
-
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
-
-  const { error } = await admin.from("ooo_vault_links").insert({
-    vault_id: vault,
-    esi_project_id: projectId,
-    owner_id: userId,
-    fork_parent_vault_id: null,
-  });
-  if (error && !/duplicate|unique/i.test(error.message)) throw new Error(error.message);
-}
-
 /** Bind OOO vault to Esi project — creates Esi project on first connect from Rhino. */
 export async function linkVaultToEsiProject(
   user: User,
@@ -154,7 +104,8 @@ export async function linkVaultToEsiProject(
   const title = defaultVaultTitle(input.title);
   const createdResult = await createProject(user, { title, visibility: "private" });
   if ("limitReached" in createdResult) {
-    throw new Error("Project limit reached — upgrade or remove a vault before linking Rhino");
+    const plan = await resolvePlanForUser(user.id, user.email);
+    throw new Error(projectLimitMessage(plan));
   }
   const created = createdResult.project;
 
