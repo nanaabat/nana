@@ -793,8 +793,6 @@ public static class CaptureService
         if (materials.Count > 0) parts.Add($"{materials.Count} appearance");
         if (modifies.Count > 0) parts.Add($"{modifies.Count} reshaped");
         RhinoApp.WriteLine($"OOO: recorded {string.Join(", ", parts)} in one moment — head {head}");
-        RhinoApp.WriteLine(
-            $"OOO: Echo v{OooPluginInfo.EchoSetupVersion} | Esi {(EsiPlatformClient.IsConfigured ? "configured" : "OFF — run /echo")}");
 
         // Observe (don't override): feed the learning layer so OOO improves its model of how each
         // command behaves over time. Capture correctness still comes from direct document diffing.
@@ -806,13 +804,15 @@ public static class CaptureService
             ["record_id"] = recordId,
         });
 
-        EsiRecordSyncService.AfterRecord(
-            doc,
-            session,
+        var branchLabel = BranchService.DisplayLabel(projectId, session.TimelineId);
+        EsiPlatformClient.SyncMomentFireAndForget(
             projectId,
             recordId,
+            session.TimelineId,
             recordLabel,
-            observedCommand ?? commandName);
+            session.Actor,
+            observedCommand ?? commandName,
+            branchLabel);
 
         LearningJournal.RecordCapture(observedCommand, moves.Count, creates.Count, removedNodeIds.Count);
         if (modifies.Count > 0)
@@ -820,7 +820,7 @@ public static class CaptureService
 
         TimelineRepair.LearnFromUndo(doc, session, client, observedCommand, revivedGuids, createdGuids);
 
-        PostRecordWorkService.Schedule(doc, session, client, recordId);
+        PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
     }
 
     private static string BuildBatchLabel(string action, IReadOnlyList<string> labels)

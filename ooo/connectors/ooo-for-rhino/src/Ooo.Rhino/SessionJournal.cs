@@ -35,6 +35,7 @@ internal static class SessionJournal
         [JsonPropertyName("timeline_head")] public string? TimelineHead { get; set; }
         [JsonPropertyName("record_count")] public int RecordCount { get; set; }
         [JsonPropertyName("updated_at")] public string UpdatedAt { get; set; } = "";
+        [JsonPropertyName("closed_cleanly")] public bool ClosedCleanly { get; set; }
     }
 
     internal static void Record(Entry entry)
@@ -89,4 +90,26 @@ internal static class SessionJournal
             .Take(max)
             .ToList();
     }
+
+    /// <summary>Mark the latest session for a project as closed cleanly (no crash prompt).</summary>
+    internal static void MarkClosedClean(string projectId, string? docName, string? docPath)
+    {
+        if (string.IsNullOrWhiteSpace(projectId)) return;
+        var recent = ReadRecent(50).FirstOrDefault(e =>
+            string.Equals(e.ProjectId, projectId, StringComparison.Ordinal));
+        if (recent is null) return;
+
+        Record(new Entry
+        {
+            ProjectId = projectId,
+            Endpoint = recent.Endpoint,
+            DocName = docName ?? recent.DocName,
+            DocPath = docPath ?? recent.DocPath,
+            DocUid = recent.DocUid,
+            TimelineHead = recent.TimelineHead,
+            RecordCount = recent.RecordCount,
+            ClosedCleanly = true,
+        });
+    }
 }
+
