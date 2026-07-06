@@ -28,11 +28,15 @@ const KEYS = [
 
 const DEFAULTS = {
   NEXT_PUBLIC_APP_URL: "https://esi-test.vercel.app",
-  // Override with GitHub secret ESI_TEST_OOO_CORE_URL when using Render instead of Fly.
   ESI_OOO_CORE_URL:
-    process.env.ESI_TEST_OOO_CORE_URL?.trim() || "https://ooo-esi-test.fly.dev",
+    process.env.ESI_TEST_OOO_CORE_URL?.trim() ||
+    process.env.ESI_OOO_CORE_URL?.trim() ||
+    "https://ooo-esi-test.onrender.com",
   NEXT_PUBLIC_ESI_OOO_CORE_URL:
-    process.env.ESI_TEST_OOO_CORE_URL?.trim() || "https://ooo-esi-test.fly.dev",
+    process.env.ESI_TEST_OOO_CORE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_ESI_OOO_CORE_URL?.trim() ||
+    process.env.ESI_OOO_CORE_URL?.trim() ||
+    "https://ooo-esi-test.onrender.com",
   ESI_RHINO_PLUGIN_RELEASE_BASE_URL:
     "https://github.com/nanaabat/nana/releases/download/rhino-beta/",
   ESI_BETA_REQUIRE_SUBSCRIPTION: "1",
