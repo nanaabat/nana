@@ -1,0 +1,21 @@
+# OOO Core on Render for esi-test (repo root — Render default blueprint path).
+# Docs: ooo/docs/deploy-ooo-core-render.md
+
+services:
+  - type: web
+    name: ooo-esi-test
+    runtime: docker
+    rootDir: ooo
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: virginia
+    branch: staging
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - ooo/**
+    envVars:
+      - key: OOO_DATA_DIR
+        value: /data
+      - key: OOO_CORE_AUTH_SECRET
+        sync: false
