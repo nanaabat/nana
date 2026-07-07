@@ -8,11 +8,40 @@
  *   3. Turn OFF GoDaddy "Coming Soon" / Website Builder on the domain (see docs).
  *
  * Usage:
- *   GODADDY_API_KEY=... GODADDY_API_SECRET=... node scripts/configure-godaddy-dns-for-vercel.mjs
- *   GODADDY_API_KEY=... GODADDY_API_SECRET=... node scripts/configure-godaddy-dns-for-vercel.mjs --dry-run
+ *   Add to new/esi/.env.local:
+ *     GODADDY_API_KEY=...
+ *     GODADDY_API_SECRET=...
+ *   node scripts/configure-godaddy-dns-for-vercel.mjs
  */
 
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 const DOMAIN = process.env.GODADDY_DOMAIN || "tryesi.com";
+
+/** Load GODADDY_* from .env.local in new/esi (not committed). */
+function loadDotEnvLocal() {
+  const file = path.join(__dirname, "..", ".env.local");
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+    const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
+    if (!m) continue;
+    const key = m[1];
+    let val = m[2].trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (!process.env[key] && key.startsWith("GODADDY_")) {
+      process.env[key] = val;
+    }
+  }
+}
+
+loadDotEnvLocal();
+
 const KEY = process.env.GODADDY_API_KEY?.trim();
 const SECRET = process.env.GODADDY_API_SECRET?.trim();
 const DRY = process.argv.includes("--dry-run");
