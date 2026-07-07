@@ -120,8 +120,8 @@ async function main() {
 
   const before = await listRecords();
   console.log(`Current records: ${before.length}`);
-  for (const r of before.filter((x) => x.type === "A" || x.type === "CNAME")) {
-    if (x.name === "@" || x.name === "www") {
+  for (const r of before.filter((rec) => rec.type === "A" || rec.type === "CNAME")) {
+    if (r.name === "@" || r.name === "www") {
       console.log(`  ${r.type} ${r.name} → ${r.data}`);
     }
   }
