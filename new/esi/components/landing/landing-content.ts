@@ -28,6 +28,13 @@ export const landing = {
     scrollHint: "Want to know more",
   },
 
+  timeMachineDemo: {
+    eyebrow: "Chronicle",
+    title: "Your design time machine",
+    lede: "Scrub the spindle. Watch the project evolve save by save. Branch, merge, or jump back to any checkpoint.",
+    scrubLabel: "Scrub the Chronicle",
+  },
+
   /** Vertical spine — past → now → hint of future */
   timeSpineMoments: [
     { time: "Mon 09:14", title: "Massing study", lane: "model", kind: "past" },
@@ -74,6 +81,30 @@ export const landing = {
   },
 
   closing: "Time, on your side.",
+
+  timeTravelInvite: {
+    headline: "Try time design travelling.",
+    cta: "Here",
+    ctaSignedIn: "Open",
+  },
+
+  changelog: {
+    title: "Changelog",
+    lede: "Features on the timeline — what each one does and how to use it.",
+    more: "See all features on the timeline",
+  },
+
+  timeTravel: {
+    title: "Time travel through thoughts.",
+    lede: "Notes from the team — what we're building, why it matters, and how you can shape it.",
+    more: "See what the team is building",
+  },
+
+  joinTeam: {
+    line: "Esi is building the future of the physical-digital world — one timeline from studio to screen.",
+    cta: "Join us",
+    email: "nturkson@gsd.harvard.edu",
+  },
 } as const;
 
 export const supportedFiles = [

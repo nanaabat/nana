@@ -4,6 +4,7 @@
  */
 
 import type { StudioVaultChronicle } from "@/lib/db/states";
+import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { ProfileMoment, PublicProfile } from "@/types/profile";
 import type { ProjectWithMeta } from "@/types/project";
 import type { StateWithFile } from "@/types/state";
@@ -112,15 +113,30 @@ function buildVaultChronicle(spec: (typeof VAULT_SPECS)[number]): StudioVaultChr
     )
   );
 
+  const frames: PublicChronicleFrame[] = states.map((state, index) => ({
+    stateId: state.id,
+    label: state.commit_message ?? `v${index + 1}`,
+    previewUrl: state.files?.[0]?.signed_url ?? null,
+    previewKind: state.files?.[0]?.signed_url ? "image" : "none",
+    createdAt: state.created_at,
+    index,
+    filename: state.original_filename ?? undefined,
+    isLatest: index === states.length - 1,
+    branchName: "main",
+  }));
+
   return {
     project: {
       id: spec.id,
       title: spec.title,
       slug: spec.slug,
       state_count: spec.versions,
+      event_count: spec.versions,
       last_state_at: states[states.length - 1]?.created_at ?? null,
       visibility: spec.visibility,
     },
+    frames,
+    branches: ["main"],
     states,
   };
 }

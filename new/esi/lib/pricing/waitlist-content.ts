@@ -9,10 +9,16 @@ export type WaitlistVisual =
   | "org-chronicle";
 
 export const waitlistBetaBlock = {
+  kicker: "Pro beta",
+  line: "Pro beta is invite-only. Request a code and we'll email you when a spot opens.",
   panelNote: "Pro beta is invite-only.",
   tryLabel: "Join beta program",
   applyHref: "/beta",
   checkoutHref: "/checkout",
+  ctaLabel: "Request beta code",
+  hint: "We'll email you a code when a spot opens.",
+  haveCodeLabel: "Already have a code?",
+  successMessage: "Request received — check your inbox for a beta code soon.",
 } as const;
 
 export const waitlistPageCopy = {

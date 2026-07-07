@@ -178,7 +178,7 @@ function Invoke-RhinoMacro {
   )
   # /runscript must be one quoted token — otherwise Rhino treats each word as a file to open
   # (e.g. "File type not supported (_Plugins)" or "(_Load)").
-  $runArg = "/runscript=`"$Macro`""
+  $runArg = "/runscript=\`"$Macro\`""
   $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", $runArg) -PassThru
   $finished = $proc.WaitForExit($TimeoutSec * 1000)
   if (-not $finished) {
