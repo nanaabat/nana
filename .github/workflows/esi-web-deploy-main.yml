@@ -79,13 +79,16 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
         run: |
-          curl -fsS -X PATCH \
+          if curl -fsS -X PATCH \
             -H "Authorization: Bearer ${VERCEL_TOKEN}" \
             -H "Content-Type: application/json" \
             -d '{"nodeVersion":"22.x","rootDirectory":"new/esi"}' \
             "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}?teamId=${VERCEL_ORG_ID}" \
-            > /dev/null
-          echo "Pinned esi-main to node 22.x and rootDirectory new/esi"
+            > /dev/null; then
+            echo "Pinned esi-main to node 22.x and rootDirectory new/esi"
+          else
+            echo "::warning::Could not PATCH esi-main project settings (403) — continuing deploy"
+          fi
 
       - name: Deploy to Vercel (esi-main production)
         working-directory: ${{ github.workspace }}
