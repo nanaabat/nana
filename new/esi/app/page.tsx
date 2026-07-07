@@ -38,7 +38,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
   const h = await headers();
   const host = (h.get("host") ?? "").split(":")[0];
 
-  /* esi-test + previews: ABA storyline for both light and dark (CSS via data-esi-theme). */
+  /* esi-test + esi-main + previews: ABA storyline for light and dark (CSS via data-esi-theme). */
   if (hostFollowsOs(host)) {
     return (
       <>
