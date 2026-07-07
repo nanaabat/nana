@@ -13,8 +13,11 @@ import {
   yearlyEffectiveMonthly,
   type BillingCycle,
 } from "@/lib/pricing/tiers";
+import { betaProgramCopy, buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
+import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 
 type CheckoutStep = "invite" | "payment";
 
@@ -46,6 +49,7 @@ export function CheckoutClient({
   const [inviteCode, setInviteCode] = useState(initialInviteCode.trim().toUpperCase());
   const [complimentary, setComplimentary] = useState(false);
   const [valid, setValid] = useState<boolean | null>(initialInviteCode.trim() ? null : null);
+  const [invalidReason, setInvalidReason] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,6 +109,7 @@ export function CheckoutClient({
   useEffect(() => {
     if (!inviteCode.trim()) {
       setValid(null);
+      setInvalidReason(null);
       setComplimentary(false);
       return;
     }
@@ -116,8 +121,14 @@ export function CheckoutClient({
         const data = await res.json();
         setValid(Boolean(data.valid));
         setComplimentary(Boolean(data.complimentary));
+        if (!data.valid) {
+          setInvalidReason(typeof data.reason === "string" ? data.reason : "invalid");
+        } else {
+          setInvalidReason(null);
+        }
       } catch {
         setValid(false);
+        setInvalidReason("invalid");
         setComplimentary(false);
       } finally {
         setValidating(false);
@@ -158,7 +169,7 @@ export function CheckoutClient({
     }
 
     if (!isLoggedIn) {
-      router.push(`/login?next=${encodeURIComponent(checkoutReturnPath())}`);
+      router.push(`${BEGIN_PATH}?next=${encodeURIComponent(checkoutReturnPath())}`);
       return;
     }
 
@@ -186,6 +197,21 @@ export function CheckoutClient({
   }
 
   const total = estimate?.totalUsd ?? 0;
+
+  function inviteCodeErrorMessage(reason: string | null): string {
+    switch (reason) {
+      case "already_redeemed":
+        return "This code has already been used. Request a new one from the beta team.";
+      case "revoked":
+        return "This code is no longer active.";
+      case "not_configured":
+        return "Invite validation is not configured on this server yet.";
+      case "missing":
+        return "Enter your invite code.";
+      default:
+        return "Invalid invite code.";
+    }
+  }
   const subtotal = estimate?.subtotalUsd ?? 0;
   const bufferUsd = estimate?.bufferUsd ?? 0;
   const bufferPct = estimate?.bufferPercent ?? 0;
@@ -200,9 +226,9 @@ export function CheckoutClient({
             <Link href="/pricing" className="esi-checkout-split__back" aria-label="Back to pricing">
               ←
             </Link>
-            <Link href="/" className="esi-checkout-split__mark">
+            <EsiHomeLink className="esi-checkout-split__mark">
               <EsiLogoMark size={20} />
-            </Link>
+            </EsiHomeLink>
           </div>
 
           <p className="esi-checkout-split__kicker">Subscribe to Esi {tier.label}</p>
@@ -225,7 +251,7 @@ export function CheckoutClient({
               <span className="esi-checkout-split__product-price">${formatUsd(subtotal)}</span>
             </div>
             <p className="esi-checkout-split__product-desc">
-              Studio workspace, desktop pairing, and OOO for Rhino.
+              Studio workspace, desktop pairing, and Echo in Rhino.
             </p>
             <p className="esi-checkout-split__product-meta">
               {billingCycle === "yearly" ? priceSub ?? "Billed annually" : "Billed monthly"}
@@ -297,7 +323,7 @@ export function CheckoutClient({
                   type="text"
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                  placeholder="BETA-XXXX"
+                  placeholder="ESI-XXXXX-XXXXX-XXXXX"
                   className="esi-checkout-split__input"
                   autoComplete="off"
                   autoFocus
@@ -307,8 +333,13 @@ export function CheckoutClient({
               {validating ? (
                 <p className="esi-checkout-split__hint">Checking code…</p>
               ) : valid === false ? (
-                <p className="esi-checkout-split__hint">Invalid or used code.</p>
+                <p className="esi-checkout-split__hint">{inviteCodeErrorMessage(invalidReason)}</p>
               ) : null}
+
+              <p className="esi-checkout-split__beta-apply">
+                {betaProgramCopy.noCodeLabel}{" "}
+                <Link href={buildBetaProgramPath()}>{betaProgramCopy.noCodeApplyCta} →</Link>
+              </p>
 
               <button
                 type="button"
@@ -342,7 +373,11 @@ export function CheckoutClient({
                 </>
               ) : (
                 <p className="esi-checkout-split__signin">
-                  <Link href={`/login?next=${encodeURIComponent(checkoutReturnPath())}`}>Sign in</Link> to continue.
+                  <Link href={`${BEGIN_PATH}?next=${encodeURIComponent(checkoutReturnPath())}`}>
+                    Get started
+                  </Link>{" "}
+                  or <Link href={`/login?redirect=${encodeURIComponent(checkoutReturnPath())}`}>Sign in</Link> to
+                  continue.
                 </p>
               )}
 
@@ -377,7 +412,7 @@ export function CheckoutClient({
               <p className="esi-checkout-split__legal">
                 {complimentary
                   ? "Complimentary access — no charge."
-                  : "By subscribing, you authorize Esi to charge you according to the terms until you cancel."}
+                  : "By subscribing you agree to our Terms (including Echo beta, billing, and cancellation)."}
               </p>
             </>
           )}

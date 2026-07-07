@@ -2,10 +2,17 @@
   "name": "esi",
   "version": "0.1.6",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "optionalDependencies": {
+    "@tailwindcss/oxide-linux-x64-gnu": "4.2.1"
+  },
   "scripts": {
     "dev": "next dev -p 3000",
     "dev:alt": "next dev -p 3001",
     "preview:neo": "node scripts/open-neo-preview.mjs",
+    "preview:desktop": "node scripts/open-desktop-preview.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -13,7 +20,8 @@
     "desktop:preflight:test": "node scripts/desktop-preflight.mjs --mode test",
     "desktop:preflight:main": "node scripts/desktop-preflight.mjs --mode main",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "generate:beta-invites": "node scripts/generate-beta-invite-codes.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

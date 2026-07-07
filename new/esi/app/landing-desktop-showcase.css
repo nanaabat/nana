@@ -1,10 +1,15 @@
 /* Landing — Esi desk showcase (Cursor-style floating windows) */
 
-.esi-desk-card-wrap {
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 24px 48px rgba(0, 0, 0, 0.06);
+/* Landing only — windows float on the section field, no gray canvas box */
+.esi-landing.esi-landing--aba .esi-desk-show {
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.esi-landing.esi-landing--aba .esi-desk-show__grain,
+.esi-landing.esi-landing--aba .esi-desk-show__vignette {
+  display: none;
 }
 
 .esi-desk-card {

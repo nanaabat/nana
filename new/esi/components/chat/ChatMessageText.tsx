@@ -1,0 +1,41 @@
+"use client";
+
+import { useMemo } from "react";
+import { handlesForMember, segmentMessageBody } from "@/lib/chat/mentions";
+
+type Member = { email: string; name: string };
+
+type Props = {
+  body: string;
+  roster?: Member[];
+  className?: string;
+};
+
+export function ChatMessageText({ body, roster, className = "esi-beta-slack__msg-text" }: Props) {
+  const knownHandles = useMemo(() => {
+    if (!roster?.length) return undefined;
+    const set = new Set<string>();
+    for (const member of roster) {
+      for (const handle of handlesForMember(member.email, member.name)) {
+        set.add(handle);
+      }
+    }
+    return set;
+  }, [roster]);
+
+  const segments = segmentMessageBody(body, knownHandles);
+
+  return (
+    <p className={className}>
+      {segments.map((seg, i) =>
+        seg.type === "mention" ? (
+          <span key={i} className="esi-chat-mention">
+            {seg.value}
+          </span>
+        ) : (
+          <span key={i}>{seg.value}</span>
+        )
+      )}
+    </p>
+  );
+}

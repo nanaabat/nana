@@ -8,6 +8,40 @@ Use this as the practical checklist for what each UI surface should do, what bac
 - `partial`: usable, but some capabilities are web-only or stubs
 - `blocked`: UI placeholder only; backend/API not ready yet
 
+## OOO memory-layer contract (v1)
+
+OOO is modeled as a memory infrastructure layer where versioning is a subsystem, not the root model.
+
+- **Primitive 1: event backbone**  
+  Append-only event stream (`ooo_events` with provenance fallback) captures what happened, by whom, and why.
+- **Primitive 2: artifact CAS**  
+  Content-addressed artifacts (`sha256`, `canonical_hash`, `semantic_hash`) provide immutable evidence and dedupe.
+- **Primitive 3: state views**  
+  Moments, staging sets, and branch heads are read/write projections over events and artifacts.
+- **Primitive 4: review + merge governance**  
+  PRs, checks, approvals, and merge envelopes are policy gates over integration.
+- **Primitive 5: replay intelligence**  
+  Outcomes, episodes, constraints, and assessments make history interpretable and reusable.
+
+### Mapping old mental model -> memory model
+
+- `staging + commit` -> intent packaging + decision event emission
+- `push-merge` -> governed integration of memory branches
+- `no overwrite` -> append-only supersession (never destructive replace)
+- `content-addressed` -> immutable artifact identity and proof
+
+### API contract signal
+
+Core OOO APIs now return `memory_layer` metadata with:
+
+- `ooo_memory_contract_version`
+- `model` (`memory_infrastructure`)
+- `surface`
+- `primitives`
+- `capabilities`
+
+This allows desktop/web surfaces to reason about behavior by memory capability, not endpoint name alone.
+
 ## 1) Title Bar
 
 **Surface**: app menu, collaboration buttons, layout/new commit buttons, explorer/terminal toggles, project search, window controls.
@@ -195,7 +229,7 @@ Use this matrix when deciding what to fix first. Status values:
 | Commit file pickers | `btnPickPrimary`, `btnPickPreview`, `primaryFile`, `previewFile`, `filesCountLabel` | picker bindings + `updateFilesCountLabel()` | `POST /api/projects/:id/states` upload payload | `works` | Primary file is required; preview optional; counts/status should update immediately. |
 | Commit submission | `btnCreateCommit`, `Ctrl/Cmd+Enter` | `handleCreateCommit()` | `POST /api/projects/:id/states` | `works` | Valid commit should create a new state and update history list; if blocked by auth/project missing, show guidance text. |
 | Commit assist actions | `btnComposerUndoAll`, `btnComposerKeepAll`, `btnComposerReview`, `/help /lane /2d /3d` | composer action handlers, `handleComposerSlashEnter()` | mostly local; compare/history fallback to web | `works_with_limits` | Actions should guide user without false promises; blocked slash commands must explain fallback path. |
-| Explorer panel commands | `lane`, `2d`, `3d`, `compare`, `refresh`, `history` rows | `initExplorerSidebarUi()`, command registry | `GET /api/projects` + web fallback | mixed: `lane/refresh/commit`=`works`, `2d/compare`=`works_with_limits`, `3d/history`=`not_working` | Click should either execute now or explain why blocked and where to continue (usually web). |
+| Explorer panel commands | `lane`, `2d`, `3d`, `compare`, `refresh`, `history` rows | `initExplorerSidebarUi()`, command registry | `GET /api/projects` + web fallback | mixed: `lane/refresh/commit/compare`=`works` (compare = vault inspector OOO strip), `2d`=`works_with_limits`, `3d/history`=`not_working` | Click should either execute now or explain why blocked and where to continue (usually web). |
 | Explorer timeline mini tools | `btnExplorerTimelineRefresh`, `btnExplorerTimelineFilter`, `btnExplorerTimelineMore` | explorer toolbar click handlers | refresh hits `GET /api/projects`; filter/more mostly UI messages | `works_with_limits` | Refresh should work now; filter/more should stay explicitly "coming soon" until backend/UI support lands. |
 | Bottom terminal panel | `btnBottomTerminalNew`, `btnBottomTerminalKill`, collapse/close + resize | `toggleBottomTerminal()`, panel resize helpers | none currently | `works_with_limits` | Open/close/resize should persist; new/kill must remain clearly labeled as preview actions. |
 | Info strip | `statusMoments`, `statusFolderHint` | `updateMomentsCount()`, folder picker trigger | moments from local list derived from API-driven history | `works_with_limits` | Count should track current timeline view; folder hint click should open folder picker reliably. |
@@ -220,9 +254,172 @@ This gives a coherent 2D/3D versioning MVP without pretending native 3D checkpoi
 
 1. **2D enrichment** (`partial -> live`): add sheet/layout/revision metadata fields to commit payload and web timeline filters.
 2. **3D baseline** (`blocked -> partial`): add model checkpoint metadata (model file fingerprint, view set, layer snapshot) to states.
-3. **Compare in desktop** (`partial -> live`): first pass on lane-aware state comparison UI.
+3. **Compare in desktop** (`partial -> live`): vault inspector **OOO Chronicle compare** shows Past / Present / Difference (same color semantics as web) when two commits include the selected path and signed image previews exist; lane-wide filters still roadmap.
 4. **History by lane in desktop** (`blocked -> live`): filter and scrub timeline by lane and lineage.
 5. **Real terminal integration** (`partial -> live`): optional local tooling bridge for advanced CAD/BIM workflows.
+
+## OOO preview generation phases (desktop + server)
+
+This is the execution plan for automatic 2D/3D previews and visual diff without asking users to place cameras manually.
+
+### Preview contract (required before format work)
+
+All generators (desktop and server) must emit the same contract:
+
+- `preview_manifest.json` fields:
+  - `schema_version`
+  - `source_file`
+  - `source_hash`
+  - `lane_key`
+  - `generator` (`desktop-native`, `desktop-fallback`, `server-worker`)
+  - `views[]` (`id`, `projection`, `camera_id`, `image_path`, `width`, `height`)
+  - `bbox` (when available)
+  - `created_at`
+- Output images:
+  - list thumbnail (`thumb.webp`)
+  - compare image(s) (`preview_front.png`, etc.)
+- Status fields for UI and retries:
+  - `pending`, `ready`, `degraded`, `failed`
+
+### Phase 0 - foundation (must ship first)
+
+1. Add preview metadata columns/JSON in state read model.
+2. Add async preview job queue contract (`enqueue -> processing -> done/failed`).
+3. Add desktop watcher trigger: file changed in bound folder queues preview regeneration for staged/committed assets.
+4. Add compare UI readiness rules:
+   - show previous/current when both previews exist
+   - show "preview pending" while workers run
+   - **Past vs present color semantics (web Chronicle + shared tokens):**
+     - **Past** (older state) is framed with rose/coral (`--esi-compare-past-border`); **Present** (newer) with emerald (`--esi-compare-present-border`).
+     - The **difference** column uses a client-side pixel map: **addition**-leaning change → green (`--esi-compare-addition`), **deletion**-leaning → red (`--esi-compare-deletion`), other material change → amber (`--esi-compare-replaced`). Unchanged areas read as dark neutral.
+     - Same legend applies to aligned multi-view rows and turntable when both URLs load; if CORS blocks canvas readback, the UI falls back to side-by-side only with the legend still visible.
+     - **Desktop (OOO)**: vault inspector mounts the same three-column Past / Present / Difference strip for the selected file when Chronicle returns two qualifying commits and signed raster previews (`hydrateVaultOooCompare` in `new/desktop/src/renderer/renderer.js`).
+
+### Phase 1 - universal interchange formats (live first)
+
+Scope:
+
+- 3D: `obj`, `fbx` (primary)
+- 2D: `pdf` (primary)
+
+Implementation:
+
+- Desktop path: headless Blender for `obj/fbx`; local PDF raster for sheets.
+- Server path: worker container with same camera recipes and output dimensions.
+- Deterministic camera presets:
+  - 3D: front/side/top + one perspective
+  - 2D: page-fit with fixed DPI and padding
+
+Success criteria:
+
+- Same asset gets visually stable previews on desktop and server.
+- Compare view shows meaningful before/after deltas.
+
+### Phase 2 - Adobe formats and image-native assets
+
+Scope:
+
+- `psd`, `ai`, `indd` (with realistic fallbacks)
+
+Implementation:
+
+- PSD: flatten to preview via library pipeline (desktop/server).
+- AI: prefer PDF-compatible extraction; fallback to embedded raster when needed.
+- INDD: primary path is exported PDF then rasterized; if no PDF export is available, mark `degraded` with guidance.
+
+Success criteria:
+
+- Adobe-origin assets always produce at least one timeline preview, even if degraded.
+
+### Phase 3 - CAD/BIM native workflow adapters
+
+Scope:
+
+- `3dm` (Rhino), `dwg` (AutoCAD), `rvt` (Revit)
+
+Implementation:
+
+- Rhino (`3dm`):
+  - desktop-native adapter when Rhino toolchain is present
+  - fallback mesh extraction + Blender render when only geometry is available
+- AutoCAD (`dwg`):
+  - converter/export path to PDF or mesh representation
+- Revit (`rvt`):
+  - export bridge to interchange (`fbx/ifc` or PDF) then reuse Phase 1 pipeline
+
+Success criteria:
+
+- Native CAD/BIM files generate previews without requiring user camera interaction.
+- If native adapter unavailable, pipeline still produces explicit degraded preview status.
+
+### Phase 4 - diff quality and trust
+
+1. Add camera-lock hash in manifest so before/after comparison is guaranteed same framing.
+2. Add visual diff modes:
+   - side-by-side
+   - swipe
+   - optional heatmap overlay for changed pixels
+3. Add geometry-level change hints for 3D when available (bbox/face count/hash deltas).
+
+Success criteria:
+
+- Designers can trust that apparent differences are from file changes, not camera drift.
+
+### Phase 5 - production hardening (scale + reliability)
+
+1. Retry/backoff policy for failed preview jobs.
+2. Storage lifecycle policy for previews (tiered retention).
+3. Rate limits and dedupe by `source_hash` to avoid duplicate generation.
+4. Telemetry:
+   - preview generation latency by format
+   - failure rates by adapter
+   - degraded fallback rates by toolchain
+
+Success criteria:
+
+- Preview generation remains reliable under real project load and mixed file ecosystems.
+
+### Format coverage matrix (target)
+
+| Format/tool | Primary path | Fallback path | Target phase |
+|---|---|---|---|
+| `obj`, `fbx` | Blender deterministic renders | server worker render | Phase 1 |
+| `pdf` | rasterize page-fit at fixed DPI | server raster fallback | Phase 1 |
+| `psd` | flatten to preview | image extraction fallback | Phase 2 |
+| `ai` | PDF-compatible render | embedded raster/degraded | Phase 2 |
+| `indd` | export to PDF then raster | degraded with guidance | Phase 2 |
+| `3dm` (Rhino) | desktop native adapter | mesh/fallback render | Phase 3 |
+| `dwg` (AutoCAD) | export/convert then render | degraded with metadata only | Phase 3 |
+| `rvt` (Revit) | export bridge to interchange | degraded with metadata only | Phase 3 |
+
+### Format capability matrix (current vs design-native target)
+
+This matrix defines what is **acceptable now** vs what must be built to avoid code-style Git behavior for design files.
+
+| Format | Current merge capability | Current risk | Design-native target | Merge gate now |
+|---|---|---|---|---|
+| `obj` | object-group aware auto-merge + human fallback | medium | object-id + transform semantic merge | allow with review |
+| `fbx` | file-level conflict envelope, side-pick resolution | medium/high | semantic node graph merge | warn + human review |
+| `pdf` | page/image preview compare, file-level merge choices | medium | sheet/object semantic diffs | warn + human review |
+| `psd` | preview-first, binary-level merge choices | high | layer-aware semantic merge | warn + human review |
+| `ai` | preview-first, binary-level merge choices | high | artboard/layer semantic merge | warn + human review |
+| `indd` | preview-first, binary-level merge choices | high | story/frame semantic merge | warn + human review |
+| `3dm` | binary conflict + choose side | very high | Rhino object graph semantic merge | **human-required gate** |
+| `rvt` | binary conflict + choose side | very high | Revit element/family semantic merge | **human-required gate** |
+| `dwg`/`dxf` | binary conflict + choose side | very high | CAD entity semantic merge | **human-required gate** |
+
+### PR design checks policy (effective immediately)
+
+Every pull request should carry design-native checks before merge:
+
+1. `visual_preview_readiness`
+   - source and target heads must have preview status (`ready` or `degraded`) for trustworthy visual review.
+2. `format_capability_gate`
+   - formats with limited semantic support (`3dm`, `rvt`, `dwg`, `dxf`, unknown binary) are flagged as blocking for auto-merge style confidence.
+3. `merge_envelope_risk`
+   - high-risk/conflict-heavy envelopes require explicit human resolution and review.
+
+This avoids false confidence from code-style merge success when 3D/2D geometry may still be invalid.
 
 ## Prioritized implementation backlog (from this audit)
 
@@ -286,3 +483,216 @@ Run this before approving desktop-related staging merges.
 - [OOO Versioning Strategy](../../../docs/ooo-versioning-strategy.md) (Git-inspired mental model for creatives)
 - [OOO Technical Architecture](../../../docs/ooo-technical-architecture.md) (data model, API contracts, conflict policy)
 - [OOO Beta Team Playbook](../../../docs/ooo-beta-team-playbook.md) (how to run the architecture competition beta)
+- [OOO Content-Addressing Spec](../../../docs/ooo-content-addressing-spec.md) (hash identity, dedupe, integrity, CAS rollout)
+
+## OOO content-addressing (build contract)
+
+This is the implementation direction for keying 2D/3D objects in OOO:
+
+- Identity key is content hash (`sha256`) of bytes, not filename/path.
+- `source_relative_path` is persisted as context for branch attribution and review UX.
+- Deduplication is exact content-based (`hash_algo + blob_hash + byte_size`).
+- Future phases add `canonical_hash` (normalized data) and `semantic_hash` (compare intelligence).
+
+Build phases and schema/API details live in:
+- [`docs/ooo-content-addressing-spec.md`](../../../docs/ooo-content-addressing-spec.md)
+
+## OOO branching for 2D/3D: cheap pointers + hardening
+
+Cheap pointers are the correct base model for OOO 2D/3D versioning:
+
+- A branch is a pointer to a state id (`branch_pointers[branch] = state_id`).
+- Creating a branch copies only the pointer (no file duplication).
+- Switching branch changes active pointer context.
+- Commit on branch uses branch head as parent and moves only that branch head.
+
+This is efficient for large CAD/DCC files and supports safe experimentation. However, 2D/3D workflows have edge cases where pointer-only behavior must be hardened with validation, metadata, and preview guarantees.
+
+### Edge-case test matrix (must pass)
+
+Use this as the acceptance suite for OOO branching reliability.
+
+1. **Initial branch state**
+   - Fresh bind creates `main` with `branch_pointers.main = null`.
+   - First commit on `main` succeeds with no parent and then sets `main` head.
+
+2. **Branch create from active head**
+   - Create `option-a` while on `main` at commit `A`.
+   - Verify `option-a` head equals `A`, `main` still equals `A`.
+   - No file copy, no folder duplication, no storage growth spike.
+
+3. **Independent branch movement**
+   - Commit on `option-a` to create `B`.
+   - Verify `option-a -> B`, `main -> A` unchanged.
+   - Commit on `main` to create `C`; verify `main -> C`, `option-a -> B` unchanged.
+
+4. **Parent linkage correctness**
+   - Every commit on branch includes `parent_state_id = current branch head` (when head exists).
+   - `lineage_type` should be `continues` for same-branch commit chain.
+
+5. **First commit lineage on new branch**
+   - Optional hardening target: first commit after branch creation can be labeled `forks_from`.
+   - Verify chronology and compare UI still treat branch histories correctly.
+
+6. **Switching branches under active draft**
+   - Draft text, lane, OOO model, and files remain intact.
+   - Only branch context changes; no accidental commit to previous branch.
+
+7. **Deleted/missing pointer in config**
+   - Remove a branch pointer manually from `.ooo/config.json`.
+   - App should recover by initializing missing pointer as `null` and continue safely.
+
+8. **Corrupt config JSON**
+   - Break `.ooo/config.json` syntax.
+   - App should fallback safely, avoid crashes, and show actionable status.
+
+9. **Branch names with invalid characters**
+   - Reject names with slashes, backslashes, `..`, or empty names.
+   - Ensure status message explains why.
+
+10. **Branch root + pointer mismatch**
+    - Branch has `scan_root` for subfolder but pointer from another branch.
+    - Commit should still form valid lineage; UI should clearly indicate branch root and head.
+
+11. **Concurrent config writes**
+    - Two rapid actions: create branch + switch branch + commit.
+    - Ensure last write wins deterministically and no pointer is dropped.
+
+12. **Offline or API failure during commit**
+    - Upload fails after pointer read.
+    - Branch pointer must not advance on failed commit.
+
+13. **Commit success but pointer update failure**
+    - Simulate commit created on server but local config write fails.
+    - App should warn and offer/attempt pointer reconciliation on next refresh.
+
+14. **Cross-device consistency**
+    - Commit on web/another desktop branch head.
+    - Local desktop should detect stale pointer and reconcile to latest known branch head.
+
+15. **Rename/move file in branch**
+    - Detect as rename/move (not delete+add when possible).
+    - Compare and history still connect branch lineage and previews correctly.
+
+16. **Binary-heavy 3D state**
+    - Large `fbx/obj/3dm/rvt` commit on branch.
+    - Pointer move remains instant; preview job queues and statuses update correctly.
+
+17. **2D multi-sheet revisions**
+    - Commit `pdf/dwg/ai/indd` revisions across branches.
+    - Ensure sheet-fit previews and timestamps map to correct branch state.
+
+18. **Native preview override vs worker preview**
+    - Desktop native preview uploaded after commit; worker also runs.
+    - Ensure conflict policy is deterministic (native preferred or latest successful by policy).
+
+19. **Branch compare correctness**
+    - Compare two states from different branches.
+    - Canonical views (`iso/front/side/top`) and turntable map to selected states only.
+
+20. **Deleted branch safety**
+    - Delete non-active branch pointer.
+    - States remain intact; active branch unaffected; no data deletion.
+
+21. **Main branch protection policy**
+    - Optional: block direct delete of `main` pointer and root.
+    - Optional: enforce merge review before fast-forwarding `main`.
+
+22. **Time-travel restore**
+    - Restore old state on branch (`restores` lineage).
+    - Next commit continues from restored head without breaking chain.
+
+23. **Fork import and branch pointer seed**
+    - New vault fork should seed `main` pointer safely.
+    - No accidental carry-over of private branch pointers unless intended.
+
+24. **Preview cache dedupe by source hash**
+    - Same binary on two branches should reuse preview artifacts where valid.
+    - Branch pointer changes must not duplicate expensive renders unnecessarily.
+
+25. **Security + permissions**
+    - Collaborator mode should respect owner policies for branch/merge actions.
+    - Unauthorized pointer writes are blocked server-side when centralized later.
+
+### Where cheap pointers alone are not enough (OOO upgrades)
+
+1. **Pointer reconciliation protocol**
+   - Add branch-head reconciliation endpoint or metadata sync during `GET /states`.
+   - Prevent silent drift between local `.ooo/config.json` and server truth.
+
+2. **First-commit branch semantics**
+   - On first commit from new branch, set `lineage_type = forks_from`.
+   - Improves Chronicle branch visualization and merge traceability.
+
+3. **Branch-aware preview manifests**
+   - Include `branch_name` and `branch_head_state_id` in preview job manifest for auditability.
+
+4. **Optimistic pointer lock/version**
+   - Add config version/etag to reduce lost updates during rapid local actions.
+
+5. **Branch policy rules**
+   - Optional protection for `main` (review gate, merge-only moves, no direct pointer rewrites).
+
+6. **Large-file branch ergonomics**
+   - Add explicit warnings for huge assets and queue status so pointer move feels instant while heavy jobs run async.
+
+7. **Rename/move identity map**
+   - Track file identity via content hash + path history to improve 2D/3D diffs across branch experiments.
+
+## Time Machine core (Event Schema v1 + replay APIs)
+
+OOO now needs a first-class event backbone so history is replayable as process, not only snapshots.
+
+### Event schema v1
+
+- Table: `ooo_events`
+- Purpose: normalize intent/action/review/decision/merge events across 2D/3D tools.
+- Core fields:
+  - `event_kind`: `intent|action|artifact|review|decision|merge|replay_marker|agent_task`
+  - `event_name`: stable event label (`commit_state`, `restore_state`, etc.)
+  - `intent`: optional human/agent intent text
+  - `payload`: structured event details
+  - `source_tool`, `source_tool_version`, `adapter_version`
+  - `happened_at` for temporal replay order
+
+### Replay endpoints (project-scoped)
+
+- `GET /api/projects/:id/replay/moments`
+  - snapshot-oriented state timeline (best for quick scrubbing)
+- `GET /api/projects/:id/replay/events`
+  - event stream (best for process playback)
+- `GET /api/projects/:id/replay/decisions`
+  - decision-focused feed (reviews, commits, merges, restores)
+- `GET /api/projects/:id/replay/outcomes`
+  - consequence feed (success/failure/regression/blocked/rejected with impact scope)
+- `GET /api/projects/:id/replay/episodes`
+  - narrative compression feed (exploration/convergence/detailing/validation/release/regression)
+- `GET/POST /api/projects/:id/constraints`
+  - active constraint environment and constraint ingestion
+
+### Current ingestion status
+
+- Commit and restore now emit OOO events (`decision` kind).
+- Replay endpoints fallback to `provenance_events` if `ooo_events` is not yet migrated.
+- PR review/merge decisions are included in decision replay.
+
+This keeps Time Machine useful now while enabling richer cross-tool adapters later.
+
+### Additional design-memory properties now modeled
+
+To avoid code-native drift, OOO now formalizes:
+
+1. **Canonical unit hints**
+   - `ooo_events.change_unit_type` and `change_unit_label` store domain-level change abstraction.
+2. **Confidence and ambiguity**
+   - `ooo_events.confidence_status` + `ambiguity_note` support inferred/uncertain/conflicting links.
+3. **Constraint environment**
+   - `ooo_constraints` records pressure context (cost/perf/safety/schedule/etc.) at project/state scope.
+4. **Multi-perspective review memory**
+   - `ooo_event_assessments` captures actor perspective + normalized concern class.
+5. **Failure memory and consequences**
+   - `ooo_outcomes` stores rejected/failed/regression outcomes, not only success paths.
+6. **Narrative compression**
+   - `ooo_narrative_episodes` supports phase-level replay for long projects.
+
+This is the bridge from snapshot history to consequence-aware design memory.

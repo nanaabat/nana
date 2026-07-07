@@ -39,10 +39,8 @@
   color: var(--esi-text);
 }
 
-/* ─── Always light on marketing landing (esi-main) — dark build is manual later ─── */
-html:has(.esi-landing--aba),
-html[data-esi-theme="light"]:has(.esi-landing--aba),
-html[data-esi-theme="dark"]:has(.esi-landing--aba) {
+/* ─── Light marketing landing (production default) ─── */
+html[data-esi-theme="light"]:has(.esi-landing--aba) {
   --esi-bg: #ffffff;
   --esi-text: #1d1d1f;
   --esi-text-muted: #6e6e73;
@@ -58,13 +56,12 @@ html[data-esi-theme="dark"]:has(.esi-landing--aba) {
   color-scheme: light;
 }
 
-html:has(.esi-landing--aba) body,
-html[data-esi-theme="dark"]:has(.esi-landing--aba) body {
+html[data-esi-theme="light"]:has(.esi-landing--aba) body {
   background: #ffffff;
   color: #1d1d1f;
 }
 
-html:has(.esi-landing--aba) .esi-landing__story-canvas {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   background: #ffffff;
 }
 
@@ -201,6 +198,15 @@ html:has(.esi-landing--aba) .esi-landing__story-canvas {
 /* Chronicle band */
 .esi-landing.esi-landing--aba .esi-landing__band--chronicle {
   padding-top: clamp(4rem, 10vw, 6rem);
+}
+
+/* Desktop band — open layout, no card shell */
+.esi-landing.esi-landing--aba .esi-landing__band--desktop {
+  padding-block: clamp(3.5rem, 8vw, 5.5rem);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__desktop-inner {
+  padding: 0;
 }
 
 .esi-landing.esi-landing--aba .esi-landing__deferred-placeholder {
@@ -447,8 +453,33 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas::
 .esi-landing.esi-landing--aba .esi-landing__closer-canvas {
   margin: 0.65rem;
   border-radius: 12px;
-  background: rgba(11, 13, 18, 0.96);
   overflow: hidden;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing.esi-landing--aba .esi-landing__closer-canvas {
+  background: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer-canvas {
+  background: rgba(11, 13, 18, 0.96);
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature,
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature-sticky {
+  background: #ffffff;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__headline,
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__eyebrow {
+  color: #1d1d1f;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__soft {
+  color: #6e6e73;
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__accent {
+  color: #7c6cff;
 }
 
 .esi-landing.esi-landing--aba .esi-chronicle-demo__scrub-rail {

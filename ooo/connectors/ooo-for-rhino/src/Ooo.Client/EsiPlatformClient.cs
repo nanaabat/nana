@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -38,10 +39,23 @@ public static class EsiPlatformClient
 
     public static bool IsConfigured => !string.IsNullOrWhiteSpace(AppUrl);
 
+    /// <summary>Hosted OOO Core URL from ~/.esi/config.json (written by Echo Setup).</summary>
+    public static string? ConfiguredCoreEndpoint
+    {
+        get
+        {
+            var fromConfig = TryLoadConfig()?.OooEndpoint;
+            if (!string.IsNullOrWhiteSpace(fromConfig)) return NormalizeBaseUrl(fromConfig);
+            return null;
+        }
+    }
+
     private sealed class EsiLocalConfig
     {
         public string? AppUrl { get; set; }
         public string? AccessToken { get; set; }
+        public string? RefreshToken { get; set; }
+        public string? OooEndpoint { get; set; }
     }
 
     private static EsiLocalConfig? TryLoadConfig()
@@ -107,11 +121,159 @@ public static class EsiPlatformClient
         set => _cachedToken = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
+    public static string? RefreshToken
+    {
+        get
+        {
+            var fromConfig = TryLoadConfig()?.RefreshToken;
+            return string.IsNullOrWhiteSpace(fromConfig) ? null : fromConfig.Trim();
+        }
+    }
+
+    /// <summary>Persist access + refresh tokens to ~/.esi/config.json (Echo Setup schema).</summary>
+    public static void PersistTokens(string accessToken, string? refreshToken = null)
+    {
+        try
+        {
+            var dir = ConfigDir();
+            Directory.CreateDirectory(dir);
+            var path = ConfigFilePath();
+            EsiLocalConfig cfg;
+            if (File.Exists(path))
+            {
+                cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions)
+                      ?? new EsiLocalConfig();
+            }
+            else
+            {
+                cfg = new EsiLocalConfig { AppUrl = AppUrl };
+            }
+
+            cfg.AccessToken = accessToken.Trim();
+            if (!string.IsNullOrWhiteSpace(refreshToken))
+                cfg.RefreshToken = refreshToken.Trim();
+            if (string.IsNullOrWhiteSpace(cfg.AppUrl) && !string.IsNullOrWhiteSpace(AppUrl))
+                cfg.AppUrl = AppUrl;
+
+            File.WriteAllText(path, JsonSerializer.Serialize(cfg, JsonOptions));
+            AccessToken = accessToken;
+        }
+        catch
+        {
+            // must not break modeling
+        }
+    }
+
+    private static bool TokenExpiresWithin(string jwt, TimeSpan within)
+    {
+        try
+        {
+            var parts = jwt.Split('.');
+            if (parts.Length < 2) return true;
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            switch (payload.Length % 4)
+            {
+                case 2: payload += "=="; break;
+                case 3: payload += "="; break;
+            }
+
+            using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload)));
+            if (!doc.RootElement.TryGetProperty("exp", out var expEl)) return true;
+            var exp = DateTimeOffset.FromUnixTimeSeconds(expEl.GetInt64());
+            return exp <= DateTimeOffset.UtcNow.Add(within);
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    /// <summary>Renew Supabase JWT using refresh_token stored by Echo Setup.</summary>
+    public static async Task<bool> TryRefreshAccessTokenAsync(CancellationToken ct = default)
+    {
+        var appUrl = AppUrl;
+        var refresh = RefreshToken;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(refresh))
+            return false;
+
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
+            var resp = await http
+                .PostAsJsonAsync("api/desktop/auth/refresh", new { refresh_token = refresh }, JsonOptions, ct)
+                .ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode) return false;
+
+            var body = await resp.Content.ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct).ConfigureAwait(false);
+            if (body?.Token is null || string.IsNullOrWhiteSpace(body.Token)) return false;
+
+            PersistTokens(body.Token, body.RefreshToken ?? refresh);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private sealed class RefreshResponse
+    {
+        [JsonPropertyName("token")]
+        public string? Token { get; set; }
+
+        [JsonPropertyName("refresh_token")]
+        public string? RefreshToken { get; set; }
+    }
+
     public sealed class VaultLinkResponse
     {
+        [JsonPropertyName("vault_id")]
         public string VaultId { get; set; } = "";
+
+        [JsonPropertyName("esi_project_id")]
         public string EsiProjectId { get; set; } = "";
+
+        [JsonPropertyName("esi_project_url")]
         public string EsiProjectUrl { get; set; } = "";
+    }
+
+    private static readonly object VaultLinkCacheGate = new();
+    private static readonly Dictionary<string, (string EsiProjectId, string EsiProjectUrl)> VaultLinkCache =
+        new(StringComparer.Ordinal);
+
+    private static void RememberVaultLink(string? vaultId, string? esiProjectId, string? esiProjectUrl)
+    {
+        if (string.IsNullOrWhiteSpace(vaultId) || string.IsNullOrWhiteSpace(esiProjectId)) return;
+        lock (VaultLinkCacheGate)
+        {
+            VaultLinkCache[vaultId] = (
+                esiProjectId,
+                string.IsNullOrWhiteSpace(esiProjectUrl) ? "" : esiProjectUrl);
+        }
+    }
+
+    private static void CacheLinkedVaults(LinkedVaultPayload[]? links)
+    {
+        if (links is not { Length: > 0 }) return;
+        foreach (var link in links)
+            RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);
+    }
+
+    /// <summary>Resolve Esi projects.id for viewport uploads and chronicle batch sync.</summary>
+    public static string? ResolveEsiProjectId(string? vaultId, string? sessionEsiProjectId = null)
+    {
+        if (!string.IsNullOrWhiteSpace(sessionEsiProjectId)) return sessionEsiProjectId;
+        if (string.IsNullOrWhiteSpace(vaultId)) return null;
+        lock (VaultLinkCacheGate)
+            return VaultLinkCache.TryGetValue(vaultId, out var hit) ? hit.EsiProjectId : null;
+    }
+
+    public static string? ResolveEsiProjectUrl(string? vaultId, string? sessionEsiProjectUrl = null)
+    {
+        if (!string.IsNullOrWhiteSpace(sessionEsiProjectUrl)) return sessionEsiProjectUrl;
+        if (string.IsNullOrWhiteSpace(vaultId)) return null;
+        lock (VaultLinkCacheGate)
+            return VaultLinkCache.TryGetValue(vaultId, out var hit) ? hit.EsiProjectUrl : null;
     }
 
     /// <summary>Bind OOO vault to Esi project — same memory online and in Rhino.</summary>
@@ -126,7 +288,160 @@ public static class EsiPlatformClient
         var resp = await http.PostAsJsonAsync("api/ooo/projects/link", body, JsonOptions, ct)
             .ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode) return null;
-        return await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
+        var link = await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
+        if (link != null)
+            RememberVaultLink(link.VaultId, link.EsiProjectId, link.EsiProjectUrl);
+        return link;
+    }
+
+    /// <summary>Refresh vault title on Esi when the .3dm is saved or renamed.</summary>
+    public static void SyncVaultTitleFireAndForget(string vaultId, string? title)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(vaultId)) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await LinkVaultAsync(vaultId, title).ConfigureAwait(false);
+            }
+            catch
+            {
+                // title mirror must not break modeling
+            }
+        });
+    }
+
+    public static void SyncChronicleHistoryFireAndForget(
+        string esiProjectId,
+        string? projectTitle,
+        IReadOnlyList<HistoryEntry> entries,
+        string? branchLabel)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(esiProjectId) || entries.Count == 0) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await SyncChronicleHistoryAsync(esiProjectId, projectTitle, entries, branchLabel)
+                    .ConfigureAwait(false);
+            }
+            catch
+            {
+                // chronicle mirror must not break modeling
+            }
+        });
+    }
+
+    public static async Task SyncChronicleHistoryAsync(
+        string esiProjectId,
+        string? projectTitle,
+        IReadOnlyList<HistoryEntry> entries,
+        string? branchLabel,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+
+        using var http = CreateAuthedHttp(appUrl, token);
+        var events = new List<Dictionary<string, object?>>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (string.IsNullOrWhiteSpace(entry.RecordId)) continue;
+            var label = !string.IsNullOrWhiteSpace(entry.Label)
+                ? entry.Label
+                : (!string.IsNullOrWhiteSpace(entry.Tool) ? entry.Tool : "History step");
+            events.Add(new Dictionary<string, object?>
+            {
+                ["client_event_id"] = entry.RecordId,
+                ["event_kind"] = "action",
+                ["event_name"] = !string.IsNullOrWhiteSpace(entry.Tool) ? entry.Tool : "rhino_action",
+                ["change_unit_label"] = label,
+                ["branch_name"] = branchLabel ?? "main",
+                ["source_tool"] = "rhino",
+                ["actor_type"] = "human",
+                ["happened_at"] = string.IsNullOrWhiteSpace(entry.Timestamp)
+                    ? DateTime.UtcNow.ToString("o")
+                    : entry.Timestamp,
+                ["payload"] = new Dictionary<string, object?>
+                {
+                    ["actor_label"] = string.IsNullOrWhiteSpace(entry.Actor) ? "Owner" : entry.Actor,
+                    ["record_id"] = entry.RecordId,
+                    ["timeline_id"] = entry.TimelineId,
+                },
+            });
+        }
+
+        if (events.Count == 0) return;
+
+        var body = new Dictionary<string, object?>
+        {
+            ["ensure_genesis"] = true,
+            ["project_title"] = projectTitle,
+            ["events"] = events,
+        };
+
+        var resp = await http
+            .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/events", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+    }
+
+    public static string? EsiProjectIdFromUrl(string? esiProjectUrl)
+    {
+        if (string.IsNullOrWhiteSpace(esiProjectUrl)) return null;
+        var trimmed = esiProjectUrl.Trim().TrimEnd('/');
+        var lastSlash = trimmed.LastIndexOf('/');
+        if (lastSlash < 0 || lastSlash >= trimmed.Length - 1) return null;
+        return trimmed.Substring(lastSlash + 1);
+    }
+
+    public static void UploadViewportFireAndForget(
+        string esiProjectId,
+        string clientEventId,
+        byte[] pngBytes,
+        string? label = null)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(esiProjectId) || pngBytes.Length == 0) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await UploadViewportAsync(esiProjectId, clientEventId, pngBytes, label).ConfigureAwait(false);
+            }
+            catch
+            {
+                // viewport mirror must not break modeling
+            }
+        });
+    }
+
+    public static async Task UploadViewportAsync(
+        string esiProjectId,
+        string clientEventId,
+        byte[] pngBytes,
+        string? label = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+
+        using var http = CreateAuthedHttp(appUrl, token);
+
+        // JSON + base64 — reliable on Vercel (multipart from .NET often fails formData()).
+        var body = new Dictionary<string, string?>
+        {
+            ["client_event_id"] = clientEventId,
+            ["preview_base64"] = Convert.ToBase64String(pngBytes),
+        };
+        if (!string.IsNullOrWhiteSpace(label))
+            body["label"] = label;
+
+        var resp = await http
+            .PostAsJsonAsync($"api/projects/{esiProjectId}/ooo/viewport", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
     }
 
     /// <summary>Mirror one OOO record to Esi Time Machine (moment).</summary>
@@ -191,15 +506,44 @@ public static class EsiPlatformClient
 
     public sealed class OooSessionResponse
     {
+        [JsonPropertyName("ready")]
         public bool Ready { get; set; }
+
+        [JsonPropertyName("block_reason")]
         public string? BlockReason { get; set; }
+
+        [JsonPropertyName("ooo_endpoint")]
         public string OooEndpoint { get; set; } = "";
+
+        /// <summary>Short-lived bearer token the hosted Core requires (paid beta).</summary>
+        [JsonPropertyName("core_token")]
+        public string? CoreToken { get; set; }
+
+        [JsonPropertyName("linked_vaults")]
+        public LinkedVaultPayload[]? LinkedVaults { get; set; }
+
+        [JsonPropertyName("subscription")]
         public SubscriptionPayload? Subscription { get; set; }
+    }
+
+    public sealed class LinkedVaultPayload
+    {
+        [JsonPropertyName("vault_id")]
+        public string VaultId { get; set; } = "";
+
+        [JsonPropertyName("esi_project_id")]
+        public string EsiProjectId { get; set; } = "";
+
+        [JsonPropertyName("esi_project_url")]
+        public string EsiProjectUrl { get; set; } = "";
     }
 
     public sealed class SubscriptionPayload
     {
+        [JsonPropertyName("status")]
         public string Status { get; set; } = "";
+
+        [JsonPropertyName("active")]
         public bool Active { get; set; }
     }
 
@@ -208,7 +552,14 @@ public static class EsiPlatformClient
         public bool Ok { get; set; }
         public string Message { get; set; } = "";
         public string? OooEndpoint { get; set; }
+        public string? CoreToken { get; set; }
         public OooSessionResponse? Session { get; set; }
+
+        /// <summary>
+        /// True when Esi explicitly denied access (expired sign-in or inactive subscription) —
+        /// as opposed to a transient network failure. Callers may hard-disconnect on this.
+        /// </summary>
+        public bool AccessDenied { get; set; }
     }
 
     public static async Task<ConnectGateResult> EnsureConnectAllowedAsync(CancellationToken ct = default)
@@ -224,29 +575,45 @@ public static class EsiPlatformClient
             {
                 Ok = false,
                 Message =
-                    "Esi sign-in required — open Esi → Connect OOO for Rhino to authorize this machine, "
+                    "Esi sign-in required — open Esi → Echo to download Echo Setup and authorize this PC, "
                     + $"or save config to {ConfigFilePath()}",
             };
         }
 
+        // Proactively renew JWT before it expires (~1h Supabase default).
+        if (TokenExpiresWithin(token, TimeSpan.FromMinutes(10)))
+            await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+
+        token = AccessToken ?? token;
+
         try
         {
-            using var http = CreateAuthedHttp(appUrl, token);
-            var resp = await http.GetAsync("api/ooo/session", ct).ConfigureAwait(false);
-            if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            var sessionResult = await FetchSessionAsync(appUrl, token, ct).ConfigureAwait(false);
+            if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                if (await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false))
+                {
+                    token = AccessToken!;
+                    sessionResult = await FetchSessionAsync(appUrl, token, ct).ConfigureAwait(false);
+                }
+            }
+
+            if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
                 return new ConnectGateResult
                 {
                     Ok = false,
-                    Message = "Esi session expired — sign in again and refresh ESI_ACCESS_TOKEN.",
+                    AccessDenied = true,
+                    Message =
+                        "Esi session expired — open Esi → Echo, download Echo Setup again, and double-click it "
+                        + "(or sign in at " + appUrl.TrimEnd('/') + "/echo).",
                 };
             }
 
-            resp.EnsureSuccessStatusCode();
-            var session = await resp.Content.ReadFromJsonAsync<OooSessionResponse>(JsonOptions, ct)
-                .ConfigureAwait(false);
-            if (session is null)
+            if (!sessionResult.Ok || sessionResult.Session is null)
                 return new ConnectGateResult { Ok = false, Message = "Esi returned an empty session." };
+
+            var session = sessionResult.Session;
 
             if (!session.Ready)
             {
@@ -264,7 +631,13 @@ public static class EsiPlatformClient
                     ["reason"] = reason,
                     ["subscription_status"] = session.Subscription?.Status ?? "",
                 });
-                return new ConnectGateResult { Ok = false, Message = msg, Session = session };
+                return new ConnectGateResult
+                {
+                    Ok = false,
+                    AccessDenied = true,
+                    Message = msg,
+                    Session = session,
+                };
             }
 
             var endpoint = string.IsNullOrWhiteSpace(session.OooEndpoint)
@@ -280,6 +653,7 @@ public static class EsiPlatformClient
             {
                 Ok = true,
                 OooEndpoint = endpoint.TrimEnd('/'),
+                CoreToken = session.CoreToken,
                 Session = session,
             };
         }
@@ -292,6 +666,36 @@ public static class EsiPlatformClient
                 Message = $"Could not reach Esi ({appUrl}): {ex.Message}",
             };
         }
+    }
+
+    private sealed class SessionFetchResult
+    {
+        public bool Ok { get; set; }
+        public System.Net.HttpStatusCode StatusCode { get; set; }
+        public OooSessionResponse? Session { get; set; }
+    }
+
+    private static async Task<SessionFetchResult> FetchSessionAsync(
+        string appUrl,
+        string token,
+        CancellationToken ct)
+    {
+        using var http = CreateAuthedHttp(appUrl, token);
+        var resp = await http.GetAsync("api/ooo/session", ct).ConfigureAwait(false);
+        OooSessionResponse? session = null;
+        if (resp.IsSuccessStatusCode)
+        {
+            session = await resp.Content.ReadFromJsonAsync<OooSessionResponse>(JsonOptions, ct)
+                .ConfigureAwait(false);
+            CacheLinkedVaults(session?.LinkedVaults);
+        }
+
+        return new SessionFetchResult
+        {
+            Ok = resp.IsSuccessStatusCode,
+            StatusCode = resp.StatusCode,
+            Session = session,
+        };
     }
 
     public static void EmitFireAndForget(string eventName, Dictionary<string, object>? props = null)

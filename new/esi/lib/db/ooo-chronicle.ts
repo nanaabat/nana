@@ -1,0 +1,468 @@
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { createSignedUrlForStoragePath } from "@/lib/db/states";
+import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
+import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
+import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
+import { designFileKind } from "@/lib/utils/file-kind";
+import { getInlinePreviewFile, getStateTitle } from "@/lib/utils/state-display";
+import type { StateWithFile } from "@/types/state";
+
+const STATE_SELECT = `id, project_id, created_at, state_type, commit_message, state_files(id, storage_path, original_filename, mime_type, artifact_role)`;
+
+function isMissingTable(message: string): boolean {
+  return /relation|does not exist|schema cache|PGRST/i.test(message);
+}
+
+function isOooSchemaMismatch(message: string): boolean {
+  return /column|schema cache|does not exist|unexpected input/i.test(message);
+}
+
+const OOO_EVENT_SELECT_FULL =
+  "id, state_id, client_event_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name";
+
+const OOO_EVENT_SELECT_LEGACY =
+  "id, state_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at";
+
+function normalizeState(row: Record<string, unknown>): StateWithFile {
+  const files = Array.isArray(row.state_files)
+    ? (row.state_files as Record<string, unknown>[]).map((f) => ({
+        id: String(f.id),
+        state_id: String(row.id),
+        storage_path: String(f.storage_path ?? ""),
+        resolved_storage_path: null,
+        original_filename: String(f.original_filename ?? ""),
+        source_relative_path: null,
+        hash_algo: null,
+        canonical_hash: null,
+        semantic_hash: null,
+        cas_object_id: null,
+        file_size_bytes: 0,
+        sha256: "",
+        mime_type: String(f.mime_type ?? ""),
+        artifact_role: f.artifact_role as "primary" | "preview" | "other",
+        created_at: "",
+        signed_url: null,
+      }))
+    : [];
+
+  return {
+    id: String(row.id),
+    project_id: String(row.project_id),
+    created_by: "",
+    created_at: String(row.created_at),
+    state_type: "commit",
+    commit_message: row.commit_message != null ? String(row.commit_message) : null,
+    branch_name: null,
+    parent_state_id: null,
+    current: false,
+    source: "web_manual",
+    lane_key: null,
+    lineage_type: null,
+    ooo_version: null,
+    files,
+  };
+}
+
+function actorLabel(actorType: string, payload: Record<string, unknown>): string {
+  const fromPayload = payload.actor_label ?? payload.actor;
+  if (typeof fromPayload === "string" && fromPayload.trim()) return fromPayload.trim();
+  if (actorType === "system") return "system";
+  if (actorType === "agent") return "agent";
+  return "Owner";
+}
+
+function displayLabel(row: Record<string, unknown>): string {
+  const changeUnit = row.change_unit_label != null ? String(row.change_unit_label).trim() : "";
+  if (changeUnit) return changeUnit;
+  const intent = row.intent != null ? String(row.intent).trim() : "";
+  if (intent) return intent;
+  return String(row.event_name || "Event");
+}
+
+async function previewForStateId(stateId: string): Promise<{
+  previewUrl: string | null;
+  previewKind: PublicChronicleFrame["previewKind"];
+  filename?: string;
+  ext?: string;
+  fileKind?: string;
+}> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { previewUrl: null, previewKind: "none" };
+
+  const { data } = await admin
+    .from("states")
+    .select(STATE_SELECT)
+    .eq("id", stateId)
+    .maybeSingle();
+
+  if (!data) return { previewUrl: null, previewKind: "none" };
+
+  const state = normalizeState(data as Record<string, unknown>);
+  const preview = getInlinePreviewFile(state);
+  const filename = state.original_filename ?? preview?.original_filename ?? undefined;
+  const { ext, label: fileKind } = designFileKind(filename);
+
+  if (!preview?.storage_path) {
+    return { previewUrl: null, previewKind: "none", filename, ext, fileKind };
+  }
+
+  const previewUrl = await createSignedUrlForStoragePath(preview.storage_path);
+  let previewKind: PublicChronicleFrame["previewKind"] = "none";
+  if (preview.mime_type.startsWith("video/")) previewKind = "video";
+  else if (preview.mime_type.startsWith("image/") || previewUrl) previewKind = "image";
+
+  return { previewUrl, previewKind, filename, ext, fileKind };
+}
+
+const DEFAULT_BRANCH = "main";
+
+function normalizeBranchName(raw: unknown): string {
+  const name = raw != null ? String(raw).trim() : "";
+  return name || DEFAULT_BRANCH;
+}
+
+/** Distinct branch names on this vault — spindle filters by active branch. */
+export async function listOooChronicleBranches(projectId: string): Promise<string[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [DEFAULT_BRANCH];
+
+  const { data, error } = await admin
+    .from("ooo_events")
+    .select("branch_name")
+    .eq("project_id", projectId);
+
+  if (error) {
+    if (isMissingTable(error.message)) return [DEFAULT_BRANCH];
+    return [DEFAULT_BRANCH];
+  }
+
+  const names = new Set<string>();
+  for (const row of data ?? []) {
+    names.add(normalizeBranchName((row as { branch_name?: string | null }).branch_name));
+  }
+  if (names.size === 0) return [DEFAULT_BRANCH];
+  return [...names].sort((a, b) => (a === DEFAULT_BRANCH ? -1 : b === DEFAULT_BRANCH ? 1 : a.localeCompare(b)));
+}
+
+/** OOO History timeline — primary source for time machine + public chronicle. */
+export async function listOooChronicleTimeline(
+  projectId: string,
+  limit = 64,
+  branchName?: string | null,
+): Promise<PublicChronicleFrame[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  let query = admin
+    .from("ooo_events")
+    .select(OOO_EVENT_SELECT_FULL)
+    .eq("project_id", projectId);
+
+  const branch = branchName != null ? normalizeBranchName(branchName) : null;
+  if (branch) {
+    if (branch === DEFAULT_BRANCH) {
+      query = query.or(`branch_name.is.null,branch_name.eq.${DEFAULT_BRANCH}`);
+    } else {
+      query = query.eq("branch_name", branch);
+    }
+  }
+
+  let { data: events, error } = await query.order("happened_at", { ascending: true }).limit(limit);
+
+  if (error && isOooSchemaMismatch(error.message)) {
+    const legacy = await admin
+      .from("ooo_events")
+      .select(OOO_EVENT_SELECT_LEGACY)
+      .eq("project_id", projectId)
+      .order("happened_at", { ascending: true })
+      .limit(limit);
+    events = legacy.data as typeof events;
+    error = legacy.error;
+  }
+
+  if (error) {
+    if (isMissingTable(error.message) || isOooSchemaMismatch(error.message)) {
+      return listStateCommitFallback(projectId, limit);
+    }
+    throw new Error(error.message);
+  }
+
+  if (!events?.length) {
+    const { listMomentsChronicleFrames } = await import("@/lib/db/ooo-chronicle-bridge");
+    const moments = await listMomentsChronicleFrames(projectId);
+    if (moments.length > 0) return moments.slice(-limit);
+    return listStateCommitFallback(projectId, limit);
+  }
+
+  const frames: PublicChronicleFrame[] = [];
+  const total = events.length;
+
+  for (let i = 0; i < events.length; i++) {
+    const row = events[i] as Record<string, unknown>;
+    const payload =
+      row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {};
+    const label = displayLabel(row);
+    const stateId = row.state_id != null ? String(row.state_id) : null;
+    const clientEventId =
+      row.client_event_id != null ? String(row.client_event_id) : null;
+
+    let previewUrl: string | null = null;
+    let previewKind: PublicChronicleFrame["previewKind"] = "none";
+    let filename: string | undefined;
+    let ext: string | undefined;
+    let fileKind: string | undefined;
+
+    const viewportUrl = await previewUrlForViewportPayload(payload, projectId, clientEventId);
+    if (viewportUrl) {
+      previewUrl = viewportUrl;
+      previewKind = "image";
+    } else if (stateId) {
+      const preview = await previewForStateId(stateId);
+      previewUrl = preview.previewUrl;
+      previewKind = preview.previewKind;
+      filename = preview.filename;
+      ext = preview.ext;
+      fileKind = preview.fileKind;
+    } else if (typeof payload.filename === "string") {
+      filename = payload.filename;
+      const kind = designFileKind(filename);
+      ext = kind.ext;
+      fileKind = kind.label;
+    }
+
+    frames.push({
+      stateId: stateId ?? String(row.id),
+      label,
+      previewUrl,
+      previewKind,
+      createdAt: String(row.happened_at),
+      index: i + 1,
+      filename,
+      ext,
+      fileKind,
+      isLatest: i === total - 1,
+      eventKind: String(row.event_kind || "action"),
+      actorLabel: actorLabel(String(row.actor_type || "human"), payload),
+      oooEventId: clientEventId ?? String(row.id),
+      branchName: normalizeBranchName(row.branch_name),
+    });
+  }
+
+  return frames;
+}
+
+async function listStateCommitFallback(projectId: string, limit: number): Promise<PublicChronicleFrame[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data, error } = await admin
+    .from("states")
+    .select(STATE_SELECT)
+    .eq("project_id", projectId)
+    .eq("state_type", "commit")
+    .order("created_at", { ascending: true })
+    .limit(limit);
+
+  if (error || !data?.length) return [];
+
+  const frames: PublicChronicleFrame[] = [];
+
+  for (let i = 0; i < data.length; i++) {
+    const state = normalizeState(data[i] as Record<string, unknown>);
+    const preview = getInlinePreviewFile(state);
+    const filename =
+      preview?.original_filename ??
+      state.files?.find((f) => f.artifact_role === "primary")?.original_filename ??
+      undefined;
+    const { ext, label: fileKind } = designFileKind(filename);
+
+    let previewUrl: string | null = null;
+    let previewKind: PublicChronicleFrame["previewKind"] = "none";
+
+    if (preview?.storage_path) {
+      previewUrl = await createSignedUrlForStoragePath(preview.storage_path);
+      if (preview.mime_type.startsWith("video/")) previewKind = "video";
+      else if (preview.mime_type.startsWith("image/") || previewUrl) previewKind = "image";
+    }
+
+    frames.push({
+      stateId: state.id,
+      label: getStateTitle(state),
+      previewUrl,
+      previewKind,
+      createdAt: state.created_at,
+      index: i + 1,
+      filename,
+      ext,
+      fileKind,
+      isLatest: i === data.length - 1,
+      eventKind: "decision",
+      actorLabel: "Owner",
+    });
+  }
+
+  return frames;
+}
+
+export async function getOooConnectSummary(projectId: string) {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) {
+    return { eventCount: 0, lastHappenedAt: null as string | null };
+  }
+
+  const { count } = await admin
+    .from("ooo_events")
+    .select("id", { count: "exact", head: true })
+    .eq("project_id", projectId);
+
+  const { data: last } = await admin
+    .from("ooo_events")
+    .select("happened_at")
+    .eq("project_id", projectId)
+    .order("happened_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  return {
+    eventCount: count ?? 0,
+    lastHappenedAt: last?.happened_at != null ? String(last.happened_at) : null,
+  };
+}
+
+export async function ingestOooHistoryRows(input: {
+  projectId: string;
+  userId: string;
+  rows: OooHistoryIngestRow[];
+}): Promise<{ inserted: number; skipped: number; ids: string[] }> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const clientIds = input.rows.map((r) => r.client_event_id).filter(Boolean);
+  const existing = new Set<string>();
+
+  if (clientIds.length) {
+    const { data: found } = await admin
+      .from("ooo_events")
+      .select("client_event_id")
+      .eq("project_id", input.projectId)
+      .in("client_event_id", clientIds);
+    for (const row of found ?? []) {
+      if (row.client_event_id) existing.add(String(row.client_event_id));
+    }
+  }
+
+  const parentClientToId = new Map<string, string>();
+  if (input.rows.some((r) => r.parent_client_event_id)) {
+    const parentClients = input.rows
+      .map((r) => r.parent_client_event_id)
+      .filter((id): id is string => Boolean(id));
+    if (parentClients.length) {
+      const { data: parents } = await admin
+        .from("ooo_events")
+        .select("id, client_event_id")
+        .eq("project_id", input.projectId)
+        .in("client_event_id", parentClients);
+      for (const p of parents ?? []) {
+        if (p.client_event_id) parentClientToId.set(String(p.client_event_id), String(p.id));
+      }
+    }
+  }
+
+  let inserted = 0;
+  let skipped = 0;
+  const ids: string[] = [];
+
+  for (const row of input.rows) {
+    if (existing.has(row.client_event_id)) {
+      skipped += 1;
+      if (row.change_unit_label?.trim()) {
+        await admin
+          .from("ooo_events")
+          .update({ change_unit_label: row.change_unit_label.trim().slice(0, 500) })
+          .eq("project_id", input.projectId)
+          .eq("client_event_id", row.client_event_id)
+          .is("change_unit_label", null);
+      }
+      continue;
+    }
+
+    const id = crypto.randomUUID();
+    const parentEventId = row.parent_client_event_id
+      ? parentClientToId.get(row.parent_client_event_id) ?? null
+      : null;
+
+    const { error } = await admin.from("ooo_events").insert({
+      id,
+      project_id: input.projectId,
+      state_id: row.state_id ?? null,
+      parent_event_id: parentEventId,
+      client_event_id: row.client_event_id,
+      event_kind: row.event_kind ?? "action",
+      event_name: row.event_name,
+      change_unit_label: row.change_unit_label?.trim().slice(0, 500) ?? null,
+      lane_key: row.lane_key ?? null,
+      branch_name: row.branch_name ?? null,
+      source_tool: row.source_tool ?? "rhino",
+      source_tool_version: row.source_tool_version ?? null,
+      adapter_version: row.adapter_version ?? null,
+      actor_user_id: input.userId,
+      actor_type: row.actor_type ?? "human",
+      intent: row.intent?.trim().slice(0, 500) ?? null,
+      payload: {
+        ...(row.payload ?? {}),
+        actor_label: row.payload?.actor_label ?? "Owner",
+      },
+      happened_at: row.happened_at ?? new Date().toISOString(),
+    });
+
+    if (error) {
+      if (/duplicate|unique/i.test(error.message)) {
+        skipped += 1;
+        existing.add(row.client_event_id);
+        continue;
+      }
+      throw new Error(error.message);
+    }
+
+    inserted += 1;
+    ids.push(id);
+    existing.add(row.client_event_id);
+    parentClientToId.set(row.client_event_id, id);
+  }
+
+  if (inserted > 0) {
+    await admin
+      .from("projects")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", input.projectId);
+  }
+
+  return { inserted, skipped, ids };
+}
+
+export async function ensureProjectGenesisEvent(projectId: string, userId: string, title: string) {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+
+  const { count } = await admin
+    .from("ooo_events")
+    .select("id", { count: "exact", head: true })
+    .eq("project_id", projectId);
+
+  if ((count ?? 0) > 0) return;
+
+  await admin.from("ooo_events").insert({
+    project_id: projectId,
+    client_event_id: `genesis-${projectId}`,
+    event_kind: "decision",
+    event_name: "project_genesis",
+    change_unit_label: OOO_CONNECT_COPY.genesis,
+    source_tool: "esi",
+    actor_user_id: userId,
+    actor_type: "human",
+    intent: title,
+    payload: { actor_label: "rhino-user" },
+    happened_at: new Date().toISOString(),
+  });
+}

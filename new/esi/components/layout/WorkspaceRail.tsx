@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EsiWordmark } from "@/components/brand/EsiWordmark";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 
 const PRIMARY = [
   { href: "/studio", label: "Time machine", icon: "timeline" },
+  { href: "/echo", label: "Echo", icon: "echo" },
   { href: "/dashboard", label: "Portfolio", icon: "portfolio" },
   { href: "/projects", label: "Vaults", icon: "vaults" },
 ] as const;
@@ -63,11 +65,37 @@ function RailIcon({ name }: { name: string }) {
           />
         </svg>
       );
+    case "echo":
+      return (
+        <svg {...common}>
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.2" />
+          <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.2" opacity="0.55" />
+        </svg>
+      );
     case "plan":
       return (
         <svg {...common}>
           <path d="M2 4h12v9H2z" stroke="currentColor" strokeWidth="1.2" />
           <path d="M2 7h12" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
+      );
+    case "analytics":
+      return (
+        <svg {...common}>
+          <path d="M2 12V8M6 12V5M10 12V9M14 12V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      );
+    case "beta":
+      return (
+        <svg {...common}>
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M5.5 8h5M8 5.5v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
+    case "teamchat":
+      return (
+        <svg {...common}>
+          <path d="M2.5 4.5h4v4h-4zM9.5 4.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" stroke="currentColor" strokeWidth="1.2" />
         </svg>
       );
     default:
@@ -77,21 +105,31 @@ function RailIcon({ name }: { name: string }) {
 
 function isActive(pathname: string, href: string): boolean {
   if (pathname === href) return true;
+  if (href === "/dashboard" && pathname === "/dashboard") return true;
   if (href === "/projects" && pathname.startsWith("/projects/")) return true;
-  if (href !== "/dashboard" && href !== "/studio" && pathname.startsWith(`${href}/`)) return true;
+  if (href !== "/dashboard" && href !== "/studio" && href !== "/echo" && pathname.startsWith(`${href}/`))
+    return true;
   return false;
 }
+
+const BETA_LINK = { href: "/beta-lounge", label: "Beta lounge", icon: "beta" } as const;
+const TEAM_CHAT_LINK = { href: "/team-chat", label: "Team chat", icon: "teamchat" } as const;
+const ADMIN_LINK = { href: "/admin", label: "Admin", icon: "analytics" } as const;
 
 type WorkspaceRailProps = {
   userName: string;
   userEmail: string;
   planLabel: string;
+  isAdmin?: boolean;
+  isBetaEngineer?: boolean;
 };
 
-export function WorkspaceRail({ userName, userEmail, planLabel }: WorkspaceRailProps) {
+type RailItem = { href: string; label: string; icon: string };
+
+export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false, isBetaEngineer = false }: WorkspaceRailProps) {
   const pathname = usePathname() ?? "/studio";
 
-  function link(item: (typeof PRIMARY)[number] | (typeof SECONDARY)[number]) {
+  function link(item: RailItem) {
     const active = isActive(pathname, item.href);
     return (
       <Link
@@ -109,15 +147,28 @@ export function WorkspaceRail({ userName, userEmail, planLabel }: WorkspaceRailP
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
-      <Link href="/studio" className="esi-workspace__rail-brand">
+      <EsiHomeLink className="esi-workspace__rail-brand">
         <EsiWordmark className="esi-wordmark" />
         <span className="esi-workspace__rail-tier">{planLabel}</span>
-      </Link>
+      </EsiHomeLink>
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">
         {PRIMARY.map(link)}
         <div className="esi-workspace__rail-divider" aria-hidden />
         {SECONDARY.map(link)}
+      {isBetaEngineer ? (
+        <>
+          <div className="esi-workspace__rail-divider" aria-hidden />
+          {link(BETA_LINK)}
+        </>
+      ) : null}
+      {isAdmin ? (
+        <>
+          <div className="esi-workspace__rail-divider" aria-hidden />
+          {link(TEAM_CHAT_LINK)}
+          {link(ADMIN_LINK)}
+        </>
+      ) : null}
       </nav>
 
       <div className="esi-workspace__rail-footer">

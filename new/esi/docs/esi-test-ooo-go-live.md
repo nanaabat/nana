@@ -8,6 +8,7 @@
 | **GitHub** `nanaabat/nana` | Add secrets below | Workflows: Fly deploy, Rhino release, esi-test deploy |
 | **Supabase (test project)** | Run SQL migration in dashboard | `supabase/migrations/20260618120000_ooo_connect.sql` |
 | **Fly.io** | `flyctl auth login` + add `FLY_API_TOKEN` to GitHub | `ooo/fly.toml`, `ooo-core-fly-deploy.yml` |
+| **Render** (Fly alternative) | [deploy-ooo-core-render.md](../../ooo/docs/deploy-ooo-core-render.md) — free or ~$7/mo | `ooo/render.yaml`, `ooo-core-render-deploy.yml` |
 
 Your local `.env.local` does **not** contain Supabase keys — migrations and Vercel env must be done on the **test** Supabase project and **esi-test** Vercel project (not this laptop only).
 
@@ -22,8 +23,8 @@ Your local `.env.local` does **not** contain Supabase keys — migrations and Ve
 
 | Name | Value |
 |------|--------|
-| `ESI_OOO_CORE_URL` | `https://ooo-esi-test.fly.dev` |
-| `NEXT_PUBLIC_ESI_OOO_CORE_URL` | `https://ooo-esi-test.fly.dev` |
+| `ESI_OOO_CORE_URL` | `https://ooo-esi-test.fly.dev` **or** `https://ooo-esi-test.onrender.com` |
+| `NEXT_PUBLIC_ESI_OOO_CORE_URL` | same as `ESI_OOO_CORE_URL` |
 | `ESI_RHINO_PLUGIN_RELEASE_BASE_URL` | `https://github.com/nanaabat/nana/releases/download/rhino-beta/` |
 | `ESI_BETA_REQUIRE_SUBSCRIPTION` | `1` |
 
@@ -58,7 +59,7 @@ Your local `.env.local` does **not** contain Supabase keys — migrations and Ve
 
 | Secret | How to get it |
 |--------|----------------|
-| `FLY_API_TOKEN` | [fly.io/user/personal_access_tokens](https://fly.io/user/personal_access_tokens) → Create → paste |
+| `FLY_API_TOKEN` | See **Fly token (fix CI auth error)** below — required or workflow fails with *You must be authenticated to view this* |
 | `VERCEL_TOKEN` | Vercel → Account → Tokens |
 | `VERCEL_ORG_ID` | Vercel team **Team ID** |
 | `VERCEL_PROJECT_ID_ESI_TEST` | esi-test project **Project ID** |
@@ -121,11 +122,29 @@ Project ref = subdomain in `https://YOUR_REF.supabase.co`.
 
 ## 4. Fly.io (hosted OOO Core)
 
-**You:** one browser login, then either CI or local script.
+### Fly token (SSO — cannot use web UI)
+
+Fly shows **“Access Tokens cannot be created… SSO”** on [personal_access_tokens](https://fly.io/user/personal_access_tokens). Use the CLI instead:
 
 ```powershell
 flyctl auth login
-# Create token for GitHub → paste as FLY_API_TOKEN (section 2)
+flyctl orgs list
+# Sidebar shows "Organization: Personal" → org slug is usually `personal`
+flyctl tokens create org --name github-esi-test --expiry 8760h
+```
+
+Copy the **entire** token output (starts with `FlyV1` and a space). GitHub → **nanaabat/nana** → **Settings** → **Secrets and variables** → **Actions**:
+
+- Name: `FLY_API_TOKEN`
+- Value: paste token
+
+Then **Actions** → **OOO Core deploy (Fly → esi-test)** → **Re-run all jobs**.
+
+Optional local deploy (same login):
+
+```powershell
+cd ooo
+.\scripts\fly-bootstrap.ps1
 ```
 
 **Or local deploy once:**
@@ -171,3 +190,5 @@ Or manually:
 | App code | — | ✓ pushed to `main` |
 
 If you paste **Vercel token**, **project IDs**, and **Supabase project ref** in chat (or run the scripts locally after login), setup can be guided step-by-step — but dashboard secrets cannot be filled in without your account access.
+
+<!-- deploy-trigger: 2026-06-17 -->

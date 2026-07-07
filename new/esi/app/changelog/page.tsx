@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChangelogCard } from "@/components/time-travel/ChangelogCard";
-import { ESI_CHANGELOG } from "@/lib/copy/changelog";
-import { landing } from "@/components/landing/landing-content";
+import { landing } from "@/components/landing-aba/landing-content";
+import { fetchPublishedChangelog } from "@/lib/db/team-content";
 
 export const metadata: Metadata = {
   title: "Changelog · Esi",
@@ -10,7 +10,11 @@ export const metadata: Metadata = {
     "Features on the Esi timeline — pair & commit, scrub the Chronicle, lineage, reunion, fork, and more.",
 };
 
-export default function ChangelogIndexPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ChangelogIndexPage() {
+  const entries = await fetchPublishedChangelog();
+
   return (
     <div className="esi-tt-index mx-auto max-w-3xl">
       <header className="esi-tt-index__head">
@@ -20,7 +24,7 @@ export default function ChangelogIndexPage() {
       </header>
 
       <div className="esi-tt-index__list">
-        {ESI_CHANGELOG.map((item) => (
+        {entries.map((item) => (
           <ChangelogCard key={item.slug} item={item} variant="row" />
         ))}
       </div>

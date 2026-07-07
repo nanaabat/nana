@@ -1,16 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ECHO_SETUP_VERSION } from "@/lib/rhino/echo-setup-version";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
+type EchoSetupVersionInfo = {
+  version: string;
+  install_method: string;
+  filenames: { rhino8: string; rhino7: string };
+};
+
+function parseDownloadError(data: Record<string, unknown>, fallback: string): string {
+  const msg = data.error ?? data.message;
+  if (typeof msg === "string" && msg.trim()) return msg;
+  return fallback;
+}
+
 async function downloadFrom(url: string, filename: string) {
-  const res = await fetch(url);
+  const res = await fetch(url, { credentials: "include" });
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.message ?? data.error ?? "Setup failed");
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    throw new Error(parseDownloadError(data, `Download failed (${res.status})`));
   }
   const blob = await res.blob();
   const objectUrl = URL.createObjectURL(blob);
@@ -26,33 +39,46 @@ type Props = {
 };
 
 export function RhinoConnectWizard({ session }: Props) {
-  const [loading, setLoading] = useState<"install" | "config" | null>(null);
-  const [done, setDone] = useState<"install" | "config" | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rhinoVersion, setRhinoVersion] = useState<"8" | "7">("8");
+  const [liveSetup, setLiveSetup] = useState<EchoSetupVersionInfo | null>(null);
 
-  async function setupThisPc() {
-    setError(null);
-    setLoading("install");
-    try {
-      await downloadFrom("/api/rhino/setup?download=install", "esi-ooo-setup.ps1");
-      setDone("install");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Network error");
-    } finally {
-      setLoading(null);
-    }
-  }
+  useEffect(() => {
+    fetch("/api/rhino/setup/version", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.version === "string") {
+          setLiveSetup(data as EchoSetupVersionInfo);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
-  async function authorizeConfigOnly() {
+  const setupFilename =
+    rhinoVersion === "8"
+      ? liveSetup?.filenames.rhino8 ?? `EchoSetup-v${ECHO_SETUP_VERSION}-rh8.cmd`
+      : liveSetup?.filenames.rhino7 ?? `EchoSetup-v${ECHO_SETUP_VERSION}-rh7.cmd`;
+
+  const liveVersion = liveSetup?.version ?? null;
+  const displayVersion = liveVersion ?? ECHO_SETUP_VERSION;
+  const versionMismatch =
+    liveVersion !== null && liveVersion !== ECHO_SETUP_VERSION;
+
+  async function downloadEchoSetup() {
     setError(null);
-    setLoading("config");
+    setLoading(true);
     try {
-      await downloadFrom("/api/rhino/setup?download=config", "config.json");
-      setDone("config");
+      await downloadFrom(
+        `/api/rhino/setup?download=auto&version=${rhinoVersion}`,
+        setupFilename,
+      );
+      setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Network error");
+      setError(e instanceof Error ? e.message : "Download failed");
     } finally {
-      setLoading(null);
+      setLoading(false);
     }
   }
 
@@ -60,54 +86,109 @@ export function RhinoConnectWizard({ session }: Props) {
 
   return (
     <Card className="flex max-w-xl flex-col gap-4 p-6">
-      <h2 className="text-lg font-semibold">Set up this PC</h2>
-      <p className="text-sm text-[var(--esi-text-muted)]">
-        Paid beta only. Installs OOO for Rhino (7 or 8), writes your Esi credentials, and points Rhino at
-        the hosted OOO Core — same timeline as Studio for everyone on your team.
-      </p>
-
-      {endpoint && (
-        <p className="rounded-md bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
-          OOO Core: <code className="text-[var(--esi-text)]">{endpoint}</code>
+      <div>
+        <h2 className="text-lg font-semibold">Install Echo on this PC</h2>
+        <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
+          One download, one double-click — Echo authorizes this PC, installs into Rhino, and
+          connects to Esi cloud so your timeline syncs across computers.
         </p>
-      )}
-
-      <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text)]">
-        <li>
-          Click <strong>Set up this PC</strong> and run the downloaded script in PowerShell (right-click →
-          Run with PowerShell)
-        </li>
-        <li>Re-open Rhino if it was running — the script closes it to install the plugin</li>
-        <li>
-          Open a <strong>saved</strong> .3dm → <code className="text-xs">OooConnect</code>
-        </li>
-        <li>Model — moments appear on Studio Time Machine (Live · OOO)</li>
-      </ol>
-
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={setupThisPc} disabled={loading !== null}>
-          {loading === "install" ? "Preparing…" : "Set up this PC"}
-        </Button>
-        <Button variant="secondary" onClick={authorizeConfigOnly} disabled={loading !== null}>
-          {loading === "config" ? "Preparing…" : "Re-authorize only"}
-        </Button>
       </div>
 
-      {done === "install" && (
-        <p className="text-sm text-green-700">
-          Downloaded <code className="text-xs">esi-ooo-setup.ps1</code>. Run it in PowerShell, then{" "}
-          <code className="text-xs">OooConnect</code> in Rhino on a saved file.
+      <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
+        Setup version:{" "}
+        <code className="text-[var(--esi-text)]">EchoSetup v{displayVersion}</code>
+        {!liveVersion ? (
+          <span className="text-amber-600"> · checking server…</span>
+        ) : versionMismatch ? (
+          <span className="text-amber-600">
+            {" "}
+            · page cache v{ECHO_SETUP_VERSION} — hard-refresh /echo
+          </span>
+        ) : null}
+      </p>
+
+      {endpoint ? (
+        <p className="rounded-md bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
+          Echo cloud: <code className="text-[var(--esi-text)]">{endpoint}</code>
         </p>
-      )}
-      {done === "config" && (
-        <p className="text-sm text-green-700">
-          Downloaded <code className="text-xs">config.json</code> — move to{" "}
-          <code className="text-xs">%USERPROFILE%\.esi\config.json</code> if you already have the plugin.
-        </p>
-      )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      ) : null}
+
+      <label className="text-sm text-[var(--esi-text-muted)]">
+        Rhino
+        <select
+          className="ml-2 rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 py-1.5 text-sm"
+          value={rhinoVersion}
+          onChange={(e) => setRhinoVersion(e.target.value as "8" | "7")}
+          disabled={loading}
+        >
+          <option value="8">Rhino 8</option>
+          <option value="7">Rhino 7</option>
+        </select>
+      </label>
+
+      <Button variant="primary" onClick={downloadEchoSetup} disabled={loading}>
+        {loading ? "Preparing…" : `Download EchoSetup v${displayVersion}`}
+      </Button>
       <p className="text-xs text-[var(--esi-text-muted)]">
-        Subscription:{" "}
+        Saves as <code className="text-[var(--esi-text)]">{setupFilename}</code>
+      </p>
+
+      {done ? (
+        <div className="rounded-md border border-green-800/30 bg-green-950/20 px-3 py-3 text-sm text-green-200">
+          <p className="font-medium">Run the installer:</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>
+              Open your <strong>Downloads</strong> folder
+            </li>
+            <li>
+              Double-click{" "}
+              <code className="text-xs">{setupFilename}</code>
+            </li>
+            <li>
+              If Windows says &quot;cannot access&quot;: right-click the{" "}
+              <code className="text-xs">.cmd</code> file → <strong>Properties</strong> →
+              check <strong>Unblock</strong> → OK, then double-click again
+            </li>
+            <li>
+              Or open Command Prompt, run:{" "}
+              <code className="text-xs">
+                cd %USERPROFILE%\\Downloads &amp;&amp; {setupFilename}
+              </code>
+            </li>
+            <li>
+              Confirm the window title says{" "}
+              <strong>Echo Setup v{displayVersion}</strong> — if not, hard-refresh /echo and
+              download again
+            </li>
+            <li>
+              Wait until it says <strong>Success</strong> — Rhino opens, installs Echo, then
+              closes
+            </li>
+            <li>
+              In Rhino: open a saved <code className="text-xs">.3dm</code> → run{" "}
+              <code className="text-xs">OooConnect</code>
+            </li>
+          </ol>
+        </div>
+      ) : null}
+
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+
+      <details className="text-xs text-[var(--esi-text-muted)]">
+        <summary className="cursor-pointer">Manual install (advanced)</summary>
+        <p className="mt-2">
+          Open Rhino, open Explorer to{" "}
+          <code className="text-xs">%ProgramData%\Esi\Echo</code>, and drag{" "}
+          <code className="text-xs">Ooo.Rhino.rhp</code> into the Rhino window (do not
+          double-click the file).
+        </p>
+      </details>
+
+      <p className="text-xs text-[var(--esi-text-muted)]">
+        <Link href="/legal/terms#subscription" className="underline">
+          Terms &amp; cancellation
+        </Link>
+        {" · "}
         <Link href="/billing" className="underline">
           Billing
         </Link>

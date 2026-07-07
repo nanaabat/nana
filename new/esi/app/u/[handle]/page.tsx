@@ -1,35 +1,74 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicProfileView } from "@/components/feed/PublicProfileView";
-import { getPublicProfileByHandle } from "@/lib/db/profiles";
 import { getCurrentUser } from "@/lib/auth/session";
-import { navUserPayloadFromUser } from "@/lib/auth/nav-user";
+import { getPublicPulseSummary } from "@/lib/db/public-pulse";
+import {
+  getProfileByHandle,
+  listPublicMomentsForUser,
+  listPublicProjectsForUser,
+} from "@/lib/db/profiles";
+import "@/app/signup-chronicle.css";
 
-type PublicProfilePageProps = {
-  params: Promise<{ handle: string }>;
-};
+type PageProps = { params: Promise<{ handle: string }> };
 
-export default async function PublicProfilePage({ params }: PublicProfilePageProps) {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle } = await params;
-  const payload = await getPublicProfileByHandle(handle);
+  const row = await getProfileByHandle(handle);
+  if (!row) return { title: "Profile · Esi" };
+  return {
+    title: `@${row.handle} · ${row.display_name} · Esi`,
+    description: row.tagline || row.bio,
+  };
+}
 
-  if (!payload) notFound();
+export default async function PublicProfilePage({ params }: PageProps) {
+  const { handle } = await params;
+  const row = await getProfileByHandle(handle);
+  if (!row) notFound();
 
   const user = await getCurrentUser();
-  const me = user ? navUserPayloadFromUser(user) : null;
-  const isOwner = me?.ownerHandle.toLowerCase() === payload.profile.handle.toLowerCase();
+  const isOwner = user?.id === row.user_id;
+
+  const [moments, publicProjects] = await Promise.all([
+    listPublicMomentsForUser(row.user_id),
+    listPublicProjectsForUser(row.user_id),
+  ]);
+
+  let pulse = null;
+  if (row.pulse_public || isOwner) {
+    try {
+      pulse = await getPublicPulseSummary(row.user_id);
+    } catch {
+      pulse = null;
+    }
+  }
 
   return (
     <PublicProfileView
       profile={{
-        handle: payload.profile.handle,
-        displayName: payload.profile.displayName,
-        bio: payload.profile.bio,
-        tagline: payload.profile.tagline,
-        avatarUrl: payload.profile.avatarUrl ?? undefined,
+        handle: row.handle,
+        displayName: row.display_name,
+        bio: row.bio,
+        tagline: row.tagline,
+        avatarUrl: row.avatar_url ?? undefined,
+        pulseNote: row.pulse_note || undefined,
+        avatarObjectPosition: row.avatar_object_position || "50% 50%",
       }}
-      moments={payload.moments}
-      publicProjects={payload.publicProjects}
+      privateProfile={
+        isOwner
+          ? {
+              studioNote: row.studio_note,
+              defaultVaultVisibility: row.default_vault_visibility,
+              pulsePublic: row.pulse_public,
+            }
+          : undefined
+      }
+      moments={moments}
+      publicProjects={publicProjects}
       isOwner={isOwner}
+      pulsePublic={row.pulse_public}
+      pulse={pulse}
     />
   );
 }

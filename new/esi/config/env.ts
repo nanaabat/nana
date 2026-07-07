@@ -31,11 +31,12 @@ export const env = {
   NEXT_PUBLIC_ESI_OOO_CORE_URL:
     getEnv("NEXT_PUBLIC_ESI_OOO_CORE_URL") || getEnv("ESI_OOO_CORE_URL"),
   /**
-   * Base URL for OOO for Rhino plugin zip assets (rhino7.zip, rhino8.zip).
-   * Example: https://github.com/nanaabat/nana/releases/download/rhino-beta/
+   * Shared HMAC secret with the hosted OOO Core (Fly). When set, /api/ooo/session
+   * returns a short-lived core_token and the Core rejects untokened requests.
    */
+  OOO_CORE_AUTH_SECRET: getEnv("OOO_CORE_AUTH_SECRET"),
+  /** Base URL for OOO for Rhino plugin zips (rhino7.zip, rhino8.zip). */
   ESI_RHINO_PLUGIN_RELEASE_BASE_URL: getEnv("ESI_RHINO_PLUGIN_RELEASE_BASE_URL"),
-  /** Optional bearer for private release buckets (same pattern as desktop). */
   ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN: getEnv("ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN"),
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: getEnv(
     "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
@@ -44,7 +45,11 @@ export const env = {
   STRIPE_SECRET_KEY: getEnv("STRIPE_SECRET_KEY"),
   /** Stripe Price ID for Esi Beta Access ($20/mo). */
   STRIPE_PRICE_BETA_MONTHLY: getEnv("STRIPE_PRICE_BETA_MONTHLY"),
-  /** Optional revenue margin baked into checkout as a service fee (NOT tax). */
+  /**
+   * Optional revenue margin baked into the charged price as a "Service fee"
+   * (NOT tax). A number like "5" adds 5% on top of the base price. Empty/0
+   * disables it. Capped at 50% for safety.
+   */
   ESI_PRICE_BUFFER_PERCENT: getEnv("ESI_PRICE_BUFFER_PERCENT"),
   /** Stripe Price ID for Esi Beta annual (optional). */
   STRIPE_PRICE_BETA_YEARLY: getEnv("STRIPE_PRICE_BETA_YEARLY"),
@@ -62,4 +67,34 @@ export const env = {
    * Example: ESI-PILOT-TEST
    */
   ESI_BETA_COMPLIMENTARY_CODES: getEnv("ESI_BETA_COMPLIMENTARY_CODES"),
+  /** Resend API key for transactional email (beta invites). */
+  ESI_RESEND_API_KEY: getEnv("ESI_RESEND_API_KEY"),
+  /** From address for Resend, e.g. Esi <beta@yourdomain.com> */
+  ESI_EMAIL_FROM: getEnv("ESI_EMAIL_FROM"),
+  /** Optional cohort filter when allocating invite codes from the pool. */
+  ESI_BETA_INVITE_COHORT: getEnv("ESI_BETA_INVITE_COHORT"),
+  /** Comma-separated hosts for in-house beta intro scheduling (defaults to ESI_ADMIN_EMAILS). */
+  ESI_BETA_SCHEDULER_HOSTS: getEnv("ESI_BETA_SCHEDULER_HOSTS"),
+  /** IANA timezone for intro call slots, e.g. America/New_York */
+  ESI_BETA_SCHEDULER_TIMEZONE: getEnv("ESI_BETA_SCHEDULER_TIMEZONE"),
+  /** Slot length in minutes (default 30). */
+  ESI_BETA_SCHEDULER_SLOT_MINUTES: getEnv("ESI_BETA_SCHEDULER_SLOT_MINUTES"),
+  /** Business hours start (0–23, default 9). */
+  ESI_BETA_SCHEDULER_START_HOUR: getEnv("ESI_BETA_SCHEDULER_START_HOUR"),
+  /** Business hours end (0–23, default 17). */
+  ESI_BETA_SCHEDULER_END_HOUR: getEnv("ESI_BETA_SCHEDULER_END_HOUR"),
+  /** Comma-separated weekdays 0=Sun … 6=Sat (default 1,2,3,4,5). */
+  ESI_BETA_SCHEDULER_DAYS: getEnv("ESI_BETA_SCHEDULER_DAYS"),
+  /** How many days ahead to offer slots (default 21). */
+  ESI_BETA_SCHEDULER_HORIZON_DAYS: getEnv("ESI_BETA_SCHEDULER_HORIZON_DAYS"),
+  /** Max slots returned per request (default 48). */
+  ESI_BETA_SCHEDULER_MAX_SLOTS: getEnv("ESI_BETA_SCHEDULER_MAX_SLOTS"),
+  /** Secret for signing host calendar ICS tokens (optional; falls back to service role prefix). */
+  ESI_BETA_CALENDAR_SECRET: getEnv("ESI_BETA_CALENDAR_SECRET"),
+  /** E.164 digits for WhatsApp / SMS team shortcuts in chat, e.g. 15551234567 */
+  ESI_CHAT_WHATSAPP_E164: getEnv("ESI_CHAT_WHATSAPP_E164"),
+  /** Optional separate SMS/iMessage number; falls back to WhatsApp number */
+  ESI_CHAT_SMS_E164: getEnv("ESI_CHAT_SMS_E164"),
+  /** Default video room URL (Google Meet new room or Daily.co link) */
+  ESI_CHAT_VIDEO_MEET_URL: getEnv("ESI_CHAT_VIDEO_MEET_URL"),
 };

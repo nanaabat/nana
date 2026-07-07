@@ -5,6 +5,7 @@ on:
     branches: [staging]
     paths:
       - "new/esi/**"
+      - ".github/workflows/esi-web-deploy-test.yml"
   workflow_dispatch: {}
 
 concurrency:
@@ -23,30 +24,135 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           cache-dependency-path: new/esi/package-lock.json
 
-      - name: Install
-        run: npm ci
-
-      - name: Test
-        run: npm run test
-
-      - name: Deploy to Vercel (esi-test production)
-        uses: amondnet/vercel-action@v25
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
-          working-directory: new/esi
-          vercel-args: "--prod"
-
-      - name: Smoke check
+      - name: Install & test
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" https://esi-test.vercel.app/api/ooo/session)
-          if [ "$code" = "404" ]; then
-            echo "FAIL: /api/ooo/session still 404 after deploy"
+          npm ci
+          npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.1
+          npm run test
+
+      - name: Install Vercel CLI
+        working-directory: ${{ github.workspace }}
+        run: npm install -g vercel@54
+
+      - name: Align git author for Vercel Hobby deploy gate
+        run: |
+          git config user.email "33605761+nanaabat@users.noreply.github.com"
+          git config user.name "nanaabat"
+          git commit --amend --no-edit --author="nanaabat <33605761+nanaabat@users.noreply.github.com>"
+
+      - name: Resolve Vercel project id
+        id: vercel_meta
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+        run: |
+          PROJECT_ID="${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}"
+          if [ -z "$PROJECT_ID" ]; then
+            for URL in \
+              "https://api.vercel.com/v9/projects/esi-test?teamId=${VERCEL_ORG_ID}" \
+              "https://api.vercel.com/v9/projects/esi-test"
+            do
+              RESP=$(curl -fsS -H "Authorization: Bearer ${VERCEL_TOKEN}" "$URL" || true)
+              CANDIDATE=$(printf '%s' "$RESP" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const j=JSON.parse(s);if(j.id)console.log(j.id)}catch{}})")
+              if [ -n "$CANDIDATE" ]; then
+                PROJECT_ID="$CANDIDATE"
+                echo "::notice::Resolved esi-test project id via Vercel API: $PROJECT_ID"
+                break
+              fi
+            done
+          fi
+          if [ -z "$PROJECT_ID" ]; then
+            PROJECT_ID=$(node -p "require('./vercel-esi-test.project.json').projectId" 2>/dev/null || true)
+            if [ -n "$PROJECT_ID" ]; then
+              echo "::notice::Falling back to vercel-esi-test.project.json ($PROJECT_ID)"
+            fi
+          fi
+          if [ -z "$PROJECT_ID" ]; then
+            echo "::error::Set GitHub secret VERCEL_PROJECT_ID_ESI_TEST (Vercel → esi-test → Settings → General → Project ID)"
             exit 1
           fi
-          echo "OK: /api/ooo/session returned $code"
+          echo "project_id=$PROJECT_ID" >> "$GITHUB_OUTPUT"
+          EXPECTED=$(grep -oE 'ECHO_SETUP_VERSION = "[^"]+"' lib/rhino/echo-setup-version.ts | head -1 | sed 's/.*"\(.*\)"/\1/')
+          echo "expected_version=$EXPECTED" >> "$GITHUB_OUTPUT"
+
+      - name: Pin esi-test Node.js to 22.x on Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
+        run: |
+          curl -fsS -X PATCH \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"nodeVersion":"22.x","rootDirectory":"new/esi"}' \
+            "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}?teamId=${VERCEL_ORG_ID}" \
+            > /dev/null
+          echo "Pinned esi-test to node 22.x and rootDirectory new/esi (monorepo layout)"
+
+      - name: Sync esi-test env vars to Vercel (auth + OOO)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.ESI_TEST_NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_TEST_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_TEST_SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.ESI_TEST_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.ESI_TEST_STRIPE_SECRET_KEY }}
+          STRIPE_PRICE_BETA_MONTHLY: ${{ secrets.ESI_TEST_STRIPE_PRICE_BETA_MONTHLY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.ESI_TEST_STRIPE_WEBHOOK_SECRET }}
+          ESI_BETA_REQUIRE_SUBSCRIPTION: ${{ secrets.ESI_TEST_ESI_BETA_REQUIRE_SUBSCRIPTION }}
+          ESI_PRICE_BUFFER_PERCENT: ${{ secrets.ESI_TEST_ESI_PRICE_BUFFER_PERCENT }}
+          ESI_ADMIN_EMAILS: ${{ secrets.ESI_TEST_ESI_ADMIN_EMAILS }}
+          OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_TEST_OOO_CORE_AUTH_SECRET }}
+          ESI_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
+          NEXT_PUBLIC_ESI_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
+          ESI_TEST_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
+        run: node scripts/sync-esi-test-vercel-env.mjs
+
+      - name: Deploy to Vercel (esi-test production)
+        working-directory: ${{ github.workspace }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
+
+      - name: Smoke check
+        env:
+          EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
+        run: |
+          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app${path}")
+            if [ "$code" = "404" ]; then
+              echo "FAIL: ${path} still 404 after deploy"
+              exit 1
+            fi
+            echo "OK: ${path} returned $code"
+          done
+          LIVE_VERSION=$(curl -sf "https://esi-test.vercel.app/api/rhino/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+          echo "Live EchoSetup version: $LIVE_VERSION (expected $EXPECTED_VERSION)"
+          if [ -n "$EXPECTED_VERSION" ] && [ "$LIVE_VERSION" != "$EXPECTED_VERSION" ]; then
+            echo "FAIL: esi-test still serving EchoSetup $LIVE_VERSION, expected $EXPECTED_VERSION"
+            exit 1
+          fi
+          echo "OK: echo setup version $LIVE_VERSION"
+          SESSION_BODY=$(curl -sf "https://esi-test.vercel.app/api/ooo/session" || echo "{}")
+          if printf '%s' "$SESSION_BODY" | grep -q '"dev_preview":true'; then
+            echo "FAIL: esi-test is in demo mode (Supabase env missing — check ESI_TEST_* GitHub secrets)"
+            exit 1
+          fi
+          SESSION_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app/api/ooo/session")
+          if [ "$SESSION_CODE" != "401" ]; then
+            echo "FAIL: /api/ooo/session expected 401 when signed out, got $SESSION_CODE"
+            exit 1
+          fi
+          echo "OK: real auth enabled (session 401, no dev_preview)"

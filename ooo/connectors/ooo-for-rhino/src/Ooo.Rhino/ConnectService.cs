@@ -34,6 +34,7 @@ public static class ConnectService
             return Result.Failure;
         }
 
+        EsiPlatformClient.OooSessionResponse? esiSession = null;
         if (EsiPlatformClient.IsConfigured)
         {
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
@@ -42,6 +43,8 @@ public static class ConnectService
                 if (!quiet) RhinoApp.WriteLine($"OOO: {gate.Message}");
                 return Result.Failure;
             }
+
+            esiSession = gate.Session;
 
             if (!string.IsNullOrWhiteSpace(gate.OooEndpoint)
                 && !string.Equals(
@@ -52,6 +55,10 @@ public static class ConnectService
                 plugin.ResetClient(gate.OooEndpoint);
                 if (!quiet) RhinoApp.WriteLine($"OOO: using Esi Core endpoint → {gate.OooEndpoint}");
             }
+
+            // Hosted Core requires the short-lived token minted for this (active) subscription.
+            plugin.Client.SetBearerToken(gate.CoreToken);
+            AccessRecheckService.Start();
         }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
@@ -86,6 +93,7 @@ public static class ConnectService
             if (!string.IsNullOrWhiteSpace(doc.Path) && VaultAnchor.TryLoad(doc.Path, out var anchor))
             {
                 projectId = anchor.VaultId;
+                session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(anchor.EsiProjectUrl);
                 if (!quiet)
                 {
                     RhinoApp.WriteLine($"OOO: vault anchor for this file → {projectId}");
@@ -112,6 +120,16 @@ public static class ConnectService
 
         if (string.IsNullOrWhiteSpace(projectId))
         {
+            var linked = esiSession?.LinkedVaults;
+            if (linked is { Length: > 0 } && !quiet)
+            {
+                RhinoApp.WriteLine(
+                    "OOO: this file has no vault yet. To join an existing Esi timeline, open the .3dm "
+                    + "from your other PC, or set OOO_PROJECT_ID to one of:");
+                foreach (var v in linked)
+                    RhinoApp.WriteLine($"  • {v.VaultId} ({v.EsiProjectUrl})");
+            }
+
             if (!quiet && !string.IsNullOrWhiteSpace(doc.Path))
             {
                 var legacyPath = VaultAnchor.LegacyConfigPathForDocument(doc.Path);
@@ -202,16 +220,71 @@ public static class ConnectService
             var unsaved = HistoryIndexService.CountRecordsAfter(session.SyncedRecordId, history);
 
             string? esiProjectUrl = Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
+            string? esiProjectId = null;
             if (EsiPlatformClient.IsConfigured)
             {
-                var docTitle = string.IsNullOrWhiteSpace(doc.Name) ? "Rhino vault" : doc.Name;
+                var docTitle = VaultTitleFromDocument(doc);
                 var link = EsiPlatformClient.LinkVaultAsync(projectId, docTitle).GetAwaiter().GetResult();
                 if (link != null && !string.IsNullOrWhiteSpace(link.EsiProjectUrl))
                 {
                     esiProjectUrl = link.EsiProjectUrl;
+                    esiProjectId = link.EsiProjectId;
+                    session.EsiProjectId = esiProjectId;
+                    session.EsiProjectUrl = esiProjectUrl;
                     if (!quiet)
                         RhinoApp.WriteLine($"OOO ↔ Esi: project linked — {esiProjectUrl}");
                 }
+                else if (!string.IsNullOrWhiteSpace(projectId))
+                {
+                    esiProjectId = EsiPlatformClient.ResolveEsiProjectId(projectId, session.EsiProjectId);
+                    esiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(projectId, session.EsiProjectUrl);
+                    if (!string.IsNullOrWhiteSpace(esiProjectId))
+                    {
+                        session.EsiProjectId = esiProjectId;
+                        session.EsiProjectUrl = esiProjectUrl;
+                    }
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(esiProjectUrl))
+            {
+                session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(esiProjectUrl);
+                session.EsiProjectUrl = esiProjectUrl;
+            }
+
+            esiProjectId = EsiPlatformClient.ResolveEsiProjectId(projectId, esiProjectId ?? session.EsiProjectId);
+            if (!string.IsNullOrWhiteSpace(esiProjectId))
+            {
+                session.EsiProjectId = esiProjectId;
+                if (string.IsNullOrWhiteSpace(session.EsiProjectUrl))
+                    session.EsiProjectUrl = EsiPlatformClient.ResolveEsiProjectUrl(projectId);
+
+                var docTitle = VaultTitleFromDocument(doc);
+                EsiPlatformClient.SyncVaultTitleFireAndForget(projectId, docTitle);
+
+                var branchLabel = BranchService.ChronicleBranchLabel(projectId, session.TimelineId);
+                EsiPlatformClient.SyncChronicleHistoryFireAndForget(
+                    esiProjectId,
+                    docTitle,
+                    history.Entries,
+                    branchLabel);
+
+                if (!string.IsNullOrWhiteSpace(session.TimelineHead))
+                {
+                    var headEntry = history.Entries.Length > 0
+                        ? history.Entries[history.Entries.Length - 1]
+                        : null;
+                    var headLabel = headEntry?.Label ?? "Connected";
+                    ViewportCaptureService.UploadForRecord(doc, session, session.TimelineHead, headLabel);
+                }
+
+                if (!quiet)
+                {
+                    RhinoApp.WriteLine($"OOO ↔ Esi: viewport + title sync → {esiProjectId} ({docTitle})");
+                }
+            }
+            else if (EsiPlatformClient.IsConfigured && !quiet)
+            {
+                RhinoApp.WriteLine("OOO ↔ Esi: vault link missing — re-download Echo Setup v1.5.3+ and run OooConnect");
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
@@ -230,7 +303,15 @@ public static class ConnectService
 
                 RhinoApp.WriteLine("OOO: use Move / Rotate / Scale on existing objects to grow history.");
                 if (OooRhinoFeature.LandEnabled)
+                {
                     RhinoApp.WriteLine("OOO: change object/layer color or material — Appearance rows appear; Land restores look (1C).");
+                    if (history.Entries.Length > 1)
+                    {
+                        RhinoApp.WriteLine(
+                            "OOO: to travel the full timeline on this PC, pick a history row and click Land "
+                            + "(or run OooLand). Merge branches with OooMergeBranch.");
+                    }
+                }
             }
 
             session.ConnectedDocumentPath = doc.Path;
@@ -252,6 +333,7 @@ public static class ConnectService
                 DocUid = OooDocumentIdentity.GetDocUid(doc),
                 TimelineHead = session.TimelineHead,
                 RecordCount = history.Entries.Length,
+                ClosedCleanly = false,
             });
 
             HistoryPanelHost.RefreshAll();
@@ -435,11 +517,23 @@ public static class ConnectService
         return null;
     }
 
+    internal static string VaultTitleFromDocument(RhinoDoc doc)
+    {
+        var name = doc.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name)) return "Untitled vault";
+        if (name.Equals("Rhino vault", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("rhino-session", StringComparison.OrdinalIgnoreCase))
+            return "Untitled vault";
+        if (name.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase) && name.Length > 4)
+            name = name.Substring(0, name.Length - 4).Trim();
+        return string.IsNullOrWhiteSpace(name) ? "Untitled vault" : name;
+    }
+
     /// <summary>Local MVP: OOO_API on localhost without Esi config.json.</summary>
     private static bool IsLocalDevBypass()
     {
         var oooApi = Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080";
-        return oooApi.Contains("127.0.0.1", StringComparison.OrdinalIgnoreCase)
-            || oooApi.Contains("localhost", StringComparison.OrdinalIgnoreCase);
+        return oooApi.IndexOf("127.0.0.1", StringComparison.OrdinalIgnoreCase) >= 0
+            || oooApi.IndexOf("localhost", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 }

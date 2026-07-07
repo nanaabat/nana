@@ -29,7 +29,9 @@ public class OooRhinoPlugin : PlugIn
 
     protected override LoadReturnCode OnLoad(ref string errorMessage)
     {
-        var baseUrl = Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080";
+        var baseUrl = Environment.GetEnvironmentVariable("OOO_API")
+            ?? EsiPlatformClient.ConfiguredCoreEndpoint
+            ?? "http://127.0.0.1:8080";
         try
         {
             Client = new OooHttpClient(baseUrl);
@@ -44,16 +46,23 @@ public class OooRhinoPlugin : PlugIn
                 "OOO History",
                 System.Drawing.SystemIcons.Information,
                 PanelType.PerDoc);
-            RhinoApp.WriteLine($"OOO for Rhino loaded. API: {baseUrl} (anchor: per-file .ooo/<name>.json)");
+            RhinoApp.WriteLine($"OOO for Rhino v{OooPluginInfo.EchoSetupVersion} loaded. API: {baseUrl} (anchor: per-file .ooo/<name>.json)");
             if (EsiPlatformClient.IsConfigured)
             {
+                var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken);
                 RhinoApp.WriteLine(
-                    $"Esi paid beta: {EsiPlatformClient.AppUrl} — connect requires active subscription + ESI_ACCESS_TOKEN.");
+                    $"Esi Echo: {EsiPlatformClient.AppUrl} — signed in: {signedIn}"
+                    + (signedIn ? " — run OooConnect to sync timeline to Studio." : " — re-run Echo Setup from /echo."));
+            }
+            else
+            {
+                RhinoApp.WriteLine("Esi sync: OFF — install Echo Setup from your Esi site (/echo) to sync Studio.");
             }
             RhinoApp.WriteLine(OooRhinoFeature.LandEnabled
-                ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooShowHistory, OooLand, OooHistory"
-                : "Mode: MVP 1A (see history — Land off). Commands: OooConnect, OooShowHistory, OooHistory");
-            RhinoApp.WriteLine("Recovery: OooRecover (restore a lost/unsaved session). Self-test: OooSelfTest.");
+                ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooLand, OooHistory"
+                : "Mode: MVP 1A (see history — Land off). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooHistory");
+            RhinoApp.WriteLine("Recovery: OooRecover (restore a lost/unsaved session). Crash prompt on Untitled reopen when a session was not closed cleanly.");
+            RhinoApp.WriteLine("Self-test: OooSelfTest.");
             RhinoApp.WriteLine("Branches: fork from the past to name a creative future (OooRenameBranch or History panel Rename).");
             RhinoApp.WriteLine("Marriage: OooMergeBranch — fold a branch back into a parent line (choose ancestor when nested).");
             RhinoApp.WriteLine("Trace appearance: OooTraceAppearance (debug sudden color/material).");
@@ -70,6 +79,7 @@ public class OooRhinoPlugin : PlugIn
     private void OnEndOpenDocument(object? sender, DocumentOpenEventArgs e)
     {
         ConnectService.TryAutoConnectOnOpen(e.Document);
+        CrashRecoveryService.TryPromptRecoverUntitled(e.Document);
     }
 
     private void OnEndSaveDocument(object? sender, DocumentSaveEventArgs e)
@@ -80,11 +90,17 @@ public class OooRhinoPlugin : PlugIn
 
     private void OnCloseDocument(object? sender, DocumentEventArgs e)
     {
+        var session = DocumentSession.ForDocument(e.Document.RuntimeSerialNumber);
+        if (!string.IsNullOrEmpty(session.ProjectId))
+        {
+            SessionJournal.MarkClosedClean(session.ProjectId, e.Document.Name, e.Document.Path);
+        }
         DocumentSession.RemoveDocument(e.Document.RuntimeSerialNumber);
     }
 
     protected override void OnShutdown()
     {
+        AccessRecheckService.Stop();
         RhinoDoc.EndOpenDocument -= OnEndOpenDocument;
         RhinoDoc.EndSaveDocument -= OnEndSaveDocument;
         RhinoDoc.CloseDocument -= OnCloseDocument;

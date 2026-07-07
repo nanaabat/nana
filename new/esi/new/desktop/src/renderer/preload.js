@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   getInfo: () => ipcRenderer.invoke("esiDesktop.getInfo"),
   startAuth: (payload) => ipcRenderer.invoke("esiDesktop.startAuth", payload),
   exchangeAuth: (payload) => ipcRenderer.invoke("esiDesktop.exchangeAuth", payload),
+  refreshAuth: (payload) => ipcRenderer.invoke("esiDesktop.refreshAuth", payload),
   claimPairing: (payload) => ipcRenderer.invoke("esiDesktop.claimPairing", payload),
   fetchWebProfile: (payload) => ipcRenderer.invoke("esiDesktop.fetchWebProfile", payload),
   openExternal: (url) => ipcRenderer.invoke("esiDesktop.openExternal", url),
@@ -14,6 +15,14 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   pickProjectFolder: () => ipcRenderer.invoke("esiDesktop.pickProjectFolder"),
   /** Recursively scan a folder and return relative file list for import mapping. */
   scanProjectFolder: (payload) => ipcRenderer.invoke("esiDesktop.scanProjectFolder", payload),
+  getOooAutoPickCandidates: (payload) => ipcRenderer.invoke("esiDesktop.getOooAutoPickCandidates", payload),
+  autoSubmitNativePreviewForState: (payload) =>
+    ipcRenderer.invoke("esiDesktop.autoSubmitNativePreviewForState", payload),
+  watchProjectFolder: (payload) => ipcRenderer.invoke("esiDesktop.watchProjectFolder", payload),
+  unwatchProjectFolder: () => ipcRenderer.invoke("esiDesktop.unwatchProjectFolder"),
+  /** Read a binary file under folderPath and return base64 payload for renderer File construction. */
+  readBinaryFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readBinaryFileInFolder", payload),
+  statFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.statFileInFolder", payload),
   /** Write README.md (or relativePath) under folderPath; set overwrite true to replace existing. */
   writeReadmeInFolder: (payload) => ipcRenderer.invoke("esiDesktop.writeReadmeInFolder", payload),
   readTextFileInFolder: (payload) => ipcRenderer.invoke("esiDesktop.readTextFileInFolder", payload),
@@ -61,6 +70,14 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   },
   onTerminalExit: (fn) => {
     const channel = "esi-desktop:terminal-exit";
+    const handler = (_event, payload) => {
+      if (typeof fn === "function") fn(payload || {});
+    };
+    ipcRenderer.on(channel, handler);
+    return () => ipcRenderer.removeListener(channel, handler);
+  },
+  onFolderChanged: (fn) => {
+    const channel = "esi-desktop:folder-changed";
     const handler = (_event, payload) => {
       if (typeof fn === "function") fn(payload || {});
     };

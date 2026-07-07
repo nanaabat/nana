@@ -31,4 +31,5 @@ Signed-in pages use `.esi-workspace` + `html[data-esi-theme="light|dark"]` (OS-s
 ## When adding UI
 
 - New workspace components: use tokens only; add scoped overrides to `workspace-landing-theme.css` if a legacy class still hardcodes dark ink.
+- Admin console (`app/admin-analytics.css`): map `--admin-*` aliases to `--esi-*`; never hardcode `#f4f5f7` / white rgba for admin text.
 - Do not add `theme-light-surfaces.css` workspace patches — extend `workspace-landing-theme.css` instead.

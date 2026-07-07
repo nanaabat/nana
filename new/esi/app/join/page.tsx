@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EsiLogo } from "@/components/brand/EsiLogo";
-import { landing } from "@/components/landing/landing-content";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
+import { landing } from "@/components/landing-aba/landing-content";
 
 export const metadata: Metadata = {
   title: "Join us · Esi",
@@ -15,14 +16,13 @@ export default function JoinPage() {
     <div className="esi-join-page min-h-screen">
       <header className="esi-join-page__header">
         <div className="esi-join-page__header-inner">
-          <Link href="/" className="esi-join-page__logo" aria-label="Esi home">
+          <EsiHomeLink className="esi-join-page__logo" aria-label="Esi home">
             <EsiLogo />
-          </Link>
+          </EsiHomeLink>
           <nav className="esi-join-page__nav" aria-label="Join">
             <Link href="/">Home</Link>
-            <Link href="/changelog">Changelog</Link>
-            <Link href="/time-travel">Team notes</Link>
-            <Link href="/beta">Begin</Link>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/login">Sign in</Link>
           </nav>
         </div>
       </header>

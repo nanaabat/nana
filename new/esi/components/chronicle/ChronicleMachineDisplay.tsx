@@ -1,0 +1,287 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
+import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
+import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
+import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
+import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
+import { formatRelativeTime } from "@/lib/utils/format";
+
+type ChronicleMachineDisplayProps = {
+  projectId: string;
+  projectTitle: string;
+  frames: PublicChronicleFrame[];
+  index: number;
+  onIndexChange: (index: number) => void;
+  variant?: "feed" | "studio";
+  demoMode?: boolean;
+  loading?: boolean;
+  emptyTitle?: string;
+  emptyCopy?: string;
+  branches?: string[];
+  activeBranch?: string;
+  onBranchChange?: (branch: string) => void;
+  creatorHandle?: string | null;
+};
+
+function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
+  if (frame.previewUrl && frame.previewKind === "video") {
+    return (
+      <video
+        key={frame.stateId}
+        src={frame.previewUrl}
+        className="esi-tm-machine__project-img"
+        muted
+        playsInline
+        autoPlay
+        loop
+      />
+    );
+  }
+
+  if (frame.previewUrl && frame.previewKind === "image") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img key={frame.stateId} src={frame.previewUrl} alt={frame.label} className="esi-tm-machine__project-img" />
+    );
+  }
+
+  const ext = frame.ext ?? "step";
+  const kind = frame.fileKind ?? (frame.eventKind === "action" ? "Rhino command" : "Design file");
+
+  if (!frame.previewUrl && frame.eventKind === "action") {
+    return (
+      <div key={frame.stateId} className="esi-tm-machine__project-file esi-tm-machine__project-file--action">
+        <p className="esi-tm-machine__file-kind">OOO History</p>
+        <p className="esi-tm-machine__file-name">{frame.label}</p>
+        {frame.actorLabel ? <p className="esi-tm-machine__file-ver">{frame.actorLabel}</p> : null}
+        <p className="esi-tm-machine__file-ver">{versionLabel}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div key={frame.stateId} className="esi-tm-machine__project-file">
+      <p className="esi-tm-machine__file-ext">.{ext}</p>
+      <p className="esi-tm-machine__file-kind">{kind}</p>
+      <p className="esi-tm-machine__file-name">{frame.filename ?? frame.label}</p>
+      <p className="esi-tm-machine__file-ver">{versionLabel}</p>
+    </div>
+  );
+}
+
+/** Shared OOO History time machine — studio cockpit + explore feed use the same spindle. */
+export function ChronicleMachineDisplay({
+  projectId,
+  projectTitle,
+  frames,
+  index,
+  onIndexChange,
+  variant = "feed",
+  demoMode = false,
+  loading = false,
+  emptyTitle,
+  emptyCopy,
+  branches = [],
+  activeBranch = "main",
+  onBranchChange,
+  creatorHandle = null,
+}: ChronicleMachineDisplayProps) {
+  const filmstripRef = useRef<HTMLDivElement>(null);
+  const isFeed = variant === "feed";
+  const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
+
+  useEffect(() => {
+    const strip = filmstripRef.current;
+    const active = strip?.querySelector(".esi-tm-machine__frame.is-active");
+    if (active instanceof HTMLElement) {
+      active.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [index]);
+
+  const frame = frames[index];
+  const count = frames.length;
+  const title = projectTitle || "Vault";
+
+  if (loading) {
+    return (
+      <div className={machineClass} aria-busy="true">
+        <p className="esi-tm-machine__loading">Loading OOO History…</p>
+      </div>
+    );
+  }
+
+  if (!frame || count === 0) {
+    return (
+      <div className={`${machineClass} esi-tm-machine--empty`}>
+        <p className="esi-tm-machine__empty-title">{emptyTitle ?? title}</p>
+        <p className="esi-tm-machine__empty-copy">
+          {emptyCopy ?? "Waiting for first History sync — run OooConnect in Rhino (folder bind is automatic)."}
+        </p>
+        {!demoMode ? (
+          <Link href={`/projects/${projectId}`} className="esi-workspace__cta esi-workspace__cta--primary">
+            Open vault
+          </Link>
+        ) : null}
+      </div>
+    );
+  }
+
+  const versionLabel = `v${String(index + 1).padStart(2, "0")}`;
+  const totalLabel = `v${String(count).padStart(2, "0")}`;
+  const dialRotation = count > 1 ? (index / (count - 1)) * 300 - 150 : -150;
+  const momentHref = demoMode ? "#demo-moment" : `/projects/${projectId}#state-${frame.stateId}`;
+  const chronicleHref = demoMode ? "/demo/studio" : `/projects/${projectId}#chronicle`;
+  const showBranches = branches.length > 1 && onBranchChange;
+
+  return (
+    <div className={machineClass} aria-label={`OOO History for ${title}`}>
+      <div className="esi-tm-machine__bezel">
+        <div className="esi-tm-machine__bezel-left">
+          <span className="esi-tm-machine__bezel-label">Vault</span>
+          <span className="esi-tm-machine__bezel-vault">{title}</span>
+        </div>
+        {isFeed ? (
+          <span className="esi-tm-engine-menu__off">ENG OFF</span>
+        ) : (
+          <TimeMachineEngineDial projectId={projectId} variant="bezel" />
+        )}
+        <div className="esi-tm-machine__bezel-right">
+          <span className="esi-tm-machine__bezel-ver">{versionLabel}</span>
+          <span className="esi-tm-machine__bezel-sep">/</span>
+          <span className="esi-tm-machine__bezel-total">{totalLabel}</span>
+          {frame.isLatest ? <span className="esi-tm-machine__bezel-now">NOW</span> : null}
+        </div>
+      </div>
+
+      {showBranches ? (
+        <div className="esi-tm-machine__branch-tabs" role="tablist" aria-label="History branches">
+          {branches.map((branch) => (
+            <button
+              key={branch}
+              type="button"
+              role="tab"
+              aria-selected={branch === activeBranch}
+              className={`esi-tm-machine__branch-tab${branch === activeBranch ? " is-active" : ""}`}
+              onClick={() => onBranchChange(branch)}
+            >
+              {branch}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {isFeed ? (
+        <p className="esi-tm-machine__feed-lede">
+          Scrub the spindle — OOO History on web matches Rhino on any machine with the same vault id.
+        </p>
+      ) : null}
+
+      <div className="esi-tm-machine__body">
+        <div className="esi-tm-machine__ring" aria-hidden>
+          <svg viewBox="0 0 200 200" className="esi-tm-machine__ring-svg">
+            <circle cx="100" cy="100" r="96" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+            <circle
+              cx="100"
+              cy="100"
+              r="88"
+              fill="none"
+              stroke="rgba(255,255,255,0.1)"
+              strokeWidth="1"
+              strokeDasharray="2 6"
+              className="esi-tm-machine__ring-spin"
+            />
+            <g style={{ transform: `rotate(${dialRotation}deg)`, transformOrigin: "100px 100px" }}>
+              <line x1="100" y1="100" x2="100" y2="18" stroke="rgba(255,255,255,0.7)" strokeWidth="1.4" strokeLinecap="round" />
+              <circle cx="100" cy="18" r="3" fill="#ffffff" />
+            </g>
+          </svg>
+        </div>
+
+        <div className="esi-tm-machine__viewport">
+          <span className="esi-tm-machine__corner esi-tm-machine__corner--tl" aria-hidden />
+          <span className="esi-tm-machine__corner esi-tm-machine__corner--tr" aria-hidden />
+          <span className="esi-tm-machine__corner esi-tm-machine__corner--bl" aria-hidden />
+          <span className="esi-tm-machine__corner esi-tm-machine__corner--br" aria-hidden />
+
+          <div className="esi-tm-machine__screen">
+            <ViewportContent frame={frame} versionLabel={versionLabel} />
+          </div>
+
+          <div className="esi-tm-machine__screen-meta">
+            <p className="esi-tm-machine__moment-title">{frame.label}</p>
+            <p className="esi-tm-machine__moment-time">
+              {frame.actorLabel ? `${frame.actorLabel} · ` : ""}
+              {formatRelativeTime(frame.createdAt)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div ref={filmstripRef} className="esi-tm-machine__filmstrip" role="list" aria-label="OOO History steps">
+        {frames.map((f, i) => {
+          const ver = `v${String(i + 1).padStart(2, "0")}`;
+          const isActive = i === index;
+          return (
+            <button
+              key={f.oooEventId ?? f.stateId}
+              type="button"
+              role="listitem"
+              className={`esi-tm-machine__frame${isActive ? " is-active" : ""}${f.isLatest ? " is-current" : ""}`}
+              onClick={() => onIndexChange(i)}
+              title={f.label}
+            >
+              <span className="esi-tm-machine__frame-ver">{ver}</span>
+              {f.previewUrl && f.previewKind === "image" ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={f.previewUrl} alt="" className="esi-tm-machine__frame-img" />
+              ) : (
+                <span className="esi-tm-machine__frame-fallback">
+                  {f.eventKind === "action" ? "CMD" : (f.ext ?? "file").toUpperCase()}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="esi-tm-machine__controls">
+        <PublicChronicleScrubber frames={frames} index={index} onIndexChange={onIndexChange} />
+      </div>
+
+      <div className={`esi-tm-machine__readout${isFeed ? " esi-tm-machine__readout--feed" : ""}`}>
+        <p className="esi-tm-machine__readout-copy">
+          {frame.isLatest
+            ? "This is the live moment on OOO History — actions sync immediately; Land adds a checkpoint."
+            : "Scrub backward through OOO History — the same rows Rhino shows on any paired machine."}
+        </p>
+        <div className="esi-tm-machine__readout-actions">
+          <Link href={momentHref} className="esi-workspace__cta esi-workspace__cta--primary">
+            {demoMode ? "Preview moment" : "Open moment"}
+          </Link>
+          {!frame.isLatest && !demoMode ? (
+            <Link href={momentHref} className="esi-workspace__cta">
+              Restore
+            </Link>
+          ) : null}
+          <Link href={chronicleHref} className="esi-workspace__cta">
+            {demoMode ? "All vaults" : "Full Chronicle"}
+          </Link>
+          {!isFeed ? <TimeMachineAskButton projectId={projectId} /> : null}
+          <ChronicleVaultReelExport
+            projectTitle={title}
+            frames={frames}
+            creatorHandle={creatorHandle}
+          />
+          {isFeed ? (
+            <Link href={`/projects/${projectId}`} className="esi-workspace__cta">
+              Open vault
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,31 +1,38 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { createHash } from "node:crypto";
 import type {
+  OooVersion,
+  PreviewJobStatus,
   State,
   StateArtifactRole,
   StateFile,
   StateLaneKey,
   StateLineageType,
+  StatePreviewJob,
   StateWithFile,
 } from "@/types/state";
 import type { User } from "@supabase/supabase-js";
 import type { ProjectWithMeta } from "@/types/project";
-import type { OooMoment, OooTimelineLane } from "@/types/ooo-moment";
-import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
-import { listOooMoments, listOooLanes } from "@/lib/db/ooo-moments";
+import { buildPreviewPlan } from "@/lib/ooo/preview-planner";
+import { computeCanonicalHash } from "@/lib/ooo/canonical-hash";
+import {
+  getOooConnectSummary,
+  listOooChronicleBranches,
+} from "@/lib/db/ooo-chronicle";
+import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
+import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 
 export type StudioVaultChronicle = {
   project: Pick<
     ProjectWithMeta,
     "id" | "title" | "slug" | "state_count" | "last_state_at" | "visibility"
-  >;
-  /** File-based checkpoints (upload / sync). */
+  > & { event_count: number };
+  /** Oldest → newest — OOO History (primary) */
+  frames: PublicChronicleFrame[];
+  branches: string[];
+  /** Legacy commits — kept for StudioChronicle rail until fully migrated */
   states: StateWithFile[];
-  /** OOO vault id when linked from Rhino — same memory as Core. */
-  ooo_vault_id?: string | null;
-  /** Live moments mirrored from OOO records (Rhino capture). */
-  ooo_moments?: OooMoment[];
-  /** Branch lanes for Time Machine. */
-  ooo_lanes?: OooTimelineLane[];
 };
 
 const STORAGE_BUCKET = "state-files";
@@ -35,8 +42,32 @@ const VALID_LINEAGE_TYPES: StateLineageType[] = [
   "restores",
   "forks_from",
 ];
-const STATE_SELECT =
-  "id, project_id, created_by, created_at, state_type, commit_message, parent_state_id, current, source, lane_key, lineage_type, state_files(id, state_id, storage_path, original_filename, file_size_bytes, sha256, mime_type, artifact_role, created_at)";
+
+export class CommitConflictError extends Error {
+  expectedParentStateId: string | null;
+  actualParentStateId: string | null;
+  currentStateId: string | null;
+  constructor(input: {
+    message: string;
+    expectedParentStateId: string | null;
+    actualParentStateId: string | null;
+    currentStateId: string | null;
+  }) {
+    super(input.message);
+    this.name = "CommitConflictError";
+    this.expectedParentStateId = input.expectedParentStateId;
+    this.actualParentStateId = input.actualParentStateId;
+    this.currentStateId = input.currentStateId;
+  }
+}
+const STATE_FILES_SELECT_BASE =
+  "id, state_id, storage_path, original_filename, file_size_bytes, sha256, mime_type, artifact_role, created_at";
+const STATE_FILES_SELECT_WITH_REL =
+  "id, state_id, storage_path, original_filename, source_relative_path, hash_algo, canonical_hash, semantic_hash, cas_object_id, file_size_bytes, sha256, mime_type, artifact_role, created_at";
+const STATE_SELECT_BASE = `id, project_id, created_by, created_at, state_type, commit_message, parent_state_id, current, source, lane_key, lineage_type, ooo_version, state_files(${STATE_FILES_SELECT_BASE})`;
+const STATE_SELECT_WITH_REL = `id, project_id, created_by, created_at, state_type, commit_message, parent_state_id, current, source, lane_key, lineage_type, ooo_version, state_files(${STATE_FILES_SELECT_WITH_REL})`;
+const STATE_SELECT_WITH_BRANCH = `id, project_id, created_by, created_at, state_type, commit_message, branch_name, parent_state_id, current, source, lane_key, lineage_type, ooo_version, state_files(${STATE_FILES_SELECT_BASE})`;
+const STATE_SELECT_WITH_BRANCH_AND_REL = `id, project_id, created_by, created_at, state_type, commit_message, branch_name, parent_state_id, current, source, lane_key, lineage_type, ooo_version, state_files(${STATE_FILES_SELECT_WITH_REL})`;
 
 function normalizeLineageType(value: unknown): StateLineageType | null {
   if (typeof value !== "string") return null;
@@ -57,12 +88,14 @@ function normalizeStateRow(row: Record<string, unknown>): StateWithFile {
     created_at: String(row.created_at),
     state_type: row.state_type as State["state_type"],
     commit_message: row.commit_message != null ? String(row.commit_message) : null,
+    branch_name: row.branch_name != null ? String(row.branch_name) : null,
     parent_state_id: row.parent_state_id != null ? String(row.parent_state_id) : null,
     current: Boolean(row.current),
     source: row.source as State["source"],
     lane_key:
       row.lane_key != null ? (String(row.lane_key) as StateLaneKey) : null,
     lineage_type: normalizeLineageType(row.lineage_type),
+    ooo_version: row.ooo_version != null ? (String(row.ooo_version) as OooVersion) : null,
     files,
     original_filename: primary?.original_filename,
     file_size_bytes: primary?.file_size_bytes,
@@ -75,13 +108,45 @@ function normalizeStateFileRow(row: Record<string, unknown>): StateFile {
     id: String(row.id),
     state_id: String(row.state_id),
     storage_path: String(row.storage_path),
+    resolved_storage_path: null,
     original_filename: String(row.original_filename),
+    source_relative_path: row.source_relative_path != null ? String(row.source_relative_path) : null,
+    hash_algo: row.hash_algo != null ? (String(row.hash_algo) as "sha256") : null,
+    canonical_hash: row.canonical_hash != null ? String(row.canonical_hash) : null,
+    semantic_hash: row.semantic_hash != null ? String(row.semantic_hash) : null,
+    cas_object_id: row.cas_object_id != null ? String(row.cas_object_id) : null,
     file_size_bytes: Number(row.file_size_bytes ?? 0),
     sha256: String(row.sha256 ?? ""),
     mime_type: String(row.mime_type ?? ""),
     artifact_role: row.artifact_role as StateArtifactRole,
     created_at: String(row.created_at),
     signed_url: null,
+  };
+}
+
+function sha256HexOfBuffer(buf: ArrayBuffer): string {
+  return createHash("sha256").update(Buffer.from(buf)).digest("hex");
+}
+
+function normalizePreviewJobRow(row: Record<string, unknown>): StatePreviewJob {
+  return {
+    id: String(row.id),
+    state_id: String(row.state_id),
+    project_id: String(row.project_id),
+    source_file_id: row.source_file_id != null ? String(row.source_file_id) : null,
+    status: String(row.status) as PreviewJobStatus,
+    source_ext: row.source_ext != null ? String(row.source_ext) : null,
+    source_mime_type: row.source_mime_type != null ? String(row.source_mime_type) : null,
+    lane_key: row.lane_key != null ? (String(row.lane_key) as StateLaneKey) : null,
+    generator_targets: Array.isArray(row.generator_targets)
+      ? row.generator_targets.map((x) => String(x))
+      : [],
+    manifest:
+      row.manifest && typeof row.manifest === "object" ? (row.manifest as Record<string, unknown>) : {},
+    error_message: row.error_message != null ? String(row.error_message) : null,
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+    completed_at: row.completed_at != null ? String(row.completed_at) : null,
   };
 }
 
@@ -93,22 +158,54 @@ function isBrowserPreviewableMimeType(mimeType: string): boolean {
   return mimeType.startsWith("image/") || mimeType === "application/pdf";
 }
 
-async function signInlineAssetUrls(states: StateWithFile[]): Promise<StateWithFile[]> {
+/** Extra "other" artifacts that are clearly web-preview images (multi-view tiles, etc.). */
+function isOtherRolePreviewImageArtifact(file: StateFile): boolean {
+  if (file.artifact_role !== "other") return false;
+  if (!isBrowserPreviewableMimeType(file.mime_type)) return false;
+  const n = String(file.original_filename || "").toLowerCase();
+  if (!n) return false;
+  return (
+    n.includes("preview") ||
+    n.includes("view-") ||
+    n.includes("turntable") ||
+    /[._-](iso|front|side|top)\b/.test(n) ||
+    /\b(iso|front|side|top)[._-]/.test(n)
+  );
+}
+
+function shouldSignFileForWebPreview(file: StateFile): boolean {
+  if (file.artifact_role === "preview") return true;
+  if (file.artifact_role === "primary" && isBrowserPreviewableMimeType(file.mime_type)) return true;
+  return isOtherRolePreviewImageArtifact(file);
+}
+
+export async function createSignedUrlForStoragePath(effectiveStoragePath: string): Promise<string | null> {
   const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.storage
+    .from(STORAGE_BUCKET)
+    .createSignedUrl(effectiveStoragePath, 60 * 15);
+  if (data?.signedUrl) return data.signedUrl;
+  const service = createSupabaseServiceRoleClient();
+  if (!service) return null;
+  const { data: dataSr } = await service.storage
+    .from(STORAGE_BUCKET)
+    .createSignedUrl(effectiveStoragePath, 60 * 15);
+  return dataSr?.signedUrl ?? null;
+}
+
+async function signInlineAssetUrls(states: StateWithFile[]): Promise<StateWithFile[]> {
   const out: StateWithFile[] = [];
   for (const state of states) {
     const files = await Promise.all(
       (state.files ?? []).map(async (file) => {
-        const shouldSign =
-          file.artifact_role === "preview" ||
-          (file.artifact_role === "primary" && isBrowserPreviewableMimeType(file.mime_type));
+        const shouldSign = shouldSignFileForWebPreview(file);
         if (!shouldSign) return file;
-        const { data } = await supabase.storage
-          .from(STORAGE_BUCKET)
-          .createSignedUrl(file.storage_path, 60 * 15);
+        const effectiveStoragePath = String(file.resolved_storage_path || file.storage_path || "");
+        if (!effectiveStoragePath) return file;
+        const signedUrl = await createSignedUrlForStoragePath(effectiveStoragePath);
         return {
           ...file,
-          signed_url: data?.signedUrl ?? null,
+          signed_url: signedUrl,
         };
       })
     );
@@ -120,33 +217,159 @@ async function signInlineAssetUrls(states: StateWithFile[]): Promise<StateWithFi
   return out;
 }
 
-export async function listStatesForProject(projectId: string): Promise<StateWithFile[]> {
+async function attachCasStoragePaths(states: StateWithFile[]): Promise<StateWithFile[]> {
+  if (!states.length) return states;
+  const ids = new Set<string>();
+  for (const s of states) {
+    for (const f of s.files ?? []) {
+      const id = String(f.cas_object_id || "").trim();
+      if (id) ids.add(id);
+    }
+  }
+  if (!ids.size) return states;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
-    .from("states")
-    .select(STATE_SELECT)
-    .eq("project_id", projectId)
+    .from("cas_objects")
+    .select("id, storage_path")
+    .in("id", [...ids]);
+  if (error) {
+    const msg = String(error.message || "");
+    if (/cas_objects|relation .* does not exist|schema cache|PGRST/i.test(msg)) return states;
+    throw new Error(`Failed to load CAS storage paths: ${msg}`);
+  }
+  const byId = new Map<string, string>();
+  for (const row of (data ?? []) as Record<string, unknown>[]) {
+    const id = String(row.id || "").trim();
+    const p = String(row.storage_path || "").trim();
+    if (id && p) byId.set(id, p);
+  }
+  return states.map((s) => ({
+    ...s,
+    files: (s.files ?? []).map((f) => {
+      const id = String(f.cas_object_id || "").trim();
+      const resolved = id ? byId.get(id) || null : null;
+      return {
+        ...f,
+        resolved_storage_path: resolved || null,
+      };
+    }),
+  }));
+}
+
+async function attachPreviewJobs(states: StateWithFile[]): Promise<StateWithFile[]> {
+  if (!states.length) return states;
+  const supabase = await createSupabaseServerClient();
+  const stateIds = states.map((s) => s.id);
+  const { data, error } = await supabase
+    .from("state_preview_jobs")
+    .select(
+      "id, state_id, project_id, source_file_id, status, source_ext, source_mime_type, lane_key, generator_targets, manifest, error_message, created_at, updated_at, completed_at"
+    )
+    .in("state_id", stateIds)
     .order("created_at", { ascending: false });
+  if (error) {
+    const msg = String(error.message || "");
+    if (/state_preview_jobs|relation .* does not exist|schema cache|PGRST/i.test(msg)) {
+      return states.map((s) => ({ ...s, preview_job: null }));
+    }
+    throw new Error(`Failed to load preview jobs: ${msg}`);
+  }
+  const firstByState = new Map<string, StatePreviewJob>();
+  for (const row of (data ?? []) as Record<string, unknown>[]) {
+    const sid = String(row.state_id || "");
+    if (!sid || firstByState.has(sid)) continue;
+    firstByState.set(sid, normalizePreviewJobRow(row));
+  }
+  return states.map((s) => ({
+    ...s,
+    preview_job: firstByState.get(s.id) ?? null,
+  }));
+}
+
+export async function listStatesForProject(projectId: string): Promise<StateWithFile[]> {
+  const supabase = await createSupabaseServerClient();
+  const runSelect = (mode: "base" | "with_rel" | "with_branch" | "with_branch_rel") =>
+    supabase
+      .from("states")
+      .select(
+        mode === "with_branch_rel"
+          ? STATE_SELECT_WITH_BRANCH_AND_REL
+          : mode === "with_branch"
+            ? STATE_SELECT_WITH_BRANCH
+            : mode === "with_rel"
+              ? STATE_SELECT_WITH_REL
+              : STATE_SELECT_BASE
+      )
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: false });
+  let { data, error } = await runSelect("with_branch_rel");
+  const missingSchemaColumn = (msg: string, col: string) =>
+    Boolean(msg) &&
+    new RegExp(col, "i").test(msg) &&
+    /(column|schema cache|does not exist|relation|unexpected input)/i.test(msg);
+  let errorMessage = String(error?.message || "");
+  if (missingSchemaColumn(errorMessage, "source_relative_path")) {
+    ({ data, error } = await runSelect("with_branch"));
+    errorMessage = String(error?.message || "");
+  }
+  if (missingSchemaColumn(errorMessage, "branch_name")) {
+    ({ data, error } = await runSelect("with_rel"));
+    errorMessage = String(error?.message || "");
+    if (missingSchemaColumn(errorMessage, "source_relative_path")) {
+      ({ data, error } = await runSelect("base"));
+    }
+  }
 
   if (error) {
     throw new Error(`Failed to list states: ${error.message}`);
   }
 
-  const rows = (data ?? []) as Record<string, unknown>[];
+  const rows = (data ?? []) as unknown as Record<string, unknown>[];
   const states = rows.map(normalizeStateRow);
-  return signInlineAssetUrls(states);
+  const withCas = await attachCasStoragePaths(states);
+  const signed = await signInlineAssetUrls(withCas);
+  return attachPreviewJobs(signed);
 }
 
 export async function getStateById(stateId: string): Promise<StateWithFile | null> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("states")
-    .select(STATE_SELECT)
-    .eq("id", stateId)
-    .single();
+  const runSelect = (mode: "base" | "with_rel" | "with_branch" | "with_branch_rel") =>
+    supabase
+      .from("states")
+      .select(
+        mode === "with_branch_rel"
+          ? STATE_SELECT_WITH_BRANCH_AND_REL
+          : mode === "with_branch"
+            ? STATE_SELECT_WITH_BRANCH
+            : mode === "with_rel"
+              ? STATE_SELECT_WITH_REL
+              : STATE_SELECT_BASE
+      )
+      .eq("id", stateId)
+      .single();
+  let { data, error } = await runSelect("with_branch_rel");
+  const missingSchemaColumn = (msg: string, col: string) =>
+    Boolean(msg) &&
+    new RegExp(col, "i").test(msg) &&
+    /(column|schema cache|does not exist|relation|unexpected input)/i.test(msg);
+  let errorMessage = String(error?.message || "");
+  if (missingSchemaColumn(errorMessage, "source_relative_path")) {
+    ({ data, error } = await runSelect("with_branch"));
+    errorMessage = String(error?.message || "");
+  }
+  if (missingSchemaColumn(errorMessage, "branch_name")) {
+    ({ data, error } = await runSelect("with_rel"));
+    errorMessage = String(error?.message || "");
+    if (missingSchemaColumn(errorMessage, "source_relative_path")) {
+      ({ data, error } = await runSelect("base"));
+    }
+  }
   if (error || !data) return null;
-  const [state] = await signInlineAssetUrls([normalizeStateRow(data as Record<string, unknown>)]);
-  return state ?? null;
+  const [withCas] = await attachCasStoragePaths([normalizeStateRow(data as unknown as Record<string, unknown>)]);
+  const [state] = await signInlineAssetUrls([withCas]);
+  if (!state) return null;
+  const [withPreview] = await attachPreviewJobs([state]);
+  return withPreview ?? null;
 }
 
 export async function markStateCurrent(stateId: string, ownerId: string): Promise<boolean> {
@@ -180,22 +403,19 @@ export async function getSignedDownloadUrl(
   stateId: string,
   role: StateArtifactRole = "primary"
 ): Promise<{ url: string; filename: string } | null> {
-  const supabase = await createSupabaseServerClient();
   const state = await getStateById(stateId);
   if (!state) return null;
   const file =
     (state.files ?? []).find((f) => f.artifact_role === role) ??
     (state.files ?? [])[0];
   if (!file) return null;
-  const { data, error } = await supabase.storage
-    .from(STORAGE_BUCKET)
-    .createSignedUrl(file.storage_path, 60 * 5, {
-      download: file.original_filename,
-    });
-  if (error || !data?.signedUrl) {
-    throw new Error(error?.message ?? "Failed to create download URL");
+  const effectiveStoragePath = String(file.resolved_storage_path || file.storage_path || "").trim();
+  if (!effectiveStoragePath) return null;
+  const url = await createSignedUrlForStoragePath(effectiveStoragePath);
+  if (!url) {
+    throw new Error("Failed to create download URL");
   }
-  return { url: data.signedUrl, filename: file.original_filename };
+  return { url, filename: file.original_filename };
 }
 
 export async function createCommitState(
@@ -203,17 +423,38 @@ export async function createCommitState(
   input: {
     projectId: string;
     commitMessage: string;
+    branchName?: string | null;
     laneKey?: StateLaneKey | null;
     parentStateId?: string | null;
+    expectedParentStateId?: string | null;
     lineageType?: StateLineageType | null;
+    oooVersion?: OooVersion | null;
     primaryFile: {
-      file: File;
+      file?: File | null;
       sha256: string;
+      hashAlgo?: "sha256" | null;
+      byteSize?: number | null;
+      filename?: string | null;
+      mimeType?: string | null;
+      allowMissingBlob?: boolean;
+      sourceRelativePath?: string | null;
     };
     previewFile?: {
       file: File;
       sha256: string;
+      sourceRelativePath?: string | null;
     } | null;
+    /** Additional vault paths included in this commit (OOO staging parity with Git index). */
+    otherArtifacts?: Array<{
+      file?: File | null;
+      sha256: string;
+      sourceRelativePath?: string | null;
+      hashAlgo?: "sha256" | null;
+      byteSize?: number | null;
+      filename?: string | null;
+      mimeType?: string | null;
+      allowMissingBlob?: boolean;
+    }>;
   }
 ): Promise<StateWithFile> {
   const supabase = await createSupabaseServerClient();
@@ -229,6 +470,10 @@ export async function createCommitState(
   }
 
   let validatedParentStateId: string | null = null;
+  const expectedParentStateId = input.expectedParentStateId
+    ? String(input.expectedParentStateId).trim()
+    : null;
+  let currentStateIdForConflict: string | null = null;
   if (input.parentStateId) {
     const { data: parentState, error: parentError } = await supabase
       .from("states")
@@ -243,6 +488,18 @@ export async function createCommitState(
       throw new Error("Selected source state was not found for this project.");
     }
     validatedParentStateId = String(parentState.id);
+    if (
+      expectedParentStateId &&
+      expectedParentStateId !== validatedParentStateId
+    ) {
+      throw new CommitConflictError({
+        message:
+          "Base changed before commit. Refresh and choose whether to continue from the latest state or fork.",
+        expectedParentStateId,
+        actualParentStateId: validatedParentStateId,
+        currentStateId: null,
+      });
+    }
   } else {
     const { data: currentState, error: currentStateError } = await supabase
       .from("states")
@@ -254,6 +511,16 @@ export async function createCommitState(
       throw new Error(currentStateError.message);
     }
     validatedParentStateId = currentState ? String(currentState.id) : null;
+    currentStateIdForConflict = validatedParentStateId;
+    if (expectedParentStateId !== null && expectedParentStateId !== validatedParentStateId) {
+      throw new CommitConflictError({
+        message:
+          "Base changed before commit. Refresh and choose whether to continue from the latest state or fork.",
+        expectedParentStateId,
+        actualParentStateId: validatedParentStateId,
+        currentStateId: currentStateIdForConflict,
+      });
+    }
   }
 
   const lineageType = validatedParentStateId
@@ -263,8 +530,20 @@ export async function createCommitState(
   const stateId = crypto.randomUUID();
   const nowIso = new Date().toISOString();
   const uploadedPaths: string[] = [];
+  const createdCasObjectIds: string[] = [];
 
-  const primaryName = sanitizeFilename(input.primaryFile.file.name);
+  const primaryFileProvided = input.primaryFile.file instanceof File && input.primaryFile.file.size > 0;
+  const primaryFilename = String(
+    primaryFileProvided
+      ? input.primaryFile.file!.name
+      : input.primaryFile.filename || `artifact-${String(input.primaryFile.sha256 || "pending").slice(0, 12)}`
+  );
+  const primaryMimeType = String(
+    primaryFileProvided
+      ? input.primaryFile.file!.type || "application/octet-stream"
+      : input.primaryFile.mimeType || "application/octet-stream"
+  );
+  const primaryName = sanitizeFilename(primaryFilename);
   const primaryPath = `${user.id}/${input.projectId}/${stateId}/primary-${primaryName}`;
 
   const preview =
@@ -273,33 +552,350 @@ export async function createCommitState(
           name: sanitizeFilename(input.previewFile.file.name),
           file: input.previewFile.file,
           sha256: input.previewFile.sha256,
+          sourceRelativePath: input.previewFile.sourceRelativePath ?? null,
         }
       : null;
   const previewPath = preview
     ? `${user.id}/${input.projectId}/${stateId}/preview-${preview.name}`
     : null;
 
-  try {
-    const primaryBuffer = await input.primaryFile.file.arrayBuffer();
-    const { error: uploadPrimaryError } = await supabase.storage
-      .from(STORAGE_BUCKET)
-      .upload(primaryPath, primaryBuffer, {
-        contentType: input.primaryFile.file.type || "application/octet-stream",
-        upsert: false,
-      });
-    if (uploadPrimaryError) throw new Error(uploadPrimaryError.message);
-    uploadedPaths.push(primaryPath);
+  type CasResolved = {
+    storagePath: string;
+    blobHash: string;
+    hashAlgo: "sha256";
+    byteSize: number;
+    casObjectId: string | null;
+    canonicalHash: string | null;
+    semanticHash: string | null;
+  };
 
+  async function resolveCasForUpload(inputFile: {
+    filename: string;
+    mimeType: string;
+    bytes: ArrayBuffer;
+    fallbackPath: string;
+    providedSha?: string | null;
+  }): Promise<CasResolved> {
+    const hashAlgo: "sha256" = "sha256";
+    const blobHash = sha256HexOfBuffer(inputFile.bytes);
+    const provided = String(inputFile.providedSha || "").trim().toLowerCase();
+    if (provided && provided !== "pending" && provided !== "same_as_primary" && provided !== blobHash) {
+      throw new Error("File hash mismatch: upload content does not match provided sha256.");
+    }
+    const bytes = new Uint8Array(inputFile.bytes);
+    const byteSize = bytes.byteLength;
+    const canonicalHash = computeCanonicalHash({
+      filename: inputFile.filename,
+      mimeType: inputFile.mimeType,
+      bytes,
+    });
+    const semanticHash = null;
+
+    const readCas = async () =>
+      supabase
+        .from("cas_objects")
+        .select("id, storage_path")
+        .eq("owner_user_id", user.id)
+        .eq("hash_algo", hashAlgo)
+        .eq("blob_hash", blobHash)
+        .eq("byte_size", byteSize)
+        .maybeSingle();
+    let { data: existingCas, error: casReadError } = await readCas();
+    const casReadMsg = String(casReadError?.message || "");
+    const casSchemaMissing =
+      Boolean(casReadMsg) &&
+      /cas_objects|relation .* does not exist|schema cache|PGRST/i.test(casReadMsg);
+    if (casReadError && !casSchemaMissing) throw new Error(casReadMsg);
+    if (existingCas?.id && existingCas?.storage_path) {
+      return {
+        storagePath: String(existingCas.storage_path),
+        blobHash,
+        hashAlgo,
+        byteSize,
+        casObjectId: String(existingCas.id),
+        canonicalHash,
+        semanticHash,
+      };
+    }
+
+    const { error: uploadError } = await supabase.storage.from(STORAGE_BUCKET).upload(inputFile.fallbackPath, inputFile.bytes, {
+      contentType: inputFile.mimeType || "application/octet-stream",
+      upsert: false,
+    });
+    if (uploadError) throw new Error(uploadError.message);
+    uploadedPaths.push(inputFile.fallbackPath);
+
+    if (casSchemaMissing) {
+      return {
+        storagePath: inputFile.fallbackPath,
+        blobHash,
+        hashAlgo,
+        byteSize,
+        casObjectId: null,
+        canonicalHash,
+        semanticHash,
+      };
+    }
+
+    const casObjectId = crypto.randomUUID();
+    const { error: insertCasError } = await supabase.from("cas_objects").insert({
+      id: casObjectId,
+      owner_user_id: user.id,
+      hash_algo: hashAlgo,
+      blob_hash: blobHash,
+      byte_size: byteSize,
+      storage_path: inputFile.fallbackPath,
+      mime_type: inputFile.mimeType || "application/octet-stream",
+    });
+    if (insertCasError) {
+      const msg = String(insertCasError.message || "");
+      const isRace = /duplicate key|unique|already exists/i.test(msg);
+      if (!isRace) throw new Error(msg);
+      ({ data: existingCas, error: casReadError } = await readCas());
+      if (casReadError || !existingCas?.storage_path) {
+        throw new Error(String(casReadError?.message || "Failed to resolve existing CAS object after race."));
+      }
+      return {
+        storagePath: String(existingCas.storage_path),
+        blobHash,
+        hashAlgo,
+        byteSize,
+        casObjectId: String(existingCas.id),
+        canonicalHash,
+        semanticHash,
+      };
+    }
+    createdCasObjectIds.push(casObjectId);
+    return {
+      storagePath: inputFile.fallbackPath,
+      blobHash,
+      hashAlgo,
+      byteSize,
+      casObjectId,
+      canonicalHash,
+      semanticHash,
+    };
+  }
+
+  async function resolveCasReferenceFromHash(artifact: {
+    sha256: string;
+    hashAlgo?: string | null;
+    byteSize?: number | null;
+    allowMissingBlob?: boolean | undefined;
+  }): Promise<CasResolved> {
+    const hashAlgo = String(artifact.hashAlgo || "sha256").trim().toLowerCase();
+    const blobHash = String(artifact.sha256 || "").trim().toLowerCase();
+    if (hashAlgo !== "sha256" || !blobHash || blobHash === "pending") {
+      throw new Error("Bundled artifact CAS reference is missing a valid sha256 hash.");
+    }
+    const expectedByteSize =
+      Number.isFinite(Number(artifact.byteSize)) && Number(artifact.byteSize) > 0
+        ? Number(artifact.byteSize)
+        : null;
+    const readQuery = supabase
+      .from("cas_objects")
+      .select("id, storage_path, byte_size")
+      .eq("owner_user_id", user.id)
+      .eq("hash_algo", "sha256")
+      .eq("blob_hash", blobHash)
+      .limit(1);
+    const { data: casRows, error: casErr } = await (expectedByteSize
+      ? readQuery.eq("byte_size", expectedByteSize)
+      : readQuery);
+    const casMsg = String(casErr?.message || "");
+    if (casErr && !/cas_objects|relation .* does not exist|schema cache|PGRST/i.test(casMsg)) {
+      throw new Error(casMsg);
+    }
+    const cas = Array.isArray(casRows) && casRows.length ? (casRows[0] as Record<string, unknown>) : null;
+    if (cas?.id && cas?.storage_path) {
+      return {
+        storagePath: String(cas.storage_path),
+        blobHash,
+        hashAlgo: "sha256",
+        byteSize: Number(cas.byte_size ?? expectedByteSize ?? 0),
+        casObjectId: String(cas.id),
+        canonicalHash: null,
+        semanticHash: null,
+      };
+    }
+    if (artifact.allowMissingBlob) {
+      return {
+        storagePath: `cas://sha256/${blobHash}`,
+        blobHash,
+        hashAlgo: "sha256",
+        byteSize: Number(expectedByteSize || 0),
+        casObjectId: null,
+        canonicalHash: null,
+        semanticHash: null,
+      };
+    }
+    throw new Error("CAS object for bundled artifact hash was not found. Upload once, then commit by hash.");
+  }
+
+  async function enqueuePreviewJobBestEffort(
+    stateIdValue: string,
+    primaryFileId: string,
+    primaryMime: string,
+    sourceHash: string
+  ): Promise<void> {
+    const plan = buildPreviewPlan({
+      filename: primaryFilename,
+      mimeType: primaryMime,
+      laneKey: input.laneKey ?? null,
+      sourceHash,
+    });
+    const { error } = await supabase.from("state_preview_jobs").insert({
+      id: crypto.randomUUID(),
+      state_id: stateIdValue,
+      project_id: input.projectId,
+      source_file_id: primaryFileId,
+      status: plan.status,
+      source_ext: plan.source_ext,
+      source_mime_type: plan.source_mime_type,
+      lane_key: input.laneKey ?? null,
+      generator_targets: plan.generator_targets,
+      manifest: plan.manifest,
+      error_message: null,
+    });
+    if (error) {
+      const msg = String(error.message || "");
+      if (/state_preview_jobs|relation .* does not exist|schema cache|PGRST/i.test(msg)) return;
+      throw new Error(msg);
+    }
+  }
+
+  try {
+    let primaryResolved: CasResolved;
+    if (primaryFileProvided) {
+      const primaryBuffer = await input.primaryFile.file!.arrayBuffer();
+      primaryResolved = await resolveCasForUpload({
+        filename: primaryFilename,
+        mimeType: primaryMimeType,
+        bytes: primaryBuffer,
+        fallbackPath: primaryPath,
+        providedSha: input.primaryFile.sha256,
+      });
+    } else {
+      const hashAlgo = String(input.primaryFile.hashAlgo || "sha256").trim().toLowerCase();
+      const blobHash = String(input.primaryFile.sha256 || "").trim().toLowerCase();
+      if (hashAlgo !== "sha256" || !blobHash || blobHash === "pending") {
+        throw new Error("Primary CAS reference is missing a valid sha256 hash.");
+      }
+      const expectedByteSize =
+        Number.isFinite(Number(input.primaryFile.byteSize)) && Number(input.primaryFile.byteSize) > 0
+          ? Number(input.primaryFile.byteSize)
+          : null;
+      const readQuery = supabase
+        .from("cas_objects")
+        .select("id, storage_path, byte_size")
+        .eq("owner_user_id", user.id)
+        .eq("hash_algo", "sha256")
+        .eq("blob_hash", blobHash)
+        .limit(1);
+      const { data: casRows, error: casErr } = await (expectedByteSize
+        ? readQuery.eq("byte_size", expectedByteSize)
+        : readQuery);
+      const casMsg = String(casErr?.message || "");
+      if (casErr && !/cas_objects|relation .* does not exist|schema cache|PGRST/i.test(casMsg)) {
+        throw new Error(casMsg);
+      }
+      const cas = Array.isArray(casRows) && casRows.length ? (casRows[0] as Record<string, unknown>) : null;
+      if (cas?.id && cas?.storage_path) {
+        primaryResolved = {
+          storagePath: String(cas.storage_path),
+          blobHash,
+          hashAlgo: "sha256",
+          byteSize: Number(cas.byte_size ?? expectedByteSize ?? 0),
+          casObjectId: String(cas.id),
+          canonicalHash: null,
+          semanticHash: null,
+        };
+      } else if (input.primaryFile.allowMissingBlob) {
+        // Hash-only checkpoint: immutable metadata edge even when blob upload is deferred.
+        primaryResolved = {
+          storagePath: `cas://sha256/${blobHash}`,
+          blobHash,
+          hashAlgo: "sha256",
+          byteSize: Number(expectedByteSize || 0),
+          casObjectId: null,
+          canonicalHash: null,
+          semanticHash: null,
+        };
+      } else {
+        throw new Error("CAS object for this primary hash was not found. Upload once, then commit by hash.");
+      }
+    }
+
+    let previewResolved: CasResolved | null = null;
     if (preview && previewPath) {
       const previewBuffer = await preview.file.arrayBuffer();
-      const { error: uploadPreviewError } = await supabase.storage
-        .from(STORAGE_BUCKET)
-        .upload(previewPath, previewBuffer, {
-          contentType: preview.file.type || "application/octet-stream",
-          upsert: false,
+      previewResolved = await resolveCasForUpload({
+        filename: preview.file.name,
+        mimeType: preview.file.type || "application/octet-stream",
+        bytes: previewBuffer,
+        fallbackPath: previewPath,
+        providedSha: preview.sha256,
+      });
+    }
+
+    const otherArtifactsInput = Array.isArray(input.otherArtifacts) ? input.otherArtifacts : [];
+    const otherFileRows: Array<{
+      id: string;
+      state_id: string;
+      storage_path: string;
+      original_filename: string;
+      source_relative_path?: string | null;
+      file_size_bytes: number;
+      sha256: string;
+      hash_algo?: string | null;
+      canonical_hash?: string | null;
+      semantic_hash?: string | null;
+      cas_object_id?: string | null;
+      mime_type: string;
+      artifact_role: "other";
+    }> = [];
+    const maxOther = 48;
+    for (let oi = 0; oi < otherArtifactsInput.length && oi < maxOther; oi++) {
+      const oa = otherArtifactsInput[oi];
+      const fallbackFilename =
+        (oa.file instanceof File && oa.file.name && oa.file.name.trim()) ||
+        String(oa.filename || "").trim() ||
+        `artifact-${oi}`;
+      const safeName = sanitizeFilename(fallbackFilename);
+      const otherPath = `${user.id}/${input.projectId}/${stateId}/other-${crypto.randomUUID()}-${safeName}`;
+      let or: CasResolved;
+      if (oa.file instanceof File && oa.file.size > 0) {
+        const buf = await oa.file.arrayBuffer();
+        or = await resolveCasForUpload({
+          filename: safeName,
+          mimeType: oa.file.type || "application/octet-stream",
+          bytes: buf,
+          fallbackPath: otherPath,
+          providedSha: oa.sha256,
         });
-      if (uploadPreviewError) throw new Error(uploadPreviewError.message);
-      uploadedPaths.push(previewPath);
+      } else {
+        or = await resolveCasReferenceFromHash({
+          sha256: oa.sha256,
+          hashAlgo: oa.hashAlgo,
+          byteSize: oa.byteSize,
+          allowMissingBlob: oa.allowMissingBlob,
+        });
+      }
+      otherFileRows.push({
+        id: crypto.randomUUID(),
+        state_id: stateId,
+        storage_path: or.storagePath,
+        original_filename: safeName,
+        source_relative_path: oa.sourceRelativePath ?? null,
+        file_size_bytes: Number(or.byteSize ?? oa.byteSize ?? 0),
+        sha256: or.blobHash,
+        hash_algo: or.hashAlgo,
+        canonical_hash: or.canonicalHash,
+        semantic_hash: or.semanticHash,
+        cas_object_id: or.casObjectId,
+        mime_type: String(oa.mimeType || (oa.file instanceof File ? oa.file.type : "") || "application/octet-stream"),
+        artifact_role: "other",
+      });
     }
 
     const { error: unsetError } = await supabase
@@ -309,7 +905,7 @@ export async function createCommitState(
       .eq("current", true);
     if (unsetError) throw new Error(unsetError.message);
 
-    const { error: insertStateError } = await supabase.from("states").insert({
+    const insertPayloadBase = {
       id: stateId,
       project_id: input.projectId,
       created_by: user.id,
@@ -320,28 +916,67 @@ export async function createCommitState(
       source: "web_manual",
       lane_key: input.laneKey ?? null,
       lineage_type: lineageType,
-    });
+      ooo_version: input.oooVersion ?? null,
+    };
+    const insertPayloadWithBranch = {
+      ...insertPayloadBase,
+      branch_name: input.branchName ?? null,
+    };
+    let { error: insertStateError } = await supabase.from("states").insert(insertPayloadWithBranch);
+    const insertErrorMessage = String(insertStateError?.message || "");
+    const missingBranchColumnOnInsert =
+      Boolean(insertErrorMessage) &&
+      /branch_name/i.test(insertErrorMessage) &&
+      /(column|schema cache|does not exist|relation|unexpected input)/i.test(insertErrorMessage);
+    if (missingBranchColumnOnInsert) {
+      ({ error: insertStateError } = await supabase.from("states").insert(insertPayloadBase));
+    }
     if (insertStateError) throw new Error(insertStateError.message);
 
+    if (validatedParentStateId) {
+      const { error: parentEdgeErr } = await supabase.from("state_parents").insert({
+        id: crypto.randomUUID(),
+        child_state_id: stateId,
+        parent_state_id: validatedParentStateId,
+        parent_role: "other",
+      });
+      if (parentEdgeErr) {
+        const msg = String(parentEdgeErr.message || "");
+        const missing = /state_parents|relation .* does not exist|schema cache|PGRST/i.test(msg);
+        if (!missing) throw new Error(msg);
+      }
+    }
+
+    const primaryFileId = crypto.randomUUID();
     const filesToInsert: Array<{
       id: string;
       state_id: string;
       storage_path: string;
       original_filename: string;
+      source_relative_path?: string | null;
       file_size_bytes: number;
       sha256: string;
+      hash_algo?: string | null;
+      canonical_hash?: string | null;
+      semantic_hash?: string | null;
+      cas_object_id?: string | null;
       mime_type: string;
-      artifact_role: "primary" | "preview";
+      artifact_role: StateArtifactRole;
     }> = [
       {
-        id: crypto.randomUUID(),
+        id: primaryFileId,
         state_id: stateId,
-        storage_path: primaryPath,
-        original_filename: input.primaryFile.file.name,
-        file_size_bytes: input.primaryFile.file.size,
-        sha256: input.primaryFile.sha256,
-        mime_type: input.primaryFile.file.type || "application/octet-stream",
-        artifact_role: "primary" as const,
+        storage_path: primaryResolved.storagePath,
+        original_filename: primaryFilename,
+        source_relative_path: input.primaryFile.sourceRelativePath ?? null,
+        file_size_bytes: Number(primaryResolved.byteSize || input.primaryFile.byteSize || 0),
+        sha256: primaryResolved.blobHash,
+        hash_algo: primaryResolved.hashAlgo,
+        canonical_hash: primaryResolved.canonicalHash,
+        semantic_hash: primaryResolved.semanticHash,
+        cas_object_id: primaryResolved.casObjectId,
+        mime_type: primaryMimeType,
+        artifact_role: "primary",
       },
     ];
 
@@ -349,19 +984,118 @@ export async function createCommitState(
       filesToInsert.push({
         id: crypto.randomUUID(),
         state_id: stateId,
-        storage_path: previewPath,
+        storage_path: previewResolved?.storagePath || previewPath,
         original_filename: preview.file.name,
+        source_relative_path: preview.sourceRelativePath ?? null,
         file_size_bytes: preview.file.size,
-        sha256: preview.sha256,
+        sha256: previewResolved?.blobHash || preview.sha256,
+        hash_algo: previewResolved?.hashAlgo || "sha256",
+        canonical_hash: previewResolved?.canonicalHash || null,
+        semantic_hash: previewResolved?.semanticHash || null,
+        cas_object_id: previewResolved?.casObjectId || null,
         mime_type: preview.file.type || "application/octet-stream",
-        artifact_role: "preview" as const,
+        artifact_role: "preview",
       });
     }
 
-    const { error: insertFilesError } = await supabase
+    for (const row of otherFileRows) {
+      filesToInsert.push(row);
+    }
+
+    let { error: insertFilesError } = await supabase
       .from("state_files")
       .insert(filesToInsert);
+    const filesInsertErrorMessage = String(insertFilesError?.message || "");
+    const missingSourceRelativePath =
+      Boolean(filesInsertErrorMessage) &&
+      /source_relative_path/i.test(filesInsertErrorMessage) &&
+      /(column|schema cache|does not exist|relation|unexpected input)/i.test(filesInsertErrorMessage);
+    if (missingSourceRelativePath) {
+      const fallbackRows = filesToInsert.map(
+        ({ source_relative_path: _drop, hash_algo: _h, canonical_hash: _c, semantic_hash: _s, cas_object_id: _co, ...rest }) =>
+          rest
+      );
+      ({ error: insertFilesError } = await supabase.from("state_files").insert(fallbackRows));
+    }
     if (insertFilesError) throw new Error(insertFilesError.message);
+
+    if (!String(primaryResolved.storagePath || "").startsWith("cas://")) {
+      await enqueuePreviewJobBestEffort(
+        stateId,
+        primaryFileId,
+        primaryMimeType,
+        primaryResolved.blobHash
+      );
+    }
+
+    const provenancePayload = {
+      id: crypto.randomUUID(),
+      org_id: input.projectId,
+      project_id: input.projectId,
+      state_id: stateId,
+      event_type: "commit",
+      actor_user_id: user.id,
+      actor_type: "human",
+      parent_state_id: validatedParentStateId,
+      child_state_id: stateId,
+      source_artifact_sha256: validatedParentStateId ? null : primaryResolved.blobHash,
+      target_artifact_sha256: primaryResolved.blobHash,
+      lane_key: input.laneKey ?? null,
+      ooo_version: input.oooVersion ?? null,
+      tool_name: "esi-desktop-web-api",
+      tool_version: "v1",
+      client_surface: "web_manual",
+      metadata: {
+        commit_message: input.commitMessage.trim(),
+        branch_name: input.branchName ?? null,
+        lineage_type: lineageType,
+        expected_parent_state_id: expectedParentStateId,
+        resolved_parent_state_id: validatedParentStateId,
+        files: filesToInsert.map((f) => ({
+          id: f.id,
+          role: f.artifact_role,
+          filename: f.original_filename,
+          source_relative_path: f.source_relative_path ?? null,
+          storage_path: f.storage_path,
+          sha256: f.sha256,
+          hash_algo: "sha256",
+          canonical_hash: f.canonical_hash ?? null,
+          semantic_hash: f.semantic_hash ?? null,
+          cas_object_id: f.cas_object_id ?? null,
+          byte_size: f.file_size_bytes,
+        })),
+      },
+    };
+    const { error: provErr } = await supabase.from("provenance_events").insert(provenancePayload);
+    if (provErr) {
+      const msg = String(provErr.message || "");
+      const missingProvSchema = /provenance_events|relation .* does not exist|schema cache|PGRST/i.test(msg);
+      if (!missingProvSchema) throw new Error(`Failed to write audit trail: ${msg}`);
+    }
+    const oooEventPayload = {
+      id: crypto.randomUUID(),
+      project_id: input.projectId,
+      state_id: stateId,
+      parent_event_id: null,
+      event_kind: "decision",
+      event_name: "commit_state",
+      lane_key: input.laneKey ?? null,
+      branch_name: input.branchName ?? null,
+      source_tool: "esi-desktop-web-api",
+      source_tool_version: "v1",
+      adapter_version: null,
+      actor_user_id: user.id,
+      actor_type: "human",
+      intent: input.commitMessage.trim(),
+      payload: provenancePayload.metadata,
+      happened_at: nowIso,
+    };
+    const { error: oooErr } = await supabase.from("ooo_events").insert(oooEventPayload);
+    if (oooErr) {
+      const msg = String(oooErr.message || "");
+      const missing = /ooo_events|relation .* does not exist|schema cache|PGRST/i.test(msg);
+      if (!missing) throw new Error(`Failed to write OOO event: ${msg}`);
+    }
 
     const storageBytes =
       Number(project.storage_bytes ?? 0) +
@@ -386,6 +1120,9 @@ export async function createCommitState(
     if (uploadedPaths.length > 0) {
       await supabase.storage.from(STORAGE_BUCKET).remove(uploadedPaths);
     }
+    if (createdCasObjectIds.length > 0) {
+      await supabase.from("cas_objects").delete().in("id", createdCasObjectIds);
+    }
     await supabase.from("state_files").delete().eq("state_id", stateId);
     await supabase.from("states").delete().eq("id", stateId);
     throw e;
@@ -394,38 +1131,30 @@ export async function createCommitState(
 
 export async function listStudioChronicleForUser(user: User): Promise<StudioVaultChronicle[]> {
   const supabase = await createSupabaseServerClient();
-  const vaultLinks = await listVaultLinksForUser(user.id);
-  const linkedProjectIds = new Set(vaultLinks.map((l) => l.esi_project_id));
 
   const { data: projectRows, error: projectError } = await supabase
     .from("projects")
     .select("id, title, slug, state_count, last_state_at, visibility")
     .eq("owner_id", user.id)
-    .order("last_state_at", { ascending: false, nullsFirst: false });
+    .order("updated_at", { ascending: false });
 
   if (projectError) {
     throw new Error(`Failed to list vaults: ${projectError.message}`);
   }
 
   const projects = (projectRows ?? []) as Record<string, unknown>[];
-  const relevantProjects = projects.filter(
-    (row) => Number(row.state_count ?? 0) > 0 || linkedProjectIds.has(String(row.id))
-  );
+  if (projects.length === 0) return [];
 
-  if (relevantProjects.length === 0) return [];
-
-  const projectIds = relevantProjects.map((row) => String(row.id));
+  const projectIds = projects.map((row) => String(row.id));
   const { data: stateRows, error: stateError } = await supabase
     .from("states")
-    .select(STATE_SELECT)
+    .select(STATE_SELECT_BASE)
     .in("project_id", projectIds)
     .order("created_at", { ascending: true });
 
   if (stateError) {
     throw new Error(`Failed to list states: ${stateError.message}`);
   }
-
-  const linkByProject = new Map(vaultLinks.map((l) => [l.esi_project_id, l]));
 
   const statesByProject = new Map<string, StateWithFile[]>();
   for (const row of (stateRows ?? []) as Record<string, unknown>[]) {
@@ -440,38 +1169,48 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
     signedByProject.set(projectId, await signInlineAssetUrls(states));
   }
 
-  const results: StudioVaultChronicle[] = [];
-  for (const row of relevantProjects) {
-    const id = String(row.id);
-    const link = linkByProject.get(id);
-    let ooo_moments: OooMoment[] = [];
-    let ooo_lanes: OooTimelineLane[] = [];
-    if (link) {
-      ooo_moments = await listOooMoments(link.vault_id);
-      ooo_lanes = await listOooLanes(link.vault_id);
-    }
+  const vaults: StudioVaultChronicle[] = [];
 
-    results.push({
+  for (const row of projects) {
+    const id = String(row.id);
+    const summary = await getOooConnectSummary(id);
+    let frames: PublicChronicleFrame[] = [];
+    let branches = ["main"];
+    try {
+      [frames, branches] = await Promise.all([
+        listUnifiedChronicleTimeline(id, 64, "main"),
+        listOooChronicleBranches(id),
+      ]);
+    } catch {
+      frames = [];
+      branches = ["main"];
+    }
+    const states = signedByProject.get(id) ?? [];
+    const hasTimeline = frames.length > 0 || states.length > 0;
+
+    if (!hasTimeline) continue;
+
+    vaults.push({
       project: {
         id,
         title: String(row.title),
         slug: String(row.slug ?? ""),
         state_count: Number(row.state_count ?? 0),
+        event_count: summary.eventCount,
         last_state_at: row.last_state_at != null ? String(row.last_state_at) : null,
         visibility: row.visibility as ProjectWithMeta["visibility"],
       },
-      states: signedByProject.get(id) ?? [],
-      ooo_vault_id: link?.vault_id ?? null,
-      ooo_moments,
-      ooo_lanes,
+      frames,
+      branches,
+      states,
     });
   }
 
-  return results.sort((a, b) => {
-    const aMoments = a.ooo_moments?.length ?? 0;
-    const bMoments = b.ooo_moments?.length ?? 0;
-    const aScore = Math.max(a.states.length, aMoments);
-    const bScore = Math.max(b.states.length, bMoments);
-    return bScore - aScore;
+  vaults.sort((a, b) => {
+    const aTime = a.frames[a.frames.length - 1]?.createdAt ?? a.project.last_state_at ?? "";
+    const bTime = b.frames[b.frames.length - 1]?.createdAt ?? b.project.last_state_at ?? "";
+    return bTime.localeCompare(aTime);
   });
+
+  return vaults;
 }

@@ -1,8 +1,29 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  /** Bundle Echo plugin files for /api/rhino/download on Vercel serverless. */
+  outputFileTracingIncludes: {
+    "/api/rhino/download": ["./data/rhino-beta/**/*"],
+    "/api/rhino/download/route": ["./data/rhino-beta/**/*"],
+    "/api/rhino/setup": ["./data/rhino-beta/**/*"],
+    "/api/rhino/setup/route": ["./data/rhino-beta/**/*"],
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Accept-CH", value: "Sec-CH-Prefers-Color-Scheme" },
+          { key: "Critical-CH", value: "Sec-CH-Prefers-Color-Scheme" },
+          { key: "Vary", value: "Sec-CH-Prefers-Color-Scheme" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return [
+      { source: "/demo", destination: "/explore" },
+      { source: "/demo/:path*", destination: "/explore" },
       { source: "/@nana-studio", destination: "/demo/profile" },
       { source: "/@:handle", destination: "/u/:handle" },
     ];

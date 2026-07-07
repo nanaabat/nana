@@ -158,6 +158,17 @@ public static class MergeBackService
             + $"{BranchService.ShortRecordId(newHead)}");
         HistoryPanelHost.RefreshAll();
 
+        EsiPlatformClient.SyncMomentFireAndForget(
+            session.ProjectId!,
+            newHead,
+            parentTimeline,
+            $"[married] {childName}",
+            session.Actor,
+            "OooMergeBranch",
+            "main");
+        PostRecordWorkService.Schedule(
+            doc, session, client, newHead, $"[married] {childName}");
+
         return new Result
         {
             Ok = true,

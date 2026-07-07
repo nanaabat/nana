@@ -29,7 +29,17 @@ export default function LegalIndexPage() {
           <Link href="/legal/terms" className="font-medium text-[var(--esi-text)] hover:underline">
             Terms of Service
           </Link>
-          <p className="mt-1 text-[var(--esi-text-muted)]">Rules for using Esi products and services.</p>
+          <p className="mt-1 text-[var(--esi-text-muted)]">
+            Rules for Esi, Echo (Rhino), subscriptions, cancellation, and beta disclaimers.
+          </p>
+        </li>
+        <li className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+          <Link href="/legal/usage-limits" className="font-medium text-[var(--esi-text)] hover:underline">
+            Usage limits
+          </Link>
+          <p className="mt-1 text-[var(--esi-text-muted)]">
+            Beta plans, Echo for Rhino requirements, fair use, and cancellation pointers.
+          </p>
         </li>
         <li className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
           <Link href="/legal/privacy" className="font-medium text-[var(--esi-text)] hover:underline">
@@ -37,11 +47,24 @@ export default function LegalIndexPage() {
           </Link>
           <p className="mt-1 text-[var(--esi-text-muted)]">How we handle data when you use Esi.</p>
         </li>
+        <li className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+          <Link href="/echo" className="font-medium text-[var(--esi-text)] hover:underline">
+            Echo for Rhino (product)
+          </Link>
+          <p className="mt-1 text-[var(--esi-text-muted)]">
+            Install Echo, authorize your PC, and connect Rhino to your Esi timeline.
+          </p>
+        </li>
       </ul>
       <p className="text-xs text-[var(--esi-text-muted)]">
         Desktop download:{" "}
         <Link href="/download/desktop" className="underline hover:text-[var(--esi-text)]">
           /download/desktop
+        </Link>
+        {" · "}
+        Echo setup:{" "}
+        <Link href="/echo" className="underline hover:text-[var(--esi-text)]">
+          /echo
         </Link>
       </p>
     </div>

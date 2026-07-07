@@ -1,72 +1,111 @@
-import { getCurrentUser } from "@/lib/auth/session";
-import { getOrCreateProfileForUser, updateProfileForUser } from "@/lib/db/profiles";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { getCurrentUser } from "@/lib/auth/session";
+import {
+  ensureProfileForUser,
+  getProfileStateForUser,
+  isValidProfileHandle,
+  normalizeProfileHandle,
+  updateProfileForUser,
+} from "@/lib/db/profiles";
+import { isPlaceholderProfileHandle } from "@/lib/utils/slug";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  if (!user) return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
+  if (!user) {
+    return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
+  }
 
   try {
-    const profile = await getOrCreateProfileForUser(user);
-    return jsonOk(request, {
-      public: {
-        handle: profile.handle,
-        displayName: profile.displayName,
-        bio: profile.bio,
-        tagline: profile.tagline,
-        avatarUrl: profile.avatarUrl ?? undefined,
-      },
-      private: {
-        studioNote: profile.studioNote,
-        defaultVaultVisibility: profile.defaultVaultVisibility,
-      },
-      publicUrl: `/u/${profile.handle}`,
-    });
+    await ensureProfileForUser(user);
+    const state = await getProfileStateForUser(user);
+    return jsonOk(request, state);
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to load profile";
-    return jsonError(request, 500, { code: "profile_read_failed", message });
+    return jsonError(request, 503, {
+      code: "profile_failed",
+      message: e instanceof Error ? e.message : "Could not load profile",
+    });
   }
 }
 
 export async function PATCH(request: Request) {
   const user = await getCurrentUser();
-  if (!user) return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
+  if (!user) {
+    return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
+  }
 
-  let body: {
-    handle?: string;
-    displayName?: string;
-    bio?: string;
-    tagline?: string;
-    avatarUrl?: string | null;
-    studioNote?: string;
-    defaultVaultVisibility?: "private" | "unlisted" | "public";
-  };
-
+  let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
-    return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON" });
+    return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
   }
 
   try {
-    await getOrCreateProfileForUser(user);
-    const profile = await updateProfileForUser(user.id, body);
+    await ensureProfileForUser(user);
+
+    const patch: Parameters<typeof updateProfileForUser>[1] = {};
+
+    if (typeof body.handle === "string") {
+      const handle = normalizeProfileHandle(body.handle);
+      if (!isValidProfileHandle(handle)) {
+        return jsonError(request, 400, {
+          code: "invalid_handle",
+          message: "Handle must be 3–40 characters: letters, numbers, dots, dashes, underscores.",
+        });
+      }
+      patch.handle = handle;
+    }
+
+    if (typeof body.displayName === "string") patch.display_name = body.displayName;
+    if (typeof body.display_name === "string") patch.display_name = body.display_name;
+    if (typeof body.bio === "string") patch.bio = body.bio;
+    if (typeof body.tagline === "string") patch.tagline = body.tagline;
+    if (typeof body.avatarUrl === "string") patch.avatar_url = body.avatarUrl;
+    if (body.avatarUrl === null) patch.avatar_url = null;
+    if (typeof body.avatarObjectPosition === "string") patch.avatar_object_position = body.avatarObjectPosition;
+    if (typeof body.pulseNote === "string") patch.pulse_note = body.pulseNote;
+    if (typeof body.studioNote === "string") patch.studio_note = body.studioNote;
+    if (typeof body.defaultVaultVisibility === "string") {
+      const v = body.defaultVaultVisibility;
+      if (v === "public" || v === "unlisted" || v === "private") {
+        patch.default_vault_visibility = v;
+      }
+    }
+    if (body.onboardingComplete === true || body.onboarding_complete === true) {
+      patch.onboarding_complete = true;
+    }
+    if (body.pulsePublic === true || body.pulse_public === true) {
+      patch.pulse_public = true;
+    }
+    if (body.pulsePublic === false || body.pulse_public === false) {
+      patch.pulse_public = false;
+    }
+
+    const row = await updateProfileForUser(user.id, patch);
+    const handle = isPlaceholderProfileHandle(row.handle) ? row.handle : row.handle;
+
     return jsonOk(request, {
       public: {
-        handle: profile.handle,
-        displayName: profile.displayName,
-        bio: profile.bio,
-        tagline: profile.tagline,
-        avatarUrl: profile.avatarUrl ?? undefined,
+        handle: row.handle,
+        displayName: row.display_name,
+        bio: row.bio,
+        tagline: row.tagline,
+        avatarUrl: row.avatar_url ?? undefined,
+        avatarObjectPosition: row.avatar_object_position,
+        pulseNote: row.pulse_note || undefined,
       },
       private: {
-        studioNote: profile.studioNote,
-        defaultVaultVisibility: profile.defaultVaultVisibility,
+        studioNote: row.studio_note,
+        defaultVaultVisibility: row.default_vault_visibility,
+        pulsePublic: row.pulse_public,
       },
-      publicUrl: `/u/${profile.handle}`,
+      publicUrl: `/u/${handle}`,
+      onboardingComplete: row.onboarding_complete,
     });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to update profile";
-    return jsonError(request, 500, { code: "profile_update_failed", message });
+    return jsonError(request, 503, {
+      code: "profile_update_failed",
+      message: e instanceof Error ? e.message : "Could not update profile",
+    });
   }
 }

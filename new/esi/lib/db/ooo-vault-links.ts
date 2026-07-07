@@ -1,6 +1,9 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { syncMomentsToChronicle } from "@/lib/db/ooo-chronicle-bridge";
 import { createProject } from "@/lib/db/projects";
+import { projectLimitMessage, resolvePlanForUser } from "@/lib/billing/resolve-plan";
+import { defaultVaultTitle } from "@/lib/ooo/default-vault-title";
 import { env } from "@/config/env";
 import type { OooVaultLink } from "@/types/ooo-moment";
 import type { User } from "@supabase/supabase-js";
@@ -62,6 +65,27 @@ export async function listVaultLinksForUser(userId: string): Promise<OooVaultLin
   }));
 }
 
+/** Push Rhino filename stem to the linked Esi project title (skip empty / placeholder names). */
+export async function syncVaultProjectTitle(
+  userId: string,
+  projectId: string,
+  title?: string | null,
+): Promise<void> {
+  const next = defaultVaultTitle(title);
+  if (!next || next === "Untitled vault") return;
+
+  const admin = createSupabaseServiceRoleClient();
+  const client = admin ?? (await createSupabaseServerClient());
+
+  const { error } = await client
+    .from("projects")
+    .update({ title: next, updated_at: new Date().toISOString() })
+    .eq("id", projectId)
+    .eq("owner_id", userId);
+
+  if (error) throw new Error(error.message);
+}
+
 /** Bind OOO vault to Esi project — creates Esi project on first connect from Rhino. */
 export async function linkVaultToEsiProject(
   user: User,
@@ -73,13 +97,15 @@ export async function linkVaultToEsiProject(
   const existing = await getVaultLinkByVaultId(vaultId);
   if (existing) {
     if (existing.owner_id !== user.id) throw new Error("Vault linked to another account");
+    await syncVaultProjectTitle(user.id, existing.esi_project_id, input.title).catch(() => {});
     return existing;
   }
 
-  const title = (input.title?.trim() || "Rhino vault").slice(0, 120);
+  const title = defaultVaultTitle(input.title);
   const createdResult = await createProject(user, { title, visibility: "private" });
   if ("limitReached" in createdResult) {
-    throw new Error("Project limit reached — upgrade or remove a vault before linking Rhino");
+    const plan = await resolvePlanForUser(user.id, user.email);
+    throw new Error(projectLimitMessage(plan));
   }
   const created = createdResult.project;
 
@@ -94,6 +120,9 @@ export async function linkVaultToEsiProject(
   });
 
   if (error) throw new Error(error.message);
+
+  const { ensureProjectGenesisEvent } = await import("@/lib/db/ooo-chronicle");
+  await ensureProjectGenesisEvent(created.id, user.id, title);
 
   return {
     vault_id: vaultId,

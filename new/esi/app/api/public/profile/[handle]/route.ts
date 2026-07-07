@@ -1,31 +1,39 @@
-import { getPublicProfileByHandle } from "@/lib/db/profiles";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import {
+  getProfileByHandle,
+  listPublicMomentsForUser,
+  listPublicProjectsForUser,
+  toProfileApiResponse,
+} from "@/lib/db/profiles";
 
 type RouteContext = { params: Promise<{ handle: string }> };
 
 export async function GET(request: Request, context: RouteContext) {
   const { handle } = await context.params;
+  if (!handle?.trim()) {
+    return jsonError(request, 400, { code: "handle_required", message: "Handle required" });
+  }
 
   try {
-    const payload = await getPublicProfileByHandle(handle);
-    if (!payload) {
-      return jsonError(request, 404, { code: "profile_not_found", message: "Profile not found" });
+    const row = await getProfileByHandle(handle);
+    if (!row) {
+      return jsonError(request, 404, { code: "not_found", message: "Profile not found" });
     }
 
+    const [moments, publicProjects] = await Promise.all([
+      listPublicMomentsForUser(row.user_id),
+      listPublicProjectsForUser(row.user_id),
+    ]);
+
     return jsonOk(request, {
-      profile: {
-        handle: payload.profile.handle,
-        displayName: payload.profile.displayName,
-        bio: payload.profile.bio,
-        tagline: payload.profile.tagline,
-        avatarUrl: payload.profile.avatarUrl ?? undefined,
-      },
-      moments: payload.moments,
-      publicProjects: payload.publicProjects,
-      publicUrl: `/u/${payload.profile.handle}`,
+      profile: toProfileApiResponse(row).public,
+      moments,
+      publicProjects,
     });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to load public profile";
-    return jsonError(request, 500, { code: "public_profile_failed", message });
+    return jsonError(request, 503, {
+      code: "public_profile_failed",
+      message: e instanceof Error ? e.message : "Could not load profile",
+    });
   }
 }

@@ -1,30 +1,25 @@
-import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { jsonOk } from "@/lib/api/http-error";
 import { inspectInviteCode } from "@/lib/db/invite-codes";
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code")?.trim();
+  const code = new URL(request.url).searchParams.get("code")?.trim() ?? "";
+
   if (!code) {
-    return jsonError(request, 400, { code: "code_required", message: "code query param required" });
+    return jsonOk(request, { valid: false, reason: "missing" });
   }
 
-  const result = await inspectInviteCode(code);
-  if (!result.ok) {
-    return jsonOk(request, { valid: false, reason: result.reason });
-  }
+  const inspection = await inspectInviteCode(code);
 
-  if (result.source === "env") {
+  if (!inspection.ok) {
     return jsonOk(request, {
-      valid: true,
-      complimentary: true,
-      reusable: true,
+      valid: false,
+      reason: inspection.reason,
     });
   }
 
   return jsonOk(request, {
     valid: true,
-    cohort_id: result.invite.cohort_id,
-    complimentary: result.complimentary,
-    reusable: result.reusable,
+    complimentary: inspection.complimentary,
+    reusable: inspection.reusable,
   });
 }

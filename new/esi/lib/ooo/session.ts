@@ -15,6 +15,7 @@ import {
   isModuleEnabled,
   type OOOEntitlementsPayload,
 } from "@/lib/ooo/entitlements";
+import { mintOooCoreToken } from "@/lib/ooo/core-token";
 import {
   resolveOooAccess,
   shouldRequirePaidSubscription,
@@ -22,6 +23,7 @@ import {
   type AccessBlockReason,
 } from "@/lib/billing/require-subscription";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
 import type { SubscriptionSummary } from "@/types/billing";
 
 export const OOO_PROTOCOL_VERSION = "1.0.0-mvp";
@@ -34,11 +36,13 @@ export type OooSessionPayload = {
   mvp1_ship: typeof OOO_MVP1_SHIP;
   /** Where connectors and sidecar Core should talk (local dev or hosted). */
   ooo_endpoint: string;
+  /** Short-lived bearer token for the hosted Core (only when ready + secret configured). */
+  core_token?: string;
   ooo_entitlements: OOOEntitlementsPayload;
   /** Paid beta subscription mirror (null when unauthenticated or table missing). */
   subscription: SubscriptionSummary | null;
-  /** Set when `ready` is false due to billing. */
-  block_reason?: AccessBlockReason;
+  /** Set when `ready` is false due to billing or missing hosted Core URL. */
+  block_reason?: AccessBlockReason | "hosted_core_missing";
   /** Selectable engine profiles (bundle pins + behavior variants). */
   engine_profiles: OooEngineProfile[];
   default_engine_profile_id: string;
@@ -50,6 +54,8 @@ export type OooSessionPayload = {
   };
   /** Local only: Supabase not configured — session works without login. */
   dev_preview?: boolean;
+  /** OOO vault ids linked to this user's Esi projects (Rhino late-join handoff). */
+  linked_vaults?: Array<{ vault_id: string; esi_project_id: string; esi_project_url: string }>;
 };
 
 /** True when this deployment is esi-test, esi-main, or any non-localhost public URL. */
@@ -88,8 +94,21 @@ export async function buildOooSessionPayload(userId: string | null): Promise<Ooo
     ? ("hosted_core_missing" as const)
     : access.block_reason;
 
+  const core_token = ready && userId ? mintOooCoreToken(userId) : null;
+  const linked_vaults = userId ? await listVaultLinksForUser(userId) : [];
+
   return {
     ready,
+    ...(core_token ? { core_token } : {}),
+    ...(linked_vaults.length > 0
+      ? {
+          linked_vaults: linked_vaults.map((v) => ({
+            vault_id: v.vault_id,
+            esi_project_id: v.esi_project_id,
+            esi_project_url: v.esi_project_url,
+          })),
+        }
+      : {}),
     protocol: OOO_PROTOCOL_VERSION,
     mvp1_ship: OOO_MVP1_SHIP,
     ooo_endpoint,

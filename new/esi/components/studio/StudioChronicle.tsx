@@ -42,6 +42,19 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
   const emptyVaults = projects.filter((p) => p.state_count === 0);
   const committedCount = vaults.length || projects.filter((p) => p.state_count > 0).length;
 
+  function timelineSteps(vault: StudioVaultChronicle) {
+    if (vault.frames.length > 0) return vault.frames;
+    return vault.states.map((s, i) => ({
+      stateId: s.id,
+      label: getStateTitle(s),
+      previewUrl: getInlinePreviewFile(s)?.signed_url ?? null,
+      previewKind: "image" as const,
+      createdAt: s.created_at,
+      index: i + 1,
+      isLatest: s.current || i === vault.states.length - 1,
+    }));
+  }
+
   return (
     <section className="esi-studio-chronicle" aria-labelledby="studio-chronicle-heading">
       <div className="esi-studio-chronicle__head">
@@ -68,8 +81,8 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
         <div className="esi-studio-chronicle__empty">
           <p className="esi-studio-chronicle__empty-title">No commits yet</p>
           <p className="esi-studio-chronicle__empty-copy">
-            Link a vault and record your first state — desktop pairing or web upload — and it appears here on
-            the timeline.
+            Link a vault and run OooConnect in Rhino — History appears here automatically. Use web
+            upload only if the work never had OOO History.
           </p>
           {projects.length > 0 ? (
             <Link href={`/projects/${projects[0].id}`} className="esi-studio__cta">
@@ -84,8 +97,10 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
       ) : (
         <div className="esi-studio-chronicle__vaults">
           {vaults.map((vault) => {
-            const recent = [...vault.states].reverse().slice(0, RECENT_COMMITS);
-            const current = vault.states.find((s) => s.current) ?? vault.states[vault.states.length - 1];
+            const steps = timelineSteps(vault);
+            const recent = [...steps].reverse().slice(0, RECENT_COMMITS);
+            const current = steps[steps.length - 1];
+            const stepCount = vault.frames.length || vault.project.event_count || vault.project.state_count;
 
             return (
               <article key={vault.project.id} className="esi-studio-chronicle__vault">
@@ -95,12 +110,11 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
                       <Link href={`/projects/${vault.project.id}`}>{vault.project.title}</Link>
                     </h4>
                     <p className="esi-studio-chronicle__vault-meta">
-                      {vault.project.state_count}{" "}
-                      {vault.project.state_count === 1 ? "state" : "states"}
+                      {stepCount} {stepCount === 1 ? "step" : "steps"}
                       {current ? (
                         <>
                           {" "}
-                          · current: <span>{getStateTitle(current)}</span>
+                          · current: <span>{current.label}</span>
                         </>
                       ) : null}
                     </p>
@@ -113,36 +127,29 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
                 <VaultTimelineRail projectId={vault.project.id} states={vault.states} />
 
                 <ol className="esi-studio-chronicle__commits">
-                  {recent.map((state) => {
-                    const preview = getInlinePreviewFile(state);
+                  {recent.map((step) => {
+                    const previewUrl = step.previewUrl;
                     return (
-                      <li key={state.id} id={`studio-state-${state.id}`}>
+                      <li key={step.stateId} id={`studio-state-${step.stateId}`}>
                         <Link
-                          href={`/projects/${vault.project.id}#state-${state.id}`}
+                          href={`/projects/${vault.project.id}#state-${step.stateId}`}
                           className="esi-studio-chronicle__commit"
                         >
                           <span className="esi-studio-chronicle__commit-spine" aria-hidden />
                           <div className="esi-studio-chronicle__commit-body">
                             <div className="esi-studio-chronicle__commit-top">
-                              {state.current ? (
+                              {step.isLatest ? (
                                 <span className="esi-studio-chronicle__current">Current</span>
                               ) : null}
-                              <time dateTime={state.created_at}>
-                                {formatRelativeTime(state.created_at)}
+                              <time dateTime={step.createdAt}>
+                                {formatRelativeTime(step.createdAt)}
                               </time>
                             </div>
-                            <p className="esi-studio-chronicle__commit-title">{getStateTitle(state)}</p>
-                            {state.original_filename ? (
-                              <p className="esi-studio-chronicle__commit-file">{state.original_filename}</p>
-                            ) : null}
+                            <p className="esi-studio-chronicle__commit-title">{step.label}</p>
                           </div>
-                          {preview?.signed_url && preview.mime_type.startsWith("image/") ? (
+                          {previewUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={preview.signed_url}
-                              alt=""
-                              className="esi-studio-chronicle__commit-thumb"
-                            />
+                            <img src={previewUrl} alt="" className="esi-studio-chronicle__commit-thumb" />
                           ) : null}
                         </Link>
                       </li>
@@ -157,7 +164,7 @@ export function StudioChronicle({ projects }: StudioChronicleProps) {
 
       {emptyVaults.length > 0 && committedCount > 0 ? (
         <div className="esi-studio-chronicle__waiting">
-          <p className="esi-studio-chronicle__waiting-title">Vaults waiting for first commit</p>
+          <p className="esi-studio-chronicle__waiting-title">Waiting for first History sync</p>
           <ul>
             {emptyVaults.map((p) => (
               <li key={p.id}>

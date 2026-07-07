@@ -164,7 +164,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "Desktop app — pair a project folder",
       "Every save captured automatically",
       "Restore any moment on the timeline",
-      "OOO for Rhino — design history connect",
+      "Echo for Rhino — design history in Rhino 7/8",
       "Branch, compare & merge workflows",
       "Invite code required during beta",
     ],
@@ -277,8 +277,7 @@ export const pricingFaq = [
   {
     id: "cost",
     question: "How much does it cost to use?",
-    answer:
-      "Free is $0 with core timeline, restore, and desktop pairing. Plus is $33.33/month for deeper history and larger files. Pro is $111.11/month for studio-scale vaults. Upgrade anytime from your account.",
+    answer: `Free is $0 for public profile and explore. Pro beta is $${BETA_PRICE_USD}/month + tax for timeline, Esi desk, and Echo for Rhino. See pricing for upcoming tiers.`,
   },
   {
     id: "desktop-free",

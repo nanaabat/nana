@@ -30,6 +30,9 @@ internal static class BranchRegistry
         [JsonPropertyName("fork_record_id")] public string ForkRecordId { get; set; } = "";
         [JsonPropertyName("fork_label")] public string? ForkLabel { get; set; }
         [JsonPropertyName("display_name")] public string? DisplayName { get; set; }
+        /// <summary>explore | merge_on_branch | merge_on_parent</summary>
+        [JsonPropertyName("creation_mode")] public string? CreationMode { get; set; }
+        [JsonPropertyName("parent_head_at_fork")] public string? ParentHeadAtFork { get; set; }
         [JsonPropertyName("status")] public string? Status { get; set; }
         [JsonPropertyName("merged_at_record")] public string? MergedAtRecord { get; set; }
         [JsonPropertyName("created_at")] public string CreatedAt { get; set; } = "";
@@ -41,7 +44,9 @@ internal static class BranchRegistry
         string parentTimelineId,
         string forkRecordId,
         string? forkLabel,
-        string? displayName = null)
+        string? displayName = null,
+        string? creationMode = null,
+        string? parentHeadAtFork = null)
     {
         if (string.IsNullOrEmpty(projectId) || string.IsNullOrEmpty(timelineId)) return;
 
@@ -60,6 +65,8 @@ internal static class BranchRegistry
             ForkRecordId = forkRecordId,
             ForkLabel = string.IsNullOrWhiteSpace(forkLabel) ? null : forkLabel,
             DisplayName = BranchNaming.Sanitize(displayName),
+            CreationMode = string.IsNullOrWhiteSpace(creationMode) ? null : creationMode,
+            ParentHeadAtFork = string.IsNullOrWhiteSpace(parentHeadAtFork) ? null : parentHeadAtFork,
             CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
         });
 

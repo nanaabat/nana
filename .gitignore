@@ -8,19 +8,18 @@ coverage
 .vscode
 .DS_Store
 
+# local secrets (Vercel CLI link + pulled env)
+.env.local
+.env*.local
+.vercel/
+
 # firmware and builds
 hardware/firmware/build
 hardware/firmware/.pio
 hardware/**/.cache
 hardware/**/backup
+
+.worktrees/
+
 .vercel
-
-# .NET build output (Rhino connector)
-**/bin/
-**/obj/
-**/*.rhp
-**/*.pdb
-
-# OOO local vault data (never commit)
-ooo/.ooo-data/
-**/.ooo-data/
+.env*

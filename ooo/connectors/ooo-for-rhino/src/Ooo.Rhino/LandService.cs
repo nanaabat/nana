@@ -207,6 +207,12 @@ public static class LandService
                 ["applied"] = applied,
                 ["skipped"] = skipped,
             });
+            PostRecordWorkService.Schedule(
+                doc,
+                session,
+                client,
+                atRecordId,
+                session.LandedRecordLabel ?? $"Land @ {atRecordId}");
             return new LandResult(true, applied, skipped, atRecordId, null, removed);
         }
         catch (Exception ex)
