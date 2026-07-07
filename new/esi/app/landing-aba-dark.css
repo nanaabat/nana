@@ -1,36 +1,39 @@
 /**
- * Landing dark — NOT SHIPPED. Do not import until manual dark marketing build.
- * Reserved for a future esi-main dark release (separate from OS auto-switch).
+ * Landing dark — Apple-style true black (#000).
+ * White headlines · #a1a1a6 body · vivid content inside device mockups.
+ * Localhost / dev: OS dark or ?esi-theme=dark. Production stays light until ship.
  */
 
 html[data-esi-theme="dark"]:has(.esi-landing--aba) {
   --esi-bg: #000000;
-  --esi-surface: #1a1a1c;
-  --esi-surface-elevated: #222224;
-  --esi-border: rgba(255, 255, 255, 0.12);
+  --esi-surface: #1d1d1f;
+  --esi-surface-elevated: #2c2c2e;
+  --esi-border: rgba(255, 255, 255, 0.08);
   --esi-text: #f5f5f7;
-  --esi-text-muted: rgba(245, 245, 247, 0.55);
-  --esi-accent: #f5f5f7;
+  --esi-text-muted: #a1a1a6;
+  --esi-accent: #ffffff;
   --esi-accent-hover: #ffffff;
   --esi-on-accent: #000000;
   --esi-landing-canvas: #000000;
-  --esi-grid-line: rgba(255, 255, 255, 0.08);
-  --esi-grid-line-faint: rgba(255, 255, 255, 0.05);
-  --esi-tm-ink-r: 255;
-  --esi-tm-ink-g: 255;
-  --esi-tm-ink-b: 255;
-  --esi-tm-ink-solid: #ffffff;
-  --esi-tm-stamp-bg: rgba(10, 10, 12, 0.96);
-  --esi-tm-stamp-fg: #f5f5f7;
+  --esi-grid-line: rgba(255, 255, 255, 0.06);
+  --esi-grid-line-faint: rgba(255, 255, 255, 0.03);
+  --esi-signature: #ff7043;
+  --esi-tm-ink-r: 245;
+  --esi-tm-ink-g: 245;
+  --esi-tm-ink-b: 247;
+  --esi-tm-ink-solid: #f5f5f7;
+  --esi-tm-stamp-bg: #ffffff;
+  --esi-tm-stamp-fg: #1d1d1f;
   --esi-tm-hub-fill: #f5f5f7;
-  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.88);
+  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.92);
   --esi-ss-chrome-r: 245;
   --esi-ss-chrome-g: 245;
   --esi-ss-chrome-b: 247;
   --esi-ss-chrome-solid: #f5f5f7;
-  --esi-ss-accent: rgba(245, 245, 247, 0.45);
+  --esi-ss-accent: #a1a1a6;
 
   background: #000000;
+  color-scheme: dark;
 }
 
 html[data-esi-theme="dark"]:has(.esi-landing--aba) body {
@@ -43,57 +46,143 @@ html[data-esi-theme="dark"]:has(.esi-landing--aba) .esi-landing__story-canvas {
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba {
+  --esi-bg: #000000;
+  --esi-surface: #1d1d1f;
+  --esi-surface-elevated: #2c2c2e;
+  --esi-landing-canvas: #000000;
+  --esi-text: #ffffff;
+  --esi-text-muted: #a1a1a6;
+  --esi-accent: #ffffff;
+  /* Spindle / Chronicle dial — light ink on black field */
+  --esi-tm-ink-r: 245;
+  --esi-tm-ink-g: 245;
+  --esi-tm-ink-b: 247;
+  --esi-tm-ink-solid: #f5f5f7;
+  --esi-tm-stamp-bg: #ffffff;
+  --esi-tm-stamp-fg: #1d1d1f;
+  --esi-tm-hub-fill: #f5f5f7;
+  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.92);
+  --esi-ss-chrome-r: 245;
+  --esi-ss-chrome-g: 245;
+  --esi-ss-chrome-b: 247;
+  --esi-ss-chrome-solid: #f5f5f7;
   background: #000000;
   color: var(--esi-text);
 }
 
-/* Header */
+/* Header — slim black bar */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header {
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.82);
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-link {
+  color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-link:hover,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-link--emphasis {
+  color: #f5f5f7;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-menu {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: rgba(26, 26, 28, 0.9);
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(29, 29, 31, 0.85);
   color: #f5f5f7;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-drawer {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(10, 10, 12, 0.96);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(29, 29, 31, 0.98);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
 }
 
-/* Hero */
+/* Hero — quiet greeting, vivid machine below */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__brand {
+  color: #a1a1a6;
+}
+
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__hello {
-  background: linear-gradient(165deg, #f5f5f7 0%, #a1a1a6 45%, #6e6e73 78%, #f5f5f7 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  color: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__hello-mark {
+  -webkit-text-fill-color: #ffffff;
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__hello-dot {
+  color: #a1a1a6;
+  -webkit-text-fill-color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__hero-hint,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__time-machine-hint {
+  color: #a1a1a6;
+}
+
+/* Apple section leads — white hook + gray continuation */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__apple-lead {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__apple-lead-strong {
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__apple-lead-soft {
+  color: #a1a1a6;
+  font-weight: 400;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-changelog-band__heading,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__heading,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-invite__headline,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-join-team__line {
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__lede {
+  color: #a1a1a6;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__film-cta {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: #1a1a1c;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
   color: #f5f5f7;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin:hover,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__film-cta:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: #222224;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
 }
 
-/* Cards + bands */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__begin-bracket,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__film-cta-bracket {
+  color: #a1a1a6;
+}
+
+/* Cards + bands — depth from content, not borders */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__apple-card,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__window,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-card-wrap {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: #1a1a1c;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__window {
+  border-color: transparent;
+  background: #1d1d1f;
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__band--desktop,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__desktop-inner {
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-changelog-band,
@@ -104,21 +193,35 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-invite {
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__card {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: #1a1a1c;
+  border-color: transparent;
+  background: #1d1d1f;
   color: #f5f5f7;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: #222224;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  border-color: transparent;
+  background: #2c2c2e;
+  box-shadow: none;
+  transform: translateY(-2px);
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__tag {
-  border-color: rgba(255, 255, 255, 0.16);
-  color: rgba(245, 245, 247, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #a1a1a6;
   background: rgba(255, 255, 255, 0.04);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__card-title {
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__date,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__row-teaser {
+  color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__row-title {
+  color: #ffffff;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-join-team__visual-frame {
@@ -131,7 +234,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-join-team__visual
 
 /* Chapters — copy + pills on dark field */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__body {
-  color: rgba(245, 245, 247, 0.62);
+  color: #a1a1a6;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__stories-chapter-rail-hint {
@@ -188,7 +291,29 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-film-beats__item.
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story {
-  --esi-ss-accent: rgba(245, 245, 247, 0.45);
+  --esi-ss-accent: rgba(245, 245, 247, 0.72);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__title {
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__tag,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__bridge-eyebrow {
+  color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__line,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-scroll-story__bridge-title {
+  color: #d1d1d6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-ss-spindle-svg text {
+  paint-order: stroke fill;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-ss-spindle-phase--active {
+  font-weight: 600;
 }
 
 /* Desktop showcase */
@@ -200,4 +325,452 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-showcase__wi
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-showcase__chrome {
   border-bottom-color: rgba(255, 255, 255, 0.08);
   background: #111113;
+}
+
+/* ─── Scroll story + film + neo (sticky fields) ─── */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__film--fashion,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__film-sticky,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__film-track--fashion,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__film-stage,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop {
+  background: #000000;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__neo-feature,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__neo-feature-sticky {
+  background: #000000;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-film-caption {
+  color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-film-caption__strong {
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-film-caption__soft,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-film-caption__eyebrow {
+  color: #a1a1a6;
+}
+
+/* ─── Chapters ─── */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__stories,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__stories-sticky {
+  background: #000000;
+  border-top-color: rgba(255, 255, 255, 0.06);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__stories-chapter-pill-num {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-stories__narrative-kicker {
+  color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-stories__narrative-headline {
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-stories__narrative-body {
+  color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-stories__narrative-beat {
+  color: #6e6e73;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__stories-index {
+  color: rgba(245, 245, 247, 0.35);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__body {
+  color: #a1a1a6;
+}
+
+/* ─── Chronicle band shell ─── */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chronicle-demo-sticky {
+  background: #000000;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chronicle-demo__scrub-dot {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chronicle-demo__scrub-dot.is-active {
+  background: #f5f5f7;
+}
+
+/* ─── Closer look — dark landing: black section band, white bubble card ─── */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer {
+  background: #000000;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__shell[data-tone="light"],
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__shell[data-tone="ink"] {
+  background: #ffffff;
+  color: #1d1d1f;
+  border-color: rgba(0, 0, 0, 0.06);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.14);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__nav-item {
+  color: rgba(245, 245, 247, 0.55);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-closer-apple__nav-item.is-active {
+  color: #f5f5f7;
+}
+
+/* ─── Mobile chapter rail ─── */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__stories-mobile-rail {
+  background: linear-gradient(
+    180deg,
+    #000000 72%,
+    rgba(0, 0, 0, 0.94) 88%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+html[data-esi-theme="dark"] .esi-join-page {
+  background: #000000;
+  color: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-join-page__header {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.92);
+}
+
+html[data-esi-theme="dark"] .esi-tt-article {
+  background: #000000;
+  color: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-tt-article__cta-secondary {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #1d1d1f;
+  color: #f5f5f7;
+}
+
+/* ═══ Fashion collab — pitch black field, CAD screens only ═══ */
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage {
+  background: #000000;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage::before,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__monitor::before,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__monitor::before {
+  display: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__bezel::after,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__bezel::after {
+  display: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-traffic {
+  display: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop {
+  z-index: 2;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__grid {
+  display: none;
+}
+
+/* Dark: sketch always inside the monitor — never floating on bare black */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-grid-desktop__screen {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  transform: none;
+  background: #1c1c1e;
+  overflow: hidden;
+  border-radius: 0 0 6px 6px;
+  z-index: auto;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-grid-desktop__bezel,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-grid-desktop__stand,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-grid-desktop__base {
+  opacity: calc(var(--fc-grid-reveal, 0) * 0.35 + var(--fc-desktop-form, 0) * 0.65);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-grid-desktop__monitor {
+  opacity: calc(0.55 + var(--fc-desktop-form, 0) * 0.45);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage.is-docked .esi-fc-grid-desktop__monitor {
+  opacity: 1;
+}
+
+/* CAD app chrome inside screen — Library panel + tool rail like iPad Pro hero */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__sketch {
+  position: relative;
+  background: #1c1c1e;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock::before,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__sketch::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: clamp(36px, 8%, 52px);
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(44, 44, 46, 0.95) 0%, rgba(44, 44, 46, 0.35) 72%, transparent 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock::after,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__sketch::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: clamp(72px, 22%, 148px);
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(270deg, rgba(28, 28, 30, 0.98) 0%, rgba(28, 28, 30, 0.55) 55%, transparent 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-editorial-wrap {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: clamp(6px, 1.2%, 10px) clamp(52px, 14%, 88px) clamp(6px, 1.2%, 10px) clamp(40px, 9%, 56px);
+  box-sizing: border-box;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-editorial-canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  max-height: 100%;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock .esi-fc-editorial-wrap,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__sketch .esi-fc-editorial-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: clamp(6px, 1.2%, 10px) clamp(52px, 14%, 88px) clamp(6px, 1.2%, 10px) clamp(40px, 9%, 56px);
+  box-sizing: border-box;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock .esi-fc-editorial-canvas,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__sketch .esi-fc-editorial-canvas {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__monitor,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__monitor,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage.is-docked .esi-fc-grid-desktop__monitor,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage.is-collab .esi-fc-grid-desktop__monitor {
+  filter: none;
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop {
+  filter: blur(calc((1 - var(--fc-james-enter, 0)) * 2.5px));
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage.is-bottoms-hold .esi-fc-james-desktop,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage.is-transfer .esi-fc-james-desktop,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage.is-merged .esi-fc-james-desktop {
+  filter: none;
+  box-shadow: none;
+}
+
+/* Titanium shell — neutral on pitch black */
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__bezel,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__bezel {
+  position: relative;
+  padding: 7px;
+  border-radius: 14px;
+  background: linear-gradient(165deg, #2c2c2e 0%, #1d1d1f 55%, #2c2c2e 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__toolbar,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__toolbar {
+  position: relative;
+  padding: 8px 12px;
+  background: #1c1c1e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 7px 7px 0 0;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__toolbar::before,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__toolbar::before {
+  display: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__title,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__title {
+  margin-left: 0;
+  color: #a1a1a6;
+  text-shadow: none;
+  font-weight: 600;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__screen,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__screen {
+  background: #1c1c1e;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  border-radius: 0 0 6px 6px;
+  overflow: hidden;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__stand,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__stand {
+  background: linear-gradient(180deg, #3a3a3c, #2c2c2e);
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__base,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__base {
+  background: linear-gradient(180deg, #48484a, #3a3a3c);
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-editorial-wrap {
+  filter: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-editorial-wrap::before {
+  display: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-editorial-pencil {
+  width: 3px;
+  height: 14px;
+  margin: -7px 0 0 -1px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f5f5f7 0%, #d2d2d7 100%);
+  box-shadow: none;
+  opacity: 0.85;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-film-caption--james .esi-fc-film-caption__eyebrow,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-film-caption--tops .esi-fc-film-caption__eyebrow {
+  color: #a1a1a6;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-signature-text,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-film-caption--merge .esi-signature-text {
+  color: #ff7043;
+}
+
+/* ═══ Chapters — accent headlines on dark ═══ */
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__headline {
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__copy--green .esi-chapters__headline,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__copy--rose .esi-chapters__headline,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__copy--violet .esi-chapters__headline {
+  color: #ffffff;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-stories__speed-line {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+/* ═══ Scroll story collab mock ═══ */
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__viewport {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__toast {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(28, 28, 30, 0.94);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__toast-dot,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__dot--live {
+  background: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__legend {
+  color: rgba(245, 245, 247, 0.42);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__dot {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* ═══ Desk download showcase ═══ */
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-card__copy .esi-landing__apple-lead-soft {
+  color: var(--esi-text-muted);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-card__download {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: #f5f5f7;
+  box-shadow: none;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-desk-card__download:hover {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  transform: none;
+}
+
+/* ═══ ISO / film diagram accents ═══ */
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-iso-floor {
+  fill: rgba(255, 255, 255, 0.03);
+  stroke: rgba(255, 255, 255, 0.12);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-iso-edges line,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-iso-speed > line {
+  stroke: rgba(255, 255, 255, 0.28);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-film-point.is-lit .esi-film-point__label {
+  color: rgba(245, 245, 247, 0.88);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer-chip {
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(245, 245, 247, 0.55);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer-chip.is-active {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: #1c1c1e;
+  color: #f5f5f7;
 }

@@ -12,6 +12,12 @@ import { Button } from "@/components/ui/Button";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
 
+function sanitizeAuthNext(path: string | null | undefined): string | null {
+  const value = path?.trim();
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
+  return value;
+}
+
 function GoogleIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
@@ -35,7 +41,16 @@ function GoogleIcon() {
   );
 }
 
-export function LoginForm() {
+export function LoginForm({
+  variant = "login",
+  returning = false,
+  authNext,
+}: {
+  variant?: "login" | "signup";
+  returning?: boolean;
+  /** Post-auth path — stored via /api/auth/set-next before OAuth/magic link. */
+  authNext?: string;
+}) {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
   const desktopExchangeKeyHash = searchParams.get("desktop_exchange_key_hash");
@@ -49,6 +64,21 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(
     errorParam === "auth" ? "Sign-in failed. Please try again." : null,
   );
+
+  useEffect(() => {
+    if (!mounted) return;
+    const next =
+      sanitizeAuthNext(searchParams.get("next")) ??
+      sanitizeAuthNext(searchParams.get("redirect")) ??
+      sanitizeAuthNext(authNext);
+    if (!next) return;
+    void fetch("/api/auth/set-next", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ next }),
+    });
+  }, [mounted, searchParams, authNext]);
 
   useEffect(() => {
     setMounted(true);
@@ -220,7 +250,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         disabled={isLoadingGoogle || !callbackUrl}
       >
         <GoogleIcon />
-        {isLoadingGoogle ? "Redirecting…" : "Continue with Google"}
+        {isLoadingGoogle ? "Redirecting…" : variant === "signup" ? "Sign up with Google" : "Continue with Google"}
       </button>
 
       <div className="esi-auth__divider" role="separator">
@@ -244,12 +274,21 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
           className="esi-auth__submit"
           disabled={isLoadingMagicLink || !email.trim() || !callbackUrl}
         >
-          {isLoadingMagicLink ? "Sending…" : "Continue with email"}
+          {isLoadingMagicLink ? "Sending…" : variant === "signup" ? "Sign up with email" : "Continue with email"}
         </button>
       </form>
 
       <p className="esi-auth__signup-note">
-        New here? Email creates your account on first sign-in.
+        {variant === "signup"
+          ? "One click with Google — free forever, no credit card. We remember you next time."
+          : returning
+            ? "Same Google or email as before — your vaults and profile are waiting."
+            : "New here? Email creates your account on first sign-in."}{" "}
+        {variant === "login" && !returning ? (
+          <>
+            Or <Link href="/signup">sign up free</Link>.
+          </>
+        ) : null}
       </p>
     </div>
   );

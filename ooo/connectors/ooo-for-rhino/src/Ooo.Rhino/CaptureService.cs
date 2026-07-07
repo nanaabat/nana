@@ -804,15 +804,13 @@ public static class CaptureService
             ["record_id"] = recordId,
         });
 
-        var branchLabel = BranchService.DisplayLabel(projectId, session.TimelineId);
-        EsiPlatformClient.SyncMomentFireAndForget(
+        EsiRecordSyncService.AfterRecord(
+            doc,
+            session,
             projectId,
             recordId,
-            session.TimelineId,
             recordLabel,
-            session.Actor,
-            observedCommand ?? commandName,
-            branchLabel);
+            observedCommand ?? commandName);
 
         LearningJournal.RecordCapture(observedCommand, moves.Count, creates.Count, removedNodeIds.Count);
         if (modifies.Count > 0)
@@ -820,10 +818,7 @@ public static class CaptureService
 
         TimelineRepair.LearnFromUndo(doc, session, client, observedCommand, revivedGuids, createdGuids);
 
-        SelfLearnService.CaptureGroundTruth(doc, session, client, head);
-        SelfLearnService.ScheduleAutoCorrect(doc, session, head);
-
-        HistoryPanelHost.RefreshAll();
+        PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
     }
 
     private static string BuildBatchLabel(string action, IReadOnlyList<string> labels)

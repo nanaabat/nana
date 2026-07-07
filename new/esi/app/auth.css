@@ -1473,6 +1473,164 @@ html:has(.esi-checkout-page) body {
   opacity: 0.9;
 }
 
+.esi-checkout-split__pay-title {
+  margin: 0 0 1.15rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: rgba(0, 0, 0, 0.9);
+}
+
+/* "Invite applied" confirmation chip. */
+.esi-checkout-split__applied {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 0.6rem;
+  background: rgba(0, 0, 0, 0.025);
+}
+
+.esi-checkout-split__applied-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #0a7d3d;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.esi-checkout-split__applied-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  line-height: 1.2;
+}
+
+.esi-checkout-split__applied-label {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.esi-checkout-split__applied-code {
+  font-family: var(--esi-font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(0, 0, 0, 0.85);
+}
+
+/* Secure-payment trust line under the subscribe button. */
+.esi-checkout-split__secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0.7rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.esi-checkout-split__secure svg {
+  color: rgba(0, 0, 0, 0.55);
+}
+
+/* Reassurance note under the order summary total. */
+.esi-checkout-split__summary-note {
+  margin: 0.9rem 0 0;
+  font-size: 0.72rem;
+  color: var(--co-sum-dimmer);
+}
+
+/* Stripe Express Checkout (the green "Pay with Link" / wallet button). */
+.esi-express {
+  margin-bottom: 0.25rem;
+}
+
+.esi-checkout-split__or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0 1.15rem;
+  color: rgba(0, 0, 0, 0.4);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.esi-checkout-split__or::before,
+.esi-checkout-split__or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+/* Plain read-only email row (Link lives in the express button, not here). */
+.esi-checkout-split__email {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 0.6rem;
+  background: rgba(0, 0, 0, 0.025);
+  font-size: 0.88rem;
+}
+
+.esi-checkout-split__email-label {
+  color: rgba(0, 0, 0, 0.5);
+  font-weight: 500;
+}
+
+.esi-checkout-split__email-value {
+  color: rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Stripe Payment Element rendered inline within our own checkout design. */
+.esi-payment-element {
+  margin-top: 0.85rem;
+  min-height: 14rem;
+}
+
+.esi-payment-element .esi-checkout-split__submit {
+  margin-top: 1.1rem;
+}
+
+/* Billing address captured in our own design (feeds Stripe Tax). */
+.esi-checkout-split__address {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.esi-checkout-split__address-row {
+  display: grid;
+  grid-template-columns: 1fr 5rem;
+  gap: 0.5rem;
+}
+
+.esi-checkout-split__address select.esi-checkout-split__input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23666' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  padding-right: 1.9rem;
+}
+
 .esi-checkout-split__submit:disabled {
   opacity: 0.35;
   cursor: not-allowed;
@@ -2132,5 +2290,363 @@ html:has(.esi-waitlist-page) body {
   font-size: 0.92rem;
   line-height: 1.55;
   color: #86efac;
+}
+
+/* Beta program apply — /beta (dark auth shell) */
+.esi-beta-program-page {
+  --beta-hint: rgba(255, 255, 255, 0.62);
+  --beta-lede: rgba(255, 255, 255, 0.78);
+  --beta-border: rgba(255, 255, 255, 0.14);
+  --beta-surface: rgba(255, 255, 255, 0.05);
+  --beta-input-bg: rgba(255, 255, 255, 0.08);
+  --beta-slot-bg: rgba(255, 255, 255, 0.07);
+  --beta-slot-hover: rgba(255, 255, 255, 0.12);
+}
+
+.esi-beta-program-page__main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+.esi-beta-program__head {
+  margin-bottom: 2.25rem;
+}
+
+.esi-beta-program__kicker {
+  margin: 0 0 0.65rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--beta-hint);
+}
+
+.esi-beta-program__title {
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.85rem, 4.5vw, 2.35rem);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--esi-text, #f5f5f5);
+}
+
+.esi-beta-program__lede {
+  margin: 0;
+  line-height: 1.65;
+  font-size: 0.98rem;
+  color: var(--beta-lede);
+}
+
+.esi-beta-program__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 1.35rem 1.35rem 1.5rem;
+  border: 1px solid var(--beta-border);
+  border-radius: 14px;
+  background: var(--beta-surface);
+}
+
+.esi-beta-program__step {
+  padding: 1.15rem 0;
+  border-bottom: 1px solid var(--beta-border);
+}
+
+.esi-beta-program__step:last-of-type {
+  border-bottom: 0;
+}
+
+.esi-beta-program__step.is-pending .esi-beta-program__step-body {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.esi-beta-program__step-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.esi-beta-program__step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--beta-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--beta-hint);
+  flex-shrink: 0;
+}
+
+.esi-beta-program__step.is-active .esi-beta-program__step-num {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: var(--esi-text, #fff);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.esi-beta-program__step.is-complete .esi-beta-program__step-num {
+  border-color: rgba(134, 239, 172, 0.45);
+  color: #86efac;
+  background: rgba(134, 239, 172, 0.12);
+}
+
+.esi-beta-program__step-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--esi-text, #f5f5f5);
+}
+
+.esi-beta-program__step-lede {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--beta-hint);
+}
+
+.esi-beta-program__field {
+  display: block;
+}
+
+.esi-beta-program__input {
+  width: 100%;
+  padding: 0.72rem 0.85rem;
+  border: 1px solid var(--beta-border);
+  border-radius: 8px;
+  background: var(--beta-input-bg);
+  color: var(--esi-text, #f5f5f5);
+  font-size: 0.95rem;
+}
+
+.esi-beta-program__input::placeholder {
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.esi-beta-program__input:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.esi-beta-program__hint {
+  margin: 0.55rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--beta-hint);
+}
+
+.esi-beta-program__alert {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fcd34d;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.esi-beta-program__error {
+  margin: 0.75rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #fca5a5;
+}
+
+.esi-beta-program__booked {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(134, 239, 172, 0.35);
+  background: rgba(134, 239, 172, 0.08);
+  line-height: 1.5;
+  color: #d1fae5;
+}
+
+.esi-beta-program__booked strong {
+  color: #86efac;
+  font-weight: 600;
+}
+
+.esi-beta-program__booked span {
+  font-size: 0.86rem;
+  color: rgba(209, 250, 229, 0.85);
+}
+
+.esi-beta-program__submit-wrap {
+  padding-top: 1.25rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--beta-border);
+}
+
+.esi-beta-program__submit {
+  display: block;
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: #f5f5f5;
+  color: #0a0a0a;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.esi-beta-program__submit:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.esi-beta-program__submit:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.esi-beta-program__submit-hint {
+  margin-top: 0.75rem;
+  text-align: center;
+}
+
+.esi-beta-program__success-card {
+  padding: 1.25rem 1.35rem;
+  border-radius: 12px;
+  border: 1px solid rgba(134, 239, 172, 0.35);
+  background: rgba(134, 239, 172, 0.08);
+}
+
+.esi-beta-program__success {
+  margin: 0;
+  line-height: 1.65;
+  color: #d1fae5;
+}
+
+.esi-beta-program__have-code {
+  margin: 1.75rem 0 0;
+  font-size: 0.88rem;
+  color: var(--beta-hint);
+}
+
+.esi-beta-program__have-code a {
+  color: var(--esi-text, #f5f5f5);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esi-beta-scheduler__pick-label {
+  margin-bottom: 0.85rem;
+}
+
+.esi-beta-scheduler__day {
+  margin-bottom: 1.15rem;
+}
+
+.esi-beta-scheduler__day-label {
+  margin: 0 0 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--beta-hint);
+}
+
+.esi-beta-scheduler__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.esi-beta-scheduler__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 5.5rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--beta-border);
+  border-radius: 10px;
+  background: var(--beta-slot-bg);
+  color: var(--esi-text, #f5f5f5);
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.esi-beta-scheduler__slot:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: var(--beta-slot-hover);
+}
+
+.esi-beta-scheduler__slot:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.esi-beta-scheduler__slot--time-only {
+  align-items: center;
+  min-width: 4.75rem;
+  font-weight: 600;
+}
+
+.esi-beta-scheduler__time {
+  font-weight: 600;
+}
+
+.esi-beta-scheduler__host {
+  font-size: 0.72rem;
+  color: var(--beta-hint);
+}
+
+.esi-beta-scheduler__change,
+.esi-beta-scheduler__retry {
+  margin-top: 0.65rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  color: var(--beta-hint);
+}
+
+.esi-beta-scheduler__change:hover,
+.esi-beta-scheduler__retry:hover {
+  color: var(--esi-text, #fff);
+}
+
+.esi-beta-scheduler--booked {
+  padding: 0.15rem 0;
+}
+
+.esi-beta-scheduler--loading {
+  padding: 0.5rem 0;
+}
+
+.esi-checkout-split__beta-apply {
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted, #666);
+}
+
+.esi-waitlist-page__beta-foot {
+  margin-top: 1.5rem;
+  font-size: 0.88rem;
+  color: var(--esi-text-muted, #666);
+}
+
+.esi-pricing__beta-code-note {
+  margin: 0.65rem 0 0;
+  font-size: 0.78rem;
+  text-align: center;
+  color: var(--esi-text-muted, #666);
 }
 

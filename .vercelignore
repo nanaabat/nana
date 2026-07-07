@@ -1,25 +1,14 @@
-# esi-main builds new/esi only — keep CLI upload small
-**/node_modules
-**/.next
-**/out
-**/dist
-**/coverage
-**/.venv
-**/target
-**/*.tsbuildinfo
-.env*
-!.env.test.local.example
-!.env.main.local.example
-
-# Monorepo paths outside the Esi web app
-/apps
-/design
-/other
-/packages/ui
-/aba
-/ooo
-/connectors
-
-# Desktop Electron (not web)
-/new/desktop
-/new/esi/new/desktop
+# Monorepo deploy for esi-test (Root Directory: new/esi on Vercel)
+*
+!new/
+new/*
+!new/esi/
+new/esi/node_modules
+new/esi/.next
+new/esi/out
+new/esi/build
+new/esi/coverage
+new/esi/new/desktop
+new/esi/**/.env*
+!new/esi/**/.env.test.local.example
+!new/esi/**/.env.main.local.example

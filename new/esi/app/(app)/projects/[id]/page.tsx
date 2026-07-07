@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { ProjectMemoryPanel } from "@/components/projects/ProjectMemoryPanel";
+import { VaultConnectBanner } from "@/components/projects/VaultConnectBanner";
 import { VaultQuickSetup } from "@/components/projects/VaultQuickSetup";
 import { VaultLinkStrip } from "@/components/projects/VaultLinkStrip";
 import type { ProjectWithMeta } from "@/types/project";
@@ -42,6 +43,8 @@ export default function ProjectPage() {
     setOrigin(typeof window !== "undefined" ? window.location.origin : "");
   }, []);
 
+  const [showAdvancedSetup, setShowAdvancedSetup] = useState(false);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
@@ -51,6 +54,7 @@ export default function ProjectPage() {
       const q = params.toString();
       window.history.replaceState({}, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
     }
+    setShowAdvancedSetup(params.get("setup") === "1" || window.location.hash === "#connect");
   }, []);
 
   useEffect(() => {
@@ -110,7 +114,8 @@ export default function ProjectPage() {
   }
 
   const projectUrl = id && origin ? `${origin}/projects/${id}` : "";
-  const showQuickSetup = project.state_count === 0;
+  const isEmptyVault = project.state_count === 0;
+  const showFullSetup = isEmptyVault && (justCreated || showAdvancedSetup);
   const ownerLabel = project.owner_slug || "you";
 
   return (
@@ -122,8 +127,9 @@ export default function ProjectPage() {
         >
           <p className="text-sm font-medium text-[var(--esi-text)]">Vault created</p>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            Follow <strong className="text-[var(--esi-text)]">OOO quick setup</strong> below:
-            remote address, optional OOO CLI, and Esi Desktop folder bind.
+            Run <strong className="text-[var(--esi-text)]">OooConnect</strong> in Rhino on your saved
+            file — it binds the folder and syncs History. Use web upload only if this work never had
+            OOO History.
           </p>
         </div>
       )}
@@ -135,8 +141,15 @@ export default function ProjectPage() {
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">{project.description}</p>
           )}
           <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
-            Created {new Date(project.created_at).toLocaleDateString()} · {project.state_count}{" "}
-            {project.state_count === 1 ? "state" : "states"}
+            Created {new Date(project.created_at).toLocaleDateString()}
+            {isEmptyVault ? (
+              <> · Waiting for first History sync</>
+            ) : (
+              <>
+                {" "}
+                · {project.state_count} {project.state_count === 1 ? "state" : "states"}
+              </>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -150,16 +163,20 @@ export default function ProjectPage() {
         </div>
       </div>
 
-      {showQuickSetup && projectUrl ? (
+      {isEmptyVault ? (
         <div className="mt-6">
-          <VaultQuickSetup
-            vaultTitle={project.title}
-            vaultId={project.id}
-            webOrigin={origin}
-            vaultUrl={projectUrl}
-            ownerLabel={ownerLabel}
-            slug={project.slug}
-          />
+          {showFullSetup && projectUrl ? (
+            <VaultQuickSetup
+              vaultTitle={project.title}
+              vaultId={project.id}
+              webOrigin={origin}
+              vaultUrl={projectUrl}
+              ownerLabel={ownerLabel}
+              slug={project.slug}
+            />
+          ) : (
+            <VaultConnectBanner vaultTitle={project.title} vaultId={project.id} />
+          )}
         </div>
       ) : projectUrl ? (
         <VaultLinkStrip vaultUrl={projectUrl} vaultId={project.id} />

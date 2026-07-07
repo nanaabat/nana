@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TeamThoughtCard } from "@/components/time-travel/TeamThoughtCard";
-import { TEAM_THOUGHTS } from "@/lib/copy/team-thoughts";
-import { landing } from "@/components/landing/landing-content";
+import { landing } from "@/components/landing-aba/landing-content";
+import { fetchPublishedTeamNews } from "@/lib/db/team-content";
 
 export const metadata: Metadata = {
   title: "Time travel through thoughts · Esi",
@@ -10,7 +10,11 @@ export const metadata: Metadata = {
     "Notes from the Esi team — what we're building, why it matters, and how you can shape it.",
 };
 
-export default function TimeTravelIndexPage() {
+export const dynamic = "force-dynamic";
+
+export default async function TimeTravelIndexPage() {
+  const entries = await fetchPublishedTeamNews();
+
   return (
     <div className="esi-tt-index mx-auto max-w-3xl">
       <header className="esi-tt-index__head">
@@ -20,7 +24,7 @@ export default function TimeTravelIndexPage() {
       </header>
 
       <div className="esi-tt-index__list">
-        {TEAM_THOUGHTS.map((item) => (
+        {entries.map((item) => (
           <TeamThoughtCard key={item.slug} item={item} variant="row" />
         ))}
       </div>

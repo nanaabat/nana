@@ -33,6 +33,8 @@ public static class SaveSyncService
             OooDocumentIdentity.Stamp(doc, session.ProjectId!, endpoint, doc.Path);
             RhinoApp.WriteLine($"OOO: identity bound to this file ({doc.Name}) → project {session.ProjectId}.");
             Sync(doc, client, session);
+            if (EsiPlatformClient.IsConfigured)
+                EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId, ConnectService.VaultTitleFromDocument(doc));
             return;
         }
 
@@ -45,6 +47,8 @@ public static class SaveSyncService
 
         // Normal overwrite of the same file.
         Sync(doc, client, session);
+        if (EsiPlatformClient.IsConfigured && !string.IsNullOrEmpty(session.ProjectId))
+            EsiPlatformClient.SyncVaultTitleFireAndForget(session.ProjectId, ConnectService.VaultTitleFromDocument(doc));
     }
 
     private static void Sync(RhinoDoc doc, OooHttpClient client, DocumentSession session)
@@ -80,7 +84,9 @@ public static class SaveSyncService
         anchor.Protocol = VaultAnchor.DefaultProtocol;
         anchor.EngineProfileId = Environment.GetEnvironmentVariable("OOO_ENGINE_PROFILE_ID")
             ?? VaultAnchor.DefaultEngineProfileId;
-        anchor.EsiProjectUrl = Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
+        anchor.EsiProjectUrl = session.EsiProjectUrl
+            ?? EsiPlatformClient.ResolveEsiProjectUrl(session.ProjectId)
+            ?? Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
         anchor.HostPath = doc.Path;
         anchor.LastSyncedRecordId = syncRecordId;
         anchor.Save(doc.Path!);

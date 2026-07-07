@@ -15,7 +15,7 @@ version = "0.1.0"
 edition = "2021"
 license = "LicenseRef-OOO-Proprietary"
 repository = "https://github.com/nanaabat/nana"
-rust-version = "1.78"
+rust-version = "1.85"
 
 [workspace.dependencies]
 chrono = { version = "0.4", features = ["serde"] }

@@ -1,4 +1,4 @@
-/** iPad scroll turn — edge profile → front-facing. */
+/** iPad scroll turn — Image 1 (edge) → Image 3 (face). */
 
 export function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
@@ -9,7 +9,7 @@ export function smoothstep(t: number) {
   return x * x * (3 - 2 * x);
 }
 
-/** 0 = thin side profile, 1 = front-facing. */
+/** 0 = thin side profile, 1 = front-facing (Apple Image 3). */
 export function chapterTabletTurn(beat: number) {
   return smoothstep(beat);
 }

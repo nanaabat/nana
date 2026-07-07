@@ -6,17 +6,22 @@ import "./theme-light-surfaces.css";
 import "./theme-forced.css";
 import "./workspace-landing-theme.css";
 import "./landing-aba.css";
+import "./landing-aba-dark.css";
 import "./landing-anime-stories.css";
 import "./landing-chapters.css";
 import "./landing-chronicle-demo.css";
 import "./landing-fashion-collab.css";
 import "./landing-neo-feature.css";
 import "./landing-desktop-showcase.css";
+import "./landing-desktop-bento.css";
 import "./landing-time-travel-news.css";
 import "./landing-time-travel-invite.css";
 import "./landing-join-team.css";
+import "./landing-mobile.css";
 import "./landing-closer-apple.css";
 import { ThemeOverride } from "@/components/ThemeOverride";
+import { SitePageAnalytics } from "@/components/analytics/SitePageAnalytics";
+import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 
 export const metadata: Metadata = {
   title: "Esi · The design time machine",
@@ -34,15 +39,25 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeBootstrap = `(function(){try{var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/";if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(join|changelog|time-travel)(\\/|$)/.test(path);t=marketingLight?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
+const themeBootstrap = `(function(){try{var FOLLOW=${JSON.stringify(OS_FOLLOW_HOSTS)};var p=new URLSearchParams(location.search),t=p.get("esi-theme"),path=location.pathname||"/",host=location.hostname,followOs=FOLLOW.indexOf(host)!==-1||host.indexOf("esi-test-git-")===0;if(t!=="light"&&t!=="dark"){var marketingLight=path==="/"||/^\\/(join|changelog|time-travel)(\\/|$)/.test(path);t=(marketingLight&&!followOs)?"light":(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}document.documentElement.dataset.esiTheme=t;document.documentElement.style.colorScheme=t;document.cookie="esi-theme="+t+"; path=/; max-age=31536000; SameSite=Lax";if(p.get("embed")==="1")document.documentElement.classList.add("esi-embed-root")}catch(e){}})();`;
 
-export default function RootLayout({
+/** Before paint: refresh on / always opens at the hero dial, not a chapter hash. */
+const landingHomeBootstrap = `(function(){try{var path=location.pathname||"/";if(path!=="/")return;function pinHero(){history.scrollRestoration="manual";sessionStorage.setItem("esi-landing-fresh","1");if(location.hash){history.replaceState(null,"",path+location.search)}window.scrollTo(0,0)}pinHero();window.addEventListener("pageshow",function(e){if(e.persisted)pinHero()})}catch(e){}})();`;
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  const theme =
+    h.get("x-esi-theme") === "dark" || h.get("x-esi-theme") === "light"
+      ? h.get("x-esi-theme")!
+      : "light";
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-esi-theme={theme} style={{ colorScheme: theme }} suppressHydrationWarning>
       <body
         className="antialiased"
         style={{ fontFamily: "system-ui, sans-serif" }}
@@ -51,7 +66,11 @@ export default function RootLayout({
         <Script id="esi-theme-bootstrap" strategy="beforeInteractive">
           {themeBootstrap}
         </Script>
+        <Script id="esi-landing-home-bootstrap" strategy="beforeInteractive">
+          {landingHomeBootstrap}
+        </Script>
         <ThemeOverride />
+        <SitePageAnalytics />
         {children}
       </body>
     </html>

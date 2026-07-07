@@ -16,7 +16,20 @@ export async function requireOooBetaAccess(
     };
   }
 
-  const session = await buildOooSessionPayload(userId);
+  let session;
+  try {
+    session = await buildOooSessionPayload(userId);
+  } catch (err) {
+    console.error("[requireOooBetaAccess]", err);
+    return {
+      ok: false,
+      response: jsonError(request, 503, {
+        code: "session_unavailable",
+        message: "Could not verify your subscription. Try again in a minute.",
+      }),
+    };
+  }
+
   if (!session.ready) {
     const message =
       session.block_reason === "subscription_missing"

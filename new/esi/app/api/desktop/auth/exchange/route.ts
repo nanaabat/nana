@@ -22,11 +22,26 @@ export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
 
   // We expect desktop_auth_requests to have been finalized already (browser signed in).
-  const { data, error } = await supabase
-    .from("desktop_auth_requests")
-    .select("id,status,user_id,supabase_access_token,supabase_refresh_token")
-    .eq("exchange_key_hash", exchangeKeyHash)
-    .maybeSingle();
+  const fetchWith = (includeRefresh: boolean) =>
+    supabase
+      .from("desktop_auth_requests")
+      .select(
+        includeRefresh
+          ? "id,status,user_id,supabase_access_token,supabase_refresh_token"
+          : "id,status,user_id,supabase_access_token"
+      )
+      .eq("exchange_key_hash", exchangeKeyHash)
+      .maybeSingle();
+
+  let { data, error } = await fetchWith(true);
+  const errorMessage = String(error?.message || "");
+  const missingRefreshColumn =
+    Boolean(errorMessage) &&
+    /supabase_refresh_token/i.test(errorMessage) &&
+    /(column|schema cache|does not exist|relation)/i.test(errorMessage);
+  if (missingRefreshColumn) {
+    ({ data, error } = await fetchWith(false));
+  }
 
   if (error) {
     return NextResponse.json(
@@ -35,18 +50,28 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!data) {
+  const row = (data as
+    | {
+        id: string;
+        status: string;
+        user_id: string | null;
+        supabase_access_token: string | null;
+        supabase_refresh_token?: string | null;
+      }
+    | null);
+
+  if (!row) {
     return NextResponse.json({ error: "Invalid or expired exchange key" }, { status: 401 });
   }
 
-  if (data.status !== "authenticated") {
+  if (row.status !== "authenticated") {
     return NextResponse.json(
-      { error: "Auth handoff not complete yet", status: data.status },
+      { error: "Auth handoff not complete yet", status: row.status },
       { status: 409 }
     );
   }
 
-  if (!data.supabase_access_token) {
+  if (!row.supabase_access_token) {
     return NextResponse.json(
       { error: "Auth finalized but token missing on server" },
       { status: 500 }
@@ -56,7 +81,7 @@ export async function POST(request: Request) {
   const { error: updateError } = await supabase
     .from("desktop_auth_requests")
     .update({ status: "exchanged", exchanged_at: new Date().toISOString() })
-    .eq("id", data.id);
+    .eq("id", row.id);
 
   if (updateError) {
     return NextResponse.json(
@@ -68,10 +93,10 @@ export async function POST(request: Request) {
   // Desktop uses access token in `Authorization: Bearer <token>`; refresh token is stored locally
   // to renew JWTs via POST /api/desktop/auth/refresh (see route next to this file).
   return NextResponse.json({
-    token: data.supabase_access_token,
-    refresh_token: data.supabase_refresh_token ?? null,
+    token: row.supabase_access_token,
+    refresh_token: row.supabase_refresh_token ?? null,
     token_type: "Bearer",
-    user_id: data.user_id,
+    user_id: row.user_id,
   });
 }
 

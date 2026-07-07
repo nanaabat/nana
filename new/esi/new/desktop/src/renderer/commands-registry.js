@@ -37,11 +37,11 @@
         "3D (blocked): model checkpoints, layer snapshots, and clash sets per state need a backend — not available from desktop yet.",
     },
     compare: {
-      status: STATUS.STUB,
+      status: STATUS.LIVE,
       dimension: "both",
-      label: "Compare on web",
+      label: "OOO compare",
       message:
-        "Compare: opening project on web — full diff/compare UI is not in the desktop build yet.",
+        "Compare: Vault map → Inspector has OOO Chronicle past vs present (raster diff) when signed in; full Chronicle UI stays on the web.",
     },
     refresh: {
       status: STATUS.LIVE,

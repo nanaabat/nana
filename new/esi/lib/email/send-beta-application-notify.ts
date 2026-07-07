@@ -1,0 +1,49 @@
+import { parseAdminEmails } from "@/lib/billing/admin";
+import { env } from "@/config/env";
+import { sendResendEmail } from "@/lib/email/resend";
+
+export type BetaApplicationNotifyInput = {
+  applicantEmail: string;
+  introCallBookedAt: string;
+  introHostEmail?: string | null;
+  introHostName?: string | null;
+};
+
+export async function sendBetaApplicationNotify(input: BetaApplicationNotifyInput) {
+  const admins = parseAdminEmails();
+  if (!admins.length) {
+    return { ok: false as const, reason: "no_admins" as const };
+  }
+
+  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin`;
+  const when = new Date(input.introCallBookedAt).toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: env.ESI_BETA_SCHEDULER_TIMEZONE?.trim() || "America/New_York",
+  });
+
+  const hostDetail = input.introHostEmail
+    ? `${input.introHostName ? `${input.introHostName} · ` : ""}${input.introHostEmail}`
+    : null;
+
+  const subject = `Esi Beta application — ${input.applicantEmail}`;
+  const text = `New Esi beta application
+
+Applicant: ${input.applicantEmail}
+Intro call: ${when}
+${hostDetail ? `Host: ${hostDetail}\n` : ""}
+Review in admin: ${adminUrl}
+`;
+
+  const html = `<!DOCTYPE html>
+<html><body style="font-family: Georgia, serif; line-height: 1.6; max-width: 560px; margin: 0 auto; padding: 24px;">
+  <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">Esi · Beta</p>
+  <h1 style="font-size: 22px; font-weight: 500;">New beta application</h1>
+  <p><strong>Applicant:</strong> ${input.applicantEmail}</p>
+  <p><strong>Intro call:</strong> ${when}</p>
+  ${hostDetail ? `<p><strong>Host:</strong> ${hostDetail}</p>` : ""}
+  <p><a href="${adminUrl}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;">Open admin →</a></p>
+</body></html>`;
+
+  return sendResendEmail({ to: admins, subject, html, text });
+}

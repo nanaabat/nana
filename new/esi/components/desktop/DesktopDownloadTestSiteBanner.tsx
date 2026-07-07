@@ -12,9 +12,9 @@ export function DesktopDownloadTestSiteBanner() {
     <div
       role="region"
       aria-label="Test environment notice"
-      className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-[var(--esi-text)]"
+      className="rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-4 py-3 text-sm text-[var(--esi-text)]"
     >
-      <p className="font-semibold text-amber-200/95">You’re on the test website (test-esi-web)</p>
+      <p className="font-semibold text-[var(--esi-text)]">You’re on the test website (test-esi-web)</p>
       <p className="mt-2 text-[var(--esi-text-muted)]">
         <strong className="text-[var(--esi-text)]">Windows installers come in two CPU types.</strong> The
         filename always says which one: look for <code className="rounded bg-[var(--esi-bg)] px-1">Windows-x64</code>{" "}

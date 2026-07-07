@@ -9,15 +9,10 @@ export type WaitlistVisual =
   | "org-chronicle";
 
 export const waitlistBetaBlock = {
-  kicker: "Try the time machine",
-  line: "Client wants last week's version? Scrub back — don't rebuild from scratch.",
-  hint: "We'll email a beta code. Pair a folder, travel backward through every save.",
-  ctaLabel: "Get beta code",
-  haveCodeLabel: "Got a code?",
-  tryLabel: "Start scrubbing",
+  panelNote: "Pro beta is invite-only.",
+  tryLabel: "Join beta program",
+  applyHref: "/beta",
   checkoutHref: "/checkout",
-  successMessage: "Check your inbox — your timeline is waiting.",
-  panelNote: "Pro beta is live — every save remembered.",
 } as const;
 
 export const waitlistPageCopy = {
@@ -31,7 +26,7 @@ export const waitlistPageCopy = {
 export const waitlistBetaCta = {
   line: waitlistBetaBlock.panelNote,
   linkLabel: waitlistBetaBlock.tryLabel,
-  href: waitlistBetaBlock.checkoutHref,
+  href: waitlistBetaBlock.applyHref,
 } as const;
 
 export type WaitlistTierContent = {

@@ -16,12 +16,18 @@ const PAGE_META: Record<string, PageMeta> = {
     eyebrow: "Private · Time machine",
     title: "Chronicle",
     primaryAction: { label: "Link vault", href: "/projects/new" },
-    secondaryAction: { label: "Get OOO", href: "/get-ooo" },
+    secondaryAction: { label: "Echo", href: "/echo" },
   },
   "/dashboard": {
     eyebrow: "Public",
     title: "Portfolio",
-    secondaryAction: { label: "Edit profile", href: "/settings" },
+    secondaryAction: { label: "Echo", href: "/echo" },
+  },
+  "/echo": {
+    eyebrow: "Beta · Memory",
+    title: "Echo",
+    primaryAction: { label: "Open Time Machine", href: "/studio" },
+    secondaryAction: { label: "Portfolio", href: "/dashboard" },
   },
   "/projects": {
     eyebrow: "Vaults",
@@ -44,17 +50,29 @@ const PAGE_META: Record<string, PageMeta> = {
     eyebrow: "Account",
     title: "Settings",
   },
+  "/beta-lounge": {
+    eyebrow: "Beta engineers",
+    title: "Beta Lounge",
+  },
+  "/team-chat": {
+    eyebrow: "Team · Internal",
+    title: "Team chat",
+  },
+  "/admin": {
+    eyebrow: "Team · Internal",
+    title: "Admin",
+  },
   "/connect/rhino": {
-    eyebrow: "Rhino",
-    title: "Connect OOO for Rhino",
-    primaryAction: { label: "Open studio", href: "/studio" },
-    secondaryAction: { label: "Get OOO", href: "/get-ooo" },
+    eyebrow: "Echo",
+    title: "Set up Echo",
+    primaryAction: { label: "Open Time Machine", href: "/studio" },
+    secondaryAction: { label: "Portfolio", href: "/dashboard" },
   },
   "/get-ooo": {
-    eyebrow: "Download",
-    title: "Get OOO",
-    primaryAction: { label: "Open studio", href: "/studio" },
-    secondaryAction: { label: "Billing", href: "/billing" },
+    eyebrow: "Echo",
+    title: "Echo",
+    primaryAction: { label: "Open Time Machine", href: "/studio" },
+    secondaryAction: { label: "Dashboard", href: "/dashboard?echo=setup" },
   },
 };
 
@@ -71,6 +89,8 @@ interface AppLayoutClientProps {
   userDisplayName: string;
   userEmail: string;
   planLabel: string;
+  isAdmin?: boolean;
+  isBetaEngineer?: boolean;
 }
 
 export function AppLayoutClient({
@@ -78,6 +98,8 @@ export function AppLayoutClient({
   userDisplayName,
   userEmail,
   planLabel,
+  isAdmin = false,
+  isBetaEngineer = false,
 }: AppLayoutClientProps) {
   const pathname = usePathname() ?? "/studio";
   const meta = metaForPath(pathname);
@@ -92,6 +114,8 @@ export function AppLayoutClient({
         userDisplayName={userDisplayName}
         userEmail={userEmail}
         planLabel={planLabel}
+        isAdmin={isAdmin}
+        isBetaEngineer={isBetaEngineer}
       >
         {children}
       </AppShell>

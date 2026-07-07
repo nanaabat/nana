@@ -5,14 +5,11 @@
 
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { planLimits } from "@/lib/constants/plans";
+import { canAddProject, resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { DESCRIPTION_MAX_WORDS } from "@/lib/constants/project-create";
 import { ownerSlugFromEmail, ownerSlugFromUserMetadata, slugify } from "@/lib/utils/slug";
-import type { PlanSlug } from "@/types/user";
 import type { Project, ProjectWithMeta, WatchLevel } from "@/types/project";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-
-const DEFAULT_PLAN: PlanSlug = "free";
 
 const PROJECT_SELECT =
   "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count";
@@ -144,11 +141,10 @@ export async function createProject(
 ): Promise<{ project: ProjectWithMeta } | { limitReached: true; existing: ProjectWithMeta[] }> {
   const ownerId = user.id;
   const supabase = await createSupabaseServerClient();
-  const plan = DEFAULT_PLAN;
-  const limit = planLimits[plan].projects;
+  const plan = await resolvePlanForUser(ownerId, user.email);
 
   const existing = await listProjectsForUser(ownerId);
-  if (existing.length >= limit) return { limitReached: true, existing };
+  if (!canAddProject(plan, existing)) return { limitReached: true, existing };
 
   const owner_slug = publicOwnerHandle(user);
   let baseSlug = input.slugOverride?.trim()

@@ -2,7 +2,7 @@
 # Build: docker build -t ooo-core .
 # Run:   docker run -p 8080:8080 -v ooo-data:/data ooo-core
 
-FROM rust:1.78-bookworm AS builder
+FROM rust:1.85-bookworm AS builder
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates

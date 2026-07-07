@@ -26,20 +26,62 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Remind EchoSetup version bump
+        shell: pwsh
+        run: |
+          Write-Host "::notice::If this release ships new plugin behavior, bump ECHO_SETUP_VERSION in new/esi/lib/rhino/echo-setup-version.ts so testers can tell installs apart."
+
       - name: Build and pack
         shell: pwsh
         working-directory: ooo/connectors/ooo-for-rhino
+        env:
+          CI: true
         run: .\scripts\build-all.ps1 -Pack
+
+      - name: Verify artifacts
+        shell: pwsh
+        working-directory: ooo/connectors/ooo-for-rhino
+        run: |
+          Get-ChildItem dist | Format-Table Name, Length
+          if (-not (Test-Path dist/rhino7.zip)) { throw "Missing dist/rhino7.zip" }
+          if (-not (Test-Path dist/rhino8.zip)) { throw "Missing dist/rhino8.zip" }
+
+      - name: Sync zips for esi-test bundle fallback
+        shell: pwsh
+        run: |
+          $dest = "new/esi/data/rhino-beta"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item "ooo/connectors/ooo-for-rhino/dist/rhino7.zip" $dest -Force
+          Copy-Item "ooo/connectors/ooo-for-rhino/dist/rhino8.zip" $dest -Force
+          foreach ($v in @("7","8")) {
+            $tmp = Join-Path $env:RUNNER_TEMP "rhino-extract-$v"
+            Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+            Expand-Archive (Join-Path $dest "rhino$v.zip") -DestinationPath $tmp -Force
+            $rhp = Get-ChildItem $tmp -Recurse -Filter "Ooo.Rhino.rhp" | Select-Object -First 1
+            if (-not $rhp) { throw "Ooo.Rhino.rhp missing in rhino$v.zip" }
+            Copy-Item $rhp.FullName (Join-Path $dest "Ooo.Rhino.rhp$v") -Force
+          }
 
       - name: Publish GitHub release (rhino-beta)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: rhino-beta
           name: OOO for Rhino (beta)
+          prerelease: true
+          make_latest: false
           body: |
             Paid beta plugin builds for Rhino 7 and 8.
             esi-test downloads via `/api/rhino/download` when `ESI_RHINO_PLUGIN_RELEASE_BASE_URL` points here.
+            Private repo: set `ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN` on Vercel, or use bundled zips under `new/esi/data/rhino-beta/`.
           files: |
             ooo/connectors/ooo-for-rhino/dist/rhino7.zip
             ooo/connectors/ooo-for-rhino/dist/rhino8.zip
           fail_on_unmatched_files: true
+
+      - name: Commit esi-test bundle zips
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Sync Rhino beta plugin zips to esi-test bundle."
+          file_pattern: new/esi/data/rhino-beta/*
+          branch: staging
+          skip_dirty_check: true

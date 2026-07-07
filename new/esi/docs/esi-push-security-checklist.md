@@ -12,6 +12,7 @@ Use this **right before** merging to `staging`/`main`, cutting a desktop release
 | **PAT scope (GitHub private releases)** | `ESI_DESKTOP_RELEASE_AUTH_TOKEN` should be **minimal** (e.g. classic `repo` for private release assets). Rotate if leaked or an employee leaves. |
 | **Server-only vars** | `ESI_DESKTOP_*` download URLs and tokens are **server** env vars — never prefix with `NEXT_PUBLIC_` unless you intend to expose them in the browser bundle. |
 | **Supabase** | Production uses **live** keys only on **esi-main**; test project on **esi-test**. Auth redirect URLs include both hosts where users sign in. |
+| **Supabase migrations** | If the branch adds/changes `new/esi/supabase/migrations/*.sql`, apply them on the matching DB **before** shipping. Check with: `npm run migrations:pending --prefix new/esi` (from repo root). See [`supabase-migrations-before-release.md`](supabase-migrations-before-release.md). |
 
 ---
 

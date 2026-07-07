@@ -34,25 +34,39 @@ export async function finalizeDesktopAuthRequest(
     user.email ??
     null;
 
-  const updatePayload = {
+  const updatePayloadBase = {
     user_id: user.id,
     user_email: user.email ?? null,
     user_display_name: displayName,
     status: "authenticated" as const,
     authenticated_at: new Date().toISOString(),
     supabase_access_token: token,
+  };
+  const updatePayloadWithRefresh = {
+    ...updatePayloadBase,
     supabase_refresh_token: refreshToken,
   };
 
   const admin = createSupabaseServiceRoleClient();
   const client = admin ?? supabase;
 
-  const { data: updatedRows, error } = await client
-    .from("desktop_auth_requests")
-    .update(updatePayload)
-    .eq("exchange_key_hash", exchangeKeyHash)
-    .eq("status", "pending")
-    .select("id");
+  const updateOnce = async (payload: Record<string, unknown>) =>
+    client
+      .from("desktop_auth_requests")
+      .update(payload)
+      .eq("exchange_key_hash", exchangeKeyHash)
+      .eq("status", "pending")
+      .select("id");
+
+  let { data: updatedRows, error } = await updateOnce(updatePayloadWithRefresh);
+  const errorMessage = String(error?.message || "");
+  const missingRefreshColumn =
+    Boolean(errorMessage) &&
+    /supabase_refresh_token/i.test(errorMessage) &&
+    /(column|schema cache|does not exist|relation)/i.test(errorMessage);
+  if (missingRefreshColumn) {
+    ({ data: updatedRows, error } = await updateOnce(updatePayloadBase));
+  }
 
   if (error) {
     return { ok: false, status: 500, error: error.message };

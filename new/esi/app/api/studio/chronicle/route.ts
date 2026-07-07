@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { getProfileByUserId } from "@/lib/db/profiles";
 import { listStudioChronicleForUser } from "@/lib/db/states";
 import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
 import { NextResponse } from "next/server";
@@ -10,8 +11,14 @@ export async function GET() {
   }
 
   try {
-    const vaults = await listStudioChronicleForUser(user);
-    return NextResponse.json({ vaults });
+    const [vaults, profile] = await Promise.all([
+      listStudioChronicleForUser(user),
+      getProfileByUserId(user.id),
+    ]);
+    return NextResponse.json({
+      vaults,
+      creatorHandle: profile?.handle?.trim() || null,
+    });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Failed to load studio Chronicle";
     if (isDatabaseSetupErrorMessage(message)) {

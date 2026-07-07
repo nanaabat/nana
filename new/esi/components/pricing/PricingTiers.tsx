@@ -16,6 +16,7 @@ import {
   type PricingColumnId,
   type PricingTierId,
 } from "@/lib/pricing/tiers";
+import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
 import type { SubscriptionSummary } from "@/types/billing";
 
@@ -48,7 +49,7 @@ type PricingTiersProps = {
 
 function ctaLabel(columnId: PricingColumnId, tier: (typeof pricingTiers)[PricingTierId]): string {
   if (columnId === "free") return "Get started";
-  if (tier.checkout) return `Get ${tier.label}`;
+  if (tier.checkout) return "Join beta program";
   if (columnId === "teams") return "Join waitlist";
   if (columnId === "enterprise") return "Join waitlist";
   return "Join waitlist";
@@ -95,7 +96,7 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
       if (columnId === "free") {
         return isLoggedIn
           ? { href: "/dashboard", label: "Open dashboard", primary: false }
-          : { href: "/login", label, primary: false };
+          : { href: "/begin", label, primary: true };
       }
 
       if (tier.status === "coming_soon") {
@@ -103,14 +104,17 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
       }
 
       if (tier.checkout) {
-        const path = checkoutPathForTier(tierId, billingCycle) ?? buildCheckoutPath({ cycle: billingCycle });
-        return { href: path, label, primary: true };
+        return { href: buildBetaProgramPath(), label, primary: true };
       }
 
       return { href: buildWaitlistPath(tierId), label, primary: false };
     },
     [billing, billingCycle, isBilling, isLoggedIn],
   );
+
+  const goToBetaProgram = useCallback(() => {
+    router.push(buildBetaProgramPath());
+  }, [router]);
 
   const goToCheckout = useCallback(() => {
     router.push(
@@ -216,7 +220,11 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
                               setSelected((s) => ({ ...s, [column.id]: opt.id }));
                               return;
                             }
-                            goToCheckout();
+                            if (isBilling) {
+                              goToCheckout();
+                              return;
+                            }
+                            goToBetaProgram();
                             return;
                           }
                           const optTier = pricingTiers[opt.id];
@@ -262,13 +270,19 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
                   </span>
                 ) : cta && "href" in cta && cta.href ? (
                   tier.checkout && !isBilling ? (
-                    <button
-                      type="button"
-                      className={`esi-pricing__cta${isPrimary ? " esi-pricing__cta--primary" : ""}`}
-                      onClick={goToCheckout}
-                    >
-                      {cta.label}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className={`esi-pricing__cta${isPrimary ? " esi-pricing__cta--primary" : ""}`}
+                        onClick={goToBetaProgram}
+                      >
+                        {cta.label}
+                      </button>
+                      <p className="esi-pricing__beta-code-note">
+                        Have an invite code?{" "}
+                        <Link href={buildCheckoutPath({ cycle: billingCycle })}>Checkout →</Link>
+                      </p>
+                    </>
                   ) : (
                     <Link
                       href={cta.href}

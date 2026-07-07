@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getProjectById } from "@/lib/db/projects";
-import { createCommitState, listStatesForProject } from "@/lib/db/states";
+import { CommitConflictError, createCommitState, listStatesForProject } from "@/lib/db/states";
 import {
   isProjectMemorySchemaRelatedError,
   projectMemorySchemaErrorUserMessage,
 } from "@/lib/utils/db-setup";
-import type { StateLaneKey, StateLineageType } from "@/types/state";
+import { parseOtherArtifactsFromFormData } from "@/lib/ooo/parse-other-artifacts-form";
+import type { OooVersion, StateLaneKey, StateLineageType } from "@/types/state";
 
 const VALID_LANES: StateLaneKey[] = ["model", "drawings", "presentation", "other"];
 const VALID_LINEAGES: StateLineageType[] = [
@@ -14,6 +15,14 @@ const VALID_LINEAGES: StateLineageType[] = [
   "derived_from",
   "restores",
   "forks_from",
+];
+const VALID_OOO_VERSIONS: OooVersion[] = [
+  "auto",
+  "moment",
+  "echo",
+  "trace",
+  "snapshot",
+  "chronicle",
 ];
 
 export async function GET(
@@ -84,6 +93,22 @@ export async function POST(
 
   const parentStateIdRaw = String(form.get("parent_state_id") ?? "").trim();
   const parentStateId = parentStateIdRaw || null;
+  const branchNameRaw = String(form.get("branch_name") ?? "").trim();
+  const branchName = branchNameRaw
+    ? branchNameRaw.replace(/\s+/g, "-").replace(/[^a-zA-Z0-9._-]+/g, "").slice(0, 80)
+    : null;
+
+  const oooVersionRaw = String(form.get("ooo_version") ?? "").trim().toLowerCase();
+  /** `none` or empty = no OOO tag on the state (desktop simplified picker). */
+  const oooVersion: OooVersion | null =
+    !oooVersionRaw || oooVersionRaw === "none"
+      ? null
+      : VALID_OOO_VERSIONS.includes(oooVersionRaw as OooVersion)
+        ? (oooVersionRaw as OooVersion)
+        : null;
+  if (oooVersionRaw && oooVersionRaw !== "none" && !oooVersion) {
+    return NextResponse.json({ error: "Invalid OOO version" }, { status: 400 });
+  }
 
   const lineageRaw = String(form.get("lineage_type") ?? "").trim();
   const lineageType = lineageRaw
@@ -101,36 +126,93 @@ export async function POST(
     );
   }
 
+  const primaryMode = String(form.get("primary_mode") ?? "").trim().toLowerCase();
   const primaryFile = form.get("primary_file");
-  if (!(primaryFile instanceof File) || primaryFile.size <= 0) {
+  const primaryHashAlgo = String(form.get("primary_hash_algo") ?? "sha256").trim().toLowerCase();
+  const primaryBlobHash = String(form.get("primary_blob_hash") ?? "").trim().toLowerCase();
+  const primaryByteSize = Number(form.get("primary_byte_size") ?? 0) || 0;
+  const primaryFilename = String(form.get("primary_filename") ?? "").trim();
+  const primaryMimeType = String(form.get("primary_mime_type") ?? "").trim();
+  const primaryAllowMissingBlob = String(form.get("primary_allow_missing_blob") ?? "").trim() === "1";
+  if (primaryMode === "cas_ref") {
+    if (primaryHashAlgo !== "sha256" || !primaryBlobHash) {
+      return NextResponse.json({ error: "Invalid primary CAS reference" }, { status: 400 });
+    }
+  } else if (!(primaryFile instanceof File) || primaryFile.size <= 0) {
     return NextResponse.json({ error: "Primary file is required" }, { status: 400 });
   }
 
   const previewFile = form.get("preview_file");
   const primarySha = String(form.get("primary_sha256") ?? "").trim();
   const previewSha = String(form.get("preview_sha256") ?? "").trim();
+  const primaryRelativePathRaw = String(form.get("primary_relative_path") ?? "").replace(/\\/g, "/").trim();
+  const previewRelativePathRaw = String(form.get("preview_relative_path") ?? "").replace(/\\/g, "/").trim();
+  const primaryRelativePath = primaryRelativePathRaw && !primaryRelativePathRaw.includes("..")
+    ? primaryRelativePathRaw.replace(/^\/+/, "").slice(0, 500)
+    : null;
+  const previewRelativePath = previewRelativePathRaw && !previewRelativePathRaw.includes("..")
+    ? previewRelativePathRaw.replace(/^\/+/, "").slice(0, 500)
+    : null;
+  const expectedParentStateIdRaw = String(form.get("expected_parent_state_id") ?? "").trim();
+  const expectedParentStateId = expectedParentStateIdRaw || null;
+
+  const { otherArtifacts, error: otherParseErr } = parseOtherArtifactsFromFormData(form);
+  if (otherParseErr) {
+    return NextResponse.json({ error: otherParseErr }, { status: 400 });
+  }
 
   try {
     const state = await createCommitState(user, {
       projectId: id,
       commitMessage,
+      branchName,
       laneKey: (laneKey as StateLaneKey) || null,
+      oooVersion,
       parentStateId,
+      expectedParentStateId,
       lineageType: (lineageType as StateLineageType) || null,
-      primaryFile: {
-        file: primaryFile,
-        sha256: primarySha || "pending",
-      },
+      primaryFile:
+        primaryMode === "cas_ref"
+          ? {
+              file: null,
+              sha256: primaryBlobHash || primarySha || "pending",
+              hashAlgo: "sha256",
+              byteSize: primaryByteSize > 0 ? primaryByteSize : null,
+              filename: primaryFilename || null,
+              mimeType: primaryMimeType || null,
+              allowMissingBlob: primaryAllowMissingBlob,
+              sourceRelativePath: primaryRelativePath,
+            }
+          : {
+              file: primaryFile as File,
+              sha256: primarySha || "pending",
+              sourceRelativePath: primaryRelativePath,
+            },
       previewFile:
         previewFile instanceof File && previewFile.size > 0
           ? {
               file: previewFile,
               sha256: previewSha || "pending",
+              sourceRelativePath: previewRelativePath,
             }
           : null,
+      otherArtifacts: otherArtifacts.length ? otherArtifacts : undefined,
     });
     return NextResponse.json({ state });
   } catch (e) {
+    if (e instanceof CommitConflictError) {
+      return NextResponse.json(
+        {
+          error: e.message,
+          conflict: {
+            expected_parent_state_id: e.expectedParentStateId,
+            actual_parent_state_id: e.actualParentStateId,
+            current_state_id: e.currentStateId,
+          },
+        },
+        { status: 409 }
+      );
+    }
     const raw = e instanceof Error ? e.message : "Failed to create state";
     const message = isProjectMemorySchemaRelatedError(raw)
       ? projectMemorySchemaErrorUserMessage("try again")

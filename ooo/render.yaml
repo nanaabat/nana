@@ -1,0 +1,26 @@
+# Render blueprint — OOO Core for esi-test (Fly.io alternative).
+# Dashboard: New → Blueprint → connect repo → set root to `ooo/` or use this file from repo root.
+#
+# Free plan: no persistent disk (OK for smoke tests; chronicle data in /data resets on redeploy).
+# Starter + disk: uncomment `disk` and set plan to starter (~$7/mo) for production-like esi-test.
+
+services:
+  - type: web
+    name: ooo-esi-test
+    runtime: docker
+    rootDir: ooo
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: virginia
+    healthCheckPath: /health
+    envVars:
+      - key: OOO_DATA_DIR
+        value: /data
+      - key: OOO_CORE_AUTH_SECRET
+        sync: false
+    # Persistent chronicle data (recommended for real Rhino testing):
+    # plan: starter
+    # disk:
+    #   name: ooo-data
+    #   mountPath: /data
+    #   sizeGB: 1

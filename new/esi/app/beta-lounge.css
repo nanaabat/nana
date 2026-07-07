@@ -1,0 +1,338 @@
+/* Beta Lounge — workspace-scoped community for active beta engineers */
+
+.esi-beta-lounge {
+  max-width: 72rem;
+  color: var(--esi-text);
+}
+
+.esi-beta-lounge__hero {
+  margin-bottom: 1.25rem;
+}
+
+.esi-beta-lounge__eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-lounge__title {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.esi-beta-lounge__lede {
+  margin: 0.5rem 0 0;
+  max-width: 42rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-lounge__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--esi-border);
+  padding: 0.25rem;
+  width: fit-content;
+}
+
+.esi-beta-lounge__tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--esi-text-muted);
+  padding: 0.45rem 0.85rem;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.esi-beta-lounge__tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
+}
+
+.esi-beta-lounge__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .esi-beta-lounge__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-beta-lounge__panel {
+  border: 1px solid var(--esi-border);
+  padding: 1rem 1.05rem 1.15rem;
+  background: var(--esi-bg);
+}
+
+.esi-beta-lounge__panel--wide {
+  max-width: 40rem;
+}
+
+.esi-beta-lounge__panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.esi-beta-lounge__panel-head h2,
+.esi-beta-lounge__panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.esi-beta-lounge__panel-head select,
+.esi-beta-lounge__form select,
+.esi-beta-lounge__form input,
+.esi-beta-lounge__form textarea,
+.esi-beta-lounge__reply-form textarea {
+  width: 100%;
+  margin-top: 0.35rem;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.5rem 0.6rem;
+  font-size: 0.88rem;
+}
+
+.esi-beta-lounge__form label,
+.esi-beta-lounge__reply-form label {
+  display: block;
+  margin-bottom: 0.85rem;
+  font-size: 0.82rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-lounge__thread-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.esi-beta-lounge__thread {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-bottom-color: var(--esi-border);
+  background: transparent;
+  color: var(--esi-text);
+  padding: 0.75rem 0.25rem;
+  cursor: pointer;
+}
+
+.esi-beta-lounge__thread.is-active {
+  border-color: var(--esi-text);
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+.esi-beta-lounge__thread-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.esi-beta-lounge__thread-meta {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-lounge__kind {
+  display: inline-block;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--esi-border);
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-lounge__thread-body {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  font-size: 0.9rem;
+}
+
+.esi-beta-lounge__thread-byline {
+  font-size: 0.76rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-lounge__replies {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--esi-border);
+}
+
+.esi-beta-lounge__replies li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--esi-border);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.esi-beta-lounge__replies li.is-staff {
+  background: color-mix(in srgb, var(--esi-text) 4%, transparent);
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+.esi-beta-lounge__reply-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.76rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-lounge__staff-badge {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--esi-border);
+  padding: 0.1rem 0.35rem;
+}
+
+.esi-beta-lounge__reply-form {
+  margin-top: 1rem;
+}
+
+.esi-beta-lounge__btn {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.45rem 0.85rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+  margin-top: 0.5rem;
+}
+
+.esi-beta-lounge__btn.is-primary {
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-beta-lounge__btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.esi-beta-lounge__empty,
+.esi-beta-lounge__hint {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-lounge__error {
+  border: 1px solid color-mix(in srgb, #f44 35%, var(--esi-border));
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.86rem;
+  color: var(--esi-text);
+}
+
+.esi-beta-lounge__notice {
+  margin-top: 0.75rem;
+  font-size: 0.84rem;
+  color: var(--esi-text);
+}
+
+.esi-beta-lounge__booking-card {
+  border: 1px solid var(--esi-border);
+  padding: 0.85rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.esi-beta-lounge__slot-day {
+  margin: 0.85rem 0 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.esi-beta-lounge__slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.esi-beta-lounge__slot {
+  border: 1px solid var(--esi-border);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  padding: 0.35rem 0.65rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.esi-beta-lounge__kit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.esi-beta-lounge__kit li {
+  border-bottom: 1px solid var(--esi-border);
+}
+
+.esi-beta-lounge__kit a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 0;
+  color: var(--esi-text);
+  text-decoration: none;
+}
+
+.esi-beta-lounge__kit a span {
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-beta-lounge__linkish {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--esi-text);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.esi-beta-lounge__gate {
+  max-width: 32rem;
+  border: 1px solid var(--esi-border);
+  padding: 1.25rem 1.35rem;
+}
+
+.esi-beta-lounge__gate h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.4rem;
+}
+
+.esi-beta-lounge__gate a {
+  color: var(--esi-text);
+}

@@ -15,7 +15,7 @@ function applyTheme(theme: EsiTheme) {
 
 /**
  * Syncs html[data-esi-theme] with OS light/dark (or ?esi-theme=).
- * Marketing routes stay light regardless of OS — dark mode is a separate manual build.
+ * Marketing routes stay light on production; localhost/dev can use dark landing.
  */
 export function ThemeOverride() {
   const pathname = usePathname();
@@ -26,7 +26,7 @@ export function ThemeOverride() {
 
     const sync = () => {
       const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
-      applyTheme(resolveEsiTheme(readForcedTheme(), pathname, prefersLight));
+      applyTheme(resolveEsiTheme(readForcedTheme(), pathname, prefersLight, window.location.hostname));
 
       if (embed) {
         document.body.classList.add("esi-embed");

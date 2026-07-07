@@ -1,0 +1,1123 @@
+/* ============================================================
+   Admin console — uses workspace theme tokens (--esi-*).
+   Inside .esi-workspace, light/dark follow workspace-landing-theme.css.
+   ============================================================ */
+
+.esi-admin {
+  --admin-surface: var(--esi-bg);
+  --admin-surface-2: var(--esi-bg);
+  --admin-border: var(--esi-border);
+  --admin-border-strong: var(--esi-text);
+  --admin-text: var(--esi-text);
+  --admin-muted: var(--esi-text-muted);
+  --admin-faint: var(--esi-text-muted);
+  --admin-live: #22a06b;
+  --admin-draft: #c77800;
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 0 0 3.5rem;
+  color: var(--admin-text);
+}
+
+/* ----------------------------- Hero / header ----------------------------- */
+
+.esi-admin__hero {
+  margin-bottom: 1.5rem;
+}
+
+.esi-admin__hero-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.esi-admin__eyebrow {
+  margin: 0 0 0.4rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--admin-faint);
+}
+
+.esi-admin__title {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--admin-text);
+}
+
+.esi-admin__lede {
+  margin: 0.5rem 0 0;
+  max-width: 42rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--admin-muted);
+}
+
+.esi-admin__whoami {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 16rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  font-size: 0.74rem;
+  color: var(--admin-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-admin__whoami-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--admin-live);
+  box-shadow: 0 0 0 3px rgba(98, 211, 154, 0.15);
+  flex-shrink: 0;
+}
+
+/* ----------------------------- Tab navigation ----------------------------- */
+
+.esi-admin__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+  padding: 0.3rem;
+  border-radius: 0;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  width: fit-content;
+}
+
+.esi-admin__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--admin-muted);
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.esi-admin__tab:hover {
+  color: var(--admin-text);
+  background: var(--admin-surface-2);
+}
+
+.esi-admin__tab-icon {
+  display: inline-flex;
+  opacity: 0.7;
+}
+
+.esi-admin__tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  border-color: var(--esi-accent);
+  box-shadow: none;
+}
+
+.esi-admin__tab.is-active .esi-admin__tab-icon {
+  opacity: 1;
+}
+
+/* ----------------------------- Controls ----------------------------- */
+
+.esi-admin__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1.1rem;
+  align-items: center;
+}
+
+.esi-admin-embedded .esi-admin__controls {
+  margin-bottom: 1.1rem;
+}
+
+.esi-admin__range {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--admin-muted);
+}
+
+.esi-admin__range select {
+  border-radius: 0.55rem;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface-2);
+  color: var(--admin-text);
+  padding: 0.4rem 0.6rem;
+  font-size: 0.82rem;
+}
+
+/* ----------------------------- Buttons ----------------------------- */
+
+.esi-btn,
+.esi-admin__refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--admin-border-strong);
+  background: var(--admin-surface-2);
+  color: var(--admin-text);
+  padding: 0.45rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+}
+
+.esi-btn:hover,
+.esi-admin__refresh:hover {
+  border-color: var(--admin-text);
+  background: var(--admin-surface);
+}
+
+.esi-btn:active {
+  transform: translateY(1px);
+}
+
+.esi-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.esi-btn--sm {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.74rem;
+}
+
+.esi-btn--ghost {
+  background: transparent;
+  border-color: var(--admin-border);
+  color: var(--admin-muted);
+}
+
+.esi-btn--ghost:hover {
+  color: var(--admin-text);
+  background: var(--admin-surface-2);
+}
+
+.esi-btn--primary {
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-btn--primary:hover {
+  background: var(--esi-accent-hover);
+  border-color: var(--esi-accent-hover);
+}
+
+/* ----------------------------- Status messages ----------------------------- */
+
+.esi-admin__status {
+  color: var(--admin-muted);
+  font-size: 0.88rem;
+}
+
+.esi-admin__notice {
+  border: 1px solid rgba(98, 211, 154, 0.4);
+  background: rgba(98, 211, 154, 0.1);
+  border-radius: 0.7rem;
+  padding: 0.7rem 0.95rem;
+  color: #9ce8c2;
+  font-size: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.esi-admin__error {
+  border: 1px solid rgba(255, 120, 120, 0.35);
+  background: rgba(255, 80, 80, 0.08);
+  border-radius: 0.75rem;
+  padding: 0.85rem 1rem;
+  color: #ffb4b4;
+  font-size: 0.88rem;
+  margin-bottom: 0.85rem;
+}
+
+.esi-admin__error-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  color: rgba(255, 180, 180, 0.75);
+}
+
+.esi-admin__error code,
+.esi-admin__error-hint code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.92em;
+}
+
+/* ----------------------------- Stat cards ----------------------------- */
+
+.esi-admin__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.esi-admin-stat {
+  position: relative;
+  border: 1px solid var(--admin-border);
+  border-radius: 0;
+  padding: 0.95rem 1rem 1rem;
+  background: var(--admin-surface);
+  overflow: hidden;
+}
+
+.esi-admin-stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--stat-accent, var(--admin-text));
+  opacity: 0.85;
+}
+
+.esi-admin-stat__label {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--admin-faint);
+}
+
+.esi-admin-stat__value {
+  margin: 0.4rem 0 0;
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--admin-text);
+}
+
+.esi-admin-stat__hint {
+  margin: 0.3rem 0 0;
+  font-size: 0.72rem;
+  color: var(--admin-faint);
+}
+
+/* ----------------------------- Panels ----------------------------- */
+
+.esi-admin__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .esi-admin__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-admin__panel {
+  border: 1px solid var(--admin-border);
+  border-radius: 0;
+  padding: 1.1rem 1.15rem 1.2rem;
+  background: var(--admin-surface);
+  margin-bottom: 0.85rem;
+}
+
+.esi-admin__panel--security {
+  background: var(--admin-surface);
+  border-color: var(--admin-border);
+}
+
+.esi-admin__panel-title {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--admin-text);
+}
+
+.esi-admin__panel-note {
+  margin: 0 0 0.8rem;
+  font-size: 0.76rem;
+  color: var(--admin-faint);
+}
+
+.esi-admin__empty {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--admin-faint);
+}
+
+.esi-admin__beta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+/* ----------------------------- Horizontal bars ----------------------------- */
+
+.esi-admin-bar {
+  margin-bottom: 0.65rem;
+}
+
+.esi-admin-bar__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.26rem;
+  font-size: 0.76rem;
+}
+
+.esi-admin-bar__label {
+  color: var(--admin-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-admin-bar__value {
+  color: var(--admin-muted);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.esi-admin-bar__track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--admin-border);
+  overflow: hidden;
+}
+
+.esi-admin-bar__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(122, 162, 255, 0.55), rgba(139, 224, 194, 0.85));
+  transition: width 0.4s ease;
+}
+
+/* ----------------------------- Column chart (daily) ----------------------------- */
+
+.esi-admin-cols {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  height: 9rem;
+  padding-top: 0.5rem;
+}
+
+.esi-admin-cols__item {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  height: 100%;
+  min-width: 0;
+}
+
+.esi-admin-cols__value {
+  font-size: 0.68rem;
+  color: var(--admin-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.esi-admin-cols__track {
+  flex: 1;
+  width: 100%;
+  max-width: 2.4rem;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: var(--admin-border);
+  overflow: hidden;
+}
+
+.esi-admin-cols__fill {
+  width: 100%;
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: linear-gradient(180deg, rgba(122, 162, 255, 0.9), rgba(139, 224, 194, 0.55));
+  transition: height 0.4s ease;
+}
+
+.esi-admin-cols__label {
+  font-size: 0.64rem;
+  color: var(--admin-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ----------------------------- Session paths ----------------------------- */
+
+.esi-admin__paths {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.esi-admin__paths li {
+  border-top: 1px solid var(--admin-border);
+  padding-top: 0.6rem;
+}
+
+.esi-admin__path-time {
+  display: block;
+  font-size: 0.68rem;
+  font-family: ui-monospace, monospace;
+  color: var(--admin-faint);
+  margin-bottom: 0.22rem;
+}
+
+.esi-admin__path-flow {
+  font-size: 0.8rem;
+  color: var(--admin-muted);
+  line-height: 1.45;
+}
+
+/* ----------------------------- Security / meta ----------------------------- */
+
+.esi-admin__security-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--admin-muted);
+}
+
+.esi-admin__security-list code {
+  font-family: ui-monospace, monospace;
+}
+
+.esi-admin__meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--admin-border);
+}
+
+.esi-admin__subhead {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--admin-faint);
+}
+
+.esi-admin__meta-line {
+  margin: 0.15rem 0;
+  font-size: 0.78rem;
+  color: var(--admin-muted);
+}
+
+/* ============================================================
+   Content publisher
+   ============================================================ */
+
+.esi-admin-publish__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+
+.esi-admin-publish__head-meta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.esi-admin-publish__dest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--admin-muted);
+}
+
+.esi-admin-publish__dest svg {
+  color: var(--admin-faint);
+}
+
+.esi-admin-publish__counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+}
+
+.esi-admin-publish__counts .is-live {
+  color: var(--admin-live);
+}
+
+.esi-admin-publish__counts .is-draft {
+  color: var(--admin-draft);
+}
+
+.esi-admin-publish__count-sep {
+  color: var(--admin-faint);
+}
+
+.esi-admin-publish__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.esi-admin-publish__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .esi-admin-publish__layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ----- entry list ----- */
+
+.esi-admin-publish__list-panel {
+  padding-bottom: 0.6rem;
+}
+
+.esi-admin-publish__empty {
+  padding: 0.5rem 0 0.75rem;
+}
+
+.esi-admin-publish__empty-title {
+  margin: 0 0 0.3rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--admin-text);
+}
+
+.esi-admin-publish__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.esi-admin-publish__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.7rem 0.6rem;
+  border-radius: 0.7rem;
+  border: 1px solid transparent;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.esi-admin-publish__item + .esi-admin-publish__item {
+  border-top: 1px solid var(--admin-border);
+}
+
+.esi-admin-publish__item:hover {
+  background: var(--admin-surface-2);
+}
+
+.esi-admin-publish__item.is-editing {
+  background: rgba(122, 162, 255, 0.08);
+  border-color: rgba(122, 162, 255, 0.25);
+}
+
+.esi-admin-publish__item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.esi-admin-publish__item-title {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--admin-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esi-admin-publish__item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--admin-faint);
+}
+
+.esi-admin-publish__slug {
+  font-family: ui-monospace, monospace;
+  font-size: 0.68rem;
+  opacity: 0.85;
+}
+
+.esi-admin-publish__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.esi-admin-publish__status.is-live {
+  color: var(--admin-live);
+}
+
+.esi-admin-publish__status.is-draft {
+  color: var(--admin-draft);
+}
+
+.esi-admin-publish__status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.esi-admin-publish__item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.esi-icon-btn {
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface-2);
+  color: var(--admin-muted);
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.esi-icon-btn:hover {
+  color: var(--admin-text);
+  background: var(--admin-surface);
+}
+
+.esi-icon-btn.is-on {
+  color: var(--admin-live);
+  border-color: rgba(98, 211, 154, 0.35);
+}
+
+.esi-icon-btn.is-danger {
+  color: #ffb4b4;
+  border-color: rgba(255, 120, 120, 0.3);
+}
+
+.esi-icon-btn.is-danger:hover {
+  background: rgba(255, 80, 80, 0.12);
+}
+
+/* ----- editor ----- */
+
+.esi-admin-publish__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.esi-admin-publish__editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.esi-admin-publish__editor-head .esi-admin__panel-title {
+  margin: 0;
+}
+
+.esi-admin-publish__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.esi-admin-publish__form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.esi-admin-publish__field-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--admin-muted);
+}
+
+.esi-admin-publish__hint {
+  font-weight: 400;
+  font-size: 0.68rem;
+  color: var(--admin-faint);
+}
+
+.esi-admin-publish__form input,
+.esi-admin-publish__form textarea {
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  border-radius: 0;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+  font-family: inherit;
+  transition: border-color 0.12s ease;
+}
+
+.esi-admin-publish__form input::placeholder,
+.esi-admin-publish__form textarea::placeholder {
+  color: var(--admin-faint);
+}
+
+.esi-admin-publish__form input:focus,
+.esi-admin-publish__form textarea:focus {
+  outline: none;
+  border-color: var(--admin-text);
+  box-shadow: none;
+}
+
+.esi-admin-publish__form textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.esi-admin-publish__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.esi-admin-publish__form-actions {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+
+/* ----- live landing preview ----- */
+
+.esi-admin-publish__preview-panel {
+  background: var(--admin-surface);
+}
+
+.esi-admin-publish__preview-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--admin-faint);
+}
+
+.esi-admin-publish__preview-label span {
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--admin-faint);
+}
+
+.esi-landing-card {
+  border: 1px solid var(--admin-border-strong);
+  border-radius: 1rem;
+  padding: 1.15rem 1.2rem 1.25rem;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(122, 162, 255, 0.08), rgba(0, 0, 0, 0.25));
+}
+
+.esi-admin-beta-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.esi-admin-beta-table th,
+.esi-admin-beta-table td {
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid var(--admin-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.esi-admin-beta-table code {
+  font-size: 0.78rem;
+}
+
+.esi-admin-beta-status {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.esi-admin-beta-status.is-pending {
+  background: rgba(255, 196, 86, 0.15);
+  color: #e6b84d;
+}
+
+.esi-admin-beta-status.is-accepted {
+  background: rgba(86, 200, 130, 0.15);
+  color: #6fd99a;
+}
+
+.esi-admin-beta-status.is-rejected {
+  background: rgba(255, 120, 120, 0.12);
+  color: #f09090;
+}
+
+.esi-admin-beta-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.esi-admin-beta-btn {
+  border: 1px solid var(--admin-border-strong);
+  background: transparent;
+  color: var(--admin-text);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.esi-admin-beta-btn.is-accept {
+  border-color: rgba(86, 200, 130, 0.45);
+}
+
+.esi-admin-beta-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.esi-landing-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.esi-landing-card__pill {
+  display: inline-flex;
+  padding: 0.22rem 0.6rem;
+  border-radius: 0;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--admin-muted);
+}
+
+.esi-landing-card__date {
+  font-size: 0.72rem;
+  color: var(--admin-faint);
+}
+
+.esi-landing-card__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--admin-text);
+}
+
+.esi-landing-card__body {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--admin-muted);
+}
+
+/* ----------------------------- Team access roster ----------------------------- */
+
+.esi-admin__security-list--detailed li {
+  margin-bottom: 0.75rem;
+}
+
+.esi-admin__security-list--detailed li strong {
+  display: block;
+  color: var(--admin-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+.esi-admin__security-detail {
+  display: block;
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.esi-admin-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.esi-admin-roster__card {
+  border: 1px solid var(--admin-border);
+  padding: 1rem 1.05rem;
+  background: var(--admin-surface);
+}
+
+.esi-admin-roster__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.esi-admin-roster__email {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--admin-text);
+  word-break: break-all;
+}
+
+.esi-admin-roster__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.35rem 0 0;
+  font-size: 0.74rem;
+  color: var(--admin-faint);
+}
+
+.esi-admin-access__level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+}
+
+.esi-admin-access__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid var(--admin-border);
+}
+
+.esi-admin-access__badge.is-og {
+  background: rgba(122, 162, 255, 0.12);
+  border-color: rgba(122, 162, 255, 0.35);
+  color: var(--admin-text);
+}
+
+.esi-admin-access__badge.is-team {
+  background: rgba(152, 211, 154, 0.1);
+  border-color: rgba(152, 211, 154, 0.35);
+  color: var(--admin-text);
+}
+
+.esi-admin-access__short {
+  font-size: 0.8rem;
+  color: var(--admin-muted);
+}
+
+.esi-admin-access__caps {
+  margin: 0 0 0.45rem;
+  padding-left: 1.1rem;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--admin-muted);
+}
+
+.esi-admin-access__meta {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--admin-faint);
+  line-height: 1.45;
+}
+
+.esi-admin-access__meta code {
+  font-family: ui-monospace, monospace;
+}
+
+.esi-admin-access__ack {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--admin-muted);
+  cursor: pointer;
+}
+
+.esi-admin-access__ack input {
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}
+
+/* ----------------------------- Team chat (admin) ----------------------------- */
+
+.esi-admin__team-chat {
+  margin-top: 0.25rem;
+}
+
+.esi-admin__team-chat .esi-beta-slack {
+  min-height: 28rem;
+  max-height: calc(100vh - 13rem);
+}
+
+.esi-admin--team-chat-page .esi-admin__hero--compact {
+  margin-bottom: 0.75rem;
+}
+
+.esi-admin--team-chat-page .esi-admin__team-chat .esi-beta-slack {
+  max-height: calc(100vh - 11rem);
+}

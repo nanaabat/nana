@@ -12,6 +12,10 @@ public sealed class DocumentSession
     private static readonly ConcurrentDictionary<uint, DocumentSession> ByDoc = new();
 
     public string? ProjectId { get; set; }
+    /// <summary>Esi projects.id — for chronicle viewport uploads.</summary>
+    public string? EsiProjectId { get; set; }
+    /// <summary>Esi project URL — written into per-file vault anchor on save.</summary>
+    public string? EsiProjectUrl { get; set; }
     public string? ConnectedDocumentPath { get; set; }
     public string TimelineId { get; set; } = "tl_main";
     public string? TimelineHead { get; set; }
@@ -52,6 +56,29 @@ public sealed class DocumentSession
 
     internal bool TryGetGroundTruth(string recordId, out SelfLearnService.RecordSnapshot snap) =>
         _groundTruthByRecord.TryGetValue(recordId, out snap!);
+
+    /// <summary>Any open document currently bound to an OOO project.</summary>
+    public static bool AnyConnected()
+    {
+        foreach (var s in ByDoc.Values)
+        {
+            if (!string.IsNullOrEmpty(s.ProjectId)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Unbind every document session (subscription revoked / sign-in expired).</summary>
+    public static void DisconnectAll()
+    {
+        foreach (var s in ByDoc.Values)
+        {
+            s.ProjectId = null;
+            s.EsiProjectId = null;
+            s.EsiProjectUrl = null;
+            s.ConnectedDocumentPath = null;
+            s.TimelineHead = null;
+        }
+    }
 
     public void ClearPendingCapture()
     {

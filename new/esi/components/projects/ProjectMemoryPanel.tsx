@@ -96,7 +96,6 @@ export function ProjectMemoryPanel({
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const primaryInputRef = useRef<HTMLInputElement | null>(null);
   const previewInputRef = useRef<HTMLInputElement | null>(null);
-  const folderSectionRef = useRef<HTMLDivElement | null>(null);
   /** Visual parity with desktop composer (not sent with state API yet). */
   const [echoTier, setEchoTier] = useState<
     "moment" | "echo" | "trace" | "snapshot" | "arc"
@@ -349,24 +348,28 @@ export function ProjectMemoryPanel({
   }
 
   function handleComposerReview() {
-    folderSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("legacy-upload")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
     <div className="mt-8 space-y-6">
-      <section className="rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5">
+      <section
+        id="legacy-upload"
+        className="scroll-mt-24 rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] p-5"
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-[var(--esi-text)]">
-              Record a new state
+              Legacy upload (no OOO History)
             </h2>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              Upload the source file you just changed on your computer. Add an optional
-              preview export if the source file is not directly previewable in the browser.
+              Only if this work never had OOO History — seed the vault with a file from your
+              computer. If you use Rhino, run OooConnect instead; it binds the folder and syncs
+              History automatically.
             </p>
           </div>
           <div className="rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
-            Web commits now. Folder sync later.
+            Prefer OOO Connect
           </div>
         </div>
 
@@ -378,20 +381,15 @@ export function ProjectMemoryPanel({
           onChange={handleFolderPicked}
         />
 
-        <div
-          ref={folderSectionRef}
-          className="mt-5 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-[var(--esi-text)]">
-                Add from local folder (browser beta)
-              </p>
-              <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-                Choose a folder from your computer and use files from it in this commit
-                form. This is a browser-only shortcut for assembling commits from local files.
-              </p>
-            </div>
+        <details className="mt-5 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
+          <summary className="cursor-pointer text-sm font-medium text-[var(--esi-text)]">
+            Browser folder picker (beta shortcut)
+          </summary>
+          <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+            <p className="text-sm text-[var(--esi-text-muted)]">
+              Pick files from a local folder to assemble one web commit — not a substitute for
+              OooConnect folder binding.
+            </p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" onClick={openFolderPicker}>
                 Pick folder
@@ -465,7 +463,7 @@ export function ProjectMemoryPanel({
               )}
             </div>
           )}
-        </div>
+        </details>
 
         <input
           ref={primaryInputRef}

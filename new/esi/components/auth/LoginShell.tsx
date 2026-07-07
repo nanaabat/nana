@@ -1,27 +1,28 @@
 import Link from "next/link";
 import { EsiTagline } from "@/components/brand/EsiTagline";
 import { EsiLogo } from "@/components/brand/EsiLogo";
+import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { ESI_DESK } from "@/lib/copy/brand";
 import { LoginVisual } from "@/components/auth/LoginVisual";
 import { landing } from "@/components/landing/landing-content";
 
 type LoginShellProps = {
   children: React.ReactNode;
+  returning?: boolean;
 };
 
-export function LoginShell({ children }: LoginShellProps) {
+export function LoginShell({ children, returning = false }: LoginShellProps) {
   const navLink =
     "text-sm text-[var(--esi-text-muted)] transition-colors hover:text-[var(--esi-text)]";
 
   return (
     <div className="esi-auth">
       <header className="esi-auth__header">
-        <Link
-          href="/"
+        <EsiHomeLink
           className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
         >
           <EsiLogo />
-        </Link>
+        </EsiHomeLink>
         <nav className="esi-auth__nav" aria-label="Site">
           <Link href="#pricing" className={navLink}>
             Pricing
@@ -43,18 +44,30 @@ export function LoginShell({ children }: LoginShellProps) {
           <div className="esi-auth__stack">
             <div className="esi-auth__intro">
               <p className="esi-auth__brand">{landing.hero.brandLine}</p>
-              <h1 className="esi-auth__display">Every memory, finally yours.</h1>
+              <h1 className="esi-auth__display">
+                {returning ? "Welcome back." : "Every memory, finally yours."}
+              </h1>
               <p className="esi-auth__lede">
                 <EsiTagline />
               </p>
               <p className="esi-auth__sub">
-                Sign in or create an account — one timeline for every save, branch, and restore.
+                {returning ? (
+                  <>We remember you — continue with Google or email to open your Chronicle.</>
+                ) : (
+                  <>
+                    New here?{" "}
+                    <Link href="/signup" className="underline underline-offset-2">
+                      Create a free account
+                    </Link>{" "}
+                    first. Returning? You&apos;re in the right place.
+                  </>
+                )}
               </p>
             </div>
 
             <div className="esi-auth__card" role="main" aria-labelledby="esi-login-heading">
               <h2 id="esi-login-heading" className="sr-only">
-                Sign in to Esi
+                {returning ? "Welcome back to Esi" : "Sign in to Esi"}
               </h2>
               {children}
             </div>

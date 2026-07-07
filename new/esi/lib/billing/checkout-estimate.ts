@@ -71,13 +71,11 @@ function roundUsd(amount: number): number {
   return Math.round(amount * 100) / 100;
 }
 
-export function subtotalForCycle(cycle: BillingCycle, monthlyUsd = BETA_PRICE_USD): number {
-  return cycle === "yearly" ? yearlyTotalFromMonthly(monthlyUsd) : monthlyUsd;
-}
-
 /**
  * Gross up the price so that, after Stripe deducts its processing fee
  * (rate * charge + fixed) from the full charge, we still net the base amount.
+ * Solving net = charge - (rate*charge + fixed) = subtotal gives:
+ *   charge = (subtotal + fixed) / (1 - rate)
  */
 export function grossUpForStripeFee(subtotalUsd: number): {
   chargeableUsd: number;
@@ -87,6 +85,10 @@ export function grossUpForStripeFee(subtotalUsd: number): {
   const chargeableUsd = roundUsd((subtotalUsd + STRIPE_FEE_FIXED_USD) / (1 - STRIPE_FEE_RATE));
   const processingFeeUsd = roundUsd(chargeableUsd - subtotalUsd);
   return { chargeableUsd, processingFeeUsd };
+}
+
+export function subtotalForCycle(cycle: BillingCycle, monthlyUsd = BETA_PRICE_USD): number {
+  return cycle === "yearly" ? yearlyTotalFromMonthly(monthlyUsd) : monthlyUsd;
 }
 
 /** Parse a configured buffer percent (e.g. "5") into a safe number (0–50). */

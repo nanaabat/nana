@@ -1,4 +1,5 @@
 # One-time Fly bootstrap for ooo-esi-test (local).
+# CI: .github/workflows/ooo-core-fly-deploy.yml (workflow_dispatch or push to staging/main under ooo/)
 # Prereq: flyctl auth login  OR  $env:FLY_API_TOKEN set
 # Usage:  .\scripts\fly-bootstrap.ps1
 

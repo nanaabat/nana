@@ -115,8 +115,14 @@ public static class BranchService
                     return null;
 
                 if (!string.IsNullOrEmpty(session.ProjectId))
+                {
+                    var mode = choice.Value == PastEditMode.MergeOnBranch
+                        ? "merge_on_branch"
+                        : "explore";
                     BranchRegistry.Register(
-                        session.ProjectId, branch, activeTimeline, landed!, forkLabel, displayName);
+                        session.ProjectId, branch, activeTimeline, landed!, forkLabel, displayName,
+                        creationMode: mode, parentHeadAtFork: parentHead);
+                }
 
                 var gen = TimelineFamily.GenerationLabel(session.ProjectId!, branch);
                 var verb = choice.Value == PastEditMode.MergeOnBranch
@@ -243,5 +249,18 @@ public static class BranchService
         var forkOnly = entry.ForkLabel ?? ShortRecordId(entry.ForkRecordId);
         var auto = BranchNaming.Suggest(entry.ForkLabel, projectId, timelineId);
         return $"{auto} · {gen} (from {forkOnly})";
+    }
+
+    /// <summary>Short label for Esi time machine branch tabs (main | branch display name).</summary>
+    internal static string ChronicleBranchLabel(string projectId, string timelineId)
+    {
+        if (TimelineFamily.IsRoot(timelineId))
+            return "main";
+
+        var entry = BranchRegistry.TryGet(projectId, timelineId);
+        if (entry?.DisplayName is { Length: > 0 } name)
+            return name;
+
+        return BranchNaming.Suggest(entry?.ForkLabel, projectId, timelineId) ?? "branch";
     }
 }

@@ -1,12 +1,17 @@
-import { getCurrentUser, getSession } from "@/lib/auth/session";
+import { getCurrentUser, getServerAccessToken, getServerRefreshToken } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireOooBetaAccess } from "@/lib/billing/require-ooo-beta-access";
 import { env } from "@/config/env";
-import { buildFullInstallScript } from "@/lib/rhino/install-script";
+import { buildEchoSetupCmd, buildFullInstallScript } from "@/lib/rhino/install-script";
+import {
+  ECHO_SETUP_VERSION,
+  echoSetupFilename,
+  echoSetupVersionPayload,
+} from "@/lib/rhino/echo-setup-version";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 function buildSetupScript(appUrl: string, accessToken: string): string {
-  return `# Esi → OOO for Rhino setup (generated)
+  return `# Esi → Echo setup (generated)
 $dir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 @'
@@ -15,71 +20,109 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
   "accessToken": "${accessToken}"
 }
 '@ | Set-Content -Path (Join-Path $dir "config.json") -Encoding UTF8
-Write-Host "OOO for Rhino authorized. Open Rhino and run OooConnect."
+Write-Host "Echo authorized. Open Rhino and run OooConnect."
 `;
 }
 
-function buildConfigJson(appUrl: string, accessToken: string): string {
-  return JSON.stringify({ appUrl, accessToken }, null, 2);
+function buildConfigJson(appUrl: string, accessToken: string, refreshToken?: string | null): string {
+  return JSON.stringify(
+    {
+      appUrl,
+      accessToken,
+      ...(refreshToken ? { refreshToken } : {}),
+    },
+    null,
+    2,
+  );
 }
+
+export const runtime = "nodejs";
 
 /** Paid beta handoff: config + optional silent Rhino plugin install. */
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
-  const access = await requireOooBetaAccess(request, user?.id ?? null);
-  if (!access.ok) return access.response;
+  try {
+    const user = await getCurrentUser();
+    const access = await requireOooBetaAccess(request, user?.id ?? null);
+    if (!access.ok) return access.response;
 
-  const session = await getSession();
-  const token = session?.access_token;
-  if (!token) {
-    return jsonError(request, 401, { code: "no_session", message: "No session token" });
-  }
+    const token = await getServerAccessToken();
+    if (!token) {
+      return jsonError(request, 401, {
+        code: "no_session",
+        message: "Sign in again, then retry.",
+      });
+    }
 
-  const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-  const url = new URL(request.url);
-  const download = url.searchParams.get("download");
-  const oooEndpoint = resolveOooCoreEndpoint();
+    const refreshToken = await getServerRefreshToken();
 
-  if (download === "config") {
-    return new Response(buildConfigJson(appUrl, token), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="config.json"',
-      },
+    const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
+    const url = new URL(request.url);
+    const download = url.searchParams.get("download");
+    const versionParam = url.searchParams.get("version")?.trim();
+    const rhinoVersion: "7" | "8" = versionParam === "7" ? "7" : "8";
+    const oooEndpoint = resolveOooCoreEndpoint();
+
+    if (download === "config") {
+      return new Response(buildConfigJson(appUrl, token, refreshToken), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="config.json"',
+        },
+      });
+    }
+
+    if (download === "script") {
+      return new Response(buildSetupScript(appUrl, token), {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="esi-rhino-setup.ps1"',
+        },
+      });
+    }
+
+    if (download === "auto" || download === "cmd") {
+      const filename = echoSetupFilename(rhinoVersion);
+      return new Response(buildEchoSetupCmd(appUrl, token, rhinoVersion, refreshToken), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": `attachment; filename="${filename}"`,
+          "X-Echo-Setup-Version": ECHO_SETUP_VERSION,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (download === "install") {
+      return new Response(buildFullInstallScript(appUrl, token, rhinoVersion, refreshToken), {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="EchoSetup.ps1"',
+        },
+      });
+    }
+
+    return jsonOk(request, {
+      app_url: appUrl,
+      ooo_endpoint: oooEndpoint,
+      access_token: token,
+      config_path: "~/.esi/config.json",
+      plugin_docs: "ooo/connectors/ooo-for-rhino/README.md",
+      echo_setup: echoSetupVersionPayload(),
+      download_auto_url: "/api/rhino/setup?download=auto",
+      download_config_url: "/api/rhino/setup?download=config",
+      download_install_url: "/api/rhino/setup?download=install",
+      rhino_download_url: "/api/rhino/download?version=8&format=rhp",
+      supported_rhino_versions: ["8", "7"],
+    });
+  } catch (err) {
+    console.error("[rhino/setup]", err);
+    return jsonError(request, 500, {
+      code: "setup_failed",
+      message: "Setup failed on the server. Refresh the page and try again.",
     });
   }
-
-  if (download === "script") {
-    return new Response(buildSetupScript(appUrl, token), {
-      status: 200,
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="esi-rhino-setup.ps1"',
-      },
-    });
-  }
-
-  if (download === "install") {
-    return new Response(buildFullInstallScript(appUrl, token), {
-      status: 200,
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="esi-ooo-setup.ps1"',
-      },
-    });
-  }
-
-  return jsonOk(request, {
-    app_url: appUrl,
-    ooo_endpoint: oooEndpoint,
-    access_token: token,
-    config_path: "~/.esi/config.json",
-    plugin_docs: "ooo/connectors/ooo-for-rhino/README.md",
-    download_config_url: "/api/rhino/setup?download=config",
-    download_script_url: "/api/rhino/setup?download=script",
-    download_install_url: "/api/rhino/setup?download=install",
-    rhino_download_url: "/api/rhino/download?version=8",
-    supported_rhino_versions: ["8", "7"],
-  });
 }

@@ -1,0 +1,70 @@
+import { listOooChronicleBranches } from "@/lib/db/ooo-chronicle";
+import { listUnifiedChronicleTimeline } from "@/lib/db/ooo-chronicle-bridge";
+import { canReadProject, getProjectRole } from "@/lib/db/project-access";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+
+export type PublicChronicleFrame = {
+  stateId: string;
+  label: string;
+  previewUrl: string | null;
+  previewKind: "image" | "video" | "none";
+  createdAt: string;
+  index: number;
+  filename?: string;
+  ext?: string;
+  fileKind?: string;
+  isLatest?: boolean;
+  eventKind?: string;
+  actorLabel?: string;
+  oooEventId?: string;
+  branchName?: string;
+};
+
+export type ProjectChronicleResult = {
+  frames: PublicChronicleFrame[];
+  branches: string[];
+};
+
+async function canReadChronicle(projectId: string, userId?: string | null): Promise<boolean> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return false;
+
+  const { data: project } = await admin
+    .from("projects")
+    .select("id, visibility")
+    .eq("id", projectId)
+    .maybeSingle();
+
+  if (!project) return false;
+  if (project.visibility === "public") return true;
+  if (!userId) return false;
+
+  const role = await getProjectRole(projectId, userId);
+  return canReadProject(role);
+}
+
+/** Authorized chronicle — public projects, collaborators, and owners (fork viewers on public vaults). */
+export async function listProjectChronicle(
+  projectId: string,
+  options?: { userId?: string | null; branchName?: string | null; limit?: number },
+): Promise<ProjectChronicleResult | null> {
+  const allowed = await canReadChronicle(projectId, options?.userId ?? null);
+  if (!allowed) return null;
+
+  const [frames, branches] = await Promise.all([
+    listUnifiedChronicleTimeline(projectId, options?.limit ?? 64, options?.branchName ?? null),
+    listOooChronicleBranches(projectId),
+  ]);
+
+  return { frames, branches };
+}
+
+/** Public vault chronicle — OOO History timeline (ooo_events), fallback to commits. */
+export async function listPublicChronicleFrames(
+  projectId: string,
+  limit = 64,
+  branchName?: string | null,
+): Promise<PublicChronicleFrame[]> {
+  const result = await listProjectChronicle(projectId, { branchName, limit });
+  return result?.frames ?? [];
+}

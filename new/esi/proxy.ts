@@ -1,15 +1,24 @@
 /**
  * Next.js Proxy (replaces deprecated middleware).
- * Refresh Supabase session and protect app routes.
+ * Refresh Supabase session, protect app routes, and resolve landing theme.
  */
 
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseMiddlewareClient } from "@/lib/db/middleware";
 import {
-  isSubscriptionStatusActive,
-  shouldRequirePaidSubscription,
-} from "@/lib/billing/require-subscription";
-import type { SubscriptionStatus } from "@/types/billing";
+  hasSupabaseAuthCookies,
+  withSupabaseTimeout,
+} from "@/lib/db/supabase-timeout";
+import {
+  prefersLightFromClientHint,
+  resolveLandingThemeFromInputs,
+  THEME_COOKIE,
+} from "@/lib/theme/resolve-server-landing-theme";
+import { authEntryPath } from "@/lib/auth/auth-entry";
+import {
+  isReturningVisitor,
+  RETURNING_VISITOR_COOKIE,
+} from "@/lib/auth/returning-visitor";
 
 const APP_ROUTES = [
   "/dashboard",
@@ -18,11 +27,13 @@ const APP_ROUTES = [
   "/activity",
   "/billing",
   "/settings",
+  "/admin",
+  "/beta-lounge",
+  "/team-chat",
   "/connect",
   "/get-ooo",
+  "/echo",
 ];
-const SUBSCRIPTION_EXEMPT = ["/billing", "/get-ooo", "/connect"];
-const SUBSCRIPTION_GATED = ["/studio", "/projects", "/activity"];
 
 function isAppRoute(pathname: string): boolean {
   return (
@@ -31,38 +42,42 @@ function isAppRoute(pathname: string): boolean {
   );
 }
 
-function isSubscriptionGated(pathname: string): boolean {
-  return (
-    SUBSCRIPTION_GATED.some((r) => pathname === r || pathname.startsWith(`${r}/`)) ||
-    pathname.startsWith("/projects/")
-  );
-}
+function applyEsiTheme(
+  request: NextRequest,
+  requestHeaders: Headers,
+  response: NextResponse,
+) {
+  const theme = resolveLandingThemeFromInputs({
+    pathname: request.nextUrl.pathname,
+    host: request.nextUrl.hostname,
+    forcedTheme: request.nextUrl.searchParams.get("esi-theme"),
+    cookieTheme: request.cookies.get(THEME_COOKIE)?.value ?? null,
+    prefersLight: prefersLightFromClientHint(
+      request.headers.get("sec-ch-prefers-color-scheme"),
+    ),
+  });
 
-function isSubscriptionExempt(pathname: string): boolean {
-  return SUBSCRIPTION_EXEMPT.some(
-    (r) => pathname === r || pathname.startsWith(`${r}/`)
-  );
-}
-
-async function userHasActiveSubscription(
-  supabase: NonNullable<ReturnType<typeof createSupabaseMiddlewareClient>>,
-  userId: string
-): Promise<boolean> {
-  const { data, error } = await supabase
-    .from("user_subscriptions")
-    .select("status")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (error || !data) return false;
-  return isSubscriptionStatusActive((data.status as SubscriptionStatus) ?? "incomplete");
+  requestHeaders.set("x-esi-theme", theme);
+  response.cookies.set(THEME_COOKIE, theme, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
 }
 
 export async function proxy(request: NextRequest) {
-  const response = NextResponse.next({ request });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+
+  applyEsiTheme(request, requestHeaders, response);
+
   const pathname = request.nextUrl.pathname;
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/signup") {
     const hash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
     if (hash) {
       response.cookies.set({
@@ -80,55 +95,67 @@ export async function proxy(request: NextRequest) {
     const supabase = createSupabaseMiddlewareClient(request, response);
     if (!supabase) return response;
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    const isLoggedIn = Boolean(user);
     const isLoginPage = pathname === "/login";
+    const isSignupPage = pathname === "/signup";
+    const isWelcomePage = pathname === "/welcome";
     const isAuthCallback = pathname.startsWith("/auth/");
 
     if (isAuthCallback) return response;
 
-    if (isAppRoute(pathname) && !isLoggedIn) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("next", pathname);
-      return NextResponse.redirect(loginUrl);
-    }
+    const mightHaveSession = hasSupabaseAuthCookies(request.cookies.getAll());
 
-    const requireSubscription = shouldRequirePaidSubscription();
-
-    if (
-      isLoggedIn &&
-      requireSubscription &&
-      isSubscriptionGated(pathname) &&
-      !isSubscriptionExempt(pathname) &&
-      user
-    ) {
-      const hasSub = await userHasActiveSubscription(supabase, user.id);
-      if (!hasSub) {
-        const checkoutUrl = new URL("/checkout", request.url);
-        checkoutUrl.searchParams.set("upgrade", "pro");
-        return NextResponse.redirect(checkoutUrl);
+    if (!mightHaveSession) {
+      if (isWelcomePage) {
+        const signupUrl = new URL("/signup", request.url);
+        signupUrl.searchParams.set("next", "/welcome");
+        return NextResponse.redirect(signupUrl);
       }
+
+      if (isAppRoute(pathname)) {
+        const returning = isReturningVisitor(
+          request.cookies.get(RETURNING_VISITOR_COOKIE)?.value,
+        );
+        const authPath = authEntryPath(pathname, returning);
+        return NextResponse.redirect(new URL(authPath, request.url));
+      }
+
+      return response;
     }
 
-    if (isLoginPage && isLoggedIn && user) {
+    const {
+      data: { user },
+    } = await withSupabaseTimeout("proxy.getUser", supabase.auth.getUser());
+
+    const isLoggedIn = Boolean(user);
+
+    if (isWelcomePage && !isLoggedIn) {
+      const signupUrl = new URL("/signup", request.url);
+      signupUrl.searchParams.set("next", "/welcome");
+      return NextResponse.redirect(signupUrl);
+    }
+
+    if (isAppRoute(pathname) && !isLoggedIn) {
+      const returning = isReturningVisitor(
+        request.cookies.get(RETURNING_VISITOR_COOKIE)?.value
+      );
+      const authPath = authEntryPath(pathname, returning);
+      return NextResponse.redirect(new URL(authPath, request.url));
+    }
+
+    if ((isLoginPage || isSignupPage) && isLoggedIn) {
       const desktopHash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
       if (desktopHash) {
         const finalize = new URL("/api/desktop/auth/finalize", request.url);
         finalize.searchParams.set("exchange_key_hash", desktopHash);
         return NextResponse.redirect(finalize);
       }
-
-      const next =
-        request.nextUrl.searchParams.get("next") ??
-        request.nextUrl.searchParams.get("redirect");
-      if (next && next.startsWith("/")) {
-        return NextResponse.redirect(new URL(next, request.url));
-      }
-
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+      const after =
+        request.nextUrl.searchParams.get("redirect")?.trim() ||
+        request.nextUrl.searchParams.get("next")?.trim() ||
+        "";
+      const safe =
+        after.startsWith("/") && !after.startsWith("//") ? after : "/dashboard";
+      return NextResponse.redirect(new URL(safe, request.url));
     }
   } catch {
     // Allow request to continue rather than 500.
@@ -139,6 +166,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
+    "/join/:path*",
+    "/changelog",
+    "/time-travel",
     "/dashboard/:path*",
     "/studio",
     "/studio/:path*",
@@ -146,10 +177,19 @@ export const config = {
     "/activity",
     "/billing",
     "/settings",
+    "/admin",
+    "/beta-lounge",
+    "/team-chat",
     "/connect",
     "/connect/:path*",
     "/get-ooo",
+    "/echo",
     "/login",
+    "/signup",
+    "/begin",
+    "/welcome",
+    "/explore",
+    "/u/:path*",
     "/auth/:path*",
   ],
 };
