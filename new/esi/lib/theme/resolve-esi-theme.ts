@@ -1,30 +1,35 @@
 export type EsiTheme = "light" | "dark";
 
-/** Public marketing routes that ship light-only on production (esi-main). */
+/** Public marketing routes that respect OS light/dark when hostFollowsOs is true. */
 export function isMarketingLightRoute(pathname: string): boolean {
   return pathname === "/" || /^\/(join|changelog|time-travel)(\/|$)/.test(pathname);
 }
 
 /**
- * Hosts where the landing follows the OS light/dark preference instead of being
- * locked to light. Single source of truth — also injected into the pre-paint
- * theme bootstrap script in app/layout.tsx, so keep this list authoritative.
- *
- * esi-test.vercel.app is included so the dark + light landings can both be
- * verified on the test deployment before main is touched.
+ * Hosts where the landing follows the OS light/dark preference (AbaLanding).
+ * Single source of truth — also injected into the pre-paint theme bootstrap
+ * script in app/layout.tsx, so keep this list authoritative.
  */
-export const OS_FOLLOW_HOSTS = ["localhost", "127.0.0.1", "esi-test.vercel.app"];
+export const OS_FOLLOW_HOSTS = [
+  "localhost",
+  "127.0.0.1",
+  "esi-test.vercel.app",
+  "esi-main.vercel.app",
+];
+
+/** Vercel preview aliases for esi-test / esi-main Git deployments. */
+export function isEsiPreviewHost(host: string): boolean {
+  return host.startsWith("esi-test-git-") || host.startsWith("esi-main-git-");
+}
 
 /**
- * True for hosts where the landing should follow the OS preference: the
- * explicit OS_FOLLOW_HOSTS plus Vercel preview aliases of the esi-test project
- * (e.g. esi-test-git-<branch>-<team>.vercel.app). Production (esi-main / the
- * real domain) is intentionally excluded so marketing stays light there.
+ * True for hosts where the landing should follow the OS preference: explicit
+ * OS_FOLLOW_HOSTS plus Vercel preview aliases (esi-*-git-<branch>-<team>.vercel.app).
  */
 export function hostFollowsOs(host?: string): boolean {
   if (!host) return false;
   if (OS_FOLLOW_HOSTS.includes(host)) return true;
-  return host.startsWith("esi-test-git-");
+  return isEsiPreviewHost(host);
 }
 
 /** Production marketing stays light; OS-follow hosts use OS or ?esi-theme=. */
