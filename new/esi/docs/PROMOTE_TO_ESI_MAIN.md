@@ -9,15 +9,22 @@ Nothing ships to beta users until this checklist passes.
 
 ## 1. DNS (one-time)
 
-At your registrar (GoDaddy), either:
+**Full guide:** [`docs/tryesi-godaddy-dns.md`](tryesi-godaddy-dns.md)
 
-**Option A — keep GoDaddy DNS (recommended):**
-- `A` record `@` → `76.76.21.21`
-- `CNAME` `www` → `cname.vercel-dns.com`
+**Today:** `tryesi.com` may still show GoDaddy “Coming Soon” until DNS is fixed.
 
-**Option B — Vercel nameservers:** `ns1.vercel-dns.com`, `ns2.vercel-dns.com`
+**Quick manual fix at GoDaddy → DNS:**
 
-Verify: `npx vercel domains inspect tryesi.com`
+| Type | Name | Value |
+|------|------|-------|
+| **A** | `@` | `76.76.21.21` |
+| **CNAME** | `www` | `cname.vercel-dns.com` |
+
+Also **turn off** GoDaddy Website Builder / Coming Soon on the domain.
+
+**Automated:** `node scripts/configure-godaddy-dns-for-vercel.mjs` (needs `GODADDY_API_KEY` + `GODADDY_API_SECRET` from [developer.godaddy.com/keys](https://developer.godaddy.com/keys)).
+
+Verify: `node scripts/verify-tryesi-dns.mjs`
 
 ---
 
