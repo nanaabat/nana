@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy to esi-main.vercel.app
+    name: Deploy to tryesi.com (esi-main)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -90,6 +90,27 @@ jobs:
             echo "::warning::Could not PATCH esi-main project settings (403) — continuing deploy"
           fi
 
+      - name: Sync esi-main env vars to Vercel (auth + OOO + tryesi.com)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+          STRIPE_SECRET_KEY: ${{ secrets.ESI_MAIN_STRIPE_SECRET_KEY }}
+          STRIPE_PRICE_BETA_MONTHLY: ${{ secrets.ESI_MAIN_STRIPE_PRICE_BETA_MONTHLY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.ESI_MAIN_STRIPE_WEBHOOK_SECRET }}
+          ESI_BETA_REQUIRE_SUBSCRIPTION: ${{ secrets.ESI_MAIN_ESI_BETA_REQUIRE_SUBSCRIPTION }}
+          ESI_PRICE_BUFFER_PERCENT: ${{ secrets.ESI_MAIN_ESI_PRICE_BUFFER_PERCENT }}
+          ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
+          OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_MAIN_OOO_CORE_AUTH_SECRET }}
+          ESI_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
+          NEXT_PUBLIC_ESI_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
+        run: node scripts/sync-esi-main-vercel-env.mjs
+
       - name: Deploy to Vercel (esi-main production)
         working-directory: ${{ github.workspace }}
         env:
@@ -104,19 +125,23 @@ jobs:
       - name: Smoke check
         env:
           EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
+          PROD_BASE: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
         run: |
-          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-main.vercel.app${path}")
-            if [ "$code" = "404" ]; then
-              echo "FAIL: ${path} still 404 after deploy"
-              exit 1
-            fi
-            echo "OK: ${path} returned $code"
+          for base in "$PROD_BASE" "https://esi-main.vercel.app"; do
+            echo "=== Smoke $base ==="
+            for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
+              code=$(curl -s -o /dev/null -w "%{http_code}" "${base}${path}")
+              if [ "$code" = "404" ]; then
+                echo "FAIL: ${base}${path} still 404 after deploy"
+                exit 1
+              fi
+              echo "OK: ${base}${path} returned $code"
+            done
           done
-          LIVE_VERSION=$(curl -sf "https://esi-main.vercel.app/api/rhino/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+          LIVE_VERSION=$(curl -sf "${PROD_BASE}/api/rhino/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
           echo "Live EchoSetup version: $LIVE_VERSION (expected $EXPECTED_VERSION)"
           if [ -n "$EXPECTED_VERSION" ] && [ "$LIVE_VERSION" != "$EXPECTED_VERSION" ]; then
-            echo "FAIL: esi-main still serving EchoSetup $LIVE_VERSION, expected $EXPECTED_VERSION"
+            echo "FAIL: production still serving EchoSetup $LIVE_VERSION, expected $EXPECTED_VERSION"
             exit 1
           fi
           echo "OK: echo setup version $LIVE_VERSION"

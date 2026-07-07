@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Ensure Supabase Auth allows callbacks for esi-test, esi-main, and localhost.
+ * Ensure Supabase Auth allows callbacks for esi-test, esi-main, tryesi.com, and localhost.
  *
  * Requires a personal access token from https://supabase.com/dashboard/account/tokens
  * with auth_config_write on the project.
@@ -8,6 +8,7 @@
  * Usage:
  *   SUPABASE_ACCESS_TOKEN=sbp_... node scripts/sync-supabase-auth-urls.mjs
  *   SUPABASE_ACCESS_TOKEN=sbp_... node scripts/sync-supabase-auth-urls.mjs --project-ref etboiirlkvsrlfgwwsaj
+ *   SUPABASE_ACCESS_TOKEN=sbp_... node scripts/sync-supabase-auth-urls.mjs --project-ref yxpoedffiylcjpbhzumt
  */
 
 const PROJECT_REF =
@@ -21,6 +22,8 @@ const API = `https://api.supabase.com/v1/projects/${PROJECT_REF}/config/auth`;
 const REQUIRED = [
   "https://esi-test.vercel.app/**",
   "https://esi-main.vercel.app/**",
+  "https://tryesi.com/**",
+  "https://www.tryesi.com/**",
   "http://localhost:3000/**",
   "http://127.0.0.1:3000/**",
 ];

@@ -2,7 +2,7 @@
 
 const DEFAULTS = {
   testBase: "https://esi-test.vercel.app",
-  mainBase: "https://esi-main.vercel.app",
+  mainBase: "https://tryesi.com",
   timeoutMs: 20000,
   mode: "both",
 };

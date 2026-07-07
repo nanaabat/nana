@@ -1,3 +1,5 @@
+import { ESI_OS_FOLLOW_HOSTS } from "@/lib/config/public-hosts";
+
 export type EsiTheme = "light" | "dark";
 
 /** Public marketing routes that respect OS light/dark when hostFollowsOs is true. */
@@ -10,12 +12,7 @@ export function isMarketingLightRoute(pathname: string): boolean {
  * Single source of truth — also injected into the pre-paint theme bootstrap
  * script in app/layout.tsx, so keep this list authoritative.
  */
-export const OS_FOLLOW_HOSTS = [
-  "localhost",
-  "127.0.0.1",
-  "esi-test.vercel.app",
-  "esi-main.vercel.app",
-];
+export const OS_FOLLOW_HOSTS: readonly string[] = [...ESI_OS_FOLLOW_HOSTS];
 
 /** Vercel preview aliases for esi-test / esi-main Git deployments. */
 export function isEsiPreviewHost(host: string): boolean {
