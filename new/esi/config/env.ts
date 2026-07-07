@@ -1,4 +1,4 @@
-/**
+   /**
  * All env vars read through this file. Add validation when Supabase/Stripe are wired.
  * See docs/esi-code-structure-quick-reference.md.
  */
@@ -30,6 +30,13 @@ export const env = {
   /** Public copy for client hints (same default as server). */
   NEXT_PUBLIC_ESI_OOO_CORE_URL:
     getEnv("NEXT_PUBLIC_ESI_OOO_CORE_URL") || getEnv("ESI_OOO_CORE_URL"),
+  /**
+   * Base URL for OOO for Rhino plugin zip assets (rhino7.zip, rhino8.zip).
+   * Example: https://github.com/nanaabat/nana/releases/download/rhino-beta/
+   */
+  ESI_RHINO_PLUGIN_RELEASE_BASE_URL: getEnv("ESI_RHINO_PLUGIN_RELEASE_BASE_URL"),
+  /** Optional bearer for private release buckets (same pattern as desktop). */
+  ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN: getEnv("ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN"),
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: getEnv(
     "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"
   ),

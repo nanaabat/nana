@@ -12,7 +12,7 @@ These are **model version names** (similar to iOS-style naming), not semver bump
 | **Echo**     | Resonance with web app / published state (working label). |
 | **Trace**    | Lineage / provenance of change (working label). |
 | **Snapshot** | Point-in-time capture (working label). |
-| **Chronicle** | Longer arc / narrative of work (working label). |
+| **Arc** | Longer arc / narrative of work — top bundle tier (not OOO **Chronicle**, which is history log). |
 
 Exact semantics and behavior profiles are still being defined. Not all model versions will be enabled at once; availability is staged as each version matures.
 
@@ -27,7 +27,7 @@ The **Layer** control is the place to choose **what kind of lane** this push use
 ## Desktop behavior (current)
 
 - **Layer** (left pill): maps to API `lane_key` (`model` | `drawings` | `presentation` | `other`). Labels are title-case in the UI.
-- **OOO** (right pill): selects the codename tier; value is stored per tab and sent on push as multipart field **`ooo_version`** (`moment` | `echo` | `trace` | `snapshot` | `chronicle`). The API may ignore this until OOO is implemented server-side.
+- **OOO** (right pill): selects the bundle tier codename; value is stored per tab and sent on push as multipart field **`ooo_version`** (`moment` | `echo` | `trace` | `snapshot` | `arc`). Legacy `chronicle` aliases to `arc`. The API may ignore this until OOO is implemented server-side.
 
 ## References
 

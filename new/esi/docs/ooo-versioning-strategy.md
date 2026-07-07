@@ -28,7 +28,7 @@ OOO uses codenames in **two layers** — don’t mix them:
 | **Moment** | Minimal tier in bundle matrix (often COMMIT-only emphasis) |
 | **Echo** | Named bundle **`OOO-ECHO-r1`** (FS + COMMIT + MAP + PTR [+ MERGE]); revision bumps when any pin changes — [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md), pillar table [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md) |
 | **Trace** | Audit-heavy tier (SKU) — not the same as **Trace pulse** |
-| **Snapshot / Chronicle** | Tier placeholders in matrix; **Chronicle** is also **UI** word for history — pulse names avoid duplicating that (use **Confluence** for MAP+MERGE bumps) |
+| **Snapshot / Arc** | Tier placeholders in matrix; **Arc** is the longest narrative SKU — **not** the OOO **Chronicle** (history log). Pulse names avoid duplicating Chronicle (use **Confluence** for MAP+MERGE bumps) |
 
 Model-version rollout policy:
 - Not all model versions are enabled at once.

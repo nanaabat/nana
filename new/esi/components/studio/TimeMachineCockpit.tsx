@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { TimeMachineDisplay } from "@/components/studio/TimeMachineDisplay";
+import { TimeMachineMomentsDisplay } from "@/components/studio/TimeMachineMomentsDisplay";
 import { TimeMachineIgnition } from "@/components/studio/TimeMachineIgnition";
 import { TimeMachineOpening } from "@/components/studio/TimeMachineOpening";
 import { TIME_MACHINE_BRAND, TIME_MACHINE_STUDIO } from "@/lib/copy/time-machine";
@@ -73,13 +74,21 @@ export function TimeMachineCockpit({
   );
 
   const states = activeVault?.states ?? [];
+  const oooMoments = activeVault?.ooo_moments ?? [];
+  const hasLiveMoments = oooMoments.length > 0;
+  const hasFileStates = states.length > 0;
 
   useEffect(() => {
-    if (!activeVault || activeVault.states.length === 0) return;
+    if (!activeVault) return;
+    if (hasLiveMoments) {
+      setSelectedIndex(Math.max(0, oooMoments.length - 1));
+      return;
+    }
+    if (activeVault.states.length === 0) return;
     const sts = activeVault.states;
     const currentIdx = sts.findIndex((s) => s.current);
     setSelectedIndex(currentIdx >= 0 ? currentIdx : sts.length - 1);
-  }, [selectedVaultId, activeVault]);
+  }, [selectedVaultId, activeVault, hasLiveMoments, oooMoments.length]);
 
   if (loading) {
     return (
@@ -123,14 +132,25 @@ export function TimeMachineCockpit({
                 onClick={() => setSelectedVaultId(vault.project.id)}
               >
                 {vault.project.title}
-                <span>{vault.project.state_count}</span>
+                <span>
+                  {Math.max(vault.project.state_count, vault.ooo_moments?.length ?? 0)}
+                </span>
               </button>
             ))}
           </div>
         ) : null}
       </header>
 
-      {activeVault && states.length > 0 ? (
+      {activeVault && hasLiveMoments && activeVault.ooo_vault_id ? (
+        <TimeMachineMomentsDisplay
+          vaultTitle={activeVault.project.title}
+          vaultId={activeVault.project.id}
+          oooVaultId={activeVault.ooo_vault_id}
+          moments={oooMoments}
+          lanes={activeVault.ooo_lanes}
+          demoMode={demoProjectLinks}
+        />
+      ) : activeVault && hasFileStates ? (
         <TimeMachineDisplay
           vaultTitle={activeVault.project.title}
           vaultId={activeVault.project.id}
@@ -138,6 +158,11 @@ export function TimeMachineCockpit({
           index={selectedIndex}
           onIndexChange={setSelectedIndex}
           demoMode={demoProjectLinks}
+        />
+      ) : activeVault ? (
+        <TimeMachineIgnition
+          variant="awaiting-save"
+          project={projects.find((p) => p.id === activeVault.project.id) ?? projects[0]}
         />
       ) : null}
     </section>

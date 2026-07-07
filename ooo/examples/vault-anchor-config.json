@@ -1,0 +1,8 @@
+{
+  "vault_id": "proj_mvp1a_example",
+  "ooo_endpoint": "http://127.0.0.1:8080",
+  "protocol": "1.0.0-mvp",
+  "engine_profile_id": "OOO-ECHO-r1",
+  "esi_project_url": null,
+  "host_path": "C:\\studio\\massing.3dm"
+}

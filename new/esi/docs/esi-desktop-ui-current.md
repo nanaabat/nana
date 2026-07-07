@@ -26,7 +26,7 @@ The **E** orb is **not** created by **0.3.6+** source. An **old `Esi.exe` / `ele
   2. **Main card** (`#1e1e1e`, rounded ~10px, thin border): **textarea** (`#composerBody`) with placeholder **`Plan, @ for context, / for commands`**.
   3. **Embedded footer row (inside the same card):**
      - **Left — Layer (∞):** Lane / track for this push — **Model**, **Drawings**, **Presentation**, **Other** (API `lane_key` values: `model`, `drawings`, `presentation`, `other`). *How “Layer” maps to future OOO semantics is TBD* (see `new/desktop/docs/OOO.md`).
-     - **Right — OOO:** Versioning **codename** tier — **Moment**, **Echo**, **Trace**, **Snapshot**, **Chronicle** (stored per tab; sent as `ooo_version` on push). Full spec is **preview** — see **`new/desktop/docs/OOO.md`**.
+     - **Right — OOO:** Bundle **tier** codename — **Moment**, **Echo**, **Trace**, **Snapshot**, **Arc** (stored per tab; sent as `ooo_version` on push). Not the same as OOO **Chronicle** (history → Timeline). Full spec is **preview** — see **`new/desktop/docs/OOO.md`**.
      - **Toolbar:** Sync spinner · **preview/gallery** attach · **mic** stub · **↑** push (neutral circular styling; primary file attach is via **`> N Files`** click).
 - **Textarea behavior:**
   - **Auto height** between min/max (~112–320px) as content grows.

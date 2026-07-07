@@ -30,7 +30,10 @@ export function subscriptionSummaryFromRow(
   };
 }
 
-export type AccessBlockReason = "subscription_inactive" | "subscription_missing";
+export type AccessBlockReason =
+  | "subscription_inactive"
+  | "subscription_missing"
+  | "hosted_core_missing";
 
 export function resolveOooAccess(params: {
   requireSubscription: boolean;

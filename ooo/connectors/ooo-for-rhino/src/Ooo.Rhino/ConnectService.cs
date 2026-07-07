@@ -24,6 +24,16 @@ public static class ConnectService
             return Result.Failure;
         }
 
+        if (!EsiPlatformClient.IsConfigured && !IsLocalDevBypass())
+        {
+            if (!quiet)
+            {
+                RhinoApp.WriteLine(
+                    "OOO beta: Sign in at Esi → Get OOO → Set up this PC (installs plugin + authorizes).");
+            }
+            return Result.Failure;
+        }
+
         if (EsiPlatformClient.IsConfigured)
         {
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
@@ -190,7 +200,21 @@ public static class ConnectService
             }
 
             var unsaved = HistoryIndexService.CountRecordsAfter(session.SyncedRecordId, history);
-            WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true);
+
+            string? esiProjectUrl = Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
+            if (EsiPlatformClient.IsConfigured)
+            {
+                var docTitle = string.IsNullOrWhiteSpace(doc.Name) ? "Rhino vault" : doc.Name;
+                var link = EsiPlatformClient.LinkVaultAsync(projectId, docTitle).GetAwaiter().GetResult();
+                if (link != null && !string.IsNullOrWhiteSpace(link.EsiProjectUrl))
+                {
+                    esiProjectUrl = link.EsiProjectUrl;
+                    if (!quiet)
+                        RhinoApp.WriteLine($"OOO ↔ Esi: project linked — {esiProjectUrl}");
+                }
+            }
+
+            WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
             if (!quiet)
             {
                 RhinoApp.WriteLine(
@@ -324,7 +348,8 @@ public static class ConnectService
         string projectId,
         DocumentSession session,
         bool quiet,
-        bool preserveSavedSync = false)
+        bool preserveSavedSync = false,
+        string? esiProjectUrlOverride = null)
     {
         if (string.IsNullOrWhiteSpace(doc.Path))
         {
@@ -345,7 +370,8 @@ public static class ConnectService
             Protocol = VaultAnchor.DefaultProtocol,
             EngineProfileId = Environment.GetEnvironmentVariable("OOO_ENGINE_PROFILE_ID")
                 ?? VaultAnchor.DefaultEngineProfileId,
-            EsiProjectUrl = Environment.GetEnvironmentVariable("ESI_PROJECT_URL"),
+            EsiProjectUrl = esiProjectUrlOverride
+                ?? Environment.GetEnvironmentVariable("ESI_PROJECT_URL"),
             HostPath = doc.Path,
             LastSyncedRecordId = preserveSavedSync
                 && !string.IsNullOrEmpty(existingAnchor.LastSyncedRecordId)
@@ -407,5 +433,13 @@ public static class ConnectService
         }
 
         return null;
+    }
+
+    /// <summary>Local MVP: OOO_API on localhost without Esi config.json.</summary>
+    private static bool IsLocalDevBypass()
+    {
+        var oooApi = Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080";
+        return oooApi.Contains("127.0.0.1", StringComparison.OrdinalIgnoreCase)
+            || oooApi.Contains("localhost", StringComparison.OrdinalIgnoreCase);
     }
 }

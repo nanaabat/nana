@@ -234,6 +234,8 @@ Different connectors, same project ID, same protocol — whether backed by local
 |----------|------|
 | Esi platform APIs (auth, tenancy) | Step 4 |
 | Sync between local and Esi-hosted OOO | ADR-005 |
+| Vault bind on connect (not folder pair first) | ADR-012 |
+| Selectable engine profiles (Jump/Merge behavior) | ADR-011 |
 | OEM license tier names and pricing | Post–MVP 1 |
 
 ### Defined ✅ (pre–MVP 1)
