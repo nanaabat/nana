@@ -2,7 +2,9 @@
 
 **Problem today:** `tryesi.com` shows GoDaddy **“Coming Soon”** because DNS still points at GoDaddy parking IPs (`76.223.x`, `13.248.x`), not Vercel.
 
-**Goal:** `tryesi.com` and `www.tryesi.com` → **esi-main** on Vercel (same app as `esi-main.vercel.app`).
+**Goal:** `tryesi.com`, `www.tryesi.com`, and **`beta.tryesi.com`** (production preview) → **esi-main** on Vercel.
+
+See [`PRODUCTION_PREVIEW.md`](PRODUCTION_PREVIEW.md) for the test → beta → tryesi.com release train.
 
 ---
 
@@ -93,6 +95,8 @@ npx vercel domains inspect tryesi.com
    ```
 
 2. Set production Supabase **Site URL** → `https://tryesi.com`
+
+**Google sign-in branding:** [`docs/tryesi-google-auth-branding.md`](tryesi-google-auth-branding.md) — `auth.tryesi.com` + custom Google OAuth app name "Esi".
 3. Smoke: https://tryesi.com/echo , https://tryesi.com/login
 
 ---

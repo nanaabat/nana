@@ -14,6 +14,8 @@ import {
   resolveLandingThemeFromInputs,
   THEME_COOKIE,
 } from "@/lib/theme/resolve-server-landing-theme";
+import { ESI_BETA_PREVIEW_HOST } from "@/lib/config/public-hosts";
+import { isOgAdminEmailEdge } from "@/lib/auth/admin-edge";
 import { authEntryPath } from "@/lib/auth/auth-entry";
 import {
   isReturningVisitor,
@@ -39,6 +41,22 @@ function isAppRoute(pathname: string): boolean {
   return (
     APP_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`)) ||
     pathname.startsWith("/projects/")
+  );
+}
+
+const BETA_PUBLIC_PATHS = [
+  "/login",
+  "/signup",
+  "/begin",
+  "/admin-preview-denied",
+  "/api/",
+  "/_next/",
+  "/favicon",
+];
+
+function isBetaPublicPath(pathname: string): boolean {
+  return BETA_PUBLIC_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(p),
   );
 }
 
@@ -76,6 +94,34 @@ export async function proxy(request: NextRequest) {
   applyEsiTheme(request, requestHeaders, response);
 
   const pathname = request.nextUrl.pathname;
+  const host = request.nextUrl.hostname;
+  const isAdminBetaHost = host === ESI_BETA_PREVIEW_HOST;
+
+  if (isAdminBetaHost && !isBetaPublicPath(pathname) && !pathname.startsWith("/auth/")) {
+    try {
+      const supabase = createSupabaseMiddlewareClient(request, response);
+      if (supabase && hasSupabaseAuthCookies(request.cookies.getAll())) {
+        const {
+          data: { user },
+        } = await withSupabaseTimeout("proxy.betaAdmin.getUser", supabase.auth.getUser());
+        if (user?.email && isOgAdminEmailEdge(user.email)) {
+          // allowed
+        } else if (user) {
+          return NextResponse.redirect(new URL("/admin-preview-denied", request.url));
+        } else if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+          const login = new URL("/login", request.url);
+          login.searchParams.set("next", pathname);
+          return NextResponse.redirect(login);
+        }
+        } else if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+          const login = new URL("/login", request.url);
+          login.searchParams.set("next", pathname);
+          return NextResponse.redirect(login);
+        }
+    } catch {
+      // fall through
+    }
+  }
 
   if (pathname === "/login" || pathname === "/signup") {
     const hash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
@@ -191,5 +237,6 @@ export const config = {
     "/explore",
     "/u/:path*",
     "/auth/:path*",
+    "/admin-preview-denied",
   ],
 };

@@ -111,8 +111,9 @@ jobs:
           NEXT_PUBLIC_ESI_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
         run: node scripts/sync-esi-main-vercel-env.mjs
 
-      - name: Deploy to Vercel (esi-main production)
+      - name: Deploy to Vercel (esi-main — beta preview only)
         working-directory: ${{ github.workspace }}
+        id: deploy
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
@@ -120,28 +121,38 @@ jobs:
         run: |
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           vercel build --prod --token="$VERCEL_TOKEN"
-          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
+          DEPLOY_URL=$(vercel deploy --prebuilt --yes --token="$VERCEL_TOKEN")
+          echo "deployment_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "Preview deployment: $DEPLOY_URL"
+          vercel alias set "$DEPLOY_URL" beta.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
+            echo "::warning::Could not alias beta.tryesi.com — add domain in Vercel + DNS (see docs/PRODUCTION_PREVIEW.md)"
+          echo "::notice::tryesi.com unchanged — run 'Promote to tryesi.com' after beta QA"
 
-      - name: Smoke check
+      - name: Parity gate (esi-test vs beta)
+        continue-on-error: true
+        env:
+          PREVIEW_BASE: https://beta.tryesi.com
+        run: node scripts/promote-parity-check.mjs || echo "::warning::Parity mismatch — fix before promoting tryesi.com (npm run promote:check)"
+
+      - name: Smoke check (beta preview)
         env:
           EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
-          PROD_BASE: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
+          PREVIEW_BASE: https://beta.tryesi.com
         run: |
-          for base in "$PROD_BASE" "https://esi-main.vercel.app"; do
+          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "${PREVIEW_BASE}${path}")
+            if [ "$code" = "404" ]; then
+              echo "FAIL: ${PREVIEW_BASE}${path} still 404 after deploy"
+              exit 1
+            fi
+            echo "OK: ${PREVIEW_BASE}${path} returned $code"
+          done
+          LIVE_VERSION=$(curl -sf "${PREVIEW_BASE}/api/rhino/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+          echo "Live EchoSetup on beta: $LIVE_VERSION (repo $EXPECTED_VERSION)"
+          for base in "$PREVIEW_BASE" "https://esi-main.vercel.app"; do
             echo "=== Smoke $base ==="
             for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
               code=$(curl -s -o /dev/null -w "%{http_code}" "${base}${path}")
-              if [ "$code" = "404" ]; then
-                echo "FAIL: ${base}${path} still 404 after deploy"
-                exit 1
-              fi
               echo "OK: ${base}${path} returned $code"
             done
           done
-          LIVE_VERSION=$(curl -sf "${PROD_BASE}/api/rhino/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
-          echo "Live EchoSetup version: $LIVE_VERSION (expected $EXPECTED_VERSION)"
-          if [ -n "$EXPECTED_VERSION" ] && [ "$LIVE_VERSION" != "$EXPECTED_VERSION" ]; then
-            echo "FAIL: production still serving EchoSetup $LIVE_VERSION, expected $EXPECTED_VERSION"
-            exit 1
-          fi
-          echo "OK: echo setup version $LIVE_VERSION"

@@ -28,7 +28,9 @@ Verify: `node scripts/verify-tryesi-dns.mjs`
 
 ---
 
-## 2. Daily flow: test → main
+## 2. Daily flow: test → beta preview → tryesi.com
+
+**Full guide:** [`docs/PRODUCTION_PREVIEW.md`](PRODUCTION_PREVIEW.md) — three gates so production never skips what esi-test validated.
 
 ```bash
 # From repo root (nana)
@@ -47,23 +49,34 @@ npm run migrations:pending --prefix new/esi
 #    - production: etboiirlkvsrlfgwwsaj
 #    Supabase → SQL Editor, or: supabase db push
 
-# 4) Promote code
+# 4) Promote code to main (deploys beta.tryesi.com — NOT tryesi.com yet)
 git checkout main && git pull
 git merge staging -m "Promote esi-test to main (beta)."
 git push origin main
-# GitHub Actions or Vercel deploys esi-main → tryesi.com
+# GitHub Actions → beta.tryesi.com (production Supabase + ooo-esi-main)
+
+# 5) Parity + QA on production preview
+cd new/esi && npm run promote:check
+# Open https://beta.tryesi.com — login, /echo, Rhino with prod auth
+
+# 6) Ship to everyone (manual)
+# GitHub → Actions → "Promote to tryesi.com (production)" → Run workflow
 ```
 
 ---
 
 ## 3. Auth URLs (after domain change)
 
-Run on **both** Supabase projects (test + production):
+Run on **both** Supabase projects (test + production). Full Google branding guide: [`docs/tryesi-google-auth-branding.md`](tryesi-google-auth-branding.md).
 
 ```bash
 cd new/esi
-SUPABASE_ACCESS_TOKEN=sbp_... node scripts/sync-supabase-auth-urls.mjs --project-ref yxpoedffiylcjpbhzumt
-SUPABASE_ACCESS_TOKEN=sbp_... node scripts/sync-supabase-auth-urls.mjs --project-ref etboiirlkvsrlfgwwsaj
+# Add SUPABASE_ACCESS_TOKEN to .env.local first (dashboard → Account → Tokens)
+node scripts/sync-supabase-auth-urls.mjs --project-ref yxpoedffiylcjpbhzumt
+node scripts/sync-supabase-auth-urls.mjs --project-ref etboiirlkvsrlfgwwsaj --site-url https://tryesi.com
+
+# Custom auth domain (auth.tryesi.com) — one-time:
+node scripts/setup-tryesi-auth-branding.mjs
 ```
 
 Production **Site URL** can be `https://tryesi.com`. Wildcards for esi-test and esi-main.vercel.app must stay.
@@ -94,9 +107,13 @@ GitHub secrets for CI: `ESI_MAIN_*` mirror of `ESI_TEST_*` (production Supabase,
 | https://esi-test.vercel.app/... | Same flows on test host |
 
 ```bash
+node scripts/smoke-echo-hosts.mjs
+node scripts/verify-tryesi-dns.mjs
 npm run desktop:preflight
 # Uses MAIN_ESI_WEB_BASE_URL=https://tryesi.com when set
 ```
+
+**Windows known publisher:** [`docs/KNOWN_PUBLISHER.md`](KNOWN_PUBLISHER.md)
 
 ---
 
@@ -105,8 +122,11 @@ npm run desktop:preflight
 | | esi-test | production (tryesi.com) |
 |--|----------|-------------------------|
 | Supabase | `yxpoedffiylcjpbhzumt` | `etboiirlkvsrlfgwwsaj` |
+| **OOO Core (Echo data)** | `ooo-esi-test.onrender.com` | **`ooo-esi-main.onrender.com`** |
 | Stripe | sandbox (`pk_test_` / `sk_test_`) | live keys when billing opens |
-| OOO Core | `ooo-esi-test.onrender.com` | production Core URL |
+| OOO Core auth secret | `ESI_TEST_OOO_CORE_AUTH_SECRET` | `ESI_MAIN_OOO_CORE_AUTH_SECRET` (different) |
 | Git branch | `staging` | `main` |
 
-**Do not** point tryesi.com at the esi-test Supabase project.
+**Do not** point tryesi.com at `ooo-esi-test` — test Rhino/Echo work would mix with production.
+
+Setup: `node scripts/setup-ooo-production-core.mjs` — see `ooo/docs/deploy-ooo-core-render-main.md`.
