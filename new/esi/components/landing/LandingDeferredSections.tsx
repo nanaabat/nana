@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import { LandingSectionPlaceholder } from "@/components/landing/LandingSectionPlaceholder";
 import { SCROLL_STORY_TOTAL_VH } from "@/lib/landing/hero-handoff";
+import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
+import { landing } from "@/components/landing/landing-content";
 
 const LandingCloserLook = dynamic(
   () =>
@@ -68,7 +70,7 @@ export function LandingDeferredStory() {
   return (
     <>
       <LandingScrollStory />
-      <LandingFilm />
+      <LandingFilm ctaHref={BEGIN_PATH} ctaLabel={landing.hero.cta} />
       <LandingFeatureStories />
       <LandingNeoFeature />
       <LandingCloserLook />
