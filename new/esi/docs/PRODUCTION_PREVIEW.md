@@ -1,0 +1,138 @@
+# Production preview gate (`beta.tryesi.com`)
+
+> **Full pipeline:** [`RELEASE_STAGES.md`](RELEASE_STAGES.md) — developer → admin beta → production.
+
+**Problem:** Code can work on [esi-test](https://esi-test.vercel.app) but break on [tryesi.com](https://tryesi.com) because they use different Supabase projects, OOO hosts, and auth domains — and because `main` can drift ahead of `staging`.
+
+**Solution:** Three gates. Public users only see gate 3.
+
+```
+staging push  →  dev.tryesi.com / esi-test   (developer — test backends)
+merge main    →  beta.tryesi.com             (admin beta — prod backends)
+manual promote → tryesi.com                  (everyone)
+```
+
+---
+
+## One-time setup
+
+### 1. DNS — `beta.tryesi.com`
+
+GoDaddy → **tryesi.com** → DNS:
+
+| Type | Name | Value |
+|------|------|-------|
+| **CNAME** | `beta` | `cname.vercel-dns.com` |
+
+Vercel → **esi-main** → **Domains** → add `beta.tryesi.com`.
+
+### 2. Supabase auth callbacks
+
+```bash
+cd new/esi
+node scripts/sync-supabase-auth-urls.mjs --project-ref etboiirlkvsrlfgwwsaj --site-url https://tryesi.com
+```
+
+This includes `https://beta.tryesi.com/**` in redirect wildcards (`lib/config/public-hosts.ts`).
+
+### 3. Stop surprise production deploys
+
+**Vercel → esi-main → Settings → Git**
+
+- Prefer **manual** production deploys, **or**
+- Rely on GitHub **“Promote to tryesi.com”** workflow only for `tryesi.com` / `www`.
+
+If Vercel Git auto-deploys `--prod` on every `main` push, `tryesi.com` will bypass the beta gate.
+
+---
+
+## Daily release train
+
+### Gate 1 — ship to test
+
+```bash
+git checkout staging && git pull
+# ... commit ...
+git push origin staging
+```
+
+Wait for [esi-test.vercel.app](https://esi-test.vercel.app). Test auth, `/echo`, Rhino, studio.
+
+### Gate 2 — production preview (beta)
+
+```bash
+git checkout main && git pull
+git merge staging -m "Promote esi-test to main (beta)."
+git push origin main
+```
+
+GitHub **“Esi web deploy (main → esi-main)”** deploys and aliases **`beta.tryesi.com` only** (not `tryesi.com`).
+
+Open [https://beta.tryesi.com](https://beta.tryesi.com) — amber **Production preview** banner at top. Uses **production** Supabase (`auth.tryesi.com`) and **ooo-esi-main**.
+
+Parity check (Echo version + routes must match esi-test):
+
+```bash
+cd new/esi
+npm run promote:check
+```
+
+### Gate 3 — ship to everyone
+
+When beta looks good:
+
+1. GitHub → **Actions** → **Promote to tryesi.com (production)**
+2. **Run workflow** (optional: paste deployment URL from the main deploy job)
+3. Workflow runs `promote:check` again, then aliases **`tryesi.com`** + **`www.tryesi.com`**
+
+Or locally (with Vercel CLI linked):
+
+```bash
+npm run promote:check
+# vercel alias set <deployment-url> tryesi.com
+# vercel alias set <deployment-url> www.tryesi.com
+```
+
+---
+
+## Commands
+
+| Command | Purpose |
+|---------|---------|
+| `npm run promote:check` | Fail if esi-test ≠ beta.tryesi.com (Echo + routes) |
+| `npm run echo:smoke` | Smoke test + auth bundle on test + tryesi.com |
+| `npm run desktop:preflight` | Desktop contract on test + main URLs |
+
+---
+
+## What stays separate (by design)
+
+| | esi-test | beta / tryesi.com |
+|--|----------|-------------------|
+| Supabase | test project | production (`auth.tryesi.com`) |
+| OOO Core | `ooo-esi-test` | `ooo-esi-main` |
+| Stripe | sandbox | production keys when live |
+| Echo vault data | test only | production only |
+
+Beta and tryesi.com share **code** and **production backend** — only the hostname differs until promote.
+
+---
+
+## Fixing drift today
+
+If tryesi.com is **ahead** of esi-test (e.g. Echo 1.5.20 vs 1.5.18):
+
+```bash
+git checkout staging && git pull
+git merge main -m "Sync staging with main before next feature."
+git push origin staging
+```
+
+Then always use **staging → test → merge main → beta → promote** so test leads production.
+
+---
+
+## Related
+
+- [`PROMOTE_TO_ESI_MAIN.md`](PROMOTE_TO_ESI_MAIN.md) — full checklist
+- [`esi-environments-test-vs-main.md`](esi-environments-test-vs-main.md) — naming + env matrix

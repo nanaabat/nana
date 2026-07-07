@@ -1,0 +1,87 @@
+name: Promote to tryesi.com (production)
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployment_url:
+        description: "Vercel deployment URL (leave empty = latest esi-main production deployment)"
+        required: false
+        type: string
+
+concurrency:
+  group: esi-promote-production
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Parity check + alias tryesi.com
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: new/esi
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Parity gate (esi-test vs beta.tryesi.com)
+        run: node scripts/promote-parity-check.mjs
+
+      - name: Install Vercel CLI
+        working-directory: ${{ github.workspace }}
+        run: npm install -g vercel@54
+
+      - name: Resolve deployment URL
+        id: dep
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          INPUT_URL: ${{ inputs.deployment_url }}
+        run: |
+          if [ -n "$INPUT_URL" ]; then
+            echo "url=$INPUT_URL" >> "$GITHUB_OUTPUT"
+            echo "Using input deployment: $INPUT_URL"
+            exit 0
+          fi
+          BETA="https://beta.tryesi.com"
+          URL=$(curl -sI "$BETA" | awk -F'[ /:]+' '/^location:/ {print $4"://"$5; exit}')
+          if [ -z "$URL" ]; then
+            URL=$(curl -fsS "$BETA" -o /dev/null -w '%{url_effective}' 2>/dev/null | sed 's|beta.tryesi.com|esi-main.vercel.app|' || true)
+          fi
+          PROJECT_ID="${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}"
+          if [ -z "$URL" ] && [ -n "$PROJECT_ID" ]; then
+            URL=$(curl -fsS \
+              -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+              "https://api.vercel.com/v6/deployments?projectId=${PROJECT_ID}&teamId=${VERCEL_ORG_ID}&limit=10" \
+              | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);const d=(j.deployments||[]).find(x=>x.readyState==='READY');if(d)console.log('https://'+d.url);})")
+          fi
+          if [ -z "$URL" ]; then
+            echo "::error::Pass deployment_url or ensure beta.tryesi.com is aliased"
+            exit 1
+          fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "Promoting deployment: $URL"
+
+      - name: Alias tryesi.com + www
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOY_URL: ${{ steps.dep.outputs.url }}
+        run: |
+          vercel alias set "$DEPLOY_URL" tryesi.com --token="$VERCEL_TOKEN" --scope="${{ secrets.VERCEL_ORG_ID }}"
+          vercel alias set "$DEPLOY_URL" www.tryesi.com --token="$VERCEL_TOKEN" --scope="${{ secrets.VERCEL_ORG_ID }}"
+          vercel alias set "$DEPLOY_URL" beta.tryesi.com --token="$VERCEL_TOKEN" --scope="${{ secrets.VERCEL_ORG_ID }}"
+          echo "Aliased tryesi.com, www.tryesi.com, beta.tryesi.com → $DEPLOY_URL"
+
+      - name: Post-promote smoke
+        env:
+          PROD_BASE: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
+        run: |
+          for path in /echo /api/rhino/setup/version /api/ooo/session; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "${PROD_BASE}${path}")
+            echo "${PROD_BASE}${path} → $code"
+            if [ "$code" = "404" ]; then exit 1; fi
+          done
+          node scripts/promote-parity-check.mjs --preview "$PROD_BASE"

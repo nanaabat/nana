@@ -19,6 +19,10 @@
     "desktop:preflight": "node scripts/desktop-preflight.mjs --mode both",
     "desktop:preflight:test": "node scripts/desktop-preflight.mjs --mode test",
     "desktop:preflight:main": "node scripts/desktop-preflight.mjs --mode main",
+    "echo:smoke": "node scripts/smoke-echo-hosts.mjs",
+    "promote:check": "node scripts/promote-parity-check.mjs",
+    "release:setup": "node scripts/setup-release-stages.mjs",
+    "ooo:setup-main": "node scripts/setup-ooo-production-core.mjs --sync-vercel --redeploy",
     "test": "vitest run",
     "test:watch": "vitest",
     "generate:beta-invites": "node scripts/generate-beta-invite-codes.mjs"

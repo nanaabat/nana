@@ -21,6 +21,7 @@ import "./landing-mobile.css";
 import "./landing-closer-apple.css";
 import { ThemeOverride } from "@/components/ThemeOverride";
 import { SitePageAnalytics } from "@/components/analytics/SitePageAnalytics";
+import { ProductionPreviewBanner } from "@/components/site/ProductionPreviewBanner";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 
 export const metadata: Metadata = {
@@ -70,6 +71,7 @@ export default async function RootLayout({
           {landingHomeBootstrap}
         </Script>
         <ThemeOverride />
+        <ProductionPreviewBanner />
         <SitePageAnalytics />
         {children}
       </body>
