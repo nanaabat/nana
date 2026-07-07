@@ -1,0 +1,25 @@
+# esi-main builds new/esi only — keep CLI upload small
+**/node_modules
+**/.next
+**/out
+**/dist
+**/coverage
+**/.venv
+**/target
+**/*.tsbuildinfo
+.env*
+!.env.test.local.example
+!.env.main.local.example
+
+# Monorepo paths outside the Esi web app
+/apps
+/design
+/other
+/packages/ui
+/aba
+/ooo
+/connectors
+
+# Desktop Electron (not web)
+/new/desktop
+/new/esi/new/desktop

@@ -25,18 +25,57 @@ public static class EsiPlatformClient
 
     private static string? _cachedToken;
 
-    /// <summary>Esi web app base URL, e.g. https://esi.example.com or http://localhost:3000</summary>
-    public static string? AppUrl =>
-        NormalizeBaseUrl(Environment.GetEnvironmentVariable("ESI_APP_URL")
+    public static string? AppUrl
+    {
+        get
+        {
+            var fromConfig = TryLoadConfig()?.AppUrl;
+            if (!string.IsNullOrWhiteSpace(fromConfig)) return NormalizeBaseUrl(fromConfig);
+            return NormalizeBaseUrl(Environment.GetEnvironmentVariable("ESI_APP_URL")
                          ?? Environment.GetEnvironmentVariable("OOO_ESI_URL"));
+        }
+    }
 
     public static bool IsConfigured => !string.IsNullOrWhiteSpace(AppUrl);
+
+    private sealed class EsiLocalConfig
+    {
+        public string? AppUrl { get; set; }
+        public string? AccessToken { get; set; }
+    }
+
+    private static EsiLocalConfig? TryLoadConfig()
+    {
+        try
+        {
+            var path = ConfigFilePath();
+            if (!File.Exists(path)) return null;
+            return JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static string ConfigDir() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".esi");
+
+    public static string ConfigFilePath() => Path.Combine(ConfigDir(), "config.json");
+
+    public static string TokenFilePath() => Path.Combine(ConfigDir(), "access_token");
 
     public static string? AccessToken
     {
         get
         {
             if (!string.IsNullOrWhiteSpace(_cachedToken)) return _cachedToken;
+            var fromConfig = TryLoadConfig()?.AccessToken;
+            if (!string.IsNullOrWhiteSpace(fromConfig))
+            {
+                _cachedToken = fromConfig.Trim();
+                return _cachedToken;
+            }
             var env = Environment.GetEnvironmentVariable("ESI_ACCESS_TOKEN")
                       ?? Environment.GetEnvironmentVariable("OOO_ESI_TOKEN");
             if (!string.IsNullOrWhiteSpace(env))
@@ -68,8 +107,87 @@ public static class EsiPlatformClient
         set => _cachedToken = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
-    public static string TokenFilePath() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".esi", "access_token");
+    public sealed class VaultLinkResponse
+    {
+        public string VaultId { get; set; } = "";
+        public string EsiProjectId { get; set; } = "";
+        public string EsiProjectUrl { get; set; } = "";
+    }
+
+    /// <summary>Bind OOO vault to Esi project — same memory online and in Rhino.</summary>
+    public static async Task<VaultLinkResponse?> LinkVaultAsync(
+        string vaultId,
+        string? title = null,
+        CancellationToken ct = default)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken)) return null;
+        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        var body = new Dictionary<string, string?> { ["vault_id"] = vaultId, ["title"] = title };
+        var resp = await http.PostAsJsonAsync("api/ooo/projects/link", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) return null;
+        return await resp.Content.ReadFromJsonAsync<VaultLinkResponse>(JsonOptions, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Mirror one OOO record to Esi Time Machine (moment).</summary>
+    public static void SyncMomentFireAndForget(
+        string vaultId,
+        string recordId,
+        string timelineId,
+        string? label,
+        string? actor,
+        string? command,
+        string? branchLabel)
+    {
+        if (!IsConfigured) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await SyncMomentAsync(vaultId, recordId, timelineId, label, actor, command, branchLabel)
+                    .ConfigureAwait(false);
+            }
+            catch
+            {
+                // mirror must not break modeling
+            }
+        });
+    }
+
+    public static async Task SyncMomentAsync(
+        string vaultId,
+        string recordId,
+        string timelineId,
+        string? label,
+        string? actor,
+        string? command,
+        string? branchLabel,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+
+        using var http = CreateAuthedHttp(appUrl, token);
+        var body = new Dictionary<string, string?>
+        {
+            ["vault_id"] = vaultId,
+            ["record_id"] = recordId,
+            ["timeline_id"] = timelineId,
+            ["label"] = label,
+            ["actor"] = actor,
+            ["command"] = command,
+            ["branch_label"] = branchLabel,
+        };
+        var resp = await http.PostAsJsonAsync("api/ooo/chronicle/moments", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+    }
+
+    public static void EmitDisconnect()
+    {
+        EmitFireAndForget("connect.disconnected");
+    }
 
     public sealed class OooSessionResponse
     {
@@ -106,8 +224,8 @@ public static class EsiPlatformClient
             {
                 Ok = false,
                 Message =
-                    "Esi sign-in required: set ESI_ACCESS_TOKEN (Supabase JWT from Esi desktop sign-in) "
-                    + $"or save token to {TokenFilePath()}. Subscribe at {appUrl.TrimEnd('/')}/billing",
+                    "Esi sign-in required — open Esi → Connect OOO for Rhino to authorize this machine, "
+                    + $"or save config to {ConfigFilePath()}",
             };
         }
 

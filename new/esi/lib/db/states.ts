@@ -9,14 +9,23 @@ import type {
 } from "@/types/state";
 import type { User } from "@supabase/supabase-js";
 import type { ProjectWithMeta } from "@/types/project";
+import type { OooMoment, OooTimelineLane } from "@/types/ooo-moment";
+import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
+import { listOooMoments, listOooLanes } from "@/lib/db/ooo-moments";
 
 export type StudioVaultChronicle = {
   project: Pick<
     ProjectWithMeta,
     "id" | "title" | "slug" | "state_count" | "last_state_at" | "visibility"
   >;
-  /** Oldest → newest for timeline rail */
+  /** File-based checkpoints (upload / sync). */
   states: StateWithFile[];
+  /** OOO vault id when linked from Rhino — same memory as Core. */
+  ooo_vault_id?: string | null;
+  /** Live moments mirrored from OOO records (Rhino capture). */
+  ooo_moments?: OooMoment[];
+  /** Branch lanes for Time Machine. */
+  ooo_lanes?: OooTimelineLane[];
 };
 
 const STORAGE_BUCKET = "state-files";
@@ -385,22 +394,27 @@ export async function createCommitState(
 
 export async function listStudioChronicleForUser(user: User): Promise<StudioVaultChronicle[]> {
   const supabase = await createSupabaseServerClient();
+  const vaultLinks = await listVaultLinksForUser(user.id);
+  const linkedProjectIds = new Set(vaultLinks.map((l) => l.esi_project_id));
 
   const { data: projectRows, error: projectError } = await supabase
     .from("projects")
     .select("id, title, slug, state_count, last_state_at, visibility")
     .eq("owner_id", user.id)
-    .gt("state_count", 0)
-    .order("last_state_at", { ascending: false });
+    .order("last_state_at", { ascending: false, nullsFirst: false });
 
   if (projectError) {
     throw new Error(`Failed to list vaults: ${projectError.message}`);
   }
 
   const projects = (projectRows ?? []) as Record<string, unknown>[];
-  if (projects.length === 0) return [];
+  const relevantProjects = projects.filter(
+    (row) => Number(row.state_count ?? 0) > 0 || linkedProjectIds.has(String(row.id))
+  );
 
-  const projectIds = projects.map((row) => String(row.id));
+  if (relevantProjects.length === 0) return [];
+
+  const projectIds = relevantProjects.map((row) => String(row.id));
   const { data: stateRows, error: stateError } = await supabase
     .from("states")
     .select(STATE_SELECT)
@@ -410,6 +424,8 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
   if (stateError) {
     throw new Error(`Failed to list states: ${stateError.message}`);
   }
+
+  const linkByProject = new Map(vaultLinks.map((l) => [l.esi_project_id, l]));
 
   const statesByProject = new Map<string, StateWithFile[]>();
   for (const row of (stateRows ?? []) as Record<string, unknown>[]) {
@@ -424,9 +440,18 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
     signedByProject.set(projectId, await signInlineAssetUrls(states));
   }
 
-  return projects.map((row) => {
+  const results: StudioVaultChronicle[] = [];
+  for (const row of relevantProjects) {
     const id = String(row.id);
-    return {
+    const link = linkByProject.get(id);
+    let ooo_moments: OooMoment[] = [];
+    let ooo_lanes: OooTimelineLane[] = [];
+    if (link) {
+      ooo_moments = await listOooMoments(link.vault_id);
+      ooo_lanes = await listOooLanes(link.vault_id);
+    }
+
+    results.push({
       project: {
         id,
         title: String(row.title),
@@ -436,6 +461,17 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
         visibility: row.visibility as ProjectWithMeta["visibility"],
       },
       states: signedByProject.get(id) ?? [],
-    };
+      ooo_vault_id: link?.vault_id ?? null,
+      ooo_moments,
+      ooo_lanes,
+    });
+  }
+
+  return results.sort((a, b) => {
+    const aMoments = a.ooo_moments?.length ?? 0;
+    const bMoments = b.ooo_moments?.length ?? 0;
+    const aScore = Math.max(a.states.length, aMoments);
+    const bScore = Math.max(b.states.length, bMoments);
+    return bScore - aScore;
   });
 }

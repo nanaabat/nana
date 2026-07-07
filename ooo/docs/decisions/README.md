@@ -24,6 +24,8 @@ Decisions that shape OOO's protocol and implementation. Format follows [ADR](htt
 | [008](008-deployment-modes.md) | Local daemon, self-hosted, embedded library | Accepted |
 | [009](009-open-vs-licensed-boundary.md) | Open protocol vs licensed engine | Accepted |
 | [010](010-rust-implementation-language.md) | Rust for OOO Core | Accepted |
+| [011](011-selectable-engine-profiles.md) | Selectable engine profiles (Chronicle/Jump/Merge pins) | Accepted |
+| [012](012-vault-binding-and-esi.md) | Vault bind on connect; Esi wraps OOO | Accepted |
 
 ## Template
 

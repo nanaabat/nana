@@ -11,8 +11,17 @@ import {
 } from "@/lib/billing/require-subscription";
 import type { SubscriptionStatus } from "@/types/billing";
 
-const APP_ROUTES = ["/dashboard", "/studio", "/projects", "/activity", "/billing", "/settings"];
-const SUBSCRIPTION_EXEMPT = ["/billing"];
+const APP_ROUTES = [
+  "/dashboard",
+  "/studio",
+  "/projects",
+  "/activity",
+  "/billing",
+  "/settings",
+  "/connect",
+  "/get-ooo",
+];
+const SUBSCRIPTION_EXEMPT = ["/billing", "/get-ooo", "/connect"];
 const SUBSCRIPTION_GATED = ["/studio", "/projects", "/activity"];
 
 function isAppRoute(pathname: string): boolean {
@@ -137,6 +146,9 @@ export const config = {
     "/activity",
     "/billing",
     "/settings",
+    "/connect",
+    "/connect/:path*",
+    "/get-ooo",
     "/login",
     "/auth/:path*",
   ],

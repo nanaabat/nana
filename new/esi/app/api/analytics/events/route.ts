@@ -6,6 +6,7 @@ import { fetchUserSubscription } from "@/lib/db/subscriptions";
 const ALLOWED_EVENTS = new Set([
   "connect.succeeded",
   "connect.failed",
+  "connect.disconnected",
   "session.duration_minutes",
   "record.submitted",
   "land.completed",

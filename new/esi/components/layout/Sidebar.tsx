@@ -10,6 +10,7 @@ const NAV_PUBLIC = [{ href: "/dashboard", label: "Public feed" }] as const;
 const NAV_PRIVATE = [
   { href: "/studio", label: "Private studio" },
   { href: "/projects", label: "Vaults" },
+  { href: "/get-ooo", label: "Get OOO" },
 ] as const;
 
 const NAV_ACCOUNT = [
