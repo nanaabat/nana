@@ -208,7 +208,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
       <div className="esi-auth__sent">
         <p className="esi-auth__sent-title">Check your inbox</p>
         <p className="esi-auth__hint">
-          We sent a sign-in link to <strong>{email}</strong>. It expires in one hour — first-time
+          We sent a sign-in link to <strong>{email}</strong>. It expires in one hour. First-time
           visitors get an account automatically.
         </p>
       </div>
@@ -280,13 +280,17 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
 
       <p className="esi-auth__signup-note">
         {variant === "signup"
-          ? "One click with Google — free forever, no credit card. We remember you next time."
+          ? "Google or email creates your account on first sign-in."
           : returning
-            ? "Same Google or email as before — your vaults and profile are waiting."
+            ? "Same Google or email as before. Your vaults and profile are waiting."
             : "New here? Email creates your account on first sign-in."}{" "}
         {variant === "login" && !returning ? (
           <>
             Or <Link href="/signup">sign up free</Link>.
+          </>
+        ) : variant === "signup" ? (
+          <>
+            Or <Link href="/login">sign in</Link>.
           </>
         ) : null}
       </p>

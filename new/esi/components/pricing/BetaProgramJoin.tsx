@@ -11,13 +11,15 @@ import { betaProgramCopy } from "@/lib/pricing/beta-program";
 type Props = {
   userEmail?: string | null;
   schedulerConfigured?: boolean;
+  /** Where to send users who want to skip beta apply (e.g. after free signup). */
+  skipHref?: string | null;
 };
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-export function BetaProgramJoin({ userEmail, schedulerConfigured = true }: Props) {
+export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHref }: Props) {
   const [email, setEmail] = useState(userEmail ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -182,6 +184,13 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true }: Props
         {betaProgramCopy.haveCodeLabel}{" "}
         <Link href={betaProgramCopy.checkoutHref}>{betaProgramCopy.haveCodeCta} →</Link>
       </p>
+
+      {skipHref ? (
+        <p className="esi-beta-program__skip">
+          Free account ready?{" "}
+          <Link href={skipHref}>Continue to your portfolio →</Link>
+        </p>
+      ) : null}
     </div>
   );
 }

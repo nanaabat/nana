@@ -6,20 +6,27 @@ export const FREE_SIGNUP = {
   title: "Begin your public Chronicle.",
   appleLead: {
     strong: "Free forever.",
-    soft: "A portfolio the world can browse — every public vault, every moment, one timeline.",
+    soft: "A portfolio the world can browse: every public vault, every moment, one timeline.",
   },
   lede:
-    "Sign up once. Claim your @handle. Share work, browse other designers, and message on Esi — no credit card.",
+    "Sign up once. Claim your @handle. Share work, browse other designers, and message on Esi. No credit card.",
   features: pricingTiers.free.features,
-  ctaNote: "Google or email — your account is created on first sign-in.",
+  ctaNote: "Google or email. Your account is created on first sign-in.",
+  card: {
+    kicker: "Free forever",
+    title: "Create your account",
+    lede: "Public Chronicle & portfolio. Google or email, no credit card.",
+    footnote:
+      "Free forever: public Chronicle & portfolio. No credit card. Want more? Join the beta program or compare plans below.",
+  },
   welcome: {
     title: "Claim your handle",
-    lede: "This is your public Chronicle — how other designers find and follow your work on Esi.",
+    lede: "This is your public Chronicle: how other designers find and follow your work on Esi.",
     submit: "Open my portfolio",
   },
   explore: {
     title: "Browse designers",
-    lede: "Public portfolios on Esi — vaults, moments, and timelines shared by the community.",
+    lede: "Public portfolios on Esi: vaults, moments, and timelines shared by the community.",
   },
 } as const;
 
