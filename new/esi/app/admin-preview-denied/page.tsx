@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { ESI_BETA_PREVIEW_HOST, ESI_DEV_PREVIEW_WEB_URL } from "@/lib/config/public-hosts";
+import {
+  ESI_BETA_PREVIEW_HOST,
+  ESI_DEV_PREVIEW_WEB_URL,
+  ESI_MAIN_WEB_URL,
+} from "@/lib/config/public-hosts";
 
 export default function AdminPreviewDeniedPage() {
   return (
