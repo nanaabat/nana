@@ -45,6 +45,7 @@ function isAppRoute(pathname: string): boolean {
 }
 
 const BETA_PUBLIC_PATHS = [
+  "/",
   "/login",
   "/signup",
   "/begin",
