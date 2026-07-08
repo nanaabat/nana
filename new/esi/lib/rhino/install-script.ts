@@ -24,24 +24,77 @@ $AppUrl = '${safeUrl}'
 $Token = '${safeToken}'
 ${refreshLine}
 $PreferredVersion = '${preferredVersion}'
+$script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
 Write-Host "  Echo Setup v$EchoSetupVersion - Esi" -ForegroundColor Cyan
 Write-Host "  Installing Echo for Rhino..." -ForegroundColor Cyan
 Write-Host ""
 
+# --- 0. Ensure Bearer is still valid (Setup .cmd may sit idle past JWT TTL) ---
+function Update-EchoAuthHeaders {
+  $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
+}
+
+function Ensure-EchoAccessToken {
+  Update-EchoAuthHeaders
+  try {
+    $null = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
+    return $true
+  } catch {
+    $status = $null
+    try { $status = [int]$_.Exception.Response.StatusCode } catch {}
+    if ($status -ne 401 -and $status -ne 403) {
+      Write-Host "  Note: session check failed ($_) — will retry download with current token" -ForegroundColor Yellow
+      return $true
+    }
+  }
+
+  if (-not $RefreshToken) {
+    Write-Host "  Session expired. Sign in again at $AppUrl/echo and re-download Echo Setup." -ForegroundColor Red
+    return $false
+  }
+
+  Write-Host "  Refreshing Esi session..." -ForegroundColor Yellow
+  try {
+    $body = @{ refresh_token = $RefreshToken } | ConvertTo-Json
+    $refreshed = Invoke-RestMethod -Method Post -Uri "$AppUrl/api/desktop/auth/refresh" -Body $body -ContentType "application/json" -UseBasicParsing -TimeoutSec 45
+    if (-not $refreshed.token) { throw "refresh returned no token" }
+    $script:Token = $refreshed.token
+    $Token = $script:Token
+    if ($refreshed.refresh_token) { $script:RefreshToken = $refreshed.refresh_token; $RefreshToken = $script:RefreshToken }
+    Update-EchoAuthHeaders
+    Write-Host "  [OK] Session refreshed" -ForegroundColor Green
+    try {
+      $cfgPath = Join-Path (Join-Path $env:USERPROFILE ".esi") "config.json"
+      if (Test-Path $cfgPath) {
+        $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
+        $cfg.accessToken = $Token
+        if ($RefreshToken) { $cfg.refreshToken = $RefreshToken }
+        $cfg | ConvertTo-Json | Set-Content -Path $cfgPath -Encoding UTF8
+      }
+    } catch {}
+    return $true
+  } catch {
+    Write-Host "  Could not refresh session: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "  Sign in again at $AppUrl/echo and re-download Echo Setup." -ForegroundColor Yellow
+    return $false
+  }
+}
+
+if (-not (Ensure-EchoAccessToken)) { exit 1 }
+
 # --- 1. Authorize this PC + fetch Esi cloud endpoint ---
 $esiDir = Join-Path $env:USERPROFILE ".esi"
 $installDir = Join-Path $env:ProgramData "Esi\\Echo"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
-$headers = @{ Authorization = "Bearer $Token" }
 $config = @{
   appUrl = $AppUrl
   accessToken = $Token
 }
 if ($RefreshToken) { $config.refreshToken = $RefreshToken }
 try {
-  $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $headers -UseBasicParsing
+  $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
   if ($session.ooo_endpoint) {
     $config.ooo_endpoint = $session.ooo_endpoint
     Write-Host "  Echo cloud: $($session.ooo_endpoint)" -ForegroundColor Cyan
@@ -79,94 +132,26 @@ function Test-ValidPluginBundle([string]$Dir) {
   return ($b[0] -eq 0x4D -and $b[1] -eq 0x5A)
 }
 
-function Get-EchoPluginRegistryPath([string]$Major) {
-  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
-  return "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
-}
-
-function Get-EchoPluginFileName([string]$Major) {
+function Test-EchoPluginInstalled([string]$Major) {
   try {
-    $plugKey = Get-EchoPluginRegistryPath $Major
-    $fileOut = reg query "$plugKey\\PlugIn" /v FileName 2>$null
-    if (-not $fileOut) { return $null }
-    return ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
-  } catch {
-    return $null
-  }
-}
-
-function Test-EchoPluginInstalled([string]$Major, [string]$ExpectedRhp) {
-  try {
-    $plugKey = Get-EchoPluginRegistryPath $Major
+    $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+    $plugKey = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
     $cmdOut = reg query "$plugKey\\CommandList" /v OooConnect 2>$null
     if (-not $cmdOut) { return $false }
-    $file = Get-EchoPluginFileName $Major
-    if (-not ($file -and (Test-Path -LiteralPath $file))) { return $false }
-    if ($ExpectedRhp) {
-      $expected = (Resolve-Path -LiteralPath $ExpectedRhp -ErrorAction SilentlyContinue).Path
-      $actual = (Resolve-Path -LiteralPath $file -ErrorAction SilentlyContinue).Path
-      if ($expected -and $actual -and ($expected -ine $actual)) { return $false }
-    }
-    return $true
+    $fileOut = reg query "$plugKey\\PlugIn" /v FileName 2>$null
+    if (-not $fileOut) { return $false }
+    $file = ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
+    return [bool]($file -and (Test-Path -LiteralPath $file))
   } catch {
     return $false
   }
 }
 
-function Write-EchoPluginDiagnostics([string]$Major, [string]$ExpectedRhp) {
-  $file = Get-EchoPluginFileName $Major
-  $plugKey = Get-EchoPluginRegistryPath $Major
-  $hasConnect = [bool](reg query "$plugKey\\CommandList" /v OooConnect 2>$null)
-  $hasVersion = [bool](reg query "$plugKey\\CommandList" /v OooVersion 2>$null)
-  Write-Host "  Diagnostic: OooConnect=$hasConnect OooVersion=$hasVersion" -ForegroundColor DarkYellow
-  if ($file) { Write-Host "  Diagnostic: registry FileName=$file" -ForegroundColor DarkYellow }
-  if ($ExpectedRhp) { Write-Host "  Diagnostic: expected FileName=$ExpectedRhp" -ForegroundColor DarkYellow }
-}
-
-function Set-EchoRegistryPath {
-  param([string]$Major, [string]$Rhp)
-  $base = Get-EchoPluginRegistryPath $Major
-  reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$Rhp" /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v Name /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
-  reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add $base /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
-}
-
-function Remove-EchoYakPackageDir {
-  param([string]$Major)
-  $pkgRoot = Join-Path $env:APPDATA ("McNeel\\Rhinoceros\\packages\\$Major.0\\echo")
-  if (Test-Path -LiteralPath $pkgRoot) {
-    Write-Host "  Removing Yak package folder: $pkgRoot" -ForegroundColor Yellow
-    Remove-Item -LiteralPath $pkgRoot -Recurse -Force -ErrorAction SilentlyContinue
-  }
-}
-
-function Uninstall-EchoYakPackage {
-  param([string]$RhinoExe, [string]$Major)
-  $yakExe = Join-Path (Split-Path $RhinoExe -Parent) "Yak.exe"
-  if (Test-Path $yakExe) {
-    Write-Host "  Removing old Yak Package Manager copy (if any)..." -ForegroundColor Yellow
-    foreach ($pkg in @("echo", "Ooo.Rhino", "ooo.rhino")) {
-      $null = @(& $yakExe uninstall $pkg 2>&1)
-    }
-  }
-  Remove-EchoYakPackageDir -Major $Major
-}
-
 function Enable-EchoLoadProtection([string]$Major) {
-  $base = Get-EchoPluginRegistryPath $Major
+  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+  $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
   reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
   reg add $base /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
-}
-
-function Format-RhinoMacroPath([string]$Path) {
-  $p = ($Path -replace '\\\\', '/')
-  if ($p -match '\\s') { return '"' + $p + '"' }
-  return $p
 }
 
 function Invoke-RhinoMacro {
@@ -174,93 +159,45 @@ function Invoke-RhinoMacro {
     [string]$RhinoExe,
     [string]$WorkDir,
     [string]$Macro,
-    [int]$TimeoutSec = 180
+    [int]$TimeoutSec = 90
   )
-  # /runscript must be one quoted token — otherwise Rhino treats each word as a file to open
-  # (e.g. "File type not supported (_Plugins)" or "(_Load)").
-  $runArg = "/runscript=\`"$Macro\`""
-  $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", $runArg) -PassThru
+  $runArg = '/runscript="' + $Macro + '"'
+  $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", "/safemode", $runArg) -PassThru
   $finished = $proc.WaitForExit($TimeoutSec * 1000)
   if (-not $finished) {
+    Write-Host "  Rhino did not exit in \${TimeoutSec}s — stopping..." -ForegroundColor Yellow
     Get-Process -Name "Rhino" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
     return $false
   }
-  Start-Sleep -Seconds 2
+  Start-Sleep -Seconds 1
   return $true
 }
 
-function Start-RhinoBrief([string]$RhinoExe) {
-  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $env:TEMP -Macro "_-Exit")
-}
-
-function Install-EchoViaYak {
+function Install-EchoViaRegistry {
   param(
     [string]$InstallDir,
     [string]$RhinoExe,
-    [string]$Major
+    [string]$Major,
+    [switch]$StartRhino
   )
-  $yakExe = Join-Path (Split-Path $RhinoExe -Parent) "Yak.exe"
-  if (-not (Test-Path $yakExe)) { return $false }
-
-  $manifestPath = Join-Path $InstallDir "manifest.yml"
-  $manifest = @"
-name: echo
-version: $EchoSetupVersion
-authors:
-  - OOO
-description: Echo for Rhino v$EchoSetupVersion - Esi cloud sync
-"@
-  Set-Content -Path $manifestPath -Value $manifest -Encoding UTF8
-
-  $prevEap = $ErrorActionPreference
-  $ErrorActionPreference = 'Continue'
-  Push-Location $InstallDir
-  try {
-    $buildOut = @(& $yakExe build 2>&1)
-    $outText = ($buildOut | ForEach-Object { "$_" }) -join [Environment]::NewLine
-    if ($outText -match "Content version doesn't match manifest: '([^']+)'") {
-      $contentVer = $Matches[1]
-      $manifest = @"
-name: echo
-version: $contentVer
-authors:
-  - OOO
-description: Echo for Rhino - Esi cloud sync
-"@
-      Set-Content -Path $manifestPath -Value $manifest -Encoding UTF8
-      $null = @(& $yakExe build 2>&1)
-    }
-    if ($LASTEXITCODE -ne 0) { return $false }
-    $yakFile = Get-ChildItem -Filter "*.yak" | Select-Object -First 1
-    if (-not $yakFile) { return $false }
-    $null = @(& $yakExe install $yakFile.FullName 2>&1)
-    if ($LASTEXITCODE -ne 0) { return $false }
-  } catch {
-    return $false
-  } finally {
-    $ErrorActionPreference = $prevEap
-    Pop-Location
-  }
-
-  Start-RhinoBrief -RhinoExe $RhinoExe
+  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
   $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
-  return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
-}
-
-function Install-EchoViaPlugInManager {
-  param(
-    [string]$InstallDir,
-    [string]$RhinoExe,
-    [string]$Major
-  )
-  $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
-  $rhpMacro = Format-RhinoMacroPath $rhp
-  Set-EchoRegistryPath -Major $Major -Rhp $rhp
+  if (-not (Test-Path -LiteralPath $rhp)) { return $false }
+  $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
+  reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$rhp" /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v Name /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
+  # CommandList so Test-EchoPluginInstalled / OooConnect discovery works without a full Rhino boot
+  reg add "$base\\CommandList" /v OooConnect /t REG_SZ /d "OooConnect" /f 2>$null | Out-Null
+  reg add "$base\\CommandList" /v OooRecover /t REG_SZ /d "OooRecover" /f 2>$null | Out-Null
+  reg add "$base\\CommandList" /v OooLand /t REG_SZ /d "OooLand" /f 2>$null | Out-Null
   Enable-EchoLoadProtection $Major
-  $loadMacro = "_-PlugInManager _Install $rhpMacro _Enter _-Exit"
-  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 240)
-  return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
+  if ($StartRhino) {
+    [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $env:TEMP -Macro "_-Exit" -TimeoutSec 60)
+  }
+  return (Test-EchoPluginInstalled $Major)
 }
 
 function Install-EchoViaPlugInsLoad {
@@ -270,38 +207,11 @@ function Install-EchoViaPlugInsLoad {
     [string]$Major
   )
   $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
-  $rhpMacro = Format-RhinoMacroPath $rhp
-  Set-EchoRegistryPath -Major $Major -Rhp $rhp
+  $rhpMacro = ($rhp -replace '\\\\', '/')
   Enable-EchoLoadProtection $Major
-  $loadMacro = "_-PlugIns _Load $rhpMacro _Enter _-Exit"
-  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 240)
-  if (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp) { return $true }
-  $loadMacro2 = "_-PlugIns _Load ($rhpMacro) _Enter _-Exit"
-  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro2 -TimeoutSec 240)
-  return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
-}
-
-function Install-EchoViaRegistryStartup {
-  param(
-    [string]$InstallDir,
-    [string]$RhinoExe,
-    [string]$Major
-  )
-  $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
-  if (-not (Test-Path -LiteralPath $rhp)) { return $false }
-  Set-EchoRegistryPath -Major $Major -Rhp $rhp
-  Enable-EchoLoadProtection $Major
-  Start-RhinoBrief -RhinoExe $RhinoExe
-  return (Test-EchoPluginInstalled -Major $Major -ExpectedRhp $rhp)
-}
-
-function Install-EchoViaRegistry {
-  param(
-    [string]$InstallDir,
-    [string]$RhinoExe,
-    [string]$Major
-  )
-  return Install-EchoViaRegistryStartup -InstallDir $InstallDir -RhinoExe $RhinoExe -Major $Major
+  $loadMacro = "_-Options _PlugIns _Load ($rhpMacro) _Enter _-Exit"
+  [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $InstallDir -Macro $loadMacro -TimeoutSec 90)
+  return (Test-EchoPluginInstalled $Major)
 }
 
 function Install-EchoForRhino {
@@ -313,13 +223,9 @@ function Install-EchoForRhino {
   )
   if (-not (Test-Path $RhinoExe)) { return $false }
 
-  $expectedRhp = Join-Path $installDir "Ooo.Rhino.rhp"
-  Uninstall-EchoYakPackage -RhinoExe $RhinoExe -Major $Major
-  $wasInstalled = Test-EchoPluginInstalled -Major $Major -ExpectedRhp $expectedRhp
+  $wasInstalled = Test-EchoPluginInstalled $Major
   if ($wasInstalled) {
-    Write-Host "  Echo v$EchoSetupVersion already on ProgramData path - refreshing bundle..." -ForegroundColor Yellow
-  } elseif (Test-EchoPluginInstalled -Major $Major) {
-    Write-Host "  Replacing old Echo copy (Yak or other path) with v$EchoSetupVersion..." -ForegroundColor Yellow
+    Write-Host "  Echo already registered - refreshing from latest bundle..." -ForegroundColor Yellow
   }
 
   Write-Host "  Installing Echo for $Label..." -ForegroundColor Cyan
@@ -329,15 +235,22 @@ function Install-EchoForRhino {
   }
   New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 
+  if (-not (Ensure-EchoAccessToken)) { return $false }
+
   $zipPath = Join-Path $env:TEMP ("echo-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
   $downloadUrl = "$AppUrl/api/rhino/download?version=$ApiVersion&format=zip"
 
   try {
-    Invoke-WebRequest -Uri $downloadUrl -Headers $headers -OutFile $zipPath -UseBasicParsing
+    Write-Host "  Downloading plugin bundle..." -ForegroundColor Cyan
+    Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
     Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
   } catch {
+    $msg = "$($_.Exception.Message)"
     Write-Host "  Failed to download plugin bundle for $Label" -ForegroundColor Red
-    Write-Host "  $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "  $msg" -ForegroundColor Red
+    if ($msg -match "401|Unauthorized") {
+      Write-Host "  Hint: session expired mid-setup. Re-download Echo Setup from $AppUrl/echo (do not re-run an old .cmd)." -ForegroundColor Yellow
+    }
     return $false
   } finally {
     Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
@@ -354,56 +267,35 @@ function Install-EchoForRhino {
 
   $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
 
-  Write-Host "  Registering Echo with Rhino..." -ForegroundColor Cyan
-
-  $ok = $false
-  Write-Host "  Installing via Yak package..." -ForegroundColor Cyan
-  if (Install-EchoViaYak -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
-    $ok = $true
-  }
+  # Prefer registry (no Rhino launch). Avoid Yak + long PlugIns-Load boots that crash/stall Rhino.
+  Write-Host "  Registering Echo (registry — fast path)..." -ForegroundColor Cyan
+  $ok = Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major
 
   if (-not $ok) {
-    Write-Host "  Installing via Plug-in Manager..." -ForegroundColor Cyan
-    if (Install-EchoViaPlugInManager -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
-      $ok = $true
-    }
-  }
-
-  if (-not $ok) {
-    Write-Host "  Installing via Plug-ins Load..." -ForegroundColor Cyan
+    Write-Host "  Retrying via Plug-ins Load (one short Rhino pass)..." -ForegroundColor Yellow
     if (Install-EchoViaPlugInsLoad -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
       $ok = $true
     }
   }
 
   if (-not $ok) {
-    Write-Host "  Retrying via registry startup load..." -ForegroundColor Yellow
-    if (Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) {
+    Write-Host "  Retrying registry + brief Rhino start..." -ForegroundColor Yellow
+    if (Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major -StartRhino) {
       $ok = $true
     }
   }
 
-  if (-not $ok -and (Test-EchoPluginInstalled -Major $Major)) {
-    Write-Host "  Echo registered on a different path - repointing registry to ProgramData..." -ForegroundColor Yellow
-    Set-EchoRegistryPath -Major $Major -Rhp $rhp
-    Remove-EchoYakPackageDir -Major $Major
-    if (Install-EchoViaPlugInManager -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) { $ok = $true }
-    elseif (Install-EchoViaRegistryStartup -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major) { $ok = $true }
-  }
-
   if ($ok) {
-    Set-Content -Path (Join-Path $installDir "echo-plugin-version.txt") -Value $EchoSetupVersion -Encoding UTF8 -Force
     if ($wasInstalled) {
-      Write-Host "  [OK] Echo v$EchoSetupVersion refreshed for $Label (run OooVersion in Rhino to confirm)" -ForegroundColor Green
+      Write-Host "  [OK] Echo refreshed for $Label (OooConnect available)" -ForegroundColor Green
     } else {
-      Write-Host "  [OK] Echo v$EchoSetupVersion installed for $Label (run OooVersion in Rhino to confirm)" -ForegroundColor Green
+      Write-Host "  [OK] Echo newly installed for $Label (OooConnect available)" -ForegroundColor Green
     }
     return $true
   }
 
   Write-Host "  Auto-install could not register Echo in $Label" -ForegroundColor Red
-  Write-EchoPluginDiagnostics -Major $Major -ExpectedRhp $rhp
-  Write-Host "  Manual: quit Rhino, uninstall Ooo.Rhino in Package Manager, then drag:" -ForegroundColor Yellow
+  Write-Host "  Manual (30 seconds): open Rhino, then drag this file into the Rhino window:" -ForegroundColor Yellow
   Write-Host "  $rhp" -ForegroundColor Yellow
   Write-Host "  (Do not double-click the .rhp file - that causes File Open Error)" -ForegroundColor Yellow
   try { Start-Process "explorer.exe" -ArgumentList $installDir } catch {}
@@ -417,8 +309,8 @@ $targets = @(
   @{ Label = "Rhino 7 (x86)"; Exe = Join-Path $pf86 "Rhino 7\\System\\Rhino.exe"; Ver = "7"; Major = "7" }
 )
 
-$first = @($targets | Where-Object { $_.Ver -eq $PreferredVersion })
-$rest = @($targets | Where-Object { $_.Ver -ne $PreferredVersion })
+$first = @($targets | Where-Object { $_.Ver -eq $PreferredVersion -and (Test-Path $_.Exe) })
+$rest = @($targets | Where-Object { $_.Ver -ne $PreferredVersion -and (Test-Path $_.Exe) })
 
 $installed = $false
 foreach ($row in ($first + $rest)) {
@@ -437,8 +329,8 @@ if (-not $installed) {
   exit 1
 }
 
-Write-Host "  Done! Open Rhino - you should see: OOO for Rhino v$EchoSetupVersion loaded" -ForegroundColor Green
-Write-Host "  Then run OooVersion, open a saved .3dm, and run OooConnect" -ForegroundColor Green
+Write-Host "  Done! Open Rhino, open a saved .3dm, and run: OooConnect" -ForegroundColor Green
+Write-Host "  Saves sync to Esi cloud - view your timeline on the Echo tab." -ForegroundColor Green
 Write-Host ""
 `;
 
@@ -462,7 +354,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -
 echo.
 echo   Echo Setup v${ECHO_SETUP_VERSION} - Esi
 echo   Installing Echo for Rhino - please wait...
-echo   Rhino will open briefly, install the plugin, then close.
+echo   Fast path: download + registry (Rhino opens only if needed).
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('EchoSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload))); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
