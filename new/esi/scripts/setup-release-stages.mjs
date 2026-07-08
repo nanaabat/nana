@@ -86,8 +86,8 @@ async function patchVercelMainGit() {
 
 async function main() {
   console.log("=== Esi release stages setup ===\n");
-  console.log("  developer  → dev.tryesi.com + esi-test (staging, test backends)");
-  console.log("  admin beta → beta.tryesi.com (main preview, prod backends, admins only)");
+  console.log("  developer  → m7k9n2.tryesi.com + esi-test (staging, test backends)");
+  console.log("  admin beta → p4x2q8.tryesi.com (main preview, prod backends, admins only)");
   console.log("  production → tryesi.com (manual promote)\n");
 
   if (RUN_DNS) {
@@ -95,8 +95,8 @@ async function main() {
   }
 
   if (RUN_VERCEL) {
-    await vercelAddDomain("esi-test", "dev.tryesi.com");
-    await vercelAddDomain("esi-main", "beta.tryesi.com");
+    await vercelAddDomain("esi-test", "m7k9n2.tryesi.com");
+    await vercelAddDomain("esi-main", "p4x2q8.tryesi.com");
     await patchVercelMainGit();
   }
 
@@ -112,8 +112,8 @@ async function main() {
 
   console.log("\nDone. Verify:");
   console.log("  node scripts/verify-tryesi-dns.mjs");
-  console.log("  dig dev.tryesi.com CNAME +short");
-  console.log("  dig beta.tryesi.com CNAME +short");
+  console.log("  dig m7k9n2.tryesi.com CNAME +short");
+  console.log("  dig p4x2q8.tryesi.com CNAME +short");
 }
 
 main().catch((e) => {

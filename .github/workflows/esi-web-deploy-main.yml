@@ -124,20 +124,20 @@ jobs:
           DEPLOY_URL=$(vercel deploy --prebuilt --yes --token="$VERCEL_TOKEN")
           echo "deployment_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
           echo "Preview deployment: $DEPLOY_URL"
-          vercel alias set "$DEPLOY_URL" beta.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
-            echo "::warning::Could not alias beta.tryesi.com — add domain in Vercel + DNS (see docs/PRODUCTION_PREVIEW.md)"
+          vercel alias set "$DEPLOY_URL" p4x2q8.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
+            echo "::warning::Could not alias p4x2q8.tryesi.com — add domain in Vercel + DNS (see docs/RELEASE_STAGES.md)"
           echo "::notice::tryesi.com unchanged — run 'Promote to tryesi.com' after beta QA"
 
       - name: Parity gate (esi-test vs beta)
         continue-on-error: true
         env:
-          PREVIEW_BASE: https://beta.tryesi.com
+          PREVIEW_BASE: https://p4x2q8.tryesi.com
         run: node scripts/promote-parity-check.mjs || echo "::warning::Parity mismatch — fix before promoting tryesi.com (npm run promote:check)"
 
       - name: Smoke check (beta preview)
         env:
           EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
-          PREVIEW_BASE: https://beta.tryesi.com
+          PREVIEW_BASE: https://p4x2q8.tryesi.com
         run: |
           for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "${PREVIEW_BASE}${path}")

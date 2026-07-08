@@ -47,7 +47,7 @@ function parseArgs(argv) {
           "Options:",
           "  --mode <test|main|both>       Which checks to run (default: both)",
           "  --test-base <url>             Test web base URL (default: https://esi-test.vercel.app)",
-          "  --main-base <url>             Main web base URL (default: https://esi-main.vercel.app)",
+          "  --main-base <url>             Main web base URL (default: https://tryesi.com)",
           "  --timeout-ms <number>         Per-request timeout in ms (default: 20000)",
           "",
           "Env overrides:",

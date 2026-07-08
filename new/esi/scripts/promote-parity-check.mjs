@@ -4,12 +4,12 @@
  *
  * Usage:
  *   node scripts/promote-parity-check.mjs
- *   node scripts/promote-parity-check.mjs --preview https://beta.tryesi.com
+ *   node scripts/promote-parity-check.mjs --preview https://p4x2q8.tryesi.com
  */
 
 const ESI_TEST_WEB_URL = "https://esi-test.vercel.app";
-const ESI_DEV_PREVIEW_WEB_URL = "https://dev.tryesi.com";
-const ESI_BETA_PREVIEW_WEB_URL = "https://beta.tryesi.com";
+const ESI_DEV_PREVIEW_WEB_URL = "https://m7k9n2.tryesi.com";
+const ESI_BETA_PREVIEW_WEB_URL = "https://p4x2q8.tryesi.com";
 
 const PATHS = [
   "/echo",

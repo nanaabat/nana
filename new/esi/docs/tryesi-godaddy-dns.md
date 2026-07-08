@@ -2,7 +2,7 @@
 
 **Problem today:** `tryesi.com` shows GoDaddy **“Coming Soon”** because DNS still points at GoDaddy parking IPs (`76.223.x`, `13.248.x`), not Vercel.
 
-**Goal:** `tryesi.com`, `www.tryesi.com`, and **`beta.tryesi.com`** (production preview) → **esi-main** on Vercel.
+**Goal:** `tryesi.com`, `www.tryesi.com`, and **`p4x2q8.tryesi.com`** (opaque admin preview) → **esi-main** on Vercel.
 
 See [`PRODUCTION_PREVIEW.md`](PRODUCTION_PREVIEW.md) for the test → beta → tryesi.com release train.
 

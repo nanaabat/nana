@@ -1,7 +1,6 @@
-# Push web + desktop to **esi-test** (`staging` → `https://esi-test.vercel.app`)
+# Push web + desktop to **esi-test** (`staging` → **https://m7k9n2.tryesi.com** / esi-test)
 
-> Correct hostname is **`esi-test.vercel.app`** (Vercel gives `*.vercel.app` for the project name `esi-test`). There is no `esi-test-vercel.app` unless you buy that domain separately.
-
+> **Developer stage:** **https://m7k9n2.tryesi.com** (opaque — team only) or [esi-test.vercel.app](https://esi-test.vercel.app). See [`docs/RELEASE_STAGES.md`](RELEASE_STAGES.md).
 ## What you need locally
 
 - Git remote with **`staging`** branch.

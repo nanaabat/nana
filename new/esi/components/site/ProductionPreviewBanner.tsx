@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { ESI_BETA_PREVIEW_HOST } from "@/lib/config/public-hosts";
 
 /**
- * Shown on beta.tryesi.com — production Supabase/OOO, not public traffic yet.
+ * Shown on admin preview host (p4x2q8.tryesi.com) — production Supabase/OOO, not public yet.
  */
 export async function ProductionPreviewBanner() {
   const host = (await headers()).get("host")?.split(":")[0];

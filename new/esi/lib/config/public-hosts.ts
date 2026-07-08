@@ -5,18 +5,18 @@
 
 export const ESI_TEST_WEB_URL = "https://esi-test.vercel.app";
 
-/** Branded developer / feature stage (esi-test project, staging branch). */
-export const ESI_DEV_PREVIEW_WEB_URL = "https://dev.tryesi.com";
+/** Opaque developer stage host (esi-test) — not linked publicly; see docs/RELEASE_STAGES.md */
+export const ESI_DEV_PREVIEW_HOST = "m7k9n2.tryesi.com";
 
-export const ESI_DEV_PREVIEW_HOST = "dev.tryesi.com";
+export const ESI_DEV_PREVIEW_WEB_URL = `https://${ESI_DEV_PREVIEW_HOST}`;
 
 /** Primary production URL (custom domain). */
 export const ESI_MAIN_WEB_URL = "https://tryesi.com";
 
-/** Production preview — same esi-main build + prod env; ship gate before tryesi.com. */
-export const ESI_BETA_PREVIEW_WEB_URL = "https://beta.tryesi.com";
+/** Opaque admin-beta host (esi-main preview) — ESI_ADMIN_EMAILS only; not guessable. */
+export const ESI_BETA_PREVIEW_HOST = "p4x2q8.tryesi.com";
 
-export const ESI_BETA_PREVIEW_HOST = "beta.tryesi.com";
+export const ESI_BETA_PREVIEW_WEB_URL = `https://${ESI_BETA_PREVIEW_HOST}`;
 
 /** Production Supabase custom auth domain (Google OAuth branding). */
 export const ESI_MAIN_SUPABASE_AUTH_URL = "https://auth.tryesi.com";
@@ -32,6 +32,7 @@ export const ESI_OS_FOLLOW_HOSTS = [
   "esi-main.vercel.app",
   "tryesi.com",
   "www.tryesi.com",
+  ESI_DEV_PREVIEW_HOST,
   ESI_BETA_PREVIEW_HOST,
 ] as const;
 

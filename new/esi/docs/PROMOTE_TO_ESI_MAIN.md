@@ -49,15 +49,15 @@ npm run migrations:pending --prefix new/esi
 #    - production: etboiirlkvsrlfgwwsaj
 #    Supabase → SQL Editor, or: supabase db push
 
-# 4) Promote code to main (deploys beta.tryesi.com — NOT tryesi.com yet)
+# 4) Promote code to main (deploys p4x2q8.tryesi.com — NOT tryesi.com yet)
 git checkout main && git pull
 git merge staging -m "Promote esi-test to main (beta)."
 git push origin main
-# GitHub Actions → beta.tryesi.com (production Supabase + ooo-esi-main)
+# GitHub Actions → p4x2q8.tryesi.com (production Supabase + ooo-esi-main)
 
 # 5) Parity + QA on production preview
 cd new/esi && npm run promote:check
-# Open https://beta.tryesi.com — login, /echo, Rhino with prod auth
+# Open https://p4x2q8.tryesi.com — login, /echo, Rhino with prod auth
 
 # 6) Ship to everyone (manual)
 # GitHub → Actions → "Promote to tryesi.com (production)" → Run workflow
