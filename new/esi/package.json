@@ -21,6 +21,8 @@
     "desktop:preflight:main": "node scripts/desktop-preflight.mjs --mode main",
     "echo:smoke": "node scripts/smoke-echo-hosts.mjs",
     "promote:check": "node scripts/promote-parity-check.mjs",
+    "secrets:push-main": "node scripts/push-esi-main-github-secrets.mjs",
+    "env:main-checklist": "node scripts/print-esi-main-vercel-env-checklist.mjs",
     "release:setup": "node scripts/setup-release-stages.mjs",
     "ooo:setup-main": "node scripts/setup-ooo-production-core.mjs --sync-vercel --redeploy",
     "test": "vitest run",

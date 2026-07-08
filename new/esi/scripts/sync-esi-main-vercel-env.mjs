@@ -5,10 +5,42 @@
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function loadVercelProjectMeta() {
+  const file = path.join(__dirname, "..", "vercel-esi-main.project.json");
+  if (!fs.existsSync(file)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function loadVercelCliToken() {
+  const candidates = [
+    path.join(os.homedir(), ".local", "share", "com.vercel.cli", "auth.json"),
+    path.join(os.homedir(), "Library", "Application Support", "com.vercel.cli", "auth.json"),
+    process.env.APPDATA
+      ? path.join(process.env.APPDATA, "com.vercel.cli", "Data", "auth.json")
+      : null,
+  ].filter(Boolean);
+
+  for (const file of candidates) {
+    if (!fs.existsSync(file)) continue;
+    try {
+      const json = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (json.token?.trim()) return json.token.trim();
+    } catch {
+      // try next path
+    }
+  }
+  return "";
+}
 
 function loadDotEnvMainLocal() {
   const file = path.join(__dirname, "..", ".env.main.local");
@@ -27,9 +59,12 @@ function loadDotEnvMainLocal() {
 
 loadDotEnvMainLocal();
 
-const PROJECT_ID = process.env.VERCEL_PROJECT_ID;
-const TEAM_ID = process.env.VERCEL_ORG_ID;
-const TOKEN = process.env.VERCEL_TOKEN;
+const projectMeta = loadVercelProjectMeta();
+const PROJECT_ID =
+  process.env.VERCEL_PROJECT_ID?.trim() || projectMeta.projectId?.trim() || "";
+const TEAM_ID =
+  process.env.VERCEL_ORG_ID?.trim() || projectMeta.orgId?.trim() || "";
+const TOKEN = process.env.VERCEL_TOKEN?.trim() || loadVercelCliToken();
 
 const KEYS = [
   "NEXT_PUBLIC_APP_URL",
@@ -53,6 +88,8 @@ const DEFAULTS = {
   NEXT_PUBLIC_APP_URL: "https://tryesi.com",
   NEXT_PUBLIC_ESI_SITE_TIER: "main",
   ESI_BETA_REQUIRE_SUBSCRIPTION: "1",
+  /** Match esi-test when unset — keeps checkout totals aligned across stages. */
+  ESI_PRICE_BUFFER_PERCENT: "10.1",
 };
 
 function resolveValue(key) {
