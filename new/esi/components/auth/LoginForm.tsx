@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
 
@@ -279,11 +280,17 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
       </form>
 
       <p className="esi-auth__signup-note">
-        {variant === "signup"
-          ? "Google or email creates your account on first sign-in."
-          : returning
-            ? "Same Google or email as before. Your vaults and profile are waiting."
-            : "New here? Email creates your account on first sign-in."}{" "}
+        {variant === "signup" ? (
+          <>
+            Free forever: public Chronicle &amp; portfolio. No credit card. Want more?{" "}
+            <Link href={buildBetaProgramPath()}>Join the beta program</Link> or{" "}
+            <Link href="#pricing">compare plans</Link> below.
+          </>
+        ) : returning ? (
+          "Same Google or email as before. Your vaults and profile are waiting."
+        ) : (
+          "New here? Email creates your account on first sign-in."
+        )}{" "}
         {variant === "login" && !returning ? (
           <>
             Or <Link href="/signup">sign up free</Link>.

@@ -63,6 +63,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           <Link href="/legal/terms">Terms</Link> and{" "}
           <Link href="/legal/privacy">Privacy Policy</Link>.
         </p>
+        <p className="esi-auth__signin-link">
+          Already on Esi? <Link href="/login">Sign in</Link>
+        </p>
       </LoginShell>
 
       <section className="esi-auth__pricing-band esi-auth__pricing-rise" aria-label="Plans and pricing">
