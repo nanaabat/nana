@@ -59,6 +59,15 @@ async function fetchEchoVersion(base) {
   return String(json.version || "").trim();
 }
 
+async function fetchStripeConfigured(base) {
+  const res = await fetch(`${base}/api/billing/estimate?cycle=monthly`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`estimate HTTP ${res.status}`);
+  const json = await res.json();
+  return Boolean(json.stripeConfigured);
+}
+
 async function main() {
   const { testBase, previewBase, allowPreviewAhead } = parseArgs(process.argv.slice(2));
   const test = normalizeBase(testBase);
@@ -101,6 +110,22 @@ async function main() {
     }
   } else if (testVersion && previewVersion) {
     console.log("OK: Echo versions match");
+  }
+
+  try {
+    const testStripe = await fetchStripeConfigured(test);
+    const previewStripe = await fetchStripeConfigured(preview);
+    console.log(`Stripe on test:    ${testStripe ? "configured" : "NOT configured"}`);
+    console.log(`Stripe on preview: ${previewStripe ? "configured" : "NOT configured"}`);
+    if (!testStripe || !previewStripe) {
+      console.error(
+        "FAIL: Stripe billing must be configured on both developer and admin-preview hosts.",
+      );
+      ok = false;
+    }
+  } catch (err) {
+    console.error(`FAIL: billing estimate — ${err.message}`);
+    ok = false;
   }
 
   for (const path of PATHS) {

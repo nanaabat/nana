@@ -87,12 +87,24 @@ Production **Site URL** can be `https://tryesi.com`. Wildcards for esi-test and 
 
 `NEXT_PUBLIC_APP_URL` must be `https://tryesi.com` (no trailing slash).
 
+**Required for checkout + auth parity with esi-test** — without these, tryesi.com shows “Could not start checkout”.
+
 ```bash
-# Local: load .env.main.local then sync (needs VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID)
+cd new/esi
+# 1) Fill .env.main.local (copy from .env.main.local.example)
+# 2) Push GitHub secrets (for CI)
+npm run secrets:push-main
+
+# 3) Sync to Vercel (needs valid VERCEL_TOKEN — create at https://vercel.com/account/tokens)
+export VERCEL_TOKEN=...
+export VERCEL_ORG_ID=team_...
+export VERCEL_PROJECT_ID=prj_eWXtN2hOwFaUVrYoolnLVV5mVgrH
 node scripts/sync-esi-main-vercel-env.mjs
 ```
 
-GitHub secrets for CI: `ESI_MAIN_*` mirror of `ESI_TEST_*` (production Supabase, live Stripe when ready).
+**If `VERCEL_TOKEN` is expired:** paste vars manually in Vercel → **esi-main** → **Settings** → **Environment Variables** (Production + Preview). Run `node scripts/print-esi-main-vercel-env-checklist.mjs` for the key list.
+
+GitHub secrets for CI: `ESI_MAIN_*` mirror of test (`ESI_TEST_*`), plus a fresh `VERCEL_TOKEN`.
 
 ---
 
