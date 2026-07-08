@@ -31,11 +31,9 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
           <Link href="#pricing" className={navLink}>
             Pricing
           </Link>
-          {isSignup ? (
-            <Link href={buildBetaProgramPath()} className={`${navLink} esi-auth__nav-beta`}>
-              Pro beta
-            </Link>
-          ) : null}
+          <Link href={buildBetaProgramPath()} className={`${navLink} esi-auth__nav-beta`}>
+            Pro beta
+          </Link>
           <Link href="#faq" className={navLink}>
             FAQ
           </Link>
@@ -45,6 +43,9 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
             </Link>
           ) : (
             <>
+              <Link href="/signup" className={navLink}>
+                Sign up
+              </Link>
               <Link href="/#desktop" className={navLink}>
                 {ESI_DESK}
               </Link>
