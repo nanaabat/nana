@@ -101,9 +101,10 @@ export const landing = {
   },
 
   joinTeam: {
-    line: "Esi is building the future of the physical-digital world — one timeline from studio to screen.",
+    line: "Esi is building the future of the physical-digital world, one timeline from studio to screen.",
     cta: "Join us",
-    email: "nturkson@gsd.harvard.edu",
+    email: "admin@tryesi.com",
+    contactName: "Esi",
   },
 } as const;
 

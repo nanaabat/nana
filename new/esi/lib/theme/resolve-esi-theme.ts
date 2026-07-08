@@ -4,7 +4,7 @@ export type EsiTheme = "light" | "dark";
 
 /** Public marketing routes that respect OS light/dark when hostFollowsOs is true. */
 export function isMarketingLightRoute(pathname: string): boolean {
-  return pathname === "/" || /^\/(join|changelog|time-travel)(\/|$)/.test(pathname);
+  return pathname === "/" || /^\/(join|careers|changelog|time-travel)(\/|$)/.test(pathname);
 }
 
 /**

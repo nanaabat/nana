@@ -1,0 +1,553 @@
+/* Careers — Cursor-inspired dark marketing surface */
+
+.esi-careers-page {
+  background: #000000;
+  color: #f5f5f7;
+}
+
+.esi-careers-page__header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.92);
+  backdrop-filter: saturate(180%) blur(16px);
+}
+
+.esi-careers-page__header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: 0.85rem clamp(1.5rem, 5vw, 2.5rem);
+}
+
+.esi-careers-page__logo {
+  display: inline-flex;
+  border-radius: 6px;
+  outline: none;
+}
+
+.esi-careers-page__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.1rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.65);
+}
+
+.esi-careers-page__nav a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.esi-careers-page__nav a:hover {
+  color: #f5f5f7;
+}
+
+.esi-careers-page__main--index {
+  padding: clamp(3rem, 8vw, 5.5rem) clamp(1.5rem, 5vw, 2.5rem) 4rem;
+  max-width: 76rem;
+  margin-inline: auto;
+}
+
+.esi-careers-page__body--detail {
+  display: grid;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 5vw, 3rem) clamp(1.5rem, 5vw, 2.5rem) 4rem;
+  gap: 2rem;
+}
+
+@media (min-width: 900px) {
+  .esi-careers-page__body--detail {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 3rem;
+  }
+}
+
+/* Hero — join-page aesthetic: copy left, visual card right */
+
+.esi-careers-hero-grid {
+  display: grid;
+  gap: clamp(2rem, 5vw, 3rem);
+  align-items: center;
+  margin-bottom: clamp(3rem, 8vw, 5rem);
+}
+
+@media (min-width: 900px) {
+  .esi-careers-hero-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 3rem;
+  }
+}
+
+.esi-careers-hero-grid__line {
+  margin: 0;
+  max-width: 28rem;
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: #f5f5f7;
+}
+
+.esi-careers-hero-grid__body {
+  margin: 1.1rem 0 0;
+  max-width: 32rem;
+  font-size: clamp(0.95rem, 1.6vw, 1.05rem);
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.78);
+}
+
+.esi-careers-hero-grid__invite {
+  margin: 1.35rem 0 0;
+  max-width: 32rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #f5f5f7;
+}
+
+.esi-careers-hero-grid__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--esi-signature, #ff5722);
+  text-decoration: none;
+}
+
+.esi-careers-hero-grid__cta:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.esi-careers-hero-grid__visual-frame {
+  min-height: clamp(220px, 36vw, 360px);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(145deg, rgba(255, 87, 34, 0.12) 0%, transparent 45%),
+    linear-gradient(220deg, rgba(255, 255, 255, 0.06) 0%, transparent 50%),
+    #1d1d1f;
+  display: flex;
+  align-items: flex-end;
+  padding: 1.25rem 1.35rem;
+}
+
+.esi-careers-hero-grid__visual-caption {
+  margin: 0;
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+/* Legacy hero block (unused on index) */
+
+.esi-careers-hero {
+  max-width: 46rem;
+  margin-bottom: clamp(3rem, 8vw, 5rem);
+}
+
+.esi-careers-page__sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.esi-careers-page__sidebar-link {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #f5f5f7;
+  text-decoration: none;
+}
+
+.esi-careers-page__main {
+  min-width: 0;
+}
+
+.esi-careers-hero__headline {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.6vw, 2.35rem);
+  font-weight: 500;
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+}
+
+.esi-careers-hero__body {
+  margin: 1.35rem 0 0;
+  font-size: clamp(1rem, 1.8vw, 1.125rem);
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.82);
+}
+
+.esi-careers-hero__invite {
+  margin: 1.75rem 0 0;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #f5f5f7;
+}
+
+/* Role list */
+
+.esi-careers-roles__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.esi-careers-roles__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.esi-careers-roles__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.esi-careers-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.esi-careers-filter__label {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.esi-careers-filter__select {
+  appearance: none;
+  min-width: 8.5rem;
+  padding: 0.45rem 1.75rem 0.45rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23aaa' d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E")
+      no-repeat right 0.65rem center,
+    #1d1d1f;
+  color: #f5f5f7;
+  font-size: 0.8125rem;
+}
+
+.esi-careers-roles__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-careers-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: inherit;
+  text-decoration: none;
+}
+
+.esi-careers-role-row:hover .esi-careers-role-row__apply {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.esi-careers-role-row__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.esi-careers-role-row__title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.esi-careers-role-row__meta {
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-careers-role-row__apply {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--esi-signature, #ff5722);
+}
+
+.esi-careers-roles__empty,
+.esi-careers-roles__count {
+  margin: 1rem 0 0;
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+/* Role detail */
+
+.esi-careers-role__header {
+  max-width: 42rem;
+  margin-bottom: 2rem;
+}
+
+.esi-careers-role__title {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.esi-careers-role__meta {
+  margin: 0.65rem 0 0;
+  font-size: 0.875rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-careers-role__apply-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1.25rem;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #f5f5f7;
+  color: #000000;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.esi-careers-role__apply-btn:hover {
+  background: #ffffff;
+}
+
+.esi-careers-role__prose {
+  max-width: 42rem;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: rgba(245, 245, 247, 0.88);
+}
+
+.esi-careers-role__prose h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+
+.esi-careers-role__prose h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+
+.esi-careers-role__prose p {
+  margin: 0 0 1rem;
+}
+
+.esi-careers-role__prose ul {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+}
+
+.esi-careers-role__prose li + li {
+  margin-top: 0.45rem;
+}
+
+.esi-careers-role__footer {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Apply form */
+
+.esi-careers-apply {
+  max-width: 36rem;
+}
+
+.esi-careers-apply__header {
+  margin-bottom: 2rem;
+}
+
+.esi-careers-apply__kicker {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-careers-apply__meta {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.esi-careers-apply__title {
+  margin: 0.75rem 0 0;
+  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.esi-careers-apply__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.esi-careers-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.esi-careers-field__label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.85);
+}
+
+.esi-careers-field__req {
+  color: #ff6b6b;
+}
+
+.esi-careers-field__input,
+.esi-careers-field__textarea {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1d1d1f;
+  color: #f5f5f7;
+  font: inherit;
+}
+
+.esi-careers-field__input::placeholder,
+.esi-careers-field__textarea::placeholder {
+  color: rgba(245, 245, 247, 0.35);
+}
+
+.esi-careers-field__textarea {
+  resize: vertical;
+  min-height: 8rem;
+}
+
+.esi-careers-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.esi-careers-upload__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.esi-careers-upload__btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1d1d1f;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.esi-careers-upload__name {
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-careers-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.esi-careers-fieldset legend {
+  margin-bottom: 0.55rem;
+}
+
+.esi-careers-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 0.45rem;
+  font-size: 0.875rem;
+  color: rgba(245, 245, 247, 0.82);
+}
+
+.esi-careers-voluntary {
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-careers-voluntary__title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.esi-careers-voluntary__note {
+  margin: 0.45rem 0 0.75rem;
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-careers-apply__error {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #ff8a80;
+}
+
+.esi-careers-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin-top: 0.5rem;
+  padding: 0.65rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #000000;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.esi-careers-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.esi-careers-apply__success {
+  max-width: 36rem;
+}
+
+.esi-careers-apply__success a {
+  color: var(--esi-signature, #ff5722);
+}

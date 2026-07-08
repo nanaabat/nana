@@ -40,7 +40,7 @@ const footerSections = {
       { label: "Flow", href: "/#story-flow" },
       { label: "Changelog", href: "/changelog" },
       { label: "Team notes", href: "/time-travel" },
-      { label: "Join us", href: "/join" },
+      { label: "Careers", href: "/careers" },
       { label: "Legal hub", href: "/legal" },
       { label: "Begin", href: "/begin" },
     ],

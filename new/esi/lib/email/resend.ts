@@ -5,6 +5,7 @@ export type ResendSendInput = {
   subject: string;
   html: string;
   text: string;
+  attachments?: { filename: string; content: string }[];
 };
 
 export type ResendSendResult =
@@ -39,6 +40,7 @@ export async function sendResendEmail(input: ResendSendInput): Promise<ResendSen
       subject: input.subject,
       html: input.html,
       text: input.text,
+      ...(input.attachments?.length ? { attachments: input.attachments } : {}),
     }),
   });
 
