@@ -96,7 +96,7 @@ html:has(.esi-auth-page) body {
     display: grid;
     grid-template-columns: 26rem 40rem;
     column-gap: clamp(1.25rem, 2.5vw, 2rem);
-    align-items: start;
+    align-items: center;
     justify-content: center;
     justify-items: stretch;
     min-height: calc(100svh - var(--esi-header-h, 78px));
@@ -105,6 +105,10 @@ html:has(.esi-auth-page) body {
     max-width: 100%;
     margin-inline: 0;
     box-sizing: border-box;
+  }
+
+  .esi-auth--signup .esi-auth__grid {
+    align-items: start;
   }
 }
 
@@ -121,6 +125,10 @@ html:has(.esi-auth-page) body {
     width: 100%;
     max-width: 26rem;
     padding: 0;
+    justify-content: center;
+  }
+
+  .esi-auth--signup .esi-auth__panel {
     align-items: flex-start;
     justify-content: flex-start;
   }
@@ -713,8 +721,12 @@ html:has(.esi-auth-page) body {
     width: 100%;
     max-width: 40rem;
     padding: 0;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
+  }
+
+  .esi-auth--signup .esi-auth__visual {
+    align-items: flex-start;
   }
 }
 

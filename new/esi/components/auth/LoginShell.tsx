@@ -3,6 +3,7 @@ import { EsiTagline } from "@/components/brand/EsiTagline";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { ESI_DESK } from "@/lib/copy/brand";
+import { FREE_SIGNUP } from "@/lib/copy/free-signup";
 import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { LoginVisual } from "@/components/auth/LoginVisual";
 import { landing } from "@/components/landing/landing-content";
@@ -10,7 +11,6 @@ import { landing } from "@/components/landing/landing-content";
 type LoginShellProps = {
   children: React.ReactNode;
   returning?: boolean;
-  /** Signup uses the same shell; only the form copy differs. */
   mode?: "login" | "signup";
 };
 
@@ -20,7 +20,7 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
     "text-sm text-[var(--esi-text-muted)] transition-colors hover:text-[var(--esi-text)]";
 
   return (
-    <div className="esi-auth">
+    <div className={`esi-auth${isSignup ? " esi-auth--signup" : ""}`}>
       <header className="esi-auth__header">
         <EsiHomeLink
           className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
@@ -31,18 +31,28 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
           <Link href="#pricing" className={navLink}>
             Pricing
           </Link>
-          <Link href={buildBetaProgramPath()} className={`${navLink} esi-auth__nav-beta`}>
-            Pro beta
-          </Link>
+          {isSignup ? (
+            <Link href={buildBetaProgramPath()} className={`${navLink} esi-auth__nav-beta`}>
+              Pro beta
+            </Link>
+          ) : null}
           <Link href="#faq" className={navLink}>
             FAQ
           </Link>
-          <Link href="/#desktop" className={navLink}>
-            {ESI_DESK}
-          </Link>
-          <Link href="/" className={navLink}>
-            Home
-          </Link>
+          {isSignup ? (
+            <Link href="/login" className={navLink}>
+              Sign in
+            </Link>
+          ) : (
+            <>
+              <Link href="/#desktop" className={navLink}>
+                {ESI_DESK}
+              </Link>
+              <Link href="/" className={navLink}>
+                Home
+              </Link>
+            </>
+          )}
         </nav>
       </header>
 
@@ -52,7 +62,11 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
             <div className="esi-auth__intro">
               <p className="esi-auth__brand">{landing.hero.brandLine}</p>
               <h1 className="esi-auth__display">
-                {returning ? "Welcome back." : "Every memory, finally yours."}
+                {isSignup
+                  ? FREE_SIGNUP.title
+                  : returning
+                    ? "Welcome back."
+                    : "Every memory, finally yours."}
               </h1>
               <p className="esi-auth__lede">
                 <EsiTagline />
@@ -60,11 +74,7 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
               <p className="esi-auth__sub">
                 {isSignup ? (
                   <>
-                    New here? You&apos;re in the right place. Returning?{" "}
-                    <Link href="/login" className="underline underline-offset-2">
-                      Sign in
-                    </Link>{" "}
-                    instead. Want more?{" "}
+                    {FREE_SIGNUP.lede} Want more?{" "}
                     <Link href={buildBetaProgramPath()} className="underline underline-offset-2">
                       Join the Pro beta
                     </Link>{" "}
@@ -82,15 +92,7 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
                     <Link href="/signup" className="underline underline-offset-2">
                       Create a free account
                     </Link>{" "}
-                    first. Returning? You&apos;re in the right place. Want more?{" "}
-                    <Link href={buildBetaProgramPath()} className="underline underline-offset-2">
-                      Join the Pro beta
-                    </Link>{" "}
-                    or{" "}
-                    <Link href="#pricing" className="underline underline-offset-2">
-                      compare plans
-                    </Link>
-                    .
+                    first. Returning? You&apos;re in the right place.
                   </>
                 )}
               </p>
@@ -108,6 +110,13 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
                     ? "Welcome back to Esi"
                     : "Sign in to Esi"}
               </h2>
+              {isSignup ? (
+                <div className="esi-auth__card-intro">
+                  <p className="esi-auth__card-kicker">{FREE_SIGNUP.card.kicker}</p>
+                  <h3 className="esi-auth__card-title">{FREE_SIGNUP.card.title}</h3>
+                  <p className="esi-auth__card-lede">{FREE_SIGNUP.card.lede}</p>
+                </div>
+              ) : null}
               {children}
             </div>
 
