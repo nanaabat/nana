@@ -94,7 +94,11 @@ const DEFAULTS = {
 
 function resolveValue(key) {
   const mainKey = `ESI_MAIN_${key}`;
-  return process.env[key] ?? process.env[mainKey] ?? DEFAULTS[key];
+  let val = process.env[key] ?? process.env[mainKey] ?? DEFAULTS[key];
+  if (!val?.trim() && key === "NEXT_PUBLIC_ESI_OOO_CORE_URL") {
+    val = process.env.ESI_OOO_CORE_URL ?? process.env.ESI_MAIN_OOO_CORE_URL;
+  }
+  return val;
 }
 
 if (!PROJECT_ID || !TEAM_ID || !TOKEN) {

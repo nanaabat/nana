@@ -23,6 +23,7 @@
     "promote:check": "node scripts/promote-parity-check.mjs",
     "secrets:push-main": "node scripts/push-esi-main-github-secrets.mjs",
     "env:main-checklist": "node scripts/print-esi-main-vercel-env-checklist.mjs",
+    "stripe:webhook-setup": "node scripts/setup-stripe-webhook-tryesi.mjs --push-github",
     "release:setup": "node scripts/setup-release-stages.mjs",
     "ooo:setup-main": "node scripts/setup-ooo-production-core.mjs --sync-vercel --redeploy",
     "test": "vitest run",

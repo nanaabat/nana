@@ -103,50 +103,21 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ steps.vercel_meta.outputs.project_id }}
-          NEXT_PUBLIC_APP_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
-          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
-          STRIPE_SECRET_KEY: ${{ secrets.ESI_MAIN_STRIPE_SECRET_KEY }}
-          STRIPE_PRICE_BETA_MONTHLY: ${{ secrets.ESI_MAIN_STRIPE_PRICE_BETA_MONTHLY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.ESI_MAIN_STRIPE_WEBHOOK_SECRET }}
-          ESI_BETA_REQUIRE_SUBSCRIPTION: ${{ secrets.ESI_MAIN_ESI_BETA_REQUIRE_SUBSCRIPTION || '1' }}
-          ESI_PRICE_BUFFER_PERCENT: ${{ secrets.ESI_MAIN_ESI_PRICE_BUFFER_PERCENT || '10.1' }}
-          ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
-          OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_MAIN_OOO_CORE_AUTH_SECRET }}
-          ESI_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
-          NEXT_PUBLIC_ESI_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
-          ESI_RHINO_PLUGIN_RELEASE_BASE_URL: ${{ secrets.ESI_MAIN_ESI_RHINO_PLUGIN_RELEASE_BASE_URL }}
-        run: |
-          set -euo pipefail
-          sync_env() {
-            local key="$1"
-            local val="$2"
-            if [ -z "${val}" ]; then
-              echo "skip ${key} (empty)"
-              return 0
-            fi
-            echo "sync ${key}"
-            npx vercel env add "$key" production preview --force --yes --value "$val" --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
-              echo "::warning::Could not sync ${key}"
-          }
-          sync_env NEXT_PUBLIC_APP_URL "${NEXT_PUBLIC_APP_URL}"
-          sync_env NEXT_PUBLIC_SUPABASE_URL "${NEXT_PUBLIC_SUPABASE_URL}"
-          sync_env NEXT_PUBLIC_SUPABASE_ANON_KEY "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
-          sync_env SUPABASE_SERVICE_ROLE_KEY "${SUPABASE_SERVICE_ROLE_KEY}"
-          sync_env NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY "${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}"
-          sync_env STRIPE_SECRET_KEY "${STRIPE_SECRET_KEY}"
-          sync_env STRIPE_PRICE_BETA_MONTHLY "${STRIPE_PRICE_BETA_MONTHLY}"
-          sync_env STRIPE_WEBHOOK_SECRET "${STRIPE_WEBHOOK_SECRET}"
-          sync_env ESI_BETA_REQUIRE_SUBSCRIPTION "${ESI_BETA_REQUIRE_SUBSCRIPTION}"
-          sync_env ESI_PRICE_BUFFER_PERCENT "${ESI_PRICE_BUFFER_PERCENT}"
-          sync_env ESI_ADMIN_EMAILS "${ESI_ADMIN_EMAILS}"
-          sync_env OOO_CORE_AUTH_SECRET "${OOO_CORE_AUTH_SECRET}"
-          sync_env ESI_OOO_CORE_URL "${ESI_OOO_CORE_URL}"
-          sync_env NEXT_PUBLIC_ESI_OOO_CORE_URL "${NEXT_PUBLIC_ESI_OOO_CORE_URL}"
-          sync_env NEXT_PUBLIC_ESI_SITE_TIER "main"
-          sync_env ESI_RHINO_PLUGIN_RELEASE_BASE_URL "${ESI_RHINO_PLUGIN_RELEASE_BASE_URL}"
+          ESI_MAIN_NEXT_PUBLIC_APP_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_APP_URL || 'https://tryesi.com' }}
+          ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+          ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+          ESI_MAIN_STRIPE_SECRET_KEY: ${{ secrets.ESI_MAIN_STRIPE_SECRET_KEY }}
+          ESI_MAIN_STRIPE_PRICE_BETA_MONTHLY: ${{ secrets.ESI_MAIN_STRIPE_PRICE_BETA_MONTHLY }}
+          ESI_MAIN_STRIPE_WEBHOOK_SECRET: ${{ secrets.ESI_MAIN_STRIPE_WEBHOOK_SECRET }}
+          ESI_MAIN_ESI_BETA_REQUIRE_SUBSCRIPTION: ${{ secrets.ESI_MAIN_ESI_BETA_REQUIRE_SUBSCRIPTION || '1' }}
+          ESI_MAIN_ESI_PRICE_BUFFER_PERCENT: ${{ secrets.ESI_MAIN_ESI_PRICE_BUFFER_PERCENT || '10.1' }}
+          ESI_MAIN_ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
+          ESI_MAIN_OOO_CORE_AUTH_SECRET: ${{ secrets.ESI_MAIN_OOO_CORE_AUTH_SECRET }}
+          ESI_MAIN_OOO_CORE_URL: ${{ secrets.ESI_MAIN_OOO_CORE_URL }}
+          ESI_MAIN_ESI_RHINO_PLUGIN_RELEASE_BASE_URL: ${{ secrets.ESI_MAIN_ESI_RHINO_PLUGIN_RELEASE_BASE_URL }}
+        run: node scripts/sync-esi-main-vercel-env.mjs
 
       - name: Deploy to Vercel (esi-main — beta preview only)
         working-directory: ${{ github.workspace }}
