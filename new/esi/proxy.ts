@@ -215,6 +215,7 @@ export const config = {
   matcher: [
     "/",
     "/join/:path*",
+    "/careers/:path*",
     "/changelog",
     "/time-travel",
     "/dashboard/:path*",

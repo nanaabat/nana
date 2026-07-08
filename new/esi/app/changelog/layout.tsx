@@ -15,7 +15,7 @@ export default function ChangelogLayout({ children }: { children: ReactNode }) {
             <Link href="/#changelog">On landing</Link>
             <Link href="/changelog">Changelog</Link>
             <Link href="/time-travel">Team notes</Link>
-            <Link href="/join">Join us</Link>
+            <Link href="/careers">Careers</Link>
           </nav>
         </div>
       </header>

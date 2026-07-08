@@ -15,7 +15,7 @@ export default function TimeTravelLayout({ children }: { children: ReactNode }) 
             <Link href="/#time-travel">On landing</Link>
             <Link href="/time-travel">Team notes</Link>
             <Link href="/changelog">Changelog</Link>
-            <Link href="/join">Join us</Link>
+            <Link href="/careers">Careers</Link>
           </nav>
         </div>
       </header>

@@ -11,7 +11,7 @@ const navLinks = [
   { label: "Flow", href: "#story-inherit" },
   { label: ESI_DESK, href: "#desktop" },
   { label: "Chronicle", href: "#workspace" },
-  { label: "Join us", href: "/join" },
+  { label: "Careers", href: "/careers" },
 ] as const;
 
 /**
