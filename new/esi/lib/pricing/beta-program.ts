@@ -31,6 +31,7 @@ export const betaProgramCopy = {
   noCodeApplyCta: "Apply for the beta program",
 } as const;
 
-export function buildBetaProgramPath(): string {
-  return "/beta";
+export function buildBetaProgramPath(next?: string): string {
+  if (!next?.trim()) return "/beta";
+  return `/beta?next=${encodeURIComponent(next)}`;
 }

@@ -96,7 +96,7 @@ html:has(.esi-auth-page) body {
     display: grid;
     grid-template-columns: 26rem 40rem;
     column-gap: clamp(1.25rem, 2.5vw, 2rem);
-    align-items: center;
+    align-items: start;
     justify-content: center;
     justify-items: stretch;
     min-height: calc(100svh - var(--esi-header-h, 78px));
@@ -121,7 +121,8 @@ html:has(.esi-auth-page) body {
     width: 100%;
     max-width: 26rem;
     padding: 0;
-    justify-content: center;
+    align-items: flex-start;
+    justify-content: flex-start;
   }
 }
 
@@ -178,6 +179,112 @@ html:has(.esi-auth-page) body {
   line-height: 1.55;
   color: var(--esi-text-muted);
   max-width: 24rem;
+}
+
+.esi-auth__sub a {
+  color: rgba(228, 228, 231, 0.92);
+}
+
+.esi-auth__sub a:hover {
+  color: var(--esi-text);
+}
+
+.esi-auth__nav-beta {
+  color: rgba(251, 146, 60, 0.92) !important;
+}
+
+.esi-auth__nav-beta:hover {
+  color: rgba(253, 186, 116, 1) !important;
+}
+
+.esi-auth__free-card {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.esi-auth__free-label {
+  margin: 0 0 0.55rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(157, 157, 163, 0.85);
+}
+
+.esi-auth__free-features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.esi-auth__free-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: rgba(228, 228, 231, 0.88);
+}
+
+.esi-auth__check {
+  flex-shrink: 0;
+  margin-top: 0.12rem;
+  color: rgba(251, 146, 60, 0.85);
+}
+
+.esi-auth__card-intro {
+  margin-bottom: 0.85rem;
+}
+
+.esi-auth__card-kicker {
+  margin: 0 0 0.25rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(157, 157, 163, 0.85);
+}
+
+.esi-auth__card-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #f4f4f5;
+}
+
+.esi-auth__card-lede {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+}
+
+.esi-auth__signin-link {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+  text-align: center;
+}
+
+.esi-auth__signin-link a {
+  color: rgba(228, 228, 231, 0.92);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esi-auth__signin-link a:hover {
+  color: var(--esi-text);
 }
 
 .esi-auth__card {
@@ -312,6 +419,16 @@ html:has(.esi-auth-page) body {
   text-align: center;
 }
 
+.esi-auth__signup-note a {
+  color: rgba(228, 228, 231, 0.82);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esi-auth__signup-note a:hover {
+  color: var(--esi-text);
+}
+
 .esi-auth__legal {
   margin: 1rem 0 0;
   font-size: 0.68rem;
@@ -351,6 +468,18 @@ html:has(.esi-auth-page) body {
   color: var(--esi-text);
   border-color: rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.04);
+}
+
+.esi-auth__desktop-link--accent {
+  color: rgba(251, 146, 60, 0.95);
+  border-color: rgba(251, 146, 60, 0.35);
+  background: rgba(251, 146, 60, 0.08);
+}
+
+.esi-auth__desktop-link--accent:hover {
+  color: rgba(253, 186, 116, 1);
+  border-color: rgba(251, 146, 60, 0.5);
+  background: rgba(251, 146, 60, 0.12);
 }
 
 .esi-auth__footer {
@@ -584,7 +713,7 @@ html:has(.esi-auth-page) body {
     width: 100%;
     max-width: 40rem;
     padding: 0;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
   }
 }
@@ -2536,6 +2665,23 @@ html:has(.esi-waitlist-page) body {
   color: var(--esi-text, #f5f5f5);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.esi-beta-program__skip {
+  margin: 1rem 0 0;
+  font-size: 0.88rem;
+  color: var(--beta-hint);
+  text-align: center;
+}
+
+.esi-beta-program__skip a {
+  color: var(--esi-text-muted, #a1a1aa);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esi-beta-program__skip a:hover {
+  color: var(--esi-text, #f5f5f5);
 }
 
 .esi-beta-scheduler__pick-label {

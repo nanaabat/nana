@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
+import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
 
 type Props = {
@@ -48,8 +49,10 @@ export function WelcomeOnboarding({
       });
       const data = await readJsonResponse(res);
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not save profile"));
-      const url = typeof data.publicUrl === "string" ? data.publicUrl : "/dashboard";
-      router.push(url);
+      const publicUrl = typeof data.publicUrl === "string" ? data.publicUrl : "/dashboard";
+      const destination =
+        data.hasBeta === true ? publicUrl : buildBetaProgramPath(publicUrl);
+      router.push(destination);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");

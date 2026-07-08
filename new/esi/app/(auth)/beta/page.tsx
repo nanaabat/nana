@@ -2,12 +2,19 @@ import Link from "next/link";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { BetaProgramJoin } from "@/components/pricing/BetaProgramJoin";
+import { sanitizeLoginNext } from "@/lib/auth/login-next-cookie";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isBetaIntroSchedulerConfigured } from "@/lib/scheduling/beta-intro-config";
 
-export default async function BetaProgramPage() {
+type BetaProgramPageProps = {
+  searchParams: Promise<{ next?: string }>;
+};
+
+export default async function BetaProgramPage({ searchParams }: BetaProgramPageProps) {
+  const params = await searchParams;
   const user = await getCurrentUser();
   const schedulerConfigured = isBetaIntroSchedulerConfigured();
+  const skipHref = sanitizeLoginNext(params.next);
 
   return (
     <div className="esi-auth-page esi-beta-program-page">
@@ -26,6 +33,7 @@ export default async function BetaProgramPage() {
         <BetaProgramJoin
           userEmail={user?.email}
           schedulerConfigured={schedulerConfigured}
+          skipHref={skipHref}
         />
       </main>
     </div>

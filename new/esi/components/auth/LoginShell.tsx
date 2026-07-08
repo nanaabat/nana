@@ -3,15 +3,19 @@ import { EsiTagline } from "@/components/brand/EsiTagline";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { ESI_DESK } from "@/lib/copy/brand";
+import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { LoginVisual } from "@/components/auth/LoginVisual";
 import { landing } from "@/components/landing/landing-content";
 
 type LoginShellProps = {
   children: React.ReactNode;
   returning?: boolean;
+  /** Signup uses the same shell; only the form copy differs. */
+  mode?: "login" | "signup";
 };
 
-export function LoginShell({ children, returning = false }: LoginShellProps) {
+export function LoginShell({ children, returning = false, mode = "login" }: LoginShellProps) {
+  const isSignup = mode === "signup";
   const navLink =
     "text-sm text-[var(--esi-text-muted)] transition-colors hover:text-[var(--esi-text)]";
 
@@ -26,6 +30,9 @@ export function LoginShell({ children, returning = false }: LoginShellProps) {
         <nav className="esi-auth__nav" aria-label="Site">
           <Link href="#pricing" className={navLink}>
             Pricing
+          </Link>
+          <Link href={buildBetaProgramPath()} className={`${navLink} esi-auth__nav-beta`}>
+            Pro beta
           </Link>
           <Link href="#faq" className={navLink}>
             FAQ
@@ -51,23 +58,55 @@ export function LoginShell({ children, returning = false }: LoginShellProps) {
                 <EsiTagline />
               </p>
               <p className="esi-auth__sub">
-                {returning ? (
-                  <>We remember you — continue with Google or email to open your Chronicle.</>
+                {isSignup ? (
+                  <>
+                    New here? You&apos;re in the right place. Returning?{" "}
+                    <Link href="/login" className="underline underline-offset-2">
+                      Sign in
+                    </Link>{" "}
+                    instead. Want more?{" "}
+                    <Link href={buildBetaProgramPath()} className="underline underline-offset-2">
+                      Join the Pro beta
+                    </Link>{" "}
+                    or{" "}
+                    <Link href="#pricing" className="underline underline-offset-2">
+                      compare plans
+                    </Link>
+                    .
+                  </>
+                ) : returning ? (
+                  <>We remember you. Continue with Google or email to open your Chronicle.</>
                 ) : (
                   <>
                     New here?{" "}
                     <Link href="/signup" className="underline underline-offset-2">
                       Create a free account
                     </Link>{" "}
-                    first. Returning? You&apos;re in the right place.
+                    first. Returning? You&apos;re in the right place. Want more?{" "}
+                    <Link href={buildBetaProgramPath()} className="underline underline-offset-2">
+                      Join the Pro beta
+                    </Link>{" "}
+                    or{" "}
+                    <Link href="#pricing" className="underline underline-offset-2">
+                      compare plans
+                    </Link>
+                    .
                   </>
                 )}
               </p>
             </div>
 
-            <div className="esi-auth__card" role="main" aria-labelledby="esi-login-heading">
-              <h2 id="esi-login-heading" className="sr-only">
-                {returning ? "Welcome back to Esi" : "Sign in to Esi"}
+            <div
+              className="esi-auth__card"
+              role="main"
+              aria-labelledby={isSignup ? "esi-signup-heading" : "esi-login-heading"}
+            >
+              <h2 id={isSignup ? "esi-signup-heading" : "esi-login-heading"} className="sr-only">
+                {isSignup
+                  ? "Create your free Esi account"
+                  : returning
+                    ? "Welcome back to Esi"
+                    : "Sign in to Esi"}
               </h2>
               {children}
             </div>
@@ -83,7 +122,7 @@ export function LoginShell({ children, returning = false }: LoginShellProps) {
             </Link>
 
             <Link href="/demo" className="esi-auth__desktop-link">
-              See live preview — public profile &amp; time machine
+              See live preview: public profile &amp; time machine
             </Link>
 
             <p className="esi-auth__scroll-hint-wrap">

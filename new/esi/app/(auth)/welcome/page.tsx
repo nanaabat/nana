@@ -40,7 +40,7 @@ export default async function WelcomePage() {
         <h1 className="esi-signup__title">{FREE_SIGNUP.welcome.title}</h1>
         <LandingAppleLead
           strong="One handle."
-          soft="Your public portfolio, discoverable on Esi — vaults and moments you choose to share."
+          soft="Your public portfolio, discoverable on Esi: vaults and moments you choose to share."
         />
         <p className="esi-signup__lede">{FREE_SIGNUP.welcome.lede}</p>
 

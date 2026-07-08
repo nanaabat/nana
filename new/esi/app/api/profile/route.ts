@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isBetaEngineerUser } from "@/lib/beta/membership";
 import {
   ensureProfileForUser,
   getProfileStateForUser,
@@ -83,6 +84,7 @@ export async function PATCH(request: Request) {
 
     const row = await updateProfileForUser(user.id, patch);
     const handle = isPlaceholderProfileHandle(row.handle) ? row.handle : row.handle;
+    const hasBeta = await isBetaEngineerUser(user.id, user.email);
 
     return jsonOk(request, {
       public: {
@@ -101,6 +103,7 @@ export async function PATCH(request: Request) {
       },
       publicUrl: `/u/${handle}`,
       onboardingComplete: row.onboarding_complete,
+      hasBeta,
     });
   } catch (e) {
     return jsonError(request, 503, {
