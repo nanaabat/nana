@@ -42,18 +42,16 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
               Sign in
             </Link>
           ) : (
-            <>
-              <Link href="/signup" className={navLink}>
-                Sign up
-              </Link>
-              <Link href="/#desktop" className={navLink}>
-                {ESI_DESK}
-              </Link>
-              <Link href="/" className={navLink}>
-                Home
-              </Link>
-            </>
+            <Link href="/signup" className={navLink}>
+              Sign up
+            </Link>
           )}
+          <Link href="/#desktop" className={navLink}>
+            {ESI_DESK}
+          </Link>
+          <Link href="/" className={navLink}>
+            Home
+          </Link>
         </nav>
       </header>
 
