@@ -1,10 +1,7 @@
-/**
- * Bump whenever you publish a new OOO for Rhino build to EchoSetup (beta release or esi bundle).
- * Testers read this from the download filename, installer banner, and /api/rhino/setup/version.
- */
-export const ECHO_SETUP_VERSION = "1.5.20";
+/** Bump when EchoSetup auth / Rhino-boot behavior changes — check /api/rhino/setup/version after deploy. */
+export const ECHO_SETUP_VERSION = "1.5.21";
 
-export const ECHO_SETUP_INSTALL_METHOD = "plugins-load" as const;
+export const ECHO_SETUP_INSTALL_METHOD = "registry-first" as const;
 
 /** e.g. EchoSetup-v1.4.0-rh8.cmd */
 export function echoSetupFilename(rhinoVersion: "7" | "8"): string {
