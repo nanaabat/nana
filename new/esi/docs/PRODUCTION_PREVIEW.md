@@ -1,4 +1,6 @@
-# Production preview gate (`beta.tryesi.com`)
+# Production preview gate (`p4x2q8.tryesi.com`)
+
+Opaque admin-preview host (not `p4x2q8.tryesi.com`). See [`RELEASE_STAGES.md`](RELEASE_STAGES.md).
 
 > **Full pipeline:** [`RELEASE_STAGES.md`](RELEASE_STAGES.md) — developer → admin beta → production.
 
@@ -7,8 +9,8 @@
 **Solution:** Three gates. Public users only see gate 3.
 
 ```
-staging push  →  dev.tryesi.com / esi-test   (developer — test backends)
-merge main    →  beta.tryesi.com             (admin beta — prod backends)
+staging push  →  m7k9n2.tryesi.com / esi-test   (developer — test backends)
+merge main    →  p4x2q8.tryesi.com             (admin beta — prod backends)
 manual promote → tryesi.com                  (everyone)
 ```
 
@@ -16,7 +18,7 @@ manual promote → tryesi.com                  (everyone)
 
 ## One-time setup
 
-### 1. DNS — `beta.tryesi.com`
+### 1. DNS — `p4x2q8.tryesi.com`
 
 GoDaddy → **tryesi.com** → DNS:
 
@@ -24,7 +26,7 @@ GoDaddy → **tryesi.com** → DNS:
 |------|------|-------|
 | **CNAME** | `beta` | `cname.vercel-dns.com` |
 
-Vercel → **esi-main** → **Domains** → add `beta.tryesi.com`.
+Vercel → **esi-main** → **Domains** → add `p4x2q8.tryesi.com`.
 
 ### 2. Supabase auth callbacks
 
@@ -33,7 +35,7 @@ cd new/esi
 node scripts/sync-supabase-auth-urls.mjs --project-ref etboiirlkvsrlfgwwsaj --site-url https://tryesi.com
 ```
 
-This includes `https://beta.tryesi.com/**` in redirect wildcards (`lib/config/public-hosts.ts`).
+This includes `https://p4x2q8.tryesi.com/**` in redirect wildcards (`lib/config/public-hosts.ts`).
 
 ### 3. Stop surprise production deploys
 
@@ -66,9 +68,9 @@ git merge staging -m "Promote esi-test to main (beta)."
 git push origin main
 ```
 
-GitHub **“Esi web deploy (main → esi-main)”** deploys and aliases **`beta.tryesi.com` only** (not `tryesi.com`).
+GitHub **“Esi web deploy (main → esi-main)”** deploys and aliases **`p4x2q8.tryesi.com` only** (not `tryesi.com`).
 
-Open [https://beta.tryesi.com](https://beta.tryesi.com) — amber **Production preview** banner at top. Uses **production** Supabase (`auth.tryesi.com`) and **ooo-esi-main**.
+Open [https://p4x2q8.tryesi.com](https://p4x2q8.tryesi.com) — amber **Production preview** banner at top. Uses **production** Supabase (`auth.tryesi.com`) and **ooo-esi-main**.
 
 Parity check (Echo version + routes must match esi-test):
 
@@ -99,7 +101,7 @@ npm run promote:check
 
 | Command | Purpose |
 |---------|---------|
-| `npm run promote:check` | Fail if esi-test ≠ beta.tryesi.com (Echo + routes) |
+| `npm run promote:check` | Fail if esi-test ≠ p4x2q8.tryesi.com (Echo + routes) |
 | `npm run echo:smoke` | Smoke test + auth bundle on test + tryesi.com |
 | `npm run desktop:preflight` | Desktop contract on test + main URLs |
 

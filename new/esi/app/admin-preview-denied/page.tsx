@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ESI_MAIN_WEB_URL } from "@/lib/config/public-hosts";
+import { ESI_BETA_PREVIEW_HOST, ESI_DEV_PREVIEW_WEB_URL } from "@/lib/config/public-hosts";
 
 export default function AdminPreviewDeniedPage() {
   return (
@@ -9,14 +9,14 @@ export default function AdminPreviewDeniedPage() {
       </p>
       <h1 className="text-2xl font-semibold text-[var(--esi-text)]">This preview is for admins</h1>
       <p className="text-[var(--esi-text-muted)]">
-        <strong>beta.tryesi.com</strong> uses production Supabase and Echo, but only{" "}
+        <strong>{ESI_BETA_PREVIEW_HOST}</strong> uses production Supabase and Echo, but only{" "}
         <code className="rounded bg-[var(--esi-bg)] px-1">ESI_ADMIN_EMAILS</code> can access it before we ship to{" "}
         {ESI_MAIN_WEB_URL}.
       </p>
       <p className="text-[var(--esi-text-muted)]">
         Developers: use{" "}
-        <Link href="https://dev.tryesi.com" className="underline">
-          dev.tryesi.com
+        <Link href={ESI_DEV_PREVIEW_WEB_URL} className="underline">
+          {ESI_DEV_PREVIEW_WEB_URL.replace("https://", "")}
         </Link>{" "}
         or esi-test for feature work.
       </p>

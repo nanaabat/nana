@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * One-time DNS for release stages on tryesi.com:
- *   dev.tryesi.com  → esi-test (developer / feature stage)
- *   beta.tryesi.com → esi-main (admin beta preview)
+ *   m7k9n2.tryesi.com → esi-test (developer stage — opaque subdomain)
+ *   p4x2q8.tryesi.com → esi-main (admin beta — opaque subdomain)
  *
  * Apex + www unchanged (production).
  */
@@ -37,8 +37,8 @@ const SECRET = process.env.GODADDY_API_SECRET?.trim();
 const API = `https://api.godaddy.com/v1/domains/${DOMAIN}`;
 
 const STAGE_CNAMES = [
-  { name: "dev", label: "developer (esi-test)" },
-  { name: "beta", label: "admin beta (esi-main preview)" },
+  { name: "m7k9n2", label: "developer (esi-test)" },
+  { name: "p4x2q8", label: "admin beta (esi-main preview)" },
 ];
 
 function headers() {
