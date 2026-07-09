@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChangelogArticle } from "@/components/time-travel/ChangelogArticle";
+import { ChangelogShell } from "@/components/time-travel/ChangelogShell";
 import { ESI_CHANGELOG } from "@/lib/copy/changelog";
 import { fetchChangelogBySlug } from "@/lib/db/team-content";
 
@@ -31,11 +31,8 @@ export default async function ChangelogArticlePage({ params }: Props) {
   if (!item) notFound();
 
   return (
-    <div className="esi-tt-index mx-auto max-w-3xl">
-      <Link href="/changelog" className="esi-tt-index__back esi-tt-index__back--top">
-        ← All changelog entries
-      </Link>
+    <ChangelogShell variant="detail">
       <ChangelogArticle item={item} />
-    </div>
+    </ChangelogShell>
   );
 }
