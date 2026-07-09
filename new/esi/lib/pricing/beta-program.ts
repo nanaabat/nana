@@ -5,6 +5,8 @@ export const betaProgramCopy = {
   kicker: "Beta testing program",
   title: "Join the Esi beta",
   lede: "Pro is invite-only. Enter your email, book a short intro call, then send your application.",
+  visualCaption: "Beta · intro call · pro",
+  applyCta: "Start application",
   emailLabel: "Your email",
   emailHint: "Studio or school address — we'll follow up after your call.",
   emailCta: "Send application",
