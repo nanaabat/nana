@@ -99,6 +99,7 @@ jobs:
           fi
 
       - name: Sync esi-test env vars to Vercel (auth + OOO)
+        continue-on-error: true
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -118,7 +119,14 @@ jobs:
           ESI_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
           NEXT_PUBLIC_ESI_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
           ESI_TEST_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
-        run: node scripts/sync-esi-test-vercel-env.mjs
+        run: |
+          set +e
+          node scripts/sync-esi-test-vercel-env.mjs
+          code=$?
+          if [ $code -ne 0 ]; then
+            echo "::warning::Env sync failed (often expired VERCEL_TOKEN). Deploy continues with existing Vercel env."
+          fi
+          exit 0
 
       - name: Deploy to Vercel (esi-test production)
         working-directory: ${{ github.workspace }}
