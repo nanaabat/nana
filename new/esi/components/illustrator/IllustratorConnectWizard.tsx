@@ -77,9 +77,9 @@ export function IllustratorConnectWizard({ session }: Props) {
       <div>
         <h2 className="text-lg font-semibold">Install Echo for Illustrator</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          Same Echo cloud and timeline as Rhino — uses shared{" "}
-          <code className="text-xs">OOO-ECHO-r1</code> on Render. Authorize once; setup installs
-          via Adobe UPIA when Creative Cloud is present (dev sideload fallback otherwise).
+          Same Echo cloud as Rhino (<code className="text-xs">OOO-ECHO-r1</code>). Setup installs a
+          CEP panel — students open <strong>Window → Extensions → OOO History</strong> (no developer
+          tools required).
         </p>
       </div>
 
@@ -96,8 +96,11 @@ export function IllustratorConnectWizard({ session }: Props) {
 
       <ol className="list-decimal space-y-1 pl-5 text-sm text-[var(--esi-text-muted)]">
         <li>Download and run the setup file on this PC.</li>
-        <li>Restart Illustrator — check Plugins for OOO History (or Development load if needed).</li>
-        <li>Open a saved <code className="text-xs">.ai</code> file and Connect in OOO History.</li>
+        <li>Quit Illustrator completely, then reopen it.</li>
+        <li>
+          <strong>Window → Extensions → OOO History</strong>
+        </li>
+        <li>Save your <code className="text-xs">.ai</code> file, then click Connect.</li>
       </ol>
 
       {error ? (
@@ -108,8 +111,8 @@ export function IllustratorConnectWizard({ session }: Props) {
 
       {done ? (
         <p className="rounded-md border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
-          Downloaded <code>{setupFilename}</code>. Run it, then restart Illustrator and open OOO
-          History.
+          Downloaded <code>{setupFilename}</code>. Run it, restart Illustrator, then open OOO History
+          under Window → Extensions.
         </p>
       ) : (
         <Button onClick={downloadEchoSetup} disabled={loading}>

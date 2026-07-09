@@ -27,7 +27,7 @@ $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
 Write-Host "  Echo Setup Illustrator v$EchoSetupVersion - Esi" -ForegroundColor Cyan
-Write-Host "  Authorize + install UXP plugin (UPIA, sideload fallback)" -ForegroundColor Cyan
+Write-Host "  Authorize + install CEP panel (Window > Extensions)" -ForegroundColor Cyan
 Write-Host ""
 
 function Update-EchoAuthHeaders {
@@ -114,7 +114,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo   Success! Restart Illustrator and open OOO History on a saved .ai file.
+echo   Success! Restart Illustrator, then Window - Extensions - OOO History.
 pause
 ${payload}
 `;

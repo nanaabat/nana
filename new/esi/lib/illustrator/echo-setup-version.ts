@@ -20,7 +20,7 @@ export function illustratorEchoSetupVersionPayload() {
     engine_profile_id: "OOO-ECHO-r1",
     filename: illustratorEchoSetupFilename(),
     download_url: "/api/illustrator/setup?download=auto",
-    install_method: "upia-then-uxp-external-sideload",
+    install_method: "cep-window-extensions",
     coupled_unified_bump_seq: ECHO_ILLUSTRATOR_UNIFIED_BUMP_SEQ,
   };
 }
