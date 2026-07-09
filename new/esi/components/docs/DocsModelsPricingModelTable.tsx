@@ -1,89 +1,73 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { ESI_DESK } from "@/lib/copy/brand";
+import { productPages } from "@/lib/product/product-pages";
 
-const INITIAL_ROWS: { name: string; sub: string; input: string; cW: string; cR: string; out: string }[] = [
-  { name: "Claude Sonnet", sub: "Anthropic", input: "$3", cW: "$3.75", cR: "$0.30", out: "$15" },
-  { name: "Claude Opus", sub: "Anthropic", input: "$15", cW: "$18.75", cR: "$1.50", out: "$75" },
-  { name: "Gemini 3.1 Pro", sub: "Google", input: "$2", cW: "—", cR: "$0.20", out: "$12" },
-  { name: "GPT-4.1", sub: "OpenAI", input: "$2", cW: "$2.50", cR: "$0.20", out: "$8" },
-  { name: "Composer 2", sub: "Esi", input: "$0.50", cW: "—", cR: "$0.20", out: "$2.50" },
-];
-
-const MORE_ROWS: typeof INITIAL_ROWS = [
-  { name: "Grok 4.20", sub: "xAI", input: "$2.00", cW: "—", cR: "$0.20", out: "$6.00" },
-  { name: "Llama 3.3 70B", sub: "Meta", input: "$0.50", cW: "$0.63", cR: "$0.05", out: "$2" },
-];
+const ROWS = [
+  {
+    name: productPages.echo.name,
+    sub: "Past → present",
+    role: "Capture moments, branch & merge, land any checkpoint",
+    href: "/docs/get-started/models-pricing/echo",
+  },
+  {
+    name: productPages.orwrd.name,
+    sub: "Present → future",
+    role: "Inherit, suggestions, rejoin, or fork with license",
+    href: "/docs/get-started/models-pricing/orwrd",
+  },
+  {
+    name: productPages.inum.name,
+    sub: "Multi-universe",
+    role: "Scrub, compare, and restore across Studio and desk",
+    href: "/docs/get-started/models-pricing/inum",
+  },
+] as const;
 
 export function DocsModelsPricingModelTable() {
-  const [more, setMore] = useState(false);
-
   return (
     <>
       <p className="docs-prose docs-pricing-note">
-        All prices are per million tokens, sourced from each provider&apos;s public API pricing where applicable. Esi may
-        apply routing or platform fees on certain tiers — see your invoice for final rates.
+        Product models on one vault. Plans and limits:{" "}
+        <Link href="/pricing" className="docs-inline-link">
+          Pricing
+        </Link>
+        . Surfaces include Studio, {ESI_DESK}, and Echo for Rhino.
       </p>
       <div className="docs-table-wrap">
         <table className="docs-table docs-pricing-model-table">
           <thead>
             <tr>
               <th>Name</th>
-              <th>Input</th>
-              <th>Cache write</th>
-              <th>Cache read</th>
-              <th>Output</th>
+              <th>Focus</th>
+              <th>Role</th>
             </tr>
           </thead>
           <tbody>
-            {INITIAL_ROWS.map((r) => (
-              <ModelRow key={r.name} {...r} />
+            {ROWS.map((r) => (
+              <tr key={r.name}>
+                <td>
+                  <div className="docs-welcome-model-name">
+                    <span className="docs-welcome-model-dot docs-welcome-model-dot--accent" aria-hidden />
+                    <span>
+                      <Link href={r.href} className="docs-inline-link">
+                        {r.name}
+                      </Link>
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span className="docs-welcome-model-sub" style={{ display: "inline", margin: 0 }}>
+                    {r.sub}
+                  </span>
+                </td>
+                <td>{r.role}</td>
+              </tr>
             ))}
-            {more && MORE_ROWS.map((r) => <ModelRow key={r.name} {...r} />)}
           </tbody>
         </table>
       </div>
-      {!more && (
-        <div className="docs-welcome-models-more-wrap">
-          <button type="button" className="docs-welcome-btn-outline" onClick={() => setMore(true)}>
-            Show more models
-          </button>
-        </div>
-      )}
     </>
-  );
-}
-
-function ModelRow({
-  name,
-  sub,
-  input,
-  cW,
-  cR,
-  out,
-}: {
-  name: string;
-  sub: string;
-  input: string;
-  cW: string;
-  cR: string;
-  out: string;
-}) {
-  return (
-    <tr>
-      <td>
-        <div className="docs-welcome-model-name">
-          <span className="docs-welcome-model-dot" aria-hidden />
-          <span>
-            {name}
-            <span className="docs-welcome-model-sub">{sub}</span>
-          </span>
-        </div>
-      </td>
-      <td>{input}</td>
-      <td>{cW}</td>
-      <td>{cR}</td>
-      <td>{out}</td>
-    </tr>
   );
 }

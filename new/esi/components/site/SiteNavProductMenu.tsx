@@ -11,7 +11,7 @@ type Props = {
 
 /**
  * Product flyout — trigger matches Pricing / Resources;
- * hover (desktop) or expand (drawer) reveals ECHO, ORWRD, TINUM.
+ * hover (desktop) or expand (drawer) reveals ECHO, ORWRD, INUM.
  */
 export function SiteNavProductMenu({ variant, onNavigate }: Props) {
   const menuId = useId();

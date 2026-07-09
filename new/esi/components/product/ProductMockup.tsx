@@ -123,26 +123,26 @@ function renderMock(id: ProductMockupId) {
           </div>
         </WindowChrome>
       );
-    case "tinum-hero":
-    case "tinum-scrub":
-    case "tinum-web":
+    case "inum-hero":
+    case "inum-scrub":
+    case "inum-web":
       return (
-        <WindowChrome title="TINUM · Dial">
+        <WindowChrome title="INUM · Dial">
           <Dial />
         </WindowChrome>
       );
-    case "tinum-compare":
+    case "inum-compare":
       return (
-        <WindowChrome title="TINUM · Compare">
+        <WindowChrome title="INUM · Compare">
           <div className="esi-product-mock__split">
             <TimelineRows n={3} />
             <TimelineRows n={3} />
           </div>
         </WindowChrome>
       );
-    case "tinum-phases":
+    case "inum-phases":
       return (
-        <WindowChrome title="TINUM · Phases">
+        <WindowChrome title="INUM · Phases">
           <div className="esi-product-mock__pills">
             <span className="esi-product-mock__pill">Sketch</span>
             <span className="esi-product-mock__pill">Build</span>
@@ -151,10 +151,10 @@ function renderMock(id: ProductMockupId) {
           </div>
         </WindowChrome>
       );
-    case "tinum-desk":
-    case "tinum-restore":
+    case "inum-desk":
+    case "inum-restore":
       return (
-        <WindowChrome title="TINUM · Restore">
+        <WindowChrome title="INUM · Restore">
           <Dial />
         </WindowChrome>
       );

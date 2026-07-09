@@ -22,8 +22,8 @@ export const productNavLinks: readonly ProductNavLink[] = [
     blurb: "Present → future. Complete the build for you — with suggestions.",
   },
   {
-    label: "TINUM",
-    href: "/product/tinum",
+    label: "INUM",
+    href: "/product/inum",
     blurb: "Multi-universe movement — across tools, without the handoff.",
   },
 ] as const;

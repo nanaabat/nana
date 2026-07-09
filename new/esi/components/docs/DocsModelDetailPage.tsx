@@ -23,13 +23,12 @@ export function DocsModelDetailPage({ doc }: { doc: ModelDetailDoc }) {
       </>
     ) : (
       <>
-        <span className="docs-model-ai-kicker">AI</span>
+        <span className="docs-model-ai-kicker">Product</span>
         <span className="docs-model-title-text">{doc.displayTitle}</span>
       </>
     );
 
   const pricingTiers = [doc.pricing, ...(doc.pricingRows ?? [])];
-  const pricingNameIcon = doc.h1Variant === "composer" ? "cube" : "dot";
 
   return (
     <DocsArticle breadcrumb="Models" title={doc.displayTitle} toc={doc.toc ?? [...DEFAULT_MODEL_TOC]} heading={heading}>
@@ -96,9 +95,9 @@ export function DocsModelDetailPage({ doc }: { doc: ModelDetailDoc }) {
         </>
       )}
 
-      <h2 id="tools">Tools</h2>
+      <h2 id="tools">Surfaces &amp; capabilities</h2>
       <p className="docs-prose">
-        <strong>{doc.displayTitle}</strong> has access to all agent tools when used with Esi, including:
+        <strong>{doc.displayTitle}</strong> connects these surfaces and workflows:
       </p>
       <div className="docs-model-tools">
         {doc.tools.map((t) => (
@@ -113,28 +112,28 @@ export function DocsModelDetailPage({ doc }: { doc: ModelDetailDoc }) {
               <span className="docs-model-tool-chev" aria-hidden />
             </summary>
             <p className="docs-prose docs-model-tool-acc-body">
-              Available when the agent selects this tool for your session. Configure MCP and permissions under{" "}
-              <Link href="/docs/customizing/plugins" className="docs-inline-link">
-                Plugins
-              </Link>
-              .
+              Part of the {doc.displayTitle} workflow. See{" "}
+              <Link href="/docs/get-started/quickstart" className="docs-inline-link">
+                Quickstart
+              </Link>{" "}
+              to connect a vault, or the product page for setup.
             </p>
           </details>
         ))}
       </div>
       <p className="docs-prose docs-model-tool-foot">
-        Learn more about{" "}
-        <Link href="/docs/agent/tools" className="docs-inline-link">
-          how tools work
+        Start with the{" "}
+        <Link href="/docs/get-started/quickstart" className="docs-inline-link">
+          Quickstart
         </Link>{" "}
-        and{" "}
-        <Link href="/docs/agent/tools" className="docs-inline-link">
-          tool calling fundamentals
-        </Link>
-        .
+        or browse all three models on the{" "}
+        <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
+          Models
+        </Link>{" "}
+        overview.
       </p>
 
-      <h2 id="pricing">Pricing</h2>
+      <h2 id="pricing">Access</h2>
       {doc.pricingSectionLeads?.length ? (
         doc.pricingSectionLeads.map((text, i) => (
           <p key={i} className="docs-prose">
@@ -143,10 +142,7 @@ export function DocsModelDetailPage({ doc }: { doc: ModelDetailDoc }) {
         ))
       ) : (
         <p className="docs-prose">
-          Esi plans include usage pools for Auto + Composer and separate API metering.{" "}
-          {doc.pricingRows?.length
-            ? "The table below reflects list rates for each tier (USD per 1M tokens). Your invoice may include platform or routing adjustments."
-            : "The row below reflects list rates for this model (USD per 1M tokens). Your invoice may include platform or routing adjustments."}
+          Access follows your Esi plan and vault configuration. Confirm limits in Billing &amp; Plan.
         </p>
       )}
       <div className="docs-table-wrap">
@@ -154,10 +150,7 @@ export function DocsModelDetailPage({ doc }: { doc: ModelDetailDoc }) {
           <thead>
             <tr>
               <th>Name</th>
-              <th>Input</th>
-              <th>Cache write</th>
-              <th>Cache read</th>
-              <th>Output</th>
+              <th>Included with</th>
             </tr>
           </thead>
           <tbody>
@@ -165,20 +158,11 @@ export function DocsModelDetailPage({ doc }: { doc: ModelDetailDoc }) {
               <tr key={row.name}>
                 <td>
                   <div className="docs-welcome-model-name">
-                    {pricingNameIcon === "cube" ? (
-                      <span className="docs-model-pricing-cube" aria-hidden>
-                        <ComposerCubeIcon size={16} />
-                      </span>
-                    ) : (
-                      <span className="docs-welcome-model-dot" aria-hidden />
-                    )}
+                    <span className="docs-welcome-model-dot docs-welcome-model-dot--accent" aria-hidden />
                     <span>{row.name}</span>
                   </div>
                 </td>
-                <td>{row.input}</td>
-                <td>{row.cacheWrite}</td>
-                <td>{row.cacheRead}</td>
-                <td>{row.output}</td>
+                <td>Esi Pro and above — see Billing</td>
               </tr>
             ))}
           </tbody>
@@ -188,7 +172,7 @@ export function DocsModelDetailPage({ doc }: { doc: ModelDetailDoc }) {
       <p className="docs-prose">
         See the full overview at{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
-          Models &amp; Pricing
+          Models
         </Link>
         .
       </p>

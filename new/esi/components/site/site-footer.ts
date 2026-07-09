@@ -19,7 +19,7 @@ const footerSections = {
       { label: "Esi", href: "/" },
       { label: "ECHO", href: "/product/echo" },
       { label: "ORWRD", href: "/product/orwrd" },
-      { label: "TINUM", href: "/product/tinum" },
+      { label: "INUM", href: "/product/inum" },
       { label: "Enterprise", href: "/enterprise" },
       { label: "Echo setup", href: "/echo" },
       { label: "Pricing", href: "/pricing" },
@@ -30,11 +30,11 @@ const footerSections = {
   features: {
     title: "Features",
     links: [
-      { label: "Version timeline", href: "/product/tinum" },
+      { label: "Version timeline", href: "/product/inum" },
       { label: "Inherit", href: "/product/orwrd" },
       { label: "Rejoin", href: "/#story-rejoin" },
       { label: "Fork", href: "/#story-fork" },
-      { label: "Restore any moment", href: "/product/tinum" },
+      { label: "Restore any moment", href: "/product/inum" },
     ],
   },
   resources: {

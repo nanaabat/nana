@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { DocsModelDetailPage } from "@/components/docs/DocsModelDetailPage";
-import { DocsPluginsPage } from "@/components/docs/DocsPluginsPage";
 import { DocsStubPage } from "@/components/docs/DocsStubPage";
 import { DocsModelsPricingPage } from "@/components/docs/DocsModelsPricingPage";
 import { DocsQuickstartPage } from "@/components/docs/DocsQuickstartPage";
 import { DocsHelpPage } from "@/components/docs/DocsHelpPage";
 import { DocsWelcomePage } from "@/components/docs/DocsWelcomePage";
+import { DocsOooOverviewPage } from "@/components/docs/DocsOooOverviewPage";
+import { DocsOooInfrastructurePage } from "@/components/docs/DocsOooInfrastructurePage";
+import { DocsOooVocabularyPage } from "@/components/docs/DocsOooVocabularyPage";
+import { DocsApiOverviewPage } from "@/components/docs/DocsApiOverviewPage";
 import { getModelDetailDoc } from "@/lib/docs/model-detail-registry";
 
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -20,7 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "get-started/welcome") {
     return {
       title: "Esi Documentation — Esi Docs",
-      description: "Get started with Esi: vaults, desktop, web, models, and integrations.",
+      description:
+        "Esi is a design time machine: vault memory, Echo, Orwrd, Inum, and workflows on web and desk.",
     };
   }
   if (path === "get-started/quickstart") {
@@ -31,8 +35,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   if (path === "get-started/models-pricing") {
     return {
-      title: "Models & Pricing — Esi Docs",
-      description: "Plans, usage pools, and per-model token pricing for Esi.",
+      title: "Models — Esi Docs",
+      description: "Echo, Orwrd, and Inum — Esi’s three product models for history, lineage, and time travel.",
     };
   }
   if (path.startsWith("get-started/models-pricing/")) {
@@ -45,16 +49,40 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       };
     }
   }
+  if (path === "ooo/overview") {
+    return {
+      title: "How Esi remembers — Esi Docs",
+      description: "Vault memory and the three models — product capabilities, not engine internals.",
+    };
+  }
+  if (path === "ooo/infrastructure") {
+    return {
+      title: "Platform — Esi Docs",
+      description: "Timeline, sync, branch, and restore as you experience them in Esi.",
+    };
+  }
+  if (path === "ooo/vocabulary") {
+    return {
+      title: "Glossary — Esi Docs",
+      description: "Vault, timeline, branch, restore — everyday product terms.",
+    };
+  }
+  if (path === "api/overview") {
+    return {
+      title: "API overview — Esi Docs",
+      description: "Product API scope and how to request partner access.",
+    };
+  }
   if (path === "customizing/plugins") {
     return {
       title: "Plugins — Esi Docs",
-      description: "Plugins, marketplace, MCP servers, rules, and skills for Esi.",
+      description: "Esi does not ship a public plugin marketplace. See Echo, desk, and models instead.",
     };
   }
   if (path === "help") {
     return {
       title: "Help & support — Esi Docs",
-      description: "OOO vault models vs AI assistants, vaults, billing, and what is not shipped yet.",
+      description: "Echo, Orwrd, Inum, vaults, billing, and support.",
     };
   }
   const title = path
@@ -94,8 +122,24 @@ export default async function DocsSlugPage({ params }: Props) {
     }
   }
 
+  if (path === "ooo/overview") {
+    return <DocsOooOverviewPage />;
+  }
+
+  if (path === "ooo/infrastructure") {
+    return <DocsOooInfrastructurePage />;
+  }
+
+  if (path === "ooo/vocabulary") {
+    return <DocsOooVocabularyPage />;
+  }
+
+  if (path === "api/overview") {
+    return <DocsApiOverviewPage />;
+  }
+
   if (path === "customizing/plugins") {
-    return <DocsPluginsPage />;
+    redirect("/docs/get-started/models-pricing");
   }
 
   if (path === "help") {
