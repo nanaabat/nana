@@ -6,7 +6,7 @@ type EsiTaglineProps = {
   punct?: boolean;
 };
 
-/** "Your **time machine**." — signature orange on the accent phrase only. */
+/** "Your **time machine**." signature orange on the accent phrase only. */
 export function EsiTagline({ className = "", punct = true }: EsiTaglineProps) {
   return (
     <span className={className}>

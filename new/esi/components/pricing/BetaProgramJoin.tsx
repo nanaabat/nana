@@ -75,7 +75,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
       }
       setSubmitted(true);
     } catch {
-      setError("Network error — try again");
+      setError("Network error. Try again");
     } finally {
       setLoading(false);
     }
@@ -193,7 +193,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
                   ? betaProgramCopy.submitNeedEmail
                   : !callBooked
                     ? betaProgramCopy.submitNeedCall
-                    : "Both steps complete — send when ready."}
+                    : "Both steps complete. Send when ready."}
               </p>
               {error ? <p className="esi-careers-apply__error">{error}</p> : null}
             </div>

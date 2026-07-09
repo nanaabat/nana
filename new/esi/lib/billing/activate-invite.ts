@@ -8,7 +8,7 @@ function complimentaryPeriodEnd(): string {
   return end.toISOString();
 }
 
-/** Grant beta access without Stripe — env override codes or DB complimentary invites. */
+/** Grant beta access without Stripe env override codes or DB complimentary invites. */
 export async function activateComplimentaryBetaAccess(params: {
   userId: string;
   inviteCode: string;

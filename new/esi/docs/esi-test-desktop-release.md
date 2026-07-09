@@ -22,14 +22,14 @@
 
 3. **Redeploy** esi-test (or wait for the next deploy) so the server picks up the env var.
 4. **Check:**
-   - `https://<esi-test-host>/api/desktop/info` — should show `installerArch: "x64"`, `downloadUrl`, `updateFeedUrls.x64`, etc.
-   - Download page (Settings or `/download/desktop`) — **Test site** banner if `NEXT_PUBLIC_ESI_SITE_TIER=test`.
+   - `https://<esi-test-host>/api/desktop/info` should show `installerArch: "x64"`, `downloadUrl`, `updateFeedUrls.x64`, etc.
+   - Download page (Settings or `/download/desktop`) **Test site** banner if `NEXT_PUBLIC_ESI_SITE_TIER=test`.
 
 ## Local / manual upload (no GitHub)
 
 Copy into the Next repo:
 
-`public/desktop-release/latest.yml`, `latest-x64.yml`, `x64/latest.yml`, and the `.exe` / `.blockmap` next to them — same layout as the release zip. Do not commit large binaries unless your team allows it; prefer GitHub Release + `ESI_DESKTOP_RELEASE_BASE_URL`.
+`public/desktop-release/latest.yml`, `latest-x64.yml`, `x64/latest.yml`, and the `.exe` / `.blockmap` next to them same layout as the release zip. Do not commit large binaries unless your team allows it; prefer GitHub Release + `ESI_DESKTOP_RELEASE_BASE_URL`.
 
 ## When you add ia32 later
 
@@ -37,4 +37,4 @@ Use **`npm run release:win:prepare:dual`** (or CI job change) so both installers
 
 ## Security before you point production traffic here
 
-See **`docs/esi-push-security-checklist.md`** — HTTPS release URLs, token scope, test vs prod isolation, signing.
+See **`docs/esi-push-security-checklist.md`** HTTPS release URLs, token scope, test vs prod isolation, signing.

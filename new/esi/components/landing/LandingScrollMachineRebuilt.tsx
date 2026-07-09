@@ -13,7 +13,7 @@ const PHASES: PhaseRange[] = [
   { start: 0.13, end: 0.2 }, // 2 trace
   { start: 0.2, end: 0.27 }, // 3 draft
   { start: 0.27, end: 0.34 }, // 4 dimension
-  { start: 0.34, end: 0.41 }, // 5 fullscreen 3D — curves → door on wireframe car
+  { start: 0.34, end: 0.41 }, // 5 fullscreen 3D curves → door on wireframe car
   { start: 0.41, end: 0.49 }, // 6 alex
   { start: 0.49, end: 0.58 }, // 7 choose gate
   { start: 0.58, end: 0.66 }, // 8 choice outcome
@@ -50,7 +50,7 @@ const CAR_BODY_D =
   "M 124 204 C 100 204 84 196 84 182 C 92 160 116 146 154 142 L 298 133 C 346 129 380 110 412 86 C 444 62 476 52 518 52 C 578 52 622 68 662 99 L 726 138 C 748 151 760 170 762 186 C 762 196 748 204 724 204 L 688 204 C 676 186 654 174 622 174 C 590 174 568 186 556 204 L 258 204 C 246 186 224 174 194 174 C 164 174 142 186 130 204 C 128 204 126 204 124 204 Z";
 const CAR_GLASS_D = "M 410 132 C 442 88 474 74 516 74 C 562 74 604 88 642 114 L 668 132 Z";
 /**
- * Driver-side door opening — only with `CarPerspectiveWire` **`doorWork`** on the fullscreen 3D stage
+ * Driver-side door opening only with `CarPerspectiveWire` **`doorWork`** on the fullscreen 3D stage
  * (`CadPerspectiveFocus`); not in the 4-view PERSPECTIVE cell or ortho views. Same local space as `CAR_BODY_D`.
  */
 const CAR_SIDE_DOOR_OUTER_D =
@@ -64,7 +64,7 @@ const CAR_SIDE_DOOR_DEPTH_PTS: Array<[number, number]> = [
   [498, 100],
   [512, 186],
 ];
-/** Loft curves — appear first; panel resolves as `--esi-sm-door-phase` advances (fullscreen 3D only). */
+/** Loft curves appear first; panel resolves as `--esi-sm-door-phase` advances (fullscreen 3D only). */
 const CAR_SIDE_DOOR_GUIDES: { id: string; d: string }[] = [
   { id: "a", d: "M 326 130 Q 412 108 518 100" },
   { id: "b", d: "M 332 198 Q 422 186 516 174" },
@@ -73,21 +73,21 @@ const CAR_SIDE_DOOR_GUIDES: { id: string; d: string }[] = [
 ];
 const CAR_REAR_WHEEL = { x: 194, y: 204 };
 const CAR_FRONT_WHEEL = { x: 622, y: 204 };
-/** Side-profile wheel ellipse rx in `Car3D` — reused to align FRONT tire strips with LEFT view. */
+/** Side-profile wheel ellipse rx in `Car3D` reused to align FRONT tire strips with LEFT view. */
 const CAR_SIDE_WHEEL_RX = 40;
-/** Side-profile wheel ellipse ry — FRONT tire **radius** matches this in viewBox (same tire cross-section as LEFT). */
+/** Side-profile wheel ellipse ry FRONT tire **radius** matches this in viewBox (same tire cross-section as LEFT). */
 const CAR_SIDE_WHEEL_RY = 16.8;
 const CAR_WHEELBASE = CAR_FRONT_WHEEL.x - CAR_REAR_WHEEL.x;
 /** Wheelbase baked into FRONT ortho tire spread when these wheel coords last authored (428). */
 const CAR_FRONT_REF_WHEELBASE = 428;
 
-/** LEFT (`Car3D`) roof datum → wheel centerline — FRONT ortho scales so this height matches in viewBox units. */
+/** LEFT (`Car3D`) roof datum → wheel centerline FRONT ortho scales so this height matches in viewBox units. */
 const CAR_SIDE_BODY_TOP_Y = 52;
 const CAR_SIDE_BODY_H = CAR_FRONT_WHEEL.y - CAR_SIDE_BODY_TOP_Y;
 /** FRONT paths: axle at tire centers; roof kept low to match LONG LOW LEFT silhouette (not a tall cab). */
 const CAR_FRONT_AXLE_LOCAL_Y = 156;
 const CAR_FRONT_ROOF_LOCAL_Y = -28;
-/** Rocker / bumper paint boundary — below this, tires dominate (see bbox helpers). */
+/** Rocker / bumper paint boundary below this, tires dominate (see bbox helpers). */
 const CAR_FRONT_BOTTOM_LOCAL_Y = 156;
 
 function carFrontOrthoScaleToSide(): number {
@@ -121,7 +121,7 @@ function carFrontLocalXHalfExtent(viewportScale: number, sTotal: number): number
   return CAR_FRONT_TIRE_OX + carFrontTireRxLocal(viewportScale, sTotal);
 }
 
-/** Height in viewBox units at model scale (needs viewportScale for tire bbox — use iteration in viewport). */
+/** Height in viewBox units at model scale (needs viewportScale for tire bbox use iteration in viewport). */
 function carFrontOrthoTotalViewHeightForViewport(viewportScale: number): number {
   const sOrtho = carFrontOrthoScaleToSide();
   const sTotal = sOrtho * viewportScale;
@@ -138,14 +138,14 @@ function carFrontOrthoTotalViewWidthForViewport(viewportScale: number): number {
 
 /** Padding inside FRONT clip when scaling to fill (matches perceived breathing room vs LEFT quad). */
 const CAD_FRONT_CLIP_PAD = 12;
-/** TOP quad clip inset — slightly tighter than FRONT ×2 so the plan fills the cell (width-limited scale). */
+/** TOP quad clip inset slightly tighter than FRONT ×2 so the plan fills the cell (width-limited scale). */
 const CAD_TOP_CLIP_PAD = Math.max(6, CAD_FRONT_CLIP_PAD - 4);
 
 /**
- * Uniform scale so FRONT ortho fills the FRONT cell like LEFT fills its quadrant — height usually binds first.
+ * Uniform scale so FRONT ortho fills the FRONT cell like LEFT fills its quadrant height usually binds first.
  */
 /**
- * Viewport scale — `sViewport` affects tire radius → bbox; solve fixed point (quick converge).
+ * Viewport scale `sViewport` affects tire radius → bbox; solve fixed point (quick converge).
  */
 function carFrontViewportScale(clipW: number, clipH: number): number {
   const pad = CAD_FRONT_CLIP_PAD * 2;
@@ -162,7 +162,7 @@ function carFrontViewportScale(clipW: number, clipH: number): number {
   return Math.max(v, 0.08);
 }
 
-/** Matches `esi-sm-cad-stage-grid` line math in phases 3–4 (LandingScrollMachineRebuilt scene SVGs). */
+/** Matches `esi-sm-cad-stage-grid` line math in phases 3-4 (LandingScrollMachineRebuilt scene SVGs). */
 const CAD_STAGE_GX = 128;
 const CAD_STAGE_GY = 82;
 const CAD_STAGE_GSTEP = 40;
@@ -185,7 +185,7 @@ const CAD_VIEW_SPLIT_Y = CAD_STAGE_GY + Math.round((270 - CAD_STAGE_GY) / CAD_ST
  * - **PERSPECTIVE:** triad XYZ uses the **same** world basis; lattice lines are parallel to these axes / each other.
  */
 const CAD_COORD_AXIS_PAD = 14;
-/** One grid division in user space — TOP / FRONT / LEFT march in lock-step; perspective uses this as XYZ step length. */
+/** One grid division in user space TOP / FRONT / LEFT march in lock-step; perspective uses this as XYZ step length. */
 const CAD_COORD_GRID_STEP = 38;
 /** Decorative triad whisker length (ortho axes + proportional match to lattice step scaling). */
 const CAD_COORD_TRIAD_TICK = 44;
@@ -196,7 +196,7 @@ const CAD_PERSP_AXIS_Y_SCREEN = { ux: 0.62, uy: -0.42 };
 const CAD_QUAD_LEFT_W = CAD_VIEW_SPLIT_X - CAD_STAGE_GX;
 const CAD_QUAD_LEFT_H = CAD_STAGE_BOT - CAD_VIEW_SPLIT_Y;
 /**
- * Pivot target: horizontally centered in LEFT, nudged a few px away from vertical split —
+ * Pivot target: horizontally centered in LEFT, nudged a few px away from vertical split 
  * ellipse shadow (~814 local x) pulls the right flank past CAD_VIEW_SPLIT_X if biased outward.
  */
 const CAD_QUAD_LEFT_TARGET = {
@@ -224,12 +224,12 @@ const CAD_SHEET_SIDE_PIVOT = {
 };
 
 /**
- * Front ortho — reads as a sedan/coupe front: hood, windshield, grille, bumper, lamps, wheels.
+ * Front ortho reads as a sedan/coupe front: hood, windshield, grille, bumper, lamps, wheels.
  * Paths share one local space; outer shell wraps grille/lights (details drawn on top).
  */
-/** Half-track — aligned with wheelbase (matches LEFT spacing feel without oversized stance). */
+/** Half-track aligned with wheelbase (matches LEFT spacing feel without oversized stance). */
 const CAR_FRONT_TIRE_OX = (CAR_WHEELBASE / CAR_FRONT_REF_WHEELBASE) * (78 + CAR_SIDE_WHEEL_RX * 0.95);
-/** Wide + shallow — aspect reads like a low coupe front, not a vertical pod (pairs with LEFT profile). */
+/** Wide + shallow aspect reads like a low coupe front, not a vertical pod (pairs with LEFT profile). */
 const CAR_FRONT_SHELL_D =
   "M 0 -28 C -66 -27 -104 -14 -108 12 C -112 38 -116 70 -118 102 C -120 132 -118 148 -104 156 L -62 160 L 0 158 L 62 160 L 104 156 C 118 148 120 132 118 102 C 116 70 112 38 108 12 C 104 -14 66 -27 0 -28 Z";
 const CAR_FRONT_GLASS_D =
@@ -243,7 +243,7 @@ const CAR_FRONT_LICENSE_D = "M -22 48 L 22 48 L 22 54 L -22 54 Z";
 
 /** Plan (+X forward, ±Y lateral). Wheel centers ±`CAR_TOP_HALF_LEN` on X; ±`CAR_FRONT_TIRE_OX` on Y. */
 const CAR_TOP_HALF_LEN = CAR_WHEELBASE / 2;
-/** Smooth coupe plan — symmetric about centerline; tail −X, nose +X. */
+/** Smooth coupe plan symmetric about centerline; tail −X, nose +X. */
 const CAR_TOP_BODY_D =
   "M -252 0 C -248 38 -208 78 -138 96 C -58 108 42 108 132 100 C 212 88 246 44 250 0 C 246 -44 212 -88 132 -100 C 42 -108 -58 -108 -138 -96 C -208 -78 -248 -38 -252 0 Z";
 /** Hood power bulge / creases. */
@@ -253,7 +253,7 @@ const CAR_TOP_HOOD_CREASE_R = "M 188 14 Q 105 9 42 5";
 const CAR_TOP_WINDSCREEN_D = "M 44 -36 Q 0 -40 -44 -36";
 /** Rear screen / deck boundary. */
 const CAR_TOP_REAR_SCREEN_D = "M -168 -52 Q -208 -28 -220 0 Q -208 28 -168 52";
-/** Cabin roof — slightly wider at windshield than at C-pillar. */
+/** Cabin roof slightly wider at windshield than at C-pillar. */
 const CAR_TOP_ROOF_D =
   "M 34 -28 L -58 -28 L -88 -22 L -92 0 L -88 22 L -58 28 L 34 28 L 40 22 L 40 -22 Z";
 /** Greenhouse glass (plan): single lighter sheet over cabin + hints of quarter glass. */
@@ -263,15 +263,15 @@ const CAR_TOP_GLASS_D =
 const CAR_TOP_DOOR_SEAM_D = "M 18 -108 Q -8 -52 -22 0 Q -8 52 18 108";
 /** Front splitter / chin hint at nose. */
 const CAR_TOP_CHIN_D = "M 228 -14 Q 248 0 228 14";
-/** Shoulder / beltline — reads as sheetmetal break at small scale. */
+/** Shoulder / beltline reads as sheetmetal break at small scale. */
 const CAR_TOP_SHOULDER_L = "M -155 82 Q -40 92 125 86 Q 198 80 232 66";
 const CAR_TOP_SHOULDER_R = "M -155 -82 Q -40 -92 125 -86 Q 198 -80 232 -66";
-/** Wheel-well crown (plan): arcs hug tire OD — peak ~tire outer (+RY), keeps bbox tight for scale. */
+/** Wheel-well crown (plan): arcs hug tire OD peak ~tire outer (+RY), keeps bbox tight for scale. */
 const CAR_TOP_WHEEL_ARCHES: [string, string][] = [
   ["M 174 118 Q 214 131 254 118", "M 174 -118 Q 214 -131 254 -118"],
   ["M -254 118 Q -214 131 -174 118", "M -254 -118 Q -214 -131 -174 -118"],
 ];
-/** Local half-extent including tires — drives TOP quad scale so nothing clips. */
+/** Local half-extent including tires drives TOP quad scale so nothing clips. */
 function carTopPlanBBoxHalf(): { x: number; y: number } {
   const tireHalfX = CAR_TOP_HALF_LEN + CAR_SIDE_WHEEL_RX;
   const tireHalfY = CAR_FRONT_TIRE_OX + CAR_SIDE_WHEEL_RY;
@@ -298,7 +298,7 @@ const PANELS = [
     phase: 2,
     tag: "SYNC",
     title: "CAD links to ESI.",
-    text: "Grid opens and sync resolves into ESI — the hook that later lets you recover when native CAD stops.",
+    text: "Grid opens and sync resolves into ESI the hook that later lets you recover when native CAD stops.",
     pos: "tl",
   },
   {
@@ -313,7 +313,7 @@ const PANELS = [
     phase: 5,
     tag: "3D",
     title: "Crash, then reverse sync.",
-    text: "Fullscreen wire builds the door; CAD can freeze. Re-open the file — reverse sync pulls the last version saved on ESI back onto the canvas.",
+    text: "Fullscreen wire builds the door; CAD can freeze. Re-open the file reverse sync pulls the last version saved on ESI back onto the canvas.",
     pos: "tl",
   },
   { phase: 7, tag: "CHOOSE", title: "No dead ends.", text: "If user does not choose, we auto-pick and continue.", pos: "mid" },
@@ -604,7 +604,7 @@ function CarFrontElevation({
   );
 }
 
-/** Orthographic plan: ground read, greenhouse, shut lines, hardware — tuned for small quad legibility. */
+/** Orthographic plan: ground read, greenhouse, shut lines, hardware tuned for small quad legibility. */
 function CarTopPlan({ cx, cy, scale }: { cx: number; cy: number; scale: number }) {
   const uid = useId().replace(/:/g, "");
   const bodyGradId = `esi-top-body-${uid}`;
@@ -644,7 +644,7 @@ function CarTopPlan({ cx, cy, scale }: { cx: number; cy: number; scale: number }
           <stop offset="100%" stopColor="rgba(6,10,18,0.98)" />
         </radialGradient>
       </defs>
-      {/* Ground pool — anchors silhouette */}
+      {/* Ground pool anchors silhouette */}
       <ellipse cx={8} cy={2} rx={198} ry={36} fill="rgba(0,0,0,0.18)" stroke="none" />
       <path d={CAR_TOP_BODY_D} fill={`url(#${bodyGradId})`} stroke="none" />
       <path
@@ -771,7 +771,7 @@ function CarPerspectiveWire({
   depthOverride?: { x: number; y: number };
   /** When set (CAD sheet), profile uses same vX/vZ as the perspective lattice; extrusion is pure +Y in screen px. */
   carAffine?: { a: number; b: number; c: number; d: number; e: number; f: number; extrudeX: number; extrudeY: number };
-  /** Door construction overlay — only for the dedicated fullscreen 3D stage (`CadPerspectiveFocus`), not the sheet viewport. */
+  /** Door construction overlay only for the dedicated fullscreen 3D stage (`CadPerspectiveFocus`), not the sheet viewport. */
   doorWork?: boolean;
 }) {
   const depth = depthOverride ?? { x: 56, y: -38 };
@@ -1280,7 +1280,7 @@ function CadFourViewport() {
   const sViewport = carFrontViewportScale(clipFrontW, clipFrontH);
   const sOrtho = carFrontOrthoScaleToSide();
   const sTotal = sOrtho * sViewport;
-  /** Center full bbox (roof → tire bottom) — must match width/height used for `carFrontViewportScale`. */
+  /** Center full bbox (roof → tire bottom) must match width/height used for `carFrontViewportScale`. */
   const { min: yLo, max: yHi } = carFrontLocalYExtent(sViewport, sOrtho * sViewport);
   const yMidLocal = (yLo + yHi) / 2;
   const frontCy =
@@ -1646,7 +1646,7 @@ export function LandingScrollMachineRebuilt() {
     cadOpenRef.current = cadOpen;
   }, [cadOpen]);
 
-  /** Restore scroll position can skip phase 1 before paint — mount CAD scenes so later beats still render. */
+  /** Restore scroll position can skip phase 1 before paint mount CAD scenes so later beats still render. */
   useLayoutEffect(() => {
     const section = ref.current;
     if (!section) return;
@@ -1656,7 +1656,7 @@ export function LandingScrollMachineRebuilt() {
     if (!mergeChoiceRef.current && rawP >= MERGE_RAW_GATE) storyP = MERGE_STORY_HOLD;
     else if (mergeChoiceRef.current && !pmChoiceRef.current && rawP >= PM_RAW_GATE) storyP = PM_STORY_HOLD;
     const q1 = phaseLocal(storyP, PHASES[1].start, PHASES[1].end);
-    /* Restore scroll past CONNECT — phases 2+ must mount even if q1 hook missed one frame. */
+    /* Restore scroll past CONNECT phases 2+ must mount even if q1 hook missed one frame. */
     if (!cadOpenRef.current && (q1 > 0.76 || rawP >= PHASES[2].start)) {
       cadOpenRef.current = true;
       setCadOpen(true);
@@ -1738,7 +1738,7 @@ export function LandingScrollMachineRebuilt() {
       const viewportSheetOpacity = VIEWPORT_BUILD_ONLY
         ? phaseOpacity(storyP, PHASES[4].start, CAD_WIRE_VIEWPORT_SCROLL_END)
         : 0;
-      /** Fade 4-view out and fullscreen perspective (scene 5) in — q5 eases zoom; door uses `--esi-sm-door-phase` from scroll span. */
+      /** Fade 4-view out and fullscreen perspective (scene 5) in q5 eases zoom; door uses `--esi-sm-door-phase` from scroll span. */
       const q5Cross = q5 * q5 * (3 - 2 * q5);
       const viewportTailFade = VIEWPORT_BUILD_ONLY
         ? 1 - smoothstep01(storyP, CAD_RESTORE_DONE, CAD_WIRE_VIEWPORT_SCROLL_END)
@@ -2243,13 +2243,13 @@ export function LandingScrollMachineRebuilt() {
                       strokeWidth={1.15}
                     />
                     <text x={600} y={438} textAnchor="middle" fontSize={12.8} fontWeight={700} letterSpacing={4.4} fill="rgba(252,252,254,0.96)">
-                      CAD CRASHED — ESI IS HERE
+                      CAD CRASHED ESI IS HERE
                     </text>
                     <text x={600} y={472} textAnchor="middle" fontSize={10.8} letterSpacing={2} fill="rgba(225,225,227,0.78)">
                       CONNECTED · FRUSTRATION STOPS HERE
                     </text>
                     <text x={600} y={498} textAnchor="middle" fontSize={10} fontWeight={600} letterSpacing={1.15} fill="rgba(200,200,202,0.88)">
-                      Recover what you forgot to save — pull it straight from ESI.
+                      Recover what you forgot to save pull it straight from ESI.
                     </text>
                     <text x={600} y={524} textAnchor="middle" fontSize={8.8} letterSpacing={1.15} fill="rgba(172,172,174,0.72)">
                       OPEN ESI HISTORY · RESTORE LAST SESSION

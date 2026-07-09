@@ -1,5 +1,5 @@
 /**
- * Explore — CAD scenes inside one consistent viewport shell.
+ * Explore CAD scenes inside one consistent viewport shell.
  */
 
 import {

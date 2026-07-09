@@ -54,7 +54,7 @@ export async function GET(request: Request) {
       (internalIa32Download || (ia32DownloadUrl && installerArch !== "ia32"))
         ? {
             arch: "ia32" as const,
-            label: "32-bit (x86 / ia32) — legacy Windows only",
+            label: "32-bit (x86 / ia32) legacy Windows only",
             downloadUrl: internalIa32Download ?? ia32DownloadUrl!,
           }
         : null,

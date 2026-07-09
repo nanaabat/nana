@@ -12,7 +12,7 @@ export type LoungeReplyNotifyInput = {
 export async function sendLoungeReplyNotify(input: LoungeReplyNotifyInput): Promise<void> {
   const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
   const loungeUrl = `${base}/beta-lounge`;
-  const subject = `Reply in #${input.channel} — ${input.thread_title.slice(0, 60)}`;
+  const subject = `Reply in #${input.channel} ${input.thread_title.slice(0, 60)}`;
   const text = `${input.replier_name} replied in #${input.channel}:
 
 ${input.reply_body.slice(0, 500)}

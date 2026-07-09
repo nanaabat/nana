@@ -1,5 +1,5 @@
 /**
- * OOO engine module majors — memory infrastructure primitives that power Esi features.
+ * OOO engine module majors memory infrastructure primitives that power Esi features.
  * @see lib/ooo/positioning.ts (ESI_FEATURES_ON_OOO)
  * @see docs/ooo-module-registry.md
  */

@@ -10,7 +10,7 @@ export const INTRO_CALL_PREP_TEMPLATE: Omit<PrepChecklistItem, "done">[] = [
   { id: "open-threads", label: "Read their Beta Lounge posts (if any)", auto: true },
   { id: "codes-left", label: "Confirm invite codes available in pool", auto: true },
   { id: "demo-tm", label: "Prepare Time machine + vault demo flow" },
-  { id: "questions", label: "List 2–3 questions to qualify fit" },
+  { id: "questions", label: "List 2-3 questions to qualify fit" },
   { id: "followup", label: "Plan follow-up if they need more time" },
 ];
 

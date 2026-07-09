@@ -17,7 +17,7 @@ export function OooReadyStrip() {
         role="status"
       >
         <span className="font-medium">OOO memory</span>
-        <span className="text-[var(--esi-text-muted)]"> — {error}</span>
+        <span className="text-[var(--esi-text-muted)]"> {error}</span>
       </div>
     );
   }

@@ -1,5 +1,5 @@
 /**
- * Vertical “states through time” strip — carries the time-machine metaphor without paragraphs.
+ * Vertical “states through time” strip carries the time-machine metaphor without paragraphs.
  */
 export type TimeSpineMoment = {
   time: string;

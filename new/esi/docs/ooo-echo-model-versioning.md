@@ -1,6 +1,6 @@
 # OOO Echo bundle (pillar pins)
 
-**Echo** is a **named bundle** of engine pillars. **Revision and bump rules** (1 vs N modules, shared modules, other bundle names) live in **`docs/ooo-bundle-revisioning.md`** — read that first.
+**Echo** is a **named bundle** of engine pillars. **Revision and bump rules** (1 vs N modules, shared modules, other bundle names) live in **`docs/ooo-bundle-revisioning.md`** read that first.
 
 ## Canonical id (current)
 
@@ -30,9 +30,9 @@ FS-v1 + COMMIT-v1 + MAP-v1 + PTR-v1 (+ MERGE-v1 optional)
 | **Code** | `lib/ooo/echo-model.ts` |
 | **HTTP** | `GET /api/ooo/engine-manifest` → `named_bundles[]` (and `echo_models[]`) |
 
-Local CLI: `.ooo/config.json` — `bundle_id` / `bundle_code` / `bundle_revision` from `ooo init`.
+Local CLI: `.ooo/config.json` `bundle_id` / `bundle_code` / `bundle_revision` from `ooo init`.
 
 ## See also
 
-- [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md) — **how `r` bumps** when 1, 2, or all pillars change  
-- [`docs/ooo-bundle-matrix.md`](ooo-bundle-matrix.md) — Echo tier vs Moment / Trace
+- [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md) **how `r` bumps** when 1, 2, or all pillars change  
+- [`docs/ooo-bundle-matrix.md`](ooo-bundle-matrix.md) Echo tier vs Moment / Trace

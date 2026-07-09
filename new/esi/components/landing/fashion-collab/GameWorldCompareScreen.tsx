@@ -63,7 +63,7 @@ export function GameWorldCompareScreen({
       }
       aria-hidden
     >
-      {/* Game worlds — fill the entire display */}
+      {/* Game worlds fill the entire display */}
       <div className="esi-neo-fill__stage">
         <div className="esi-neo-fill__view esi-neo-fill__view--single">
           <div className="esi-neo-fill__world esi-neo-fill__world--v40">
@@ -95,7 +95,7 @@ export function GameWorldCompareScreen({
         </div>
       </div>
 
-      {/* Minimal HUD — does not steal screen space */}
+      {/* Minimal HUD does not steal screen space */}
       <div className="esi-neo-fill__hud">
         <div className="esi-neo-fill__hud-top">
           <span className="esi-neo-fill__pill esi-neo-fill__pill--ver">

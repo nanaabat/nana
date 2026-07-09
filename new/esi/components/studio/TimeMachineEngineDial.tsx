@@ -18,7 +18,7 @@ type TimeMachineEngineDialProps = {
 };
 
 /**
- * Memory engine picker on the Time machine — Esi dropdown, scales as OOO profiles grow.
+ * Memory engine picker on the Time machine Esi dropdown, scales as OOO profiles grow.
  */
 export function TimeMachineEngineDial({
   projectId = ESI_GLOBAL_VAULT_ID,

@@ -24,7 +24,7 @@ export const planLimits: Record<
     statesPerProject: 1000,
     maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
   },
-  /** Paid beta engineers — high vault cap; storage still capped via planStorageBytes. */
+  /** Paid beta engineers high vault cap; storage still capped via planStorageBytes. */
   beta: {
     projects: 1000,
     statesPerProject: 1000,

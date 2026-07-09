@@ -1,5 +1,5 @@
 /**
- * Landing — keep strings short; time-machine feel lives in `LandingTimeSpine` + layout.
+ * Landing keep strings short; time-machine feel lives in `LandingTimeSpine` + layout.
  */
 import type { TimeSpineMoment } from "@/components/landing/LandingTimeSpine";
 
@@ -11,7 +11,7 @@ export const landing = {
   },
 
   /**
-   * Hero — two lines, two textures.
+   * Hero two lines, two textures.
    * - `brandLine`: structured caps wordmark + roman version (e.g. "ESI II.I").
    * - `helloLine`: italic-serif greeting + a bumped roman version (e.g. "hello II.II.").
    * The contrast (geometric caps vs script italic) makes hierarchy obvious:
@@ -35,7 +35,7 @@ export const landing = {
     scrubLabel: "Scrub the Chronicle",
   },
 
-  /** Vertical spine — past → now → hint of future */
+  /** Vertical spine past → now → hint of future */
   timeSpineMoments: [
     { time: "Mon 09:14", title: "Massing study", lane: "model", kind: "past" },
     { time: "Tue 14:22", title: "Drawing set sync", lane: "drawings", kind: "past" },
@@ -54,7 +54,7 @@ export const landing = {
     line: "Windows · same account · pair a project · commit from disk.",
   },
 
-  /** Three beats — title + hint only */
+  /** Three beats title + hint only */
   pillars: [
     { title: "Track", hint: "Every change. Automatically captured." },
     { title: "Revisit", hint: "Go back to any moment. Instantly." },
@@ -90,13 +90,13 @@ export const landing = {
 
   changelog: {
     title: "Changelog",
-    lede: "Features on the timeline — what each one does and how to use it.",
+    lede: "Features on the timeline: what each one does and how to use it.",
     more: "See all features on the timeline",
   },
 
   timeTravel: {
     title: "Time travel through thoughts.",
-    lede: "Notes from the team — what we're building, why it matters, and how you can shape it.",
+    lede: "Notes from the team: what we're building, why it matters, and how you can shape it.",
     more: "See what the team is building",
   },
 

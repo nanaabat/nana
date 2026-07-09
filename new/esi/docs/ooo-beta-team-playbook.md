@@ -166,8 +166,8 @@ Beta lead action:
 Use a simple cadence:
 
 1. Day 1: team onboarding + first checkpoint in each lane
-2. Day 2–3: divergence drill + restore drill
-3. Day 4–6: multi-tool handoffs (3D -> 2D -> presentation)
+2. Day 2-3: divergence drill + restore drill
+3. Day 4-6: multi-tool handoffs (3D -> 2D -> presentation)
 4. Day 7: converge/merge decision drill + compare review sessions
 5. Ongoing: weekly retrospective + update conventions
 

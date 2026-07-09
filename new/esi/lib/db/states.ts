@@ -28,10 +28,10 @@ export type StudioVaultChronicle = {
     ProjectWithMeta,
     "id" | "title" | "slug" | "state_count" | "last_state_at" | "visibility"
   > & { event_count: number };
-  /** Oldest → newest — OOO History (primary) */
+  /** Oldest → newest OOO History (primary) */
   frames: PublicChronicleFrame[];
   branches: string[];
-  /** Legacy commits — kept for StudioChronicle rail until fully migrated */
+  /** Legacy commits kept for StudioChronicle rail until fully migrated */
   states: StateWithFile[];
 };
 

@@ -1,4 +1,4 @@
-# tryesi.com — GoDaddy → Vercel (esi-main)
+# tryesi.com GoDaddy → Vercel (esi-main)
 
 **Problem today:** `tryesi.com` shows GoDaddy **“Coming Soon”** because DNS still points at GoDaddy parking IPs (`76.223.x`, `13.248.x`), not Vercel.
 
@@ -8,7 +8,7 @@ See [`PRODUCTION_PREVIEW.md`](PRODUCTION_PREVIEW.md) for the test → beta → t
 
 ---
 
-## Option A — Automated (recommended)
+## Option A Automated (recommended)
 
 ### 1. Create GoDaddy API keys
 
@@ -37,7 +37,7 @@ node scripts/verify-tryesi-dns.mjs
 
 ---
 
-## Option B — Manual DNS in GoDaddy
+## Option B Manual DNS in GoDaddy
 
 1. [dcc.godaddy.com](https://dcc.godaddy.com) → **tryesi.com** → **DNS** (or **Manage DNS**)
 2. **Delete** existing `@` **A** records that point to GoDaddy parking IPs
@@ -55,11 +55,11 @@ node scripts/verify-tryesi-dns.mjs
    | **CNAME** | `www` | `cname.vercel-dns.com` | 600 |
 
 6. Turn off **Coming Soon** / **Website Builder** (same as Option A step 2)
-7. Wait 5–30 minutes, then run `node scripts/verify-tryesi-dns.mjs`
+7. Wait 5-30 minutes, then run `node scripts/verify-tryesi-dns.mjs`
 
 ---
 
-## Option C — Vercel nameservers (alternative)
+## Option C Vercel nameservers (alternative)
 
 Use only if you want Vercel to manage all DNS:
 
@@ -96,7 +96,7 @@ npx vercel domains inspect tryesi.com
 
 2. Set production Supabase **Site URL** → `https://tryesi.com`
 
-**Google sign-in branding:** [`docs/tryesi-google-auth-branding.md`](tryesi-google-auth-branding.md) — `auth.tryesi.com` + custom Google OAuth app name "Esi".
+**Google sign-in branding:** [`docs/tryesi-google-auth-branding.md`](tryesi-google-auth-branding.md) `auth.tryesi.com` + custom Google OAuth app name "Esi".
 3. Smoke: https://tryesi.com/echo , https://tryesi.com/login
 
 ---
@@ -110,4 +110,4 @@ npx vercel domains inspect tryesi.com
 | Domain | `tryesi.com` (already in your account) |
 | Vercel project | `esi-main` (domains already attached) |
 
-No changes needed on Vercel — only GoDaddy DNS + disable parking site.
+No changes needed on Vercel only GoDaddy DNS + disable parking site.

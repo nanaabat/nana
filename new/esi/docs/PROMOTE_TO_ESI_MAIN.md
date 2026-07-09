@@ -30,7 +30,7 @@ Verify: `node scripts/verify-tryesi-dns.mjs`
 
 ## 2. Daily flow: test → beta preview → tryesi.com
 
-**Full guide:** [`docs/PRODUCTION_PREVIEW.md`](PRODUCTION_PREVIEW.md) — three gates so production never skips what esi-test validated.
+**Full guide:** [`docs/PRODUCTION_PREVIEW.md`](PRODUCTION_PREVIEW.md) three gates so production never skips what esi-test validated.
 
 ```bash
 # From repo root (nana)
@@ -49,7 +49,7 @@ npm run migrations:pending --prefix new/esi
 #    - production: etboiirlkvsrlfgwwsaj
 #    Supabase → SQL Editor, or: supabase db push
 
-# 4) Promote code to main (deploys p4x2q8.tryesi.com — NOT tryesi.com yet)
+# 4) Promote code to main (deploys p4x2q8.tryesi.com NOT tryesi.com yet)
 git checkout main && git pull
 git merge staging -m "Promote esi-test to main (beta)."
 git push origin main
@@ -57,7 +57,7 @@ git push origin main
 
 # 5) Parity + QA on production preview
 cd new/esi && npm run promote:check
-# Open https://p4x2q8.tryesi.com — login, /echo, Rhino with prod auth
+# Open https://p4x2q8.tryesi.com login, /echo, Rhino with prod auth
 
 # 6) Ship to everyone (manual)
 # GitHub → Actions → "Promote to tryesi.com (production)" → Run workflow
@@ -75,7 +75,7 @@ cd new/esi
 node scripts/sync-supabase-auth-urls.mjs --project-ref yxpoedffiylcjpbhzumt
 node scripts/sync-supabase-auth-urls.mjs --project-ref etboiirlkvsrlfgwwsaj --site-url https://tryesi.com
 
-# Custom auth domain (auth.tryesi.com) — one-time:
+# Custom auth domain (auth.tryesi.com) one-time:
 node scripts/setup-tryesi-auth-branding.mjs
 ```
 
@@ -87,7 +87,7 @@ Production **Site URL** can be `https://tryesi.com`. Wildcards for esi-test and 
 
 `NEXT_PUBLIC_APP_URL` must be `https://tryesi.com` (no trailing slash).
 
-**Required for checkout + auth parity with esi-test** — without these, tryesi.com shows “Could not start checkout”.
+**Required for checkout + auth parity with esi-test** without these, tryesi.com shows “Could not start checkout”.
 
 ```bash
 cd new/esi
@@ -95,7 +95,7 @@ cd new/esi
 # 2) Push GitHub secrets (for CI)
 npm run secrets:push-main
 
-# 3) Sync to Vercel (needs valid VERCEL_TOKEN — create at https://vercel.com/account/tokens)
+# 3) Sync to Vercel (needs valid VERCEL_TOKEN create at https://vercel.com/account/tokens)
 export VERCEL_TOKEN=...
 export VERCEL_ORG_ID=team_...
 export VERCEL_PROJECT_ID=prj_eWXtN2hOwFaUVrYoolnLVV5mVgrH
@@ -139,6 +139,6 @@ npm run desktop:preflight
 | OOO Core auth secret | `ESI_TEST_OOO_CORE_AUTH_SECRET` | `ESI_MAIN_OOO_CORE_AUTH_SECRET` (different) |
 | Git branch | `staging` | `main` |
 
-**Do not** point tryesi.com at `ooo-esi-test` — test Rhino/Echo work would mix with production.
+**Do not** point tryesi.com at `ooo-esi-test` test Rhino/Echo work would mix with production.
 
-Setup: `node scripts/setup-ooo-production-core.mjs` — see `ooo/docs/deploy-ooo-core-render-main.md`.
+Setup: `node scripts/setup-ooo-production-core.mjs` see `ooo/docs/deploy-ooo-core-render-main.md`.

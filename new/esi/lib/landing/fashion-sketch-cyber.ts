@@ -71,7 +71,7 @@ export function drawSketchScribble(
 
 type Tendril = { cx: number; cy: number; ex: number; ey: number };
 
-/** Wispy cyan energy curls from shoulders — reference signature. */
+/** Wispy cyan energy curls from shoulders reference signature. */
 export function drawEnergyTendrils(
   ctx: CanvasRenderingContext2D,
   ox: number,
@@ -113,7 +113,7 @@ export function drawEnergyTendrils(
   ctx.restore();
 }
 
-/** Glowing seam trace — fiber-optic couture lines. */
+/** Glowing seam trace fiber-optic couture lines. */
 export function drawTechSeam(
   ctx: CanvasRenderingContext2D,
   points: Array<[number, number]>,

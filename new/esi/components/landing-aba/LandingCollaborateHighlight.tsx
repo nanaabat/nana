@@ -1,5 +1,5 @@
 /**
- * Collaborate highlight — product UI mockup (not a flow diagram).
+ * Collaborate highlight product UI mockup (not a flow diagram).
  * Reads like real software: one window, two people, one update.
  */
 
@@ -9,7 +9,7 @@ import { clamp01, easeOutBack, impactFlash } from "@/lib/motion/anime-ease";
 
 type Props = {
   compact?: boolean;
-  /** 0..1 scroll beat — staged: door → Alex live → window → toast. */
+  /** 0..1 scroll beat staged: door → Alex live → window → toast. */
   progress?: number;
   toastVisible?: boolean;
   carReveal?: boolean;

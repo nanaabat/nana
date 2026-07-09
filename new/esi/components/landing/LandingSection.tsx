@@ -28,7 +28,7 @@ type IntroProps = {
   className?: string;
 };
 
-/** Centered headline stack — reuse under `max-w-5xl` or alone in narrow sections */
+/** Centered headline stack reuse under `max-w-5xl` or alone in narrow sections */
 export function LandingIntro({ eyebrow, title, intro, titleId, className = "" }: IntroProps) {
   if (!eyebrow && !title && !intro) return null;
   return (

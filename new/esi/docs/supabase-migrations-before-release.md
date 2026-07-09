@@ -1,4 +1,4 @@
-# Supabase migrations — before you ship
+# Supabase migrations before you ship
 
 Vercel deploys **application code only**. It does **not** run `supabase/migrations` on your database. When a release adds or changes files under `new/esi/supabase/migrations/`, you must apply them to each Supabase project that will run that code (**test** for esi-test, **production** for esi-main), or the app will error on missing columns/tables.
 

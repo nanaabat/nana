@@ -52,7 +52,7 @@ async function vercelAddDomain(project, domain) {
     { stdio: "inherit", shell: true, cwd: path.join(__dirname, "..") },
   );
   if (r.status !== 0) {
-    console.warn(`::warn:: Could not add ${domain} — add manually in Vercel dashboard`);
+    console.warn(`::warn:: Could not add ${domain} add manually in Vercel dashboard`);
   }
 }
 
@@ -61,7 +61,7 @@ async function patchVercelMainGit() {
   const teamId = process.env.VERCEL_ORG_ID?.trim();
   const projectId = process.env.VERCEL_PROJECT_ID?.trim();
   if (!token || !projectId) {
-    console.log("\nSkip Vercel git settings — set VERCEL_TOKEN + VERCEL_PROJECT_ID in .env.local");
+    console.log("\nSkip Vercel git settings set VERCEL_TOKEN + VERCEL_PROJECT_ID in .env.local");
     console.log("Manual: Vercel → esi-main → Settings → Git → disable auto Production deploys");
     console.log("Use GitHub workflow 'Promote to tryesi.com' for public traffic.");
     return;
@@ -80,7 +80,7 @@ async function patchVercelMainGit() {
   if (res.ok) {
     console.log("\nVercel esi-main: autoAssignCustomDomains=false (tryesi.com moves only via promote workflow)");
   } else {
-    console.warn(`\nCould not PATCH esi-main project (${res.status}) — set auto-assign off in dashboard`);
+    console.warn(`\nCould not PATCH esi-main project (${res.status}) set auto-assign off in dashboard`);
   }
 }
 

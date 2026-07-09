@@ -23,9 +23,9 @@ const ACT1_END = 0.32;
 const ACT2_END = 0.82;
 
 /**
- * Act 1 — dresses dock on your desktop.
- * Act 2 — James's desktop; shoes scroll-draw then hold.
- * Act 3 — devices meet → transfer → full looks on both screens.
+ * Act 1 dresses dock on your desktop.
+ * Act 2 James's desktop; shoes scroll-draw then hold.
+ * Act 3 devices meet → transfer → full looks on both screens.
  */
 export function FashionCollabStageDark({ progress }: Props) {
   const p = progress;

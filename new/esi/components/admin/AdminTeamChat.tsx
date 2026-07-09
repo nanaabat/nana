@@ -584,7 +584,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
                 Replies to your posts, team DMs, and threads you joined.
               </p>
               {!inbox.length ? (
-                <p className="esi-beta-lounge__empty">Nothing new — you are caught up.</p>
+                <p className="esi-beta-lounge__empty">Nothing new you are caught up.</p>
               ) : (
                 <ul className="esi-team-chat__inbox">
                   {inbox.map((item) => (
@@ -662,7 +662,7 @@ export function AdminTeamChat({ adminEmail }: Props) {
                 {loading && !messages.length ? (
                   <p className="esi-beta-lounge__empty">Loading messages…</p>
                 ) : !messages.length ? (
-                  <p className="esi-beta-lounge__empty">No messages yet — say hi to the team.</p>
+                  <p className="esi-beta-lounge__empty">No messages yet say hi to the team.</p>
                 ) : (
                   messages.map((msg) => (
                     <article

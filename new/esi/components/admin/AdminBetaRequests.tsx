@@ -29,7 +29,7 @@ type Props = {
 };
 
 function formatWhen(iso: string | null | undefined) {
-  if (!iso) return "—";
+  if (!iso) return "-";
   return new Date(iso).toLocaleString();
 }
 
@@ -97,7 +97,7 @@ export function AdminBetaRequests({ adminEmail, embedded = false }: Props) {
               <p className="esi-admin__eyebrow">Team · Internal console</p>
               <h1 className="esi-admin__title">Beta invites</h1>
               <p className="esi-admin__lede">
-                Accept applicants — Esi emails them a single-use invite code from your pool.
+                Accept applicants Esi emails them a single-use invite code from your pool.
               </p>
             </div>
             <span className="esi-admin__whoami" title={adminEmail}>
@@ -171,10 +171,10 @@ export function AdminBetaRequests({ adminEmail, embedded = false }: Props) {
                     <span className={`esi-admin-beta-status is-${row.status}`}>{row.status}</span>
                   </td>
                   <td>
-                    <code>{row.invite_code ?? "—"}</code>
+                    <code>{row.invite_code ?? "-"}</code>
                   </td>
                   <td>{formatWhen(row.intro_call_booked_at)}</td>
-                  <td>{row.intro_host_email ?? "—"}</td>
+                  <td>{row.intro_host_email ?? "-"}</td>
                   <td>{formatWhen(row.created_at)}</td>
                   <td>{formatWhen(row.email_sent_at)}</td>
                   <td className="esi-admin-beta-actions">

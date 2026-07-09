@@ -7,12 +7,12 @@
  *   node scripts/generate-beta-invite-codes.mjs --count 1000 --cohort beta-jun-2026
  *
  * Output (gitignored under secrets/beta-invites/):
- *   codes.txt          — one code per line (plaintext, local distribution)
- *   codes.csv          — Supabase-friendly import
- *   import.sql         — SQL INSERT batch
- *   codes.enc.json     — AES-256-GCM encrypted bundle
- *   .vault-key         — 32-byte encryption key (keep offline; never commit)
- *   manifest.json      — generation metadata (no codes)
+ *   codes.txt          one code per line (plaintext, local distribution)
+ *   codes.csv          Supabase-friendly import
+ *   import.sql         SQL INSERT batch
+ *   codes.enc.json     AES-256-GCM encrypted bundle
+ *   .vault-key         32-byte encryption key (keep offline; never commit)
+ *   manifest.json      generation metadata (no codes)
  */
 
 import crypto from "node:crypto";
@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
-/** Crockford Base32 — no I/L/O/U to avoid confusion when typing codes. */
+/** Crockford Base32 no I/L/O/U to avoid confusion when typing codes. */
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 function parseArgs(argv) {
@@ -79,7 +79,7 @@ function generateUniqueCodes(count, prefix, segmentBytes, segments) {
 
   while (codes.length < count) {
     if (++attempts > maxAttempts) {
-      throw new Error("Could not generate enough unique codes — increase segment length");
+      throw new Error("Could not generate enough unique codes increase segment length");
     }
     const code = generateCode(prefix, segmentBytes, segments);
     if (set.has(code)) continue;
@@ -94,7 +94,7 @@ function loadOrCreateVaultKey(keyPath) {
   if (fs.existsSync(keyPath)) {
     const key = fs.readFileSync(keyPath);
     if (key.length !== 32) {
-      throw new Error(`.vault-key must be 32 bytes — delete and re-run to regenerate`);
+      throw new Error(`.vault-key must be 32 bytes delete and re-run to regenerate`);
     }
     return key;
   }
@@ -137,7 +137,7 @@ function main() {
   const rows = codes.map((code) => ({
     code,
     cohort_id: opts.cohort,
-    note: "Generated locally — single-use beta invite",
+    note: "Generated locally single-use beta invite",
     complimentary: false,
     reusable: false,
   }));
@@ -183,7 +183,7 @@ alter table public.invite_codes
     )
     .join(",\n");
 
-  const sqlMinimal = `-- Beta invite codes (minimal schema) — ${opts.count} rows — ${generatedAt}
+  const sqlMinimal = `-- Beta invite codes (minimal schema) ${opts.count} rows ${generatedAt}
 -- Use only if complimentary/reusable columns do not exist yet.
 
 INSERT INTO invite_codes (code, cohort_id, note)
@@ -193,7 +193,7 @@ ON CONFLICT (code) DO NOTHING;
 `;
   fs.writeFileSync(path.join(opts.outDir, "import-minimal.sql"), sqlMinimal, { mode: 0o600 });
 
-  const sql = `-- Beta invite codes — ${opts.count} rows — ${generatedAt}
+  const sql = `-- Beta invite codes ${opts.count} rows ${generatedAt}
 -- Step 1: run schema-patch.sql once if you see "column complimentary does not exist"
 -- Step 2: run this file
 

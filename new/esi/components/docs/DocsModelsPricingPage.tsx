@@ -27,7 +27,7 @@ export function DocsModelsPricingPage() {
     <DocsArticle breadcrumb="Get Started" title="Models" toc={toc}>
       <p className="docs-lead">
         Esi is built around <strong>Echo</strong>, <strong>Orwrd</strong>, <strong>Inum</strong>, and{" "}
-        <strong>Mist</strong> — past → present, present → future, CAD multiverse, and collaboration on one Chronicle.
+        <strong>Mist</strong>: past → present, present → future, CAD multiverse, and collaboration on one Chronicle.
       </p>
       <p className="docs-prose">
         These are not chat LLMs. They name how vaults remember, branch, move CAD files, and collaborate. For live prices,
@@ -99,7 +99,7 @@ export function DocsModelsPricingPage() {
 
       <h2 id="platform">Platform</h2>
       <p className="docs-prose">
-        All three share Esi&apos;s design-memory platform — vault timeline, folder pairing, file memory, time machine,
+        All three share Esi&apos;s design-memory platform: vault timeline, folder pairing, file memory, time machine,
         branch &amp; merge, and export &amp; restore. Public docs stay at the product level. See{" "}
         <Link href="/docs/ooo/infrastructure" className="docs-inline-link">
           Platform
@@ -148,19 +148,19 @@ export function DocsModelsPricingPage() {
               <td>Pro+</td>
               <td>$33.33/mo</td>
               <td>Coming soon</td>
-              <td>Higher limits, priority sync — waitlist</td>
+              <td>Higher limits, priority sync. Waitlist</td>
             </tr>
             <tr>
               <td>Plus</td>
               <td>$44.44/mo</td>
               <td>Coming soon</td>
-              <td>Expanded collaboration — waitlist</td>
+              <td>Expanded collaboration. Waitlist</td>
             </tr>
             <tr>
               <td>Teams</td>
               <td>From $40/user</td>
               <td>Coming soon</td>
-              <td>Shared vaults, roles — waitlist</td>
+              <td>Shared vaults, roles. Waitlist</td>
             </tr>
             <tr>
               <td>Enterprise</td>

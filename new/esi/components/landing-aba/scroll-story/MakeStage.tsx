@@ -18,7 +18,7 @@ import {
 import { TM_HUB_FILL, TM_INK_SOLID, tmInk } from "@/lib/theme/svg-ink";
 
 /**
- * One continuous stage — hero spindle extends into CAD grid and full 2D profile.
+ * One continuous stage hero spindle extends into CAD grid and full 2D profile.
  */
 export function MakeStage() {
   const uid = useId().replace(/:/g, "");

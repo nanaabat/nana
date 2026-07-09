@@ -1,4 +1,4 @@
-/* Careers — Cursor-inspired dark marketing surface */
+/* Careers Cursor-inspired dark marketing surface */
 
 .esi-careers-page {
   background: #000000;
@@ -66,7 +66,7 @@
   }
 }
 
-/* Hero — join-page aesthetic: copy left, visual card right */
+/* Hero join-page aesthetic: copy left, visual card right */
 
 .esi-careers-hero-grid {
   display: grid;
@@ -552,7 +552,7 @@
   color: var(--esi-signature, #ff5722);
 }
 
-/* Beta program — /beta (careers marketing surface) */
+/* Beta program /beta (careers marketing surface) */
 
 .esi-beta-program__kicker {
   margin: 0 0 0.85rem;
@@ -803,7 +803,7 @@
   color: #ff8a80;
 }
 
-/* Team notes article — careers dark surface */
+/* Team notes article careers dark surface */
 
 .esi-team-note__header {
   max-width: 42rem;
@@ -971,7 +971,7 @@
   background: rgba(255, 255, 255, 0.04);
 }
 
-/* Changelog — careers surface */
+/* Changelog careers surface */
 
 .esi-changelog-hero__eyebrow {
   margin: 0;
@@ -1039,7 +1039,7 @@
   margin-top: 0.45rem;
 }
 
-/* Legal — careers surface */
+/* Legal careers surface */
 
 .esi-careers-page__sidebar-link--active {
   color: var(--esi-signature, #ff5722);

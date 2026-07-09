@@ -1,4 +1,4 @@
-/* Auth / login — Claude-inspired split, Esi monochrome */
+/* Auth / login Claude-inspired split, Esi monochrome */
 
 .sr-only {
   position: absolute;
@@ -751,7 +751,7 @@ html:has(.esi-auth-page) body {
   }
 }
 
-/* Inner canvas — Claude’s cream card, Esi monochrome */
+/* Inner canvas Claude’s cream card, Esi monochrome */
 .esi-auth__visual-canvas {
   flex: 1;
   display: flex;
@@ -1112,7 +1112,7 @@ html:has(.esi-auth-page) body {
   }
 }
 
-/* ─── Pro checkout — Cursor-style 50/50 split, centered columns ─── */
+/* ─── Pro checkout Cursor-style 50/50 split, centered columns ─── */
 
 html:has(.esi-checkout-page),
 html:has(.esi-waitlist-page) {
@@ -1831,7 +1831,7 @@ html:has(.esi-checkout-page) body {
   text-decoration: underline;
 }
 
-/* Waitlist — same 50/50 split as checkout, tier rollout animations */
+/* Waitlist same 50/50 split as checkout, tier rollout animations */
 
 html:has(.esi-waitlist-page) body {
   margin: 0;
@@ -2021,7 +2021,7 @@ html:has(.esi-waitlist-page) body {
   color: var(--co-sum-muted);
 }
 
-/* Design time machine visuals — waitlist promise animations */
+/* Design time machine visuals waitlist promise animations */
 
 .esi-tm-visual {
   display: block;
@@ -2078,7 +2078,7 @@ html:has(.esi-waitlist-page) body {
   fill: color-mix(in srgb, var(--co-sum-fg) 55%, transparent);
 }
 
-/* Pro+ — scrubber travels backward */
+/* Pro+ scrubber travels backward */
 .esi-tm-visual--deep .esi-tm-visual__scrub-group {
   animation: esi-tm-scrub-travel 5s ease-in-out infinite;
 }
@@ -2112,7 +2112,7 @@ html:has(.esi-waitlist-page) body {
   }
 }
 
-/* Plus — branches draw in, merge line pulses */
+/* Plus branches draw in, merge line pulses */
 .esi-tm-visual__branch {
   fill: none;
   stroke: color-mix(in srgb, var(--co-sum-fg) 55%, transparent);
@@ -2183,7 +2183,7 @@ html:has(.esi-waitlist-page) body {
   }
 }
 
-/* Teams — one designer drops a save at a time */
+/* Teams one designer drops a save at a time */
 .esi-tm-visual__designer {
   opacity: 0;
   animation: esi-tm-designer-cycle 3.3s ease-in-out infinite;
@@ -2254,7 +2254,7 @@ html:has(.esi-waitlist-page) body {
   }
 }
 
-/* Premium — audit marks pop on saves */
+/* Premium audit marks pop on saves */
 .esi-tm-visual__audit-mark {
   fill: none;
   stroke: var(--co-sum-fg);
@@ -2300,7 +2300,7 @@ html:has(.esi-waitlist-page) body {
   }
 }
 
-/* Enterprise — three rails sync */
+/* Enterprise three rails sync */
 .esi-tm-visual--org .esi-tm-visual__sync-beam {
   stroke: var(--co-sum-fg);
   stroke-width: 1.5;

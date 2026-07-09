@@ -74,7 +74,7 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
           </header>
 
           <div className="esi-closer-apple__viewport">
-            {/* Compare — split panes */}
+            {/* Compare split panes */}
             <div
               className={`esi-closer-apple__layer esi-closer-apple__layer--compare ${active === "compare" ? "is-active" : ""}`}
             >

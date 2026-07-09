@@ -17,7 +17,7 @@ type Props = {
 };
 
 /**
- * ESI Time Machine — premium in-iPad UI. Tablet + software spin together.
+ * ESI Time Machine premium in-iPad UI. Tablet + software spin together.
  */
 export function ChapterTimeMachineShell({ chapterIndex, beat, children }: Props) {
   const chapter = LANDING_CHAPTERS[chapterIndex];

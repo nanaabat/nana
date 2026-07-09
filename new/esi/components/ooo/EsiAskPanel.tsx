@@ -15,7 +15,7 @@ type EsiAskPanelProps = {
 };
 
 /**
- * Ask the project — placeholder until Step 5 (AI over Chronicle).
+ * Ask the project placeholder until Step 5 (AI over Chronicle).
  * Opens from the memory control bar or Chronicle header.
  */
 export function EsiAskPanel({ open, onClose, projectId = ESI_GLOBAL_VAULT_ID }: EsiAskPanelProps) {
@@ -54,7 +54,7 @@ export function EsiAskPanel({ open, onClose, projectId = ESI_GLOBAL_VAULT_ID }: 
           Ask your project
         </h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          {OOO_MVP1_SHIP.label} on Esi — AI over Chronicle ships later. Engine:{" "}
+          {OOO_MVP1_SHIP.label} on Esi AI over Chronicle ships later. Engine:{" "}
           <strong className="text-[var(--esi-text)]">{profileLabel}</strong>
         </p>
       </div>

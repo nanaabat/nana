@@ -18,25 +18,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const path = slug?.filter(Boolean).join("/") ?? "";
   if (!path) {
-    return { title: "Documentation — Esi" };
+    return { title: "Documentation Esi" };
   }
   if (path === "get-started/welcome") {
     return {
-      title: "Esi Documentation — Esi Docs",
+      title: "Esi Documentation Esi Docs",
       description:
         "Esi is a design time machine: vault memory, Echo, Orwrd, Inum, and workflows on web and desk.",
     };
   }
   if (path === "get-started/quickstart") {
     return {
-      title: "Quickstart — Esi Docs",
+      title: "Quickstart Esi Docs",
       description: "Install Esi Desktop, sign in, and run your first vault workflows.",
     };
   }
   if (path === "get-started/models-pricing") {
     return {
-      title: "Models — Esi Docs",
-      description: "Echo, Orwrd, and Inum — Esi’s three product models for history, lineage, and time travel.",
+      title: "Models Esi Docs",
+      description: "Echo, Orwrd, and Inum Esi’s three product models for history, lineage, and time travel.",
     };
   }
   if (path.startsWith("get-started/models-pricing/")) {
@@ -44,44 +44,44 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const doc = getModelDetailDoc(slug);
     if (doc) {
       return {
-        title: `${doc.displayTitle} — Esi Docs`,
+        title: `${doc.displayTitle} Esi Docs`,
         description: doc.intro.slice(0, 155),
       };
     }
   }
   if (path === "ooo/overview") {
     return {
-      title: "How Esi remembers — Esi Docs",
-      description: "Vault memory and the three models — product capabilities, not engine internals.",
+      title: "How Esi remembers Esi Docs",
+      description: "Vault memory and the three models product capabilities, not engine internals.",
     };
   }
   if (path === "ooo/infrastructure") {
     return {
-      title: "Platform — Esi Docs",
+      title: "Platform Esi Docs",
       description: "Timeline, sync, branch, and restore as you experience them in Esi.",
     };
   }
   if (path === "ooo/vocabulary") {
     return {
-      title: "Glossary — Esi Docs",
-      description: "Vault, timeline, branch, restore — everyday product terms.",
+      title: "Glossary Esi Docs",
+      description: "Vault, timeline, branch, restore everyday product terms.",
     };
   }
   if (path === "api/overview") {
     return {
-      title: "API overview — Esi Docs",
+      title: "API overview Esi Docs",
       description: "Product API scope and how to request partner access.",
     };
   }
   if (path === "customizing/plugins") {
     return {
-      title: "Plugins — Esi Docs",
+      title: "Plugins Esi Docs",
       description: "Esi does not ship a public plugin marketplace. See Echo, desk, and models instead.",
     };
   }
   if (path === "help") {
     return {
-      title: "Help & support — Esi Docs",
+      title: "Help & support Esi Docs",
       description: "Echo, Orwrd, Inum, vaults, billing, and support.",
     };
   }
@@ -91,7 +91,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ?.split("-")
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
-  return { title: title ? `${title} — Esi Docs` : "Esi Docs" };
+  return { title: title ? `${title} Esi Docs` : "Esi Docs" };
 }
 
 export default async function DocsSlugPage({ params }: Props) {

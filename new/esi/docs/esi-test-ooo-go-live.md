@@ -1,6 +1,6 @@
-# esi-test OOO go-live — what **you** configure vs what **code/CI** already does
+# esi-test OOO go-live what **you** configure vs what **code/CI** already does
 
-**Goal:** Every paid beta subscriber on `https://esi-test.vercel.app` gets hosted OOO + silent Rhino install — no localhost.
+**Goal:** Every paid beta subscriber on `https://esi-test.vercel.app` gets hosted OOO + silent Rhino install no localhost.
 
 | Layer | You do (dashboard / one-time login) | Already in repo / CI |
 |-------|-------------------------------------|----------------------|
@@ -8,13 +8,13 @@
 | **GitHub** `nanaabat/nana` | Add secrets below | Workflows: Fly deploy, Rhino release, esi-test deploy |
 | **Supabase (test project)** | Run SQL migration in dashboard | `supabase/migrations/20260618120000_ooo_connect.sql` |
 | **Fly.io** | `flyctl auth login` + add `FLY_API_TOKEN` to GitHub | `ooo/fly.toml`, `ooo-core-fly-deploy.yml` |
-| **Render** (Fly alternative) | [deploy-ooo-core-render.md](../../ooo/docs/deploy-ooo-core-render.md) — free or ~$7/mo | `ooo/render.yaml`, `ooo-core-render-deploy.yml` |
+| **Render** (Fly alternative) | [deploy-ooo-core-render.md](../../ooo/docs/deploy-ooo-core-render.md) free or ~$7/mo | `ooo/render.yaml`, `ooo-core-render-deploy.yml` |
 
-Your local `.env.local` does **not** contain Supabase keys — migrations and Vercel env must be done on the **test** Supabase project and **esi-test** Vercel project (not this laptop only).
+Your local `.env.local` does **not** contain Supabase keys migrations and Vercel env must be done on the **test** Supabase project and **esi-test** Vercel project (not this laptop only).
 
 ---
 
-## 1. Vercel — project `esi-test`
+## 1. Vercel project `esi-test`
 
 **Where:** [vercel.com](https://vercel.com) → project **esi-test** → Settings → Environment Variables  
 **Apply to:** Production **and** Preview (same values).
@@ -35,7 +35,7 @@ Your local `.env.local` does **not** contain Supabase keys — migrations and Ve
 | `NEXT_PUBLIC_APP_URL` | `https://esi-test.vercel.app` |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://YOUR_TEST_PROJECT.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `eyJ...` (test project anon key) |
-| `SUPABASE_SERVICE_ROLE_KEY` | `eyJ...` (test project — server only) |
+| `SUPABASE_SERVICE_ROLE_KEY` | `eyJ...` (test project server only) |
 | `STRIPE_SECRET_KEY` | `sk_test_...` |
 | `STRIPE_PRICE_BETA_MONTHLY` | `price_...` |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` |
@@ -51,7 +51,7 @@ Your local `.env.local` does **not** contain Supabase keys — migrations and Ve
 
 ---
 
-## 2. GitHub — repo `nanaabat/nana`
+## 2. GitHub repo `nanaabat/nana`
 
 **Where:** GitHub → **Settings** → **Secrets and variables** → **Actions**
 
@@ -59,13 +59,13 @@ Your local `.env.local` does **not** contain Supabase keys — migrations and Ve
 
 | Secret | How to get it |
 |--------|----------------|
-| `FLY_API_TOKEN` | See **Fly token (fix CI auth error)** below — required or workflow fails with *You must be authenticated to view this* |
+| `FLY_API_TOKEN` | See **Fly token (fix CI auth error)** below required or workflow fails with *You must be authenticated to view this* |
 | `VERCEL_TOKEN` | Vercel → Account → Tokens |
 | `VERCEL_ORG_ID` | Vercel team **Team ID** |
 | `VERCEL_PROJECT_ID_ESI_TEST` | esi-test project **Project ID** |
 | `VERCEL_PROJECT_ID_ESI_MAIN` | esi-main project ID (main deploy workflow) |
 
-Stripe / Supabase secrets may already exist from paid-beta setup — CI deploy workflows only need the rows above for OOO + esi-test web.
+Stripe / Supabase secrets may already exist from paid-beta setup CI deploy workflows only need the rows above for OOO + esi-test web.
 
 ### What runs when secrets exist
 
@@ -79,16 +79,16 @@ Stripe / Supabase secrets may already exist from paid-beta setup — CI deploy w
 
 ---
 
-## 3. Supabase — **test** project only
+## 3. Supabase **test** project only
 
 Use the **same** Supabase project wired to esi-test (`NEXT_PUBLIC_SUPABASE_URL` on Vercel). Do **not** run on production/main Supabase.
 
 ### Order of migrations
 
-1. **`20260617120000_paid_beta.sql`** — you said this is **already applied** ✓  
-2. **`20260618120000_ooo_connect.sql`** — **apply now** for Time Machine / Rhino moments
+1. **`20260617120000_paid_beta.sql`** you said this is **already applied** ✓  
+2. **`20260618120000_ooo_connect.sql`** **apply now** for Time Machine / Rhino moments
 
-### Option A — SQL Editor (fastest, ~2 min)
+### Option A SQL Editor (fastest, ~2 min)
 
 1. [Supabase Dashboard](https://supabase.com/dashboard) → **test** project  
 2. **SQL Editor** → New query  
@@ -96,7 +96,7 @@ Use the **same** Supabase project wired to esi-test (`NEXT_PUBLIC_SUPABASE_URL` 
 4. Paste entire file → **Run**  
 5. **Table Editor** → confirm tables: `ooo_vault_links`, `ooo_moments`, `ooo_timeline_lanes`
 
-### Option B — Supabase CLI
+### Option B Supabase CLI
 
 ```powershell
 # One-time: install CLI, login, link test project
@@ -122,7 +122,7 @@ Project ref = subdomain in `https://YOUR_REF.supabase.co`.
 
 ## 4. Fly.io (hosted OOO Core)
 
-### Fly token (SSO — cannot use web UI)
+### Fly token (SSO cannot use web UI)
 
 Fly shows **“Access Tokens cannot be created… SSO”** on [personal_access_tokens](https://fly.io/user/personal_access_tokens). Use the CLI instead:
 
@@ -187,8 +187,8 @@ Or manually:
 | GitHub secrets | ✓ paste in Settings | workflows ready |
 | Supabase SQL | ✓ run in SQL Editor | migration file in repo |
 | Fly login + token | ✓ | Dockerfile, fly.toml, CI |
-| App code | — | ✓ pushed to `main` |
+| App code | | ✓ pushed to `main` |
 
-If you paste **Vercel token**, **project IDs**, and **Supabase project ref** in chat (or run the scripts locally after login), setup can be guided step-by-step — but dashboard secrets cannot be filled in without your account access.
+If you paste **Vercel token**, **project IDs**, and **Supabase project ref** in chat (or run the scripts locally after login), setup can be guided step-by-step but dashboard secrets cannot be filled in without your account access.
 
 <!-- deploy-trigger: 2026-06-17 -->

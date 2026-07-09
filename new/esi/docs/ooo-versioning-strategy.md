@@ -18,17 +18,17 @@ This doc defines **OOO** as the shared mental model we’ll use across desktop a
 OOO itself is currently a **working name**. The meaning will evolve, but we will standardize the vocabulary now so your beta team can work consistently.
 
 ## 3) The OOO model versions (codenames)
-OOO uses codenames in **two layers** — don’t mix them:
+OOO uses codenames in **two layers** don’t mix them:
 
-1. **Product tiers / SKUs** (what you buy): **Moment**, **Trace**, **Echo**, … — see [`docs/ooo-bundle-matrix.md`](ooo-bundle-matrix.md).
-2. **Pulse codenames** (what **bumped** this release): **Moment**, **Trace**, **Echo**, **Atlas**, **Confluence**, … — same *words* can appear in both layers with different meanings. Example: **Trace pulse** = FS+COMMIT+MAP bumped together; **Trace tier** = audit-heavy SKU. Full map + rules: [`docs/ooo-pulse-codenames.md`](ooo-pulse-codenames.md).
+1. **Product tiers / SKUs** (what you buy): **Moment**, **Trace**, **Echo**, … see [`docs/ooo-bundle-matrix.md`](ooo-bundle-matrix.md).
+2. **Pulse codenames** (what **bumped** this release): **Moment**, **Trace**, **Echo**, **Atlas**, **Confluence**, … same *words* can appear in both layers with different meanings. Example: **Trace pulse** = FS+COMMIT+MAP bumped together; **Trace tier** = audit-heavy SKU. Full map + rules: [`docs/ooo-pulse-codenames.md`](ooo-pulse-codenames.md).
 
 | Codename (tier / SKU) | Current meaning |
 |---|---|
 | **Moment** | Minimal tier in bundle matrix (often COMMIT-only emphasis) |
-| **Echo** | Named bundle **`OOO-ECHO-r1`** (FS + COMMIT + MAP + PTR [+ MERGE]); revision bumps when any pin changes — [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md), pillar table [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md) |
-| **Trace** | Audit-heavy tier (SKU) — not the same as **Trace pulse** |
-| **Snapshot / Arc** | Tier placeholders in matrix; **Arc** is the longest narrative SKU — **not** the OOO **Chronicle** (history log). Pulse names avoid duplicating Chronicle (use **Confluence** for MAP+MERGE bumps) |
+| **Echo** | Named bundle **`OOO-ECHO-r1`** (FS + COMMIT + MAP + PTR [+ MERGE]); revision bumps when any pin changes [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md), pillar table [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md) |
+| **Trace** | Audit-heavy tier (SKU) not the same as **Trace pulse** |
+| **Snapshot / Arc** | Tier placeholders in matrix; **Arc** is the longest narrative SKU **not** the OOO **Chronicle** (history log). Pulse names avoid duplicating Chronicle (use **Confluence** for MAP+MERGE bumps) |
 
 Model-version rollout policy:
 - Not all model versions are enabled at once.
@@ -105,7 +105,7 @@ Our success criterion for the beta is simple:
 - When you **create or update** a project on the web and you are signed in on the desktop, the desktop should **eventually reflect the new project**.
 - When you **push commits** from desktop, the web should **eventually show** the new states in the project timeline.
 
-For the beta, “eventually” means within **15–30 seconds** under normal network conditions.
+For the beta, “eventually” means within **15-30 seconds** under normal network conditions.
 
 The desktop already refreshes the project list and refreshes timeline views after pushes; for the beta we will rely on those guarantees and validate them with the team.  
 See: [`new/esi/new/desktop/src/renderer/renderer.js`](new/esi/new/desktop/src/renderer/renderer.js) (refreshProjectList + sync loop).

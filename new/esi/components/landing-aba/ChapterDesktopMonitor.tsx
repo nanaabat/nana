@@ -9,7 +9,7 @@ type Props = {
   className?: string;
 };
 
-/** Static desktop monitor — charcoal screen, timeline label (Image 1). */
+/** Static desktop monitor charcoal screen, timeline label (Image 1). */
 export function ChapterDesktopMonitor({ title, children, className = "" }: Props) {
   return (
     <div className={["esi-chapters__desktop-monitor", className].filter(Boolean).join(" ")}>

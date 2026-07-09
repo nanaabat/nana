@@ -46,12 +46,12 @@ export function handoffBridgeOpacity(handoff: number): number {
   return clamp01(mid);
 }
 
-/** Story layers ease in with the handoff — no late cliff. */
+/** Story layers ease in with the handoff no late cliff. */
 export function handoffPostBlend(handoff: number): number {
   return smoothstep(0.68, 0.97, handoff);
 }
 
-/** Crossfade: hero out, scroll spindle in — matched curves. */
+/** Crossfade: hero out, scroll spindle in matched curves. */
 export function handoffCrossfade(handoff: number): { hero: number; scroll: number } {
   const t = clamp01(handoff * 1.12);
   return {

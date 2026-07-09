@@ -1,5 +1,5 @@
 /**
- * Three chapters — narrative + motion on white field.
+ * Three chapters narrative + motion on white field.
  */
 
 /* ─── Chapter narrative (the tale) ─── */
@@ -169,7 +169,7 @@
   animation: esi-anime-impact-ring 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Memory chapter — save capsules */
+/* Memory chapter save capsules */
 .esi-stories__save-capsule {
   fill: rgba(245, 245, 247, 0.95);
   stroke: rgba(0, 0, 0, 0.14);
@@ -193,7 +193,7 @@
   stroke-linecap: round;
 }
 
-/* Collaborate mock — white field, cel viewport */
+/* Collaborate mock white field, cel viewport */
 .esi-landing.esi-landing--aba .esi-hl-collab__viewport {
   position: relative;
   border-radius: 14px;
@@ -266,7 +266,7 @@
   height: 3.5rem;
 }
 
-/* Chapter slide — snappier cut */
+/* Chapter slide snappier cut */
 .esi-landing.esi-landing--aba .esi-landing__stories-hero-slide {
   transform: scale(0.97) translateY(8px);
   transition:

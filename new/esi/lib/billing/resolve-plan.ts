@@ -34,5 +34,5 @@ export function canAddProject(plan: PlanSlug, existing: ProjectWithMeta[]): bool
 export function projectLimitMessage(plan: PlanSlug): string {
   const limits = planLimits[plan];
   const storageGb = Math.round(planStorageBytes[plan] / (1024 * 1024 * 1024));
-  return `Project limit reached (${limits.projects} vaults or ${storageGb} GB storage on ${planLabels[plan]}) — upgrade or remove a vault before linking Rhino`;
+  return `Project limit reached (${limits.projects} vaults or ${storageGb} GB storage on ${planLabels[plan]}) upgrade or remove a vault before linking Rhino`;
 }

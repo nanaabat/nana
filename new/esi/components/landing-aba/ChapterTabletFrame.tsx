@@ -13,7 +13,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** iPad Pro — Image 1 (edge) scrolls to Image 3 (face). */
+/** iPad Pro Image 1 (edge) scrolls to Image 3 (face). */
 export function ChapterTabletFrame({
   active,
   beat,

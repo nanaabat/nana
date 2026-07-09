@@ -1,4 +1,4 @@
-# OOO — Esi versioning (working name)
+# OOO Esi versioning (working name)
 
 **OOO** is the working name for Esi’s **versioning and change-tracking model**. It will be specified in more detail later. The desktop commit UI exposes **codename tiers** so people can choose which **versioning lens** they are working in once OOO is fully defined.
 
@@ -12,7 +12,7 @@ These are **model version names** (similar to iOS-style naming), not semver bump
 | **Echo**     | Resonance with web app / published state (working label). |
 | **Trace**    | Lineage / provenance of change (working label). |
 | **Snapshot** | Point-in-time capture (working label). |
-| **Arc** | Longer arc / narrative of work — top bundle tier (not OOO **Chronicle**, which is history log). |
+| **Arc** | Longer arc / narrative of work top bundle tier (not OOO **Chronicle**, which is history log). |
 
 Exact semantics and behavior profiles are still being defined. Not all model versions will be enabled at once; availability is staged as each version matures.
 
@@ -22,7 +22,7 @@ Later, OOO will support **multiple versioning models** (e.g. different rules for
 
 ## Layer (composer, left pill)
 
-The **Layer** control is the place to choose **what kind of lane** this push uses (e.g. model, drawings). How **Layer** maps to OOO **codenames** and to backend `lane_key` is **to be designed** — including whether “layer” is a separate dimension from lane or a renamed lane selector. For now it remains the **lane** sent to the API as `lane_key`.
+The **Layer** control is the place to choose **what kind of lane** this push uses (e.g. model, drawings). How **Layer** maps to OOO **codenames** and to backend `lane_key` is **to be designed** including whether “layer” is a separate dimension from lane or a renamed lane selector. For now it remains the **lane** sent to the API as `lane_key`.
 
 ## Desktop behavior (current)
 

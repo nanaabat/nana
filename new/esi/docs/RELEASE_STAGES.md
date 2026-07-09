@@ -1,4 +1,4 @@
-# Release stages — developer → admin preview → production
+# Release stages developer → admin preview → production
 
 Four URLs, three gates. **Public users only see tryesi.com after gate 3.**
 
@@ -31,7 +31,7 @@ node scripts/setup-release-stages.mjs
 
 ## Daily flow
 
-### Gate 1 — developer
+### Gate 1 developer
 
 ```bash
 git push origin staging
@@ -39,7 +39,7 @@ git push origin staging
 
 Test on **https://m7k9n2.tryesi.com** (or esi-test).
 
-### Gate 2 — admin preview
+### Gate 2 admin preview
 
 ```bash
 git merge staging → main && git push origin main
@@ -51,7 +51,7 @@ Sign in on **https://p4x2q8.tryesi.com** with an admin email.
 npm run promote:check
 ```
 
-### Gate 3 — production
+### Gate 3 production
 
 GitHub → **Promote to tryesi.com (production)** → Run workflow.
 
@@ -59,7 +59,7 @@ GitHub → **Promote to tryesi.com (production)** → Run workflow.
 
 ## Retired hostnames
 
-`dev.tryesi.com` and `beta.tryesi.com` are deprecated — remove their Vercel domain bindings and GoDaddy CNAMEs when convenient so old URLs stop working.
+`dev.tryesi.com` and `beta.tryesi.com` are deprecated remove their Vercel domain bindings and GoDaddy CNAMEs when convenient so old URLs stop working.
 
 ---
 

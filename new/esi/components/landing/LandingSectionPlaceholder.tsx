@@ -8,7 +8,7 @@ export function LandingSectionPlaceholder({
 }: {
   label: string;
   minHeight?: string;
-  /** Exact viewport height — avoids layout jump when deferred chunk hydrates. */
+  /** Exact viewport height avoids layout jump when deferred chunk hydrates. */
   minHeightVh?: number;
 }) {
   return (

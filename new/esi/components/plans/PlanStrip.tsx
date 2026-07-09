@@ -24,7 +24,7 @@ export function PlanStrip({ currentPlan }: PlanStripProps) {
             isCurrentPlan={slug === currentPlan}
           />
         ))}
-        {/* Optional "Ultra — Coming soon" card; uncomment when needed */}
+        {/* Optional "Ultra Coming soon" card; uncomment when needed */}
         {/* <PlanCard slug="pro" isCurrentPlan={false} isComingSoon /> */}
       </div>
     </section>

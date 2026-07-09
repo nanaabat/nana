@@ -99,12 +99,12 @@ export function ThemePreviewClient() {
 
         <div className="esi-theme-preview-page__mobile-frame-wrap">
           <p className="esi-theme-preview-page__frame-label">
-            {mobileRouteLabel} — {mobileTheme}
+            {mobileRouteLabel} {mobileTheme}
           </p>
           <iframe
             key={mobileSrc}
             className="esi-theme-preview-page__mobile-frame"
-            title={`${mobileRouteLabel} — ${mobileTheme} theme`}
+            title={`${mobileRouteLabel} ${mobileTheme} theme`}
             src={mobileSrc}
           />
         </div>
@@ -113,7 +113,7 @@ export function ThemePreviewClient() {
       <div className="esi-theme-preview-page__grid">
         <section className="esi-theme-preview-page__col" aria-label="Light theme">
           <p className="esi-theme-preview-page__label esi-theme-preview-page__label--light">
-            Light — white background
+            Light white background
           </p>
           <div className="esi-theme-preview-page__frames">
             {PREVIEW_ROUTES.map((route) => (
@@ -121,7 +121,7 @@ export function ThemePreviewClient() {
                 <p className="esi-theme-preview-page__frame-label">{route.label}</p>
                 <iframe
                   className="esi-theme-preview-page__frame"
-                  title={`${route.label} — light theme`}
+                  title={`${route.label} light theme`}
                   src={frameSrc(route.path, "light")}
                   loading="lazy"
                 />
@@ -132,7 +132,7 @@ export function ThemePreviewClient() {
 
         <section className="esi-theme-preview-page__col" aria-label="Dark theme">
           <p className="esi-theme-preview-page__label esi-theme-preview-page__label--dark">
-            Dark — instrument panel
+            Dark instrument panel
           </p>
           <div className="esi-theme-preview-page__frames">
             {PREVIEW_ROUTES.map((route) => (
@@ -140,7 +140,7 @@ export function ThemePreviewClient() {
                 <p className="esi-theme-preview-page__frame-label">{route.label}</p>
                 <iframe
                   className="esi-theme-preview-page__frame"
-                  title={`${route.label} — dark theme`}
+                  title={`${route.label} dark theme`}
                   src={frameSrc(route.path, "dark")}
                   loading="lazy"
                 />

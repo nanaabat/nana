@@ -63,7 +63,7 @@ export function TimeMachineMomentsDisplay({
     activeTimeline.replace(/^tl_/, "");
 
   return (
-    <div className="esi-tm-machine" aria-label={`Time machine — ${vaultTitle} (live OOO)`}>
+    <div className="esi-tm-machine" aria-label={`Time machine: ${vaultTitle} (live OOO)`}>
       <div className="esi-tm-machine__bezel">
         <div className="esi-tm-machine__bezel-left">
           <span className="esi-tm-machine__bezel-label">Vault</span>

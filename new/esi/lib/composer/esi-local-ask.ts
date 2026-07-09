@@ -1,5 +1,5 @@
 /**
- * Esi Desktop **Ask** — bundled help only (no AI, no external services).
+ * Esi Desktop **Ask** bundled help only (no AI, no external services).
  * Matches the user’s question to short, deterministic “where to click” steps.
  *
  * **Electron:** the same copy ships in `new/desktop/src/renderer/desktop-help.js` (offline).
@@ -11,7 +11,7 @@ export type DesktopHelpInput = {
   /** Vault display name (from API). */
   projectTitle: string;
   projectId: string;
-  /** Composer OOO model pill value (echo / auto / none) — informational only. */
+  /** Composer OOO model pill value (echo / auto / none) informational only. */
   oooVersionLabel: string;
 };
 
@@ -33,7 +33,7 @@ function hasAny(haystack: string, needles: string[]): boolean {
 function softenHelpMarkdown(md: string): string {
   return String(md || "")
     .replace(/\*\*(.*?)\*\*/g, "$1")
-    .replace(/^—\s*$/gm, "")
+    .replace(/^\s*$/gm, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -49,7 +49,7 @@ const DESKTOP_HELP_TOPICS: {
     title: "Sign in",
     lines: [
       "Open the **Account** sidebar (profile area on the left).",
-      "Choose **Sign in** — the app opens the browser to the same Esi site as the API.",
+      "Choose **Sign in** the app opens the browser to the same Esi site as the API.",
       "After the web session exists, use **Finish connecting** in the desktop if prompted.",
     ],
   },
@@ -58,7 +58,7 @@ const DESKTOP_HELP_TOPICS: {
     title: "Pick a vault",
     lines: [
       "Open **Time machine** in the left sidebar.",
-      "Under **VAULTS**, click the project you want — the center area switches to that vault.",
+      "Under **VAULTS**, click the project you want the center area switches to that vault.",
       "Use the search box above the list if you have many vaults.",
     ],
   },
@@ -68,7 +68,7 @@ const DESKTOP_HELP_TOPICS: {
     lines: [
       "You need a linked folder so commits can attach real files.",
       "Click **Link a folder…** / the folder line in the **info strip** (above the status bar) or use **Folder** in the status bar.",
-      "Pick the root of your design folder — the app remembers it per vault.",
+      "Pick the root of your design folder the app remembers it per vault.",
     ],
   },
   {
@@ -85,7 +85,7 @@ const DESKTOP_HELP_TOPICS: {
     keys: ["ask", "help", "question", "how do i", "where is"],
     title: "This Ask box",
     lines: [
-      "Leave the composer on **Ask** and type a question — you get **built-in desktop help** (this feature), not chat AI.",
+      "Leave the composer on **Ask** and type a question you get **built-in desktop help** (this feature), not chat AI.",
       "Switch to **Commit** when you want to push a real state to Chronicle.",
     ],
   },
@@ -104,7 +104,7 @@ const DESKTOP_HELP_TOPICS: {
     title: "Vault map & inspector",
     lines: [
       "With a vault open, use the **Map** (or vault) tab to see files by lane.",
-      "Click a file or folder row — the **Inspector** shows metadata, local preview, and links.",
+      "Click a file or folder row the **Inspector** shows metadata, local preview, and links.",
       "Use the lane filter and search in the map toolbar if the list is long.",
     ],
   },
@@ -114,7 +114,7 @@ const DESKTOP_HELP_TOPICS: {
     lines: [
       "Toggle **Explorer** from the layout (if your build shows it) to see **No folder**, **Outline**, and **Chronicle** hints.",
       "**Refresh** pulls latest vault/state info from the web when signed in.",
-      "Commands like **Set lane** or **Compare** may set status text or open the browser — read the line at the bottom.",
+      "Commands like **Set lane** or **Compare** may set status text or open the browser read the line at the bottom.",
     ],
   },
   {
@@ -122,7 +122,7 @@ const DESKTOP_HELP_TOPICS: {
     title: "Lanes & OOO pill",
     lines: [
       "Pick **lane** in the commit composer so commits sort correctly (model / drawings / presentation / other).",
-      "The **OOO-ECHO-1** / **Auto** pill is a product label for the bundle — it is sent with the commit; it is not a separate AI model.",
+      "The **OOO-ECHO-1** / **Auto** pill is a product label for the bundle it is sent with the commit; it is not a separate AI model.",
     ],
   },
   {
@@ -146,7 +146,7 @@ const DESKTOP_HELP_TOPICS: {
     title: "Local preview",
     lines: [
       "The inspector can preview common **images** and **PDF** from the linked folder.",
-      "CAD / 3D binaries are not rendered inside the shell — use the web after commit for previews when available.",
+      "CAD / 3D binaries are not rendered inside the shell use the web after commit for previews when available.",
     ],
   },
 ];
@@ -162,7 +162,7 @@ export function buildDesktopHelpReply(input: DesktopHelpInput): string {
   const q = norm(input.userMessage);
   if (!q) {
     return [
-      "Type a question about using this desktop app — for example: sign in, link a folder, commit, compare, or map.",
+      "Type a question about using this desktop app for example: sign in, link a folder, commit, compare, or map.",
       "",
       ...DEFAULT_HELP.map((l) => `• ${l}`),
     ].join("\n");
@@ -188,9 +188,9 @@ export function buildDesktopHelpReply(input: DesktopHelpInput): string {
     parts.push("");
   }
 
-  parts.push("—");
+  parts.push("-");
   parts.push(
-    "_Bundled help text only — no AI. For account or billing, use the Esi website._"
+    "_Bundled help text only no AI. For account or billing, use the Esi website._"
   );
 
   return softenHelpMarkdown(parts.join("\n"));

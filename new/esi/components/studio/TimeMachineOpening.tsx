@@ -17,7 +17,7 @@ type TimeMachineOpeningProps = {
 };
 
 /**
- * Centered time machine opening — dial first, one breath of copy, path, CTAs.
+ * Centered time machine opening dial first, one breath of copy, path, CTAs.
  */
 export function TimeMachineOpening({
   mode,

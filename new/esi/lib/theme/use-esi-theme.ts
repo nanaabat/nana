@@ -20,7 +20,7 @@ function getServerSnapshot(): EsiTheme {
   return "light";
 }
 
-/** Client-only — reads html[data-esi-theme] set by layout bootstrap. */
+/** Client-only reads html[data-esi-theme] set by layout bootstrap. */
 export function useEsiTheme(): EsiTheme {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

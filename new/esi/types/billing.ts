@@ -1,4 +1,4 @@
-/** Paid beta billing types — Stripe mirror + invite codes. */
+/** Paid beta billing types Stripe mirror + invite codes. */
 
 export type SubscriptionStatus =
   | "active"
@@ -45,7 +45,7 @@ export type SubscriptionSummary = {
 
 export const BETA_PRICE_USD = 20;
 
-/** Shown wherever we quote the monthly price — Stripe may add fees and tax. */
+/** Shown wherever we quote the monthly price Stripe may add fees and tax. */
 export const BETA_PRICE_FOOTNOTE =
   "Includes Stripe processing. Final amount confirmed at checkout.";
 

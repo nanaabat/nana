@@ -12,7 +12,7 @@ const CarBuild3DCanvas = dynamic(
   { ssr: false, loading: () => null },
 );
 
-/** Inline 3D build — same frame as the 2D sketch, one continuous extrude. */
+/** Inline 3D build same frame as the 2D sketch, one continuous extrude. */
 export function Model3DBeat() {
   const { beatId, sketchHandoff, model3dProgress, focus } = useScrollStoryMotion();
   const active =

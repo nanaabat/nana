@@ -129,7 +129,7 @@ async function main() {
   // Apex → Vercel
   await replaceRecord("A", "@", [{ data: VERCEL_APEX_IP, ttl: 600 }]);
 
-  // www → Vercel (not CNAME to apex — direct to Vercel edge)
+  // www → Vercel (not CNAME to apex direct to Vercel edge)
   await deleteRecord("CNAME", "www");
   await replaceRecord("CNAME", "www", [{ data: VERCEL_WWW_CNAME, ttl: 600 }]);
 
@@ -140,7 +140,7 @@ async function main() {
     /* optional */
   }
 
-  console.log("\nDone. DNS may take 5–30 minutes to propagate.");
+  console.log("\nDone. DNS may take 5-30 minutes to propagate.");
   console.log("Also disable GoDaddy 'Coming Soon' / Website Builder if the domain still shows a parking page.");
   console.log("Verify: node scripts/verify-tryesi-dns.mjs");
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { LOGIN_NEXT_COOKIE, sanitizeLoginNext } from "@/lib/auth/login-next-cookie";
 
-/** Set post-auth destination cookie (Route Handler — pages cannot set cookies in Next 15). */
+/** Set post-auth destination cookie (Route Handler pages cannot set cookies in Next 15). */
 export async function POST(request: Request) {
   let body: { next?: string };
   try {

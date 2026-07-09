@@ -1,5 +1,5 @@
 /**
- * Public product story pages — ECHO, ORWRD, INUM, MIST.
+ * Public product story pages: ECHO, ORWRD, INUM, MIST.
  * Apple product-page rhythm inside the ESI landing chrome.
  */
 
@@ -61,7 +61,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     hero: {
       axis: "Past → present",
       hook: "Your work, remembered.",
-      lede: "Echo captures every meaningful save as a moment on one timeline. Branch. Merge. Land any checkpoint — without losing the line from past to present.",
+      lede: "Echo captures every meaningful save as a moment on one timeline. Branch. Merge. Land any checkpoint without losing the line from past to present.",
       visualCaption: "History · past → present",
       visual: "timeline",
     },
@@ -70,14 +70,14 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "capture",
         strong: "It just remembers.",
         soft: "You keep creating.",
-        body: "Connect a project once. As you save, Echo fills History in the background — sandboxed to your vault. No second workflow. No “remember to commit.”",
+        body: "Connect a project once. As you save, Echo fills History in the background, sandboxed to your vault. No second workflow. No “remember to commit.”",
         visual: "timeline",
       },
       {
         id: "return",
         strong: "Last Tuesday.",
         soft: "Right there.",
-        body: "When a client asks for an earlier version, you don’t dig through folders. You land the moment — form, materials, and intent — then keep moving forward.",
+        body: "When a client asks for an earlier version, you don’t dig through folders. You land the moment: form, materials, and intent. Then keep moving forward.",
         visual: "restore",
       },
       {
@@ -107,7 +107,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "connect",
         title: "Live capture",
-        body: "Connect a project and Echo fills History as you save — no second workflow to maintain.",
+        body: "Connect a project and Echo fills History as you save, with no second workflow to maintain.",
         linkLabel: "How it works",
         linkHref: "/docs",
       },
@@ -123,11 +123,11 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   orwrd: {
     slug: "orwrd",
     name: "Orwrd",
-    subhead: "Present → future. Carry work forward from where you are — with suggestions.",
+    subhead: "Present → future. Carry work forward from where you are, with suggestions.",
     hero: {
       axis: "Present → future",
       hook: "The next version, already in motion.",
-      lede: "Orwrd takes you from the present into what comes next. Inherit a moment. Get suggestions for the next build. Rejoin the trunk — or fork with license and attribution.",
+      lede: "Orwrd takes you from the present into what comes next. Inherit a moment. Get suggestions for the next build. Rejoin the trunk, or fork with license and attribution.",
       visualCaption: "Inherit · present → future",
       visual: "branch",
     },
@@ -136,7 +136,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "inherit",
         strong: "From where you are.",
         soft: "Not from zero.",
-        body: "Start from any Echo checkpoint on the present line. Form, materials, and intent come with you — so the next build is a continuation, not a blank page.",
+        body: "Start from any Echo checkpoint on the present line. Form, materials, and intent come with you, so the next build is a continuation, not a blank page.",
         visual: "branch",
       },
       {
@@ -150,7 +150,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "forward",
         strong: "Present to future.",
         soft: "Rejoin or fork.",
-        body: "Merge when the direction is clear. Or publish a fork with license and attribution — lineage that travels with the work into the future.",
+        body: "Merge when the direction is clear. Or publish a fork with license and attribution: lineage that travels with the work into the future.",
         visual: "restore",
       },
     ],
@@ -159,14 +159,14 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "inherit",
         title: "Inherit",
-        body: "Carry intent forward from any present moment — then build toward the future.",
+        body: "Carry intent forward from any present moment, then build toward the future.",
         linkLabel: "See Echo",
         linkHref: "/product/echo",
       },
       {
         id: "suggest",
         title: "Suggestions",
-        body: "Guided next steps for the build ahead — explore without erasing the live line.",
+        body: "Guided next steps for the build ahead. Explore without erasing the live line.",
         linkLabel: "Open Studio",
         linkHref: "/studio",
       },
@@ -189,11 +189,11 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   inum: {
     slug: "inum",
     name: "Inum",
-    subhead: "Multiverse for CAD files — move across tools without manual export and re-open.",
+    subhead: "Multiverse for CAD files. Move across tools without manual export and re-open.",
     hero: {
       axis: "Multiverse · CAD",
       hook: "CAD without the export tax.",
-      lede: "Inum is the multiverse for your CAD files. Move work across Rhino, AutoCAD, Illustrator, and more — without manually exporting and opening in the other app.",
+      lede: "Inum is the multiverse for your CAD files. Move work across Rhino, AutoCAD, Illustrator, and more, without manually exporting and opening in the other app.",
       visualCaption: "Multiverse · no manual export",
       visual: "cad",
     },
@@ -202,21 +202,21 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "handoff",
         strong: "Stop the save-and-open loop.",
         soft: "Keep the vault.",
-        body: "Today, moving a model into drawings or layout means export, open, re-save, lose the thread. Inum keeps CAD files on one interconnected Chronicle — same vault, same dial.",
+        body: "Today, moving a model into drawings or layout means export, open, re-save, lose the thread. Inum keeps CAD files on one interconnected Chronicle: same vault, same dial.",
         visual: "cad",
       },
       {
         id: "multiverse",
         strong: "One project.",
         soft: "Many universes.",
-        body: "Rhino ↔ Illustrator ↔ AutoCAD — and the rest of the folder. Scrub, compare, and restore across formats without building a parallel universe of dated exports.",
+        body: "Rhino ↔ Illustrator ↔ AutoCAD, and the rest of the folder. Scrub, compare, and restore across formats without building a parallel universe of dated exports.",
         visual: "compare",
       },
       {
         id: "restore",
         strong: "Land any checkpoint.",
         soft: "Across tools.",
-        body: "When a version breaks in one app, restore the moment that still worked — files and previews come back together, not as orphaned exports.",
+        body: "When a version breaks in one app, restore the moment that still worked. Files and previews come back together, not as orphaned exports.",
         visual: "dial",
       },
     ],
@@ -255,11 +255,11 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   mist: {
     slug: "mist",
     name: "Mist",
-    subhead: "Collaboration on the same file — see updates live, without emailing versions.",
+    subhead: "Collaboration on the same file. See updates live, without emailing versions.",
     hero: {
       axis: "Collaboration",
       hook: "Work on the same file.",
-      lede: "Mist is how teams collaborate in Esi. Alex updates the file. You see it right away — in the same window. No emailing finals back and forth.",
+      lede: "Mist is how teams collaborate in Esi. Alex updates the file. You see it right away, in the same window. No emailing finals back and forth.",
       visualCaption: "Together · same vault",
       visual: "collab",
     },
@@ -268,21 +268,21 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "same-file",
         strong: "Same file.",
         soft: "Same moment.",
-        body: "Mist keeps collaborators on one vault timeline. When someone saves, the Chronicle updates — so review and create stay in sync.",
+        body: "Mist keeps collaborators on one vault timeline. When someone saves, the Chronicle updates, so review and create stay in sync.",
         visual: "collab",
       },
       {
         id: "review",
         strong: "Review without the ping-pong.",
         soft: "Comment on the moment.",
-        body: "Point at a checkpoint. Share the line. Feedback lands on the work itself — not in a buried email thread of attachments.",
+        body: "Point at a checkpoint. Share the line. Feedback lands on the work itself, not in a buried email thread of attachments.",
         visual: "compare",
       },
       {
         id: "together",
         strong: "Branch together.",
         soft: "Merge when ready.",
-        body: "Explore in parallel with Orwrd. Capture with Echo. Mist keeps the team on the same Chronicle so collaboration doesn’t fracture the line.",
+        body: "Explore in parallel with Orwrd. Capture with Echo. Mist keeps the team on the same Chronicle, so collaboration doesn’t fracture the line.",
         visual: "anywhere",
       },
     ],
@@ -291,7 +291,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "live",
         title: "Live on the vault",
-        body: "Teammates see the same History. Updates land as moments — not as renamed attachments.",
+        body: "Teammates see the same History. Updates land as moments, not as renamed attachments.",
         linkLabel: "Begin",
         linkHref: BEGIN_PATH,
       },

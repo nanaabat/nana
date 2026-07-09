@@ -150,7 +150,7 @@ function Ver({ x, y, label, p, delay }: { x: number; y: number; label: string; p
 
 const HERO = { cx: 180, cy: 228, scale: 1.05, armOut: true as const, skirtSpread: 1.2 };
 
-/** Ch 1 — one look, lineage ghosts, skirt extends. */
+/** Ch 1 one look, lineage ghosts, skirt extends. */
 export function InheritFashionScene({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const w = 360;
@@ -178,7 +178,7 @@ export function InheritFashionScene({ drawProgress }: ProgressProps) {
   );
 }
 
-/** Ch 2 — peel, solo detail, rejoin. */
+/** Ch 2 peel, solo detail, rejoin. */
 export function RejoinFashionScene({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const w = 360;
@@ -218,7 +218,7 @@ export function RejoinFashionScene({ drawProgress }: ProgressProps) {
   );
 }
 
-/** Ch 3 — theirs → fork → yours. */
+/** Ch 3 theirs → fork → yours. */
 export function ForkFashionScene({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const w = 360;

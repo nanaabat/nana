@@ -3,7 +3,7 @@
 import { useState, type ReactElement } from "react";
 
 /**
- * Landing — "Look closer."
+ * Landing "Look closer."
  *
  * Apple's "Take a closer look." pattern, in monochrome, with Esi's actual
  * product UI inside the window. Click a chip → the canvas in the window
@@ -59,7 +59,7 @@ function CaptureScene() {
       {/* Canvas surface */}
       <rect x="32" y="28" width="536" height="226" rx="10" fill={FILL_DIM} stroke={STROKE_FAINT} />
 
-      {/* Artifact — refined car silhouette, sits in the canvas */}
+      {/* Artifact refined car silhouette, sits in the canvas */}
       <g transform="translate(180, 110)">
         <path d="M 0 84 C 0 64, 18 56, 36 56 C 48 56, 60 32, 86 22 C 114 12, 154 12, 178 32 C 192 42, 206 56, 220 60 L 220 84 Z"
               fill="rgba(255,255,255,0.06)" stroke={STROKE} strokeWidth="1.4" />
@@ -77,7 +77,7 @@ function CaptureScene() {
         <text x="26" y="20" fontSize="10" letterSpacing="2" fill="rgba(255,255,255,0.95)">SAVED · v04</text>
       </g>
 
-      {/* Timeline at bottom — last tick pulses + grows in */}
+      {/* Timeline at bottom last tick pulses + grows in */}
       <g transform="translate(40, 286)">
         <line x1="0" y1="14" x2="520" y2="14" stroke="rgba(255,255,255,0.18)" />
         {Array.from({ length: 12 }, (_, i) => {
@@ -106,28 +106,28 @@ function MachineScene() {
       {/* Canvas surface */}
       <rect x="32" y="28" width="536" height="226" rx="10" fill={FILL_DIM} stroke={STROKE_FAINT} />
 
-      {/* Stacked artifacts crossfading — 4 versions at slightly offset positions */}
+      {/* Stacked artifacts crossfading 4 versions at slightly offset positions */}
       <g transform="translate(220, 130)">
         <g className="esi-cl-machine-frame" style={{ animationDelay: "0s" }}>
-          {/* v01 — rough sketch */}
+          {/* v01 rough sketch */}
           <path d="M 0 80 C 30 40, 100 30, 160 80" stroke="rgba(255,255,255,0.65)" strokeWidth="1.4" fill="none" strokeLinecap="round" />
           <path d="M 10 90 Q 80 50, 160 80" stroke="rgba(255,255,255,0.45)" strokeWidth="1.2" fill="none" />
         </g>
         <g className="esi-cl-machine-frame" style={{ animationDelay: "1.6s" }}>
-          {/* v05 — boxy massing */}
+          {/* v05 boxy massing */}
           <path d="M 6 90 L 6 60 L 36 60 L 50 30 L 124 30 L 138 60 L 168 60 L 168 90 Z" fill="rgba(255,255,255,0.06)" stroke={STROKE} strokeWidth="1.4" />
           <circle cx="36" cy="90" r="9" fill="rgba(20,22,28,0.95)" stroke={STROKE} />
           <circle cx="138" cy="90" r="9" fill="rgba(20,22,28,0.95)" stroke={STROKE} />
         </g>
         <g className="esi-cl-machine-frame" style={{ animationDelay: "3.2s" }}>
-          {/* v08 — refined */}
+          {/* v08 refined */}
           <path d="M 4 92 C 4 76, 18 70, 32 70 C 42 70, 52 50, 72 42 C 96 34, 132 34, 150 50 C 162 58, 170 70, 178 74 L 178 92 Z" fill="rgba(255,255,255,0.06)" stroke={STROKE} strokeWidth="1.4" />
           <path d="M 38 64 C 60 42, 124 42, 148 64 Z" fill="rgba(20,22,28,0.6)" stroke={STROKE_DIM} />
           <circle cx="34" cy="92" r="10" fill="rgba(20,22,28,0.95)" stroke={STROKE} />
           <circle cx="150" cy="92" r="10" fill="rgba(20,22,28,0.95)" stroke={STROKE} />
         </g>
         <g className="esi-cl-machine-frame" style={{ animationDelay: "4.8s" }}>
-          {/* v12 — final, in motion */}
+          {/* v12 final, in motion */}
           <line x1="-30" y1="50" x2="0" y2="50" stroke="rgba(255,255,255,0.4)" strokeWidth="1" />
           <line x1="-30" y1="70" x2="0" y2="70" stroke="rgba(255,255,255,0.55)" strokeWidth="1" />
           <line x1="-30" y1="86" x2="0" y2="86" stroke="rgba(255,255,255,0.35)" strokeWidth="1" />
@@ -162,7 +162,7 @@ function MachineScene() {
         <circle r="2.5" fill="rgba(255,255,255,0.95)" />
       </g>
 
-      {/* Bottom timeline — ticks with the active one moving */}
+      {/* Bottom timeline ticks with the active one moving */}
       <g transform="translate(40, 286)">
         <line x1="0" y1="14" x2="520" y2="14" stroke="rgba(255,255,255,0.18)" />
         {Array.from({ length: 12 }, (_, i) => (
@@ -231,7 +231,7 @@ function CompareScene() {
       {/* Center divider */}
       <line x1="300" y1="40" x2="300" y2="244" stroke="rgba(255,255,255,0.5)" strokeWidth="1.2" strokeDasharray="3 4" />
 
-      {/* Left side — v05 (rough) */}
+      {/* Left side v05 (rough) */}
       <g transform="translate(78, 120)">
         <text x="0" y="-30" fontSize="9" letterSpacing="3" fill="rgba(255,255,255,0.55)">v05</text>
         <path d="M 6 90 L 6 60 L 36 60 L 50 30 L 124 30 L 138 60 L 168 60 L 168 90 Z" fill="rgba(255,255,255,0.04)" stroke={STROKE} strokeWidth="1.3" />
@@ -240,7 +240,7 @@ function CompareScene() {
         <circle cx="138" cy="90" r="10" fill="rgba(20,22,28,0.95)" stroke={STROKE} strokeWidth="1.2" />
       </g>
 
-      {/* Right side — v08 (refined) */}
+      {/* Right side v08 (refined) */}
       <g transform="translate(330, 120)">
         <text x="0" y="-30" fontSize="9" letterSpacing="3" fill="rgba(255,255,255,0.95)">v08</text>
         <path d="M 4 92 C 4 76, 18 70, 32 70 C 42 70, 52 50, 72 42 C 96 34, 132 34, 150 50 C 162 58, 170 70, 178 74 L 178 92 Z" fill="rgba(255,255,255,0.08)" stroke={STROKE} strokeWidth="1.4" />
@@ -436,7 +436,7 @@ export function LandingCloserLook() {
             })}
           </ul>
 
-          {/* The simulated Esi window — content swaps on click */}
+          {/* The simulated Esi window content swaps on click */}
           <div className="esi-landing__closer-stage" id="closer-stage" role="tabpanel">
             <div className="esi-landing__closer-window">
               <div className="esi-landing__closer-titlebar">

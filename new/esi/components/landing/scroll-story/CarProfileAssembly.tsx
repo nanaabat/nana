@@ -38,7 +38,7 @@ function wheelEllipsePoints(cx: number, cz: number, rx: number, ry: number, y = 
   return pts;
 }
 
-/** Remaining 2D profile lines — each dissolves as its 3D solid takes over. */
+/** Remaining 2D profile lines each dissolves as its 3D solid takes over. */
 function SketchLines({ progress }: { progress: number }) {
   const inkSolid = useTmInkSolid();
   const body = useMemo(() => bodyProfileLine(), []);
@@ -76,7 +76,7 @@ function SketchLines({ progress }: { progress: number }) {
   );
 }
 
-/** The single closed side profile, sculpted + pulled into depth — real car paint. */
+/** The single closed side profile, sculpted + pulled into depth real car paint. */
 function BodySolid({ t }: { t: number }) {
   const geo = useMemo(() => createBodyShell(), []);
   if (t <= 0.001) return null;
@@ -101,7 +101,7 @@ function BodySolid({ t }: { t: number }) {
   );
 }
 
-/** Greenhouse glass — sculpted, tucked under the roofline. */
+/** Greenhouse glass sculpted, tucked under the roofline. */
 function GlassSolid({ t }: { t: number }) {
   const geo = useMemo(() => createGlassShell(), []);
   if (t <= 0.02) return null;

@@ -1,4 +1,4 @@
-/** Set after a successful sign-in — routes future visits to sign-in instead of signup. */
+/** Set after a successful sign-in routes future visits to sign-in instead of signup. */
 export const RETURNING_VISITOR_COOKIE = "esi_returning";
 
 /** ~2 years */

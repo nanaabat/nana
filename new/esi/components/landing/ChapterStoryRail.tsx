@@ -7,7 +7,7 @@ type Props = {
   onSelect: (index: number) => void;
 };
 
-/** Tap-to-flip chapter control — scrolls the pinned stage to each beat. */
+/** Tap-to-flip chapter control scrolls the pinned stage to each beat. */
 export function ChapterStoryRail({ active, onSelect }: Props) {
   return (
     <nav className="esi-landing__stories-chapter-rail" aria-label="Three chapters">

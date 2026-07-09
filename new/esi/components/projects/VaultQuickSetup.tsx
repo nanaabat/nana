@@ -54,7 +54,7 @@ function CodeBlock({
 }
 
 /**
- * OOO Connect — Rhino/Desktop binds the folder via .ooo/config.json.
+ * OOO Connect Rhino/Desktop binds the folder via .ooo/config.json.
  * Manual web upload is only for legacy imports without OOO History.
  */
 export function VaultQuickSetup({
@@ -75,7 +75,7 @@ export function VaultQuickSetup({
   const newFolderSnippet = useMemo(
     () =>
       [
-        `# Optional — CLI instead of OooConnect`,
+        `# Optional CLI instead of OooConnect`,
         `mkdir "${slug.replace(/"/g, '\\"')}" && cd "${slug.replace(/"/g, '\\"')}"`,
         `ooo init --web-origin ${webOrigin}`,
         `# Set vault.id in .ooo/config.json:`,
@@ -87,7 +87,7 @@ export function VaultQuickSetup({
   const existingFolderSnippet = useMemo(
     () =>
       [
-        `# Existing folder — prefer OooConnect in Rhino (writes config for you)`,
+        `# Existing folder prefer OooConnect in Rhino (writes config for you)`,
         `cd path/to/your/folder`,
         `# Manual fallback: set vault.id in .ooo/config.json`,
         `"id": "${vaultId}"`,
@@ -126,7 +126,7 @@ export function VaultQuickSetup({
         OOO Connect
       </h2>
       <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-        {OOO_CONNECT_COPY.bind} Same vault id on every machine — PC1, PC2, Rhino, and this web
+        {OOO_CONNECT_COPY.bind} Same vault id on every machine PC1, PC2, Rhino, and this web
         timeline stay in sync.
       </p>
 
@@ -141,7 +141,7 @@ export function VaultQuickSetup({
           → run <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">OooConnect</code> and pick
           this vault (<strong className="text-[var(--esi-text)]">{vaultTitle}</strong>).
         </li>
-        <li>OOO History rows sync to the Chronicle — no separate folder pairing step.</li>
+        <li>OOO History rows sync to the Chronicle no separate folder pairing step.</li>
       </ol>
 
       <div className="mt-5 flex flex-wrap gap-2">
@@ -211,10 +211,10 @@ export function VaultQuickSetup({
 
       <details className="mt-6 text-sm text-[var(--esi-text-muted)]">
         <summary className="cursor-pointer font-medium text-[var(--esi-text)]">
-          Advanced — CLI or manual config.json
+          Advanced CLI or manual config.json
         </summary>
         <p className="mt-2 text-xs">
-          Only if you cannot run OooConnect. Prefer Connect — it writes{" "}
+          Only if you cannot run OooConnect. Prefer Connect it writes{" "}
           <code className="rounded bg-[var(--esi-bg)] px-1">.ooo/config.json</code> for you.
         </p>
         <div className="mt-4">
@@ -241,7 +241,7 @@ export function VaultQuickSetup({
           <h3 className="text-sm font-semibold text-[var(--esi-text)]">Esi Desktop</h3>
           <p className="mt-2 text-xs">
             Desktop uses the same Connect manifest. Sign in, select this vault, run Connect on the
-            folder — it writes the same <code className="rounded bg-[var(--esi-surface-elevated)] px-1 text-xs">.ooo/config.json</code>{" "}
+            folder it writes the same <code className="rounded bg-[var(--esi-surface-elevated)] px-1 text-xs">.ooo/config.json</code>{" "}
             anchor. No separate “link folder” step beyond Connect.
           </p>
         </div>

@@ -4,7 +4,7 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { buildOooSessionPayload } from "@/lib/ooo/session";
 
 /**
- * Authenticated OOO session — load after Esi sign-in.
+ * Authenticated OOO session load after Esi sign-in.
  * Connectors and Chronicle UI read entitlements, endpoint, and engine profiles.
  * Local preview: when Supabase is not configured, returns deployment-ceiling session (no login).
  */

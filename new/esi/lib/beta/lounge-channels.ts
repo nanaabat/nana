@@ -21,7 +21,7 @@ export const BETA_LOUNGE_CHANNELS: BetaLoungeChannel[] = [
     id: "bug",
     label: "bugs",
     slug: "bugs",
-    description: "Something broke — steps to reproduce help",
+    description: "Something broke steps to reproduce help",
     icon: "#",
   },
   {

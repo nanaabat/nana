@@ -15,7 +15,7 @@ function carVariant(idx: number): "base" | "door" | "full" {
   return "full";
 }
 
-/** Esi Chronicle — dial scrubs, viewport shows the model at each save. */
+/** Esi Chronicle dial scrubs, viewport shows the model at each save. */
 export function CloserChronicleScene({ tone = "light" }: { tone?: "light" | "ink" }) {
   const ink = tone === "ink";
   const [idx, setIdx] = useState(SCRUB_START);
@@ -81,7 +81,7 @@ export function CloserChronicleScene({ tone = "light" }: { tone?: "light" | "ink
           <CloserTimeMachineDial activeIdx={idx} />
         </div>
         <p className="esi-closer-machine__dial-caption">
-          Dial scrubs through twelve saves — viewport updates in sync.
+          Dial scrubs through twelve saves viewport updates in sync.
         </p>
       </div>
     </div>

@@ -46,7 +46,7 @@ function projectMoments(projects: ProjectWithMeta[], visibility: "public" | "pri
           stateCount > 0
             ? m.caption
             : visibility === "private"
-              ? "Vault initialized — first commit coming soon"
+              ? "Vault initialized first commit coming soon"
               : m.caption,
       };
     });

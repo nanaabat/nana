@@ -4,7 +4,7 @@ import { ESI_DESK } from "@/lib/copy/brand";
 
 export const metadata: Metadata = {
   title: `Download ${ESI_DESK}`,
-  description: `Download ${ESI_DESK} for Windows — pair a project folder and sync every save to your Chronicle.`,
+  description: `Download ${ESI_DESK} for Windows pair a project folder and sync every save to your Chronicle.`,
 };
 
 export default function DownloadDesktopPage() {

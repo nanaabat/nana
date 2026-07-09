@@ -48,7 +48,7 @@ Defines desktop <-> web integration requirements when desktop is reintroduced.
 
 ## Crash reporting & diagnostics (when desktop ships)
 - **User-initiated or opt-in automatic:** after a fatal error, offer **Send crash report** and **Copy diagnostics**; explain what is included.
-- **Payload (minimum):** app SemVer, build/git id, Electron version, OS version/locale, exception type/message/**stack**, correlation `report_id`, optional bounded sanitized log tail or breadcrumbs — **no** auth tokens, secrets, or raw paths with usernames (redact).
+- **Payload (minimum):** app SemVer, build/git id, Electron version, OS version/locale, exception type/message/**stack**, correlation `report_id`, optional bounded sanitized log tail or breadcrumbs **no** auth tokens, secrets, or raw paths with usernames (redact).
 - **Transport:** HTTPS to a dedicated endpoint or a managed crash backend (e.g. Sentry); staging and production **separate** projects or DSNs.
 - **Symbolication:** source maps uploaded to the crash backend; maps **not** shipped to end users in a recoverable way.
 - **Support path:** Help → **Export logs** (user saves a local bundle) for cases where upload fails or user prefers email support.

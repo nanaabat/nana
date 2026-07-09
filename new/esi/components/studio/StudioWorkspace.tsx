@@ -49,7 +49,7 @@ export function StudioWorkspace({
           <MomentsFeed
             moments={privateMoments}
             emptyTitle="No private moments yet"
-            emptyBody="WIP shots and studio notes — not on your portfolio."
+            emptyBody="WIP shots and studio notes not on your portfolio."
             onDelete={onDeleteMoment}
           />
         </div>

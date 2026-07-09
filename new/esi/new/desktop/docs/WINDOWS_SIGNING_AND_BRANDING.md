@@ -3,7 +3,7 @@
 ## Branded icon (not the default NSIS globe)
 
 - **Source:** `build/icon.svg` (Esi “e” monogram on a rounded tile).
-- **Generated:** run `npm run icons:win` — writes `build/icon.png` and **`build/icon.ico`** (multi-size for Explorer + UAC).
+- **Generated:** run `npm run icons:win` writes `build/icon.png` and **`build/icon.ico`** (multi-size for Explorer + UAC).
 - **`npm run build:win`** runs `icons:win` first so every build picks up the latest SVG.
 
 Commit `build/icon.svg` **and** the generated `icon.ico` / `icon.png` so CI machines don’t need extra tooling to package (optional but recommended).
@@ -61,5 +61,5 @@ New certificates and new binaries can still trigger SmartScreen until reputation
 
 ## Related web docs
 
-- **[WINDOWS_CODE_SIGNING_GUIDE.md](./WINDOWS_CODE_SIGNING_GUIDE.md)** — **teach-yourself**: why signing costs money, OV vs EV, `CSC_LINK` / `CSC_KEY_PASSWORD`, local + CI signing.
-- `docs/esi-desktop-download-security.md` (in the Next app repo) — downloads, Safe Browsing, checksums.
+- **[WINDOWS_CODE_SIGNING_GUIDE.md](./WINDOWS_CODE_SIGNING_GUIDE.md)** **teach-yourself**: why signing costs money, OV vs EV, `CSC_LINK` / `CSC_KEY_PASSWORD`, local + CI signing.
+- `docs/esi-desktop-download-security.md` (in the Next app repo) downloads, Safe Browsing, checksums.

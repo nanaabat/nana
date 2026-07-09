@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   const path = sanitizePath(body.path);
   const { surface, feature } = surfaceForPath(path);
 
-  // Landing page has dedicated analytics — skip duplicate page views.
+  // Landing page has dedicated analytics skip duplicate page views.
   if (surface === "landing") {
     return jsonOk(request, { ok: true, skipped: "landing" });
   }

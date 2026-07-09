@@ -1,5 +1,5 @@
 /**
- * Brand constants. Esi is a product of Aba — users should remember both.
+ * Brand constants. Esi is a product of Aba users should remember both.
  */
 
 export const BRAND = {

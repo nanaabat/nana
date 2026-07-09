@@ -59,7 +59,7 @@ const defaultSmooth = (): SmoothState => ({
 });
 
 /**
- * Scroll story — cinematic hero handoff into one continuous make stage.
+ * Scroll story cinematic hero handoff into one continuous make stage.
  */
 export function LandingScrollStory() {
   const ref = useRef<HTMLElement>(null);

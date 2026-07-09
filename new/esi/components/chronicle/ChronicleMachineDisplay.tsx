@@ -72,7 +72,7 @@ function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame;
   );
 }
 
-/** Shared OOO History time machine — studio cockpit + explore feed use the same spindle. */
+/** Shared OOO History time machine studio cockpit + explore feed use the same spindle. */
 export function ChronicleMachineDisplay({
   projectId,
   projectTitle,
@@ -118,7 +118,7 @@ export function ChronicleMachineDisplay({
       <div className={`${machineClass} esi-tm-machine--empty`}>
         <p className="esi-tm-machine__empty-title">{emptyTitle ?? title}</p>
         <p className="esi-tm-machine__empty-copy">
-          {emptyCopy ?? "Waiting for first History sync — run OooConnect in Rhino (folder bind is automatic)."}
+          {emptyCopy ?? "Waiting for first History sync run OooConnect in Rhino (folder bind is automatic)."}
         </p>
         {!demoMode ? (
           <Link href={`/projects/${projectId}`} className="esi-workspace__cta esi-workspace__cta--primary">
@@ -175,7 +175,7 @@ export function ChronicleMachineDisplay({
 
       {isFeed ? (
         <p className="esi-tm-machine__feed-lede">
-          Scrub the spindle — OOO History on web matches Rhino on any machine with the same vault id.
+          Scrub the spindle OOO History on web matches Rhino on any machine with the same vault id.
         </p>
       ) : null}
 
@@ -254,8 +254,8 @@ export function ChronicleMachineDisplay({
       <div className={`esi-tm-machine__readout${isFeed ? " esi-tm-machine__readout--feed" : ""}`}>
         <p className="esi-tm-machine__readout-copy">
           {frame.isLatest
-            ? "This is the live moment on OOO History — actions sync immediately; Land adds a checkpoint."
-            : "Scrub backward through OOO History — the same rows Rhino shows on any paired machine."}
+            ? "This is the live moment on OOO History actions sync immediately; Land adds a checkpoint."
+            : "Scrub backward through OOO History the same rows Rhino shows on any paired machine."}
         </p>
         <div className="esi-tm-machine__readout-actions">
           <Link href={momentHref} className="esi-workspace__cta esi-workspace__cta--primary">

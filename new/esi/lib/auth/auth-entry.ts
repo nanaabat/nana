@@ -2,7 +2,7 @@ import { sanitizeLoginNext } from "@/lib/auth/login-next-cookie";
 import { isReturningVisitor, RETURNING_VISITOR_COOKIE } from "@/lib/auth/returning-visitor";
 import { cookies } from "next/headers";
 
-/** Primary CTA for logged-out users — server picks signup vs sign-in. */
+/** Primary CTA for logged-out users server picks signup vs sign-in. */
 export function authEntryPath(next?: string | null, returning?: boolean): string {
   const safe = sanitizeLoginNext(next) ?? "/welcome";
   const enc = encodeURIComponent(safe);

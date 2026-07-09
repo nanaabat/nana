@@ -1,4 +1,4 @@
-/** iPad scroll turn — Image 1 (edge) → Image 3 (face). */
+/** iPad scroll turn Image 1 (edge) → Image 3 (face). */
 
 export function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));

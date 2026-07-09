@@ -2,7 +2,7 @@ import type { RoughCanvas } from "roughjs/bin/canvas";
 import type { Options } from "roughjs/bin/core";
 import { roughInkStyle, roughLightStyle } from "@/lib/landing/fashion-sketch-theme";
 
-/** Deterministic micro-jitter — each pass lands slightly off like a real hand. */
+/** Deterministic micro-jitter each pass lands slightly off like a real hand. */
 function jitter(seed: number, amount: number): number {
   const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return (x - Math.floor(x) - 0.5) * 2 * amount;
@@ -31,7 +31,7 @@ export function croquisFromFigure(cx: number, hem: number, footY: number, lean =
 }
 
 /**
- * Step 1 — fashion croquis: center line, shoulders, waist, hips.
+ * Step 1 fashion croquis: center line, shoulders, waist, hips.
  * Real illustrators leave these ghost lines on the page.
  */
 export function drawFashionCroquis(rc: RoughCanvas, c: CroquisAnchors, reveal: number) {
@@ -92,7 +92,7 @@ function jitterPoints(points: [number, number][], seed: number, amount: number):
 }
 
 /**
- * Step 2 — one pencil stroke drawn progressively (tip follows the line).
+ * Step 2 one pencil stroke drawn progressively (tip follows the line).
  */
 export function drawHumanStroke(
   rc: RoughCanvas,
@@ -115,7 +115,7 @@ export function drawHumanStroke(
 }
 
 /**
- * Step 3 — contour: 2–4 overlapping passes, open or closed, no flat fill first.
+ * Step 3 contour: 2-4 overlapping passes, open or closed, no flat fill first.
  */
 export function drawHumanContour(
   rc: RoughCanvas,
@@ -147,7 +147,7 @@ export function drawHumanContour(
   }
 }
 
-/** Step 4 — gravity fold lines (quick flicks, not geometry). */
+/** Step 4 gravity fold lines (quick flicks, not geometry). */
 export function drawFabricFlicks(
   rc: RoughCanvas,
   flicks: [number, number][][],
@@ -161,7 +161,7 @@ export function drawFabricFlicks(
   }
 }
 
-/** Step 5 — tone built with pencil hatching, not solid blocks. */
+/** Step 5 tone built with pencil hatching, not solid blocks. */
 export function drawHumanHatch(
   rc: RoughCanvas,
   x: number,
@@ -213,7 +213,7 @@ export function softFillInk(fill: string): Options {
   return { ...roughInkStyle(), fill, fillStyle: "solid", strokeWidth: 1.45, roughness: 1.65 };
 }
 
-/** Fashion illustration head — oval, hair sweep, no hard features. */
+/** Fashion illustration head oval, hair sweep, no hard features. */
 export function drawFashionHead(rc: RoughCanvas, cx: number, cy: number, lean: number, reveal: number) {
   if (reveal <= 0) return;
   const ghost = { ...roughLightStyle(), strokeWidth: 0.55, roughness: 1.1 };
@@ -238,7 +238,7 @@ export function drawFashionHead(rc: RoughCanvas, cx: number, cy: number, lean: n
   }
 }
 
-/** Charcoal smudge at feet — runway sketch convention. */
+/** Charcoal smudge at feet runway sketch convention. */
 export function drawPencilGround(rc: RoughCanvas, cx: number, y: number, reveal: number) {
   if (reveal <= 0) return;
   const ghost = { ...roughLightStyle(), strokeWidth: 0.62 * reveal, roughness: 0.85 };

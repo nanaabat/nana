@@ -14,10 +14,10 @@ type ComparePastPresentDiffProps = {
 
 /**
  * Pixel diff between two aligned previews: **past** (older) vs **present** (newer).
- * — Unchanged: dark neutral
- * — Net brighter in present → **addition** (green)
- * — Net darker in present → **deletion** (red)
- * — Similar luminance but color changed → amber (replacement / ambiguous)
+ * Unchanged: dark neutral
+ * Net brighter in present → **addition** (green)
+ * Net darker in present → **deletion** (red)
+ * Similar luminance but color changed → amber (replacement / ambiguous)
  */
 export function ComparePastPresentDiff({
   pastUrl,

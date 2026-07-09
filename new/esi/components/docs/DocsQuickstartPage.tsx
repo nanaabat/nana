@@ -43,7 +43,7 @@ export function DocsQuickstartPage() {
           </div>
           <div className="docs-quickstart-accordion">
             <details className="docs-quickstart-details">
-              <summary>Windows — {ESI_DESK}</summary>
+              <summary>Windows {ESI_DESK}</summary>
               <p className="docs-prose docs-quickstart-details-body">
                 Run the installer from the download page. After install, open {ESI_DESK} and use <strong>Sign in</strong>{" "}
                 to complete OAuth in your browser. Welcome actions include <strong>Open project</strong>,{" "}
@@ -51,10 +51,10 @@ export function DocsQuickstartPage() {
               </p>
             </details>
             <details className="docs-quickstart-details">
-              <summary>Web — Studio</summary>
+              <summary>Web Studio</summary>
               <p className="docs-prose docs-quickstart-details-body">
                 Sign in on the site, then open <Link href="/studio" className="docs-inline-link">Studio</Link> to scrub
-                Chronicle and manage vaults. macOS and Linux desk builds are not distributed yet — use Studio on those
+                Chronicle and manage vaults. macOS and Linux desk builds are not distributed yet use Studio on those
                 platforms.
               </p>
             </details>
@@ -93,7 +93,7 @@ export function DocsQuickstartPage() {
             On {ESI_DESK}, use <strong>Open project</strong> / link a folder so disk maps to your vault. Desk can watch
             saves in common design formats (including <code className="docs-model-spec-mono">.3dm</code>,{" "}
             <code className="docs-model-spec-mono">.dwg</code>, <code className="docs-model-spec-mono">.ai</code>, and
-            related deliverables). Pair once — Studio shows the same vault.
+            related deliverables). Pair once Studio shows the same vault.
           </p>
         </div>
       </section>
@@ -114,21 +114,21 @@ export function DocsQuickstartPage() {
           </p>
           <ul className="docs-pricing-ul">
             <li>
-              <strong>model</strong> — 3D / massing (e.g. Rhino, Revit)
+              <strong>model</strong> 3D / massing (e.g. Rhino, Revit)
             </li>
             <li>
-              <strong>drawings</strong> — 2D plans, sections, diagrams
+              <strong>drawings</strong> 2D plans, sections, diagrams
             </li>
             <li>
-              <strong>presentation</strong> — decks and jury-ready exports
+              <strong>presentation</strong> decks and jury-ready exports
             </li>
             <li>
-              <strong>other</strong> — everything else
+              <strong>other</strong> everything else
             </li>
           </ul>
           <p className="docs-prose">
             Attach the primary file (and a preview when you can), write a short message, then commit. That checkpoint
-            lands on the Chronicle — it is not a Git push.
+            lands on the Chronicle it is not a Git push.
           </p>
           <p className="docs-prose">
             Optional: set up{" "}
@@ -171,7 +171,7 @@ export function DocsQuickstartPage() {
             <IcoGrid />
           </span>
           <span className="docs-quickstart-next-title">Models</span>
-          <span className="docs-quickstart-next-desc">Echo, Orwrd, and Inum — past, future, and multi-universe.</span>
+          <span className="docs-quickstart-next-desc">Echo, Orwrd, and Inum past, future, and multi-universe.</span>
         </Link>
         <Link href="/echo" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>

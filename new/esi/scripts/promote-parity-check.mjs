@@ -85,27 +85,27 @@ async function main() {
     testVersion = await fetchEchoVersion(test);
     console.log(`Echo on test:    ${testVersion}`);
   } catch (err) {
-    console.error(`FAIL: could not read Echo version on test — ${err.message}`);
+    console.error(`FAIL: could not read Echo version on test ${err.message}`);
     ok = false;
   }
   try {
     previewVersion = await fetchEchoVersion(preview);
     console.log(`Echo on preview: ${previewVersion}`);
   } catch (err) {
-    console.error(`FAIL: could not read Echo version on preview — ${err.message}`);
+    console.error(`FAIL: could not read Echo version on preview ${err.message}`);
     ok = false;
   }
 
   if (testVersion && previewVersion && testVersion !== previewVersion) {
     if (!allowPreviewAhead) {
       console.error(
-        `FAIL: Echo mismatch — test ${testVersion} vs preview ${previewVersion}. ` +
+        `FAIL: Echo mismatch test ${testVersion} vs preview ${previewVersion}. ` +
           "Merge staging → main and deploy beta before promoting tryesi.com.",
       );
       ok = false;
     } else {
       console.warn(
-        `WARN: Echo mismatch allowed — test ${testVersion} vs preview ${previewVersion}`,
+        `WARN: Echo mismatch allowed test ${testVersion} vs preview ${previewVersion}`,
       );
     }
   } else if (testVersion && previewVersion) {
@@ -124,11 +124,11 @@ async function main() {
       ok = false;
     } else if (!testStripe) {
       console.warn(
-        "WARN: Stripe is not configured on the developer host — fix esi-test env when you can; preview is enough to promote.",
+        "WARN: Stripe is not configured on the developer host fix esi-test env when you can; preview is enough to promote.",
       );
     }
   } catch (err) {
-    console.error(`FAIL: billing estimate — ${err.message}`);
+    console.error(`FAIL: billing estimate ${err.message}`);
     ok = false;
   }
 
@@ -140,17 +140,17 @@ async function main() {
       console.log(`${path}: test ${testStatus} | preview ${previewStatus}${match ? "" : " MISMATCH"}`);
       if (!match) ok = false;
     } catch (err) {
-      console.error(`FAIL: ${path} — ${err.message}`);
+      console.error(`FAIL: ${path} ${err.message}`);
       ok = false;
     }
   }
 
   if (!ok) {
-    console.error("\nParity check failed — do not promote tryesi.com yet.");
+    console.error("\nParity check failed do not promote tryesi.com yet.");
     process.exit(1);
   }
 
-  console.log("\nParity check passed — safe to promote tryesi.com to this build.");
+  console.log("\nParity check passed safe to promote tryesi.com to this build.");
 }
 
 main().catch((err) => {

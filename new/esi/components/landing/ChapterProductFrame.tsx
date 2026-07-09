@@ -12,7 +12,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** MacBook shell — one laptop across all chapters; flops on chapter change. */
+/** MacBook shell one laptop across all chapters; flops on chapter change. */
 export function ChapterProductFrame({
   active,
   beat,

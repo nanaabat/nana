@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   if (!link || link.owner_id !== user!.id) {
     return jsonError(request, 403, {
       code: "vault_not_linked",
-      message: "Connect in Rhino first — vault must be linked to your Esi project",
+      message: "Connect in Rhino first vault must be linked to your Esi project",
     });
   }
 

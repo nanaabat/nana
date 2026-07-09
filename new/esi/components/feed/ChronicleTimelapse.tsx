@@ -17,9 +17,9 @@ type ChronicleTimelapseProps = {
   stateCount?: number;
   phase?: string;
   autoPlay?: boolean;
-  /** Square feed layout — fills media frame, minimal overlay. */
+  /** Square feed layout fills media frame, minimal overlay. */
   feedMode?: boolean;
-  /** Portrait carousel card — Apple-style public profile feed. */
+  /** Portrait carousel card Apple-style public profile feed. */
   carouselMode?: boolean;
 };
 
@@ -27,7 +27,7 @@ function formatWhen(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-/** Time-travel preview — scrubs through vault chronicle versions like a captured reel. */
+/** Time-travel preview scrubs through vault chronicle versions like a captured reel. */
 export function ChronicleTimelapse({
   projectId,
   projectTitle,

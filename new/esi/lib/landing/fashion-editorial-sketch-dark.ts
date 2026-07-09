@@ -104,7 +104,7 @@ function pencilWash(fill: string) {
   return softFillInk(fill);
 }
 
-/** Look I — hero: beret, hatched bodice, animated charcoal tulle cloud. */
+/** Look I hero: beret, hatched bodice, animated charcoal tulle cloud. */
 function dressHeroTulle(rc: RoughCanvas, ctx: CanvasRenderingContext2D, progress: number) {
   const { cx, hem, footY } = FIGURE_ANCHORS[0];
   const t = Math.min(1, progress);
@@ -210,7 +210,7 @@ function drawCanvasLeg(
   ctx.restore();
 }
 
-/** Look II — fit-and-flare cocktail dress, pencil waist emphasis. */
+/** Look II fit-and-flare cocktail dress, pencil waist emphasis. */
 function dressCocktailFlare(rc: RoughCanvas, ctx: CanvasRenderingContext2D, progress: number) {
   const { cx, hem, footY } = FIGURE_ANCHORS[1];
   const t = Math.min(1, progress);
@@ -284,7 +284,7 @@ function dressCocktailFlare(rc: RoughCanvas, ctx: CanvasRenderingContext2D, prog
   if (t > 0.66) drawPencilGround(rc, cx, 398, Math.min(1, (t - 0.66) * 3));
 }
 
-/** Look III — ball gown, off-shoulder bodice, full tulle skirt in pencil. */
+/** Look III ball gown, off-shoulder bodice, full tulle skirt in pencil. */
 function dressBallGown(rc: RoughCanvas, ctx: CanvasRenderingContext2D, progress: number) {
   const { cx, hem, footY } = FIGURE_ANCHORS[2];
   const t = Math.min(1, progress);

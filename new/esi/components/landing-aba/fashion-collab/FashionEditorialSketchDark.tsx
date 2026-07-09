@@ -21,7 +21,7 @@ function smoothstep(t: number): number {
   return x * x * (3 - 2 * x);
 }
 
-/** Three-figure couture editorial — hand-drawn pencil on paper. */
+/** Three-figure couture editorial hand-drawn pencil on paper. */
 export function FashionEditorialSketchDark({ className = "" }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pencilRef = useRef<HTMLSpanElement>(null);

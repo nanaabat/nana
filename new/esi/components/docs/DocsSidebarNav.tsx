@@ -21,7 +21,7 @@ export type DocsNavSection = {
   items: readonly DocsNavItem[];
 };
 
-/** Public docs nav — Esi product only (no Cursor/GitHub clone sections). */
+/** Public docs nav Esi product only (no Cursor/GitHub clone sections). */
 export const DOCS_NAV: readonly DocsNavSection[] = [
   {
     label: "Get Started",

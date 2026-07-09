@@ -98,7 +98,7 @@ We are **inspired by** these, not copying them. Esi uses its own copy, structure
   - Label: e.g. â€œStates createdâ€ or â€œAll-time statesâ€.
   - Large number (e.g. 31,472 style from reference).
 - **Activity heatmap**
-  - Calendar-style grid (days Ã— weeks/months).
+  - Calendar-style grid (days Ã weeks/months).
   - One cell per day. Color intensity = number of states created that day (green scale, with legend â€œFewerâ€ â†’ â€œMoreâ€).
 - **Stats row (below heatmap)**
   - Most active month

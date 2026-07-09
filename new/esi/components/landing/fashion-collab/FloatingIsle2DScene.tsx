@@ -7,7 +7,7 @@ type Props = {
 };
 
 /**
- * Sky Harbor — same 2D platformer layout.
+ * Sky Harbor same 2D platformer layout.
  * v40: chunky pixel prototype with step animations.
  * v80: polished rebuild with parallax, particles, and smooth motion.
  */

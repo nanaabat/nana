@@ -9,7 +9,7 @@ export function ExploreDesignersGrid({ designers }: Props) {
   if (!designers.length) {
     return (
       <div className="esi-explore__empty">
-        <p>No public portfolios yet — be the first.</p>
+        <p>No public portfolios yet be the first.</p>
         <Link href="/signup" className="esi-signup__submit esi-explore__cta">
           Create yours free
         </Link>

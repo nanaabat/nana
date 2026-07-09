@@ -88,7 +88,7 @@ export default function LegalIndexPage() {
           </Link>
         </p>
         <p className="esi-legal-index__nav-hint">
-          {LEGAL_NAV.length} pages in the legal hub — use the sidebar on any document.
+          {LEGAL_NAV.length} pages in the legal hub use the sidebar on any document.
         </p>
       </footer>
     </div>

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   if (!booking || booking.status !== "confirmed") {
     return jsonError(request, 400, {
       code: "invalid_booking",
-      message: "Intro call booking not found — pick a time again",
+      message: "Intro call booking not found pick a time again",
     });
   }
 
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     }
     return jsonError(request, 503, {
       code: "not_configured",
-      message: "Beta requests are not configured yet — add SUPABASE_SERVICE_ROLE_KEY on the server",
+      message: "Beta requests are not configured yet add SUPABASE_SERVICE_ROLE_KEY on the server",
     });
   }
 

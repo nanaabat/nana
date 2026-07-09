@@ -105,15 +105,15 @@ function main() {
     console.log("set VERCEL_TOKEN (from local Vercel CLI)");
     set += 1;
   } else {
-    console.warn("skip VERCEL_TOKEN — run `npx vercel login` locally first");
+    console.warn("skip VERCEL_TOKEN run `npx vercel login` locally first");
   }
 
   if (set === 0) {
-    console.error("Nothing set — fill new/esi/.env.main.local");
+    console.error("Nothing set fill new/esi/.env.main.local");
     process.exit(1);
   }
 
-  console.log(`Done — updated ${set} GitHub secrets. Re-run "Esi web deploy (main → esi-main)" workflow.`);
+  console.log(`Done updated ${set} GitHub secrets. Re-run "Esi web deploy (main → esi-main)" workflow.`);
 }
 
 main();

@@ -2,7 +2,7 @@ const buckets = new Map<string, number[]>();
 
 export class ChatRateLimitError extends Error {
   constructor() {
-    super("Too many messages — please wait a moment.");
+    super("Too many messages please wait a moment.");
     this.name = "ChatRateLimitError";
   }
 }

@@ -1,5 +1,5 @@
 /**
- * **Moment** named bundle — minimal checkpoint tier (see docs/ooo-bundle-matrix.md).
+ * **Moment** named bundle minimal checkpoint tier (see docs/ooo-bundle-matrix.md).
  */
 
 import { formatOOOBundleRevisionId } from "@/lib/ooo/bundle-format";

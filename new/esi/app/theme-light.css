@@ -1,4 +1,4 @@
-/** Light theme overrides — html[data-esi-theme="light"] (synced from OS). */
+/** Light theme overrides html[data-esi-theme="light"] (synced from OS). */
 
 html[data-esi-theme="light"] {
 
@@ -204,7 +204,7 @@ html[data-esi-theme="light"] {
     rgba(244, 244, 245, 0.95);
 }
 
-/* ─── Workspace (OS light) — flat field; see workspace-landing-theme.css ─── */
+/* ─── Workspace (OS light) flat field; see workspace-landing-theme.css ─── */
 &:has(.esi-workspace) {
   --esi-bg: #ffffff;
   --esi-surface: #ffffff;

@@ -17,7 +17,7 @@ export function DocsWelcomePage() {
     <DocsArticle breadcrumb="Get Started" title="Esi Documentation" toc={toc} tocHeading="Start here">
       <p className="docs-lead docs-welcome-lead">
         Esi is your design time machine for 2D and 3D creative work. It remembers every meaningful save in a vault,
-        opens the same Chronicle in Studio and on {ESI_DESK}, and lets you scrub, branch, compare, and restore — without
+        opens the same Chronicle in Studio and on {ESI_DESK}, and lets you scrub, branch, compare, and restore without
         losing the line.
       </p>
 
@@ -76,7 +76,7 @@ export function DocsWelcomePage() {
           </span>
           <h3 className="docs-welcome-feature-title">Remember every save</h3>
           <p className="docs-welcome-feature-desc">
-            Each save becomes a checkpoint on the Chronicle — labels, previews, and restore points stay in order.
+            Each save becomes a checkpoint on the Chronicle labels, previews, and restore points stay in order.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
@@ -94,7 +94,7 @@ export function DocsWelcomePage() {
           </span>
           <h3 className="docs-welcome-feature-title">Branch and rejoin</h3>
           <p className="docs-welcome-feature-desc">
-            Peel off a line, explore, then merge back — both paths stay. Nothing silent gets overwritten.
+            Peel off a line, explore, then merge back both paths stay. Nothing silent gets overwritten.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
@@ -121,7 +121,7 @@ export function DocsWelcomePage() {
           </span>
           <h3 className="docs-welcome-feature-title">Commit from disk</h3>
           <p className="docs-welcome-feature-desc">
-            Pair a project folder once. Desk watches saves and keeps the vault in sync — even offline-first.
+            Pair a project folder once. Desk watches saves and keeps the vault in sync even offline-first.
           </p>
         </div>
       </div>
@@ -132,7 +132,7 @@ export function DocsWelcomePage() {
         Platform
       </h2>
       <p className="docs-prose">
-        Public docs describe what you can do in product. Deeper engine contracts stay private — partners can request a
+        Public docs describe what you can do in product. Deeper engine contracts stay private partners can request a
         technical review by email.
       </p>
       <div className="docs-welcome-start-grid">
@@ -141,7 +141,7 @@ export function DocsWelcomePage() {
             <IconMap />
           </span>
           <span className="docs-welcome-card-title">How Esi remembers</span>
-          <span className="docs-welcome-card-desc">Vault memory and the three models — product view.</span>
+          <span className="docs-welcome-card-desc">Vault memory and the three models product view.</span>
         </Link>
         <Link href="/docs/ooo/infrastructure" className="docs-welcome-start-card">
           <span className="docs-welcome-card-ico" aria-hidden>

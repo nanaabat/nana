@@ -5,7 +5,7 @@ import { loadOooViewportPng } from "@/lib/db/ooo-viewport-capture";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Same-origin PNG for time machine — avoids signed-URL / CORS issues in the browser. */
+/** Same-origin PNG for time machine avoids signed-URL / CORS issues in the browser. */
 export async function GET(request: Request, context: RouteContext) {
   const user = await getCurrentUser();
   if (!user) return new NextResponse("Unauthorized", { status: 401 });

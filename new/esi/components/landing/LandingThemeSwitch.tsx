@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
 
-// Dark landing is heavy (3D + sketch canvases) — load it only when needed and
+// Dark landing is heavy (3D + sketch canvases) load it only when needed and
 // never on the server, so light visitors pay none of its cost.
 const AbaLanding = dynamic(
   () => import("@/components/landing-aba/AbaLanding").then((m) => ({ default: m.AbaLanding })),

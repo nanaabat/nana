@@ -1,4 +1,4 @@
-/** Couture sketch field — editorial ink on paper (light) or charcoal CAD (dark). */
+/** Couture sketch field editorial ink on paper (light) or charcoal CAD (dark). */
 
 export type FashionSketchPalette = {
   ink: string;
@@ -92,7 +92,7 @@ export function fashionSketchWashes(): FashionSketchWashes {
   };
 }
 
-/** Hand-drawn editorial ink — watercolor fills on light and dark. */
+/** Hand-drawn editorial ink watercolor fills on light and dark. */
 export function fashionSketchStroke() {
   if (isFashionSketchDark()) {
     return { roughness: 1.35, bowing: 1.25, strokeWidth: 1.55, wireframeOnly: false };

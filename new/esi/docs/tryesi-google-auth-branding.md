@@ -48,7 +48,7 @@ If DNS is still propagating, re-run later:
 node scripts/setup-tryesi-auth-branding.mjs --skip-dns --activate-only
 ```
 
-### 4. Google Cloud OAuth (manual — required for app name "Esi")
+### 4. Google Cloud OAuth (manual required for app name "Esi")
 
 Supabase’s built-in Google app always shows a Supabase domain. Use **your own** OAuth client:
 
@@ -105,7 +105,7 @@ node scripts/verify-tryesi-dns.mjs
 curl https://auth.tryesi.com/auth/v1/health
 ```
 
-Sign in at https://tryesi.com/login — Google should show **auth.tryesi.com** (and **Esi** if step 4 is done).
+Sign in at https://tryesi.com/login Google should show **auth.tryesi.com** (and **Esi** if step 4 is done).
 
 ---
 

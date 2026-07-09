@@ -33,7 +33,7 @@ describe("mintOooCoreToken", () => {
       .update(`v1.${parts[1]}.user_1`)
       .digest("base64url");
     expect(parts[3]).toBe(expectedSig);
-    // base64url no-pad — matches the Core's URL_SAFE_NO_PAD decoder.
+    // base64url no-pad matches the Core's URL_SAFE_NO_PAD decoder.
     expect(parts[3]).not.toContain("=");
   });
 });

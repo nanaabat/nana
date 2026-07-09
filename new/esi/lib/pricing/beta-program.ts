@@ -1,6 +1,6 @@
 import { env } from "@/config/env";
 
-/** Public beta program — apply via email + intro call (not on /pricing). */
+/** Public beta program apply via email + intro call (not on /pricing). */
 export const betaProgramCopy = {
   kicker: "Beta testing program",
   title: "Join the Esi beta",
@@ -8,19 +8,19 @@ export const betaProgramCopy = {
   visualCaption: "Beta · intro call · pro",
   applyCta: "Start application",
   emailLabel: "Your email",
-  emailHint: "Studio or school address — we'll follow up after your call.",
+  emailHint: "Studio or school address. We'll follow up after your call.",
   emailCta: "Send application",
   emailSuccess:
     "Application received. We'll email your invite code after we meet on the intro call.",
   calendarTitle: "Intro call",
-  calendarLede: "Pick the soonest open slot — calls are with the Esi team.",
-  calendarBooked: "Intro call booked — you can send your application below.",
+  calendarLede: "Pick the soonest open slot. Calls are with the Esi team.",
+  calendarBooked: "Intro call booked. You can send your application below.",
   calendarMissing: "Scheduling isn't set up on this environment yet.",
-  calendarLoadError: "Couldn't load open times — try again in a moment.",
+  calendarLoadError: "Couldn't load open times. Try again in a moment.",
   calendarBookError: "That time was just taken. Pick another slot.",
   calendarNeedEmail: "Enter your email above to book a time.",
   calendarLoading: "Loading open times…",
-  calendarEmpty: "No open slots right now — check back soon.",
+  calendarEmpty: "No open slots right now. Check back soon.",
   calendarPick: "Pick a time",
   calendarConfirming: "Booking…",
   calendarChange: "Choose a different time",

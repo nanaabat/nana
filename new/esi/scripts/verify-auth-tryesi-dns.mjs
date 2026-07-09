@@ -13,7 +13,7 @@ async function checkDns() {
     const body = await res.text();
     console.log(`${AUTH_HOST}/auth/v1/health → HTTP ${res.status}`);
     if (res.ok) console.log("  body:", body.slice(0, 120));
-    // Supabase auth health returns 401 without apikey — still proves DNS + SSL work.
+    // Supabase auth health returns 401 without apikey still proves DNS + SSL work.
     return res.status > 0 && res.status < 500;
   } catch (err) {
     console.log(`${AUTH_HOST} → ERROR: ${err.message}`);
@@ -34,7 +34,7 @@ async function main() {
   const customOk = await checkDns();
 
   if (customOk) {
-    console.log("\n✓ auth.tryesi.com is live — update NEXT_PUBLIC_SUPABASE_URL and redeploy esi-main.");
+    console.log("\n✓ auth.tryesi.com is live update NEXT_PUBLIC_SUPABASE_URL and redeploy esi-main.");
   } else {
     console.log("\n○ auth.tryesi.com not ready yet (DNS/SSL or Supabase activation pending).");
     console.log("  Run: node scripts/setup-tryesi-auth-branding.mjs");

@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * Apple iPad Pro + keyboard — scroll-driven tilt (edge light → face-on).
+ * Apple iPad Pro + keyboard scroll-driven tilt (edge light → face-on).
  */
 export function NeoIpadCompareShell({ enter, screenOn, tiltX, tiltY, edge, scale, zoom, children }: Props) {
   const style = {

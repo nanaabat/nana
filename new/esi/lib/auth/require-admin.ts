@@ -3,7 +3,7 @@ import { isDbAdminEmail } from "@/lib/db/team-admins";
 import { getCurrentUser } from "@/lib/auth/session";
 import type { User } from "@supabase/supabase-js";
 
-/** OG admins from ESI_ADMIN_EMAILS env — can manage team roster. */
+/** OG admins from ESI_ADMIN_EMAILS env can manage team roster. */
 export function isOgAdminEmail(email: string | null | undefined): boolean {
   return isAdminEmail(email);
 }

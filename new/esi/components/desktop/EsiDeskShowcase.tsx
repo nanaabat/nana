@@ -103,7 +103,7 @@ export function EsiDeskShowcase() {
       <div className="esi-desk-show__vignette" />
 
       <div className="esi-desk-show__window esi-desk-show__window--chronicle">
-        <WindowChrome title="Chronicle — esi.design" />
+        <WindowChrome title="Chronicle esi.design" />
         <div className="esi-desk-show__body esi-desk-show__body--chronicle">
           <p className="esi-desk-show__vault">PLIMPTON 2026</p>
           <div className="esi-desk-show__versions">

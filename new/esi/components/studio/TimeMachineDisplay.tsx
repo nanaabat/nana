@@ -175,7 +175,7 @@ export function TimeMachineDisplay({
       <div className="esi-tm-machine__readout">
         <p className="esi-tm-machine__readout-copy">
           {state.current
-            ? "This is your project now — the live moment on the vault timeline."
+            ? "This is your project now the live moment on the vault timeline."
             : "Scrub to see how the project looked at this moment. Restore when you're ready."}
         </p>
         <div className="esi-tm-machine__readout-actions">

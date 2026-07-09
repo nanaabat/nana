@@ -13,7 +13,7 @@ type EsiHomeLinkProps = Omit<ComponentPropsWithoutRef<typeof Link>, "href"> & {
 export function scrollLandingHome() {
   scrollLandingToHero();
 }
-/** Logo / wordmark — always returns to the landing page from the top. */
+/** Logo / wordmark always returns to the landing page from the top. */
 export function EsiHomeLink({ children, onClick, ...props }: EsiHomeLinkProps) {
   const pathname = usePathname() ?? "";
 

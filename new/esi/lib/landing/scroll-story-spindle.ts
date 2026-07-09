@@ -7,7 +7,7 @@ import {
   spindlePolar,
 } from "@/lib/time-machine/spindle";
 
-/** Arc along the moment ring — same geometry as hero time machine trail. */
+/** Arc along the moment ring same geometry as hero time machine trail. */
 export function chronicleArc(fromIdx: number, toIdx: number, r = SPINDLE_RING.moment - 6) {
   const cx = SPINDLE_CX;
   const cy = SPINDLE_CY;

@@ -190,7 +190,7 @@ export function CheckoutClient({
       }
       window.location.href = result.url;
     } catch {
-      setError("Network error — try again");
+      setError("Network error. Try again");
     } finally {
       setLoading(false);
     }
@@ -306,12 +306,12 @@ export function CheckoutClient({
         <div className="esi-checkout-split__payment-inner">
           {upgradeRequired ? (
             <p className="esi-checkout-split__notice">
-              Pro is required for Studio and Rhino connect — complete checkout below.
+              Pro is required for Studio and Rhino connect. Complete checkout below.
             </p>
           ) : null}
 
           {canceled ? (
-            <p className="esi-checkout-split__notice">Payment was canceled — try again below.</p>
+            <p className="esi-checkout-split__notice">Payment was canceled. Try again below.</p>
           ) : null}
 
           {step === "invite" ? (
@@ -411,7 +411,7 @@ export function CheckoutClient({
 
               <p className="esi-checkout-split__legal">
                 {complimentary
-                  ? "Complimentary access — no charge."
+                  ? "Complimentary access. No charge."
                   : "By subscribing you agree to our Terms (including Echo beta, billing, and cancellation)."}
               </p>
             </>

@@ -1,6 +1,6 @@
 # OOO pulse codenames (designers meet the bump)
 
-**Machine truth** stays **`OOO-<PILLAR>-<major>`** and **`OOO-ECHO-rN`** — systems and contracts use those.
+**Machine truth** stays **`OOO-<PILLAR>-<major>`** and **`OOO-ECHO-rN`** systems and contracts use those.
 
 **Pulse names** are the **friendly layer**: when something bumps, people see a **word they can love** plus the **numbers** (majors, bundle revision). Same idea as weather names: memorable, not a second source of truth.
 
@@ -10,10 +10,10 @@
 
 | Term | Meaning |
 |------|---------|
-| **Chronicle** (product language) | **History / timeline** in the app — user-facing OOO vocabulary. **Not** a pulse codename here. |
-| **Confluence** (pulse) | **MAP + MERGE** pillars bumped together — streams meeting. Avoids stealing “Chronicle” from the UI. |
+| **Chronicle** (product language) | **History / timeline** in the app user-facing OOO vocabulary. **Not** a pulse codename here. |
+| **Confluence** (pulse) | **MAP + MERGE** pillars bumped together streams meeting. Avoids stealing “Chronicle” from the UI. |
 
-If you prefer another word later (e.g. **Harmony**, **Union**), change **`resolveOOOPulseCodename`** in `lib/ooo/pulse-codename.ts` and this table — keep **one** place in code.
+If you prefer another word later (e.g. **Harmony**, **Union**), change **`resolveOOOPulseCodename`** in `lib/ooo/pulse-codename.ts` and this table keep **one** place in code.
 
 ---
 
@@ -35,12 +35,12 @@ These are the **stories** we want designers to recognize. Resolver uses **most s
 
 | Pulse codename | Pillars that bumped (exact set) | Designer vibe |
 |----------------|----------------------------------|---------------|
-| **Echo** | FS + COMMIT + MAP + PTR + MERGE | Full orchestra — everything in the Echo stack moved together. |
+| **Echo** | FS + COMMIT + MAP + PTR + MERGE | Full orchestra everything in the Echo stack moved together. |
 | **Echo Core** | FS + COMMIT + MAP + PTR | Full spine **without** merge room this round. |
-| **Confluence** | MAP + MERGE only | Lanes meet decisions — mapping + merge room. |
+| **Confluence** | MAP + MERGE only | Lanes meet decisions mapping + merge room. |
 | **Trace** | FS + COMMIT + MAP | You can **trace** files from disk → lane → seal. |
-| **Snapshot** | FS + COMMIT + PTR | Files + commits + **what’s current** — frozen moment. |
-| **Moment** | FS + COMMIT only | Smallest beat — save + checkpoint. |
+| **Snapshot** | FS + COMMIT + PTR | Files + commits + **what’s current** frozen moment. |
+| **Moment** | FS + COMMIT only | Smallest beat save + checkpoint. |
 
 **Note:** **Trace** here is a **pulse** (what bumped). **Trace** as a **product tier** in [`docs/ooo-bundle-matrix.md`](ooo-bundle-matrix.md) is a **SKU** (what you buy). Same word, two layers: *Trace pulse* vs *Trace tier*.
 
@@ -72,9 +72,9 @@ If we ever add a **sixth** pillar, some combos may fall back to **Polyphony** un
 
 ---
 
-## 6) All non-empty subsets (31) — full map
+## 6) All non-empty subsets (31) full map
 
-Five pillars (FS, COMMIT, MAP, PTR, MERGE) → **31** non-empty subsets. **`resolveOOOPulseCodename`** in `lib/ooo/pulse-codename.ts` assigns a **named pulse** to each (v1 — no dead ends).
+Five pillars (FS, COMMIT, MAP, PTR, MERGE) → **31** non-empty subsets. **`resolveOOOPulseCodename`** in `lib/ooo/pulse-codename.ts` assigns a **named pulse** to each (v1 no dead ends).
 
 | Bumped pillars | Pulse |
 |----------------|-------|
@@ -110,7 +110,7 @@ Five pillars (FS, COMMIT, MAP, PTR, MERGE) → **31** non-empty subsets. **`reso
 | commit+map+merge+ptr | Confluence+ |
 | fs+commit+map+merge+ptr | Echo |
 
-You don’t need to memorize the table — **numbers** (`OOO-<PILLAR>-<major>`) stay canonical; the pulse is **hint + emotion**.
+You don’t need to memorize the table **numbers** (`OOO-<PILLAR>-<major>`) stay canonical; the pulse is **hint + emotion**.
 
 ---
 
@@ -128,7 +128,7 @@ You don’t need to memorize the table — **numbers** (`OOO-<PILLAR>-<major>`) 
 | Location | Role |
 |----------|------|
 | `lib/ooo/pulse-codename.ts` | `resolveOOOPulseCodename(Set)` |
-| `lib/ooo/release-pulse.ts` | **`OOO_RELEASE_BUMPED_PILLARS`** — edit per deploy; drives API + desktop |
+| `lib/ooo/release-pulse.ts` | **`OOO_RELEASE_BUMPED_PILLARS`** edit per deploy; drives API + desktop |
 | `GET /api/ooo/engine-manifest` | **`release_pulse`**, **`bumped_pillars`**, plus `named_bundles` |
 | **Esi Desktop** status bar | Fetches manifest (no auth); shows `Pulse <name> · <bundle id>` + tooltip |
 
@@ -138,6 +138,6 @@ Each release: trim **`OOO_RELEASE_BUMPED_PILLARS`** to the pillars that actually
 
 ## See also
 
-- [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md) — `r` and module majors  
-- [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md) — Echo pillar table  
-- [`docs/ooo-vocabulary.md`](ooo-vocabulary.md) — Vault, **Chronicle** (history), Jump
+- [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md) `r` and module majors  
+- [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md) Echo pillar table  
+- [`docs/ooo-vocabulary.md`](ooo-vocabulary.md) Vault, **Chronicle** (history), Jump

@@ -26,11 +26,11 @@ export default function UsageLimitsPage() {
           <h2>Plans (beta)</h2>
           <ul>
             <li>
-              <strong>Free</strong> — public profile, explore feed, messaging. No Echo cloud sync or private vault
+              <strong>Free</strong> public profile, explore feed, messaging. No Echo cloud sync or private vault
               timeline.
             </li>
             <li>
-              <strong>Pro (beta)</strong> — ${BETA_PRICE_USD}/month + tax. Web workspace, Esi desk, Echo for Rhino,
+              <strong>Pro (beta)</strong> ${BETA_PRICE_USD}/month + tax. Web workspace, Esi desk, Echo for Rhino,
               hosted timeline sync, branch &amp; merge workflows. Invite code required during beta.
             </li>
             <li>
@@ -42,13 +42,13 @@ export default function UsageLimitsPage() {
         <section>
           <h2>Echo for Rhino</h2>
           <ul>
-            <li>Windows only — Rhino 7 or 8.</li>
+            <li>Windows only Rhino 7 or 8.</li>
             <li>
               One Echo Setup per PC you model on. Install from <Link href="/echo">/echo</Link> while signed in.
             </li>
             <li>Requires an active Pro subscription and network access to Esi cloud (online-first during beta).</li>
             <li>
-              Multiple PCs per account are supported — use the same saved <code>.3dm</code> or linked vault so history
+              Multiple PCs per account are supported use the same saved <code>.3dm</code> or linked vault so history
               stays unified.
             </li>
           </ul>
@@ -57,7 +57,7 @@ export default function UsageLimitsPage() {
         <section>
           <h2>Fair use (beta)</h2>
           <ul>
-            <li>Reasonable personal or studio use — no automated scraping or abuse of APIs.</li>
+            <li>Reasonable personal or studio use no automated scraping or abuse of APIs.</li>
             <li>
               Hosted cloud sync is shared infrastructure. Very large vaults or extreme record rates may be throttled; we
               will contact you before hard limits apply.

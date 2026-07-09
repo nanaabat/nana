@@ -4,7 +4,7 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { buildOOOEngineManifest } from "@/lib/ooo/engine-manifest";
 
 /**
- * OOO engine registry — not a public marketing surface.
+ * OOO engine registry not a public marketing surface.
  * Requires a signed-in session (or local preview when Supabase is unset).
  * Do not link this URL from public docs.
  */

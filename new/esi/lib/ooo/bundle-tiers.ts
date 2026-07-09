@@ -1,6 +1,6 @@
 /**
  * Named bundle **tier** codenames (SKUs / composer dropdown).
- * These are **not** OOO core terms — do not use "Chronicle" here; Chronicle is the engine
+ * These are **not** OOO core terms do not use "Chronicle" here; Chronicle is the engine
  * word for history/log (Esi surface: Timeline). See `vocabulary.ts`.
  *
  * @see docs/ooo-vocabulary.md

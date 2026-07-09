@@ -10,7 +10,7 @@ import { ESI_DESK } from "@/lib/copy/brand";
 
 const COMPARE_OPTIONS = [
   { id: "v22", label: "v22 · earlier save" },
-  { id: "folder", label: "Folder only — no Chronicle" },
+  { id: "folder", label: "Folder only no Chronicle" },
 ] as const;
 
 type CompareId = (typeof COMPARE_OPTIONS)[number]["id"];
@@ -67,11 +67,11 @@ export function DesktopCompareBento() {
 
         <div className="esi-desk-bento__grid" data-beat={beat}>
           <article className="esi-desk-bento__tile">
-            <p className="esi-desk-bento__tile-cap">Chronicle on the web — pair a folder once</p>
+            <p className="esi-desk-bento__tile-cap">Chronicle on the web pair a folder once</p>
             <div className="esi-desk-bento__tile-fill">
               <div className="esi-desk-bento__app esi-desk-bento__app--chronicle">
                 <div className="esi-desk-show__window esi-desk-show__window--chronicle">
-                  <WindowChrome title="Chronicle — esi.design" />
+                  <WindowChrome title="Chronicle esi.design" />
                   <div className="esi-desk-show__body esi-desk-show__body--chronicle">
                     <p className="esi-desk-show__vault">PLIMPTON 2026</p>
                     <div className="esi-desk-show__versions">
@@ -115,7 +115,7 @@ export function DesktopCompareBento() {
           </article>
 
           <article className="esi-desk-bento__tile">
-            <p className="esi-desk-bento__tile-cap">Commit from {ESI_DESK} — changes stay on disk</p>
+            <p className="esi-desk-bento__tile-cap">Commit from {ESI_DESK} changes stay on disk</p>
             <div className="esi-desk-bento__tile-fill">
               <div className="esi-desk-bento__app esi-desk-bento__app--desk">
                 <div className="esi-desk-show__window esi-desk-show__window--desk">
@@ -184,7 +184,7 @@ export function DesktopCompareBento() {
           </article>
 
           <article className="esi-desk-bento__tile">
-            <p className="esi-desk-bento__tile-cap">Same account — disk meets web</p>
+            <p className="esi-desk-bento__tile-cap">Same account disk meets web</p>
             <div className="esi-desk-bento__tile-fill">
               <div className={`esi-desk-bento__pair-stage${isSyncing || showV24 ? " is-live" : ""}`}>
                 <div className="esi-desk-bento__pair-window esi-desk-bento__pair-window--disk">
@@ -226,7 +226,7 @@ export function DesktopCompareBento() {
         <footer className="esi-desk-bento__footer">
           <p className="esi-desk-bento__footer-brand">Your time machine</p>
           <p className="esi-desk-bento__footer-copy">
-            Pair once on disk. Every save remembered — on the web Chronicle and in {ESI_DESK}.
+            Pair once on disk. Every save remembered on the web Chronicle and in {ESI_DESK}.
           </p>
           <DesktopDownloadExperience variant="compact" />
         </footer>

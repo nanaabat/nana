@@ -30,13 +30,13 @@
 
 ## Publishing to the web: manual vs automatic (what’s best?)
 
-**Goal:** New users (website **Download**) and existing users (**OTA** / `latest.yml`) must see the **same** version — never “feed says 0.2.7 but download is still 0.2.6.”
+**Goal:** New users (website **Download**) and existing users (**OTA** / `latest.yml`) must see the **same** version never “feed says 0.2.7 but download is still 0.2.6.”
 
 | Approach | Pros | Cons |
 |----------|------|------|
 | **Fully automatic (recommended)** | One pipeline uploads **installer + `latest.yml` + `.blockmap`** together; fewer human mistakes; gates run every time | Requires CI setup (GitHub Actions, etc.) and secrets for upload target |
 | **Semi-automatic** | Script you run locally or in CI: `publish-desktop-release.ps1` copies the three files to blob/static host in one command | Still easy to skip a file if the script isn’t mandatory |
-| **Manual (drag-and-drop)** | No pipeline to build | High risk: update `latest.yml` but forget new `.exe`, or upload `.exe` but stale YAML — **avoid for production** |
+| **Manual (drag-and-drop)** | No pipeline to build | High risk: update `latest.yml` but forget new `.exe`, or upload `.exe` but stale YAML **avoid for production** |
 
 **Best practice:** Treat **one release = one atomic deploy**:
 
@@ -48,12 +48,12 @@
 3. **Download** route and **update** route must read from **that same folder/object prefix** (or the same “current release” pointer), so they cannot drift.
 4. After deploy, CI runs **route health + artifact parity** gates (`esi-desktop-release-gates.md`).
 
-**Do you *have* to automate?** No — but for “we need to make sure this happens,” **automation (or one mandatory script) is the reliable answer.** Manual upload should only be a fallback with a checklist and two-person review.
+**Do you *have* to automate?** No but for “we need to make sure this happens,” **automation (or one mandatory script) is the reliable answer.** Manual upload should only be a fallback with a checklist and two-person review.
 
 **Implementation sketch (when desktop returns to the repo):**
 
 - **GitHub Actions `workflow_dispatch` or `push` tags:** `electron-builder --win` → upload `dist/*.exe`, `*.blockmap`, `latest.yml` → trigger web deploy if the web app serves those files.
-- **Version source:** bump `package.json` / `electron-builder` version **once**; `latest.yml` is generated from that build — never hand-edit version in YAML without matching the binary.
+- **Version source:** bump `package.json` / `electron-builder` version **once**; `latest.yml` is generated from that build never hand-edit version in YAML without matching the binary.
 
 ## Staging vs production (recommended workflow)
 
@@ -64,9 +64,9 @@
 | Stage | What happens | Who / how |
 |--------|----------------|-----------|
 | **Test / staging** | On each candidate build (e.g. every push to `main` or every tagged beta), CI **automatically** uploads the full bundle to a **staging** path or preview URL. | Fully automatic after gates that are safe for non-prod (build succeeds, basic smoke). |
-| **Production (“main”)** | The **same** artifacts (or a rebuild from the **same git SHA** after approval) deploy to the URL your **public** Download + stable OTA use. | **Blocked until approval** — not an informal “did someone say yes in Slack?” |
+| **Production (“main”)** | The **same** artifacts (or a rebuild from the **same git SHA** after approval) deploy to the URL your **public** Download + stable OTA use. | **Blocked until approval** not an informal “did someone say yes in Slack?” |
 
-**Does this sound good?** Yes — it matches how teams avoid shipping broken installers to everyone while still testing end-to-end updates.
+**Does this sound good?** Yes it matches how teams avoid shipping broken installers to everyone while still testing end-to-end updates.
 
 **Important details**
 
@@ -76,7 +76,7 @@
 
 2. **Approval should live in CI, not memory**  
    - Use **GitHub Environments** (or equivalent) with **required reviewers** on the job that uploads to prod.  
-   - That *is* the automated “ask every time”: the pipeline **pauses** until a maintainer clicks **Approve** — then it promotes to main.
+   - That *is* the automated “ask every time”: the pipeline **pauses** until a maintainer clicks **Approve** then it promotes to main.
 
 3. **Versioning**  
    - Staging can use **prerelease** SemVer (`0.3.0-beta.2`) on a **staging feed only**; stable feed stays `MAJOR.MINOR.PATCH` only (see “Stable feed rule” above).  
@@ -153,7 +153,7 @@ Use this as a backlog of “desktop + release hygiene” topics beyond versionin
 - **Offline / air-gapped:** explicit UX (“can’t check for updates”) vs silent failure.
 
 ### Operations & resilience
-- **Immutable archive** of shipped installers + `latest.yml` (S3 versioning, GitHub Releases) for **support and forensics** — not only “current” files.
+- **Immutable archive** of shipped installers + `latest.yml` (S3 versioning, GitHub Releases) for **support and forensics** not only “current” files.
 - **Certificate expiry calendar** for code signing; renew before builds break.
 - **Synthetic monitoring:** ping prod **update** + **download** routes on a schedule; alert on non-200.
 - **Staged rollout (optional):** internal ring → % of users → 100% if you add that layer later (custom or third-party update service).
@@ -161,19 +161,19 @@ Use this as a backlog of “desktop + release hygiene” topics beyond versionin
 ### Engineering quality
 - **Crash-free rate / update success** metrics (even minimal) to know if a release regressed adoption.
 - **Supply chain:** pin Electron; track **CVEs**; optional **SBOM** for compliance.
-- **Update failure UX:** disk full, permission denied, download interrupted — retriable, human-readable errors.
+- **Update failure UX:** disk full, permission denied, download interrupted retriable, human-readable errors.
 
 ## How to make the process better over time
 
-1. **Tighten feedback loops:** after each prod ship, check adoption (rough version histogram) and crash spike in the first 24–48h.
+1. **Tighten feedback loops:** after each prod ship, check adoption (rough version histogram) and crash spike in the first 24-48h.
 2. **CI summary artifacts:** every run posts **version, SHA, staging URL** into the workflow summary so QA never hunts for links.
 3. **Postmortem template** for bad releases (what broke gates, what we add to `esi-desktop-test-matrix.md`).
 4. **One owner per release** (name in checklist) so approval and comms don’t get dropped.
-5. **Rehearse rollback** as “ship hotfix **N+1**” — not reverting files in place — so the team isn’t deciding under fire.
+5. **Rehearse rollback** as “ship hotfix **N+1**” not reverting files in place so the team isn’t deciding under fire.
 
 ## Crashes, user feedback, and usage (web + desktop)
 
-For **MVP**: how users **send crash reports**, how the team **learns from failures**, **other feedback channels**, and a **non-AI** plan to record **how users use web vs desktop** — see **`esi-mvp-feedback-usage-and-observability.md`**.
+For **MVP**: how users **send crash reports**, how the team **learns from failures**, **other feedback channels**, and a **non-AI** plan to record **how users use web vs desktop** see **`esi-mvp-feedback-usage-and-observability.md`**.
 
-Desktop-specific crash contract: `esi-desktop-contract.md` — **Crash reporting & diagnostics**.
+Desktop-specific crash contract: `esi-desktop-contract.md` **Crash reporting & diagnostics**.
 

@@ -26,7 +26,7 @@ export type SketchLayer = {
   draw: (rc: RoughCanvas, progress: number) => void;
 };
 
-/** Left — voluminous polka coat (lavender wash). */
+/** Left voluminous polka coat (lavender wash). */
 function figureKrasnikov(rc: RoughCanvas, progress: number) {
   const cx = 168;
   const t = Math.min(1, progress);
@@ -84,7 +84,7 @@ function figureKrasnikov(rc: RoughCanvas, progress: number) {
   }
 }
 
-/** Center — Schiaparelli strapless + wide hat. */
+/** Center Schiaparelli strapless + wide hat. */
 function figureSchiaparelli(rc: RoughCanvas, progress: number) {
   const cx = 480;
   const t = Math.min(1, progress);
@@ -127,7 +127,7 @@ function figureSchiaparelli(rc: RoughCanvas, progress: number) {
   }
 }
 
-/** Right — Nina Ricci polka mini + wing cape. */
+/** Right Nina Ricci polka mini + wing cape. */
 function figureNinaRicci(rc: RoughCanvas, progress: number) {
   const cx = 792;
   const t = Math.min(1, progress);

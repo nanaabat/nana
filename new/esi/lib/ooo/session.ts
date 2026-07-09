@@ -1,5 +1,5 @@
 /**
- * Build authenticated OOO session payload — entitlements + engine endpoint + profiles.
+ * Build authenticated OOO session payload entitlements + engine endpoint + profiles.
  * Loaded after Esi sign-in (web + desktop).
  */
 
@@ -53,7 +53,7 @@ export type OooSessionPayload = {
     engine_profile_id: string;
     ooo_endpoint: string;
   };
-  /** Local only: Supabase not configured — session works without login. */
+  /** Local only: Supabase not configured session works without login. */
   dev_preview?: boolean;
   /** OOO vault ids linked to this user's Esi projects (Rhino late-join handoff). */
   linked_vaults?: Array<{ vault_id: string; esi_project_id: string; esi_project_url: string }>;

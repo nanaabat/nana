@@ -1,4 +1,4 @@
-/** Branch / merge story diagram — fills the stage, not a postage stamp. */
+/** Branch / merge story diagram fills the stage, not a postage stamp. */
 
 export function CloserBranchDiagram({ mode, tone = "light" }: { mode: "branch" | "merge"; tone?: "light" | "ink" }) {
   const isMerge = mode === "merge";

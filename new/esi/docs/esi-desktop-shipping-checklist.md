@@ -1,16 +1,16 @@
-# Esi Desktop — Pre-flight shipping checklist
+# Esi Desktop Pre-flight shipping checklist
 
 Run this **before** promoting a desktop build to production (or before calling a release “done”).  
 It ties together versioning, CI gates, and QA.
 
 **Related docs**
 
-- `esi-environments-test-vs-main.md` — **test-esi-web** / **main-esi-web** and **test-esi-desktop** / **main-esi-desktop**
-- `esi-mvp-feedback-usage-and-observability.md` — crashes, feedback, usage (web + desktop)
-- `esi-desktop-operations.md` — version naming, OTA bundle, policy
-- `esi-desktop-release-gates.md` — what CI must enforce
-- `esi-desktop-test-matrix.md` — automated + manual cases per release
-- `esi-desktop-contract.md` — API, security, identity/sync expectations
+- `esi-environments-test-vs-main.md` **test-esi-web** / **main-esi-web** and **test-esi-desktop** / **main-esi-desktop**
+- `esi-mvp-feedback-usage-and-observability.md` crashes, feedback, usage (web + desktop)
+- `esi-desktop-operations.md` version naming, OTA bundle, policy
+- `esi-desktop-release-gates.md` what CI must enforce
+- `esi-desktop-test-matrix.md` automated + manual cases per release
+- `esi-desktop-contract.md` API, security, identity/sync expectations
 
 ---
 
@@ -23,10 +23,10 @@ It ties together versioning, CI gates, and QA.
 
 ## 2. Version & artifacts
 
-- [ ] **SemVer bumped** vs **currently published** stable (strictly greater — see § “Slight fixes” below).
-- [ ] **CI guard:** Pushes to `staging` run `.github/scripts/verify-desktop-semver-bump.mjs` — if anything under `new/esi/new/desktop/` changes (except `package-lock.json` / `.md`), `package.json` **`version` must change** in the same push or the workflow **fails** before build.
+- [ ] **SemVer bumped** vs **currently published** stable (strictly greater see § “Slight fixes” below).
+- [ ] **CI guard:** Pushes to `staging` run `.github/scripts/verify-desktop-semver-bump.mjs` if anything under `new/esi/new/desktop/` changes (except `package-lock.json` / `.md`), `package.json` **`version` must change** in the same push or the workflow **fails** before build.
 - [ ] Built artifacts match policy: `latest.yml` + installer + `.blockmap` for the same version.
-- [ ] **`latest.yml`, installer, and `.blockmap` deployed in one step** (CI job or single publish script) so new installs and OTA cannot drift — see `esi-desktop-operations.md` (“Publishing to the web”).
+- [ ] **`latest.yml`, installer, and `.blockmap` deployed in one step** (CI job or single publish script) so new installs and OTA cannot drift see `esi-desktop-operations.md` (“Publishing to the web”).
 - [ ] `latest.yml` `path` / `version` match the files actually uploaded to the release location.
 - [ ] Download URL and update-feed URL both resolve to **this** release (no mixed versions).
 
@@ -74,7 +74,7 @@ Details: `esi-desktop-release-gates.md`.
 ## 7. Operations
 
 - [ ] Monitoring/alerts for auth, pairing, upload, and update routes (as applicable).
-- [ ] **Rollback plan:** forward-fix only — next release is a **higher** version (see operations doc).
+- [ ] **Rollback plan:** forward-fix only next release is a **higher** version (see operations doc).
 - [ ] Support knows: version string, build ID, where to download full installer if OTA fails.
 
 ---
@@ -87,7 +87,7 @@ Details: `esi-desktop-release-gates.md`.
 
 ---
 
-## Slight fixes — how users already on a version get them
+## Slight fixes how users already on a version get them
 
 Electron’s auto-updater compares **SemVer strings**. If the fix ships under the **same** version as what users have installed, clients will **not** treat it as an update.
 

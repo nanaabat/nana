@@ -36,7 +36,7 @@ export function resolveOooAccess(params: {
   requireSubscription: boolean;
   subscription: SubscriptionSummary | null;
   hasCommitModule: boolean;
-  /** ESI_ADMIN_EMAILS / team admins — unlock beta without Stripe. */
+  /** ESI_ADMIN_EMAILS / team admins unlock beta without Stripe. */
   isStaff?: boolean;
 }): { ready: boolean; block_reason?: AccessBlockReason } {
   if (!params.hasCommitModule) {

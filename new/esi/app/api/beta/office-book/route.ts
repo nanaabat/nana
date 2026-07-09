@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     if (result.reason === "slot_unavailable") {
       return jsonError(request, 409, {
         code: "slot_unavailable",
-        message: "That time was just taken — pick another slot",
+        message: "That time was just taken pick another slot",
       });
     }
     if (result.reason === "invalid_slot") {

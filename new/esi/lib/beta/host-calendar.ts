@@ -237,15 +237,15 @@ export function buildHostIcsFeed(events: HostCalendarEvent[], hostEmail: string)
     "PRODID:-//Esi//Beta Host Calendar//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "X-WR-CALNAME:Esi Beta — Host prep",
+    "X-WR-CALNAME:Esi Beta Host prep",
     `X-WR-TIMEZONE:${config.timezone}`,
   ];
 
   for (const ev of events) {
     const title =
       ev.kind === "intro"
-        ? `Beta intro — ${ev.member_email}`
-        : `Beta office hours — ${ev.member_email}`;
+        ? `Beta intro ${ev.member_email}`
+        : `Beta office hours ${ev.member_email}`;
     const undone = ev.prep.checklist.filter((c) => !c.done).length;
     const desc = [
       `Type: ${ev.kind}`,

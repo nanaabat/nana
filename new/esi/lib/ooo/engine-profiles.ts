@@ -1,5 +1,5 @@
 /**
- * Selectable OOO engine profiles — named bundles + behavior variants (ADR-011).
+ * Selectable OOO engine profiles named bundles + behavior variants (ADR-011).
  */
 
 import { buildOOOEchoBundleManifest } from "@/lib/ooo/echo-model";
@@ -54,7 +54,7 @@ function profileFromBundle(
     label: opts?.label ?? (isMvp1 ? OOO_MVP1_SHIP.label : bundle.bundle_code.replace(/^OOO-/, "")),
     description:
       opts?.description ??
-      (isMvp1 ? `${OOO_MVP1_SHIP.tagline} — ${OOO_MVP1_SHIP.scope}` : bundle.formula),
+      (isMvp1 ? `${OOO_MVP1_SHIP.tagline} ${OOO_MVP1_SHIP.scope}` : bundle.formula),
     bundle_code: bundle.bundle_code,
     bundle_revision: bundle.bundle_revision,
     formula: bundle.formula,
@@ -99,7 +99,7 @@ export function buildEngineProfilesForUser(
         ...profileFromBundle(bundle),
         id: `${bundle.id}@merge-classic`,
         label: `${OOO_MVP1_SHIP.label} · Merge room`,
-        description: `${OOO_MVP1_SHIP.tagline} — human merge (Merge v1)`,
+        description: `${OOO_MVP1_SHIP.tagline} human merge (Merge v1)`,
         merge_module: "OOO-MERGE-1",
         is_default: false,
       });

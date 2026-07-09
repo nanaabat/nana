@@ -1,5 +1,5 @@
 /**
- * Rich preview dataset — 7 vaults × many versions, public feed with photo/video moments.
+ * Rich preview dataset 7 vaults × many versions, public feed with photo/video moments.
  * Used by /demo/* routes (no database required).
  */
 
@@ -26,7 +26,7 @@ function demoImage(seed: string, w = 1400, h = 900): string {
   return `https://picsum.photos/seed/esi-${seed}/${w}/${h}`;
 }
 
-/** Short loop — reliable for feed cards */
+/** Short loop reliable for feed cards */
 export const DEMO_VIDEO_URL =
   "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
@@ -147,7 +147,7 @@ export const DEMO_PUBLIC_PROFILE: PublicProfile = {
   handle: DEMO_HANDLE,
   displayName: "Nana A.",
   tagline: "Automotive surfacing · pavilion work · the studio behind the feed",
-  bio: "I post the real work — WIP in Rhino, review nights, and the moments between commits. Every vault is a time machine you can scrub.",
+  bio: "I post the real work WIP in Rhino, review nights, and the moments between commits. Every vault is a time machine you can scrub.",
   avatarUrl: demoImage("avatar", 400, 400),
 };
 
@@ -178,7 +178,7 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     id: "demo-m1",
     kind: "media",
     visibility: "public",
-    caption: "Night session — surfacing the shoulder line before tomorrow's review.",
+    caption: "Night session surfacing the shoulder line before tomorrow's review.",
     createdAt: daysAgo(1, 22),
     mediaUrl: demoImage("night-session", 900, 1200),
     mediaKind: "photo",
@@ -187,7 +187,7 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     id: "demo-m2",
     kind: "media",
     visibility: "public",
-    caption: "Timelapse of the pavilion mesh coming together — 40 minutes compressed.",
+    caption: "Timelapse of the pavilion mesh coming together 40 minutes compressed.",
     createdAt: daysAgo(3, 16),
     mediaUrl: DEMO_VIDEO_URL,
     mediaKind: "video",
@@ -196,7 +196,7 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     id: "demo-m3",
     kind: "project",
     visibility: "public",
-    caption: "GT surfacing study hit v12 — full Chronicle on the vault.",
+    caption: "GT surfacing study hit v12 full Chronicle on the vault.",
     createdAt: daysAgo(2),
     projectId: "demo-v1",
     projectTitle: "GT surfacing study",
@@ -206,7 +206,7 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     id: "demo-m4",
     kind: "media",
     visibility: "public",
-    caption: "Clay + screen — how I compare before locking a surface.",
+    caption: "Clay + screen how I compare before locking a surface.",
     createdAt: daysAgo(5),
     mediaUrl: demoImage("clay-screen", 1200, 900),
     mediaKind: "photo",
@@ -215,14 +215,14 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     id: "demo-m5",
     kind: "live",
     visibility: "public",
-    caption: "Live from the studio — robot arm iteration printing now.",
+    caption: "Live from the studio robot arm iteration printing now.",
     createdAt: daysAgo(6, 11),
   },
   {
     id: "demo-m6",
     kind: "media",
     visibility: "public",
-    caption: "Behind the presentation deck — layout pass in Illustrator.",
+    caption: "Behind the presentation deck layout pass in Illustrator.",
     createdAt: daysAgo(8),
     mediaUrl: demoImage("deck-layout", 1200, 800),
     mediaKind: "photo",
@@ -231,7 +231,7 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     id: "demo-m7",
     kind: "project",
     visibility: "public",
-    caption: "Robot arm vault — 15 commits, branch at v09.",
+    caption: "Robot arm vault 15 commits, branch at v09.",
     createdAt: daysAgo(4),
     projectId: "demo-v4",
     projectTitle: "Robot arm .3dm",
@@ -241,7 +241,7 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     id: "demo-m8",
     kind: "media",
     visibility: "public",
-    caption: "Walking the gallery install mock-up — scale check on site.",
+    caption: "Walking the gallery install mock-up scale check on site.",
     createdAt: daysAgo(10),
     mediaUrl: DEMO_VIDEO_URL,
     mediaKind: "video",

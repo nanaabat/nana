@@ -2,10 +2,10 @@
 
 This doc defines **two version lines** that work together:
 
-1. **Module majors** (`OOO-MAP-2`, `OOO-PTR-1`, …) — **independent** per pillar. Numbers **do not have to match** across pillars (MAP can be `2` while PTR stays `1`).
-2. **Named bundle revision** (`OOO-ECHO-r7`, `OOO-MOMENT-r3`, …) — **one monotonic counter per bundle name**. It bumps whenever **that bundle’s published pins** change.
+1. **Module majors** (`OOO-MAP-2`, `OOO-PTR-1`, …) **independent** per pillar. Numbers **do not have to match** across pillars (MAP can be `2` while PTR stays `1`).
+2. **Named bundle revision** (`OOO-ECHO-r7`, `OOO-MOMENT-r3`, …) **one monotonic counter per bundle name**. It bumps whenever **that bundle’s published pins** change.
 
-**Rule of thumb:** *Every change to what a named bundle actually ships (any module pin or membership) bumps that bundle’s **r** by +1 for that deploy — even if several modules changed at once.*
+**Rule of thumb:** *Every change to what a named bundle actually ships (any module pin or membership) bumps that bundle’s **r** by +1 for that deploy even if several modules changed at once.*
 
 ---
 
@@ -112,7 +112,7 @@ Future bundles (Moment, Trace): add `buildOOOMomentBundleManifest()` (or shared 
 
 ## See also
 
-- [`docs/ooo-pulse-codenames.md`](ooo-pulse-codenames.md) — **designer-facing pulse names** when specific pillars bump (Moment, Trace, Echo, Confluence, …)  
-- [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md) — Echo pillar table + formula  
-- [`docs/ooo-module-registry.md`](ooo-module-registry.md) — module semantics  
-- [`docs/ooo-bundle-matrix.md`](ooo-bundle-matrix.md) — which modules each tier includes
+- [`docs/ooo-pulse-codenames.md`](ooo-pulse-codenames.md) **designer-facing pulse names** when specific pillars bump (Moment, Trace, Echo, Confluence, …)  
+- [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md) Echo pillar table + formula  
+- [`docs/ooo-module-registry.md`](ooo-module-registry.md) module semantics  
+- [`docs/ooo-bundle-matrix.md`](ooo-bundle-matrix.md) which modules each tier includes

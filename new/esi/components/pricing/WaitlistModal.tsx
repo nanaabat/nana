@@ -11,7 +11,7 @@ type WaitlistModalProps = {
   onSuccess: () => void;
 };
 
-/** @deprecated Prefer navigating to `/waitlist` — kept for legacy embeds. */
+/** @deprecated Prefer navigating to `/waitlist` kept for legacy embeds. */
 export function WaitlistModal({ tierId, onClose, onSuccess }: WaitlistModalProps) {
   const tier = pricingTiers[tierId];
 

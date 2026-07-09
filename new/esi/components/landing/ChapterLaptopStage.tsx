@@ -11,7 +11,7 @@ type Props = {
   renderScreen: (id: (typeof LANDING_CHAPTERS)[number]["id"], active: boolean, beat: number) => ReactNode;
 };
 
-/** One laptop for all chapters — screen slides flop on chapter change. */
+/** One laptop for all chapters screen slides flop on chapter change. */
 export function ChapterLaptopStage({ activeIndex, beat, flopDirection = 1, renderScreen }: Props) {
   const prevIndex = useRef(activeIndex);
   const [exitIndex, setExitIndex] = useState<number | null>(null);

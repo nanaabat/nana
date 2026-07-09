@@ -8,7 +8,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** MacBook Neo–style laptop — slides in from the left with James's bottoms. */
+/** MacBook Neo-style laptop slides in from the left with James's bottoms. */
 export function FashionCollabLaptop({ enter, join, children }: Props) {
   const style = {
     "--fc-laptop-enter": enter,

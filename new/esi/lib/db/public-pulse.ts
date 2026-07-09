@@ -1,7 +1,7 @@
 import { getActivitySummaryBeta } from "@/lib/db/activity";
 import type { PublicPulseSummary } from "@/types/profile";
 
-/** Public, anonymized pulse — only when owner opted in. */
+/** Public, anonymized pulse only when owner opted in. */
 export async function getPublicPulseSummary(userId: string): Promise<PublicPulseSummary> {
   const summary = await getActivitySummaryBeta({
     userId,

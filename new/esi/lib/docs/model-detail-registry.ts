@@ -1,4 +1,4 @@
-/** Model detail pages — grounded in lib/product/product-pages.ts (not LLM card chrome). */
+/** Model detail pages grounded in lib/product/product-pages.ts (not LLM card chrome). */
 
 import { productPages } from "@/lib/product/product-pages";
 import { ESI_DESK } from "@/lib/copy/brand";
@@ -59,16 +59,16 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     intro: echo.subhead,
     strengths: echo.chapters.map((c) => `${c.strong} ${c.soft}: ${c.body}`),
     limitations: [
-      "Echo for Rhino is a beta connector — keep your usual local saves.",
+      "Echo for Rhino is a beta connector. Keep your usual local saves.",
       "Rhino live capture requires Windows and Rhino 7 or 8; Studio works in the browser.",
     ],
     tools: echo.pillars.map((p) => p.title),
     pricing: {
       name: "Echo (Pro beta)",
-      input: "—",
-      cacheWrite: "—",
-      cacheRead: "—",
-      output: "—",
+      input: "-",
+      cacheWrite: "-",
+      cacheRead: "-",
+      output: "-",
     },
     pricingSectionLeads: [
       "Echo is included with Pro during beta (invite code). It is a product model, not a token-billed LLM.",
@@ -103,10 +103,10 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     tools: orwrd.pillars.map((p) => p.title),
     pricing: {
       name: "Orwrd (plan feature)",
-      input: "—",
-      cacheWrite: "—",
-      cacheRead: "—",
-      output: "—",
+      input: "-",
+      cacheWrite: "-",
+      cacheRead: "-",
+      output: "-",
     },
     pricingSectionLeads: ["Orwrd is a product model for design lineage. Availability follows your plan."],
     pricingNote: "Product: /product/orwrd",
@@ -139,13 +139,13 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     tools: inum.pillars.map((p) => p.title),
     pricing: {
       name: "Inum (plan feature)",
-      input: "—",
-      cacheWrite: "—",
-      cacheRead: "—",
-      output: "—",
+      input: "-",
+      cacheWrite: "-",
+      cacheRead: "-",
+      output: "-",
     },
     pricingSectionLeads: [
-      "Inum is the CAD multiverse — move across tools without manual export and re-open.",
+      "Inum is the CAD multiverse. Move across tools without manual export and re-open.",
     ],
     pricingNote: "Open Studio: /studio · Product: /product/inum",
     h1Variant: "ai",

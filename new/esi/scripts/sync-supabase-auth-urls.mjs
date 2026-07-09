@@ -59,7 +59,7 @@ const REQUIRED = [
   "http://127.0.0.1:3000/**",
 ];
 
-/** Production project — set Site URL to tryesi.com when syncing. */
+/** Production project set Site URL to tryesi.com when syncing. */
 const DEFAULT_SITE_URL_BY_REF = {
   etboiirlkvsrlfgwwsaj: "https://tryesi.com",
   yxpoedffiylcjpbhzumt: "https://esi-test.vercel.app",

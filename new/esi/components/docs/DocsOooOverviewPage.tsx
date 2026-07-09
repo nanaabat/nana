@@ -15,48 +15,48 @@ export function DocsOooOverviewPage() {
   return (
     <DocsArticle breadcrumb="Platform" title="How Esi remembers" toc={toc}>
       <p className="docs-lead">
-        Esi is the design time machine — web, {ESI_DESK}, portfolio, and connectors. Under the product sits a design-memory
+        Esi is the design time machine web, {ESI_DESK}, portfolio, and connectors. Under the product sits a design-memory
         platform that keeps vault history ordered, syncs checkpoints, and powers scrubbing, branching, and restore.
       </p>
 
       <h2 id="what">What Esi remembers</h2>
       <ul className="docs-pricing-ul">
         <li>
-          <strong>Vault timeline</strong> — every save can become a checkpoint on the Chronicle.
+          <strong>Vault timeline</strong> every save can become a checkpoint on the Chronicle.
         </li>
         <li>
-          <strong>Folder pairing</strong> — disk folders map to vault lanes (model, drawings, presentation, other).
+          <strong>Folder pairing</strong> disk folders map to vault lanes (model, drawings, presentation, other).
         </li>
         <li>
-          <strong>File memory</strong> — binaries, previews, and sidecars stay with each state.
+          <strong>File memory</strong> binaries, previews, and sidecars stay with each state.
         </li>
         <li>
-          <strong>Time machine</strong> — scrub to any commit and move “now” through history.
+          <strong>Time machine</strong> scrub to any commit and move “now” through history.
         </li>
         <li>
-          <strong>Branch &amp; merge</strong> — human-reviewed converge; no silent overwrites on design binaries.
+          <strong>Branch &amp; merge</strong> human-reviewed converge; no silent overwrites on design binaries.
         </li>
         <li>
-          <strong>Export &amp; restore</strong> — download exact files from any moment on the timeline.
+          <strong>Export &amp; restore</strong> download exact files from any moment on the timeline.
         </li>
       </ul>
 
       <h2 id="models">Three models</h2>
       <ul className="docs-pricing-ul">
         <li>
-          <strong>Echo</strong> — past → present: capture, branch, merge, land any checkpoint.{" "}
+          <strong>Echo</strong> past → present: capture, branch, merge, land any checkpoint.{" "}
           <Link href="/docs/get-started/models-pricing/echo" className="docs-inline-link">
             Docs
           </Link>
         </li>
         <li>
-          <strong>Orwrd</strong> — present → future: inherit, suggestions, rejoin, or fork.{" "}
+          <strong>Orwrd</strong> present → future: inherit, suggestions, rejoin, or fork.{" "}
           <Link href="/docs/get-started/models-pricing/orwrd" className="docs-inline-link">
             Docs
           </Link>
         </li>
         <li>
-          <strong>Inum</strong> — multi-universe: scrub, compare, restore across surfaces.{" "}
+          <strong>Inum</strong> multi-universe: scrub, compare, restore across surfaces.{" "}
           <Link href="/docs/get-started/models-pricing/inum" className="docs-inline-link">
             Docs
           </Link>
@@ -81,7 +81,7 @@ export function DocsOooOverviewPage() {
 
       <h2 id="privacy">What we publish</h2>
       <p className="docs-prose">
-        These pages cover capabilities, setup, and support. Low-level protocols and engine registries are not public —
+        These pages cover capabilities, setup, and support. Low-level protocols and engine registries are not public 
         that keeps patentable work protected while studios still get clear product docs. Partners who need a technical
         review:{" "}
         <a href="mailto:support@esi.design" className="docs-inline-link">

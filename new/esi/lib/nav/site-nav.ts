@@ -1,11 +1,11 @@
-/** Top-level marketing nav — Product dropdown + Enterprise + Pricing, Resources, Contact sales, Download. */
+/** Top-level marketing nav: Product dropdown + Enterprise + Pricing, Resources, Contact sales, Download. */
 
 export type SiteNavLink = {
   label: string;
   href: string;
 };
 
-/** Product line — names + blurbs shown in the Product hover menu. */
+/** Product line: names + blurbs shown in the Product hover menu. */
 export type ProductNavLink = SiteNavLink & {
   blurb: string;
 };
@@ -19,17 +19,17 @@ export const productNavLinks: readonly ProductNavLink[] = [
   {
     label: "ORWRD",
     href: "/product/orwrd",
-    blurb: "Present → future. Complete the next build — with suggestions.",
+    blurb: "Present → future. Complete the next build, with suggestions.",
   },
   {
     label: "INUM",
     href: "/product/inum",
-    blurb: "CAD multiverse — without manual export and re-open.",
+    blurb: "CAD multiverse, without manual export and re-open.",
   },
   {
     label: "MIST",
     href: "/product/mist",
-    blurb: "Collaboration on the same file — live on one vault.",
+    blurb: "Collaboration on the same file, live on one vault.",
   },
 ] as const;
 
@@ -43,7 +43,7 @@ export const primaryNavLinks: readonly SiteNavLink[] = [
 ] as const;
 
 export const CONTACT_SALES_HREF = "/contact-sales";
-/** Public ESI Desk download page — header Download navigates here. */
+/** Public ESI Desk download page: header Download navigates here. */
 export const ESI_DESK_DOWNLOAD_HREF = "/download/desktop";
 /** Direct Windows installer file (used by the download page CTA / auto-start). */
 export const ESI_DESK_INSTALLER_HREF = "/api/desktop/download/windows";

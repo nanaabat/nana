@@ -56,7 +56,7 @@ function HouseLabel({
   );
 }
 
-/** Ch 1 — parent → child → grandchild (generational inheritance). */
+/** Ch 1 parent → child → grandchild (generational inheritance). */
 export function InheritDiagram({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const w = 800;
@@ -100,7 +100,7 @@ export function InheritDiagram({ drawProgress }: ProgressProps) {
   );
 }
 
-/** Ch 2 — peel from parent, solo work, rejoin trunk. */
+/** Ch 2 peel from parent, solo work, rejoin trunk. */
 export function RejoinDiagram({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const w = 800;
@@ -153,7 +153,7 @@ export function RejoinDiagram({ drawProgress }: ProgressProps) {
   );
 }
 
-/** Ch 3 — licensed fork from another studio's design. */
+/** Ch 3 licensed fork from another studio's design. */
 export function ForkDiagram({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const w = 800;

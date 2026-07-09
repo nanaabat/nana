@@ -95,7 +95,7 @@ export function PublicChronicleScrubber({ frames, index, onIndexChange }: Props)
         <div className="esi-tm-scrub__thumb" style={{ left: `${progress * 100}%` }} aria-hidden />
       </div>
 
-      <p className="esi-tm-scrub__hint">Scrub the machine — the vault project updates in the viewport</p>
+      <p className="esi-tm-scrub__hint">Scrub the machine the vault project updates in the viewport</p>
     </div>
   );
 }

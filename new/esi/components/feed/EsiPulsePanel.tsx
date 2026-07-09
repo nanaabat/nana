@@ -44,8 +44,8 @@ export function EsiPulsePanel({
       momentum: ["Steady pulse.", "Rhythm forming.", "Timeline breathing.", "Craft in motion."],
       wellDone: ["Strong pulse.", "Deep week.", "Vault alive.", "Keep the thread."],
       exceptional: ["Exceptional rhythm.", "Elite consistency.", "Time on your side.", "Full Chronicle energy."],
-      empty: ["Pair a vault to start your pulse.", "Initialize a vault — pulse begins with one commit."],
-      none: ["One commit lights the grid.", "Your pulse starts today.", "Make a moment — the grid responds."],
+      empty: ["Pair a vault to start your pulse.", "Initialize a vault pulse begins with one commit."],
+      none: ["One commit lights the grid.", "Your pulse starts today.", "Make a moment the grid responds."],
     } as const;
 
     if (!hasProjects) return pools.empty[seed % pools.empty.length];
@@ -62,11 +62,11 @@ export function EsiPulsePanel({
   }, [activityStats.currentStreakDays, hasProjects, momentumRange]);
 
   const momentumShareText = useMemo(() => {
-    if (!hasProjects) return "Esi — Pair a vault to start your pulse.";
+    if (!hasProjects) return "Esi Pair a vault to start your pulse.";
     const streak = activityStats.currentStreakDays;
     const rangeLabel = momentumRange === "week" ? "this week" : "this month";
-    if (streak <= 0) return `Esi — Fresh pulse ${rangeLabel}.`;
-    return `Esi — ${momentumMessage} (${streak}d streak ${rangeLabel}).`;
+    if (streak <= 0) return `Esi Fresh pulse ${rangeLabel}.`;
+    return `Esi ${momentumMessage} (${streak}d streak ${rangeLabel}).`;
   }, [activityStats.currentStreakDays, hasProjects, momentumMessage, momentumRange]);
 
   async function copyMomentum() {
@@ -87,7 +87,7 @@ export function EsiPulsePanel({
           <p id="esi-pulse-heading" className="esi-pulse__metric">
             {activityTotal.toLocaleString()}
           </p>
-          <p className="esi-pulse__sub">Days your timeline moved — commits & new vaults</p>
+          <p className="esi-pulse__sub">Days your timeline moved commits & new vaults</p>
         </div>
 
         <div className="esi-pulse__tabs" role="tablist" aria-label="Pulse views">
@@ -133,7 +133,7 @@ export function EsiPulsePanel({
               {activityStats.currentStreakDays >= 7
                 ? "Your Chronicle has a heartbeat."
                 : activityStats.currentStreakDays >= 1
-                  ? "Keep showing up — the grid remembers."
+                  ? "Keep showing up the grid remembers."
                   : "One commit starts the streak."}
             </p>
           </div>

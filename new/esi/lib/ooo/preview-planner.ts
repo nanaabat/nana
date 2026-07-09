@@ -12,7 +12,7 @@ export interface PreviewPlan {
   manifest: Record<string, unknown>;
 }
 
-/** Declared 3D lane — includes proprietary formats that still need a licensed converter on the server. */
+/** Declared 3D lane includes proprietary formats that still need a licensed converter on the server. */
 const THREE_D_EXT = new Set([
   "obj",
   "fbx",

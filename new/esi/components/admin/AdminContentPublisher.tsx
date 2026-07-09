@@ -220,7 +220,7 @@ export function AdminContentPublisher({ kind }: { kind: ContentKind }) {
       await load();
       setNotice(
         publishOverride
-          ? "Published — live on the landing page."
+          ? "Published live on the landing page."
           : editingId
             ? "Saved."
             : "Created."
@@ -514,7 +514,7 @@ export function AdminContentPublisher({ kind }: { kind: ContentKind }) {
               >
                 <label>
                   <span className="esi-admin-publish__field-label">Title</span>
-                  <input value={teamForm.title} onChange={(e) => onTitleChange(e.target.value)} placeholder="On disk, on the web — pair once, sync forever" required />
+                  <input value={teamForm.title} onChange={(e) => onTitleChange(e.target.value)} placeholder="On disk, on the web pair once, sync forever" required />
                 </label>
                 <div className="esi-admin-publish__row">
                   <label>

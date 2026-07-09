@@ -8,7 +8,7 @@ import { fetchPublishedChangelog } from "@/lib/db/team-content";
 export const metadata: Metadata = {
   title: "Changelog · Esi",
   description:
-    "Features on the Esi timeline — pair & commit, scrub the Chronicle, lineage, reunion, fork, and more.",
+    "Features on the Esi timeline pair & commit, scrub the Chronicle, lineage, reunion, fork, and more.",
 };
 
 export const dynamic = "force-dynamic";

@@ -1262,7 +1262,7 @@ button {
   overflow: hidden;
 }
 
-/* Slim context row — no primary nav button (use title bar ← or composer ×) */
+/* Slim context row no primary nav button (use title bar ← or composer ×) */
 .commit-workspace-bar {
   display: flex;
   align-items: center;
@@ -1491,7 +1491,7 @@ button {
   overflow: hidden;
 }
 
-/* Left Panel — Cursor-style Composer */
+/* Left Panel Cursor-style Composer */
 .project-v2__left-panel {
   width: 320px;
   min-width: 260px;

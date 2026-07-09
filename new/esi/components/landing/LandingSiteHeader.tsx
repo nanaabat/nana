@@ -9,7 +9,7 @@ import { SiteNavProductMenu } from "@/components/site/SiteNavProductMenu";
 import { CONTACT_SALES_HREF, ESI_DESK_DOWNLOAD_HREF, primaryNavLinks } from "@/lib/nav/site-nav";
 
 /**
- * Landing title bar — Product flyout + Pricing / Resources; menu drawer on phone & iPad.
+ * Landing title bar Product flyout + Pricing / Resources; menu drawer on phone & iPad.
  */
 export function LandingSiteHeader() {
   const { me, ready } = useLandingMe();

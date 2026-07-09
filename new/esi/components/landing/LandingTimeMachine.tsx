@@ -1,7 +1,7 @@
 /**
- * Landing time machine — universal abstract chronograph.
+ * Landing time machine universal abstract chronograph.
  *
- * One dial, no naming. No literal cars/planes/robots — just abstract design
+ * One dial, no naming. No literal cars/planes/robots just abstract design
  * artifacts that any maker reads into their own work:
  *   plan · 3D cube · spline · schematic · keyframe · frame · gear ·
  *   pen path · surface · layers · code · exploded view.
@@ -34,9 +34,9 @@ const STROKE_DIM = "rgba(255,255,255,0.45)";
 
 const PHASES = ["SKETCH", "BUILD", "REFINE", "LAUNCH"] as const;
 
-/** 12 abstract universal glyphs — same set for every maker. */
+/** 12 abstract universal glyphs same set for every maker. */
 const GLYPHS: GlyphKind[] = [
-  "plan",       // 12 o'clock — active "NOW"
+  "plan",       // 12 o'clock active "NOW"
   "cube",
   "spline",
   "schematic",
@@ -132,7 +132,7 @@ function Glyph({ kind }: { kind: GlyphKind }) {
         </g>
       );
     case "surface":
-      // Curved surface patch with isoparams — universal "form/surface"
+      // Curved surface patch with isoparams universal "form/surface"
       return (
         <g fill="none" stroke={STROKE} strokeWidth={sw}>
           <path d="M-7 -2 C -3 -5.5, 3 -5.5, 7 -2 C 7 1.5, 3 4, -3 3.5 C -7 3, -7 1, -7 -2 Z" />
@@ -141,7 +141,7 @@ function Glyph({ kind }: { kind: GlyphKind }) {
         </g>
       );
     case "layers":
-      // Three offset planes — universal "layered work / history"
+      // Three offset planes universal "layered work / history"
       return (
         <g fill="none" stroke={STROKE} strokeWidth={sw} strokeLinejoin="round">
           <path d="M-7 4 L -1 7 L 7 3 L 1 0 Z" />
@@ -198,7 +198,7 @@ export function LandingTimeMachine() {
             </linearGradient>
           </defs>
 
-          {/* Phase ring — labels engraved INSIDE so they never collide */}
+          {/* Phase ring labels engraved INSIDE so they never collide */}
           <g>
             <circle cx={cx} cy={cy} r={ringR.phase} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={1} />
             {[0, 90, 180, 270].map((angle, i) => {
@@ -245,7 +245,7 @@ export function LandingTimeMachine() {
             })}
           </g>
 
-          {/* Moments ring — 12 universal glyphs orbiting */}
+          {/* Moments ring 12 universal glyphs orbiting */}
           <g className="esi-landing__time-machine-ring esi-landing__time-machine-ring--moments">
             <circle cx={cx} cy={cy} r={ringR.moment} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={1} strokeDasharray="1 4" />
             {GLYPHS.map((kind, idx) => {

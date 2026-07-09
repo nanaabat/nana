@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Production OOO Core (ooo-esi-main) — separate from esi-test.
+ * Production OOO Core (ooo-esi-main) separate from esi-test.
  *
  * 1. Ensures GitHub secrets ESI_MAIN_OOO_CORE_* (not shared with test)
  * 2. Optionally creates Render service via API (RENDER_API_KEY in .env.local)
@@ -58,7 +58,7 @@ function resolveMainSecret() {
 function ensureMainSecretInEnvMainLocal(secret) {
   const file = path.join(__dirname, "..", ".env.main.local");
   if (!fs.existsSync(file)) {
-    console.error("Missing .env.main.local — copy from .env.main.local.example");
+    console.error("Missing .env.main.local copy from .env.main.local.example");
     process.exit(1);
   }
   let text = fs.readFileSync(file, "utf8");
@@ -102,7 +102,7 @@ async function renderApi(method, apiPath, body) {
 async function findOrCreateRenderService(secret) {
   const list = await renderApi("GET", "/v1/services?limit=100");
   if (!list) {
-    console.log("No RENDER_API_KEY — skip Render API (use dashboard blueprint sync)");
+    console.log("No RENDER_API_KEY skip Render API (use dashboard blueprint sync)");
     return false;
   }
   if (!list.ok) {
@@ -151,7 +151,7 @@ async function findOrCreateRenderService(secret) {
     console.log("\nCreate manually: dashboard.render.com → Blueprint → Sync render.yaml");
     return false;
   }
-  console.log("Created Render service ooo-esi-main — first build may take 10–15 min");
+  console.log("Created Render service ooo-esi-main first build may take 10-15 min");
   return true;
 }
 
@@ -209,7 +209,7 @@ function redeployTryesi() {
   );
   const m = r.stdout?.match(/esi-main-[a-z0-9]+-turksonnanaabaa-3361s-projects\.vercel\.app/);
   if (!m) {
-    console.warn("Could not find ready production deployment — redeploy from Vercel dashboard");
+    console.warn("Could not find ready production deployment redeploy from Vercel dashboard");
     return;
   }
   console.log(`Redeploying ${m[0]}…`);

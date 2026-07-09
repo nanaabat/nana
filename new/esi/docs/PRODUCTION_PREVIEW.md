@@ -2,15 +2,15 @@
 
 Opaque admin-preview host (not `p4x2q8.tryesi.com`). See [`RELEASE_STAGES.md`](RELEASE_STAGES.md).
 
-> **Full pipeline:** [`RELEASE_STAGES.md`](RELEASE_STAGES.md) — developer → admin beta → production.
+> **Full pipeline:** [`RELEASE_STAGES.md`](RELEASE_STAGES.md) developer → admin beta → production.
 
-**Problem:** Code can work on [esi-test](https://esi-test.vercel.app) but break on [tryesi.com](https://tryesi.com) because they use different Supabase projects, OOO hosts, and auth domains — and because `main` can drift ahead of `staging`.
+**Problem:** Code can work on [esi-test](https://esi-test.vercel.app) but break on [tryesi.com](https://tryesi.com) because they use different Supabase projects, OOO hosts, and auth domains and because `main` can drift ahead of `staging`.
 
 **Solution:** Three gates. Public users only see gate 3.
 
 ```
-staging push  →  m7k9n2.tryesi.com / esi-test   (developer — test backends)
-merge main    →  p4x2q8.tryesi.com             (admin beta — prod backends)
+staging push  →  m7k9n2.tryesi.com / esi-test   (developer test backends)
+merge main    →  p4x2q8.tryesi.com             (admin beta prod backends)
 manual promote → tryesi.com                  (everyone)
 ```
 
@@ -18,7 +18,7 @@ manual promote → tryesi.com                  (everyone)
 
 ## One-time setup
 
-### 1. DNS — `p4x2q8.tryesi.com`
+### 1. DNS `p4x2q8.tryesi.com`
 
 GoDaddy → **tryesi.com** → DNS:
 
@@ -50,7 +50,7 @@ If Vercel Git auto-deploys `--prod` on every `main` push, `tryesi.com` will bypa
 
 ## Daily release train
 
-### Gate 1 — ship to test
+### Gate 1 ship to test
 
 ```bash
 git checkout staging && git pull
@@ -60,7 +60,7 @@ git push origin staging
 
 Wait for [esi-test.vercel.app](https://esi-test.vercel.app). Test auth, `/echo`, Rhino, studio.
 
-### Gate 2 — production preview (beta)
+### Gate 2 production preview (beta)
 
 ```bash
 git checkout main && git pull
@@ -70,7 +70,7 @@ git push origin main
 
 GitHub **“Esi web deploy (main → esi-main)”** deploys and aliases **`p4x2q8.tryesi.com` only** (not `tryesi.com`).
 
-Open [https://p4x2q8.tryesi.com](https://p4x2q8.tryesi.com) — amber **Production preview** banner at top. Uses **production** Supabase (`auth.tryesi.com`) and **ooo-esi-main**.
+Open [https://p4x2q8.tryesi.com](https://p4x2q8.tryesi.com) amber **Production preview** banner at top. Uses **production** Supabase (`auth.tryesi.com`) and **ooo-esi-main**.
 
 Parity check (Echo version + routes must match esi-test):
 
@@ -79,7 +79,7 @@ cd new/esi
 npm run promote:check
 ```
 
-### Gate 3 — ship to everyone
+### Gate 3 ship to everyone
 
 When beta looks good:
 
@@ -116,7 +116,7 @@ npm run promote:check
 | Stripe | sandbox | production keys when live |
 | Echo vault data | test only | production only |
 
-Beta and tryesi.com share **code** and **production backend** — only the hostname differs until promote.
+Beta and tryesi.com share **code** and **production backend** only the hostname differs until promote.
 
 ---
 
@@ -136,5 +136,5 @@ Then always use **staging → test → merge main → beta → promote** so test
 
 ## Related
 
-- [`PROMOTE_TO_ESI_MAIN.md`](PROMOTE_TO_ESI_MAIN.md) — full checklist
-- [`esi-environments-test-vs-main.md`](esi-environments-test-vs-main.md) — naming + env matrix
+- [`PROMOTE_TO_ESI_MAIN.md`](PROMOTE_TO_ESI_MAIN.md) full checklist
+- [`esi-environments-test-vs-main.md`](esi-environments-test-vs-main.md) naming + env matrix

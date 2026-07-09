@@ -20,8 +20,8 @@ export async function notifyBetaLoungeDmRecipient(input: {
   await sendChatEmailNotify({
     to: peer,
     subject: input.is_reply
-      ? `Reply from ${input.sender_name} — Beta Lounge`
-      : `New message from ${input.sender_name} — Beta Lounge`,
+      ? `Reply from ${input.sender_name} Beta Lounge`
+      : `New message from ${input.sender_name} Beta Lounge`,
     sender_name: input.sender_name,
     context_label: "Private message in Beta Lounge",
     body: input.body,
@@ -47,9 +47,9 @@ export async function notifyTeamChatRecipient(input: {
 
   const subject = input.is_dm
     ? input.is_reply
-      ? `Reply from ${input.sender_name} — Team chat`
+      ? `Reply from ${input.sender_name} Team chat`
       : `New team DM from ${input.sender_name}`
-    : `Reply in ${input.context_label} — Team chat`;
+    : `Reply in ${input.context_label} Team chat`;
 
   await sendChatEmailNotify({
     to,

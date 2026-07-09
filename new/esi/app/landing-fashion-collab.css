@@ -1,5 +1,5 @@
 /**
- * Fashion CAD collaboration — Apple Neo device choreography.
+ * Fashion CAD collaboration Apple Neo device choreography.
  */
 
 .esi-landing__film--fashion {
@@ -386,7 +386,7 @@
   object-fit: contain;
 }
 
-/* ─── James's desktop — slides in from left, bottoms sketch here ─── */
+/* ─── James's desktop slides in from left, bottoms sketch here ─── */
 .esi-fc-stage.is-collab {
   overflow: visible;
 }
@@ -587,7 +587,7 @@
   z-index: 2;
 }
 
-/* Legacy laptop — unused */
+/* Legacy laptop unused */
 .esi-fc-collab-laptop {
   position: absolute;
   left: 0;
@@ -721,7 +721,7 @@
   animation: none;
 }
 
-/* Merge finale — both screens show full looks */
+/* Merge finale both screens show full looks */
 .esi-fc-stage.is-merged .esi-fc-grid-desktop {
   transform: translateX(calc(var(--fc-devices-join, 0) * 8%));
 }
@@ -973,7 +973,7 @@
   color: #c026d3;
 }
 
-/* Phone — center */
+/* Phone center */
 .esi-fc-device--phone {
   left: 50%;
   top: 50%;
@@ -1051,7 +1051,7 @@
   border: 1px solid rgba(37, 99, 235, 0.25);
 }
 
-/* Laptop — left */
+/* Laptop left */
 .esi-fc-device--laptop {
   left: 8%;
   top: 50%;
@@ -1114,7 +1114,7 @@
   background: linear-gradient(180deg, #c8c8cc, #a0a0a6);
 }
 
-/* Desktop — top right corner */
+/* Desktop top right corner */
 .esi-fc-device--desktop {
   right: 4%;
   top: 8%;

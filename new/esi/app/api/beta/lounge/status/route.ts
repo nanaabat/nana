@@ -24,7 +24,7 @@ export async function GET(request: Request) {
         "Community help board",
         "Report bugs and access issues",
         "Book office hours with the Esi team",
-        "Beta kit — docs, changelog, desktop",
+        "Beta kit docs, changelog, desktop",
       ],
     },
   });

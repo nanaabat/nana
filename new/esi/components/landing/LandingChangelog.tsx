@@ -4,7 +4,7 @@ import { LandingSection } from "@/components/landing/LandingSection";
 import { ESI_CHANGELOG } from "@/lib/copy/changelog";
 import { landing } from "@/components/landing/landing-content";
 
-/** Landing changelog strip — white band, light cards, time-machine copy. */
+/** Landing changelog strip white band, light cards, time-machine copy. */
 export function LandingChangelog() {
   const featured = ESI_CHANGELOG.slice(0, 4);
 

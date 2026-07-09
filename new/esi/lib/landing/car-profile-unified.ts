@@ -1,5 +1,5 @@
 /**
- * Single source of truth — 2D sketch SVG paths → 3D extrude shapes.
+ * Single source of truth 2D sketch SVG paths → 3D extrude shapes.
  * Same CAR_BODY_D side profile drives both beats.
  */
 import * as THREE from "three";
@@ -15,7 +15,7 @@ import {
   CAR_SIDE_WHEEL_RY,
 } from "@/lib/landing/car-side-profile";
 
-/** Wheelbase center + ground — locks 2D sketch frame to 3D world. */
+/** Wheelbase center + ground locks 2D sketch frame to 3D world. */
 export const PROFILE_CENTER_X = (CAR_REAR_WHEEL.x + CAR_FRONT_WHEEL.x) / 2;
 export const PROFILE_GROUND_Y = CAR_REAR_WHEEL.y;
 
@@ -24,7 +24,7 @@ export const PROFILE_SCALE = 0.27 / CAR_SIDE_WHEEL_RX;
 
 export const CAR_BODY_WIDTH = 210 * PROFILE_SCALE;
 
-/** Sketch SVG viewBox — 3D camera framed to match. */
+/** Sketch SVG viewBox 3D camera framed to match. */
 export const SKETCH_VIEWBOX = { x: 340, y: 230, w: 520, h: 190 } as const;
 
 export function parsePathPoints(d: string = CAR_BODY_D, segments = 56): THREE.Vector2[] {

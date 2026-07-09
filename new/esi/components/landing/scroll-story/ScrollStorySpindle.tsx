@@ -23,7 +23,7 @@ type Props = {
   momentRot: number;
 };
 
-/** Hero spindle — scroll-driven extension for the CAD make story. */
+/** Hero spindle scroll-driven extension for the CAD make story. */
 export function ScrollStorySpindle({
   activeIdx,
   trailEndIdx,

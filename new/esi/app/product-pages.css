@@ -1,10 +1,10 @@
 /**
- * Product story pages — chronicle atmosphere (ink field, not white-for-white).
+ * Product story pages: chronicle atmosphere (ink field, not white-for-white).
  * Per-product accent, locked contrast on switch, intentional motion.
  */
 
 .esi-product-shell {
-  /* Chronicle night — readable ink on deep field */
+  /* Chronicle night readable ink on deep field */
   --esi-ps-bg: #0a0a0b;
   --esi-ps-bg-elev: #121214;
   --esi-ps-surface: #1a1a1d;
@@ -30,7 +30,7 @@
   color-scheme: dark;
 }
 
-/* Per-product atmosphere — accent earns its place */
+/* Per-product atmosphere accent earns its place */
 .esi-ps[data-product="echo"] {
   --esi-ps-accent: #e8e8ed;
   --esi-ps-accent-soft: rgba(232, 232, 237, 0.16);
@@ -59,7 +59,7 @@
   --esi-ps-wash: radial-gradient(ellipse 90% 55% at 50% -15%, rgba(140, 140, 170, 0.22), transparent 58%);
 }
 
-/* Header / footer — force readable light type on dark shell */
+/* Header / footer force readable light type on dark shell */
 .esi-product-shell .esi-landing__header {
   border-bottom-color: var(--esi-ps-line);
   background: rgba(10, 10, 11, 0.86);
@@ -160,7 +160,7 @@
   z-index: 1;
 }
 
-/* Page enter — wipe + fade so switch never flashes unreadable */
+/* Page enter wipe + fade so switch never flashes unreadable */
 .esi-ps:not(.is-entered) .esi-ps__hero,
 .esi-ps:not(.is-entered) .esi-ps__strip {
   opacity: 0;
@@ -202,7 +202,7 @@
   }
 }
 
-/* ─── Product strip — high contrast always ─── */
+/* ─── Product strip high contrast always ─── */
 .esi-ps__strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

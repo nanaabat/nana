@@ -1,5 +1,5 @@
 /**
- * Mesh computations — 2D sketch SVG paths → 3D geometry (SVGLoader + ExtrudeGeometry).
+ * Mesh computations 2D sketch SVG paths → 3D geometry (SVGLoader + ExtrudeGeometry).
  * @see https://threejs.org/docs/#api/en/geometries/ExtrudeGeometry
  */
 import * as THREE from "three";
@@ -154,7 +154,7 @@ function sculptBody(geo: THREE.BufferGeometry, opts: { roofTuck: number; endRoun
   geo.computeVertexNormals();
 }
 
-/** The hero body — single side profile sculpted into a rounded 3D shell. */
+/** The hero body single side profile sculpted into a rounded 3D shell. */
 export function createBodyShell(): THREE.BufferGeometry {
   const depth = CAR_BODY_WIDTH;
   const shape = pathToFeatureShape(CAR_BODY_D);
@@ -172,7 +172,7 @@ export function createBodyShell(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Greenhouse glass — narrower, tucked under the roofline. */
+/** Greenhouse glass narrower, tucked under the roofline. */
 export function createGlassShell(): THREE.BufferGeometry {
   const depth = CAR_BODY_WIDTH * 0.9;
   const shape = pathToFeatureShape(CAR_GLASS_D);
@@ -197,7 +197,7 @@ export const WHEEL_THICKNESS = WHEEL_RX * 1.05;
  * Wheel as a cylinder whose side silhouette is the drawn ellipse (rx in X).
  * Cylinder axis is along Y (the depth axis), so it sits flat to the side
  * profile. The caller squashes Z by ry/rx so the silhouette matches the
- * sketched ellipse exactly — a seamless 2D → 3D replacement.
+ * sketched ellipse exactly a seamless 2D → 3D replacement.
  */
 export function createWheelMesh(): THREE.Group {
   const group = new THREE.Group();
@@ -222,7 +222,7 @@ export function createWheelMesh(): THREE.Group {
   return group;
 }
 
-/** Centroid of sketch path in world XZ — used for highlight lines. */
+/** Centroid of sketch path in world XZ used for highlight lines. */
 export function pathCentroidXZ(pathD: string): THREE.Vector3 {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg"><path d="${pathD}"/></svg>`;
   const data = new SVGLoader().parse(svg);

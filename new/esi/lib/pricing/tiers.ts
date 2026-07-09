@@ -1,5 +1,5 @@
 /**
- * Esi pricing tiers — Cursor-style layout.
+ * Esi pricing tiers Cursor-style layout.
  * Only `pro` (Beta stage) has live Stripe checkout; others are waitlist.
  */
 import { BETA_PRICE_FOOTNOTE, BETA_PRICE_USD } from "@/types/billing";
@@ -30,7 +30,7 @@ export type PricingTierOption = {
   /** Per-user suffix for Teams tiers. */
   perUser?: boolean;
   status: "available" | "coming_soon";
-  /** Live Stripe checkout — only Pro (beta). */
+  /** Live Stripe checkout only Pro (beta). */
   checkout?: boolean;
   includesLabel?: string;
   features: readonly string[];
@@ -68,7 +68,7 @@ export function yearlyEffectiveMonthly(monthlyUsd: number): number {
 
 export function tierPriceDisplay(tier: PricingTierOption, cycle: BillingCycle): string {
   if (tier.priceLabel) return tier.priceLabel;
-  if (tier.monthlyUsd == null) return "—";
+  if (tier.monthlyUsd == null) return "-";
 
   const suffix = tier.perUser ? "/user" : "";
 
@@ -162,10 +162,10 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     includesLabel: "Everything in Free, plus:",
     features: [
       "Web workspace & version timeline",
-      "Desktop app — pair a project folder",
+      "Desktop app: pair a project folder",
       "Every save captured automatically",
       "Restore any moment on the timeline",
-      "Echo for Rhino — design history in Rhino 7/8",
+      "Echo for Rhino: design history in Rhino 7/8",
       "Branch, compare & merge workflows",
       "Private vaults (not public by default)",
       "Invite code required during beta",
@@ -209,7 +209,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "Shared team vaults",
       "Role-based access controls",
       "Channel-style studio coordination",
-      "Details coming soon — join the waitlist",
+      "Details coming soon. Join the waitlist",
     ],
   },
   "teams-premium": {
@@ -223,7 +223,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "SSO / SAML",
       "Admin controls & audit trail",
       "Priority support lane",
-      "Details coming soon — join the waitlist",
+      "Details coming soon. Join the waitlist",
     ],
   },
   enterprise: {
@@ -264,13 +264,13 @@ export function checkoutPathForTier(tierId: PricingTierId, cycle: BillingCycle =
   return null;
 }
 
-/** Original FAQ copy — kept as-is for the pricing page. */
+/** Original FAQ copy kept as-is for the pricing page. */
 export const pricingFaq = [
   {
     id: "what-is-esi",
     question: "What is Esi and how does it work?",
     answer:
-      "Esi is a design time machine. Pair a project folder on web or desktop and every save becomes a version on your timeline — scrub backward, branch, compare, merge, or restore without losing direction.",
+      "Esi is a design time machine. Pair a project folder on web or desktop and every save becomes a version on your timeline. Scrub backward, branch, compare, merge, or restore without losing direction.",
   },
   {
     id: "what-for",
@@ -287,13 +287,13 @@ export const pricingFaq = [
     id: "desktop-free",
     question: "Can I use the desktop app on Free?",
     answer:
-      "Yes. Download Esi desk, sign in with the same account, pair a project folder once, and commits sync to your web timeline — on every plan.",
+      "Yes. Download Esi desk, sign in with the same account, pair a project folder once, and commits sync to your web timeline, on every plan.",
   },
   {
     id: "formats",
     question: "What file formats are supported?",
     answer:
-      ".3dm, .dwg, .dxf, .ai, .psd, .indd, .pdf, .png, .svg, and more. Esi tracks the files in your paired project — not just one format.",
+      ".3dm, .dwg, .dxf, .ai, .psd, .indd, .pdf, .png, .svg, and more. Esi tracks the files in your paired project, not just one format.",
   },
   {
     id: "teams",
@@ -303,5 +303,5 @@ export const pricingFaq = [
   },
 ] as const;
 
-/** Shown on checkout only — not on pricing grid. */
+/** Shown on checkout only not on pricing grid. */
 export const pricingCheckoutFootnote = BETA_PRICE_FOOTNOTE;

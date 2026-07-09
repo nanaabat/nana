@@ -14,13 +14,13 @@ export function DocsHelpPage() {
     <DocsArticle breadcrumb="Help" title="Help & support" toc={toc}>
       <p className="docs-lead">
         Quick answers for Esi: product models, vaults, {ESI_DESK}, and billing. Implementation details stay off the public
-        site — email us for partner technical review.
+        site email us for partner technical review.
       </p>
 
       <h2 id="models">Models</h2>
       <p className="docs-prose">
         <strong>Echo</strong> (past → present), <strong>Orwrd</strong> (present → future), and <strong>Inum</strong>{" "}
-        (multi-universe scrub) are product models on one Chronicle — not chat LLMs. See{" "}
+        (multi-universe scrub) are product models on one Chronicle not chat LLMs. See{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
           Models
         </Link>{" "}

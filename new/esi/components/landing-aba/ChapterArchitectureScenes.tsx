@@ -264,7 +264,7 @@ function Node({ cx, cy, r, p, delay, theme, hot }: { cx: number; cy: number; r: 
   );
 }
 
-/** Ch 1 — cobalt monoliths on a liquid-metal trunk. */
+/** Ch 1 cobalt monoliths on a liquid-metal trunk. */
 export function InheritArchitectureScene({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const theme = themeFor("inherit");
@@ -286,7 +286,7 @@ export function InheritArchitectureScene({ drawProgress }: ProgressProps) {
   );
 }
 
-/** Ch 2 — molten peel, solo wing, amber rejoin. */
+/** Ch 2 molten peel, solo wing, amber rejoin. */
 export function RejoinArchitectureScene({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const theme = themeFor("rejoin");
@@ -314,7 +314,7 @@ export function RejoinArchitectureScene({ drawProgress }: ProgressProps) {
   );
 }
 
-/** Ch 3 — chrome fork from published monolith. */
+/** Ch 3 chrome fork from published monolith. */
 export function ForkArchitectureScene({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const theme = themeFor("fork");

@@ -39,7 +39,7 @@ export function ExploreTimeMachineFeed({ items }: Props) {
           Feed
         </h2>
         <p className="esi-explore-feed__lede">
-          Scrub vault timelines in the viewport — photos, videos, and chronicle versions from designers.
+          Scrub vault timelines in the viewport photos, videos, and chronicle versions from designers.
         </p>
       </div>
 
@@ -59,7 +59,7 @@ export function ExploreTimeMachineFeed({ items }: Props) {
         emptyBody={
           activePhase === "ALL"
             ? "When designers publish vaults and moments, they appear here in chronological order."
-            : `Try another Chronicle phase — ${CHRONICLE_PHASES.join(", ")}.`
+            : `Try another Chronicle phase ${CHRONICLE_PHASES.join(", ")}.`
         }
         feedContext="explore"
       />

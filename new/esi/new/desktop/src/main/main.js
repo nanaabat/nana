@@ -149,7 +149,7 @@ function parseAppUrlFromEnvFile(text) {
  * Dev convenience: if desktop runs from repo without explicit env, read web URL from
  * monorepo env files (new/esi/.env*.local) before localhost fallback.
  *
- * Channel preference (which file to try first) comes from ESI_DESKTOP_CHANNEL only — no Git.
+ * Channel preference (which file to try first) comes from ESI_DESKTOP_CHANNEL only no Git.
  * Example: `set ESI_DESKTOP_CHANNEL=staging` then run the app to prefer `.env.test.local`.
  */
 function readMonorepoEnvWebBaseUrl() {
@@ -355,7 +355,7 @@ function startTerminal(cwdMaybe) {
   return { cwd, shell: shellExe };
 }
 
-/** Old builds wrote this; deleting avoids confusion. Does not stop a running old .exe — see scripts/stop-old-esi.ps1 */
+/** Old builds wrote this; deleting avoids confusion. Does not stop a running old .exe see scripts/stop-old-esi.ps1 */
 function removeLegacyBubbleArtifacts() {
   try {
     const legacy = path.join(app.getPath("userData"), "esi-bubble-bounds.json");
@@ -397,7 +397,7 @@ function defaultHudPosition() {
   };
 }
 
-/** Optional floating HUD (Next-style); not created at startup — tray “Show commit HUD”. */
+/** Optional floating HUD (Next-style); not created at startup tray “Show commit HUD”. */
 function createCommitHudWindow() {
   if (commitHudWindow && !commitHudWindow.isDestroyed()) {
     commitHudWindow.show();
@@ -445,7 +445,7 @@ function createCommitHudWindow() {
   commitHudWindow.on("moved", () => saveHudBounds());
 }
 
-/** 1×1 gray PNG — Windows tray requires some image */
+/** 1×1 gray PNG Windows tray requires some image */
 const TRAY_ICON_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z/B/DwAF/wJ/lV8+hwAAAABJRU5ErkJggg==",
   "base64"
@@ -487,10 +487,10 @@ function createMainWindow() {
   });
 
   const indexHtml = path.join(__dirname, "../renderer/index.html");
-  /* Avoid console.* here — Windows EPIPE can still crash the main process. */
+  /* Avoid console.* here Windows EPIPE can still crash the main process. */
   mainWindow.loadFile(indexHtml);
 
-  // Never open OAuth / web login inside Electron — use the system browser (cookies + redirects work).
+  // Never open OAuth / web login inside Electron use the system browser (cookies + redirects work).
   mainWindow.webContents.setWindowOpenHandler((details) => {
     const url = details.url;
     if (typeof url === "string" && /^https?:\/\//i.test(url)) {
@@ -718,12 +718,12 @@ app.whenReady().then(async () => {
     }
   }
   mainLog(
-    `[esi-desktop] ${app.getVersion()} — no round “E” bubble in this build. If you still see one, an OLD process is running; run scripts/stop-old-esi.ps1 or Task Manager → end Esi / electron for this app.`
+    `[esi-desktop] ${app.getVersion()} no round “E” bubble in this build. If you still see one, an OLD process is running; run scripts/stop-old-esi.ps1 or Task Manager → end Esi / electron for this app.`
   );
   {
     const wb = getWebBaseUrl();
     mainLog(
-      `[esi-desktop] Web/API base: ${wb ?? "(not configured — packaged builds need CI-baked esi-web-default.json or esi-web-config.json)"} (env → userData → bundled; dev fallback localhost only when unpackaged)`
+      `[esi-desktop] Web/API base: ${wb ?? "(not configured packaged builds need CI-baked esi-web-default.json or esi-web-config.json)"} (env → userData → bundled; dev fallback localhost only when unpackaged)`
     );
   }
   createMainWindow();

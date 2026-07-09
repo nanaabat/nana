@@ -1,4 +1,4 @@
-/** Inline SVG grid matching CAD stage spacing — no fills, lines only. */
+/** Inline SVG grid matching CAD stage spacing no fills, lines only. */
 export function CadStageGridSvg() {
   return (
     <g className="esi-sm-cad-stage-grid" aria-hidden>

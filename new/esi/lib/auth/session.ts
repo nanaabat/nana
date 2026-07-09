@@ -35,7 +35,7 @@ export async function getCurrentUser(): Promise<User | null> {
       if (!hasSupabaseAuthCookies(cookieStore.getAll())) return null;
     }
 
-    // Rhino / desktop send Authorization: Bearer <jwt>. Validate explicitly — cookie
+    // Rhino / desktop send Authorization: Bearer <jwt>. Validate explicitly cookie
     // getUser() without a jwt can hang or return null while PostgREST headers are set.
     if (bearerToken) {
       const url = env.NEXT_PUBLIC_SUPABASE_URL;

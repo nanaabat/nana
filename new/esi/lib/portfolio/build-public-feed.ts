@@ -16,7 +16,7 @@ export function projectToPortfolioMoment(p: PublicProjectSummary): ProfileMoment
     caption:
       p.state_count > 0
         ? `${p.state_count} ${p.state_count === 1 ? "moment" : "moments"} on the timeline`
-        : "Public vault — timeline starting",
+        : "Public vault timeline starting",
     createdAt: p.last_state_at ?? new Date().toISOString(),
     projectId: p.id,
     projectTitle: p.title,
@@ -24,7 +24,7 @@ export function projectToPortfolioMoment(p: PublicProjectSummary): ProfileMoment
   };
 }
 
-/** Single source for public portfolio feed — dashboard + public profile stay in sync. */
+/** Single source for public portfolio feed dashboard + public profile stay in sync. */
 export function buildPublicPortfolioFeed(
   moments: ProfileMoment[],
   publicProjects: PublicProjectSummary[],
