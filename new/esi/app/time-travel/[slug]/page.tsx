@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TeamThoughtArticle } from "@/components/time-travel/TeamThoughtArticle";
+import { TeamNotesShell } from "@/components/time-travel/TeamNotesShell";
 import { TEAM_THOUGHTS } from "@/lib/copy/team-thoughts";
 import { fetchTeamNewsBySlug } from "@/lib/db/team-content";
 
@@ -31,11 +31,8 @@ export default async function TimeTravelArticlePage({ params }: Props) {
   if (!item) notFound();
 
   return (
-    <div className="esi-tt-index mx-auto max-w-3xl">
-      <Link href="/time-travel" className="esi-tt-index__back esi-tt-index__back--top">
-        ← All team notes
-      </Link>
+    <TeamNotesShell>
       <TeamThoughtArticle item={item} />
-    </div>
+    </TeamNotesShell>
   );
 }

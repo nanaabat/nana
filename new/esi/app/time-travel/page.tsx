@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TeamThoughtCard } from "@/components/time-travel/TeamThoughtCard";
+import { TimeTravelPageShell } from "@/components/time-travel/TimeTravelPageShell";
 import { landing } from "@/components/landing-aba/landing-content";
 import { fetchPublishedTeamNews } from "@/lib/db/team-content";
 
@@ -16,6 +17,7 @@ export default async function TimeTravelIndexPage() {
   const entries = await fetchPublishedTeamNews();
 
   return (
+    <TimeTravelPageShell>
     <div className="esi-tt-index mx-auto max-w-3xl">
       <header className="esi-tt-index__head">
         <p className="esi-tt-index__eyebrow">Notes from the team</p>
@@ -41,5 +43,6 @@ export default async function TimeTravelIndexPage() {
         </Link>
       </footer>
     </div>
+    </TimeTravelPageShell>
   );
 }
