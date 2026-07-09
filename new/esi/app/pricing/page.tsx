@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { LandingPricing } from "@/components/landing/LandingPricing";
-import { EsiLogo } from "@/components/brand/EsiLogo";
-import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
+import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
+import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
+import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export default async function PricingPage() {
@@ -9,20 +9,25 @@ export default async function PricingPage() {
 
   return (
     <div className="esi-auth-page esi-pricing-page">
-      <header className="esi-pricing-page__header">
-        <EsiHomeLink className="esi-pricing-page__logo">
-          <EsiLogo />
-        </EsiHomeLink>
-        <nav className="esi-pricing-page__nav" aria-label="Account">
-          <Link href="/login">Sign in</Link>
-          {!user ? <Link href="/begin">Get started free</Link> : null}
-          {user ? <Link href="/dashboard">Dashboard</Link> : null}
-        </nav>
-      </header>
+      <div className="esi-auth__ambient" aria-hidden>
+        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--left" />
+        <div className="esi-auth__ambient-glow esi-auth__ambient-glow--right" />
+      </div>
+
+      <LandingMeProvider>
+        <LandingSiteHeader />
+      </LandingMeProvider>
 
       <main className="esi-pricing-page__main">
-        <LandingPricing isLoggedIn={Boolean(user)} variant="page" />
+        <section
+          className="esi-auth__pricing-band esi-auth__pricing-rise"
+          aria-label="Plans and pricing"
+        >
+          <LandingPricing isLoggedIn={Boolean(user)} variant="auth" />
+        </section>
       </main>
+
+      <EsiSiteFooter className="esi-auth__site-footer" variant="login" />
     </div>
   );
 }
