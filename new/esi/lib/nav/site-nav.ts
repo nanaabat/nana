@@ -1,4 +1,4 @@
-/** Top-level marketing nav — Product dropdown + Pricing, Resources, Contact sales, Download. */
+/** Top-level marketing nav — Product dropdown + Enterprise + Pricing, Resources, Contact sales, Download. */
 
 export type SiteNavLink = {
   label: string;
@@ -26,16 +26,13 @@ export const productNavLinks: readonly ProductNavLink[] = [
     href: "/product/tinum",
     blurb: "Multi-universe movement — across tools, without the handoff.",
   },
-  {
-    label: "ENTERPRISE",
-    href: "/enterprise",
-    blurb: "Org-wide Chronicle — security, SSO, and dedicated support.",
-  },
 ] as const;
 
+/** Shown immediately after Product in the title bar. */
 export const ENTERPRISE_NAV_HREF = "/enterprise";
 
 export const primaryNavLinks: readonly SiteNavLink[] = [
+  { label: "Enterprise", href: ENTERPRISE_NAV_HREF },
   { label: "Pricing", href: "/pricing" },
   { label: "Resources", href: "/docs" },
 ] as const;
