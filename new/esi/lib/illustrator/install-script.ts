@@ -1,6 +1,7 @@
-/** One-click Echo setup for Illustrator (authorize + UXP plugin sideload). */
+/** One-click Echo setup for Illustrator (authorize + UPIA .ccx install). */
 
 import { ILLUSTRATOR_ECHO_SETUP_VERSION } from "@/lib/illustrator/echo-setup-version";
+import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
 
 export function buildIllustratorFullInstallScript(
   appUrl: string,
@@ -26,7 +27,7 @@ $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
 Write-Host "  Echo Setup Illustrator v$EchoSetupVersion - Esi" -ForegroundColor Cyan
-Write-Host "  Authorize + download UXP plugin for sideload" -ForegroundColor Cyan
+Write-Host "  Authorize + install UXP plugin (UPIA, sideload fallback)" -ForegroundColor Cyan
 Write-Host ""
 
 function Update-EchoAuthHeaders {
@@ -81,24 +82,9 @@ try {
 $config | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "config.json") -Encoding UTF8
 Write-Host "  [OK] Authorized ~/.esi/config.json" -ForegroundColor Green
 
-$installDir = Join-Path $esiDir "echo-illustrator"
-$zipPath = Join-Path $env:TEMP "echo-illustrator.zip"
-try {
-  Invoke-WebRequest -Uri "$AppUrl/api/illustrator/download" -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
-  if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
-  New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-  Expand-Archive -LiteralPath $zipPath -DestinationPath $installDir -Force
-  Write-Host "  [OK] Plugin extracted -> $installDir" -ForegroundColor Green
-  Write-Host ""
-  Write-Host "  In Illustrator: Plugins -> Development -> Load plugin" -ForegroundColor Yellow
-  Write-Host "  Select folder: $installDir" -ForegroundColor Yellow
-  Write-Host "  Open a saved .ai file, then Connect in OOO History panel." -ForegroundColor Yellow
-} catch {
-  Write-Host "  Download failed: $($_.Exception.Message)" -ForegroundColor Red
-  exit 1
-} finally {
-  Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
-}
+${ILLUSTRATOR_PLUGIN_INSTALL_PS}
+
+if (-not (Install-EchoIllustratorPlugin)) { exit 1 }
 Write-Host ""
 `;
 }
@@ -118,7 +104,7 @@ title Echo Setup Illustrator v${ILLUSTRATOR_ECHO_SETUP_VERSION} - Esi
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
 echo   Echo Setup Illustrator v${ILLUSTRATOR_ECHO_SETUP_VERSION}
-echo   Authorize + download UXP plugin - please wait...
+echo   Authorize + install UXP plugin - please wait...
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); $p = Join-Path $env:TEMP ('EchoSetup-IL-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload))); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
@@ -128,7 +114,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo   Success! Load the plugin in Illustrator (Development mode).
+echo   Success! Restart Illustrator and open OOO History on a saved .ai file.
 pause
 ${payload}
 `;

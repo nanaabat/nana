@@ -1,0 +1,39 @@
+/**
+ * Echo setup version bump policy (Esi / esi-test).
+ *
+ * INDEPENDENT (per-host tabs only):
+ * - Rhino  → lib/rhino/echo-setup-version.ts
+ * - Revit  → lib/revit/echo-setup-version.ts
+ *
+ * COUPLED (edit together in this file):
+ * - Illustrator per-host setup
+ * - EchoSetup v2 unified (all-hosts) — embeds Illustrator install logic
+ *
+ * Rule: ANY time ILLUSTRATOR_ECHO_SETUP_VERSION changes, also bump
+ * ECHO_SETUP_V2_VERSION and increment ECHO_ILLUSTRATOR_UNIFIED_BUMP_SEQ.
+ *
+ * v2 also bumps when Rhino/Revit install blocks change in echo-setup-v2.ts
+ * even if those hosts' standalone versions stay the same.
+ */
+
+/** Bump when Illustrator EchoSetup auth / install behavior changes. */
+export const ILLUSTRATOR_ECHO_SETUP_VERSION = "1.1.0";
+
+/**
+ * Unified all-hosts EchoSetup. Bump when Illustrator bumps (required) or when
+ * any host install block in lib/echo/echo-setup-v2.ts changes.
+ */
+export const ECHO_SETUP_V2_VERSION = "2.0.1";
+
+/**
+ * Monotonic seq — increment on every coupled Illustrator + v2 bump.
+ * Unit test enforces illustrator version ↔ seq consistency.
+ */
+export const ECHO_ILLUSTRATOR_UNIFIED_BUMP_SEQ = 2;
+
+/** Ledger of the latest coupled bump (keep in sync with constants above). */
+export const ECHO_ILLUSTRATOR_UNIFIED_BUMP_LEDGER = {
+  seq: ECHO_ILLUSTRATOR_UNIFIED_BUMP_SEQ,
+  illustrator: ILLUSTRATOR_ECHO_SETUP_VERSION,
+  unified_v2: ECHO_SETUP_V2_VERSION,
+} as const;

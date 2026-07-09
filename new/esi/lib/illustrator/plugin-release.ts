@@ -5,8 +5,11 @@ import { Readable } from "node:stream";
 import { env } from "@/config/env";
 
 export const ILLUSTRATOR_PLUGIN_ZIP_NAME = "echo-illustrator.zip";
+export const ILLUSTRATOR_PLUGIN_CCX_NAME = "echo-illustrator.ccx";
 
 const DATA_DIR = join(process.cwd(), "data", "illustrator-beta");
+
+export type IllustratorPluginFormat = "zip" | "ccx";
 
 export function getIllustratorPluginReleaseBaseUrl(): string | null {
   const base = env.ESI_ILLUSTRATOR_PLUGIN_RELEASE_BASE_URL?.trim();
@@ -14,18 +17,20 @@ export function getIllustratorPluginReleaseBaseUrl(): string | null {
   return base.replace(/\/?$/, "/");
 }
 
-function bundledZipPath(): string {
-  return join(DATA_DIR, ILLUSTRATOR_PLUGIN_ZIP_NAME);
+function bundledPath(format: IllustratorPluginFormat): string {
+  const name = format === "ccx" ? ILLUSTRATOR_PLUGIN_CCX_NAME : ILLUSTRATOR_PLUGIN_ZIP_NAME;
+  return join(DATA_DIR, name);
 }
 
-export function illustratorPluginDownloadUrl(): string | null {
+export function illustratorPluginDownloadUrl(format: IllustratorPluginFormat): string | null {
   const base = getIllustratorPluginReleaseBaseUrl();
   if (!base) return null;
-  return `${base}${ILLUSTRATOR_PLUGIN_ZIP_NAME}`;
+  const name = format === "ccx" ? ILLUSTRATOR_PLUGIN_CCX_NAME : ILLUSTRATOR_PLUGIN_ZIP_NAME;
+  return `${base}${name}`;
 }
 
-async function fetchIllustratorPluginZipFromGitHub(): Promise<Response | null> {
-  const url = illustratorPluginDownloadUrl();
+async function fetchFromGitHub(format: IllustratorPluginFormat): Promise<Response | null> {
+  const url = illustratorPluginDownloadUrl(format);
   if (!url) return null;
 
   try {
@@ -43,31 +48,55 @@ async function fetchIllustratorPluginZipFromGitHub(): Promise<Response | null> {
   }
 }
 
-async function readBundledZip(): Promise<Buffer | null> {
+async function readBundled(format: IllustratorPluginFormat): Promise<Buffer | null> {
   try {
-    return await readFile(bundledZipPath());
+    return await readFile(bundledPath(format));
   } catch {
     return null;
   }
 }
 
-async function fetchIllustratorPluginZipFromBundle(): Promise<Response | null> {
-  const body = await readBundledZip();
+async function fetchFromBundle(format: IllustratorPluginFormat): Promise<Response | null> {
+  const body = await readBundled(format);
   if (!body) return null;
   return new Response(new Uint8Array(body), {
     status: 200,
-    headers: { "Content-Type": "application/zip" },
+    headers: {
+      "Content-Type": format === "ccx" ? "application/octet-stream" : "application/zip",
+    },
   });
 }
 
-export async function fetchIllustratorPluginZip(): Promise<Response | null> {
-  const fromBundle = await fetchIllustratorPluginZipFromBundle();
+export async function fetchIllustratorPlugin(
+  format: IllustratorPluginFormat,
+): Promise<Response | null> {
+  const fromBundle = await fetchFromBundle(format);
   if (fromBundle) return fromBundle;
-  return fetchIllustratorPluginZipFromGitHub();
+  return fetchFromGitHub(format);
 }
 
+/** @deprecated use fetchIllustratorPlugin("zip") */
+export async function fetchIllustratorPluginZip(): Promise<Response | null> {
+  return fetchIllustratorPlugin("zip");
+}
+
+export function openIllustratorPluginStream(
+  format: IllustratorPluginFormat,
+): Readable | null {
+  const path = bundledPath(format);
+  if (!existsSync(path)) return null;
+  return createReadStream(path);
+}
+
+/** @deprecated use openIllustratorPluginStream("zip") */
 export function openIllustratorPluginZipStream(): Readable | null {
-  const zipPath = bundledZipPath();
-  if (!existsSync(zipPath)) return null;
-  return createReadStream(zipPath);
+  return openIllustratorPluginStream("zip");
+}
+
+export function parseIllustratorFormatParam(raw: string | null): IllustratorPluginFormat {
+  return raw?.trim().toLowerCase() === "ccx" ? "ccx" : "zip";
+}
+
+export function illustratorPluginFilename(format: IllustratorPluginFormat): string {
+  return format === "ccx" ? ILLUSTRATOR_PLUGIN_CCX_NAME : ILLUSTRATOR_PLUGIN_ZIP_NAME;
 }

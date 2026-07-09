@@ -78,8 +78,8 @@ export function IllustratorConnectWizard({ session }: Props) {
         <h2 className="text-lg font-semibold">Install Echo for Illustrator</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
           Same Echo cloud and timeline as Rhino — uses shared{" "}
-          <code className="text-xs">OOO-ECHO-r1</code> on Render. Authorize once, then sideload
-          the UXP plugin in Illustrator Development mode.
+          <code className="text-xs">OOO-ECHO-r1</code> on Render. Authorize once; setup installs
+          via Adobe UPIA when Creative Cloud is present (dev sideload fallback otherwise).
         </p>
       </div>
 
@@ -96,8 +96,9 @@ export function IllustratorConnectWizard({ session }: Props) {
 
       <ol className="list-decimal space-y-1 pl-5 text-sm text-[var(--esi-text-muted)]">
         <li>Download and run the setup file on this PC.</li>
+        <li>Restart Illustrator if setup used UPIA (plugin appears under Plugins).</li>
         <li>
-          In Illustrator: <strong>Plugins → Development → Load plugin</strong> → select{" "}
+          If UPIA was unavailable: <strong>Plugins → Development → Load plugin</strong> →{" "}
           <code className="text-xs">~/.esi/echo-illustrator</code>
         </li>
         <li>Open a saved <code className="text-xs">.ai</code> file and Connect in OOO History.</li>
@@ -111,7 +112,8 @@ export function IllustratorConnectWizard({ session }: Props) {
 
       {done ? (
         <p className="rounded-md border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
-          Downloaded <code>{setupFilename}</code>. Run it, then load the plugin in Illustrator.
+          Downloaded <code>{setupFilename}</code>. Run it, then restart Illustrator and open OOO
+          History.
         </p>
       ) : (
         <Button onClick={downloadEchoSetup} disabled={loading}>

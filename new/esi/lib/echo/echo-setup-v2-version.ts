@@ -1,9 +1,17 @@
 /**
- * EchoSetup v2 — unified multi-host installer.
- * Bump when ANY included host install logic in v2 changes.
- * Per-host versions (Rhino 1.5.x, Revit 1.0.x, …) stay independent.
+ * EchoSetup v2 (unified) version — sourced from coupled bump policy.
+ * @see lib/echo/echo-setup-bump-policy.ts — bump v2 when Illustrator bumps.
  */
-export const ECHO_SETUP_V2_VERSION = "2.0.0";
+import {
+  ECHO_ILLUSTRATOR_UNIFIED_BUMP_SEQ,
+  ECHO_SETUP_V2_VERSION,
+} from "@/lib/echo/echo-setup-bump-policy";
+
+export {
+  ECHO_SETUP_V2_VERSION,
+  ECHO_ILLUSTRATOR_UNIFIED_BUMP_SEQ,
+  ECHO_ILLUSTRATOR_UNIFIED_BUMP_LEDGER,
+} from "@/lib/echo/echo-setup-bump-policy";
 
 export function echoSetupV2Filename(): string {
   return `EchoSetup-v${ECHO_SETUP_V2_VERSION}-all.cmd`;
@@ -17,5 +25,6 @@ export function echoSetupV2VersionPayload(includedHosts: string[]) {
     filename: echoSetupV2Filename(),
     included_hosts: includedHosts,
     download_url: "/api/echo/setup?download=auto",
+    coupled_illustrator_bump_seq: ECHO_ILLUSTRATOR_UNIFIED_BUMP_SEQ,
   };
 }

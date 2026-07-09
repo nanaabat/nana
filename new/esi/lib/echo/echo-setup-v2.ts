@@ -4,6 +4,7 @@
  */
 
 import { ECHO_SETUP_V2_VERSION } from "@/lib/echo/echo-setup-v2-version";
+import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
 
 function psEscape(s: string): string {
   return s.replace(/'/g, "''");
@@ -81,29 +82,16 @@ function Install-EchoRevitIfDetected {
   return $installed
 }
 
+${ILLUSTRATOR_PLUGIN_INSTALL_PS}
+
 function Install-EchoIllustratorIfLive {
   param([bool]$LaneLive)
+  # Bump ILLUSTRATOR_ECHO_SETUP_VERSION + ECHO_SETUP_V2_VERSION together (echo-setup-bump-policy.ts).
   if (-not $LaneLive) {
     Write-Host "  [Illustrator] lane not live on server — skip" -ForegroundColor DarkGray
     return $false
   }
-  $installDir = Join-Path (Join-Path $env:USERPROFILE ".esi") "echo-illustrator"
-  Write-Host "  [Illustrator] downloading UXP plugin (sideload in IL)" -ForegroundColor Cyan
-  $zipPath = Join-Path $env:TEMP "echo-illustrator.zip"
-  try {
-    Invoke-WebRequest -Uri "$AppUrl/api/illustrator/download" -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
-    if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
-    New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-    Expand-Archive -LiteralPath $zipPath -DestinationPath $installDir -Force
-    Write-Host "  [OK] Illustrator plugin -> $installDir" -ForegroundColor Green
-    Write-Host "  [Illustrator] Plugins -> Development -> Load plugin -> select that folder" -ForegroundColor Yellow
-    return $true
-  } catch {
-    Write-Host "  [Illustrator] install failed: $($_.Exception.Message)" -ForegroundColor Red
-    return $false
-  } finally {
-    Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
-  }
+  return Install-EchoIllustratorPlugin
 }
 `;
 
