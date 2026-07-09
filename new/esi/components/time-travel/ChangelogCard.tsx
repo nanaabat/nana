@@ -11,19 +11,16 @@ export function ChangelogCard({ item, variant = "card" }: Props) {
 
   if (variant === "row") {
     return (
-      <Link href={href} className="esi-tt-news__row">
-        <div className="esi-tt-news__row-meta">
-          <span className="esi-tt-news__tag">{item.era}</span>
-          <time dateTime={item.date} className="esi-tt-news__date">
-            {item.dateLabel}
-          </time>
-        </div>
-        <div className="esi-tt-news__row-body">
-          <h2 className="esi-tt-news__row-title">{item.title}</h2>
-          <p className="esi-tt-news__row-teaser">{item.teaser}</p>
-        </div>
-        <span className="esi-tt-news__row-arrow" aria-hidden>
-          →
+      <Link href={href} className="esi-careers-role-row">
+        <span className="esi-careers-role-row__copy">
+          <span className="esi-careers-role-row__title">{item.title}</span>
+          <span className="esi-careers-role-row__meta">
+            {item.era} · {item.dateLabel}
+          </span>
+        </span>
+        <span className="esi-careers-role-row__apply">
+          Read
+          <span aria-hidden> →</span>
         </span>
       </Link>
     );
