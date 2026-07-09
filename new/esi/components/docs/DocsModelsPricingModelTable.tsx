@@ -19,9 +19,15 @@ const ROWS = [
   },
   {
     name: productPages.inum.name,
-    sub: "Multi-universe",
-    role: "Scrub, compare, and restore across Studio and desk",
+    sub: "CAD multiverse",
+    role: "Move CAD files across tools without manual export",
     href: "/docs/get-started/models-pricing/inum",
+  },
+  {
+    name: productPages.mist.name,
+    sub: "Collaboration",
+    role: "Work on the same file — live on one vault",
+    href: "/product/mist",
   },
 ] as const;
 

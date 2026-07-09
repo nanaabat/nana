@@ -6,10 +6,11 @@ import { DocsArticle } from "./DocsArticle";
 import { DocsModelsPricingModelTable } from "./DocsModelsPricingModelTable";
 
 const toc = [
-  { id: "three-models", label: "Three models" },
+  { id: "three-models", label: "Product models" },
   { id: "echo", label: "Echo" },
   { id: "orwrd", label: "Orwrd" },
   { id: "inum", label: "Inum" },
+  { id: "mist", label: "Mist" },
   { id: "platform", label: "Platform" },
   { id: "model-table", label: "At a glance" },
   { id: "plans", label: "Plans" },
@@ -20,26 +21,28 @@ export function DocsModelsPricingPage() {
   const echo = productPages.echo;
   const orwrd = productPages.orwrd;
   const inum = productPages.inum;
+  const mist = productPages.mist;
 
   return (
     <DocsArticle breadcrumb="Get Started" title="Models" toc={toc}>
       <p className="docs-lead">
-        Esi is built around three product models — <strong>Echo</strong>, <strong>Orwrd</strong>, and{" "}
-        <strong>Inum</strong>. Together they record history, carry work forward, and move across surfaces on one
-        Chronicle.
+        Esi is built around <strong>Echo</strong>, <strong>Orwrd</strong>, <strong>Inum</strong>, and{" "}
+        <strong>Mist</strong> — past → present, present → future, CAD multiverse, and collaboration on one Chronicle.
       </p>
       <p className="docs-prose">
-        These are not chat LLMs. They name how vaults remember, branch, and restore design work. For live prices, see{" "}
+        These are not chat LLMs. They name how vaults remember, branch, move CAD files, and collaborate. For live prices,
+        see{" "}
         <Link href="/pricing" className="docs-inline-link">
           Pricing
         </Link>
         .
       </p>
 
-      <h2 id="three-models">Three models</h2>
+      <h2 id="three-models">Product models</h2>
       <p className="docs-prose">
-        Use <strong>Echo</strong> for past → present capture and lineage. Use <strong>Orwrd</strong> for present → future
-        branching with suggestions. Use <strong>Inum</strong> to scrub, compare, and restore across tools and surfaces.
+        Use <strong>Echo</strong> for past → present capture. Use <strong>Orwrd</strong> for present → future with
+        suggestions. Use <strong>Inum</strong> for CAD multiverse without manual export. Use <strong>Mist</strong> for
+        collaboration on the same file.
       </p>
 
       <h2 id="echo">Echo</h2>
@@ -80,6 +83,15 @@ export function DocsModelsPricingPage() {
         </Link>{" "}
         ·{" "}
         <Link href="/product/inum" className="docs-inline-link">
+          Product page
+        </Link>
+        .
+      </p>
+
+      <h2 id="mist">Mist</h2>
+      <p className="docs-prose">
+        {mist.subhead}{" "}
+        <Link href="/product/mist" className="docs-inline-link">
           Product page
         </Link>
         .

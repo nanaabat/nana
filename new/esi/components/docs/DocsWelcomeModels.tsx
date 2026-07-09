@@ -16,9 +16,15 @@ const MODELS = [
   },
   {
     name: productPages.inum.name,
-    sub: "Multi-universe",
+    sub: "CAD multiverse",
     role: productPages.inum.subhead,
     href: "/docs/get-started/models-pricing/inum",
+  },
+  {
+    name: productPages.mist.name,
+    sub: "Collaboration",
+    role: productPages.mist.subhead,
+    href: "/product/mist",
   },
 ] as const;
 
@@ -29,10 +35,9 @@ export function DocsWelcomeModels() {
         Models
       </h2>
       <p className="docs-prose docs-welcome-models-intro">
-        Esi ships three product models. They describe how vaults remember, branch, and move across surfaces — not chat
-        LLMs.{" "}
+        Esi ships product models for memory, lineage, CAD multiverse, and collaboration — not chat LLMs.{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
-          See Echo, Orwrd, and Inum
+          See Echo, Orwrd, Inum, and Mist
         </Link>
         .
       </p>

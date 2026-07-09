@@ -20,7 +20,7 @@ const footerSections = {
       { label: "ECHO", href: "/product/echo" },
       { label: "ORWRD", href: "/product/orwrd" },
       { label: "INUM", href: "/product/inum" },
-      { label: "Enterprise", href: "/enterprise" },
+      { label: "MIST", href: "/product/mist" },
       { label: "Contact sales", href: "/contact-sales" },
       { label: "Echo setup", href: "/echo" },
       { label: "Pricing", href: "/pricing" },
@@ -31,11 +31,11 @@ const footerSections = {
   features: {
     title: "Features",
     links: [
-      { label: "Version timeline", href: "/product/inum" },
-      { label: "Inherit", href: "/product/orwrd" },
-      { label: "Rejoin", href: "/#story-rejoin" },
-      { label: "Fork", href: "/#story-fork" },
-      { label: "Restore any moment", href: "/product/inum" },
+      { label: "Past → present", href: "/product/echo" },
+      { label: "Present → future", href: "/product/orwrd" },
+      { label: "CAD multiverse", href: "/product/inum" },
+      { label: "Collaboration", href: "/product/mist" },
+      { label: "Restore any moment", href: "/product/echo" },
     ],
   },
   resources: {

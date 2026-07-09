@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
+import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { ProductPageView } from "@/components/product/ProductPageView";
-import { ProductShell } from "@/components/product/ProductShell";
+import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getProductPage, PRODUCT_SLUGS } from "@/lib/product/product-pages";
 
 type Props = {
@@ -28,8 +30,12 @@ export default async function ProductSlugPage({ params }: Props) {
   if (!product) notFound();
 
   return (
-    <ProductShell activeSlug={product.slug}>
+    <div className="esi-product-shell">
+      <LandingMeProvider>
+        <LandingSiteHeader />
+      </LandingMeProvider>
       <ProductPageView product={product} />
-    </ProductShell>
+      <EsiSiteFooter className="esi-product-shell__footer" variant="landing" />
+    </div>
   );
 }

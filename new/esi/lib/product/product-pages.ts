@@ -1,22 +1,19 @@
 /**
- * Public product story pages — ECHO, ORWRD, INUM.
- * Apple product-page rhythm: brand → hook → scenes → close.
- * Docs may read name, subhead, chapters, and pillars.
+ * Public product story pages — ECHO, ORWRD, INUM, MIST.
+ * Apple product-page rhythm inside the ESI landing chrome.
  */
 
 import { ESI_DESK } from "@/lib/copy/brand";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 
-export type ProductSlug = "echo" | "orwrd" | "inum";
+export type ProductSlug = "echo" | "orwrd" | "inum" | "mist";
 
 export type ProductChapter = {
   id: string;
-  /** Bold half of the Apple lead */
   strong: string;
-  /** Muted continuation */
   soft: string;
   body: string;
-  visual: "timeline" | "branch" | "dial" | "restore" | "compare" | "anywhere";
+  visual: "timeline" | "branch" | "dial" | "restore" | "compare" | "anywhere" | "collab" | "cad";
 };
 
 export type ProductPillar = {
@@ -28,12 +25,12 @@ export type ProductPillar = {
 };
 
 export type ProductHero = {
-  /** One short line under the product name */
   hook: string;
-  /** Soft supporting sentence */
   lede: string;
   visualCaption: string;
-  visual: "timeline" | "branch" | "dial";
+  visual: ProductChapter["visual"];
+  /** Short axis label shown under the brand */
+  axis: string;
 };
 
 export type ProductClosing = {
@@ -46,7 +43,6 @@ export type ProductClosing = {
 export type ProductPageData = {
   slug: ProductSlug;
   name: string;
-  /** Short line for docs / metadata */
   subhead: string;
   hero: ProductHero;
   chapters: ProductChapter[];
@@ -55,16 +51,17 @@ export type ProductPageData = {
   closing: ProductClosing;
 };
 
-export const PRODUCT_SLUGS: ProductSlug[] = ["echo", "orwrd", "inum"];
+export const PRODUCT_SLUGS: ProductSlug[] = ["echo", "orwrd", "inum", "mist"];
 
 export const productPages: Record<ProductSlug, ProductPageData> = {
   echo: {
     slug: "echo",
     name: "Echo",
-    subhead: "Every save becomes a moment you can return to — past to present, on one timeline.",
+    subhead: "Past → present. Every save becomes a moment you can return to.",
     hero: {
+      axis: "Past → present",
       hook: "Your work, remembered.",
-      lede: "Echo turns every meaningful save into a moment. Branch. Merge. Land any checkpoint — without losing the line.",
+      lede: "Echo captures every meaningful save as a moment on one timeline. Branch. Merge. Land any checkpoint — without losing the line from past to present.",
       visualCaption: "History · past → present",
       visual: "timeline",
     },
@@ -84,10 +81,10 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         visual: "restore",
       },
       {
-        id: "anywhere",
-        strong: "Same History.",
-        soft: "Everywhere you work.",
-        body: "Studio in the browser. Desk on your machine. The dial matches. Review on one surface, create on another — the Chronicle is the same.",
+        id: "line",
+        strong: "Past to present.",
+        soft: "Always in order.",
+        body: "Every moment stays on the Chronicle. Branch when you explore. Merge when you’re ready. The line from then to now stays readable.",
         visual: "anywhere",
       },
     ],
@@ -126,33 +123,34 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   orwrd: {
     slug: "orwrd",
     name: "Orwrd",
-    subhead: "From where you are — to what comes next. Inherit, explore, rejoin, or fork.",
+    subhead: "Present → future. Carry work forward from where you are — with suggestions.",
     hero: {
+      axis: "Present → future",
       hook: "The next version, already in motion.",
-      lede: "Orwrd carries work forward from any moment. Inherit intent. Explore a direction. Rejoin the trunk — or fork with license and attribution.",
+      lede: "Orwrd takes you from the present into what comes next. Inherit a moment. Get suggestions for the next build. Rejoin the trunk — or fork with license and attribution.",
       visualCaption: "Inherit · present → future",
       visual: "branch",
     },
     chapters: [
       {
         id: "inherit",
-        strong: "Start from somewhere.",
-        soft: "Never from zero.",
-        body: "Pick any Echo checkpoint. Form, materials, and intent come with you. The next build isn’t a blank page — it’s a continuation.",
+        strong: "From where you are.",
+        soft: "Not from zero.",
+        body: "Start from any Echo checkpoint on the present line. Form, materials, and intent come with you — so the next build is a continuation, not a blank page.",
         visual: "branch",
       },
       {
-        id: "explore",
-        strong: "Try the bold idea.",
-        soft: "Keep the safe one.",
-        body: "Peel off a line. Explore without touching the live trunk. Both paths stay until you decide — nothing silent gets overwritten.",
+        id: "suggest",
+        strong: "Suggestions for what’s next.",
+        soft: "You stay in control.",
+        body: "Orwrd proposes directions for the next build. Explore a risky idea without touching the live trunk. Both paths stay until you decide.",
         visual: "compare",
       },
       {
-        id: "rejoin",
-        strong: "Come back together.",
-        soft: "Or go further alone.",
-        body: "Merge when the direction is clear. Or publish a fork with license and attribution on the branch edge — lineage that travels with the work.",
+        id: "forward",
+        strong: "Present to future.",
+        soft: "Rejoin or fork.",
+        body: "Merge when the direction is clear. Or publish a fork with license and attribution — lineage that travels with the work into the future.",
         visual: "restore",
       },
     ],
@@ -161,28 +159,28 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "inherit",
         title: "Inherit",
-        body: "Carry intent forward from any moment on the Chronicle — then build from there.",
+        body: "Carry intent forward from any present moment — then build toward the future.",
         linkLabel: "See Echo",
         linkHref: "/product/echo",
       },
       {
-        id: "rejoin",
-        title: "Rejoin",
-        body: "Bring an explore line back to the trunk. Both histories remain readable.",
+        id: "suggest",
+        title: "Suggestions",
+        body: "Guided next steps for the build ahead — explore without erasing the live line.",
         linkLabel: "Open Studio",
         linkHref: "/studio",
       },
       {
         id: "fork",
-        title: "Fork & license",
-        body: "Publish a direction with terms and attribution — so shared work stays accountable.",
+        title: "Rejoin & fork",
+        body: "Come back to the trunk, or publish a direction with terms and attribution.",
         linkLabel: "Read docs",
         linkHref: "/docs",
       },
     ],
     closing: {
-      title: "Carry the work forward.",
-      body: "Pick a moment. Inherit it. Explore. Rejoin when you’re ready.",
+      title: "Move into the future.",
+      body: "Pick a present moment. Inherit it. Let Orwrd suggest what comes next.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
       secondaryCta: { label: "Explore Echo", href: "/product/echo" },
     },
@@ -191,73 +189,139 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   inum: {
     slug: "inum",
     name: "Inum",
-    subhead: "One Chronicle across surfaces and tools — scrub, compare, restore. No handoff tax.",
+    subhead: "Multiverse for CAD files — move across tools without manual export and re-open.",
     hero: {
-      hook: "Every surface. One timeline.",
-      lede: "Inum is the interconnect. Scrub the dial. Compare versions. Restore a checkpoint — across Studio, desk, and the tools already on your machine.",
-      visualCaption: "Dial · multi-universe",
-      visual: "dial",
+      axis: "Multiverse · CAD",
+      hook: "CAD without the export tax.",
+      lede: "Inum is the multiverse for your CAD files. Move work across Rhino, AutoCAD, Illustrator, and more — without manually exporting and opening in the other app.",
+      visualCaption: "Multiverse · no manual export",
+      visual: "cad",
     },
     chapters: [
       {
-        id: "scrub",
-        strong: "Move through time.",
-        soft: "Not through folders.",
-        body: "Drag or scroll through checkpoints. The viewport shows the work at every moment — sketch to launch, always in order.",
-        visual: "dial",
+        id: "handoff",
+        strong: "Stop the save-and-open loop.",
+        soft: "Keep the vault.",
+        body: "Today, moving a model into drawings or layout means export, open, re-save, lose the thread. Inum keeps CAD files on one interconnected Chronicle — same vault, same dial.",
+        visual: "cad",
       },
       {
-        id: "compare",
-        strong: "See what changed.",
-        soft: "Then decide.",
-        body: "Two versions side by side. Changes highlighted so you know what moved — then restore, branch, or keep exploring.",
+        id: "multiverse",
+        strong: "One project.",
+        soft: "Many universes.",
+        body: "Rhino ↔ Illustrator ↔ AutoCAD — and the rest of the folder. Scrub, compare, and restore across formats without building a parallel universe of dated exports.",
         visual: "compare",
       },
       {
-        id: "move",
-        strong: "Change surfaces.",
-        soft: "Keep the vault.",
-        body: "Studio, desk, and connected tools feed the same Chronicle. No manual save-and-open loop just to move universes.",
-        visual: "anywhere",
+        id: "restore",
+        strong: "Land any checkpoint.",
+        soft: "Across tools.",
+        body: "When a version breaks in one app, restore the moment that still worked — files and previews come back together, not as orphaned exports.",
+        visual: "dial",
       },
     ],
     pillarsTitle: "Where Inum reaches",
     pillars: [
       {
-        id: "studio",
-        title: "Studio",
-        body: "Scrub the spindle in the browser. Checkpoints orbit the dial — each mark a version.",
-        linkLabel: "Open Studio",
-        linkHref: "/studio",
+        id: "cad",
+        title: "CAD & drawing apps",
+        body: "Move across .3dm, .dwg, .ai, and related deliverables without the manual handoff ritual.",
+        linkLabel: "Echo setup",
+        linkHref: "/echo",
       },
       {
         id: "desk",
         title: ESI_DESK,
-        body: "Pair a folder once. Commit from desk. Chronicle updates instantly — no export-import ritual.",
+        body: "Pair a folder once. Desk commits from disk; Studio scrubs the interconnected Chronicle.",
         linkLabel: "Get Esi desk",
         linkHref: "/download/desktop",
       },
       {
-        id: "echo",
-        title: "Fed by Echo",
-        body: "Moments from capture fill the dial. Orwrd branches from any mark. Inum is the interconnect.",
-        linkLabel: "Explore Echo",
+        id: "studio",
+        title: "Studio dial",
+        body: "Scrub checkpoints across surfaces. Compare versions. Restore without re-exporting.",
+        linkLabel: "Open Studio",
+        linkHref: "/studio",
+      },
+    ],
+    closing: {
+      title: "Leave the export loop behind.",
+      body: "Connect your CAD project. Let Inum keep the multiverse on one timeline.",
+      primaryCta: { label: "Open Studio", href: "/studio" },
+      secondaryCta: { label: "Begin", href: BEGIN_PATH },
+    },
+  },
+
+  mist: {
+    slug: "mist",
+    name: "Mist",
+    subhead: "Collaboration on the same file — see updates live, without emailing versions.",
+    hero: {
+      axis: "Collaboration",
+      hook: "Work on the same file.",
+      lede: "Mist is how teams collaborate in Esi. Alex updates the file. You see it right away — in the same window. No emailing finals back and forth.",
+      visualCaption: "Together · same vault",
+      visual: "collab",
+    },
+    chapters: [
+      {
+        id: "same-file",
+        strong: "Same file.",
+        soft: "Same moment.",
+        body: "Mist keeps collaborators on one vault timeline. When someone saves, the Chronicle updates — so review and create stay in sync.",
+        visual: "collab",
+      },
+      {
+        id: "review",
+        strong: "Review without the ping-pong.",
+        soft: "Comment on the moment.",
+        body: "Point at a checkpoint. Share the line. Feedback lands on the work itself — not in a buried email thread of attachments.",
+        visual: "compare",
+      },
+      {
+        id: "together",
+        strong: "Branch together.",
+        soft: "Merge when ready.",
+        body: "Explore in parallel with Orwrd. Capture with Echo. Mist keeps the team on the same Chronicle so collaboration doesn’t fracture the line.",
+        visual: "anywhere",
+      },
+    ],
+    pillarsTitle: "How Mist collaborates",
+    pillars: [
+      {
+        id: "live",
+        title: "Live on the vault",
+        body: "Teammates see the same History. Updates land as moments — not as renamed attachments.",
+        linkLabel: "Begin",
+        linkHref: BEGIN_PATH,
+      },
+      {
+        id: "review",
+        title: "Shared review",
+        body: "Jump to any moment together. Compare versions. Decide on the trunk.",
+        linkLabel: "Open Studio",
+        linkHref: "/studio",
+      },
+      {
+        id: "line",
+        title: "With Echo & Orwrd",
+        body: "Capture and branch stay intact while Mist keeps people on the same line.",
+        linkLabel: "See Echo",
         linkHref: "/product/echo",
       },
     ],
     closing: {
-      title: "Move without the handoff.",
-      body: "Open Studio. Scrub. Compare. Restore. The same vault follows you.",
-      primaryCta: { label: "Open Studio", href: "/studio" },
-      secondaryCta: { label: "Begin", href: BEGIN_PATH },
+      title: "Collaborate on the line.",
+      body: "Invite your team. Work on the same file. Keep every moment shared.",
+      primaryCta: { label: "Begin", href: BEGIN_PATH },
+      secondaryCta: { label: "Open Studio", href: "/studio" },
     },
   },
 };
 
 export function getProductPage(slug: string): ProductPageData | null {
-  // Legacy Tinum URL
   if (slug === "tinum") return productPages.inum;
-  if (slug === "echo" || slug === "orwrd" || slug === "inum") {
+  if (slug === "echo" || slug === "orwrd" || slug === "inum" || slug === "mist") {
     return productPages[slug];
   }
   return null;
