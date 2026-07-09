@@ -58,7 +58,7 @@ export const ECHO_HOST_LANES: EchoHostLane[] = [
     tool: "illustrator",
     label: "Illustrator",
     status: "test",
-    setupLive: true,
+    setupLive: false,
     setupApiBase: "/api/illustrator/setup",
     downloadApi: "/api/illustrator/download",
     releaseTag: "illustrator-beta",

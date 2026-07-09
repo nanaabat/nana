@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     "/api/rhino/download/route": ["./data/rhino-beta/**/*"],
     "/api/rhino/setup": ["./data/rhino-beta/**/*"],
     "/api/rhino/setup/route": ["./data/rhino-beta/**/*"],
+    "/api/revit/download": ["./data/revit-beta/**/*"],
+    "/api/revit/download/route": ["./data/revit-beta/**/*"],
+    "/api/revit/setup": ["./data/revit-beta/**/*"],
+    "/api/revit/setup/route": ["./data/revit-beta/**/*"],
   },
   async headers() {
     return [

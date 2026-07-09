@@ -3,7 +3,6 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { RhinoConnectWizard } from "@/components/rhino/RhinoConnectWizard";
 import { RevitConnectWizard } from "@/components/revit/RevitConnectWizard";
-import { IllustratorConnectWizard } from "@/components/illustrator/IllustratorConnectWizard";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type HostManifest = {
@@ -16,7 +15,6 @@ type HostManifest = {
 const WIZARDS: Record<string, ComponentType<{ session: OooSessionPayload | null }>> = {
   rhino: RhinoConnectWizard,
   revit: RevitConnectWizard,
-  illustrator: IllustratorConnectWizard,
 };
 
 type Props = {
