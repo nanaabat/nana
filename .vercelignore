@@ -1,14 +1,15 @@
-# Monorepo deploy for esi-test (Root Directory: new/esi on Vercel)
-*
-!new/
-new/*
-!new/esi/
-new/esi/node_modules
-new/esi/.next
-new/esi/out
-new/esi/build
-new/esi/coverage
-new/esi/new/desktop
-new/esi/**/.env*
+# Monorepo deploy for esi-main (Root Directory: new/esi on Vercel)
+.git
+**/.git
+**/node_modules
+**/.next
+**/out
+**/build
+**/coverage
+**/.env*
 !new/esi/**/.env.test.local.example
 !new/esi/**/.env.main.local.example
+new/esi/new/desktop
+_deploy-*
+.cursor
+agent-transcripts
