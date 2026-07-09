@@ -100,6 +100,21 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   font-weight: 600;
 }
 
+.esi-landing.esi-landing--aba .esi-landing__header-dropdown-trigger {
+  color: var(--esi-text-muted);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__header-dropdown-trigger:hover,
+.esi-landing.esi-landing--aba .esi-landing__header-item--dropdown.is-open .esi-landing__header-dropdown-trigger {
+  color: var(--esi-text);
+}
+
+.esi-landing.esi-landing--aba .esi-landing__header-dropdown {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.1);
+}
+
 .esi-landing.esi-landing--aba .esi-landing__header-link:hover,
 .esi-landing.esi-landing--aba .esi-landing__header-link--emphasis:hover {
   color: var(--esi-text);
