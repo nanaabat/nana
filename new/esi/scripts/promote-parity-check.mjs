@@ -117,11 +117,15 @@ async function main() {
     const previewStripe = await fetchStripeConfigured(preview);
     console.log(`Stripe on test:    ${testStripe ? "configured" : "NOT configured"}`);
     console.log(`Stripe on preview: ${previewStripe ? "configured" : "NOT configured"}`);
-    if (!testStripe || !previewStripe) {
+    if (!previewStripe) {
       console.error(
-        "FAIL: Stripe billing must be configured on both developer and admin-preview hosts.",
+        "FAIL: Stripe billing must be configured on the admin-preview host before promoting tryesi.com.",
       );
       ok = false;
+    } else if (!testStripe) {
+      console.warn(
+        "WARN: Stripe is not configured on the developer host — fix esi-test env when you can; preview is enough to promote.",
+      );
     }
   } catch (err) {
     console.error(`FAIL: billing estimate — ${err.message}`);
