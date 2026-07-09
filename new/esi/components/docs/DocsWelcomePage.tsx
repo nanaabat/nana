@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { ESI_DESK } from "@/lib/copy/brand";
 import { DocsArticle } from "./DocsArticle";
 import { DocsFooterStrip } from "./DocsFooterStrip";
 import { DocsWelcomeModels } from "./DocsWelcomeModels";
 
 const toc = [
   { id: "start-here", label: "Start here" },
-  { id: "what-you-can-do", label: "What you can do with Esi" },
+  { id: "what-you-can-do", label: "What you can do" },
   { id: "models", label: "Models" },
+  { id: "platform", label: "Platform" },
   { id: "more-resources", label: "More resources" },
 ];
 
@@ -14,9 +16,9 @@ export function DocsWelcomePage() {
   return (
     <DocsArticle breadcrumb="Get Started" title="Esi Documentation" toc={toc} tocHeading="Start here">
       <p className="docs-lead docs-welcome-lead">
-        Esi is your design time machine: vault memory, desktop and web workflows, and agents that understand your
-        projects. This documentation shows how to install the app, connect vaults, and get the most from models and
-        integrations.
+        Esi is your design time machine for 2D and 3D creative work. It remembers every meaningful save in a vault,
+        opens the same Chronicle in Studio and on {ESI_DESK}, and lets you scrub, branch, compare, and restore — without
+        losing the line.
       </p>
 
       <div className="docs-welcome-hero" aria-hidden="true">
@@ -41,22 +43,26 @@ export function DocsWelcomePage() {
           <span className="docs-welcome-card-ico" aria-hidden>
             <IconRocket />
           </span>
-          <span className="docs-welcome-card-title">Get started</span>
-          <span className="docs-welcome-card-desc">Bind a folder, sync state, and open your vault on web or desktop.</span>
+          <span className="docs-welcome-card-title">Quickstart</span>
+          <span className="docs-welcome-card-desc">
+            Sign in, pair a folder with {ESI_DESK}, commit a checkpoint, and scrub Chronicle in Studio.
+          </span>
         </Link>
         <Link href="/docs/get-started/models-pricing" className="docs-welcome-start-card">
           <span className="docs-welcome-card-ico" aria-hidden>
             <IconLightbulb />
           </span>
-          <span className="docs-welcome-card-title">Models &amp; Pricing</span>
-          <span className="docs-welcome-card-desc">Plans, included usage, and how models apply to chat and automation.</span>
+          <span className="docs-welcome-card-title">Models</span>
+          <span className="docs-welcome-card-desc">
+            Echo (past → present), Orwrd (present → future), Inum (multi-universe scrub).
+          </span>
         </Link>
-        <Link href="/docs/get-started/changelog" className="docs-welcome-start-card">
+        <Link href="/changelog" className="docs-welcome-start-card">
           <span className="docs-welcome-card-ico" aria-hidden>
             <IconSparkles />
           </span>
           <span className="docs-welcome-card-title">Changelog</span>
-          <span className="docs-welcome-card-desc">What shipped recently across the web app, API, and Esi Desktop.</span>
+          <span className="docs-welcome-card-desc">What shipped recently across Studio, desk, and Echo.</span>
         </Link>
       </div>
 
@@ -68,59 +74,90 @@ export function DocsWelcomePage() {
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconSearch />
           </span>
-          <h3 className="docs-welcome-feature-title">Understand your vault</h3>
+          <h3 className="docs-welcome-feature-title">Remember every save</h3>
           <p className="docs-welcome-feature-desc">
-            Trace history, branches, and design states so you always know what changed and when.
+            Each save becomes a checkpoint on the Chronicle — labels, previews, and restore points stay in order.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconMap />
           </span>
-          <h3 className="docs-welcome-feature-title">Plan and ship work</h3>
+          <h3 className="docs-welcome-feature-title">Scrub the Chronicle</h3>
           <p className="docs-welcome-feature-desc">
-            Move from intent to commits with a timeline that matches how creative teams actually work.
+            Drag the dial in Studio, jump to any past moment, and land it without losing direction.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconBug />
           </span>
-          <h3 className="docs-welcome-feature-title">Find and fix issues</h3>
+          <h3 className="docs-welcome-feature-title">Branch and rejoin</h3>
           <p className="docs-welcome-feature-desc">
-            Compare states, restore safely, and keep production aligned with what you reviewed.
+            Peel off a line, explore, then merge back — both paths stay. Nothing silent gets overwritten.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconDiff />
           </span>
-          <h3 className="docs-welcome-feature-title">Review changes</h3>
+          <h3 className="docs-welcome-feature-title">Compare versions</h3>
           <p className="docs-welcome-feature-desc">
-            Inspect diffs and checkpoints before you merge or publish to collaborators.
+            Put two checkpoints side by side with previews and metadata so you know what moved.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconSliders />
           </span>
-          <h3 className="docs-welcome-feature-title">Customize Esi</h3>
+          <h3 className="docs-welcome-feature-title">Work across surfaces</h3>
           <p className="docs-welcome-feature-desc">
-            Rules, skills, MCP servers, and hooks so agents follow your stack and policies.
+            Studio on the web, {ESI_DESK} on Windows, and Echo for Rhino share one vault and one History dial.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconLink />
           </span>
-          <h3 className="docs-welcome-feature-title">Connect your workflow</h3>
+          <h3 className="docs-welcome-feature-title">Commit from disk</h3>
           <p className="docs-welcome-feature-desc">
-            Integrations for GitHub, GitLab, Slack, Linear, and more via the marketplace and API.
+            Pair a project folder once. Desk watches saves and keeps the vault in sync — even offline-first.
           </p>
         </div>
       </div>
 
       <DocsWelcomeModels />
+
+      <h2 className="docs-welcome-section-title docs-welcome-h2-rule" id="platform">
+        Platform
+      </h2>
+      <p className="docs-prose">
+        Public docs describe what you can do in product. Deeper engine contracts stay private — partners can request a
+        technical review by email.
+      </p>
+      <div className="docs-welcome-start-grid">
+        <Link href="/docs/ooo/overview" className="docs-welcome-start-card">
+          <span className="docs-welcome-card-ico" aria-hidden>
+            <IconMap />
+          </span>
+          <span className="docs-welcome-card-title">How Esi remembers</span>
+          <span className="docs-welcome-card-desc">Vault memory and the three models — product view.</span>
+        </Link>
+        <Link href="/docs/ooo/infrastructure" className="docs-welcome-start-card">
+          <span className="docs-welcome-card-ico" aria-hidden>
+            <IconSliders />
+          </span>
+          <span className="docs-welcome-card-title">Platform</span>
+          <span className="docs-welcome-card-desc">Timeline, lanes, sync, branch, and restore as you use them.</span>
+        </Link>
+        <Link href="/docs/ooo/vocabulary" className="docs-welcome-start-card">
+          <span className="docs-welcome-card-ico" aria-hidden>
+            <IconDiff />
+          </span>
+          <span className="docs-welcome-card-title">Glossary</span>
+          <span className="docs-welcome-card-desc">Vault, Chronicle, lane, merge room, time machine.</span>
+        </Link>
+      </div>
 
       <h2 className="docs-welcome-section-title docs-welcome-h2-rule" id="more-resources">
         More resources
@@ -130,23 +167,30 @@ export function DocsWelcomePage() {
           <span className="docs-welcome-resource-ico" aria-hidden>
             <IconDownload />
           </span>
-          <span className="docs-welcome-resource-title">Downloads</span>
-          <span className="docs-welcome-resource-desc">Get Esi Desktop for Windows (x64) from the download page.</span>
+          <span className="docs-welcome-resource-title">Download {ESI_DESK}</span>
+          <span className="docs-welcome-resource-desc">Windows (x64) installer for local folder pairing.</span>
         </Link>
-        <Link href="/docs/help" className="docs-welcome-resource-card">
+        <Link href="/echo" className="docs-welcome-resource-card">
+          <span className="docs-welcome-resource-ico" aria-hidden>
+            <IconLink />
+          </span>
+          <span className="docs-welcome-resource-title">Echo for Rhino</span>
+          <span className="docs-welcome-resource-desc">Set up live capture for Rhino 7 &amp; 8.</span>
+        </Link>
+        <Link href="/pricing" className="docs-welcome-resource-card">
           <span className="docs-welcome-resource-ico" aria-hidden>
             <IconHelp />
           </span>
-          <span className="docs-welcome-resource-title">Help</span>
-          <span className="docs-welcome-resource-desc">Answers to common questions and troubleshooting for web and desktop.</span>
+          <span className="docs-welcome-resource-title">Pricing</span>
+          <span className="docs-welcome-resource-desc">Free, Pro beta, and upcoming tiers.</span>
         </Link>
-        <a href="mailto:support@esi.design" className="docs-welcome-resource-card">
+        <Link href="/docs/help" className="docs-welcome-resource-card">
           <span className="docs-welcome-resource-ico" aria-hidden>
             <IconHeadset />
           </span>
-          <span className="docs-welcome-resource-title">Support</span>
-          <span className="docs-welcome-resource-desc">Account, billing, and enterprise questions — we reply by email.</span>
-        </a>
+          <span className="docs-welcome-resource-title">Help</span>
+          <span className="docs-welcome-resource-desc">Account, billing, and support email.</span>
+        </Link>
       </div>
 
       <DocsFooterStrip />

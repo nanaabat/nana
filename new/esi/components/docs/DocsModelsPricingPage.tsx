@@ -1,216 +1,203 @@
 import Link from "next/link";
+import { ESI_DESK } from "@/lib/copy/brand";
+import { BETA_PRICE_USD } from "@/types/billing";
+import { productPages } from "@/lib/product/product-pages";
 import { DocsArticle } from "./DocsArticle";
 import { DocsModelsPricingModelTable } from "./DocsModelsPricingModelTable";
 
 const toc = [
-  { id: "usage-pools", label: "Usage pools" },
-  { id: "auto-pricing", label: "Auto pricing" },
-  { id: "composer-pricing", label: "Composer pricing" },
-  { id: "api-pool", label: "API pool" },
-  { id: "model-pricing", label: "Model pricing" },
-  { id: "premium-routing", label: "Premium routing" },
+  { id: "three-models", label: "Three models" },
+  { id: "echo", label: "Echo" },
+  { id: "orwrd", label: "Orwrd" },
+  { id: "inum", label: "Inum" },
+  { id: "platform", label: "Platform" },
+  { id: "model-table", label: "At a glance" },
   { id: "plans", label: "Plans" },
-  { id: "usage-need", label: "How much usage?" },
-  { id: "usage-limit", label: "At your limit" },
-  { id: "teams", label: "Teams" },
-  { id: "max-mode", label: "Max Mode" },
   { id: "faq", label: "FAQ" },
 ];
 
 export function DocsModelsPricingPage() {
+  const echo = productPages.echo;
+  const orwrd = productPages.orwrd;
+  const inum = productPages.inum;
+
   return (
-    <DocsArticle breadcrumb="Get Started" title="Models & Pricing" toc={toc}>
+    <DocsArticle breadcrumb="Get Started" title="Models" toc={toc}>
       <p className="docs-lead">
-        Esi routes requests to frontier models through a unified billing layer. Usage is drawn from plan allowances and
-        optional on-demand pools; exact rates depend on the model and whether you use chat, composer, or API-style calls.
+        Esi is built around three product models — <strong>Echo</strong>, <strong>Orwrd</strong>, and{" "}
+        <strong>Inum</strong>. Together they record history, carry work forward, and move across surfaces on one
+        Chronicle.
       </p>
       <p className="docs-prose">
-        <strong>OOO vault models</strong> (Moment, Echo, Trace, Snapshot, Chronicle) are <strong>not</strong> the same as
-        the LLMs in the tables below — they name engine presets for checkpoints and lanes. See{" "}
-        <Link href="/docs/help" className="docs-inline-link">
-          Help &amp; support → OOO vault models
+        These are not chat LLMs. They name how vaults remember, branch, and restore design work. For live prices, see{" "}
+        <Link href="/pricing" className="docs-inline-link">
+          Pricing
+        </Link>
+        .
+      </p>
+
+      <h2 id="three-models">Three models</h2>
+      <p className="docs-prose">
+        Use <strong>Echo</strong> for past → present capture and lineage. Use <strong>Orwrd</strong> for present → future
+        branching with suggestions. Use <strong>Inum</strong> to scrub, compare, and restore across tools and surfaces.
+      </p>
+
+      <h2 id="echo">Echo</h2>
+      <p className="docs-prose">
+        {echo.subhead}{" "}
+        <Link href="/docs/get-started/models-pricing/echo" className="docs-inline-link">
+          Echo docs
         </Link>{" "}
-        and <code className="docs-model-spec-mono">GET /api/ooo/engine-manifest</code>.
+        ·{" "}
+        <Link href="/echo" className="docs-inline-link">
+          Echo for Rhino
+        </Link>{" "}
+        ·{" "}
+        <Link href="/product/echo" className="docs-inline-link">
+          Product page
+        </Link>
+        .
       </p>
 
-      <h2 id="usage-pools">Usage pools</h2>
+      <h2 id="orwrd">Orwrd</h2>
       <p className="docs-prose">
-        Most workspaces have two conceptual pools: <strong>Auto + Composer</strong> (interactive agent and editor flows)
-        and <strong>API</strong> (programmatic access and integrations). Allowances reset on your billing cycle unless
-        noted otherwise.
+        {orwrd.subhead}{" "}
+        <Link href="/docs/get-started/models-pricing/orwrd" className="docs-inline-link">
+          Orwrd docs
+        </Link>{" "}
+        ·{" "}
+        <Link href="/product/orwrd" className="docs-inline-link">
+          Product page
+        </Link>
+        .
       </p>
-      <ul className="docs-pricing-ul">
-        <li>
-          <strong>Auto + Composer pool</strong> — covers agent turns in the desktop and web UI, including tool calls and
-          inline edits.
-        </li>
-        <li>
-          <strong>API pool</strong> — metered separately for keys used from automation, CI, or partner integrations.
-        </li>
-      </ul>
 
-      <h2 id="auto-pricing">Auto pricing</h2>
-      <p className="docs-prose">Representative token pricing for the Auto surface (USD per 1M tokens).</p>
-      <div className="docs-table-wrap">
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Token type</th>
-              <th>Price per 1M tokens</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Input + cache write</td>
-              <td>$1.25</td>
-            </tr>
-            <tr>
-              <td>Cache read</td>
-              <td>$0.10</td>
-            </tr>
-            <tr>
-              <td>Output</td>
-              <td>$6.00</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 id="composer-pricing">Composer pricing</h2>
-      <p className="docs-prose">Composer sessions that span multiple files bill at the composer rate for that model tier.</p>
-      <div className="docs-table-wrap">
-        <table className="docs-table">
-          <thead>
-            <tr>
-              <th>Token type</th>
-              <th>Price per 1M tokens</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Input</td>
-              <td>$2.50</td>
-            </tr>
-            <tr>
-              <td>Output</td>
-              <td>$10.00</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 id="api-pool">API pool</h2>
+      <h2 id="inum">Inum</h2>
       <p className="docs-prose">
-        API calls authenticate with workspace-scoped keys. Overage beyond included API credits is billed at the model
-        table below.
+        {inum.subhead}{" "}
+        <Link href="/docs/get-started/models-pricing/inum" className="docs-inline-link">
+          Inum docs
+        </Link>{" "}
+        ·{" "}
+        <Link href="/product/inum" className="docs-inline-link">
+          Product page
+        </Link>
+        .
       </p>
 
-      <h2 id="model-pricing">Model pricing</h2>
+      <h2 id="platform">Platform</h2>
+      <p className="docs-prose">
+        All three share Esi&apos;s design-memory platform — vault timeline, folder pairing, file memory, time machine,
+        branch &amp; merge, and export &amp; restore. Public docs stay at the product level. See{" "}
+        <Link href="/docs/ooo/infrastructure" className="docs-inline-link">
+          Platform
+        </Link>{" "}
+        and{" "}
+        <Link href="/docs/ooo/vocabulary" className="docs-inline-link">
+          Glossary
+        </Link>
+        .
+      </p>
+
+      <h2 id="model-table">At a glance</h2>
       <DocsModelsPricingModelTable />
 
-      <h2 id="premium-routing">Premium routing</h2>
-      <p className="docs-prose">
-        Some regions and compliance modes require premium routing (dedicated capacity or data residency). When enabled,
-        a small per-request surcharge may apply in addition to token usage. Contact{" "}
-        <a href="mailto:support@esi.design" className="docs-inline-link">
-          support
-        </a>{" "}
-        for enterprise routing options.
-      </p>
-
       <h2 id="plans">Plans</h2>
-      <p className="docs-prose">Illustrative plans for individuals and small teams. Final numbers appear at checkout.</p>
+      <p className="docs-prose">
+        From the live pricing page. Only <strong>Pro</strong> has checkout during beta (invite code required). Other
+        paid tiers are waitlist.
+      </p>
       <div className="docs-table-wrap">
         <table className="docs-table">
           <thead>
             <tr>
               <th>Plan</th>
               <th>Price</th>
-              <th>API usage included</th>
-              <th>Auto + Composer</th>
+              <th>Status</th>
+              <th>Includes</th>
             </tr>
           </thead>
           <tbody>
             <tr>
+              <td>Free</td>
+              <td>$0</td>
+              <td>Available</td>
+              <td>Public profile, explore, messaging</td>
+            </tr>
+            <tr>
               <td>Pro</td>
-              <td>$20/mo</td>
-              <td>$20</td>
-              <td>Generous included usage</td>
+              <td>${BETA_PRICE_USD}/mo</td>
+              <td>Beta checkout</td>
+              <td>
+                Web timeline, {ESI_DESK}, Echo for Rhino, restore, branch / compare / merge
+              </td>
             </tr>
             <tr>
-              <td>Pro Plus</td>
-              <td>$60/mo</td>
-              <td>$70</td>
-              <td>Generous included usage</td>
+              <td>Pro+</td>
+              <td>$33.33/mo</td>
+              <td>Coming soon</td>
+              <td>Higher limits, priority sync — waitlist</td>
             </tr>
             <tr>
-              <td>Ultra</td>
-              <td>$200/mo</td>
-              <td>$400</td>
-              <td>Generous included usage</td>
+              <td>Plus</td>
+              <td>$44.44/mo</td>
+              <td>Coming soon</td>
+              <td>Expanded collaboration — waitlist</td>
+            </tr>
+            <tr>
+              <td>Teams</td>
+              <td>From $40/user</td>
+              <td>Coming soon</td>
+              <td>Shared vaults, roles — waitlist</td>
+            </tr>
+            <tr>
+              <td>Enterprise</td>
+              <td>Custom</td>
+              <td>Contact</td>
+              <td>
+                <Link href="/enterprise" className="docs-inline-link">
+                  Enterprise
+                </Link>
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
-
-      <h3 id="usage-need">How much usage do I need?</h3>
-      <ul className="docs-pricing-ul">
-        <li>
-          <strong>Light chat</strong> — occasional questions: starter plans are usually enough.
-        </li>
-        <li>
-          <strong>Daily agent work</strong> — expect composer and tool calls to dominate; consider Pro Plus or higher.
-        </li>
-        <li>
-          <strong>Automation / CI</strong> — budget API pool separately; watch key rotation and rate limits.
-        </li>
-      </ul>
-
-      <h3 id="usage-limit">What happens when I reach my limit?</h3>
-      <ul className="docs-pricing-ul">
-        <li>Add on-demand usage from billing settings.</li>
-        <li>Upgrade your plan for higher included credits.</li>
-        <li>Reduce Max Mode or long-context sessions when you need to stay within quota.</li>
-      </ul>
-
-      <h2 id="teams">Teams</h2>
       <p className="docs-prose">
-        <strong>Teams</strong> ($40/user/mo, example) adds shared vault policies, SSO, and admin reporting.{" "}
-        <strong>Enterprise</strong> offers custom contracts, private deployment options, and priority support — talk to
-        sales from your organization settings.
-      </p>
-
-      <h2 id="max-mode">Max Mode</h2>
-      <p className="docs-prose">
-        Max Mode extends context windows and enables higher-quality reasoning for supported models. It consumes
-        allowances faster; see the in-app meter before enabling long sessions.
+        Full detail:{" "}
+        <Link href="/pricing" className="docs-inline-link">
+          Pricing
+        </Link>{" "}
+        · manage plan in{" "}
+        <Link href="/billing" className="docs-inline-link">
+          Billing
+        </Link>
+        .
       </p>
 
       <h2 id="faq">FAQ</h2>
       <div className="docs-pricing-faq">
         <details className="docs-quickstart-details">
-          <summary>Where are models hosted?</summary>
+          <summary>Are Echo / Orwrd / Inum AI chat models?</summary>
           <p className="docs-prose docs-quickstart-details-body">
-            Providers run inference in their own regions. Esi does not store prompts on disk beyond what your workspace
-            retention policy allows.
+            No. They are Esi product models for vault memory, lineage, and multi-universe movement on the Chronicle.
           </p>
         </details>
         <details className="docs-quickstart-details">
-          <summary>Can I bring my own API keys?</summary>
+          <summary>Do I need all three?</summary>
           <p className="docs-prose docs-quickstart-details-body">
-            Team and enterprise tiers can BYOK for select providers. See the integrations page in Settings.
+            Most studios start with Echo + Inum (capture and scrub). Add Orwrd when you need inherit, suggestions,
+            rejoin, and licensed forks.
           </p>
         </details>
         <details className="docs-quickstart-details">
-          <summary>Do prices include tax?</summary>
+          <summary>Where do I manage billing?</summary>
           <p className="docs-prose docs-quickstart-details-body">
-            Listed prices are exclusive of VAT/GST unless stated at checkout for your jurisdiction.
-          </p>
-        </details>
-        <details className="docs-quickstart-details">
-          <summary>Where can I see a full invoice?</summary>
-          <p className="docs-prose docs-quickstart-details-body">
-            Open <Link href="/billing">Billing</Link> in the web app for CSV exports and line items.
+            In the app under{" "}
+            <Link href="/billing" className="docs-inline-link">
+              Billing &amp; Plan
+            </Link>
+            . Pro beta requires an invite code at checkout.
           </p>
         </details>
       </div>
