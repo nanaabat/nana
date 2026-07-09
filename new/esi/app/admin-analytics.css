@@ -11,7 +11,7 @@
   --admin-text: var(--esi-text);
   --admin-muted: var(--esi-text-muted);
   --admin-faint: var(--esi-text-muted);
-  --admin-live: #22a06b;
+  --admin-live: var(--esi-text);
   --admin-draft: #c77800;
   max-width: 74rem;
   margin: 0 auto;
@@ -91,7 +91,7 @@
   gap: 0.4rem;
   margin-top: 1.25rem;
   padding: 0.3rem;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--admin-border);
   background: var(--admin-surface);
   width: fit-content;
@@ -104,7 +104,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--admin-muted);
-  border-radius: 0.6rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 0.5rem 0.95rem;
   font-size: 0.84rem;
   font-weight: 500;
@@ -171,7 +171,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border-radius: 0.6rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--admin-border-strong);
   background: var(--admin-surface-2);
   color: var(--admin-text);
@@ -276,7 +276,7 @@
 .esi-admin-stat {
   position: relative;
   border: 1px solid var(--admin-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 0.95rem 1rem 1rem;
   background: var(--admin-surface);
   overflow: hidden;
@@ -330,7 +330,7 @@
 
 .esi-admin__panel {
   border: 1px solid var(--admin-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 1.1rem 1.15rem 1.2rem;
   background: var(--admin-surface);
   margin-bottom: 0.85rem;
@@ -795,7 +795,7 @@
   border: 1px solid var(--admin-border);
   background: var(--admin-surface);
   color: var(--admin-text);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 0.5rem 0.6rem;
   font-size: 0.85rem;
   font-family: inherit;
@@ -941,7 +941,7 @@
 .esi-landing-card__pill {
   display: inline-flex;
   padding: 0.22rem 0.6rem;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--admin-border);
   background: var(--admin-surface);
   font-size: 0.64rem;

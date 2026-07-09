@@ -134,7 +134,7 @@ export function RhinoConnectWizard({ session }: Props) {
       </p>
 
       {done ? (
-        <div className="rounded-md border border-green-800/30 bg-green-950/20 px-3 py-3 text-sm text-green-200">
+        <div className="rounded-[var(--esi-workspace-radius-sm,0.55rem)] border border-[var(--esi-border)] bg-[color-mix(in_srgb,var(--esi-text)_6%,transparent)] px-3 py-3 text-sm text-[var(--esi-text)]">
           <p className="font-medium">Run the installer:</p>
           <ol className="mt-2 list-decimal space-y-1 pl-5">
             <li>

@@ -7,6 +7,7 @@
   min-height: calc(100vh - 8rem);
   max-height: calc(100vh - 6rem);
   border: 1px solid var(--esi-border);
+  border-radius: var(--esi-workspace-radius-lg, 0.9rem);
   background: var(--esi-bg);
   color: var(--esi-text);
   overflow: hidden;
@@ -82,7 +83,7 @@
   background: transparent;
   color: var(--esi-text-muted);
   padding: 0.35rem 0.55rem;
-  border-radius: 0.35rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   font-size: 0.88rem;
   cursor: pointer;
 }
@@ -484,8 +485,8 @@
 }
 
 .esi-chat-alerts__btn.is-on {
-  border-color: color-mix(in srgb, #22a06b 50%, var(--esi-border));
-  background: color-mix(in srgb, #22a06b 12%, var(--esi-bg));
+  border-color: var(--esi-border);
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg));
 }
 
 .esi-chat-alerts__link {
@@ -533,7 +534,7 @@
   text-align: left;
   border: 1px solid var(--esi-border);
   background: color-mix(in srgb, var(--esi-text) 3%, var(--esi-bg));
-  border-radius: 0.5rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 0.65rem 0.75rem;
   margin-bottom: 0.5rem;
   cursor: pointer;
@@ -593,13 +594,13 @@
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
-  background: color-mix(in srgb, var(--esi-accent, #6366f1) 85%, black);
+  background: color-mix(in srgb, var(--esi-accent) 85%, black);
   color: #fff;
 }
 
 .esi-chat-mention {
-  color: var(--esi-accent, #6366f1);
-  background: color-mix(in srgb, var(--esi-accent, #6366f1) 12%, transparent);
+  color: var(--esi-accent);
+  background: color-mix(in srgb, var(--esi-accent) 12%, transparent);
   border-radius: 0.2rem;
   padding: 0 0.15rem;
   font-weight: 600;
@@ -658,7 +659,7 @@
   margin: 0.5rem 0.75rem 0;
   padding: 0.4rem 0.65rem;
   border: 1px solid var(--esi-border);
-  border-radius: 0.35rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
   color: var(--esi-text);
   font-size: 0.82rem;

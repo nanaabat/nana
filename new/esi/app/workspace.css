@@ -68,7 +68,7 @@ html:has(.esi-workspace) body {
   gap: 0.7rem;
   margin-bottom: 0.2rem;
   padding: 0.62rem 0.7rem;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   font-size: 0.86rem;
   font-weight: 500;
   color: var(--esi-text-muted);
@@ -204,7 +204,7 @@ html:has(.esi-workspace) body {
 .esi-workspace__mode {
   display: inline-flex;
   padding: 0.2rem;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--esi-border);
   background: var(--esi-bg);
 }
@@ -212,7 +212,7 @@ html:has(.esi-workspace) body {
 .esi-workspace__mode-btn {
   border: 0;
   background: transparent;
-  border-radius: 999px;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 0.42rem 1rem;
   font-size: 0.78rem;
   font-weight: 600;
@@ -241,7 +241,7 @@ html:has(.esi-workspace) body {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--esi-border);
   background: var(--esi-bg);
   padding: 0.45rem 0.9rem;
@@ -284,7 +284,7 @@ html:has(.esi-workspace) body {
   position: relative;
   margin-bottom: 2rem;
   padding: 1.75rem 1.85rem;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--esi-border);
   background: var(--esi-bg);
   overflow: hidden;
@@ -393,7 +393,7 @@ html:has(.esi-workspace) body {
   flex-direction: column;
   gap: 0.45rem;
   padding: 1rem;
-  border-radius: 0.9rem;
+  border-radius: var(--esi-workspace-radius-lg, 0.9rem);
   border: 1px solid var(--esi-border);
   background: var(--esi-bg);
   text-decoration: none;
@@ -573,7 +573,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 
 .esi-tm-machine {
   position: relative;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--esi-border);
   background: var(--esi-bg);
   overflow: visible;
@@ -703,7 +703,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 .esi-tm-engine-menu--inline {
   padding: 0.2rem 0.35rem;
   border: 1px solid var(--esi-border);
-  border-radius: 0.45rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   background: rgba(0, 0, 0, 0.22);
 }
 
@@ -755,7 +755,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   gap: 0.35rem;
   max-width: min(14rem, 42vw);
   border: 1px solid var(--esi-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   background: var(--esi-bg);
   padding: 0.24rem 0.55rem 0.24rem 0.7rem;
   font-family: inherit;
@@ -805,7 +805,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   width: min(18.5rem, calc(100vw - 2rem));
   transform: translateX(-50%);
   border: 1px solid var(--esi-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   background: var(--esi-bg);
   box-shadow: none;
   backdrop-filter: none;
@@ -895,7 +895,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   gap: 0.2rem;
   width: 100%;
   border: 1px solid transparent;
-  border-radius: 0.55rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   background: transparent;
   padding: 0.55rem 0.6rem;
   text-align: left;
@@ -945,7 +945,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 .esi-tm-engine-menu__chip {
   justify-self: start;
   padding: 0.1rem 0.35rem;
-  border-radius: 0.25rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--esi-border);
   font-size: 0.52rem;
   letter-spacing: 0.08em;
@@ -1046,7 +1046,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   min-height: 14rem;
   max-height: min(52vh, 28rem);
   border: 1px solid var(--esi-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   background: var(--esi-bg);
   overflow: hidden;
   box-shadow: none;
@@ -1160,7 +1160,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   width: 4.5rem;
   height: 3.25rem;
   border: 1px solid var(--esi-border);
-  border-radius: 0.35rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   background: var(--esi-bg);
   overflow: hidden;
   cursor: pointer;
@@ -1252,7 +1252,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   z-index: 1;
   width: min(28rem, 100%);
   padding: 1.25rem 1.35rem;
-  border-radius: 12px;
+  border-radius: var(--esi-workspace-radius, 0.75rem);
   border: 1px solid var(--esi-border);
   background: var(--esi-surface-elevated);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
@@ -1274,7 +1274,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 .esi-vault-reel-modal__error {
   margin: 0.75rem 0 0;
   font-size: 0.84rem;
-  color: #f87171;
+  color: var(--esi-text-muted);
 }
 
 .esi-vault-reel-modal__progress {
@@ -1398,7 +1398,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   text-align: center;
   margin-bottom: 2.5rem;
   padding: clamp(2rem, 5vw, 3rem) clamp(1.25rem, 4vw, 2rem);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--esi-border);
   background: var(--esi-bg);
 }
@@ -1539,7 +1539,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 
 .esi-tm-opening__path > li {
   padding: 0.65rem 0.5rem;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--esi-border);
   background: var(--esi-bg);
   opacity: 0.65;
@@ -1597,7 +1597,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 
 .esi-studio-secondary__drawer {
   border: 1px solid var(--esi-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 0.85rem 1rem;
   background: var(--esi-bg);
 }
@@ -1691,8 +1691,8 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 }
 
 .esi-billing-panel {
-  --esi-billing-radius: 0.9rem;
-  --esi-billing-radius-sm: 0.55rem;
+  --esi-billing-radius: var(--esi-workspace-radius-lg, 0.9rem);
+  --esi-billing-radius-sm: var(--esi-workspace-radius-sm, 0.55rem);
   color: var(--esi-text);
   background: var(--esi-bg);
 }

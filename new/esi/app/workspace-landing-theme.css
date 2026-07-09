@@ -4,10 +4,11 @@
  * PRINCIPLES
  * 1. Flat field: light #fff, dark #000 — no gradients or glass.
  * 2. All copy uses --esi-text / --esi-text-muted (never hardcoded #fff ink on panels).
- * 3. Depth = 1px borders (--esi-border), radius 0, no box-shadow.
+ * 3. Depth = 1px borders (--esi-border), soft radius tokens, no box-shadow.
  * 4. Primary CTA: --esi-accent fill + --esi-on-accent label (inverts per theme).
  * 5. Chronograph SVG: --esi-tm-ink-* + tmInk() helper.
  * 6. Billing/pricing inside workspace inherits --esi-pricing-* from here.
+ * 7. One time-machine universe: soft edges + monochrome across studio, lounge, settings, plan.
  *
  * See .cursor/rules/workspace-theme.mdc for contributor rules.
  */
@@ -66,6 +67,23 @@ html[data-esi-theme="dark"]:has(.esi-workspace) {
   color-scheme: dark;
 }
 
+
+/* Soft edges — one radius language for the whole signed-in universe */
+html:has(.esi-workspace) {
+  --esi-workspace-radius-sm: 0.55rem;
+  --esi-workspace-radius: 0.75rem;
+  --esi-workspace-radius-lg: 0.9rem;
+  --esi-workspace-radius-pill: 9999px;
+  --esi-billing-radius: var(--esi-workspace-radius-lg);
+  --esi-billing-radius-sm: var(--esi-workspace-radius-sm);
+  --esi-radius-sm: var(--esi-workspace-radius-sm);
+  --esi-radius-md: var(--esi-workspace-radius);
+  --esi-radius-lg: var(--esi-workspace-radius-lg);
+  --esi-success: var(--esi-text);
+  --esi-error: var(--esi-text-muted);
+  --esi-warning: var(--esi-text-muted);
+}
+
 html[data-esi-theme="light"]:has(.esi-workspace) body,
 html[data-esi-theme="light"] .esi-workspace,
 html[data-esi-theme="dark"]:has(.esi-workspace) body,
@@ -92,7 +110,7 @@ html:has(.esi-workspace) .esi-workspace__cta {
 }
 
 html:has(.esi-workspace) .esi-workspace__cta {
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
   border-color: var(--esi-border);
   background: var(--esi-bg);
 }
@@ -114,7 +132,7 @@ html:has(.esi-workspace) .esi-workspace__cta--primary:hover {
 }
 
 html:has(.esi-workspace) .esi-workspace-hero__chip {
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
   border-color: var(--esi-border);
   background: var(--esi-bg);
   color: var(--esi-text-muted);
@@ -125,7 +143,7 @@ html:has(.esi-workspace) .esi-workspace-section__link {
 }
 
 html:has(.esi-workspace) .esi-workspace-vault-card {
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-lg);
   border-color: var(--esi-border);
   background: var(--esi-bg);
 }
@@ -141,7 +159,7 @@ html:has(.esi-workspace) .esi-workspace-vault-card__dot.is-current {
 }
 
 html:has(.esi-workspace) .esi-tm-cockpit__vault-tab {
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
   border-color: var(--esi-border);
   background: var(--esi-bg);
 }
@@ -235,11 +253,11 @@ html:has(.esi-workspace) .esi-billing-panel__tab,
 html:has(.esi-workspace) .esi-billing-panel__cta,
 html:has(.esi-workspace) .esi-billing-panel .esi-pricing__cta,
 html:has(.esi-workspace) .esi-billing-panel .esi-pricing__billing-notice {
-  border-radius: 0.55rem;
+  border-radius: var(--esi-workspace-radius-sm);
 }
 
 html:has(.esi-workspace) .esi-billing-panel__shell {
-  border-radius: 0.9rem;
+  border-radius: var(--esi-workspace-radius-lg);
 }
 
 html:has(.esi-workspace) .esi-billing-panel__rail {
@@ -249,7 +267,7 @@ html:has(.esi-workspace) .esi-billing-panel__rail {
 /* ─── Studio / time machine (light workspace) ─── */
 html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening {
   border-color: var(--esi-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-lg);
 }
 
 html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__title,
@@ -268,7 +286,7 @@ html[data-esi-theme="light"]:has(.esi-workspace) .esi-studio__eyebrow {
 html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-opening__path > li {
   border-color: var(--esi-border);
   background: var(--esi-bg);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
   opacity: 0.82;
 }
 
@@ -289,7 +307,7 @@ html[data-esi-theme="light"]:has(.esi-workspace) .esi-tm-engine-menu--opening .e
   border-color: var(--esi-border);
   background: var(--esi-bg);
   color: var(--esi-text);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
   box-shadow: none;
 }
 
@@ -325,7 +343,7 @@ html[data-esi-theme="light"]:has(.esi-workspace) .esi-studio-secondary {
 html[data-esi-theme="light"]:has(.esi-workspace) .esi-studio-secondary__drawer {
   border-color: var(--esi-border);
   background: var(--esi-bg);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-lg);
 }
 
 html[data-esi-theme="light"]:has(.esi-workspace) .esi-workspace-section__link {
@@ -411,18 +429,18 @@ html:has(.esi-workspace) .esi-pulse__momentum-canvas,
 html:has(.esi-workspace) .esi-pulse__momentum-actions {
   border-color: var(--esi-border);
   background: var(--esi-bg);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-lg);
   box-shadow: none;
 }
 
 html:has(.esi-workspace) .esi-pulse__tabs {
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
   background: var(--esi-bg);
   border-color: var(--esi-border);
 }
 
 html:has(.esi-workspace) .esi-pulse__tab {
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
 }
 
 html:has(.esi-workspace) .esi-pulse__tab.is-active {
@@ -433,14 +451,14 @@ html:has(.esi-workspace) .esi-pulse__tab.is-active {
 html:has(.esi-workspace) .esi-pulse__share {
   background: var(--esi-accent);
   color: var(--esi-on-accent);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
 }
 
 html:has(.esi-workspace) .esi-pulse__range.is-active {
   background: var(--esi-accent);
   color: var(--esi-on-accent);
   border: 1px solid var(--esi-accent);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
 }
 
 html:has(.esi-workspace) .esi-pulse__tab {
@@ -450,7 +468,7 @@ html:has(.esi-workspace) .esi-pulse__tab {
 html:has(.esi-workspace) .esi-pulse__range,
 html:has(.esi-workspace) .esi-pulse__range:not(.is-active) {
   color: var(--esi-text-muted);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
 }
 
 html:has(.esi-workspace) .esi-activity-stats {
@@ -481,7 +499,7 @@ html:has(.esi-workspace) .esi-pulse__copied {
 /* ─── Profile / settings dual cards ─── */
 
 html:has(.esi-workspace) .esi-profile-dual__card {
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-lg);
   border-color: var(--esi-border);
   background: var(--esi-bg);
 }
@@ -502,7 +520,7 @@ html:has(.esi-workspace) .esi-profile-settings__field select {
   border-color: var(--esi-border);
   background: var(--esi-bg);
   color: var(--esi-text);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
 }
 
 /* ─── Billing / pricing grid in workspace ─── */
@@ -513,7 +531,7 @@ html:has(.esi-workspace) .esi-pricing-layout {
 }
 
 html:has(.esi-workspace) .esi-pricing__cycle {
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
 }
 
 html:has(.esi-workspace) .esi-pricing__cycle-btn.is-active {
@@ -522,7 +540,7 @@ html:has(.esi-workspace) .esi-pricing__cycle-btn.is-active {
 }
 
 html:has(.esi-workspace) .esi-pricing__cta {
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
   border-color: var(--esi-border);
   color: var(--esi-text);
   background: var(--esi-bg);
@@ -543,14 +561,14 @@ html:has(.esi-workspace) .esi-pricing__cta--primary:hover {
 
 html:has(.esi-workspace) .esi-tm-opening {
   border-color: var(--esi-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-lg);
   background: var(--esi-bg);
 }
 
 html:has(.esi-workspace) .esi-tm-opening__path > li {
   border-color: var(--esi-border);
   background: var(--esi-bg);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
 }
 
 html:has(.esi-workspace) .esi-tm-opening__path > li.is-active {
@@ -562,7 +580,7 @@ html:has(.esi-workspace) .esi-tm-engine-menu--inline {
   border-color: var(--esi-border);
   background: var(--esi-bg);
   color: var(--esi-text);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
   box-shadow: none;
 }
 
@@ -614,7 +632,7 @@ html:has(.esi-workspace) .esi-studio-secondary,
 html:has(.esi-workspace) .esi-studio-secondary__drawer {
   border-color: var(--esi-border);
   background: var(--esi-bg);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-lg);
 }
 
 html:has(.esi-workspace) .esi-workspace-vault-card__dot {
@@ -651,7 +669,7 @@ html:has(.esi-workspace) .esi-admin-beta-table th,
 html:has(.esi-workspace) .esi-admin-beta-table td {
   border-color: var(--esi-border);
   background: var(--esi-bg);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm);
 }
 
 html:has(.esi-workspace) .esi-admin__tab.is-active {
@@ -669,3 +687,60 @@ html:has(.esi-workspace) .esi-pricing__plan-badge--active {
   border-color: var(--esi-border);
   color: var(--esi-text);
 }
+
+/* ─── Universe soft shells (lounge, admin, feed, chronicle) ─── */
+html:has(.esi-workspace) .esi-beta-slack,
+html:has(.esi-workspace) .esi-beta-lounge__panel,
+html:has(.esi-workspace) .esi-admin__panel,
+html:has(.esi-workspace) .esi-admin__tabs,
+html:has(.esi-workspace) .esi-feed__composer,
+html:has(.esi-workspace) .esi-feed__card,
+html:has(.esi-workspace) .esi-studio-chronicle__vault,
+html:has(.esi-workspace) .esi-studio-chronicle__empty,
+html:has(.esi-workspace) .esi-portfolio__stats,
+html:has(.esi-workspace) .esi-tm-machine,
+html:has(.esi-workspace) .esi-tm-machine__bezel,
+html:has(.esi-workspace) .esi-tm-machine__screen {
+  border-radius: var(--esi-workspace-radius-lg);
+}
+
+html:has(.esi-workspace) .esi-beta-slack__channel,
+html:has(.esi-workspace) .esi-beta-slack__composer,
+html:has(.esi-workspace) .esi-beta-slack__btn,
+html:has(.esi-workspace) .esi-beta-lounge__btn,
+html:has(.esi-workspace) .esi-beta-lounge__tab,
+html:has(.esi-workspace) .esi-admin__tab,
+html:has(.esi-workspace) .esi-feed__tabs,
+html:has(.esi-workspace) .esi-feed__tab,
+html:has(.esi-workspace) .esi-portfolio__tabs,
+html:has(.esi-workspace) .esi-workspace__mode,
+html:has(.esi-workspace) .esi-workspace__rail-link,
+html:has(.esi-workspace) .esi-tm-engine-menu__trigger,
+html:has(.esi-workspace) .esi-tm-engine-menu__option,
+html:has(.esi-workspace) .esi-profile-settings__field input,
+html:has(.esi-workspace) .esi-profile-settings__field textarea,
+html:has(.esi-workspace) .esi-chat-alerts__btn {
+  border-radius: var(--esi-workspace-radius-sm);
+}
+
+html:has(.esi-workspace) .esi-beta-slack__sidebar {
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
+}
+
+html:has(.esi-workspace) .esi-chat-alerts__btn.is-on {
+  border-color: var(--esi-border);
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg));
+  color: var(--esi-text);
+}
+
+html:has(.esi-workspace) .esi-studio-chronicle__current {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+  border-color: var(--esi-border);
+}
+
+html:has(.esi-workspace) .esi-admin__whoami-dot,
+html:has(.esi-workspace) .esi-admin__status-dot {
+  background: var(--esi-text);
+}
+
