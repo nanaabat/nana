@@ -6,7 +6,7 @@ const ROWS: { name: string; sub: string; role: string; href: string }[] = [
   {
     name: "Echo",
     sub: "Rhino · Studio · Desk",
-    role: "Moment-by-moment Rhino history on one Chronicle",
+    role: "Moment-by-moment Rhino history on one timeline",
     href: "/docs/get-started/models-pricing/echo",
   },
   {

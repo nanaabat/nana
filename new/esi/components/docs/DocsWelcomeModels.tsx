@@ -16,7 +16,7 @@ const MODELS: { name: string; sub: string; role: string; href: string }[] = [
   {
     name: "Tinum",
     sub: "Time machine",
-    role: "Every save on the Chronicle. Scrub backward, commit forward, restore without losing direction.",
+    role: "Every save on the timeline. Scrub backward, commit forward, restore without losing direction.",
     href: "/docs/get-started/models-pricing/tinum",
   },
 ];

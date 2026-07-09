@@ -7,7 +7,7 @@ const toc = [
   { id: "start-here", label: "Start here" },
   { id: "what-you-can-do", label: "What you can do with Esi" },
   { id: "models", label: "Models" },
-  { id: "ooo", label: "OOO & infrastructure" },
+  { id: "ooo", label: "Platform" },
   { id: "more-resources", label: "More resources" },
 ];
 
@@ -75,7 +75,7 @@ export function DocsWelcomePage() {
           </span>
           <h3 className="docs-welcome-feature-title">Remember every save</h3>
           <p className="docs-welcome-feature-desc">
-            Vault memory captures moments as you model — geometry, materials, and intent stay ordered on the Chronicle.
+            Vault memory captures moments as you model — geometry, materials, and intent stay ordered on the timeline.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
@@ -120,7 +120,7 @@ export function DocsWelcomePage() {
           </span>
           <h3 className="docs-welcome-feature-title">Commit from disk</h3>
           <p className="docs-welcome-feature-desc">
-            Pair a folder once with Esi desk. Commits and Rhino saves keep the Chronicle growing — even offline-first.
+            Pair a folder once with Esi desk. Commits and Rhino saves keep the timeline growing — even offline-first.
           </p>
         </div>
       </div>
@@ -128,33 +128,33 @@ export function DocsWelcomePage() {
       <DocsWelcomeModels />
 
       <h2 className="docs-welcome-section-title docs-welcome-h2-rule" id="ooo">
-        OOO &amp; infrastructure
+        Platform
       </h2>
       <p className="docs-prose">
-        Under the product sits <strong>OOO</strong> — memory infrastructure for vaults, commits, and the Chronicle. Read
-        how Echo, Orwrd, and Tinum map onto modules and named bundles.
+        Esi remembers design work across Rhino, Studio, and desk. Public docs explain capabilities — not internal engine
+        details.
       </p>
       <div className="docs-welcome-start-grid">
         <Link href="/docs/ooo/overview" className="docs-welcome-start-card">
           <span className="docs-welcome-card-ico" aria-hidden>
             <IconMap />
           </span>
-          <span className="docs-welcome-card-title">OOO overview</span>
-          <span className="docs-welcome-card-desc">Esi product layer, OOO engine, and the three models.</span>
+          <span className="docs-welcome-card-title">How Esi remembers</span>
+          <span className="docs-welcome-card-desc">Vault memory and the three models — product view only.</span>
         </Link>
         <Link href="/docs/ooo/infrastructure" className="docs-welcome-start-card">
           <span className="docs-welcome-card-ico" aria-hidden>
             <IconSliders />
           </span>
-          <span className="docs-welcome-card-title">Infrastructure</span>
-          <span className="docs-welcome-card-desc">Module IDs, Echo bundles, and the Esi ↔ OOO feature map.</span>
+          <span className="docs-welcome-card-title">Platform</span>
+          <span className="docs-welcome-card-desc">Timeline, sync, branch, and restore as you experience them.</span>
         </Link>
         <Link href="/docs/ooo/vocabulary" className="docs-welcome-start-card">
           <span className="docs-welcome-card-ico" aria-hidden>
             <IconDiff />
           </span>
-          <span className="docs-welcome-card-title">Vocabulary</span>
-          <span className="docs-welcome-card-desc">Vault, Chronicle, Jump, Branch, Merge — shared terms.</span>
+          <span className="docs-welcome-card-title">Glossary</span>
+          <span className="docs-welcome-card-desc">Vault, timeline, branch, restore — everyday terms.</span>
         </Link>
       </div>
 
@@ -174,7 +174,7 @@ export function DocsWelcomePage() {
             <IconLink />
           </span>
           <span className="docs-welcome-resource-title">API</span>
-          <span className="docs-welcome-resource-desc">Engine manifest, session, and integrator endpoints.</span>
+          <span className="docs-welcome-resource-desc">Product API scope and how to request partner access.</span>
         </Link>
         <Link href="/docs/help" className="docs-welcome-resource-card">
           <span className="docs-welcome-resource-ico" aria-hidden>
