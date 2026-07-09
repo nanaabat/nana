@@ -96,11 +96,7 @@ export function IllustratorConnectWizard({ session }: Props) {
 
       <ol className="list-decimal space-y-1 pl-5 text-sm text-[var(--esi-text-muted)]">
         <li>Download and run the setup file on this PC.</li>
-        <li>Restart Illustrator if setup used UPIA (plugin appears under Plugins).</li>
-        <li>
-          If UPIA was unavailable: <strong>Plugins → Development → Load plugin</strong> →{" "}
-          <code className="text-xs">~/.esi/echo-illustrator</code>
-        </li>
+        <li>Restart Illustrator — check Plugins for OOO History (or Development load if needed).</li>
         <li>Open a saved <code className="text-xs">.ai</code> file and Connect in OOO History.</li>
       </ol>
 
