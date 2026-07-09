@@ -6,6 +6,7 @@ import {
   contactSalesContact,
   contactSalesForm,
   contactSalesTopics,
+  isContactSalesTopicId,
   type ContactSalesTopicId,
 } from "@/lib/contact-sales/contact-sales-content";
 
@@ -26,7 +27,7 @@ export function ContactSalesForm() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSubmit || topic === "") return;
+    if (!canSubmit || !isContactSalesTopicId(topic)) return;
 
     setError(null);
     setLoading(true);
