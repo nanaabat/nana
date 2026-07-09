@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import type { ProductChapter, ProductPageData } from "@/lib/product/product-pages";
+import { useEffect, useRef, useState } from "react";
+import type { ProductChapter, ProductPageData, ProductSlug } from "@/lib/product/product-pages";
 import { productNavLinks } from "@/lib/nav/site-nav";
 
 type Props = {
@@ -11,10 +11,11 @@ type Props = {
 
 function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPageData["hero"]["visual"] }) {
   return (
-    <div className={`esi-apple-scene__visual esi-apple-scene__visual--${visual}`} aria-hidden>
-      <div className="esi-apple-scene__frame">
+    <div className={`esi-ps__visual esi-ps__visual--${visual}`} aria-hidden>
+      <div className="esi-ps__frame">
+        <div className="esi-ps__frame-glow" />
         {visual === "timeline" || visual === "anywhere" ? (
-          <div className="esi-apple-scene__lines">
+          <div className="esi-ps__lines">
             <span />
             <span />
             <span />
@@ -23,31 +24,32 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
           </div>
         ) : null}
         {visual === "branch" ? (
-          <div className="esi-apple-scene__branch">
-            <i className="esi-apple-scene__trunk" />
-            <i className="esi-apple-scene__arm esi-apple-scene__arm--a" />
-            <i className="esi-apple-scene__arm esi-apple-scene__arm--b" />
-            <span className="esi-apple-scene__tag">main</span>
-            <span className="esi-apple-scene__tag esi-apple-scene__tag--alt">explore</span>
+          <div className="esi-ps__branch">
+            <i className="esi-ps__trunk" />
+            <i className="esi-ps__arm esi-ps__arm--a" />
+            <i className="esi-ps__arm esi-ps__arm--b" />
+            <span className="esi-ps__tag">main</span>
+            <span className="esi-ps__tag esi-ps__tag--alt">explore</span>
           </div>
         ) : null}
         {visual === "dial" || visual === "restore" ? (
-          <div className="esi-apple-scene__dial">
-            <i className="esi-apple-scene__dial-hub" />
-            <i className="esi-apple-scene__dial-arm" />
+          <div className="esi-ps__dial">
+            <i className="esi-ps__dial-ring" />
+            <i className="esi-ps__dial-hub" />
+            <i className="esi-ps__dial-arm" />
             {[0, 1, 2, 3, 4, 5].map((i) => (
-              <i key={i} className="esi-apple-scene__dial-tick" style={{ ["--i" as string]: i }} />
+              <i key={i} className="esi-ps__dial-tick" style={{ ["--i" as string]: i }} />
             ))}
           </div>
         ) : null}
         {visual === "compare" ? (
-          <div className="esi-apple-scene__compare">
-            <div className="esi-apple-scene__lines">
+          <div className="esi-ps__compare">
+            <div className="esi-ps__lines">
               <span />
               <span />
               <span />
             </div>
-            <div className="esi-apple-scene__lines">
+            <div className="esi-ps__lines">
               <span />
               <span />
               <span />
@@ -55,21 +57,21 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
           </div>
         ) : null}
         {visual === "cad" ? (
-          <div className="esi-apple-scene__cad">
-            <span className="esi-apple-scene__cad-app">.3dm</span>
-            <i className="esi-apple-scene__cad-arrow" />
-            <span className="esi-apple-scene__cad-app">.dwg</span>
-            <i className="esi-apple-scene__cad-arrow" />
-            <span className="esi-apple-scene__cad-app">.ai</span>
+          <div className="esi-ps__cad">
+            <span className="esi-ps__cad-app">.3dm</span>
+            <i className="esi-ps__cad-arrow" />
+            <span className="esi-ps__cad-app">.dwg</span>
+            <i className="esi-ps__cad-arrow" />
+            <span className="esi-ps__cad-app">.ai</span>
           </div>
         ) : null}
         {visual === "collab" ? (
-          <div className="esi-apple-scene__collab">
-            <div className="esi-apple-scene__collab-people" aria-hidden>
-              <span className="esi-apple-scene__collab-avatar">A</span>
-              <span className="esi-apple-scene__collab-avatar esi-apple-scene__collab-avatar--b">Y</span>
+          <div className="esi-ps__collab">
+            <div className="esi-ps__collab-people">
+              <span className="esi-ps__collab-avatar">A</span>
+              <span className="esi-ps__collab-avatar esi-ps__collab-avatar--b">Y</span>
             </div>
-            <div className="esi-apple-scene__lines esi-apple-scene__lines--collab">
+            <div className="esi-ps__lines esi-ps__lines--collab">
               <span />
               <span />
               <span />
@@ -84,11 +86,29 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
 export function ProductPageView({ product }: Props) {
   const { hero, chapters, pillars, closing } = product;
   const rootRef = useRef<HTMLDivElement>(null);
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    setEntered(false);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setEntered(true);
+      return;
+    }
+    let enterId = 0;
+    const exitId = requestAnimationFrame(() => {
+      enterId = requestAnimationFrame(() => setEntered(true));
+    });
+    return () => {
+      cancelAnimationFrame(exitId);
+      cancelAnimationFrame(enterId);
+    };
+  }, [product.slug]);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const nodes = root.querySelectorAll(".esi-apple-reveal");
+    const nodes = root.querySelectorAll(".esi-ps__reveal");
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -98,15 +118,22 @@ export function ProductPageView({ product }: Props) {
           }
         }
       },
-      { threshold: 0.18, rootMargin: "0px 0px -8% 0px" },
+      { threshold: 0.14, rootMargin: "0px 0px -10% 0px" },
     );
     nodes.forEach((n) => io.observe(n));
     return () => io.disconnect();
   }, [product.slug]);
 
   return (
-    <div ref={rootRef} className="esi-product-story" key={product.slug}>
-      <nav className="esi-product-strip" aria-label="Products">
+    <div
+      ref={rootRef}
+      className={`esi-ps${entered ? " is-entered" : ""}`}
+      data-product={product.slug as ProductSlug}
+      key={product.slug}
+    >
+      <div className="esi-ps__atmosphere" aria-hidden />
+
+      <nav className="esi-ps__strip" aria-label="Products">
         {productNavLinks.map((link) => {
           const slug = link.href.replace("/product/", "");
           const active = slug === product.slug;
@@ -114,100 +141,111 @@ export function ProductPageView({ product }: Props) {
             <Link
               key={link.href}
               href={link.href}
-              className={`esi-product-strip__tab${active ? " is-active" : ""}`}
+              className={`esi-ps__strip-tab${active ? " is-active" : ""}`}
               aria-current={active ? "page" : undefined}
+              data-product={slug}
             >
-              <span className="esi-product-strip__name">{link.label}</span>
-              <span className="esi-product-strip__blurb">{link.blurb}</span>
+              <span className="esi-ps__strip-name">{link.label}</span>
+              <span className="esi-ps__strip-blurb">{link.blurb}</span>
             </Link>
           );
         })}
       </nav>
 
-      <section className="esi-apple-hero esi-apple-reveal is-in" aria-labelledby="product-hero-heading">
-        <p className="esi-apple-hero__brand">{product.name}</p>
-        <p className="esi-apple-hero__axis">{hero.axis}</p>
-        <h1 id="product-hero-heading" className="esi-apple-hero__hook">
+      <section className="esi-ps__hero esi-ps__reveal is-in" aria-labelledby="product-hero-heading">
+        <p className="esi-ps__brand">{product.name}</p>
+        <p className="esi-ps__axis">{hero.axis}</p>
+        <h1 id="product-hero-heading" className="esi-ps__hook">
           {hero.hook}
         </h1>
-        <p className="esi-apple-hero__lede">{hero.lede}</p>
-        <div className="esi-apple-hero__ctas">
-          <Link href={closing.primaryCta.href} className="esi-apple-hero__cta">
+        <p className="esi-ps__lede">{hero.lede}</p>
+        <div className="esi-ps__ctas">
+          <Link href={closing.primaryCta.href} className="esi-ps__cta">
             {closing.primaryCta.label}
           </Link>
-          <a href="#story" className="esi-apple-hero__cta-ghost">
+          <a href="#story" className="esi-ps__cta-ghost">
             Learn more
           </a>
         </div>
-        <div className="esi-apple-hero__stage">
+        <div className="esi-ps__stage">
           <SceneVisual visual={hero.visual} />
-          <p className="esi-apple-hero__caption">{hero.visualCaption}</p>
+          <p className="esi-ps__caption">{hero.visualCaption}</p>
         </div>
       </section>
 
-      <div id="story" className="esi-apple-story">
+      <div id="story" className="esi-ps__story">
         {chapters.map((chapter, index) => (
           <section
             key={chapter.id}
-            className={`esi-apple-scene esi-apple-reveal${index % 2 === 1 ? " esi-apple-scene--flip" : ""}`}
+            className={`esi-ps__scene esi-ps__reveal${index % 2 === 1 ? " esi-ps__scene--flip" : ""}`}
             aria-labelledby={`scene-${chapter.id}`}
-            style={{ ["--reveal-delay" as string]: `${index * 40}ms` }}
+            style={{ ["--reveal-delay" as string]: `${80 + index * 60}ms` }}
           >
-            <div className="esi-apple-scene__copy">
-              <h2 id={`scene-${chapter.id}`} className="esi-apple-scene__lead">
-                <span className="esi-apple-scene__strong">{chapter.strong}</span>{" "}
-                <span className="esi-apple-scene__soft">{chapter.soft}</span>
+            <div className="esi-ps__copy">
+              <h2 id={`scene-${chapter.id}`} className="esi-ps__lead">
+                <span className="esi-ps__strong">{chapter.strong}</span>{" "}
+                <span className="esi-ps__soft">{chapter.soft}</span>
               </h2>
-              <p className="esi-apple-scene__body">{chapter.body}</p>
+              <p className="esi-ps__body">{chapter.body}</p>
             </div>
             <SceneVisual visual={chapter.visual} />
           </section>
         ))}
       </div>
 
-      <section className="esi-apple-pillars esi-apple-reveal" aria-labelledby="product-pillars-heading">
-        <h2 id="product-pillars-heading" className="esi-apple-pillars__title">
+      <section className="esi-ps__pillars esi-ps__reveal" aria-labelledby="product-pillars-heading">
+        <h2 id="product-pillars-heading" className="esi-ps__pillars-title">
           {product.pillarsTitle}
         </h2>
-        <ul className="esi-apple-pillars__list">
-          {pillars.map((pillar) => (
-            <li key={pillar.id} className="esi-apple-pillars__item">
-              <div className="esi-apple-pillars__copy">
+        <ul className="esi-ps__pillars-list">
+          {pillars.map((pillar, i) => (
+            <li
+              key={pillar.id}
+              className="esi-ps__pillar"
+              style={{ ["--pillar-delay" as string]: `${i * 70}ms` }}
+            >
+              <div className="esi-ps__pillar-copy">
                 <h3>{pillar.title}</h3>
                 <p>{pillar.body}</p>
               </div>
-              <Link href={pillar.linkHref} className="esi-apple-pillars__link">
+              <Link href={pillar.linkHref} className="esi-ps__pillar-link">
                 {pillar.linkLabel}
+                <span aria-hidden> →</span>
               </Link>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="esi-apple-close esi-apple-reveal" aria-labelledby="product-close-heading">
-        <h2 id="product-close-heading" className="esi-apple-close__title">
+      <section className="esi-ps__close esi-ps__reveal" aria-labelledby="product-close-heading">
+        <h2 id="product-close-heading" className="esi-ps__close-title">
           {closing.title}
         </h2>
-        <p className="esi-apple-close__body">{closing.body}</p>
-        <div className="esi-apple-close__ctas">
-          <Link href={closing.primaryCta.href} className="esi-apple-hero__cta">
+        <p className="esi-ps__close-body">{closing.body}</p>
+        <div className="esi-ps__ctas">
+          <Link href={closing.primaryCta.href} className="esi-ps__cta">
             {closing.primaryCta.label}
           </Link>
-          <Link href={closing.secondaryCta.href} className="esi-apple-hero__cta-ghost">
+          <Link href={closing.secondaryCta.href} className="esi-ps__cta-ghost">
             {closing.secondaryCta.label}
           </Link>
         </div>
       </section>
 
-      <nav className="esi-product-next" aria-label="More products">
-        <p className="esi-product-next__label">Continue exploring</p>
-        <div className="esi-product-next__row">
+      <nav className="esi-ps__next esi-ps__reveal" aria-label="More products">
+        <p className="esi-ps__next-label">Continue exploring</p>
+        <div className="esi-ps__next-row">
           {productNavLinks
             .filter((l) => l.href !== `/product/${product.slug}`)
             .map((link) => (
-              <Link key={link.href} href={link.href} className="esi-product-next__card">
-                <span className="esi-product-next__name">{link.label}</span>
-                <span className="esi-product-next__blurb">{link.blurb}</span>
+              <Link
+                key={link.href}
+                href={link.href}
+                className="esi-ps__next-card"
+                data-product={link.href.replace("/product/", "")}
+              >
+                <span className="esi-ps__next-name">{link.label}</span>
+                <span className="esi-ps__next-blurb">{link.blurb}</span>
               </Link>
             ))}
         </div>

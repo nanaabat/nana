@@ -66,8 +66,9 @@ function applyEsiTheme(
   requestHeaders: Headers,
   response: NextResponse,
 ) {
+  const pathname = request.nextUrl.pathname;
   const theme = resolveLandingThemeFromInputs({
-    pathname: request.nextUrl.pathname,
+    pathname,
     host: request.nextUrl.hostname,
     forcedTheme: request.nextUrl.searchParams.get("esi-theme"),
     cookieTheme: request.cookies.get(THEME_COOKIE)?.value ?? null,
@@ -77,11 +78,16 @@ function applyEsiTheme(
   });
 
   requestHeaders.set("x-esi-theme", theme);
-  response.cookies.set(THEME_COOKIE, theme, {
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-    sameSite: "lax",
-  });
+
+  // Product chronicle is always dark for contrast, but don't overwrite the
+  // visitor's marketing theme cookie — returning home should feel continuous.
+  if (!/^\/product(\/|$)/.test(pathname)) {
+    response.cookies.set(THEME_COOKIE, theme, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+  }
 }
 
 export async function proxy(request: NextRequest) {

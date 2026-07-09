@@ -1,6 +1,7 @@
 import {
   hostFollowsOs,
   isMarketingLightRoute,
+  isProductChronicleRoute,
   resolveEsiTheme,
   type EsiTheme,
 } from "@/lib/theme/resolve-esi-theme";
@@ -23,6 +24,11 @@ export function resolveLandingThemeFromInputs(opts: {
 }): EsiTheme {
   if (opts.forcedTheme === "light" || opts.forcedTheme === "dark") {
     return opts.forcedTheme;
+  }
+
+  // Product chronicle is always ink — never inherit a light marketing cookie.
+  if (isProductChronicleRoute(opts.pathname)) {
+    return "dark";
   }
 
   if (opts.cookieTheme === "light" || opts.cookieTheme === "dark") {
