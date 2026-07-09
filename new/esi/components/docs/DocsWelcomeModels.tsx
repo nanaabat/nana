@@ -1,25 +1,26 @@
 import Link from "next/link";
+import { productPages } from "@/lib/product/product-pages";
 
-const MODELS: { name: string; sub: string; role: string; href: string }[] = [
+const MODELS = [
   {
-    name: "Echo",
-    sub: "Rhino history",
-    role: "Records moment-by-moment model history while you work in Rhino — same timeline on the web.",
+    name: productPages.echo.name,
+    sub: "Past → present",
+    role: productPages.echo.subhead,
     href: "/docs/get-started/models-pricing/echo",
   },
   {
-    name: "Orwrd",
-    sub: "Lineage",
-    role: "Branch without starting over — inherit, rejoin the trunk, or fork with license and attribution.",
+    name: productPages.orwrd.name,
+    sub: "Present → future",
+    role: productPages.orwrd.subhead,
     href: "/docs/get-started/models-pricing/orwrd",
   },
   {
-    name: "Tinum",
-    sub: "Time machine",
-    role: "Every save on the timeline. Scrub backward, commit forward, restore without losing direction.",
+    name: productPages.tinum.name,
+    sub: "Multi-universe",
+    role: productPages.tinum.subhead,
     href: "/docs/get-started/models-pricing/tinum",
   },
-];
+] as const;
 
 export function DocsWelcomeModels() {
   return (
@@ -28,9 +29,10 @@ export function DocsWelcomeModels() {
         Models
       </h2>
       <p className="docs-prose docs-welcome-models-intro">
-        Esi ships three product models. They are vault and timeline systems — not chat LLMs.{" "}
+        Esi ships three product models. They describe how vaults remember, branch, and move across surfaces — not chat
+        LLMs.{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
-          See Echo, Orwrd, and Tinum in full
+          See Echo, Orwrd, and Tinum
         </Link>
         .
       </p>

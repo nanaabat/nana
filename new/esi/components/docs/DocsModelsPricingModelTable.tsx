@@ -1,44 +1,46 @@
 "use client";
 
 import Link from "next/link";
+import { ESI_DESK } from "@/lib/copy/brand";
+import { productPages } from "@/lib/product/product-pages";
 
-const ROWS: { name: string; sub: string; role: string; href: string }[] = [
+const ROWS = [
   {
-    name: "Echo",
-    sub: "Rhino · Studio · Desk",
-    role: "Moment-by-moment Rhino history on one timeline",
+    name: productPages.echo.name,
+    sub: "Past → present",
+    role: "Capture moments, branch & merge, land any checkpoint",
     href: "/docs/get-started/models-pricing/echo",
   },
   {
-    name: "Orwrd",
-    sub: "Inherit · Rejoin · Fork",
-    role: "Branch lineage without starting over",
+    name: productPages.orwrd.name,
+    sub: "Present → future",
+    role: "Inherit, suggestions, rejoin, or fork with license",
     href: "/docs/get-started/models-pricing/orwrd",
   },
   {
-    name: "Tinum",
-    sub: "Studio dial",
-    role: "Scrub, compare, and restore any save",
+    name: productPages.tinum.name,
+    sub: "Multi-universe",
+    role: "Scrub, compare, and restore across Studio and desk",
     href: "/docs/get-started/models-pricing/tinum",
   },
-];
+] as const;
 
 export function DocsModelsPricingModelTable() {
   return (
     <>
       <p className="docs-prose docs-pricing-note">
-        These are Esi&apos;s three product models. Plans and vault limits appear in{" "}
-        <Link href="/billing" className="docs-inline-link">
-          Billing &amp; Plan
+        Product models on one vault. Plans and limits:{" "}
+        <Link href="/pricing" className="docs-inline-link">
+          Pricing
         </Link>
-        ; product pages have setup and workflows.
+        . Surfaces include Studio, {ESI_DESK}, and Echo for Rhino.
       </p>
       <div className="docs-table-wrap">
         <table className="docs-table docs-pricing-model-table">
           <thead>
             <tr>
               <th>Name</th>
-              <th>Surfaces</th>
+              <th>Focus</th>
               <th>Role</th>
             </tr>
           </thead>

@@ -17,11 +17,11 @@ export type DocsNavItem = DocsNavLinkItem | DocsNavGroupItem;
 
 export type DocsNavSection = {
   label: string;
-  /** Default: all-caps label. Use "mixed" for Teams & Enterprise style. */
   labelVariant?: "uppercase" | "mixed";
   items: readonly DocsNavItem[];
 };
 
+/** Public docs nav — Esi product only (no Cursor/GitHub clone sections). */
 export const DOCS_NAV: readonly DocsNavSection[] = [
   {
     label: "Get Started",
@@ -30,7 +30,7 @@ export const DOCS_NAV: readonly DocsNavSection[] = [
       { type: "link", href: "/docs/get-started/quickstart", title: "Quickstart" },
       {
         type: "group",
-        id: "models-pricing-nav",
+        id: "models-nav",
         title: "Models",
         children: [
           { href: "/docs/get-started/models-pricing", title: "Overview" },
@@ -39,7 +39,7 @@ export const DOCS_NAV: readonly DocsNavSection[] = [
           { href: "/docs/get-started/models-pricing/tinum", title: "Tinum" },
         ],
       },
-      { type: "link", href: "/docs/get-started/changelog", title: "Changelog" },
+      { type: "link", href: "/changelog", title: "Changelog" },
     ],
   },
   {
@@ -52,96 +52,20 @@ export const DOCS_NAV: readonly DocsNavSection[] = [
     ],
   },
   {
-    label: "Agent",
+    label: "Desk & connectors",
     items: [
-      { type: "link", href: "/docs/agent/overview", title: "Overview" },
-      { type: "link", href: "/docs/agent/planning", title: "Planning" },
-      { type: "link", href: "/docs/agent/prompting", title: "Prompting" },
-      { type: "link", href: "/docs/agent/debugging", title: "Debugging" },
-      { type: "link", href: "/docs/agent/tools", title: "Tools" },
-      { type: "link", href: "/docs/agent/parallel", title: "Parallel Agents" },
-      { type: "link", href: "/docs/agent/security", title: "Security" },
+      { type: "link", href: "/download/desktop", title: "Download Esi desk" },
+      { type: "link", href: "/echo", title: "Echo for Rhino" },
+      { type: "link", href: "/studio", title: "Open Studio" },
     ],
   },
   {
-    label: "Customizing",
+    label: "Account",
     items: [
-      { type: "link", href: "/docs/customizing/plugins", title: "Plugins" },
-      { type: "link", href: "/docs/customizing/rules", title: "Rules" },
-      { type: "link", href: "/docs/customizing/skills", title: "Skills" },
-      { type: "link", href: "/docs/customizing/subagents", title: "Subagents" },
-      { type: "link", href: "/docs/customizing/hooks", title: "Hooks" },
-      { type: "link", href: "/docs/customizing/mcp", title: "MCP" },
-    ],
-  },
-  {
-    label: "Cloud Agents",
-    items: [
-      { type: "link", href: "/docs/cloud/overview", title: "Overview" },
-      { type: "link", href: "/docs/cloud/setup", title: "Setup" },
-      { type: "link", href: "/docs/cloud/capabilities", title: "Capabilities" },
-      { type: "link", href: "/docs/cloud/bugbot", title: "Bugbot" },
-      { type: "link", href: "/docs/cloud/automations", title: "Automations" },
-      { type: "link", href: "/docs/cloud/best-practices", title: "Best Practices" },
-    ],
-  },
-  {
-    label: "Integrations",
-    items: [
-      { type: "link", href: "/docs/integrations/slack", title: "Slack" },
-      { type: "link", href: "/docs/integrations/linear", title: "Linear" },
-      { type: "link", href: "/docs/integrations/github", title: "GitHub" },
-      { type: "link", href: "/docs/integrations/gitlab", title: "GitLab" },
-      { type: "link", href: "/docs/integrations/jetbrains", title: "JetBrains" },
-      { type: "link", href: "/docs/integrations/xcode", title: "Xcode" },
-      { type: "link", href: "/docs/integrations/deeplinks", title: "Deeplinks" },
-    ],
-  },
-  {
-    label: "CLI",
-    items: [
-      { type: "link", href: "/docs/cli/overview", title: "Overview" },
-      { type: "link", href: "/docs/cli/installation", title: "Installation" },
-      { type: "link", href: "/docs/cli/capabilities", title: "Capabilities" },
-      { type: "link", href: "/docs/cli/shell-mode", title: "Shell Mode" },
-      { type: "link", href: "/docs/cli/acp", title: "ACP" },
-      { type: "link", href: "/docs/cli/headless-ci", title: "Headless / CI" },
-      {
-        type: "group",
-        id: "cli-reference",
-        title: "Reference",
-        children: [
-          { href: "/docs/cli/reference", title: "Overview" },
-          { href: "/docs/cli/reference/commands", title: "Commands" },
-          { href: "/docs/cli/reference/configuration", title: "Configuration" },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Teams & Enterprise",
-    labelVariant: "mixed",
-    items: [
-      {
-        type: "group",
-        id: "teams",
-        title: "Teams",
-        children: [
-          { href: "/docs/teams/overview", title: "Overview" },
-          { href: "/docs/teams/members", title: "Members & roles" },
-          { href: "/docs/teams/billing", title: "Billing" },
-        ],
-      },
-      {
-        type: "group",
-        id: "enterprise",
-        title: "Enterprise",
-        children: [
-          { href: "/docs/enterprise/overview", title: "Overview" },
-          { href: "/docs/enterprise/security", title: "Security" },
-          { href: "/docs/enterprise/compliance", title: "Compliance" },
-        ],
-      },
+      { type: "link", href: "/pricing", title: "Pricing" },
+      { type: "link", href: "/billing", title: "Billing & plan" },
+      { type: "link", href: "/enterprise", title: "Enterprise" },
+      { type: "link", href: "/docs/help", title: "Help & support" },
     ],
   },
 ];

@@ -23,7 +23,7 @@ export function DocsModelDetailPage({ doc }: { doc: ModelDetailDoc }) {
       </>
     ) : (
       <>
-        <span className="docs-model-ai-kicker">Model</span>
+        <span className="docs-model-ai-kicker">Product</span>
         <span className="docs-model-title-text">{doc.displayTitle}</span>
       </>
     );
