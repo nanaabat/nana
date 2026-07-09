@@ -162,7 +162,7 @@ export function DocsModelDetailPage({ doc }: { doc: ModelDetailDoc }) {
                     <span>{row.name}</span>
                   </div>
                 </td>
-                <td>Esi Pro and above — see Billing</td>
+                <td>Esi Pro and above see Billing</td>
               </tr>
             ))}
           </tbody>

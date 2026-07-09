@@ -10,7 +10,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** James's desktop monitor — slides in from the left; bottoms sketch lives here. */
+/** James's desktop monitor slides in from the left; bottoms sketch lives here. */
 export function FashionJamesDesktop({ enter, join, hold, title = "james.sketch", children }: Props) {
   const style = {
     "--fc-james-enter": enter,

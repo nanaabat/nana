@@ -1,5 +1,5 @@
 /**
- * Continuous extrude sweep — the 2D profile is pulled into 3D as ONE gesture.
+ * Continuous extrude sweep the 2D profile is pulled into 3D as ONE gesture.
  *
  * Just like the pen draws the side profile in a single flowing stroke, the
  * extrusion travels rear → front as a wave: each slice of the car is pulled

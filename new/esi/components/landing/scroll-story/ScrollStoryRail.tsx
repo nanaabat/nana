@@ -3,7 +3,7 @@ import {
   SCROLL_STORY_VERSION_MARKS,
 } from "@/lib/landing/scroll-story";
 
-/** Bottom Chronicle rail — connects on sync, versions wake on sketch. */
+/** Bottom Chronicle rail connects on sync, versions wake on sketch. */
 export function ScrollStoryRail() {
   const { chronicle, cad } = SCROLL_STORY_RAIL;
 

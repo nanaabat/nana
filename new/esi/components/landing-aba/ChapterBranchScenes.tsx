@@ -1,5 +1,5 @@
 /**
- * Three chapter canvases — white line art on black, one story per beat.
+ * Three chapter canvases white line art on black, one story per beat.
  * Inherit · Rejoin · Fork (matches ChapterBranchDiagrams + spine UI).
  */
 import {

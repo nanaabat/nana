@@ -15,30 +15,30 @@ export function DocsOooInfrastructurePage() {
   return (
     <DocsArticle breadcrumb="Platform" title="Platform" toc={toc}>
       <p className="docs-lead">
-        Esi keeps design history available wherever you work. This page describes the experience — not internal engine
+        Esi keeps design history available wherever you work. This page describes the experience not internal engine
         machinery.
       </p>
 
       <h2 id="experience">What you experience</h2>
       <ul className="docs-pricing-ul">
         <li>
-          <strong>Vault timeline</strong> — saves become checkpoints on the Chronicle.
+          <strong>Vault timeline</strong> saves become checkpoints on the Chronicle.
         </li>
         <li>
-          <strong>Folder pairing</strong> — {ESI_DESK} and connectors stay linked to the same vault.
+          <strong>Folder pairing</strong> {ESI_DESK} and connectors stay linked to the same vault.
         </li>
         <li>
-          <strong>File memory</strong> — primary files and previews travel with each state so compare and restore work
+          <strong>File memory</strong> primary files and previews travel with each state so compare and restore work
           for creative binaries.
         </li>
         <li>
-          <strong>Time machine</strong> — scrub history and land a past moment safely.
+          <strong>Time machine</strong> scrub history and land a past moment safely.
         </li>
         <li>
-          <strong>Branch &amp; merge</strong> — explore in parallel; merge is a human-reviewed act in merge room.
+          <strong>Branch &amp; merge</strong> explore in parallel; merge is a human-reviewed act in merge room.
         </li>
         <li>
-          <strong>Export &amp; restore</strong> — pull exact files from any checkpoint.
+          <strong>Export &amp; restore</strong> pull exact files from any checkpoint.
         </li>
       </ul>
 
@@ -66,7 +66,7 @@ export function DocsOooInfrastructurePage() {
 
       <h2 id="sync">Sync &amp; devices</h2>
       <p className="docs-prose">
-        Sign in once. Studio, {ESI_DESK}, and Echo for Rhino use the same account. Keep your usual local saves — cloud
+        Sign in once. Studio, {ESI_DESK}, and Echo for Rhino use the same account. Keep your usual local saves cloud
         pauses should not put your design file at risk.
       </p>
 

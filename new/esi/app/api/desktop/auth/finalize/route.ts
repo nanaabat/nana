@@ -46,7 +46,7 @@ export async function GET(request: Request) {
   }
 
   return new Response(
-    `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Esi Desktop — connected</title></head><body style="font-family:system-ui,sans-serif;background:#111;color:#eee;padding:2rem;max-width:28rem;margin:2rem auto;">
+    `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Esi Desktop connected</title></head><body style="font-family:system-ui,sans-serif;background:#111;color:#eee;padding:2rem;max-width:28rem;margin:2rem auto;">
 <h2 style="margin:0 0 0.5rem;">You’re connected</h2>
 <p style="color:#aaa;line-height:1.5;margin:0 0 1rem;">You can close this tab and return to <strong>Esi Desktop</strong>.</p>
 <p style="font-size:12px;color:#666;margin:0;">${origin}</p>

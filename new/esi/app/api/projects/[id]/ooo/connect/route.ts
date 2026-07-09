@@ -9,7 +9,7 @@ import { env } from "@/config/env";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Connect manifest — same vault.id on PC1, PC2, Rhino, web. */
+/** Connect manifest same vault.id on PC1, PC2, Rhino, web. */
 export async function GET(_request: Request, context: RouteContext) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

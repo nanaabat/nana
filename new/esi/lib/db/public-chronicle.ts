@@ -43,7 +43,7 @@ async function canReadChronicle(projectId: string, userId?: string | null): Prom
   return canReadProject(role);
 }
 
-/** Authorized chronicle — public projects, collaborators, and owners (fork viewers on public vaults). */
+/** Authorized chronicle public projects, collaborators, and owners (fork viewers on public vaults). */
 export async function listProjectChronicle(
   projectId: string,
   options?: { userId?: string | null; branchName?: string | null; limit?: number },
@@ -59,7 +59,7 @@ export async function listProjectChronicle(
   return { frames, branches };
 }
 
-/** Public vault chronicle — OOO History timeline (ooo_events), fallback to commits. */
+/** Public vault chronicle OOO History timeline (ooo_events), fallback to commits. */
 export async function listPublicChronicleFrames(
   projectId: string,
   limit = 64,

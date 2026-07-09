@@ -116,7 +116,7 @@ export function BetaHostCalendarPanel({ hostEmail }: Props) {
         <div>
           <h2>Team lead calendar</h2>
           <p className="esi-beta-host-cal__lede">
-            Upcoming intro calls & office hours for <strong>{hostEmail}</strong> — prep to-dos sync
+            Upcoming intro calls & office hours for <strong>{hostEmail}</strong> prep to-dos sync
             to your calendar.
           </p>
         </div>
@@ -141,7 +141,7 @@ export function BetaHostCalendarPanel({ hostEmail }: Props) {
       {loading && !events.length ? (
         <p className="esi-beta-lounge__empty">Loading calendar…</p>
       ) : !events.length ? (
-        <p className="esi-beta-lounge__empty">No upcoming sessions — slots appear when beta engineers book.</p>
+        <p className="esi-beta-lounge__empty">No upcoming sessions slots appear when beta engineers book.</p>
       ) : (
         <div className="esi-beta-host-cal__grid">
           <ul className="esi-beta-host-cal__list">
@@ -182,7 +182,7 @@ export function BetaHostCalendarPanel({ hostEmail }: Props) {
                       }[]
                     ).map((t, i) => (
                       <li key={i}>
-                        #{t.kind} — {t.title}
+                        #{t.kind} {t.title}
                       </li>
                     ))}
                   </ul>

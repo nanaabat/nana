@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Lists Supabase migration files that differ from a base git ref (default: origin/main).
- * Run from repo root (nana) or from new/esi — finds git root automatically.
+ * Run from repo root (nana) or from new/esi finds git root automatically.
  *
  * Usage:
  *   node new/esi/scripts/check-pending-supabase-migrations.mjs

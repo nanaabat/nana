@@ -9,7 +9,7 @@ type Props = {
   lit: number;
 };
 
-/** CAD-only drama — no captions; wireframes carry the story. */
+/** CAD-only drama no captions; wireframes carry the story. */
 export function ChronicleCadScene({ relation, stage, lit }: Props) {
   switch (relation) {
     case "branch":

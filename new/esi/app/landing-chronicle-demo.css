@@ -1,5 +1,5 @@
 /**
- * Chronicle time machine — show, don't tell.
+ * Chronicle time machine show, don't tell.
  * Liquid pillars + lane graph + CAD wireframe. Minimal text.
  */
 
@@ -571,7 +571,7 @@
   filter: drop-shadow(0 0 28px rgba(34, 211, 238, 0.35)) drop-shadow(0 8px 24px rgba(0, 0, 0, 0.35));
 }
 
-/* In-field time spine — scrubbing is watching the laptop evolve */
+/* In-field time spine scrubbing is watching the laptop evolve */
 .esi-chronicle-tm__time {
   position: relative;
   z-index: 3;

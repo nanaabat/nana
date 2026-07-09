@@ -39,7 +39,7 @@ function main() {
   const encPath = path.join(outDir, "codes.enc.json");
 
   if (!fs.existsSync(keyPath) || !fs.existsSync(encPath)) {
-    console.error("Missing .vault-key or codes.enc.json — run generate-beta-invite-codes.mjs first");
+    console.error("Missing .vault-key or codes.enc.json run generate-beta-invite-codes.mjs first");
     process.exit(1);
   }
 

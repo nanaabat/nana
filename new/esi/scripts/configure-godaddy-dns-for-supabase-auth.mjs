@@ -63,7 +63,7 @@ async function main() {
     console.log(`\nAdded TXT ${txtLabel} for Supabase domain verification.`);
   }
 
-  console.log("\nDone. DNS may take 5–30 minutes to propagate.");
+  console.log("\nDone. DNS may take 5-30 minutes to propagate.");
   console.log("Next: node scripts/setup-tryesi-auth-branding.mjs");
 }
 

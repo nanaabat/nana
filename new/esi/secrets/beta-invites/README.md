@@ -10,8 +10,8 @@ Delete plaintext exports immediately:
 
 Keep only:
 
-- `codes.enc.json` — encrypted archive
-- `.vault-key` — decryption key (back up offline)
+- `codes.enc.json` encrypted archive
+- `.vault-key` decryption key (back up offline)
 
 ## Generate codes
 

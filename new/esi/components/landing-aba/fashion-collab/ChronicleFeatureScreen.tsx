@@ -7,7 +7,7 @@ type Props = {
   zoom?: number;
 };
 
-/** Bold Neo desktop wallpaper + Chronicle scrub — one time-machine feature. */
+/** Bold Neo desktop wallpaper + Chronicle scrub one time-machine feature. */
 export function ChronicleFeatureScreen({ progress, zoom = 0 }: Props) {
   const p = Math.max(0, Math.min(1, progress));
   const z = Math.max(0, Math.min(1, zoom));

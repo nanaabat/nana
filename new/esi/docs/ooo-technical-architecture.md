@@ -3,7 +3,7 @@
 **Working technical spec for a beta.** Deadline target: **Tuesday (2026-03-10)**.
 
 This document describes:
-- **OOO as the ESI platform contract** — the infrastructure spine (states, CAS, events, staging, merge, previews); see §0.5.
+- **OOO as the ESI platform contract** the infrastructure spine (states, CAS, events, staging, merge, previews); see §0.5.
 - The canonical versioning objects (what a "state" is, what a "file attachment" is).
 - The Git/GitHub-inspired **mental model only** (no runtime dependency on Git; Chronicle / OOO tables and APIs are the source of truth).
 - How OOO codename tiers fit into the data model.
@@ -39,7 +39,7 @@ Relevant planning docs:
 
 ### Operating principles
 
-1. **Single spine.** User-visible history and collaboration are reflected in **`states`**, **state files / CAS**, and **events** — not in a parallel Git repository.
+1. **Single spine.** User-visible history and collaboration are reflected in **`states`**, **state files / CAS**, and **events** not in a parallel Git repository.
 2. **APIs are the contract.** Valid transitions (commit, restore, staging commit, merge, preview) go through **documented HTTP routes**; desktop and web are clients of the same contracts.
 3. **Git at the edge only (optional).** Import/export or team tooling may talk to Git **outside** ESI; the product does not require Git for vault metadata, timelines, or commit counts.
 

@@ -35,7 +35,7 @@ export function DocsWelcomeModels() {
         Models
       </h2>
       <p className="docs-prose docs-welcome-models-intro">
-        Esi ships product models for memory, lineage, CAD multiverse, and collaboration — not chat LLMs.{" "}
+        Esi ships product models for memory, lineage, CAD multiverse, and collaboration, not chat LLMs.{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
           See Echo, Orwrd, Inum, and Mist
         </Link>

@@ -1,5 +1,5 @@
 /**
- * Neo laptop feature — closed clamshell → hinge open → compare game worlds → zoom.
+ * Neo laptop feature closed clamshell → hinge open → compare game worlds → zoom.
  */
 
 .esi-neo-feature__stage {
@@ -205,7 +205,7 @@
   opacity: 1;
 }
 
-/* Screen visible — face the laptop toward the viewer (not edge-on) */
+/* Screen visible face the laptop toward the viewer (not edge-on) */
 .esi-neo-laptop.is-facing-user .esi-neo-laptop__viewport {
   perspective-origin: 50% 46%;
 }
@@ -900,7 +900,7 @@
   border-color: transparent;
 }
 
-/* Game scenes inside neo screen — pure black, SVG worlds */
+/* Game scenes inside neo screen pure black, SVG worlds */
 .esi-neo-screen--filled .esi-gw-scene {
   background: #000000;
 }
@@ -1040,7 +1040,7 @@
   filter: none;
 }
 
-/* ─── Time machine app (legacy — unused) ─── */
+/* ─── Time machine app (legacy unused) ─── */
 .esi-neo-screen--tm {
   background: linear-gradient(165deg, #ddd6fe 0%, #7c3aed 100%);
 }
@@ -1494,7 +1494,7 @@
   box-shadow: 0 4px 14px rgba(124, 58, 237, 0.45);
 }
 
-/* ─── Sky Harbor legacy DOM (unused — SVG worlds use .esi-sh-world above) ─── */
+/* ─── Sky Harbor legacy DOM (unused SVG worlds use .esi-sh-world above) ─── */
 .esi-gw-scene__sky {
   position: absolute;
   inset: 0;
@@ -2778,7 +2778,7 @@
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
 }
 
-/* ─── Dev preview (/dev/neo-compare) — use in Cursor Simple Browser ─── */
+/* ─── Dev preview (/dev/neo-compare) use in Cursor Simple Browser ─── */
 .esi-neo-dev {
   min-height: 100vh;
   background: #000000;

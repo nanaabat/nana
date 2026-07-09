@@ -6,10 +6,10 @@ Organizations can license **capability modules** independently of the **desktop/
 
 ## 0) Named bundle revision vs module majors
 
-- **Module:** `OOO-<PILLAR>-<major>` — bumps only on breaking contract changes; majors **need not match** across pillars.  
-- **Named bundle (e.g. Echo):** **`OOO-ECHO-rN`** — **monotonic revision per bundle name**; bumps **+1** whenever **any** pin or membership for that bundle changes (one release = one step even if four modules moved).
+- **Module:** `OOO-<PILLAR>-<major>` bumps only on breaking contract changes; majors **need not match** across pillars.  
+- **Named bundle (e.g. Echo):** **`OOO-ECHO-rN`** **monotonic revision per bundle name**; bumps **+1** whenever **any** pin or membership for that bundle changes (one release = one step even if four modules moved).
 
-Echo’s current pins (example): **`OOO-ECHO-r1`** — `FS-v1 + COMMIT-v1 + MAP-v1 + PTR-v1 (+ MERGE-v1 optional)`. Legacy alias: `OOO-ECHO-v1` = `OOO-ECHO-r1`.
+Echo’s current pins (example): **`OOO-ECHO-r1`** `FS-v1 + COMMIT-v1 + MAP-v1 + PTR-v1 (+ MERGE-v1 optional)`. Legacy alias: `OOO-ECHO-v1` = `OOO-ECHO-r1`.
 
 Full rules (1 vs N modules, shared modules across Echo/Moment): [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md).  
 Echo pillar table: [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md).  
@@ -35,7 +35,7 @@ Minor improvements stay in docs/changelogs until a breaking bump.
 
 ## 3) Registered modules (v0)
 
-### OOO-FILE-1 — Deterministic file layout & naming
+### OOO-FILE-1 Deterministic file layout & naming
 
 **Purpose:** After restore or import, materialize paths from **metadata/manifest**, not from arbitrary source tool names.
 
@@ -53,7 +53,7 @@ Minor improvements stay in docs/changelogs until a breaking bump.
 
 ---
 
-### OOO-SIDECAR-1 — Anchor & metadata sidecars
+### OOO-SIDECAR-1 Anchor & metadata sidecars
 
 **Purpose:** Stable CAD/design anchoring so restores stay consistent across tools.
 
@@ -69,7 +69,7 @@ Minor improvements stay in docs/changelogs until a breaking bump.
 
 ---
 
-### OOO-COMMIT-1 — Immutable state / checkpoint engine
+### OOO-COMMIT-1 Immutable state / checkpoint engine
 
 **Purpose:** Append-only checkpoints; no in-place mutation of historical states.
 
@@ -85,7 +85,7 @@ Minor improvements stay in docs/changelogs until a breaking bump.
 
 ---
 
-### OOO-MAP-1 — Folder scan & lane mapping
+### OOO-MAP-1 Folder scan & lane mapping
 
 **Purpose:** Scan a folder; propose **lane** (`model`, `drawings`, `presentation`, `other`) from heuristics + optional sidecar hints.
 
@@ -101,7 +101,7 @@ Minor improvements stay in docs/changelogs until a breaking bump.
 
 ---
 
-### OOO-PTR-1 — Pointers: lane heads + current build
+### OOO-PTR-1 Pointers: lane heads + current build
 
 **Purpose:** Separate “latest per discipline” from “what the whole team should treat as current.”
 
@@ -118,7 +118,7 @@ Minor improvements stay in docs/changelogs until a breaking bump.
 
 ---
 
-### OOO-MERGE-1 — Merge room / integration checkpoint (planned)
+### OOO-MERGE-1 Merge room / integration checkpoint (planned)
 
 **Purpose:** Human-reviewed convergence, conflict envelope, approval trail.
 
@@ -130,7 +130,7 @@ Minor improvements stay in docs/changelogs until a breaking bump.
 
 ---
 
-### OOO-EXPORT-1 — Manifest & download contract
+### OOO-EXPORT-1 Manifest & download contract
 
 **Purpose:** Read a checkpoint and emit a **portable manifest** (URLs, roles, pointers) for clients (desktop restore, integrations).
 
@@ -148,14 +148,14 @@ Minor improvements stay in docs/changelogs until a breaking bump.
 
 | Consumer → | FILE-1 | SIDECAR-1 | MAP-1 | PTR-1 | COMMIT-1 |
 |------------|--------|-----------|-------|-------|----------|
-| MAP-1      | —      | optional  | —     | needs seal path | required |
-| FILE-1     | —      | optional  | —     | optional | required |
-| PTR-1      | —      | —         | —     | —     | required |
+| MAP-1      |      | optional  |     | needs seal path | required |
+| FILE-1     |      | optional  |     | optional | required |
+| PTR-1      |      |         |     |     | required |
 | MERGE-1    | useful | useful    | useful | required | required |
 
 ## 5) Engines-only / headless distribution (plan from day one)
 
-Organizations can license **OOO modules without Esi Desktop or Esi Web** as the primary UX. The buyer integrates via **their** clients (internal tools, Rhino scripts, partner portals, etc.). That is valid commercially — but **support and liability follow the API surface**, not our designer UI.
+Organizations can license **OOO modules without Esi Desktop or Esi Web** as the primary UX. The buyer integrates via **their** clients (internal tools, Rhino scripts, partner portals, etc.). That is valid commercially but **support and liability follow the API surface**, not our designer UI.
 
 Treat headless deals as **first-class** in product planning, not an afterthought. Minimum bar for any engines-only tier:
 

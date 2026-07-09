@@ -1,8 +1,8 @@
 /**
- * Signed-in workspace theme — single source of truth for .esi-workspace light/dark.
+ * Signed-in workspace theme single source of truth for .esi-workspace light/dark.
  *
  * PRINCIPLES
- * 1. Flat field: light #fff, dark charcoal grey (login #1a1a1c) — no pure black, no glass.
+ * 1. Flat field: light #fff, dark charcoal grey (login #1a1a1c) no pure black, no glass.
  * 2. All copy uses --esi-text / --esi-text-muted (never hardcoded #fff ink on panels).
  * 3. No-boundary structure: shade + spacing over hard rules; soft radius tokens.
  * 4. Primary CTA: --esi-accent fill + --esi-on-accent label (inverts per theme).
@@ -42,7 +42,7 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
 }
 
 html[data-esi-theme="dark"]:has(.esi-workspace) {
-  /* Match login / auth charcoal — not pure black */
+  /* Match login / auth charcoal not pure black */
   --esi-bg: #1a1a1c;
   --esi-surface: #222224;
   --esi-surface-elevated: #2a2a2c;
@@ -71,7 +71,7 @@ html[data-esi-theme="dark"]:has(.esi-workspace) {
 }
 
 
-/* Soft edges + Settings-like system type — whole signed-in universe */
+/* Soft edges + Settings-like system type whole signed-in universe */
 html:has(.esi-workspace) {
   --esi-workspace-radius-sm: 0.55rem;
   --esi-workspace-radius: 0.75rem;
@@ -85,7 +85,7 @@ html:has(.esi-workspace) {
   --esi-success: var(--esi-text);
   --esi-error: var(--esi-text-muted);
   --esi-warning: var(--esi-text-muted);
-  /* Native app Settings type — not Inter */
+  /* Native app Settings type not Inter */
   --esi-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", sans-serif;
   --esi-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   font-family: var(--esi-font-sans);
@@ -110,7 +110,7 @@ html[data-esi-theme="dark"] .esi-workspace__header {
   backdrop-filter: none;
 }
 
-/* No-boundary chrome — shade, not hairlines */
+/* No-boundary chrome shade, not hairlines */
 html:has(.esi-workspace) .esi-workspace__rail {
   border-right: 0;
   background: color-mix(in srgb, var(--esi-text) 3.5%, var(--esi-bg));
@@ -297,7 +297,7 @@ html:has(.esi-workspace) .esi-pricing__billing-notice {
   color: var(--esi-text);
 }
 
-/* Billing panel — soft edges inside the time-machine workspace */
+/* Billing panel soft edges inside the time-machine workspace */
 html:has(.esi-workspace) .esi-billing-panel__shell,
 html:has(.esi-workspace) .esi-billing-panel__cycle,
 html:has(.esi-workspace) .esi-billing-panel__tabs,
@@ -610,7 +610,7 @@ html:has(.esi-workspace) .esi-pricing__cta--primary:hover {
   border-color: var(--esi-accent-hover);
 }
 
-/* ─── Time machine (both themes — token overrides for legacy rgba ink) ─── */
+/* ─── Time machine (both themes token overrides for legacy rgba ink) ─── */
 
 html:has(.esi-workspace) .esi-tm-opening {
   border-color: var(--esi-border);
@@ -797,7 +797,7 @@ html:has(.esi-workspace) .esi-admin__status-dot {
   background: var(--esi-text);
 }
 
-/* ─── No-boundary pass — shade over hairlines ─── */
+/* ─── No-boundary pass shade over hairlines ─── */
 html:has(.esi-workspace) .esi-workspace__rail,
 html:has(.esi-workspace) .esi-workspace__header,
 html:has(.esi-workspace) .esi-beta-slack,

@@ -23,9 +23,9 @@ const ACT1_END = 0.32;
 const ACT2_END = 0.82;
 
 /**
- * Act 1 — tops dock on your desktop.
- * Act 2 — James's desktop; bottoms scroll-draw (all 3) then hold.
- * Act 3 — devices meet → transfer → full looks on both screens.
+ * Act 1 tops dock on your desktop.
+ * Act 2 James's desktop; bottoms scroll-draw (all 3) then hold.
+ * Act 3 devices meet → transfer → full looks on both screens.
  */
 export function FashionCollabStage({ progress }: Props) {
   const p = progress;

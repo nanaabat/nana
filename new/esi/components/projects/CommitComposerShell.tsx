@@ -16,7 +16,7 @@ type CommitComposerShellProps = {
 };
 
 /**
- * Cursor-style commit composer shell — matches desktop commit panel (plan box + Agent/Auto + actions).
+ * Cursor-style commit composer shell matches desktop commit panel (plan box + Agent/Auto + actions).
  */
 export function CommitComposerShell({
   fileCountLabel,

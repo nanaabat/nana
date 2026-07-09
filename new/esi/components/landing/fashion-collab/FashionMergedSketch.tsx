@@ -14,7 +14,7 @@ type Props = {
   style?: CSSProperties;
 };
 
-/** Full look — tops + bottoms composited. */
+/** Full look tops + bottoms composited. */
 export function FashionMergedSketch({ merge, fit = false, className = "", style }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [reducedMotion, setReducedMotion] = useState(false);

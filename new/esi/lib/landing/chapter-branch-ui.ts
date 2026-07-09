@@ -1,7 +1,7 @@
 import type { ChapterId } from "@/lib/copy/chapters";
 import { fade } from "@/lib/landing/chapter-tablet-motion";
 
-/** Shared white ink on black — chapters differ by diagram story, not hue. */
+/** Shared white ink on black chapters differ by diagram story, not hue. */
 export const CHAPTER_INK = {
   accent: "rgba(255, 255, 255, 0.88)",
   highlight: "#ffffff",

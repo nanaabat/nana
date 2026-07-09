@@ -111,7 +111,7 @@ function loadVercelCliToken() {
 
 async function vercelEnvSet(key, value) {
   const token = process.env.VERCEL_TOKEN?.trim() || loadVercelCliToken();
-  if (!token) throw new Error("VERCEL_TOKEN missing — run vercel login or export token");
+  if (!token) throw new Error("VERCEL_TOKEN missing run vercel login or export token");
   const projectId = "prj_eWXtN2hOwFaUVrYoolnLVV5mVgrH";
   const teamId = "team_tuwiI3FZgON41XFoY7iJMLhy8";
 
@@ -163,7 +163,7 @@ async function ensureWebhook(secretKey, url) {
   const created = await stripeRequest(secretKey, "POST", "/webhook_endpoints", body);
   console.log(`Created webhook ${created.id} → ${url}`);
   if (!created.secret) {
-    throw new Error("Create response missing secret — delete endpoint and re-run");
+    throw new Error("Create response missing secret delete endpoint and re-run");
   }
   created._signingSecret = created.secret;
   return created;
@@ -175,7 +175,7 @@ async function getSigningSecret(secretKey, endpoint) {
   const secret = detail.secret;
   if (!secret) {
     throw new Error(
-      "Stripe did not return signing secret — delete endpoint in Dashboard and re-run this script",
+      "Stripe did not return signing secret delete endpoint in Dashboard and re-run this script",
     );
   }
   return secret;

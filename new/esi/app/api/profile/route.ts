@@ -51,7 +51,7 @@ export async function PATCH(request: Request) {
       if (!isValidProfileHandle(handle)) {
         return jsonError(request, 400, {
           code: "invalid_handle",
-          message: "Handle must be 3–40 characters: letters, numbers, dots, dashes, underscores.",
+          message: "Handle must be 3-40 characters: letters, numbers, dots, dashes, underscores.",
         });
       }
       patch.handle = handle;

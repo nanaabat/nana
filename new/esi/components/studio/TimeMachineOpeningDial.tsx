@@ -9,7 +9,7 @@ type TimeMachineOpeningDialProps = {
 };
 
 /**
- * Chronicle chronograph — studio opening dial (phases, NOW, vault echoes).
+ * Chronicle chronograph studio opening dial (phases, NOW, vault echoes).
  */
 export function TimeMachineOpeningDial({
   stamp,

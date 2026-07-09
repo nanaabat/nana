@@ -1,4 +1,4 @@
-/** Three-chapter landing story — branching types on Esi. */
+/** Three-chapter landing story branching types on Esi. */
 
 export type ChapterId = "inherit" | "rejoin" | "fork";
 

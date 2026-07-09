@@ -53,7 +53,7 @@ export function WaitlistForm({
       setDone(true);
       onSuccess?.();
     } catch {
-      setError("Network error — try again");
+      setError("Network error try again");
     } finally {
       setLoading(false);
     }

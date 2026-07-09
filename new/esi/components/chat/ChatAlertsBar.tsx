@@ -92,7 +92,7 @@ export function ChatAlertsBar({ channelLabel, context }: Props) {
 
       {notifyState === "denied" ? (
         <p className="esi-chat-alerts__hint">
-          Notifications are blocked — allow them in your browser settings for this site.
+          Notifications are blocked allow them in your browser settings for this site.
         </p>
       ) : null}
     </div>

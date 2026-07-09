@@ -55,7 +55,7 @@ function nodeVisible(nodeId: string, progress: number) {
 const NEEDLE_Y = 430;
 const VIEW_H = 460;
 
-/** Unified spindle — CAD nodes on lanes, edges tell the story, needle is time. */
+/** Unified spindle CAD nodes on lanes, edges tell the story, needle is time. */
 export function ChronicleSpindleStory({ progress, active, onSelectBeat }: Props) {
   const lit = (t: number) => clamp01(1 - Math.abs(t - progress) * 9);
   const needleX = beatX(progress);
@@ -95,7 +95,7 @@ export function ChronicleSpindleStory({ progress, active, onSelectBeat }: Props)
         />
       ))}
 
-      {/* Time needle — spindle through all lanes */}
+      {/* Time needle spindle through all lanes */}
       <line
         x1={needleX}
         y1={48}

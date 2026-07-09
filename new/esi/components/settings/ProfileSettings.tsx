@@ -152,7 +152,7 @@ export function ProfileSettings() {
 
       <section className="esi-profile-settings__block">
         <h3 className="esi-profile-settings__title">Private studio</h3>
-        <p className="esi-profile-settings__sub">Behind-the-scenes note — only you see this.</p>
+        <p className="esi-profile-settings__sub">Behind-the-scenes note. Only you see this.</p>
         <label className="esi-profile-settings__field">
           <span>Studio note</span>
           <textarea

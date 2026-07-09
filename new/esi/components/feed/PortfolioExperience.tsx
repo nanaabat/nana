@@ -216,7 +216,7 @@ export function PortfolioExperience({
             emptyBody={
               activePhase === "ALL"
                 ? "Vault chronicles, photos, and clips appear here as you capture versions on the timeline."
-                : `Try another Chronicle phase — ${CHRONICLE_PHASES.join(", ")}.`
+                : `Try another Chronicle phase: ${CHRONICLE_PHASES.join(", ")}.`
             }
             onDelete={onDelete}
             vaultLinkOverride={vaultLinkOverride}

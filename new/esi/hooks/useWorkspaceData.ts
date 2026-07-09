@@ -10,8 +10,8 @@ import type { ProjectWithMeta } from "@/types/project";
 export function useWorkspaceData() {
   const [projects, setProjects] = useState<ProjectWithMeta[]>([]);
   const [activityStats, setActivityStats] = useState<ActivityStats>({
-    mostActiveMonth: "—",
-    mostActiveDay: "—",
+    mostActiveMonth: "-",
+    mostActiveDay: "-",
     longestStreakDays: 0,
     currentStreakDays: 0,
   });
@@ -83,8 +83,8 @@ export function useWorkspaceData() {
         setActivityTotal(0);
         setActivityDays([]);
         setActivityStats({
-          mostActiveMonth: "—",
-          mostActiveDay: "—",
+          mostActiveMonth: "-",
+          mostActiveDay: "-",
           longestStreakDays: 0,
           currentStreakDays: 0,
         });
@@ -116,8 +116,8 @@ export function useWorkspaceData() {
         );
         setActivityTotal(json.stats.activeDays);
         setActivityStats({
-          mostActiveMonth: json.stats.mostActiveMonth.month ?? "—",
-          mostActiveDay: json.stats.mostActiveDay.date ?? "—",
+          mostActiveMonth: json.stats.mostActiveMonth.month ?? "-",
+          mostActiveDay: json.stats.mostActiveDay.date ?? "-",
           longestStreakDays: json.stats.longestStreakDays,
           currentStreakDays: json.stats.currentStreakDays,
         });

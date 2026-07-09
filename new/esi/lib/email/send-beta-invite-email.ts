@@ -28,14 +28,14 @@ function buildHtml(input: BetaInviteEmailInput): string {
   <p style="font-size: 22px; font-weight: 600; letter-spacing: 0.06em; margin: 24px 0;">${input.inviteCode}</p>
   <p><a href="${checkout}" style="display: inline-block; background: #1a1a1a; color: #fff; text-decoration: none; padding: 12px 20px; border-radius: 999px;">Begin checkout →</a></p>
   <p style="font-size: 14px; color: #555;">Or paste the code at checkout: <a href="${checkout}">${checkout}</a></p>
-  <p style="font-size: 13px; color: #888; margin-top: 32px;">— Esi</p>
+  <p style="font-size: 13px; color: #888; margin-top: 32px;"> Esi</p>
 </body>
 </html>`;
 }
 
 function buildText(input: BetaInviteEmailInput): string {
   const checkout = checkoutUrl(input.inviteCode);
-  return `You're in — Esi Beta
+  return `You're in Esi Beta
 
 You've been accepted into the Esi Beta program.
 
@@ -43,14 +43,14 @@ Your invite code: ${input.inviteCode}
 
 Begin checkout: ${checkout}
 
-— Esi`;
+ Esi`;
 }
 
 /** Send beta invite email via Resend HTTP API. */
 export async function sendBetaInviteEmail(input: BetaInviteEmailInput): Promise<BetaInviteEmailResult> {
   return sendResendEmail({
     to: [input.to],
-    subject: "You're in — your Esi Beta invite code",
+    subject: "You're in your Esi Beta invite code",
     html: buildHtml(input),
     text: buildText(input),
   });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * OOO CLI — minimal local anchor for Esi vaults (Time Machine).
+ * OOO CLI minimal local anchor for Esi vaults (Time Machine).
  * Vocabulary: Vault, Commit, Branch, Merge, Jump, Chronicle (see docs/ooo-vocabulary.md).
  */
 const fs = require("fs");
@@ -9,7 +9,7 @@ const path = require("path");
 const pkg = require("../package.json");
 
 function usage() {
-  process.stdout.write(`ooo ${pkg.version} — OOO local tooling (Esi)
+  process.stdout.write(`ooo ${pkg.version} OOO local tooling (Esi)
 
 Vocabulary: Vault (not “repository”), Jump (checkout), Chronicle (history)
 

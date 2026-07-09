@@ -169,9 +169,9 @@ export function renderShoesSketch(
   if (!composite && (e > 6600 || showAll)) {
     ctx.font = fashionSketchLabelFont();
     ctx.fillStyle = fashionSketchPalette().label;
-    ctx.fillText("Look I — shoes", 88, 420);
-    ctx.fillText("Look II — shoes", 388, 420);
-    ctx.fillText("Look III — shoes", 688, 420);
+    ctx.fillText("Look I shoes", 88, 420);
+    ctx.fillText("Look II shoes", 388, 420);
+    ctx.fillText("Look III shoes", 688, 420);
   }
 }
 

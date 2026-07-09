@@ -21,7 +21,7 @@ Organizations can:
 
 Full definitions: [`docs/ooo-module-registry.md`](ooo-module-registry.md).
 
-## 2) Bundle rows (illustrative — tune before GA)
+## 2) Bundle rows (illustrative tune before GA)
 
 These tables are **product intent**, not a promise that every cell is shipped on day one.
 
@@ -41,9 +41,9 @@ These tables are **product intent**, not a promise that every cell is shipped on
 
 ---
 
-### Tier: **Echo** (beta competition team — collaboration spine)
+### Tier: **Echo** (beta competition team collaboration spine)
 
-**Bundle id:** `OOO-ECHO-r1` (legacy `OOO-ECHO-v1`) — `FS-v1 + COMMIT-v1 + MAP-v1 + PTR-v1 (+ MERGE-v1 optional)`  
+**Bundle id:** `OOO-ECHO-r1` (legacy `OOO-ECHO-v1`) `FS-v1 + COMMIT-v1 + MAP-v1 + PTR-v1 (+ MERGE-v1 optional)`  
 Bump policy: [`docs/ooo-bundle-revisioning.md`](ooo-bundle-revisioning.md); pillar table: [`docs/ooo-echo-model-versioning.md`](ooo-echo-model-versioning.md).
 
 | Module | Included |
@@ -96,19 +96,19 @@ Reserved for future bundles (e.g. automation, multi-repo, enterprise IdP). **Arc
 
 ## 4.1) Selling modules **without** Esi Desktop / Web (engines-only)
 
-Bundles and à la carte modules can be sold when the customer **only** consumes **HTTP APIs** (or server-side SDKs) from their own software. That does **not** remove the need for a polished product — it shifts the product to:
+Bundles and à la carte modules can be sold when the customer **only** consumes **HTTP APIs** (or server-side SDKs) from their own software. That does **not** remove the need for a polished product it shifts the product to:
 
-- the **API contract**, **errors**, **entitlements**, and **operator/admin** surfaces (see [`docs/ooo-module-registry.md` §5 — Engines-only / headless distribution](ooo-module-registry.md)).
+- the **API contract**, **errors**, **entitlements**, and **operator/admin** surfaces (see [`docs/ooo-module-registry.md` §5 Engines-only / headless distribution](ooo-module-registry.md)).
 
 **Deal checklist (attach to enterprise order):**
 
-1. List **exact module IDs + majors** (e.g. `OOO-COMMIT-1`, `OOO-EXPORT-1`) — not only the bundle nickname.  
+1. List **exact module IDs + majors** (e.g. `OOO-COMMIT-1`, `OOO-EXPORT-1`) not only the bundle nickname.  
 2. Attach or link **OpenAPI** (or equivalent) revision pinned to contract.  
 3. Define **sandbox** access and **production** rollout.  
 4. Define **SLA + support boundary** (API vs integrator client bugs).  
 5. Confirm **migration notice** for MAJOR bumps on any licensed module.
 
-Skipping (1)–(5) early usually **increases** support load and disputes; treat headless SKUs as **API products**, not “backend only, figure it out.”
+Skipping (1)-(5) early usually **increases** support load and disputes; treat headless SKUs as **API products**, not “backend only, figure it out.”
 
 ## 5) Next steps
 

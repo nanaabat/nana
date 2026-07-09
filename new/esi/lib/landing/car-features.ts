@@ -35,7 +35,7 @@ export type FeatureId =
   | "lights";
 
 export const BUILD_STEPS = [
-  { label: "2D COMPLETE", feature: null, desc: "Finished sketch profile — build starts here" },
+  { label: "2D COMPLETE", feature: null, desc: "Finished sketch profile build starts here" },
   { label: "REAR TYRE · L", feature: "rearTyreNear" as FeatureId, desc: "Mount rear left tyre from profile" },
   { label: "REAR TYRE · R", feature: "rearTyreFar" as FeatureId, desc: "Mount rear right tyre from profile" },
   { label: "FRONT TYRE · L", feature: "frontTyreNear" as FeatureId, desc: "Mount front left tyre from profile" },
@@ -83,7 +83,7 @@ export function stancePhase(progress: number): number {
 }
 
 /**
- * Clean, non-clashing build order — each is the SAME 2D shape gaining depth:
+ * Clean, non-clashing build order each is the SAME 2D shape gaining depth:
  *   wheels first → body shell inflates → glass wraps on.
  * All driven by the single extrude phase so it reads as one continuous gesture.
  */
@@ -122,7 +122,7 @@ export function stanceBlend(progress: number, _handoff = false): number {
   return stancePhase(progress);
 }
 
-/** Continuous extrude amount for a feature — driven by the rear→front sweep. */
+/** Continuous extrude amount for a feature driven by the rear→front sweep. */
 export function featureProgress(progress: number, feature: FeatureId, _handoff = false): number {
   return featureSweep(extrudePhase(progress), feature);
 }

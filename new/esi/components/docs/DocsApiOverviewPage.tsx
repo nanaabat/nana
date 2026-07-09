@@ -12,7 +12,7 @@ export function DocsApiOverviewPage() {
   return (
     <DocsArticle breadcrumb="API" title="API overview" toc={toc}>
       <p className="docs-lead">
-        Esi APIs support signed-in product flows — vaults, Studio, and desk. Public documentation stays at the product
+        Esi APIs support signed-in product flows vaults, Studio, and desk. Public documentation stays at the product
         level; low-level engine registries are not published here.
       </p>
 
@@ -28,7 +28,7 @@ export function DocsApiOverviewPage() {
 
       <h2 id="auth">Auth</h2>
       <p className="docs-prose">
-        Web and desk share the same account. Sign in on the site, then open Studio or desk — vaults stay aligned with
+        Web and desk share the same account. Sign in on the site, then open Studio or desk vaults stay aligned with
         that session.
       </p>
 

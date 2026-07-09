@@ -3,7 +3,7 @@
 import type { CadStage } from "@/lib/landing/chronicle-timeline";
 import type { CSSProperties } from "react";
 
-/** Laptop CAD branch focus — what actually diverges in the design file. */
+/** Laptop CAD branch focus what actually diverges in the design file. */
 export type LaptopVariant = "main" | "display" | "chassis" | "merged" | "ship";
 
 type Props = {
@@ -22,7 +22,7 @@ const SHIP = (lit: number) => `rgba(52,211,153,${0.92 + lit * 0.08})`;
 
 const HINGE = { x: 158, y: 138 };
 
-/** Side-view open laptop CAD — display lid vs keyboard chassis read instantly. */
+/** Side-view open laptop CAD display lid vs keyboard chassis read instantly. */
 export function LaptopCadWireframe({
   stage,
   lit,

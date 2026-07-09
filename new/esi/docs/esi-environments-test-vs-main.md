@@ -1,4 +1,4 @@
-# Esi environments — **test** vs **main** (web + desktop)
+# Esi environments **test** vs **main** (web + desktop)
 
 Use this doc so **everyone uses the same words**: what is “test,” what is “main,” and **nothing public-facing ships from main until test has passed and promotion is approved**.
 
@@ -11,11 +11,11 @@ Desktop release mechanics (OTA, `latest.yml`) stay in `esi-desktop-operations.md
 | Name | Meaning | Audience |
 |------|---------|----------|
 | **test-esi-web** | Pre-production **web** deployment (staging / preview / internal URL) | Team + trusted testers only |
-| **main-esi-web** | **Production web** — what the public uses after promotion | End users |
+| **main-esi-web** | **Production web** what the public uses after promotion | End users |
 | **test-esi-desktop** | Pre-production **desktop** bundle + update feed (staging path / channel) | QA + internal installs |
-| **main-esi-desktop** | **Production desktop** — public download + stable OTA feed | End users |
+| **main-esi-desktop** | **Production desktop** public download + stable OTA feed | End users |
 
-**Rule:** Features, config, and data for **test** must be **isolatable** from **main** (separate hostnames, Supabase projects, API keys, analytics projects, crash backends — see below).
+**Rule:** Features, config, and data for **test** must be **isolatable** from **main** (separate hostnames, Supabase projects, API keys, analytics projects, crash backends see below).
 
 **Your current Vercel project names (mapping):**
 - `test-esi-web` ↔ Vercel project `esi-test`
@@ -58,8 +58,8 @@ Lock these first so the split is clean and not just naming:
 Typical mapping (adjust to your host: Vercel, Cloudflare, AWS, etc.):
 
 - **Branch or workflow:** e.g. every push to `develop` / `staging` / PR previews → deploy to **test-esi-web**.
-- **URL:** `https://test.esi.example` or `https://esi-git-staging-*.vercel.app` — **not** the marketing domain.
-- **Environment variables:** `.env.staging` / Vercel “Preview” — **never** production secrets on test unless intentionally mirroring (prefer separate Supabase **test** project).
+- **URL:** `https://test.esi.example` or `https://esi-git-staging-*.vercel.app` **not** the marketing domain.
+- **Environment variables:** `.env.staging` / Vercel “Preview” **never** production secrets on test unless intentionally mirroring (prefer separate Supabase **test** project).
 - **Environment variables (this repo):** create `.env.test.local` and `.env.main.local` (or inject the same `NEXT_PUBLIC_*` vars via CI secrets). The `scripts/build-web.mjs --env <test|main>` script will load the correct file and build a **different** bundle for each environment.
 - **Supabase separation:** **separate Supabase projects is best** (recommended for MVP → scale).
 - **Supabase strict isolation (when acceptable):** only if you can guarantee test never runs destructive migrations or production-affecting seed scripts (more risk, more discipline).
@@ -84,7 +84,7 @@ Then for each Vercel project:
      - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = test Supabase anon key
    - For `esi-main` set the same three vars but with **main** Supabase values + main URL.
    - **Build command note:** `node scripts/build-web.mjs --env test` automatically sets **`NEXT_PUBLIC_ESI_SITE_TIER=test`** so the **Windows download** page shows a clear **test-site banner** (x64 vs ia32). `--env main` sets `main`. You can override `NEXT_PUBLIC_ESI_SITE_TIER` in Vercel if you use `next build` without that script.
-   - **Server-only (optional):** `ESI_DESKTOP_WINDOWS_IA32_DOWNLOAD_URL` = full HTTPS URL to the **ia32** installer if you host it separately — the download page then shows a second button for 32-bit Windows only.
+   - **Server-only (optional):** `ESI_DESKTOP_WINDOWS_IA32_DOWNLOAD_URL` = full HTTPS URL to the **ia32** installer if you host it separately the download page then shows a second button for 32-bit Windows only.
 3. **Deploy triggers**
    - Deploy to `esi-test` from a **test branch** (example: `staging`).
    - Deploy to `esi-main` only from **`main`** branch.
@@ -95,7 +95,7 @@ This makes it impossible for `test-esi-web` and `main-esi-web` to be the “same
 
 - [ ] Automated tests + build green on the **exact commit** you will promote.
 - [ ] Smoke on **test URL**: auth, core flows, API routes you rely on.
-- [ ] Migrations applied to **main** Supabase (or migration order documented) **before** or **with** web deploy — rehearsed on test DB first.
+- [ ] Migrations applied to **main** Supabase (or migration order documented) **before** or **with** web deploy rehearsed on test DB first.
 - [ ] **Manual approval** in CI (e.g. GitHub Environment `production`) for the job that deploys **main-esi-web**.
 - [ ] Use CI Environments named exactly `test-esi-web` and `main-esi-web` so approvals are consistent across repos (`.github/workflows/esi-web-deploy-test-and-main.yml` is a template).
 
@@ -119,9 +119,9 @@ Local build sanity:
 - **test-esi-desktop:** staging folder or hostname for `latest.yml` + installer + blockmap; desktop **test** builds point their updater at this feed only.
 - **main-esi-desktop:** public download + stable OTA; semver **only** moves forward here.
 
-Details: `esi-desktop-operations.md` — **Staging vs production**, **Publishing to the web**, **Version naming**.
+Details: `esi-desktop-operations.md` **Staging vs production**, **Publishing to the web**, **Version naming**.
 
-**Alignment:** When you validate a **web** release against **test-esi-web**, validate **desktop** (if shipping) against **test-esi-desktop** with the **same policy intent** — then promote **both** to main only after approval (same release train or separate, but naming stays parallel).
+**Alignment:** When you validate a **web** release against **test-esi-web**, validate **desktop** (if shipping) against **test-esi-desktop** with the **same policy intent** then promote **both** to main only after approval (same release train or separate, but naming stays parallel).
 
 ---
 
@@ -153,7 +153,7 @@ Not all are day-one blockers; treat as a **readiness backlog** you burn down bef
 - **Load testing** critical paths (sign-in, project list, hot APIs) before big launches.
 - **Database:** connection pooling (PgBouncer), indexes, slow-query monitoring; Supabase plan limits and **read replicas** if needed.
 - **Storage** egress and object limits (files/previews).
-- **Job queues / background work** if you add them — don’t block the request thread for heavy work.
+- **Job queues / background work** if you add them don’t block the request thread for heavy work.
 - **Idempotency** on writes (payments, commits) under retries.
 
 ### Operations

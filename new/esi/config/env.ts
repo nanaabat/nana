@@ -79,9 +79,9 @@ export const env = {
   ESI_BETA_SCHEDULER_TIMEZONE: getEnv("ESI_BETA_SCHEDULER_TIMEZONE"),
   /** Slot length in minutes (default 30). */
   ESI_BETA_SCHEDULER_SLOT_MINUTES: getEnv("ESI_BETA_SCHEDULER_SLOT_MINUTES"),
-  /** Business hours start (0–23, default 9). */
+  /** Business hours start (0-23, default 9). */
   ESI_BETA_SCHEDULER_START_HOUR: getEnv("ESI_BETA_SCHEDULER_START_HOUR"),
-  /** Business hours end (0–23, default 17). */
+  /** Business hours end (0-23, default 17). */
   ESI_BETA_SCHEDULER_END_HOUR: getEnv("ESI_BETA_SCHEDULER_END_HOUR"),
   /** Comma-separated weekdays 0=Sun … 6=Sat (default 1,2,3,4,5). */
   ESI_BETA_SCHEDULER_DAYS: getEnv("ESI_BETA_SCHEDULER_DAYS"),

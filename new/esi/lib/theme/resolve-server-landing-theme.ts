@@ -26,7 +26,7 @@ export function resolveLandingThemeFromInputs(opts: {
     return opts.forcedTheme;
   }
 
-  // Product chronicle is always ink — never inherit a light marketing cookie.
+  // Product chronicle is always ink never inherit a light marketing cookie.
   if (isProductChronicleRoute(opts.pathname)) {
     return "dark";
   }

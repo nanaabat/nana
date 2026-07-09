@@ -8,7 +8,7 @@ import { fetchPublishedTeamNews } from "@/lib/db/team-content";
 export const metadata: Metadata = {
   title: "Time travel through thoughts · Esi",
   description:
-    "Notes from the Esi team — what we're building, why it matters, and how you can shape it.",
+    "Notes from the Esi team what we're building, why it matters, and how you can shape it.",
 };
 
 export const dynamic = "force-dynamic";

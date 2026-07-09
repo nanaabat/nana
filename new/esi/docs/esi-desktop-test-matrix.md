@@ -1,10 +1,10 @@
-# Esi Desktop — Release Test Matrix (QA + automation)
+# Esi Desktop Release Test Matrix (QA + automation)
 
 Use this document **every desktop release** once the Electron client and `/api/desktop/*` routes exist again. It complements:
 
-- `esi-desktop-release-gates.md` — CI blocking gates
-- `esi-desktop-contract.md` — behavioral + identity/sync contract
-- `esi-desktop-operations.md` — versioning and OTA rules
+- `esi-desktop-release-gates.md` CI blocking gates
+- `esi-desktop-contract.md` behavioral + identity/sync contract
+- `esi-desktop-operations.md` versioning and OTA rules
 
 ---
 
@@ -37,16 +37,16 @@ Map these to CI jobs from `esi-desktop-release-gates.md`. Treat any failure as *
 | AUTO-04 | Routes | `GET /api/desktop/updates/windows/latest.yml` → **200**, body parses | OK | |
 | AUTO-05 | Routes | `GET /api/desktop/download/windows` → **200**, `Content-Length` > 0 | OK | |
 | AUTO-06 | Parity | Filename + version in `latest.yml` match download response headers / artifact | OK | Optional: hash compare if published |
-| AUTO-07 | Auth API | `POST /api/desktop/auth/start` — schema validation, rate-limit headers present | 2xx/4xx per spec, no 5xx | Use test env + test user |
-| AUTO-08 | Auth API | `POST /api/desktop/auth/exchange` — invalid/expired token → controlled error | No stack traces; no token leakage | |
-| AUTO-09 | Pairing | `POST /api/desktop/pairing/claim` — invalid code → 4xx | OK | |
+| AUTO-07 | Auth API | `POST /api/desktop/auth/start` schema validation, rate-limit headers present | 2xx/4xx per spec, no 5xx | Use test env + test user |
+| AUTO-08 | Auth API | `POST /api/desktop/auth/exchange` invalid/expired token → controlled error | No stack traces; no token leakage | |
+| AUTO-09 | Pairing | `POST /api/desktop/pairing/claim` invalid code → 4xx | OK | |
 | AUTO-10 | Contract | Optional script: web session `user_id` vs desktop token path `user_id` match for same account | Equal | Run against staging with service role / test harness if available |
 
 **Suggested tooling:** `curl` + small Node script for semver + YAML parse; Playwright/API tests for auth routes; artifact download in CI with size assertion.
 
 ---
 
-## B. Manual QA — Sign-in & session
+## B. Manual QA Sign-in & session
 
 **Environment:** clean VM or user profile; no cached desktop tokens. Use HTTPS staging or production as appropriate.
 
@@ -64,7 +64,7 @@ Map these to CI jobs from `esi-desktop-release-gates.md`. Treat any failure as *
 
 ---
 
-## C. Manual QA — Pairing (project ↔ folder)
+## C. Manual QA Pairing (project ↔ folder)
 
 | ID | Case | Steps | Expected | Blocking |
 |----|------|--------|----------|----------|
@@ -78,7 +78,7 @@ Map these to CI jobs from `esi-desktop-release-gates.md`. Treat any failure as *
 
 ---
 
-## D. Manual QA — Commits & uploads
+## D. Manual QA Commits & uploads
 
 | ID | Case | Steps | Expected | Blocking |
 |----|------|--------|----------|----------|
@@ -92,7 +92,7 @@ Map these to CI jobs from `esi-desktop-release-gates.md`. Treat any failure as *
 
 ---
 
-## E. Manual QA — OTA updates
+## E. Manual QA OTA updates
 
 | ID | Case | Steps | Expected | Blocking |
 |----|------|--------|----------|----------|
@@ -163,8 +163,8 @@ Spec: `esi-mvp-feedback-usage-and-observability.md`, `esi-desktop-contract.md` (
 
 | This doc | Maps to |
 |----------|---------|
-| Section A | `esi-desktop-release-gates.md` Gates 1–6 |
-| Sections B–F, G | `esi-desktop-contract.md` + `esi-mvp-feedback-usage-and-observability.md` |
+| Section A | `esi-desktop-release-gates.md` Gates 1-6 |
+| Sections B-F, G | `esi-desktop-contract.md` + `esi-mvp-feedback-usage-and-observability.md` |
 | Version / OTA cases | `esi-desktop-operations.md` |
 
 ---

@@ -1,4 +1,4 @@
-/** Chronicle demo — timeline beats + lane graph (show, don't tell). */
+/** Chronicle demo timeline beats + lane graph (show, don't tell). */
 
 export type ChronicleRelation =
   | "continue"
@@ -44,7 +44,7 @@ export const LANE_Y: Record<Lane, number> = { 0: 78, 1: 218, 2: 358 };
 
 export type CadNodeConfig = { variant: "main" | "display" | "chassis" | "merged" | "ship"; stage: CadStage };
 
-/** CAD wireframe at each graph node — the version IS the drawing. */
+/** CAD wireframe at each graph node the version IS the drawing. */
 export function cadForNode(nodeId: string, beat?: ChronicleBeat): CadNodeConfig {
   switch (nodeId) {
     case "n4b":

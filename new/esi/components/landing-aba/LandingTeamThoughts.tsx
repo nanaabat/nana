@@ -4,7 +4,7 @@ import { LandingSection } from "@/components/landing-aba/LandingSection";
 import { landing } from "@/components/landing-aba/landing-content";
 import { fetchPublishedTeamNews } from "@/lib/db/team-content";
 
-/** Team notes — separate from the feature changelog. */
+/** Team notes separate from the feature changelog. */
 export async function LandingTeamThoughts() {
   const entries = await fetchPublishedTeamNews();
   const featured = entries.slice(0, 4);

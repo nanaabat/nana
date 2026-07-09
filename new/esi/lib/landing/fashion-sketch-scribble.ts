@@ -70,7 +70,7 @@ export type TulleScribbleConfig = {
   sweepRight?: number;
 };
 
-/** Gestural tulle arcs — dense overlapping charcoal like hand-drawn fashion sketch. */
+/** Gestural tulle arcs dense overlapping charcoal like hand-drawn fashion sketch. */
 export function buildTulleScribbles(cfg: TulleScribbleConfig): [number, number][][] {
   const { cx, waistY, hemY, spread, arcCount, seed = 0, sweepRight = 0.35 } = cfg;
   const arcs: [number, number][][] = [];
@@ -93,7 +93,7 @@ export function buildTulleScribbles(cfg: TulleScribbleConfig): [number, number][
   return arcs;
 }
 
-/** Lighter second-pass scribbles — fills gaps between main arcs. */
+/** Lighter second-pass scribbles fills gaps between main arcs. */
 export function buildTulleGhostLayer(cfg: TulleScribbleConfig): [number, number][][] {
   return buildTulleScribbles({
     ...cfg,
@@ -123,7 +123,7 @@ export function buildSpillScribbles(
   return arcs;
 }
 
-/** Horizontal ground swirl — reference floor scribbles. */
+/** Horizontal ground swirl reference floor scribbles. */
 export function buildGroundSwirls(cx: number, y: number, spread: number, count: number, seed: number) {
   const arcs: [number, number][][] = [];
   for (let i = 0; i < count; i++) {
@@ -149,7 +149,7 @@ function pencilColor(i: number, dark: boolean, light = false): string {
   return `rgba(12, 12, 14, ${Math.min(0.82, a + 0.28)})`;
 }
 
-/** Native canvas stroke — reads as real pencil pressure, not vector CAD. */
+/** Native canvas stroke reads as real pencil pressure, not vector CAD. */
 export function drawCanvasPencilPath(
   ctx: CanvasRenderingContext2D,
   points: [number, number][],
@@ -207,7 +207,7 @@ function drawOneScribbleArc(
 }
 
 /**
- * Arc-by-arc animated scribble — each stroke draws progressively like a hand.
+ * Arc-by-arc animated scribble each stroke draws progressively like a hand.
  * globalReveal 0→1 walks the full arc list.
  */
 export function drawScribbleVolume(
@@ -354,7 +354,7 @@ export function drawEditorialFace(rc: RoughCanvas, ctx: CanvasRenderingContext2D
 }
 
 export function drawPencilHighlights(rc: RoughCanvas, segments: [number, number][][], reveal: number) {
-  /* legacy rough path — prefer drawChalkHighlights on ctx */
+  /* legacy rough path prefer drawChalkHighlights on ctx */
   const count = Math.ceil(segments.length * reveal);
   for (let i = 0; i < count; i++) {
     drawHumanStroke(rc, segments[i], 1, {

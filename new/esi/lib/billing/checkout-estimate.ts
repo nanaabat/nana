@@ -1,7 +1,7 @@
 import { BETA_PRICE_USD } from "@/types/billing";
 import { yearlyTotalFromMonthly, type BillingCycle } from "@/lib/pricing/tiers";
 
-/** US cards — estimate only; Stripe calculates the final charge. */
+/** US cards estimate only; Stripe calculates the final charge. */
 export const STRIPE_FEE_RATE = 0.029;
 export const STRIPE_FEE_FIXED_USD = 0.3;
 
@@ -91,7 +91,7 @@ export function subtotalForCycle(cycle: BillingCycle, monthlyUsd = BETA_PRICE_US
   return cycle === "yearly" ? yearlyTotalFromMonthly(monthlyUsd) : monthlyUsd;
 }
 
-/** Parse a configured buffer percent (e.g. "5") into a safe number (0–50). */
+/** Parse a configured buffer percent (e.g. "5") into a safe number (0-50). */
 export function resolveBufferPercent(raw?: string | null): number {
   const pct = Number.parseFloat((raw ?? "").trim());
   if (!Number.isFinite(pct) || pct <= 0) return 0;
@@ -188,7 +188,7 @@ export function estimateCheckout(params: {
   );
   const { bufferUsd, bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
   const { chargeableUsd, processingFeeUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
-  // Beta pricing is all-in (fees baked into chargeableUsd) — no separate sales tax.
+  // Beta pricing is all-in (fees baked into chargeableUsd) no separate sales tax.
   const totalUsd = chargeableUsd;
 
   return {

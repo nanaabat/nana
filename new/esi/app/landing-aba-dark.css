@@ -1,5 +1,5 @@
 /**
- * Landing dark — Apple-style true black (#000).
+ * Landing dark Apple-style true black (#000).
  * White headlines · #a1a1a6 body · vivid content inside device mockups.
  * Localhost / dev: OS dark or ?esi-theme=dark. Production stays light until ship.
  */
@@ -53,7 +53,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba {
   --esi-text: #ffffff;
   --esi-text-muted: #a1a1a6;
   --esi-accent: #ffffff;
-  /* Spindle / Chronicle dial — light ink on black field */
+  /* Spindle / Chronicle dial light ink on black field */
   --esi-tm-ink-r: 245;
   --esi-tm-ink-g: 245;
   --esi-tm-ink-b: 247;
@@ -70,7 +70,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba {
   color: var(--esi-text);
 }
 
-/* Header — slim black bar */
+/* Header slim black bar */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header {
   border-bottom-color: rgba(255, 255, 255, 0.06);
   background: rgba(0, 0, 0, 0.72);
@@ -124,7 +124,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-d
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
 }
 
-/* Hero — quiet greeting, vivid machine below */
+/* Hero quiet greeting, vivid machine below */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__brand {
   color: #a1a1a6;
 }
@@ -151,7 +151,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__time-mac
   color: #a1a1a6;
 }
 
-/* Apple section leads — white hook + gray continuation */
+/* Apple section leads white hook + gray continuation */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__apple-lead {
   color: #ffffff;
   font-weight: 700;
@@ -196,7 +196,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__film-cta
   color: #a1a1a6;
 }
 
-/* Cards + bands — depth from content, not borders */
+/* Cards + bands depth from content, not borders */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__apple-card,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-hl-collab__window {
   border-color: transparent;
@@ -258,7 +258,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-join-team__visual
     #111113;
 }
 
-/* Chapters — copy + pills on dark field */
+/* Chapters copy + pills on dark field */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__body {
   color: #a1a1a6;
 }
@@ -430,7 +430,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chronicle-demo__s
   background: #f5f5f7;
 }
 
-/* ─── Closer look — dark landing: black section band, white bubble card ─── */
+/* ─── Closer look dark landing: black section band, white bubble card ─── */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer {
   background: #000000;
 }
@@ -482,7 +482,7 @@ html[data-esi-theme="dark"] .esi-tt-article__cta-secondary {
   color: #f5f5f7;
 }
 
-/* ═══ Fashion collab — pitch black field, CAD screens only ═══ */
+/* ═══ Fashion collab pitch black field, CAD screens only ═══ */
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage {
   background: #000000;
@@ -512,7 +512,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__
   display: none;
 }
 
-/* Dark: sketch always inside the monitor — never floating on bare black */
+/* Dark: sketch always inside the monitor never floating on bare black */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage:not(.is-docked) .esi-fc-grid-desktop__screen {
   position: relative;
   left: auto;
@@ -541,7 +541,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage.is-docke
   opacity: 1;
 }
 
-/* CAD app chrome inside screen — Library panel + tool rail like iPad Pro hero */
+/* CAD app chrome inside screen Library panel + tool rail like iPad Pro hero */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__sketch {
   position: relative;
@@ -630,7 +630,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage.is-merge
   box-shadow: none;
 }
 
-/* Titanium shell — neutral on pitch black */
+/* Titanium shell neutral on pitch black */
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__bezel,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__bezel {
   position: relative;
@@ -712,7 +712,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-film-caption--
   color: #ff7043;
 }
 
-/* ═══ Chapters — accent headlines on dark ═══ */
+/* ═══ Chapters accent headlines on dark ═══ */
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__headline {
   color: #ffffff;

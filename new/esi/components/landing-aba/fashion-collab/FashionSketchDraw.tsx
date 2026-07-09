@@ -14,15 +14,15 @@ type DrawPath = {
   dash?: boolean;
 };
 
-/** Original couture sketch — draws itself like ink on paper. */
+/** Original couture sketch draws itself like ink on paper. */
 const SKETCH_PATHS: DrawPath[] = [
-  // 1 — croquis ghost (9-head fashion figure)
+  // 1 croquis ghost (9-head fashion figure)
   { id: "croquis-head", d: "M 152 42 Q 162 32 172 42 Q 176 52 172 60 Q 162 66 152 60 Q 148 52 152 42", delay: 0, duration: 0.45, width: 0.65, opacity: 0.22 },
   { id: "croquis-spine", d: "M 162 60 Q 158 90 156 128", delay: 0.12, duration: 0.5, width: 0.5, opacity: 0.18 },
   { id: "croquis-leg-l", d: "M 154 210 Q 148 320 144 472", delay: 0.22, duration: 0.85, width: 0.48, opacity: 0.15 },
   { id: "croquis-leg-r", d: "M 170 210 Q 176 320 180 472", delay: 0.32, duration: 0.85, width: 0.48, opacity: 0.15 },
 
-  // 2 — conical headpiece (couture)
+  // 2 conical headpiece (couture)
   { id: "hat-outline", d: "M 122 62 Q 168 72 208 92 L 186 158 Q 162 150 132 138 Q 118 118 122 62 Z", delay: 0.5, duration: 1.15, width: 2.1 },
   { id: "hat-stripe-1", d: "M 132 68 L 142 148", delay: 0.85, duration: 0.32, width: 2.5, opacity: 0.88 },
   { id: "hat-stripe-2", d: "M 148 66 L 156 152", delay: 0.95, duration: 0.32, width: 2.2, opacity: 0.75 },
@@ -30,25 +30,25 @@ const SKETCH_PATHS: DrawPath[] = [
   { id: "hat-stripe-4", d: "M 182 82 L 182 150", delay: 1.15, duration: 0.32, width: 2.0, opacity: 0.7 },
   { id: "hat-scribble", d: "M 198 86 Q 214 78 224 94 M 118 58 Q 108 52 102 64", delay: 1.28, duration: 0.45, width: 0.85, opacity: 0.32 },
 
-  // 3 — face, neck, jewelry
+  // 3 face, neck, jewelry
   { id: "face", d: "M 152 82 Q 162 78 172 82 Q 174 92 170 98 Q 162 102 154 98 Q 150 92 152 82", delay: 1.35, duration: 0.5, width: 1.15 },
   { id: "neck", d: "M 158 98 Q 162 112 160 128", delay: 1.48, duration: 0.4, width: 0.9, opacity: 0.55 },
   { id: "ear-l", d: "M 148 88 L 140 104", delay: 1.55, duration: 0.28, width: 0.85 },
   { id: "ear-r", d: "M 176 88 L 184 104", delay: 1.6, duration: 0.28, width: 0.85 },
 
-  // 4 — bandeau + shoulders
+  // 4 bandeau + shoulders
   { id: "bandeau", d: "M 136 142 Q 162 136 188 142 L 192 158 L 132 158 Z", delay: 1.72, duration: 0.6, width: 1.75, fill: "rgba(255,255,255,0.92)", fillDelay: 2.15 },
   { id: "shoulder-l", d: "M 132 148 Q 108 152 92 168", delay: 1.9, duration: 0.45, width: 1.1, opacity: 0.45 },
 
-  // 5 — architectural wing hips
+  // 5 architectural wing hips
   { id: "wing-l", d: "M 112 172 Q 68 158 38 178 Q 48 192 78 202 L 112 212 Z", delay: 2.05, duration: 0.9, width: 2.05 },
   { id: "wing-r", d: "M 212 172 Q 256 158 286 178 Q 276 192 246 202 L 212 212 Z", delay: 2.3, duration: 0.9, width: 2.05 },
   { id: "waist-v", d: "M 144 172 L 162 152 L 180 172 L 162 218 Z", delay: 2.55, duration: 0.58, width: 1.65, fill: "#fff", fillDelay: 2.9 },
 
-  // 6 — skirt shell
+  // 6 skirt shell
   { id: "skirt", d: "M 92 212 Q 72 268 68 340 Q 82 408 162 422 Q 242 408 256 340 Q 252 268 232 212 Z", delay: 2.8, duration: 1.25, width: 2.25 },
 
-  // 7 — pinstripes
+  // 7 pinstripes
   ...Array.from({ length: 20 }, (_, i) => ({
     id: `stripe-${i}`,
     d: `M ${74 + i * 8.5} ${218} L ${68 + i * 8} ${416}`,
@@ -58,17 +58,17 @@ const SKETCH_PATHS: DrawPath[] = [
     opacity: 0.88,
   })),
 
-  // 8 — arms + gloves
+  // 8 arms + gloves
   { id: "arm-l", d: "M 68 158 Q 48 182 42 218 Q 38 238 50 252", delay: 4.9, duration: 0.8, width: 1.85 },
   { id: "arm-r", d: "M 256 158 Q 276 180 282 208", delay: 5.1, duration: 0.58, width: 1.85 },
   { id: "glove-hatch", d: "M 44 218 L 48 248 M 40 226 L 46 254", delay: 5.25, duration: 0.35, width: 0.7, opacity: 0.35 },
 
-  // 9 — drape scribbles
+  // 9 drape scribbles
   { id: "hem-l", d: "M 82 400 Q 62 418 48 438", delay: 5.4, duration: 0.42, width: 0.8, opacity: 0.38 },
   { id: "hem-r", d: "M 242 398 Q 262 416 276 434", delay: 5.52, duration: 0.42, width: 0.8, opacity: 0.38 },
   { id: "hem-swish", d: "M 108 424 Q 162 440 216 422", delay: 5.62, duration: 0.48, width: 0.65, opacity: 0.28 },
 
-  // 10 — heels + ground
+  // 10 heels + ground
   { id: "heel-l", d: "M 142 472 L 136 486", delay: 5.78, duration: 0.32, width: 1.55 },
   { id: "heel-r", d: "M 182 472 L 188 486", delay: 5.88, duration: 0.32, width: 1.55 },
   { id: "ground", d: "M 40 492 L 284 492", delay: 6.02, duration: 0.55, width: 0.7, opacity: 0.22 },
@@ -220,7 +220,7 @@ export function FashionSketchDraw() {
         </clipPath>
       </defs>
 
-      {/* Pencil tip — follows the active stroke */}
+      {/* Pencil tip follows the active stroke */}
       {!reducedMotion && playing && !complete ? (
         <circle r="2.2" className="esi-fc-pencil-tip" fill="#1a1a1a" opacity={0.55} />
       ) : null}

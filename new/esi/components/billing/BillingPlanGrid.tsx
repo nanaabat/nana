@@ -41,13 +41,13 @@ function CheckIcon() {
 }
 
 const COLUMN_BLURBS: Record<PricingColumnId, string> = {
-  free: "Public presence — portfolio, browse, and message. No card required.",
-  individual: "Your private time machine — timeline, desk, Echo, restore any moment.",
+  free: "Public presence: portfolio, browse, and message. No card required.",
+  individual: "Your private time machine: timeline, desk, Echo, restore any moment.",
   teams: "Shared vaults and centralized billing when the studio is ready.",
   enterprise: "Custom deployment, dedicated support, and security review.",
 };
 
-/** Lounge-style rail hints — short channel descriptions under each plan tab. */
+/** Lounge-style rail hints short channel descriptions under each plan tab. */
 const COLUMN_RAIL_HINTS: Record<PricingColumnId, string> = {
   free: "Public Chronicle",
   individual: "Private timeline",
@@ -56,13 +56,13 @@ const COLUMN_RAIL_HINTS: Record<PricingColumnId, string> = {
 };
 
 const TIER_BLURBS: Partial<Record<PricingTierId, string>> = {
-  free: "Share work, browse designers, message — no card.",
+  free: "Share work, browse designers, message. No card.",
   pro: "Full time machine: Chronicle, desk, Echo, restore.",
-  "pro-plus": "Higher limits & early connectors — waitlist.",
-  plus: "Expanded collaboration — waitlist.",
-  "teams-standard": "Shared vaults & team billing — waitlist.",
-  "teams-premium": "SSO, admin, priority — waitlist.",
-  enterprise: "Deployment, DPA, dedicated support — waitlist.",
+  "pro-plus": "Higher limits & early connectors. Waitlist.",
+  plus: "Expanded collaboration. Waitlist.",
+  "teams-standard": "Shared vaults & team billing. Waitlist.",
+  "teams-premium": "SSO, admin, priority. Waitlist.",
+  enterprise: "Deployment, DPA, dedicated support. Waitlist.",
 };
 
 const TIER_DETAILS: Partial<Record<PricingTierId, readonly string[]>> = {
@@ -76,10 +76,10 @@ const TIER_DETAILS: Partial<Record<PricingTierId, readonly string[]>> = {
   ],
   pro: [
     "Web workspace & full version timeline",
-    "Desktop app — pair a project folder",
+    "Desktop app: pair a project folder",
     "Every save captured automatically",
     "Restore any moment on the timeline",
-    "Echo for Rhino — design history in Rhino 7/8",
+    "Echo for Rhino: design history in Rhino 7/8",
     "Branch, compare & merge workflows",
     "Private vaults (not public by default)",
     "Invite code required during beta",
@@ -104,14 +104,14 @@ const TIER_DETAILS: Partial<Record<PricingTierId, readonly string[]>> = {
     "Shared team vaults",
     "Role-based access controls",
     "Channel-style studio coordination",
-    "Details coming soon — join the waitlist",
+    "Details coming soon. Join the waitlist",
   ],
   "teams-premium": [
     "Everything in Teams Standard",
     "SSO / SAML",
     "Admin controls & audit trail",
     "Priority support lane",
-    "Details coming soon — join the waitlist",
+    "Details coming soon. Join the waitlist",
   ],
   enterprise: [
     "Everything in Teams",
@@ -216,7 +216,7 @@ export function BillingPlanGrid({
     <div className="esi-billing-page esi-billing-panel">
       <header className="esi-billing-panel__intro">
         <p className="esi-billing-panel__lede">
-          One account across the time machine — portfolio, Chronicle, Echo, and desk. Switch plan
+          One account across the time machine: portfolio, Chronicle, Echo, and desk. Switch plan
           tabs like channels; details update in place.
         </p>
         <div className="esi-billing-panel__cycle-wrap">
@@ -381,7 +381,7 @@ export function BillingPlanGrid({
                       ? "Activating"
                       : "Active on this account"
                     : tier.status === "coming_soon"
-                      ? "Waitlist — seats open in order"
+                      ? "Waitlist: seats open in order"
                       : "Available with invite"}
               </p>
             </div>
@@ -395,7 +395,7 @@ export function BillingPlanGrid({
                     : isActivePro
                       ? "Pro is live on this account. Manage Stripe or open Studio."
                       : tier.status === "coming_soon"
-                        ? "This tier is on the waitlist — we will open seats in order."
+                        ? "This tier is on the waitlist. We will open seats in order."
                         : "Checkout confirms the final amount with tax."}
                 </p>
               </div>

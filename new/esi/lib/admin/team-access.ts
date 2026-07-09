@@ -1,4 +1,4 @@
-/** Canonical admin access levels — shared by UI and API responses. */
+/** Canonical admin access levels shared by UI and API responses. */
 
 export type AdminSource = "env" | "db";
 
@@ -26,9 +26,9 @@ const CAPABILITY_LABELS: Record<AdminCapability, string> = {
   admin_console: "Admin console (/admin)",
   landing_analytics: "Landing analytics (aggregate, no PII)",
   app_analytics: "App & pricing analytics (surfaces, features)",
-  beta_invites: "Beta invites — accept/reject & email codes",
-  changelog_publish: "Changelog — publish to landing & /changelog",
-  team_blog_publish: "Team blog — publish to landing & /time-travel",
+  beta_invites: "Beta invites accept/reject & email codes",
+  changelog_publish: "Changelog publish to landing & /changelog",
+  team_blog_publish: "Team blog publish to landing & /time-travel",
   view_team_roster: "View team access roster",
   manage_team_roster: "Add/remove team admin emails (OG only)",
 };
@@ -94,7 +94,7 @@ export const SECURITY_BEFORE_ADD: SecurityChecklistItem[] = [
     id: "identity",
     title: "Confirm identity",
     detail:
-      "Use a work email you recognize. Admin access is tied to the exact address they sign in with — not a nickname or alias.",
+      "Use a work email you recognize. Admin access is tied to the exact address they sign in with not a nickname or alias.",
   },
   {
     id: "account",
@@ -134,7 +134,7 @@ export const SECURITY_DURING_ADD: SecurityChecklistItem[] = [
     id: "store",
     title: "Email stored in Supabase",
     detail:
-      "The address is saved lowercase in esi_team_admins. No password is set — access is granted when they authenticate with that email.",
+      "The address is saved lowercase in esi_team_admins. No password is set access is granted when they authenticate with that email.",
   },
   {
     id: "audit",
@@ -151,7 +151,7 @@ export const SECURITY_DURING_ADD: SecurityChecklistItem[] = [
     id: "no-secrets",
     title: "No secrets are shared",
     detail:
-      "They never receive ESI_ADMIN_EMAILS, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, or webhook secrets — only console UI access.",
+      "They never receive ESI_ADMIN_EMAILS, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, or webhook secrets only console UI access.",
   },
 ];
 
@@ -203,7 +203,7 @@ export function addConfirmMessage(email: string): string {
   return [
     `Grant admin access to ${email}?`,
     "",
-    `Level: ${profile.label} — ${profile.short}`,
+    `Level: ${profile.label} ${profile.short}`,
     "",
     "They will be able to:",
     `• ${caps}`,
@@ -225,7 +225,7 @@ export function removeConfirmMessage(email: string): string {
     "• /admin console",
     "• Analytics, Changelog, Team blog, and Beta invites",
     "",
-    "Their Esi user account is not deleted — only admin access is revoked.",
+    "Their Esi user account is not deleted only admin access is revoked.",
     "",
     "Proceed?",
   ].join("\n");

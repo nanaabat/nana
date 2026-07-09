@@ -267,7 +267,7 @@ html[data-esi-theme="dark"] .esi-pricing-page__header {
   border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
-/* Embed mode — trim chrome inside preview iframes */
+/* Embed mode trim chrome inside preview iframes */
 html.esi-embed-root body.esi-embed .esi-landing__header,
 html.esi-embed-root body.esi-embed .esi-auth__header,
 html.esi-embed-root body.esi-embed .esi-pricing-page__header {

@@ -60,7 +60,7 @@ export function PublicPulseStrip({
               <input
                 value={draftNote}
                 onChange={(e) => setDraftNote(e.target.value)}
-                placeholder="e.g. Building in public — 4 active days this season"
+                placeholder="e.g. Building in public 4 active days this season"
                 maxLength={200}
               />
             </label>

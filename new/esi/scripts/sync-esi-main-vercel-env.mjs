@@ -88,7 +88,7 @@ const DEFAULTS = {
   NEXT_PUBLIC_APP_URL: "https://tryesi.com",
   NEXT_PUBLIC_ESI_SITE_TIER: "main",
   ESI_BETA_REQUIRE_SUBSCRIPTION: "1",
-  /** Match esi-test when unset — keeps checkout totals aligned across stages. */
+  /** Match esi-test when unset keeps checkout totals aligned across stages. */
   ESI_PRICE_BUFFER_PERCENT: "10.1",
 };
 
@@ -164,7 +164,7 @@ async function main() {
   }
 
   if (synced === 0) {
-    console.error("No env vars synced — set GitHub secrets or export from .env.main.local");
+    console.error("No env vars synced set GitHub secrets or export from .env.main.local");
     process.exit(1);
   }
 
@@ -173,7 +173,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`Done — synced ${synced} vars to esi-main (production + preview).`);
+  console.log(`Done synced ${synced} vars to esi-main (production + preview).`);
 }
 
 main().catch((err) => {

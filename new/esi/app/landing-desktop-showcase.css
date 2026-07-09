@@ -1,6 +1,6 @@
-/* Landing — Esi desk showcase (Cursor-style floating windows) */
+/* Landing Esi desk showcase (Cursor-style floating windows) */
 
-/* Landing only — windows float on the section field, no gray canvas box */
+/* Landing only windows float on the section field, no gray canvas box */
 .esi-landing.esi-landing--aba .esi-desk-show {
   border-radius: 0;
   overflow: visible;

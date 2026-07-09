@@ -10,7 +10,7 @@ export function assertSha256Hex(blobHash: string): string {
   return h;
 }
 
-/** Storage object key: `<uid>/cas/sha256/<sha256>` — deduped per owner + hash + size in DB. */
+/** Storage object key: `<uid>/cas/sha256/<sha256>` deduped per owner + hash + size in DB. */
 export function casBlobStorageObjectPath(userId: string, blobHash: string): string {
   const uid = String(userId || "").trim();
   if (!uid) throw new Error("user id required");

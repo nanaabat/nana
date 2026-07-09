@@ -6,7 +6,7 @@ const STORAGE_KEY = "esi.profile.v1";
 export const DEFAULT_PUBLIC_PROFILE: PublicProfile = {
   handle: "",
   displayName: "",
-  bio: "Design time machine. Every save, every moment — vaults, commits, and the real work behind them.",
+  bio: "Design time machine. Every save, every moment vaults, commits, and the real work behind them.",
   tagline: "Live builds · real moments · public portfolio",
 };
 

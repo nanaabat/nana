@@ -1,4 +1,4 @@
-/** OOO chronicle mirror on Esi — one row per Rhino/Core record (moment). */
+/** OOO chronicle mirror on Esi one row per Rhino/Core record (moment). */
 
 export type OooMoment = {
   id: string;

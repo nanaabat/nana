@@ -56,7 +56,7 @@ export function isBetaIntroSchedulerConfigured(): boolean {
 
 export const ESI_TEAM_LABEL = "Esi Team";
 
-/** Applicant-facing host label — always the team, not individual names. */
+/** Applicant-facing host label always the team, not individual names. */
 export function hostDisplayName(_email: string): string {
   return ESI_TEAM_LABEL;
 }

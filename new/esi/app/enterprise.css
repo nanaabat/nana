@@ -1,4 +1,4 @@
-/* Enterprise — Careers-inspired dark storytelling surface */
+/* Enterprise Careers-inspired dark storytelling surface */
 
 .esi-enterprise-page {
   background: #000000;
@@ -51,7 +51,7 @@
   margin-inline: auto;
 }
 
-/* Hero — copy left, visual right */
+/* Hero copy left, visual right */
 
 .esi-enterprise-hero-grid {
   display: grid;
@@ -264,7 +264,7 @@
   color: rgba(245, 245, 247, 0.78);
 }
 
-/* Pillars — careers role-row rhythm */
+/* Pillars careers role-row rhythm */
 
 .esi-enterprise-pillars {
   margin-bottom: clamp(3.5rem, 9vw, 6rem);

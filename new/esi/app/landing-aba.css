@@ -1,5 +1,5 @@
 /**
- * Landing — clean white field (#ffffff), grid + typography for section separation.
+ * Landing clean white field (#ffffff), grid + typography for section separation.
  */
 
 .esi-landing.esi-landing--aba {
@@ -88,7 +88,7 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   border-top: none;
 }
 
-/* ─── Header — frosted over white field ─── */
+/* ─── Header frosted over white field ─── */
 .esi-landing.esi-landing--aba .esi-landing__header {
   border-bottom-color: rgba(0, 0, 0, 0.06);
   background: rgba(255, 255, 255, 0.82);
@@ -215,7 +215,7 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   padding-top: clamp(4rem, 10vw, 6rem);
 }
 
-/* Desktop band — open layout, no card shell */
+/* Desktop band open layout, no card shell */
 .esi-landing.esi-landing--aba .esi-landing__band--desktop {
   padding-block: clamp(3.5rem, 8vw, 5.5rem);
 }
@@ -325,7 +325,7 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   color: var(--esi-text);
 }
 
-/* Viewport — light cel field (anime-stories.css extends) */
+/* Viewport light cel field (anime-stories.css extends) */
 
 .esi-landing.esi-landing--aba .esi-landing__highlights-stage {
   background: #ffffff;
@@ -355,7 +355,7 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   background: #ffffff;
 }
 
-/* ─── Scroll story — one white field, seamless motion (no clips / vignettes) ─── */
+/* ─── Scroll story one white field, seamless motion (no clips / vignettes) ─── */
 .esi-landing.esi-landing--aba .esi-scroll-story__sticky {
   background: transparent;
 }
@@ -409,7 +409,7 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   mask-image: none;
 }
 
-/* ─── Film — no corner masks or heavy shadows on white ─── */
+/* ─── Film no corner masks or heavy shadows on white ─── */
 .esi-landing.esi-landing--aba .esi-film-svg {
   filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.06));
 }
@@ -443,7 +443,7 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   background: transparent;
 }
 
-/* ─── Chapters — anime snap crossfade (see landing-anime-stories.css) ─── */
+/* ─── Chapters anime snap crossfade (see landing-anime-stories.css) ─── */
 .esi-landing.esi-landing--aba .esi-landing__stories-dot {
   border-color: rgba(0, 0, 0, 0.2);
 }
@@ -453,7 +453,7 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__story-canvas {
   border-color: var(--esi-text);
 }
 
-/* ─── Chronicle demo — don't clip scaled spread ─── */
+/* ─── Chronicle demo don't clip scaled spread ─── */
 .esi-landing.esi-landing--aba .esi-chronicle-demo-sticky {
   overflow: visible;
 }

@@ -9,7 +9,7 @@ type Props = {
   projectTitle?: string;
 };
 
-/** Public vault time machine — same OOO History spindle as studio cockpit. */
+/** Public vault time machine same OOO History spindle as studio cockpit. */
 export function PublicVaultMachineEmbed({ projectId, projectTitle }: Props) {
   const [frames, setFrames] = useState<PublicChronicleFrame[]>([]);
   const [branches, setBranches] = useState<string[]>(["main"]);
@@ -56,7 +56,7 @@ export function PublicVaultMachineEmbed({ projectId, projectTitle }: Props) {
       branches={branches}
       activeBranch={activeBranch}
       onBranchChange={setActiveBranch}
-      emptyCopy="Waiting for first History sync — public viewers see the same timeline once Rhino or web syncs."
+      emptyCopy="Waiting for first History sync public viewers see the same timeline once Rhino or web syncs."
     />
   );
 }

@@ -13,7 +13,7 @@ export const FAINT = "rgba(255,255,255,0.14)";
 
 export const BODY =
   "M 16 98 L 16 80 L 40 68 L 74 58 L 126 58 L 158 70 L 184 80 L 184 98 Z";
-/** Angular side profile — reads closer to the landing mockup. */
+/** Angular side profile reads closer to the landing mockup. */
 export const BODY_ANGULAR =
   "M 12 98 L 12 84 L 26 74 L 62 58 L 118 58 L 154 68 L 184 76 L 184 98 Z";
 export const CABIN = "M 52 76 L 72 58 L 120 58 L 140 76 Z";
@@ -108,7 +108,7 @@ export function CadViewport({
   );
 }
 
-/** Same car silhouette — only highlighted features change. */
+/** Same car silhouette only highlighted features change. */
 export function FeatureCar({
   cx,
   cy,
@@ -167,7 +167,7 @@ export function FeatureCar({
   );
 }
 
-/** Top rail — status pill + version timeline (matches product mockup). */
+/** Top rail status pill + version timeline (matches product mockup). */
 export function CloserSceneShell({
   pill,
   timelineIndex = 3,

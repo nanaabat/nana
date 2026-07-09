@@ -1,6 +1,6 @@
-# Esi main — version switch reference
+# Esi main version switch reference
 
-Use this when you want to **swap what runs on https://esi-main.vercel.app** between the saved pre–scroll-story build and the current scroll-story build.
+Use this when you want to **swap what runs on https://esi-main.vercel.app** between the saved pre-scroll-story build and the current scroll-story build.
 
 ---
 
@@ -8,7 +8,7 @@ Use this when you want to **swap what runs on https://esi-main.vercel.app** betw
 
 | Label | Git branch | Commit (as of 2026-06-14) | What it is |
 |-------|------------|---------------------------|------------|
-| **Saved (previous main)** | `saved/esi-main-vercel-2026-06-14` | `1e179c8` | Studio Time Machine + deploy scripts — **no** landing scroll story |
+| **Saved (previous main)** | `saved/esi-main-vercel-2026-06-14` | `1e179c8` | Studio Time Machine + deploy scripts **no** landing scroll story |
 | **Current (scroll story)** | `production` | `3c8eaa3` (and newer) | Hero handoff → CAD beats → 2D sketch → 3D extrude |
 
 **Vercel project:** `esi-main` → **https://esi-main.vercel.app**  
@@ -22,7 +22,7 @@ Copy one of these **exact phrases** when you are ready:
 
 ### Go back to the previous esi-main (before scroll story)
 
-> Deploy **`saved/esi-main-vercel-2026-06-14`** to **esi-main.vercel.app** (production branch). Keep the scroll-story work on `production` — do not delete it.
+> Deploy **`saved/esi-main-vercel-2026-06-14`** to **esi-main.vercel.app** (production branch). Keep the scroll-story work on `production` do not delete it.
 
 ### Keep / redeploy the scroll-story version (current localhost)
 

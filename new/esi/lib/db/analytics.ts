@@ -49,7 +49,7 @@ export async function insertAnalyticsEvent(input: AnalyticsEventInput): Promise<
   }
 }
 
-/** Server/webhook path — bypasses RLS when no user session (Stripe webhooks). */
+/** Server/webhook path bypasses RLS when no user session (Stripe webhooks). */
 export async function insertAnalyticsEventAdmin(input: AnalyticsEventInput): Promise<void> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) {

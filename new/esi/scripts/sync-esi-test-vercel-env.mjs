@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Push esi-test production env vars to Vercel (from GitHub Actions secrets or local export).
- * Required for real auth + Rhino OOO sync — without these, esi-test shows "Continue as demo".
+ * Required for real auth + Rhino OOO sync without these, esi-test shows "Continue as demo".
  */
 
 const PROJECT_ID = process.env.VERCEL_PROJECT_ID;
@@ -97,7 +97,7 @@ for (const key of KEYS) {
 }
 
 if (synced === 0) {
-  console.error("No env vars synced — set GitHub secrets or export from .env.test.local");
+  console.error("No env vars synced set GitHub secrets or export from .env.test.local");
   process.exit(1);
 }
 
@@ -106,4 +106,4 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()) {
   process.exit(1);
 }
 
-console.log(`Done — synced ${synced} vars to esi-test (production + preview).`);
+console.log(`Done synced ${synced} vars to esi-test (production + preview).`);

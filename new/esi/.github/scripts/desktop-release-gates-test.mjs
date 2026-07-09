@@ -1,6 +1,6 @@
 const DEFAULT_TEST_BASE = "https://esi-test.vercel.app";
 const base = String(process.env.TEST_ESI_WEB_BASE_URL || DEFAULT_TEST_BASE).replace(/\/+$/, "");
-/** Small JSON/YAML/HEAD/POST gates — Vercel cold start can exceed ~20s. */
+/** Small JSON/YAML/HEAD/POST gates Vercel cold start can exceed ~20s. */
 const quickTimeoutMs = Number(process.env.DESKTOP_GATES_QUICK_TIMEOUT_MS || 45000);
 /**
  * Installer + blockmap proxied from GitHub through the web app; allow long TTFB.

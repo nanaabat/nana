@@ -33,7 +33,7 @@ function CameraRig({ progress, inline = false }: Props) {
   return null;
 }
 
-/** In-scene studio — streaked reflections on the car paint, no network/HDR needed. (Z is up here.) */
+/** In-scene studio streaked reflections on the car paint, no network/HDR needed. (Z is up here.) */
 function StudioEnvironment() {
   return (
     <Environment resolution={256} frames={1} background={false}>

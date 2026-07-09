@@ -1,4 +1,4 @@
-/** Set by beforeInteractive bootstrap on full `/` loads — skip chapter hash scroll once. */
+/** Set by beforeInteractive bootstrap on full `/` loads skip chapter hash scroll once. */
 export const LANDING_FRESH_SESSION_KEY = "esi-landing-fresh";
 
 export function isLandingFreshLoad(): boolean {

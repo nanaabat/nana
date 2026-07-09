@@ -1,11 +1,11 @@
 # In-house beta intro scheduling
 
-Applicants on `/beta` pick an open slot from Esi’s built-in scheduler — no Calendly or paid calendar service.
+Applicants on `/beta` pick an open slot from Esi’s built-in scheduler no Calendly or paid calendar service.
 
 ## How it works
 
 1. Applicant enters email.
-2. Open 30-minute slots load for the next few weeks (Mon–Fri, 9am–5pm ET by default).
+2. Open 30-minute slots load for the next few weeks (Mon-Fri, 9am-5pm ET by default).
 3. Slots rotate between hosts so the **earliest available time** wins (round-robin by booking load).
 4. Applicant books a slot, then clicks **Send application**.
 5. Both admins in `ESI_ADMIN_EMAILS` get a Resend notification with the time and host.
@@ -16,7 +16,7 @@ Applicants on `/beta` pick an open slot from Esi’s built-in scheduler — no C
 ESI_ADMIN_EMAILS=nturkson@gsd.harvard.edu,turkson.nanaabaa@gmail.com
 SUPABASE_SERVICE_ROLE_KEY=...
 
-# Optional — defaults to ESI_ADMIN_EMAILS
+# Optional defaults to ESI_ADMIN_EMAILS
 ESI_BETA_SCHEDULER_HOSTS=nturkson@gsd.harvard.edu,turkson.nanaabaa@gmail.com
 
 # Optional tuning

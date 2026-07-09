@@ -96,7 +96,7 @@ export function getEsiSiteFooterSections(variant: SiteFooterVariant = "login"): 
   }));
 }
 
-/** @deprecated Use getEsiSiteFooterSections — kept for any legacy callers */
+/** @deprecated Use getEsiSiteFooterSections kept for any legacy callers */
 export function getEsiSiteFooterTracks(variant: SiteFooterVariant = "login") {
   const sections = getEsiSiteFooterSections(variant);
   return [{ sections }];

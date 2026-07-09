@@ -310,7 +310,7 @@ async function main() {
     } catch (err) {
       console.warn(String(err.message));
       console.log(
-        "\nActivation not ready yet. Re-run in 10–30 minutes:\n" +
+        "\nActivation not ready yet. Re-run in 10-30 minutes:\n" +
           "  SUPABASE_ACCESS_TOKEN=sbp_... node scripts/setup-tryesi-auth-branding.mjs --skip-dns --activate-only",
       );
     }

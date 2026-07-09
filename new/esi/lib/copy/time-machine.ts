@@ -1,5 +1,5 @@
 /**
- * Time machine copy — studio opening, cockpit, landing (single source).
+ * Time machine copy studio opening, cockpit, landing (single source).
  */
 import { ESI_TAGLINE } from "@/lib/copy/brand";
 
@@ -17,7 +17,7 @@ export const TIME_MACHINE_BRAND = {
 
 export const TIME_MACHINE_STUDIO = {
   cockpit: {
-    lede: "Scrub the spindle — OOO History on web matches Rhino on any machine with the same vault id.",
+    lede: "Scrub the spindle OOO History on web matches Rhino on any machine with the same vault id.",
   },
   loading: {
     line: "Loading your Chronicle…",
@@ -25,7 +25,7 @@ export const TIME_MACHINE_STUDIO = {
   },
   ignition: {
     noVault: {
-      subtitle: "Link a vault, then OooConnect in Rhino — History fills the dial on web and CAD.",
+      subtitle: "Link a vault, then OooConnect in Rhino History fills the dial on web and CAD.",
       primaryCta: "Link first vault",
       secondaryCta: "See full demo",
       secondaryHref: "/demo",
@@ -33,7 +33,7 @@ export const TIME_MACHINE_STUDIO = {
     },
     awaitingSave: {
       subtitle: (title: string) =>
-        `“${title}” is ready — one commit and you can scrub backward through the whole project.`,
+        `“${title}” is ready one commit and you can scrub backward through the whole project.`,
       primaryCta: "Add first commit",
       secondaryCta: "Preview the machine",
       secondaryHref: "/demo/studio",
@@ -41,7 +41,7 @@ export const TIME_MACHINE_STUDIO = {
     },
     awaitingHistory: {
       subtitle: (title: string) =>
-        `"${title}" is connected — waiting for first History sync from Rhino or web Land.`,
+        `"${title}" is connected waiting for first History sync from Rhino or web Land.`,
       primaryCta: "Connect in Rhino",
       secondaryCta: "Open vault",
       secondaryHref: (projectId: string) => `/projects/${projectId}`,
@@ -49,14 +49,14 @@ export const TIME_MACHINE_STUDIO = {
     },
     path: [
       { label: "Vault", hint: "Create a home for the project" },
-      { label: "Connect", hint: "OooConnect binds the folder — no manual pairing" },
+      { label: "Connect", hint: "OooConnect binds the folder no manual pairing" },
       { label: "Scrub", hint: "Jump to any History row on the dial" },
     ] as const,
     tertiary: { label: "Get desktop", href: "/download/desktop" },
   },
 } as const;
 
-/** Landing hero spindle — mirrors studio opening language. */
+/** Landing hero spindle mirrors studio opening language. */
 export const TIME_MACHINE_LANDING = {
   title: TIME_MACHINE_BRAND.title,
   lede: "Every save on the Chronicle. Scrub backward, commit forward, restore without losing direction.",

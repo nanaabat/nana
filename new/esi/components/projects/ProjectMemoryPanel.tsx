@@ -344,7 +344,7 @@ export function ProjectMemoryPanel({
   }
 
   function handleComposerKeepAll() {
-    /* Draft stays — parity with desktop “Keep All”. */
+    /* Draft stays parity with desktop “Keep All”. */
   }
 
   function handleComposerReview() {
@@ -363,7 +363,7 @@ export function ProjectMemoryPanel({
               Legacy upload (no OOO History)
             </h2>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              Only if this work never had OOO History — seed the vault with a file from your
+              Only if this work never had OOO History seed the vault with a file from your
               computer. If you use Rhino, run OooConnect instead; it binds the folder and syncs
               History automatically.
             </p>
@@ -387,7 +387,7 @@ export function ProjectMemoryPanel({
           </summary>
           <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
             <p className="text-sm text-[var(--esi-text-muted)]">
-              Pick files from a local folder to assemble one web commit — not a substitute for
+              Pick files from a local folder to assemble one web commit not a substitute for
               OooConnect folder binding.
             </p>
             <div className="flex flex-wrap gap-2">

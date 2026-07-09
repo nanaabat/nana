@@ -128,7 +128,7 @@ export function LandingAnalyticsDashboard({
           <p className="esi-admin__eyebrow">Team · Internal</p>
           <h1 className="esi-admin__title">Landing analytics</h1>
           <p className="esi-admin__lede">
-            How visitors move through the marketing page — sections, scroll depth, CTAs, and session
+            How visitors move through the marketing page sections, scroll depth, CTAs, and session
             paths. Signed in as {adminEmail}.
           </p>
         </header>
@@ -164,7 +164,7 @@ export function LandingAnalyticsDashboard({
       ) : null}
 
       {!landing && !app && !loading && !error ? (
-        <p className="esi-admin__empty">No analytics data yet — visit the landing page or app surfaces.</p>
+        <p className="esi-admin__empty">No analytics data yet visit the landing page or app surfaces.</p>
       ) : null}
 
       {app ? (
@@ -258,7 +258,7 @@ export function LandingAnalyticsDashboard({
                 value={
                   landing.avg_session_duration_sec != null
                     ? `${landing.avg_session_duration_sec}s`
-                    : "—"
+                    : "-"
                 }
                 accent="#fbbf77"
               />
@@ -401,7 +401,7 @@ export function LandingAnalyticsDashboard({
               Security & privacy
             </h2>
             <ul className="esi-admin__security-list">
-              <li>RLS enabled — no direct client reads from Supabase</li>
+              <li>RLS enabled no direct client reads from Supabase</li>
               <li>Events ingested server-side with allowlisted names and sanitized props</li>
               <li>No IP addresses or raw user agents stored</li>
               <li>Anonymous visitor cookie (<code>esi_vid</code>) is httpOnly</li>

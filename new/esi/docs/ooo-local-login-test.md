@@ -1,4 +1,4 @@
-# OOO MVP 1 + Esi — local login test
+# OOO MVP 1 + Esi local login test
 
 How sign-in connects to the **OOO MVP 1** engine on localhost.
 
@@ -16,7 +16,7 @@ Rhino (next): connector reads the same session → `OooConnect` uses `ooo_endpoi
 
 ## 1. Start both services
 
-**Terminal A — OOO Core**
+**Terminal A OOO Core**
 
 ```powershell
 cd C:\Users\nanaa\OneDrive\Desktop\nana\ooo
@@ -25,7 +25,7 @@ cargo run -p ooo-cli -- serve --port 8080
 
 Check: http://127.0.0.1:8080/health → `{"status":"ok"}`
 
-**Terminal B — Esi web**
+**Terminal B Esi web**
 
 ```powershell
 cd C:\Users\nanaa\OneDrive\Desktop\nana\new\esi
@@ -52,7 +52,7 @@ In **Supabase → Auth → URL Configuration**, add redirect URL:
 
 Restart `npm run dev` after editing `.env.local`.
 
-**Without Supabase:** app runs **dev preview** — OOO session works without login (`dev_preview: true`). Time machine shows *"Sign in to bind Esi"* under **OOO MVP 1**.
+**Without Supabase:** app runs **dev preview** OOO session works without login (`dev_preview: true`). Time machine shows *"Sign in to bind Esi"* under **OOO MVP 1**.
 
 ## 3. Sign in
 
@@ -60,7 +60,7 @@ Restart `npm run dev` after editing `.env.local`.
 2. Google or magic link
 3. Land on `/studio` (or your `redirect` target)
 
-**Pass:** Time machine bezel shows **ENG** with a dropdown trigger (e.g. **OOO MVP 1 ▾**) — open the menu to switch profiles as more engines load.
+**Pass:** Time machine bezel shows **ENG** with a dropdown trigger (e.g. **OOO MVP 1 ▾**) open the menu to switch profiles as more engines load.
 
 ## 4. Verify APIs (optional)
 
@@ -86,13 +86,13 @@ Invoke-WebRequest http://localhost:3000/api/ooo/session -UseBasicParsing | Selec
 
 Ship profiles: **OOO MVP 1** (Echo r1) and **OOO MVP 1 · Merge room** when Merge is enabled. Moment tier is hidden during MVP 1 ship.
 
-## 6. Rhino (MVP 1A — local Core today)
+## 6. Rhino (MVP 1A local Core today)
 
 1. Build/install **OOO for Rhino** (see `ooo/connectors/ooo-for-rhino/README.md`)
 2. Keep `cargo run … serve --port 8080` running
 3. In Rhino: `OooConnect` → `OooShowHistory` → move objects
 
-**Not wired yet:** Rhino auto-reading Esi session after web sign-in. Endpoint is still `OOO_API` or default `localhost:8080` — same URL Esi session exposes.
+**Not wired yet:** Rhino auto-reading Esi session after web sign-in. Endpoint is still `OOO_API` or default `localhost:8080` same URL Esi session exposes.
 
 ## Checklist
 
@@ -101,7 +101,7 @@ Ship profiles: **OOO MVP 1** (Echo r1) and **OOO MVP 1 · Merge room** when Merg
 | OOO health | ok |
 | Esi loads | localhost:3000 |
 | Sign in | redirect works |
-| Time machine engine | ENG dropdown on bezel — pick any loaded OOO profile |
+| Time machine engine | ENG dropdown on bezel pick any loaded OOO profile |
 | `/api/ooo/session` | `ready: true`, `mvp1_ship` present |
 | Chronicle engine | inline control on a project |
 

@@ -45,7 +45,7 @@ function Ensure-EchoAccessToken {
     $status = $null
     try { $status = [int]$_.Exception.Response.StatusCode } catch {}
     if ($status -ne 401 -and $status -ne 403) {
-      Write-Host "  Note: session check failed ($_) — will retry download with current token" -ForegroundColor Yellow
+      Write-Host "  Note: session check failed ($_) will retry download with current token" -ForegroundColor Yellow
       return $true
     }
   }
@@ -165,7 +165,7 @@ function Invoke-RhinoMacro {
   $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", "/safemode", $runArg) -PassThru
   $finished = $proc.WaitForExit($TimeoutSec * 1000)
   if (-not $finished) {
-    Write-Host "  Rhino did not exit in \${TimeoutSec}s — stopping..." -ForegroundColor Yellow
+    Write-Host "  Rhino did not exit in \${TimeoutSec}s stopping..." -ForegroundColor Yellow
     Get-Process -Name "Rhino" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
     return $false
@@ -268,7 +268,7 @@ function Install-EchoForRhino {
   $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
 
   # Prefer registry (no Rhino launch). Avoid Yak + long PlugIns-Load boots that crash/stall Rhino.
-  Write-Host "  Registering Echo (registry — fast path)..." -ForegroundColor Cyan
+  Write-Host "  Registering Echo (registry fast path)..." -ForegroundColor Cyan
   $ok = Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major
 
   if (-not $ok) {
@@ -336,7 +336,7 @@ Write-Host ""
 
 }
 
-/** Self-extracting .cmd — double-click; embeds full script (no command-line length limit). */
+/** Self-extracting .cmd double-click; embeds full script (no command-line length limit). */
 export function buildEchoSetupCmd(
   appUrl: string,
   accessToken: string,

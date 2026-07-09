@@ -122,7 +122,7 @@ function normalizeBranchName(raw: unknown): string {
   return name || DEFAULT_BRANCH;
 }
 
-/** Distinct branch names on this vault — spindle filters by active branch. */
+/** Distinct branch names on this vault spindle filters by active branch. */
 export async function listOooChronicleBranches(projectId: string): Promise<string[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [DEFAULT_BRANCH];
@@ -145,7 +145,7 @@ export async function listOooChronicleBranches(projectId: string): Promise<strin
   return [...names].sort((a, b) => (a === DEFAULT_BRANCH ? -1 : b === DEFAULT_BRANCH ? 1 : a.localeCompare(b)));
 }
 
-/** OOO History timeline — primary source for time machine + public chronicle. */
+/** OOO History timeline primary source for time machine + public chronicle. */
 export async function listOooChronicleTimeline(
   projectId: string,
   limit = 64,

@@ -14,11 +14,11 @@ const LS_PUSH_HISTORY = "esi_desktop_push_history";
 const LS_PROFILE = "esi_desktop_me";
 /** Per-vault last linked local folder path (this machine only; not synced to the server). */
 const LS_VAULT_FOLDER_PATHS = "esi_desktop_vault_folder_paths";
-/** Open vault tab order (project ids) — restored after vault list loads. */
+/** Open vault tab order (project ids) restored after vault list loads. */
 const LS_CENTER_VAULT_TABS = "esi_desktop_center_vault_tabs";
 /** General settings: telemetry tier (share | minimal | none). */
 const LS_DESKTOP_SHARE_DATA = "esi_desktop_share_data_level";
-/** Suppressed “don’t ask again” dialogs — remove keys with this prefix to re-show prompts. */
+/** Suppressed “don’t ask again” dialogs remove keys with this prefix to re-show prompts. */
 const LS_DIALOG_SUPPRESS_PREFIX = "esi_dialog_suppress_";
 const LS_GEN_SYNC_LAYOUTS = "esi_desktop_gen_sync_layouts";
 const LS_GEN_STATUS_BAR = "esi_desktop_gen_status_bar";
@@ -527,12 +527,12 @@ function bumpVaultMetaAsyncAndHydrateUrl(projectId) {
     if (act) {
       if (url) {
         act.setAttribute("href", url);
-        act.setAttribute("title", "Chronicle & activity — open this vault on the web");
+        act.setAttribute("title", "Chronicle & activity open this vault on the web");
         act.textContent = "Open Chronicle on web";
       } else {
         act.setAttribute("href", "#");
         act.setAttribute("title", "Open the full vault timeline on the web");
-        act.textContent = "Sign in — open Chronicle on web";
+        act.textContent = "Sign in open Chronicle on web";
       }
     }
     void refreshVaultMetaActivityPanel(metaUrlProjectId, metaUrlGen);
@@ -544,7 +544,7 @@ function appendCommitActivityLine(line) {
   const el = commitActivityLog || $("commitActivityLog");
   if (!el) return;
   const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  const lineText = `${t} — ${String(line || "").trim()}`;
+  const lineText = `${t} ${String(line || "").trim()}`;
   el.hidden = false;
   const prev = el.textContent || "";
   el.textContent = prev ? `${prev}\n${lineText}` : lineText;
@@ -661,7 +661,7 @@ function hydrateVaultInspectorPreview(projectId, relativePath) {
     mount.innerHTML = `<div class="vault-preview-muted">${hint}</div>`;
   };
 
-  /** CAD / large binaries: stat only, optional sidecar image — never load full .3dm into memory. */
+  /** CAD / large binaries: stat only, optional sidecar image never load full .3dm into memory. */
   if (VAULT_INSPECTOR_CAD_EXTS.has(ext)) {
     void (async () => {
       let stat = null;
@@ -674,7 +674,7 @@ function hydrateVaultInspectorPreview(projectId, relativePath) {
           ? `<p class="vault-preview-muted" style="margin:0 0 8px">On disk: <strong style="color:var(--esi-text,#e8e8e8)">${formatBytesShort(stat.size)}</strong></p>`
           : stat?.error === "not_found"
             ? `<p class="vault-preview-muted" style="margin:0 0 8px">Could not find this path under the linked folder (try Refresh).</p>`
-            : `<p class="vault-preview-muted" style="margin:0 0 8px">Model file — full 3D view opens in Chronicle after commit.</p>`;
+            : `<p class="vault-preview-muted" style="margin:0 0 8px">Model file full 3D view opens in Chronicle after commit.</p>`;
 
       if (sidecarRel && sidecarRel !== rel) {
         const raw = await api.readBinaryFileInFolder({ folderPath: scanRoot, relativePath: sidecarRel }).catch(() => null);
@@ -728,7 +728,7 @@ function hydrateVaultInspectorPreview(projectId, relativePath) {
       return;
     }
     if ([".ai", ".psd", ".indd"].includes(ext)) {
-      mount.innerHTML = `<div class="vault-preview-muted">Adobe ${ext.slice(1).toUpperCase()} — use exported PDF/PNG for inline preview, or open the file locally.</div>`;
+      mount.innerHTML = `<div class="vault-preview-muted">Adobe ${ext.slice(1).toUpperCase()} use exported PDF/PNG for inline preview, or open the file locally.</div>`;
       return;
     }
     mount.innerHTML = `<div class="vault-preview-muted">No inline preview for ${ext || "this type"}. Open locally or view on the web after commit.</div>`;
@@ -1098,7 +1098,7 @@ async function resolvePrimaryCommitTransport(primaryFile, primaryHash) {
   if (!primaryFile || !primaryHash || size <= COMMIT_INLINE_UPLOAD_MAX_BYTES) {
     return { mode: "inline", casExists: false };
   }
-  // Above Vercel body limits: never send raw bytes in the commit POST — use CAS / hash-ref only.
+  // Above Vercel body limits: never send raw bytes in the commit POST use CAS / hash-ref only.
   const res = await apiFetch("/api/cas/lookup", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1204,7 +1204,7 @@ const LANE_DISPLAY_LABEL = {
 const state = {
   deviceId: getOrCreateDeviceId(),
   exchangeKey: null,
-  /** Last desktop handoff URL from POST /api/desktop/auth/start — reopen if the user is already signed in on the web. */
+  /** Last desktop handoff URL from POST /api/desktop/auth/start reopen if the user is already signed in on the web. */
   pendingDesktopAuthUrl: null,
   token: null,
   refreshToken: null,
@@ -1226,11 +1226,11 @@ const state = {
   projectsError: null,
   /** True while waiting for web ↔ desktop token exchange after opening the browser */
   pendingWebSignIn: false,
-  /** From GET /api/me — drives Import folder and other OOO-gated UI. */
+  /** From GET /api/me drives Import folder and other OOO-gated UI. */
   oooEntitlements: null,
   /** From GET /api/me usage payload */
   usage: null,
-  /** From GET /api/me — free | plus | pro */
+  /** From GET /api/me free | plus | pro */
   plan: null,
   importWizard: {
     folderPath: null,
@@ -1464,7 +1464,7 @@ async function flushDesktopPreferencesToServer() {
       body: JSON.stringify({ preferences: readDesktopPreferencesPayload() }),
     });
   } catch {
-    /* offline — localStorage remains source of truth until next sync */
+    /* offline localStorage remains source of truth until next sync */
   }
 }
 
@@ -1933,7 +1933,7 @@ function syncProjectsToolbar() {
   if (search) {
     search.disabled = !signedIn;
     search.placeholder = signedIn ? "Search vaults" : "Sign in to search";
-    search.title = signedIn ? "Filter loaded vaults" : "Sign in first — vaults load from the web API";
+    search.title = signedIn ? "Filter loaded vaults" : "Sign in first vaults load from the web API";
   }
 }
 
@@ -1991,7 +1991,7 @@ function renderWelcomeRecent() {
     const div = document.createElement("div");
     div.className = "welcome-recent-empty";
     div.textContent =
-      "No vaults yet. Create one in the Esi web app — it should sync automatically.";
+      "No vaults yet. Create one in the Esi web app it should sync automatically.";
     list.appendChild(div);
     return;
   }
@@ -2087,7 +2087,7 @@ function renderProjectList() {
     if (state.folderLabel) {
       const folderLine = document.createElement("p");
       folderLine.className = "tm-folder-context";
-      folderLine.textContent = `Linked folder on this device: “${state.folderLabel}” — pick a vault again after you’re signed in.`;
+      folderLine.textContent = `Linked folder on this device: “${state.folderLabel}” pick a vault again after you’re signed in.`;
       wrap.appendChild(folderLine);
     }
     wrap.appendChild(row);
@@ -2239,7 +2239,7 @@ async function refreshDesktopInfo() {
       appVersionLabel.innerHTML = `Echo … <span class="chev">▼</span>`;
       desktopVersion.textContent = "Web: set API base (CI installer or esi-web-config.json)";
       if (desktopOooPulse) {
-        desktopOooPulse.textContent = "OOO: —";
+        desktopOooPulse.textContent = "OOO: ";
         desktopOooPulse.title = "Configure web API URL to load engine manifest";
       }
       return;
@@ -2260,12 +2260,12 @@ async function refreshDesktopInfo() {
   void refreshWebOooManifest();
 }
 
-/** Public `GET /api/ooo/engine-manifest` — designer pulse + bundle id (no auth). */
+/** Public `GET /api/ooo/engine-manifest` designer pulse + bundle id (no auth). */
 async function refreshWebOooManifest() {
   if (!desktopOooPulse) return;
   const base = await getWebBase();
   if (!base) {
-    desktopOooPulse.textContent = "OOO: —";
+    desktopOooPulse.textContent = "OOO: ";
     desktopOooPulse.title = "Set web API URL to load pulse";
     return;
   }
@@ -2278,12 +2278,12 @@ async function refreshWebOooManifest() {
     }
     const data = await res.json().catch(() => ({}));
     const pulse = data?.release_pulse;
-    const bundleId = data?.named_bundles?.[0]?.id ?? data?.echo_models?.[0]?.id ?? "—";
-    const code = pulse?.codename ?? "—";
+    const bundleId = data?.named_bundles?.[0]?.id ?? data?.echo_models?.[0]?.id ?? "";
+    const code = pulse?.codename ?? "";
     desktopOooPulse.textContent = `Pulse ${code} · ${bundleId}`;
     const line = pulse?.tagline ? String(pulse.tagline) : "";
     const bumped = Array.isArray(data?.bumped_pillars) ? data.bumped_pillars.join(", ") : "";
-    desktopOooPulse.title = [line, bumped && `Bumped: ${bumped}`].filter(Boolean).join(" — ");
+    desktopOooPulse.title = [line, bumped && `Bumped: ${bumped}`].filter(Boolean).join(" ");
   } catch {
     desktopOooPulse.textContent = "OOO: offline";
     desktopOooPulse.title = "Could not reach engine manifest";
@@ -2697,7 +2697,7 @@ function syncComposerMetaStrip() {
   const folderLabelForProject = folderPathForProject
     ? pathBasenameOnly(folderPathForProject)
     : state.folderLabel || STATUS_FOLDER_DEFAULT;
-  if (statusVault) statusVault.textContent = project?.title || "—";
+  if (statusVault) statusVault.textContent = project?.title || "";
   if (statusBranch) statusBranch.textContent = branch;
   if (statusDraftLabel) statusDraftLabel.textContent = folderLabelForProject || STATUS_FOLDER_DEFAULT;
   if (statusProjectContext) statusProjectContext.classList.toggle("hidden", !Boolean(pid));
@@ -2791,17 +2791,17 @@ function updateCollabTitlebarChrome() {
     btn.classList.toggle("tb-collab-ready", ready);
   }
   if (!signedIn) {
-    btnInvite.title = `Invite collaborators — sign in and use Esi Desktop ${COLLAB_MIN_VERSION}+`;
-    btnChat.title = `Team chat — sign in and use Esi Desktop ${COLLAB_MIN_VERSION}+`;
+    btnInvite.title = `Invite collaborators sign in and use Esi Desktop ${COLLAB_MIN_VERSION}+`;
+    btnChat.title = `Team chat sign in and use Esi Desktop ${COLLAB_MIN_VERSION}+`;
   } else if (!versionOk) {
     const v = ver || "unknown";
     btnInvite.title = `Invite requires Esi Desktop ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
     btnChat.title = `Team chat requires Esi Desktop ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
   } else {
     btnInvite.title =
-      "Invite collaborators — not available on your current plan (manage billing on the web)";
+      "Invite collaborators not available on your current plan (manage billing on the web)";
     btnChat.title =
-      "Team chat — not available on your current plan (manage billing on the web)";
+      "Team chat not available on your current plan (manage billing on the web)";
   }
 }
 
@@ -2827,7 +2827,7 @@ function handleTitlebarInvite() {
       "",
       "When your team is on a plan that includes shared vaults, you’ll invite collaborators from here.",
       "",
-      "Plan details aren’t shown in the desktop app yet — manage billing on the web.",
+      "Plan details aren’t shown in the desktop app yet manage billing on the web.",
     ].join("\n")
   );
 }
@@ -2854,7 +2854,7 @@ function handleTitlebarTeamChat() {
       "",
       "When your plan includes it, conversation will open from here.",
       "",
-      "Plan details aren’t shown in the desktop app yet — manage billing on the web.",
+      "Plan details aren’t shown in the desktop app yet manage billing on the web.",
     ].join("\n")
   );
 }
@@ -2881,7 +2881,7 @@ async function pollForExchangeToken({
     if (res?.ok === false) {
       /* 409 must come before >= 400 (409 is also >= 400) */
       if (res.status === 409) {
-        /* Handoff not finished yet — keep polling */
+        /* Handoff not finished yet keep polling */
       } else if (res.status === 401) {
         throw new Error(
           "Server could not find this sign-in session (wrong or expired key). Use the same Web base URL in this app as in the browser (Settings / ESI_WEB_BASE_URL). Try Start sign-in again."
@@ -3337,7 +3337,7 @@ function getProjectArtifactUi(projectId) {
   if (!projectArtifactUiByProjectId[projectId]) {
     projectArtifactUiByProjectId[projectId] = {
       tab: "map", // "map" | "drawings" | "content"
-      shellPage: "setup", // "setup" | "contents" — setup vs vault folder UI
+      shellPage: "setup", // "setup" | "contents" setup vs vault folder UI
       preferSetup: false, // when linked: user explicitly opened Folder setup
       mapContentSplit: false,
       split: false,
@@ -4591,7 +4591,7 @@ function resolveVaultShellPage(projectId) {
     return "contents";
   }
   if (!hasLinkedFolder) {
-    // User can open "Vault contents" without a linked folder — show empty map / placeholders until they bind one.
+    // User can open "Vault contents" without a linked folder show empty map / placeholders until they bind one.
     if (ui.preferSetup) return "setup";
     if (ui.shellPage === "contents") {
       ui.preferSetup = false;
@@ -4740,7 +4740,7 @@ function buildOooFileMetaFromStates(states) {
     if (String(row.state_type || "") !== "commit") continue;
     const msg = String(row.commit_message || "").trim() || "Commit";
     const epoch = Math.floor((Date.parse(String(row.created_at || "")) || 0) / 1000);
-    const time = epoch ? ageLabelFromMs(epoch * 1000) : "—";
+    const time = epoch ? ageLabelFromMs(epoch * 1000) : "";
     const files = Array.isArray(row.files) ? row.files : [];
     for (const f of files) {
       const rel = String(f?.source_relative_path || "")
@@ -4778,7 +4778,7 @@ function buildOooLaneLatestByLane(states) {
     if (byLane[lk]) continue;
     const epoch = Math.floor((Date.parse(String(row.created_at || "")) || 0) / 1000);
     const message = String(row.commit_message || "").trim() || "Commit";
-    const time = epoch ? ageLabelFromMs(epoch * 1000) : "—";
+    const time = epoch ? ageLabelFromMs(epoch * 1000) : "";
     byLane[lk] = { epoch, message, time };
   }
   return byLane;
@@ -4974,7 +4974,7 @@ async function populateVaultBranchPanel(projectId) {
     const merge =
       " Merging will use branch → target (e.g. main) via OOO merge.pending_into when that command exists.";
     const collabLine = collab.isCollaborator
-      ? " You’re a collaborator — merge and branch rules will coordinate with the vault owner."
+      ? " You’re a collaborator merge and branch rules will coordinate with the vault owner."
       : "";
     pol.textContent = `${base}${merge}${collabLine}`;
   }
@@ -5101,7 +5101,7 @@ async function vaultRepoPromptCreateBranch() {
   const collab = getVaultCollaborationDesktop(pid);
   if (commitStatus) {
     commitStatus.textContent = collab.isCollaborator
-      ? `Created branch “${rawName}”. (Collaborator — future merge flows will align with the vault owner.)`
+      ? `Created branch “${rawName}”. (Collaborator future merge flows will align with the vault owner.)`
       : `Created branch “${rawName}”.`;
   }
 }
@@ -5440,7 +5440,7 @@ function renderVaultInspectorHtml(projectId, grouped, selectedPath, fileFallback
       projectId
     )}</span></div>`,
     `<div class="vault-inspector-section"><div class="vault-inspector-section-title">Local preview & compare</div>`,
-    `<p class="vault-preview-muted" style="margin:0 0 6px">PDF and images preview below from your linked folder. 3D/CAD models are not rendered here — we show a linked thumbnail when one sits next to the model; full turntable and compare stay on the web (Chronicle).</p>`,
+    `<p class="vault-preview-muted" style="margin:0 0 6px">PDF and images preview below from your linked folder. 3D/CAD models are not rendered here we show a linked thumbnail when one sits next to the model; full turntable and compare stay on the web (Chronicle).</p>`,
     `<div id="vaultInspectorPreviewMount" class="vault-inspector-preview-mount"></div>`,
     `<div class="vault-inspector-actions" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">`,
     `<button type="button" class="btn-ghost btn-ghost--compact" data-vault-open-chronicle="${escapeHtml(projectId)}" data-vault-chronicle-path="${escapeHtml(selection)}">Chronicle & compare (web)</button>`,
@@ -5563,7 +5563,7 @@ async function refreshProjectVaultSnapshot(projectId, { force = false } = {}) {
       laneLatestChronicle,
       fetchedAt: Date.now(),
       sources: { ooo: Object.keys(oooFileMeta).length > 0 },
-      /** Raw rows from `GET /api/projects/:id/states` — used for vault inspector OOO past vs present compare. */
+      /** Raw rows from `GET /api/projects/:id/states` used for vault inspector OOO past vs present compare. */
       statesRows: statesJson,
     };
 
@@ -5584,7 +5584,7 @@ async function refreshProjectVaultSnapshot(projectId, { force = false } = {}) {
   return req;
 }
 
-/** VS Code–style tab strip icons (14×16 viewBox, currentColor). */
+/** VS Code-style tab strip icons (14×16 viewBox, currentColor). */
 const CENTER_STAGE_TAB_ICONS = {
   home: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M2 7.5L8 2l6 5.5V14a1 1 0 01-1 1h-4v-4H7v4H3a1 1 0 01-1-1V7.5z"/></svg>`,
   vault: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 4h4l1 1h7v9h-12V4z"/></svg>`,
@@ -5641,7 +5641,7 @@ function desktopUpgradeOffer(plan) {
   }
   return {
     name: "Pro+",
-    price: "—",
+    price: "",
     desc: "Unlock higher limits, add-ons, and team features.",
   };
 }
@@ -5667,10 +5667,10 @@ function renderDesktopSettingsPlanPane() {
   const sidebarPlan = $("desktopSettingsPlan");
 
   if (sidebarPlan) {
-    sidebarPlan.textContent = state.token ? `${label} plan` : "—";
+    sidebarPlan.textContent = state.token ? `${label} plan` : "";
   }
   if (!state.token) {
-    if (nameEl) nameEl.textContent = "—";
+    if (nameEl) nameEl.textContent = "";
     if (priceEl) priceEl.textContent = "";
     if (resetEl) resetEl.textContent = "Sign in to see billing cycle.";
     if (kickerEl) kickerEl.textContent = "Included storage";
@@ -5681,7 +5681,7 @@ function renderDesktopSettingsPlanPane() {
     if (kickerEl) kickerEl.textContent = `Included in ${label}`;
   }
   if (upName) upName.textContent = up.name;
-  if (upPrice) upPrice.textContent = up.price === "—" ? "—" : up.price;
+  if (upPrice) upPrice.textContent = up.price === "" ? "" : up.price;
   if (upDesc) upDesc.textContent = up.desc;
   if (upBtn) {
     upBtn.disabled = !state.token;
@@ -5702,12 +5702,12 @@ function renderDesktopSettingsPlanPane() {
     state.token && limit > 0
       ? `${formatBytesShort(used)} of ${formatBytesShort(limit)}`
       : state.token
-        ? "—"
+        ? ""
         : "Sign in to see usage.";
   if (storageLine) storageLine.textContent = storageText;
   if (usageSummary) {
     usageSummary.textContent = state.token
-      ? `Storage — ${pct}% of included quota`
+      ? `Storage ${pct}% of included quota`
       : "Sign in to see usage.";
   }
 }
@@ -5903,7 +5903,7 @@ async function commitReadmeEditorForActiveProject() {
   }
   ui.readmeEditorOpen = false;
   ui.readmeEditorBaseline = body;
-  if (commitStatus) commitStatus.textContent = "README saved — back to vault contents.";
+  if (commitStatus) commitStatus.textContent = "README saved back to vault contents.";
   await refreshProjectFolderPreview(pid).catch(() => null);
   syncReadmeEditorShell(pid);
   renderProjectTab(pid);
@@ -5928,7 +5928,7 @@ async function openReadmeEditorForProject(projectId) {
     initial = readRes.content;
   } else {
     const proj = state.projects.find((x) => x.id === projectId);
-    initial = `# ${proj?.title || "Vault README"}\n\n## Purpose\nWhat this vault is for and who owns it.\n\n## Lanes & conventions\n- **Model** — Rhino / CAD sources\n- **Drawings** — sheets, details, exports\n- **Boards** — pinups and presentation\n\n## Software\nRhino, AutoCAD, etc.\n\n## Handoff\nHow reviewers should comment and seal work.\n`;
+    initial = `# ${proj?.title || "Vault README"}\n\n## Purpose\nWhat this vault is for and who owns it.\n\n## Lanes & conventions\n- **Model** Rhino / CAD sources\n- **Drawings** sheets, details, exports\n- **Boards** pinups and presentation\n\n## Software\nRhino, AutoCAD, etc.\n\n## Handoff\nHow reviewers should comment and seal work.\n`;
   }
   ui.readmeEditorOpen = true;
   ui.readmeEditorBaseline = initial;
@@ -6286,10 +6286,10 @@ function formatAboutWebPresent(href) {
 function formatVaultActivityWhen(iso) {
   try {
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "—";
+    if (Number.isNaN(d.getTime())) return "";
     return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   } catch {
-    return "—";
+    return "";
   }
 }
 
@@ -6394,7 +6394,7 @@ async function refreshVaultMetaActivityPanel(projectId, genSnapshot) {
     if (genSnapshot !== vaultMetaPanelAsyncGen || projectId !== centerStage.activeProjectId) return;
     const raw = e instanceof Error ? e.message : String(e || "Failed to load");
     let friendly = raw;
-    if (/unauthorized|jwt|token|401/i.test(raw)) friendly = "Session expired — sign in again.";
+    if (/unauthorized|jwt|token|401/i.test(raw)) friendly = "Session expired sign in again.";
     else if (/503|web_base_not_configured/i.test(raw)) friendly = "Web app URL is not configured.";
     else if (raw.length > 180) friendly = `${raw.slice(0, 177)}…`;
     setVaultActivityHtml(projectId, `<p class="contents-meta-activity-muted">${escapeHtml(friendly)}</p>`);
@@ -6718,7 +6718,7 @@ function renderProjectTab(projectId, opts = {}) {
       : null;
     const folderRoot = String(getActiveScanFolderPath(projectId) || "").trim();
     const readmeMarkdownTemplate = () =>
-      `# ${title || "Vault README"}\n\n## Purpose\nWhat this vault is for and who owns it.\n\n## Lanes & conventions\n- **Model** — Rhino / CAD sources\n- **Drawings** — sheets, details, exports\n- **Boards** — pinups and presentation\n\n## Software\nRhino, AutoCAD, etc. (match what you use in-folder)\n\n## Handoff\nHow reviewers should comment and seal work.\n`;
+      `# ${title || "Vault README"}\n\n## Purpose\nWhat this vault is for and who owns it.\n\n## Lanes & conventions\n- **Model** Rhino / CAD sources\n- **Drawings** sheets, details, exports\n- **Boards** pinups and presentation\n\n## Software\nRhino, AutoCAD, etc. (match what you use in-folder)\n\n## Handoff\nHow reviewers should comment and seal work.\n`;
     const iconDoc = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>`;
     const readmeHeaderBlock = (subLine) => `
           <div class="readme-panel-header readme-panel-header--brand" aria-hidden="false">
@@ -6733,7 +6733,7 @@ function renderProjectTab(projectId, opts = {}) {
       readmeDocLoadGen += 1;
       const readmeLoadGen = readmeDocLoadGen;
       const subFound = escapeHtml(
-        `README found in your linked folder — documentation preview below.`
+        `README found in your linked folder documentation preview below.`
       );
       readmeCard.innerHTML = `
         <div class="readme-panel readme-panel--found" role="region" aria-label="README documentation">
@@ -6815,7 +6815,7 @@ function renderProjectTab(projectId, opts = {}) {
     $("projectReadmeCreateBtn")?.addEventListener("click", () => {
       const tpl = readmeMarkdownTemplate();
       void navigator.clipboard.writeText(tpl).then(() => {
-        if (commitStatus) commitStatus.textContent = "Starter copied — paste as README.md or use Add README.";
+        if (commitStatus) commitStatus.textContent = "Starter copied paste as README.md or use Add README.";
       });
     });
     $("projectReadmeWriteBtn")?.addEventListener("click", () => {
@@ -6908,7 +6908,7 @@ function renderProjectTab(projectId, opts = {}) {
                 vaultActivityHtmlByProjectId[projectId] ||
                 `<p class="contents-meta-activity-muted">Loading recent activity…</p>`
               }</div>
-              <a class="contents-meta-link contents-meta-link--inline" id="projectMetaActivityLink" href="${escapeHtml(aboutHref || "#")}" title="Open the full vault timeline on the web">${aboutHref ? "Open Chronicle on web" : "Sign in — open Chronicle on web"}</a>
+              <a class="contents-meta-link contents-meta-link--inline" id="projectMetaActivityLink" href="${escapeHtml(aboutHref || "#")}" title="Open the full vault timeline on the web">${aboutHref ? "Open Chronicle on web" : "Sign in open Chronicle on web"}</a>
             </div>
           </li>
           <li class="contents-meta-kv">
@@ -6981,7 +6981,7 @@ function renderProjectTab(projectId, opts = {}) {
       </section>
       <section class="contents-meta-section">
         <h4 class="contents-meta-title">File types</h4>
-        <p class="cp-hint" style="margin:0 0 8px;font-size:11px">By extension — useful for exchange packages and build targets.</p>
+        <p class="cp-hint" style="margin:0 0 8px;font-size:11px">By extension useful for exchange packages and build targets.</p>
         ${renderUsageBlock(usage.fileTypes)}
         <ul class="contents-meta-list" style="margin-top:8px">
           <li><strong>Total:</strong> ${escapeHtml(String(totalFiles || 0))} files scanned</li>
@@ -7011,7 +7011,7 @@ function renderProjectTab(projectId, opts = {}) {
     const br = artifactUi.workingBranch || "main";
     folderMeta.textContent = linkedPath
       ? `Linked on this device (saved): ${linkedPath} · Branch: ${br}`
-      : "Bind a folder once—this app remembers the path for this vault until you change it.";
+      : "Bind a folder oncethis app remembers the path for this vault until you change it.";
   }
   if (folderList && folderEmpty) {
     syncVaultRepoChromePanel(projectId);
@@ -7023,7 +7023,7 @@ function renderProjectTab(projectId, opts = {}) {
       const mapStats = $("projectMapStats");
       if (mapStats) mapStats.textContent = "0 files · 100%";
       folderEmpty.textContent = linkedPath
-        ? "Linked folder is empty or still scanning—try Refresh."
+        ? "Linked folder is empty or still scanningtry Refresh."
         : "No vault contents yet. Use Folder setup to bind or import a folder.";
       const inspector = $("projectTabInspector");
       if (inspector) inspector.innerHTML = renderVaultInspectorHtml(projectId, {}, null);
@@ -7617,7 +7617,7 @@ let desktopMarketplaceSidebarFilter = "all";
 let desktopMarketplaceCatalogRendered = false;
 
 function syncDesktopMarketplaceSearchFilter() {
-  /* Catalog is "coming soon" — no searchable cards. */
+  /* Catalog is "coming soon" no searchable cards. */
 }
 
 function applyDesktopMarketplaceSidebarFilter(filter) {
@@ -7647,7 +7647,7 @@ function ensureDesktopMarketplaceCatalogRendered() {
   const desc = document.createElement("p");
   desc.className = "esi-mp-coming-soon-desc";
   desc.textContent =
-    "The Esi Marketplace is not live yet — no third-party plugin listings to browse. Use Documentation for MCP and customization; installs will appear here in a future release.";
+    "The Esi Marketplace is not live yet no third-party plugin listings to browse. Use Documentation for MCP and customization; installs will appear here in a future release.";
   wrap.appendChild(title);
   wrap.appendChild(desc);
   mount.appendChild(wrap);
@@ -7751,7 +7751,7 @@ async function populateVaultQuickSetup(project) {
   if (titleEl) titleEl.textContent = title;
   setVaultQuickAddrMode("web");
   const newSnippet = [
-    `# OOO — new workspace (any folder name)`,
+    `# OOO new workspace (any folder name)`,
     `mkdir my-workspace && cd my-workspace`,
     ``,
     `# Install the OOO CLI, then initialize (creates .ooo/ and config)`,
@@ -7763,7 +7763,7 @@ async function populateVaultQuickSetup(project) {
     `# Echo: “Bind folder to vault” above works without the CLI.`,
   ].join("\n");
   const exSnippet = [
-    `# OOO — existing workspace folder`,
+    `# OOO existing workspace folder`,
     `cd path/to/your/folder`,
     `ooo init --web-origin ${clean || "https://your-esi-site"}`,
     `# If .ooo/config.json already exists, merge vault.id manually if needed:`,
@@ -7886,7 +7886,7 @@ async function submitCreateProject() {
   if (title.length < 2) {
     if (errEl) {
       errEl.classList.remove("hidden");
-      errEl.textContent = "Vault name is required—at least 2 characters (same as the web app).";
+      errEl.textContent = "Vault name is requiredat least 2 characters (same as the web app).";
     }
     return;
   }
@@ -7938,7 +7938,7 @@ async function submitCreateProject() {
       setCenterStageView("createVault");
       showCreateVaultWizardStep("quick");
       if (commitStatus) {
-        commitStatus.textContent = `Vault “${project.title || title}” created — link a folder or use the snippets below for OOO on disk.`;
+        commitStatus.textContent = `Vault “${project.title || title}” created link a folder or use the snippets below for OOO on disk.`;
       }
     } else {
       closeCreateProjectModal();
@@ -8505,7 +8505,7 @@ function readmeMarkdownToDocHtml(md, inlineRenderer = readmeInlineMarkdownToHtml
       chunks.push(`<ul class="readme-md-ul">${items.join("")}</ul>`);
       continue;
     }
-    if (t === "—" || t === "---") {
+    if (t === "" || t === "---") {
       chunks.push(`<hr class="readme-md-hr" />`);
       i++;
       continue;
@@ -8524,13 +8524,13 @@ function readmeMarkdownToDocHtml(md, inlineRenderer = readmeInlineMarkdownToHtml
 
 function composerHelpMarkdownToDocHtml(md) {
   const compact = String(md || "")
-    .replace(/^\s*—\s*$/gm, "")
+    .replace(/^\s*\s*$/gm, "")
     .replace(/\n[ \t]*\n[ \t]*\n+/g, "\n\n")
     .trim();
   return readmeMarkdownToDocHtml(compact, helpInlineMarkdownToHtml);
 }
 
-/** Ask mode — bundled `desktop-help.js` (offline). Same copy as `lib/composer/esi-local-ask.ts` on the server. */
+/** Ask mode bundled `desktop-help.js` (offline). Same copy as `lib/composer/esi-local-ask.ts` on the server. */
 async function handleComposerAsk() {
   saveDomToActiveTab();
   if (composerAskInFlight || commitSubmitInFlight) {
@@ -8595,11 +8595,11 @@ async function handleComposerPrimaryAction() {
 async function handleCreateCommit() {
   saveDomToActiveTab();
   if (composerAskInFlight) {
-    appendCommitActivityLine("Ask is running — wait for it to finish.");
+    appendCommitActivityLine("Ask is running wait for it to finish.");
     return;
   }
   if (commitSubmitInFlight) {
-    appendCommitActivityLine("Commit already in progress — wait for the current push to finish.");
+    appendCommitActivityLine("Commit already in progress wait for the current push to finish.");
     return;
   }
   if (!state.projectId) {
@@ -8636,7 +8636,7 @@ async function handleCreateCommit() {
   commitSubmitInFlight = true;
   const btnCreateCommitEl = $("btnCreateCommit");
   if (btnCreateCommitEl) btnCreateCommitEl.disabled = true;
-  appendCommitActivityLine("Starting commit — hashing files…");
+  appendCommitActivityLine("Starting commit hashing files…");
   commitStatus.textContent = "Hashing files…";
   setComposerChat("Hashing files…");
   try {
@@ -8773,7 +8773,7 @@ async function handleCreateCommit() {
           const bh = await sha256HexBytes(await bundleFile.arrayBuffer());
           const bsz = Number(bundleFile.size || 0);
           if (!bsz || !state.projectId) continue;
-          // Never embed bundle bytes in the commit POST — many small files still exceed Vercel ~4.5MB.
+          // Never embed bundle bytes in the commit POST many small files still exceed Vercel ~4.5MB.
           // Always materialize in CAS first (same pattern as large primary).
           setComposerChat(`Uploading bundle (${rel})…`);
           const up = await uploadCasBlobViaPresigned(bundleFile, bh, state.projectId);
@@ -8802,11 +8802,11 @@ async function handleCreateCommit() {
       Date.now() - Number(prevFp.at || 0) < dupWindowMs
     ) {
       commitStatus.textContent =
-        "No new snapshot — same note, primary file hash, lane, and bundle count as your last successful push.";
+        "No new snapshot same note, primary file hash, lane, and bundle count as your last successful push.";
       setComposerChat(
         "Skipped: nothing changed versus your last commit from this app. Edit the note, change files, or wait before pushing again."
       );
-      appendCommitActivityLine("Skipped — duplicate of last successful push (same note + file hash + lane + bundle count).");
+      appendCommitActivityLine("Skipped duplicate of last successful push (same note + file hash + lane + bundle count).");
       return;
     }
 
@@ -8878,13 +8878,13 @@ async function handleCreateCommit() {
       }
     }
 
-    commitStatus.textContent = "Committed — visible on web Chronicle.";
+    commitStatus.textContent = "Committed visible on web Chronicle.";
     setComposerChat("Committed. OOO preview capture is running.");
     writeLastCommitFingerprint(state.projectId, commitFingerprint, createdStateId);
     appendCommitActivityLine(
       createdStateId
-        ? `Committed · state ${createdStateId.slice(0, 8)}… — Chronicle updated.`
-        : "Committed — Chronicle updated."
+        ? `Committed · state ${createdStateId.slice(0, 8)}… Chronicle updated.`
+        : "Committed Chronicle updated."
     );
     appendCommitToList(commitMessage, oooVersion);
     void refreshComposerContextGauge(true);
@@ -9109,7 +9109,7 @@ async function openWebAppEntry() {
   }
 }
 
-/** Welcome / home: "New commit" — sign-in + project checks before opening the composer. */
+/** Welcome / home: "New commit" sign-in + project checks before opening the composer. */
 function handleWelcomeNewCommit() {
   setCenterStageView("home");
   if (!state.token) {
@@ -9390,7 +9390,7 @@ function openWelcomeFromBook() {
   } catch {
     /* ignore */
   }
-  commitStatus.textContent = "Home — open vault, web, or new commit below.";
+  commitStatus.textContent = "Home open vault, web, or new commit below.";
   syncBookChrome();
 }
 
@@ -9470,9 +9470,9 @@ function renderBottomPortsHtml() {
   const base = terminalWebBase || "not configured";
   const rows = [
     ["Web/API origin", base],
-    ["Desktop auth start", `${base === "not configured" ? "—" : `${base}/api/desktop/auth/start`}`],
-    ["Desktop auth exchange", `${base === "not configured" ? "—" : `${base}/api/desktop/auth/exchange`}`],
-    ["Vault projects API", `${base === "not configured" ? "—" : `${base}/api/projects`}`],
+    ["Desktop auth start", `${base === "not configured" ? "" : `${base}/api/desktop/auth/start`}`],
+    ["Desktop auth exchange", `${base === "not configured" ? "" : `${base}/api/desktop/auth/exchange`}`],
+    ["Vault projects API", `${base === "not configured" ? "" : `${base}/api/projects`}`],
     ["Local linked folder", state.folderPath || "not linked"],
     ["Active vault id", state.projectId || "none"],
   ];
@@ -10035,7 +10035,7 @@ function revealProjectInSidebar() {
 }
 
 async function showAboutDesktop() {
-  let v = "—";
+  let v = "";
   try {
     if (typeof window.esiDesktopApi.getAppVersion === "function") {
       v = await window.esiDesktopApi.getAppVersion();
@@ -10053,10 +10053,10 @@ function showShortcutsHelp() {
     [
       "Keyboard shortcuts",
       "",
-      "Ctrl+Z / Ctrl+Y — Undo / Redo (in commit note when focused)",
-      "Ctrl+X / C / V — Cut / Copy / Paste",
-      "Ctrl+A — Select all (in commit note)",
-      "Ctrl+Enter / ⌘+Enter — Push commit (when enabled)",
+      "Ctrl+Z / Ctrl+Y Undo / Redo (in commit note when focused)",
+      "Ctrl+X / C / V Cut / Copy / Paste",
+      "Ctrl+A Select all (in commit note)",
+      "Ctrl+Enter / ⌘+Enter Push commit (when enabled)",
       "",
       "Commit note: start a line with /help, /ooo, /lane, /2d, /3d then Enter",
       "(blocked/stub commands are documented in docs/COMMANDS.md).",
@@ -10341,7 +10341,7 @@ function setTitleSearchComposerFocused(on) {
   }
 }
 
-/** `/command` on a line + Enter — status-only until backends exist (see commands-registry.js). */
+/** `/command` on a line + Enter status-only until backends exist (see commands-registry.js). */
 function handleComposerSlashEnter(e) {
   const ta = $("composerBody");
   if (!ta || !document.getElementById("commitChrome")?.classList.contains("commit-panel-composer")) return false;
@@ -10358,12 +10358,12 @@ function handleComposerSlashEnter(e) {
   const low = cmd.toLowerCase();
   if (low === "help") {
     commitStatus.textContent =
-      "Slash: /help · /ooo · /lane · /2d · /3d — blocked/stub = no or partial desktop backend. See docs/COMMANDS.md";
+      "Slash: /help · /ooo · /lane · /2d · /3d blocked/stub = no or partial desktop backend. See docs/COMMANDS.md";
     return true;
   }
   if (low === "ooo" || low === "version") {
     commitStatus.textContent =
-      "OOO codenames: Moment, Echo, Trace, Snapshot, Chronicle — see docs/OOO.md";
+      "OOO codenames: Moment, Echo, Trace, Snapshot, Chronicle see docs/OOO.md";
     return true;
   }
   if (low === "lane") {
@@ -10377,7 +10377,7 @@ function handleComposerSlashEnter(e) {
     commitStatus.textContent = R?.explorerMessage?.(low) || "";
     return true;
   }
-  commitStatus.textContent = `Unknown /${cmd} — try /help`;
+  commitStatus.textContent = `Unknown /${cmd} try /help`;
   return true;
 }
 
@@ -10439,7 +10439,7 @@ function initExplorerSidebarUi() {
       } else if (cmd === "compare") {
         commitStatus.textContent =
           msg ||
-          "OOO compare: open the Vault tab, select a file in the map — Inspector shows Past / Present / Difference when Chronicle has two versions with image previews.";
+          "OOO compare: open the Vault tab, select a file in the map Inspector shows Past / Present / Difference when Chronicle has two versions with image previews.";
       } else if (cmd === "refresh") {
         refreshProjectList();
         commitStatus.textContent = msg || "Refreshed vaults.";
@@ -10543,7 +10543,7 @@ function bindWindowControls() {
   });
 }
 
-/** Home tiles — must bind even if other controls are missing from the DOM (bindUi used to throw and skip these). */
+/** Home tiles must bind even if other controls are missing from the DOM (bindUi used to throw and skip these). */
 function bindWelcomeHomeActions() {
   $("welcomeCreateProject")?.addEventListener("click", () => openCreateProjectModal());
   $("welcomeOpenWeb")?.addEventListener("click", () => handleWelcomeOpenVault());
@@ -11356,7 +11356,7 @@ function initDesktopIndexingNetworkBetaSettings() {
       }
     } catch {
       window.clearTimeout(tid);
-      if (commitStatus) commitStatus.textContent = "Diagnostic failed — check proxy, firewall, or VPN.";
+      if (commitStatus) commitStatus.textContent = "Diagnostic failed check proxy, firewall, or VPN.";
     }
   });
 
@@ -12971,7 +12971,7 @@ function bindUi() {
 
   $("btnLocalScope")?.addEventListener("click", () => triggerFolderPicker());
   $("btnMicStub")?.addEventListener("click", () => {
-    /* voice — future */
+    /* voice future */
   });
 
   // Echo dropdown removed from desktop composer UI (Vault/Branch live in status bar).
@@ -12998,7 +12998,7 @@ function bindUi() {
     $("composerBody")?.focus();
     openComposerFilesDrawerExpanded();
     const el = $("commitStatus");
-    if (el) el.textContent = "Review: check lane, files, and Echo — then push ↑";
+    if (el) el.textContent = "Review: check lane, files, and Echo then push ↑";
     appendCommitActivityLine("Review: check lane, files, then push.");
   });
 

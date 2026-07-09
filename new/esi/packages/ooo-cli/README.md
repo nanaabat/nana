@@ -1,6 +1,6 @@
 # `ooo` CLI
 
-**Optional.** Local vault anchor for OOO — writes `.ooo/config.json` on disk. **Esi** (web + desktop) is the main product. Install only for **terminal or script** workflows.
+**Optional.** Local vault anchor for OOO writes `.ooo/config.json` on disk. **Esi** (web + desktop) is the main product. Install only for **terminal or script** workflows.
 
 Local anchor for **OOO** (Esi Time Machine): creates `.ooo/config.json` in the current directory so **web** and **desktop** can agree on which **vault** a folder belongs to.
 
@@ -20,7 +20,7 @@ node bin/ooo.js init --web-origin https://esi-test.vercel.app
 
 ## Commands
 
-- `ooo init [--web-origin <url>]` — write `.ooo/config.json` (does not overwrite). Includes `bundle_id` (`OOO-ECHO-r1`), `bundle_revision`, and `echo_components`; see `docs/ooo-bundle-revisioning.md`.
+- `ooo init [--web-origin <url>]` write `.ooo/config.json` (does not overwrite). Includes `bundle_id` (`OOO-ECHO-r1`), `bundle_revision`, and `echo_components`; see `docs/ooo-bundle-revisioning.md`.
 - `ooo version`
 - `ooo help`
 

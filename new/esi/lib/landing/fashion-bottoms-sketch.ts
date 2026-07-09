@@ -3,7 +3,7 @@ import type { SketchLayer } from "@/lib/landing/fashion-editorial-sketch";
 
 export { SKETCH_W, SKETCH_H, HOLD_MS } from "@/lib/landing/fashion-editorial-sketch";
 
-/** Waistlines aligned to tops sketch columns — bottoms continue each look. */
+/** Waistlines aligned to tops sketch columns bottoms continue each look. */
 export const PAIRED_LOOKS = [
   { cx: 168, waist: 290, name: "Look I" },
   { cx: 480, waist: 254, name: "Look II" },
@@ -38,7 +38,7 @@ function waistSeam(rc: RoughCanvas, cx: number, waist: number, progress: number)
   });
 }
 
-/** Look I — lavender wide-leg + polka (pairs with Krasnikov coat). */
+/** Look I lavender wide-leg + polka (pairs with Krasnikov coat). */
 function bottomLookOne(rc: RoughCanvas, progress: number) {
   const { cx, waist } = PAIRED_LOOKS[0];
   const t = Math.min(1, progress);
@@ -75,7 +75,7 @@ function bottomLookOne(rc: RoughCanvas, progress: number) {
   }
 }
 
-/** Look II — black cigarette trouser + gold detail (pairs with Schiaparelli bustier). */
+/** Look II black cigarette trouser + gold detail (pairs with Schiaparelli bustier). */
 function bottomLookTwo(rc: RoughCanvas, progress: number) {
   const { cx, waist } = PAIRED_LOOKS[1];
   const t = Math.min(1, progress);
@@ -114,7 +114,7 @@ function bottomLookTwo(rc: RoughCanvas, progress: number) {
   }
 }
 
-/** Look III — white polka midi + red accent (pairs with Nina Ricci wing top). */
+/** Look III white polka midi + red accent (pairs with Nina Ricci wing top). */
 function bottomLookThree(rc: RoughCanvas, progress: number) {
   const { cx, waist } = PAIRED_LOOKS[2];
   const t = Math.min(1, progress);

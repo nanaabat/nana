@@ -1,5 +1,5 @@
 /**
- * Phases 0–2 — one continuous beat: field → hover CAD → click → workspace bloom →
+ * Phases 0-2 one continuous beat: field → hover CAD → click → workspace bloom →
  * chronicle thread to Esi. Layers are choreographed so pointer exits before the shell opens.
  */
 import type { CSSProperties, ReactNode } from "react";
@@ -8,7 +8,7 @@ const CAD_STAGE_GX = 128;
 const CAD_STAGE_TOP = 78;
 const TILE = { x: 482, y: 448, w: 236, h: 78, cx: 600, cy: 487 };
 const CHRONICLE = { cx: 198, cy: 300, r: 72 };
-/** CAD tile center → chronicle spindle — long elegant arc. */
+/** CAD tile center → chronicle spindle long elegant arc. */
 const THREAD_D = `M ${TILE.cx} ${TILE.cy} C 548 472, 412 368, ${CHRONICLE.cx + 52} ${CHRONICLE.cy + 8} S 228 302, ${CHRONICLE.cx + 18} ${CHRONICLE.cy}`;
 
 function ChronicleSpindle() {

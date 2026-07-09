@@ -14,7 +14,7 @@ export const OOO_ECHO_BUNDLE_CODE = "OOO-ECHO" as const;
 /**
  * Monotonic revision for **OOO-ECHO** only. Bump by +1 on every deploy that changes any Echo pin
  * (module major, required set, or optional MERGE inclusion in the published manifest).
- * Same release may change 1, 2, or all pillars — still **one** revision step.
+ * Same release may change 1, 2, or all pillars still **one** revision step.
  */
 export const OOO_ECHO_BUNDLE_REVISION = 1;
 

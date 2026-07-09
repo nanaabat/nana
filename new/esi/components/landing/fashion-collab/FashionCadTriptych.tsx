@@ -1,6 +1,6 @@
 "use client";
 
-/** CAD wireframes of the three editorial looks — for desktop screen. */
+/** CAD wireframes of the three editorial looks for desktop screen. */
 export function FashionCadTriptych({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 960 440" className={className} aria-hidden>
@@ -11,7 +11,7 @@ export function FashionCadTriptych({ className = "" }: { className?: string }) {
       </defs>
       <rect width="960" height="440" fill="url(#fc-cad-grid)" />
 
-      {/* Krasnikov coat — CAD */}
+      {/* Krasnikov coat CAD */}
       <g transform="translate(168 220)" stroke="#2563eb" fill="rgba(37,99,235,0.06)" strokeWidth="1.4">
         <ellipse cx="0" cy="-118" rx="10" ry="12" fill="none" />
         <path d="M -42 -88 Q -52 -40 -38 12 L -28 58 Q 0 68 28 58 L 38 12 Q 52 -40 42 -88 Q 0 -98 -42 -88 Z" />
@@ -22,7 +22,7 @@ export function FashionCadTriptych({ className = "" }: { className?: string }) {
         <line x1="8" y1="68" x2="10" y2="118" />
       </g>
 
-      {/* Schiaparelli column — CAD */}
+      {/* Schiaparelli column CAD */}
       <g transform="translate(480 220)" stroke="#2563eb" fill="rgba(37,99,235,0.05)" strokeWidth="1.4">
         <ellipse cx="0" cy="-118" rx="44" ry="10" fill="#fff" stroke="#2563eb" />
         <ellipse cx="0" cy="-98" rx="12" ry="14" fill="rgba(210,165,130,0.2)" stroke="rgba(37,99,235,0.5)" />
@@ -34,7 +34,7 @@ export function FashionCadTriptych({ className = "" }: { className?: string }) {
         <line x1="4" y1="96" x2="6" y2="118" />
       </g>
 
-      {/* Nina Ricci wings — CAD */}
+      {/* Nina Ricci wings CAD */}
       <g transform="translate(792 220)" stroke="#2563eb" fill="rgba(37,99,235,0.05)" strokeWidth="1.4">
         <ellipse cx="0" cy="-118" rx="50" ry="12" fill="rgba(20,20,20,0.15)" />
         <path d="M -14 -88 Q -58 -72 -52 -18 Q -38 38 -12 28 Q 0 18 12 28 Q 38 38 52 -18 Q 58 -72 14 -88 Z" opacity={0.85} />

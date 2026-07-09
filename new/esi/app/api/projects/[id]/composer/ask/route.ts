@@ -17,7 +17,7 @@ type AskBody = {
 };
 
 /**
- * Desktop "Ask" — static help for using the Esi desktop app (where to click).
+ * Desktop "Ask" static help for using the Esi desktop app (where to click).
  * No AI, no Chronicle queries; auth + project check only.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

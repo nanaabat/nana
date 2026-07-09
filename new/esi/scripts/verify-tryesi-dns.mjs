@@ -20,7 +20,7 @@ async function checkHost(host) {
     console.log(`  HTTP ${res.status}  vercel=${isVercel}  esi-app=${isEsi}  godaddy-parking=${isGoDaddyParking}`);
 
     if (isGoDaddyParking) {
-      console.log("  FAIL: still on GoDaddy Coming Soon — update DNS + disable Website Builder");
+      console.log("  FAIL: still on GoDaddy Coming Soon update DNS + disable Website Builder");
       ok = false;
     } else if (!isEsi && !isVercel) {
       console.log("  WARN: response does not look like esi-main yet");

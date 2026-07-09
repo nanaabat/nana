@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * One-time DNS for release stages on tryesi.com:
- *   m7k9n2.tryesi.com → esi-test (developer stage — opaque subdomain)
- *   p4x2q8.tryesi.com → esi-main (admin beta — opaque subdomain)
+ *   m7k9n2.tryesi.com → esi-test (developer stage opaque subdomain)
+ *   p4x2q8.tryesi.com → esi-main (admin beta opaque subdomain)
  *
  * Apex + www unchanged (production).
  */

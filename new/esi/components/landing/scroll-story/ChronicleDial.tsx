@@ -1,4 +1,4 @@
-/** Chronicle / time-machine dial — shared across awaken + connect beats. */
+/** Chronicle / time-machine dial shared across awaken + connect beats. */
 
 import { TM_HUB_FILL, TM_INK_SOLID, tmInk } from "@/lib/theme/svg-ink";
 

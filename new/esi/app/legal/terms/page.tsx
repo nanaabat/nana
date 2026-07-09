@@ -44,11 +44,11 @@ export default function TermsPage() {
             </li>
             <li>
               Install is through Echo Setup (<code>EchoSetup-v*.cmd</code>) from <Link href="/echo">/echo</Link> while
-              signed in — one double-click per PC. Manual install: drag <code>Ooo.Rhino.rhp</code> into Rhino.
+              signed in one double-click per PC. Manual install: drag <code>Ooo.Rhino.rhp</code> into Rhino.
             </li>
             <li>
               Echo depends on hosted infrastructure (Esi web + OOO cloud). Outages may pause recording or sync without
-              liability for lost work in Rhino — keep your usual .3dm saves.
+              liability for lost work in Rhino keep your usual .3dm saves.
             </li>
             <li>
               Echo is not affiliated with McNeel &amp; Associates. Rhinoceros is a trademark of McNeel. You must comply

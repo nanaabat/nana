@@ -4,7 +4,7 @@ type Props = {
   className?: string;
 };
 
-/** Apple Store–style section lead: bold hook + muted continuation. */
+/** Apple Store-style section lead: bold hook + muted continuation. */
 export function LandingAppleLead({ strong, soft, className = "" }: Props) {
   return (
     <p className={`esi-landing__apple-lead${className ? ` ${className}` : ""}`}>

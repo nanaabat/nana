@@ -1,5 +1,5 @@
 /**
- * Changelog — time-machine terminology for features + how to use them.
+ * Changelog time-machine terminology for features + how to use them.
  * Landing cards + /changelog detail pages read from here.
  */
 
@@ -11,9 +11,9 @@ export type ChangelogEntry = {
   dateLabel: string;
   title: string;
   teaser: string;
-  /** What this feature is — plain language */
+  /** What this feature is plain language */
   whatItIs: string;
-  /** Step-by-step — how to use it */
+  /** Step-by-step how to use it */
   howToUse: readonly string[];
 };
 
@@ -24,15 +24,15 @@ export const ESI_CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-06-14",
     dateLabel: "Jun 14, 2026",
     title: "Pair once. Commit from disk.",
-    teaser: "Esi desk watches your folder — one commit updates Chronicle on the web.",
+    teaser: "Esi desk watches your folder one commit updates Chronicle on the web.",
     whatItIs:
       "Your project lives on disk where you already work. Esi desk pairs that folder once; every commit becomes a moment on your timeline. No export dance, no duplicate files.",
     howToUse: [
       "Download Esi desk and sign in with the same account as the web.",
-      "Pair a project folder — pick the vault root on disk.",
+      "Pair a project folder pick the vault root on disk.",
       "Save in Rhino, AutoCAD, Illustrator, or any tracked file.",
       "Write a commit message in Esi desk and hit Commit & sync.",
-      "Open Chronicle on the web — the new version is already there.",
+      "Open Chronicle on the web the new version is already there.",
     ],
   },
   {
@@ -41,13 +41,13 @@ export const ESI_CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-06-01",
     dateLabel: "Jun 1, 2026",
     title: "Scrub the Chronicle.",
-    teaser: "Drag the spindle. Jump to any save — v01 through v12 and beyond.",
+    teaser: "Drag the spindle. Jump to any save v01 through v12 and beyond.",
     whatItIs:
       "The Chronicle is your project's time machine. Every save sits on one line. Scrub backward to any checkpoint; geometry, materials, and intent stay intact.",
     howToUse: [
       "Open a vault on the web or from Esi desk.",
       "Find the timeline spindle at the top of Chronicle.",
-      "Drag left to rewind — watch versions light up as you pass them.",
+      "Drag left to rewind watch versions light up as you pass them.",
       "Release on any node to land on that moment.",
       "Compare two nodes side by side before you restore or branch.",
     ],
@@ -76,12 +76,12 @@ export const ESI_CHANGELOG: readonly ChangelogEntry[] = [
     title: "Every version, saved.",
     teaser: "Each commit lands on the rail. Jump back to any checkpoint on the same 2D line.",
     whatItIs:
-      "Nothing you make disappears. Every commit is a bookmark on one timeline — scrub backward through v01 to v12 without losing direction.",
+      "Nothing you make disappears. Every commit is a bookmark on one timeline scrub backward through v01 to v12 without losing direction.",
     howToUse: [
-      "Work normally in your CAD tool — Esi tracks the paired folder.",
+      "Work normally in your CAD tool Esi tracks the paired folder.",
       "Commit when you reach a moment worth remembering.",
       "Use the version rail at the bottom of Chronicle to see every save.",
-      "Click any version pill to jump — the profile stays flat 2D until you choose to compare.",
+      "Click any version pill to jump the profile stays flat 2D until you choose to compare.",
     ],
   },
 ] as const;

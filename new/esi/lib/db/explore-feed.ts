@@ -10,7 +10,7 @@ function isMissingTable(message: string): boolean {
   return /esi_profiles|relation|does not exist/i.test(message);
 }
 
-/** Cross-designer public feed — moments, media, and vault chronicles merged by recency. */
+/** Cross-designer public feed moments, media, and vault chronicles merged by recency. */
 export async function listExploreFeedItems(limit = 64): Promise<ExploreFeedItem[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];

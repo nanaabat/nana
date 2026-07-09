@@ -8,7 +8,7 @@ function clamp01(v: number) {
 }
 
 /**
- * Fashion film — sketch → desktop; then James's laptop joins from the left.
+ * Fashion film sketch → desktop; then James's laptop joins from the left.
  * Progress is scroll-driven through the full film track (no hash skip).
  */
 export function LandingFilm() {

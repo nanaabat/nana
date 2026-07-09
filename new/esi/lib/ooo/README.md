@@ -1,4 +1,4 @@
-# OOO — memory infrastructure
+# OOO memory infrastructure
 
 OOO is the engine layer for **2D/3D CAD creative memory**: vaults, commits, Chronicle, Jump, merge policy for binaries. **Esi** (web, desktop, portfolio) is built on top.
 
@@ -8,7 +8,7 @@ OOO is the engine layer for **2D/3D CAD creative memory**: vaults, commits, Chro
 lib/ooo/
   positioning.ts       engine ↔ product map, Esi features → OOO modules
   vocabulary.ts        OOO term definitions (Vault, Chronicle, Jump, …)
-  bundle-tiers.ts      SKU tier codenames (Moment…Arc — not Chronicle)
+  bundle-tiers.ts      SKU tier codenames (Moment…Arc not Chronicle)
   module-ids.ts        engine modules (OOO-COMMIT-1, OOO-MAP-1, …)
   echo-model.ts        Echo bundle (OOO-ECHO-rN)
   engine-manifest.ts   GET /api/ooo/engine-manifest
@@ -16,11 +16,11 @@ lib/ooo/
   index.ts             exports
 ```
 
-Import vocabulary and module maps from here — do not scatter OOO terms across the app.
+Import vocabulary and module maps from here do not scatter OOO terms across the app.
 
 ## API
 
-`GET /api/ooo/engine-manifest` — `positioning`, `vocabulary`, `module_ids`, `named_bundles`, `release_pulse`
+`GET /api/ooo/engine-manifest` `positioning`, `vocabulary`, `module_ids`, `named_bundles`, `release_pulse`
 
 ## Docs
 
@@ -28,4 +28,4 @@ Import vocabulary and module maps from here — do not scatter OOO terms across 
 
 ## CLI (optional)
 
-`packages/ooo-cli` — writes `.ooo/config.json` (local vault anchor). Not required for Esi.
+`packages/ooo-cli` writes `.ooo/config.json` (local vault anchor). Not required for Esi.

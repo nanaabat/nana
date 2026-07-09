@@ -2,7 +2,7 @@ import { LandingCta } from "@/components/landing-aba/LandingCta";
 import { LandingSection } from "@/components/landing-aba/LandingSection";
 import { landing } from "@/components/landing-aba/landing-content";
 
-/** Big invite before changelog — headline + Here CTA. */
+/** Big invite before changelog headline + Here CTA. */
 export function LandingTimeTravelInvite() {
   const { headline, cta, ctaSignedIn } = landing.timeTravelInvite;
 

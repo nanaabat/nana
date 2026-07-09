@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Push esi-main env vars via Vercel CLI (uses local `vercel login` session).
- * Loads from `.env.main.local` — same keys as sync-esi-main-vercel-env.mjs.
+ * Loads from `.env.main.local` same keys as sync-esi-main-vercel-env.mjs.
  */
 
 import { spawnSync } from "node:child_process";
@@ -105,7 +105,7 @@ function main() {
   }
 
   if (synced === 0) {
-    console.error("No env vars synced — fill new/esi/.env.main.local first");
+    console.error("No env vars synced fill new/esi/.env.main.local first");
     process.exit(1);
   }
 
@@ -114,7 +114,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`Done — synced ${synced} vars to esi-main (production + preview).`);
+  console.log(`Done synced ${synced} vars to esi-main (production + preview).`);
   console.log("Redeploy esi-main so serverless functions pick up new env.");
 }
 

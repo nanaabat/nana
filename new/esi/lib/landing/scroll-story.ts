@@ -1,4 +1,4 @@
-/** Scroll story — one idea per viewport. Hard focus, no muddy overlap. */
+/** Scroll story one idea per viewport. Hard focus, no muddy overlap. */
 
 export type ScrollStoryBeat = {
   id: string;
@@ -34,25 +34,25 @@ export const SCROLL_STORY_BEATS: readonly ScrollStoryBeat[] = [
     id: "sketch",
     tag: "04 · SKETCH",
     title: "Lines become a car.",
-    line: "Ground line. Profile. Glass. Wheels — still flat 2D.",
+    line: "Ground line. Profile. Glass. Wheels still flat 2D.",
     weight: 2,
   },
   {
     id: "versions",
     tag: "05 · SAVE",
     title: "Every version, saved.",
-    line: "Each save lands on the rail. Jump back to any checkpoint — same 2D profile.",
+    line: "Each save lands on the rail. Jump back to any checkpoint same 2D profile.",
     weight: 2.25,
   },
 ] as const;
 
-/** Beat scroll length only — use SCROLL_STORY_TOTAL_VH from hero-handoff for full section. */
+/** Beat scroll length only use SCROLL_STORY_TOTAL_VH from hero-handoff for full section. */
 export const SCROLL_STORY_BEATS_ONLY_VH = SCROLL_STORY_BEATS.reduce((s, b) => s + b.weight, 0) * 100;
 
 /** @deprecated Use SCROLL_STORY_TOTAL_VH from hero-handoff (includes hero bridge). */
 export const SCROLL_STORY_TOTAL_VH = SCROLL_STORY_BEATS_ONLY_VH;
 
-/** Chronicle rail layout — connection segment, then version marks during sketch. */
+/** Chronicle rail layout connection segment, then version marks during sketch. */
 export const SCROLL_STORY_RAIL = {
   chronicle: 0.06,
   cad: 0.2,
@@ -87,7 +87,7 @@ export function easeOutCubic(x: number): number {
   return 1 - (1 - clamp01(x)) ** 3;
 }
 
-/** Peaked envelope — one beat dominates; neighbours stay dim */
+/** Peaked envelope one beat dominates; neighbours stay dim */
 function beatEnvelope(p: number, start: number, end: number): number {
   const mid = (start + end) / 2;
   const half = (end - start) / 2;
@@ -259,7 +259,7 @@ export const SKETCH_PHASE_LABELS = [
   "2D COMPLETE",
 ] as const;
 
-/** Scroll versions beat — jump back through saved 2D checkpoints (phase 5 → 0). */
+/** Scroll versions beat jump back through saved 2D checkpoints (phase 5 → 0). */
 export function versionsSketchPhase(localT: number): number {
   if (localT < 0.1) return 5;
   if (localT < 0.28) return 4;
@@ -274,7 +274,7 @@ export function versionIdForSketchPhase(phase: number): string {
   return ids[Math.min(Math.max(phase, 0), 4)] ?? "v05";
 }
 
-/** @deprecated 3D removed — always 0. */
+/** @deprecated 3D removed always 0. */
 export function sketchTo3DHandoff(
   _beatId: string,
   _localT: number,
@@ -284,7 +284,7 @@ export function sketchTo3DHandoff(
   return 0;
 }
 
-/** @deprecated 3D removed — always 0. */
+/** @deprecated 3D removed always 0. */
 export function model3dBuildProgress(
   _beatId: string,
   _localT: number,
@@ -294,4 +294,4 @@ export function model3dBuildProgress(
   return 0;
 }
 
-// Beats after 05 · BUILD (stack, ship, rewind…) — planned, not implemented yet.
+// Beats after 05 · BUILD (stack, ship, rewind…) planned, not implemented yet.

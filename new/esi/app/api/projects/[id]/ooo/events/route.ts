@@ -7,7 +7,7 @@ import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Batch ingest Rhino OOO History rows — idempotent via client_event_id per vault.id. */
+/** Batch ingest Rhino OOO History rows idempotent via client_event_id per vault.id. */
 export async function POST(request: Request, context: RouteContext) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

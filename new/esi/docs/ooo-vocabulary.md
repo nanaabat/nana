@@ -6,8 +6,8 @@
 
 | Layer | Name | Role |
 |-------|------|------|
-| Engine | **OOO** | Vaults, commits, Chronicle, Jump — built for creative binaries |
-| Product | **Esi** | Web, desktop, portfolio — where makers work |
+| Engine | **OOO** | Vaults, commits, Chronicle, Jump built for creative binaries |
+| Product | **Esi** | Web, desktop, portfolio where makers work |
 
 ## OOO terms
 
@@ -42,4 +42,4 @@ See `ESI_FEATURES_ON_OOO` in [`lib/ooo/positioning.ts`](../lib/ooo/positioning.t
 
 ## Engine manifest
 
-`GET /api/ooo/engine-manifest` — modules, Echo bundle, vocabulary, positioning.
+`GET /api/ooo/engine-manifest` modules, Echo bundle, vocabulary, positioning.

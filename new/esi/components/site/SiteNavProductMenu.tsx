@@ -10,7 +10,7 @@ type Props = {
 };
 
 /**
- * Product flyout — trigger matches Pricing / Resources;
+ * Product flyout trigger matches Pricing / Resources;
  * hover (desktop) or expand (drawer) reveals ECHO, ORWRD, INUM, MIST.
  */
 export function SiteNavProductMenu({ variant, onNavigate }: Props) {

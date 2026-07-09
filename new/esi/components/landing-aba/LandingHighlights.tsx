@@ -6,7 +6,7 @@ import { MergeCombineDiagram, BranchExploreDiagram } from "@/components/landing-
 import { LandingCollaborateHighlight } from "@/components/landing-aba/LandingCollaborateHighlight";
 
 /**
- * Landing — "Get the highlights." carousel.
+ * Landing "Get the highlights." carousel.
  *
  * Sits directly under the hero so a designer who scrolls down immediately
  * gets a polished feature reel: capture · collaborate · branch · merge · restore.

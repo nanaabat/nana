@@ -7,14 +7,14 @@ export function isMarketingLightRoute(pathname: string): boolean {
   return pathname === "/" || /^\/(join|careers|changelog|time-travel)(\/|$)/.test(pathname);
 }
 
-/** Product story pages — ink field; always dark for contrast. */
+/** Product story pages ink field; always dark for contrast. */
 export function isProductChronicleRoute(pathname: string): boolean {
   return /^\/product(\/|$)/.test(pathname);
 }
 
 /**
  * Hosts where the landing follows the OS light/dark preference (AbaLanding).
- * Single source of truth — also injected into the pre-paint theme bootstrap
+ * Single source of truth also injected into the pre-paint theme bootstrap
  * script in app/layout.tsx, so keep this list authoritative.
  */
 export const OS_FOLLOW_HOSTS: readonly string[] = [...ESI_OS_FOLLOW_HOSTS];

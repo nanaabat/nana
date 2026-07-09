@@ -18,7 +18,7 @@
 
   /**
    * “Brand” slots = luminance only (no chroma). Same names keep components stable;
-   * when/if a hue is introduced, swap values here — not in every component.
+   * when/if a hue is introduced, swap values here not in every component.
    */
   --esi-brand: #e4e4e7;
   --esi-brand-hover: #fafafa;
@@ -27,27 +27,27 @@
   --esi-brand-border: rgba(255, 255, 255, 0.22);
   --esi-brand-glow: rgba(255, 255, 255, 0.14);
 
-  /** Primary control: light fill, dark label — no hue */
+  /** Primary control: light fill, dark label no hue */
   --esi-accent: #f4f4f5;
   --esi-accent-hover: #e4e4e7;
   --esi-on-accent: #141414;
 
-  /* ─── Activity heatmap (data density — green scale; not “brand chrome”) ─── */
+  /* ─── Activity heatmap (data density green scale; not “brand chrome”) ─── */
   --esi-heat-low: #0d3320;
   --esi-heat-mid: #166534;
   --esi-heat-high: #22c55e;
 
-  /* ─── Semantic status (meaning only — not decorative brand color) ─── */
+  /* ─── Semantic status (meaning only not decorative brand color) ─── */
   --esi-success: #22c55e;
   --esi-error: #ef4444;
   --esi-warning: #eab308;
 
-  /** Signature orange — aba / Esi accent (footer pop, links, marks) */
+  /** Signature orange aba / Esi accent (footer pop, links, marks) */
   --esi-signature: #ff5722;
   --esi-signature-hover: #ff6b3d;
   --esi-signature-muted: rgba(255, 87, 34, 0.55);
 
-  /** Footer pop band — black field + signature accent */
+  /** Footer pop band black field + signature accent */
   --esi-pop-bg: #000000;
   --esi-pop: var(--esi-signature);
   --esi-pop-hover: var(--esi-signature-hover);
@@ -80,7 +80,7 @@
   --esi-duration: 0.2s;
 }
 
-/* Light theme — follows OS / browser prefers-color-scheme */
+/* Light theme follows OS / browser prefers-color-scheme */
 @media (prefers-color-scheme: light) {
   :root:not([data-esi-theme="dark"]) {
     --esi-bg: #ffffff;
@@ -126,7 +126,7 @@ html {
   --color-esi-signature: var(--esi-signature);
 }
 
-/** Signature orange — only the "time machine" phrase in EsiTagline */
+/** Signature orange only the "time machine" phrase in EsiTagline */
 .esi-signature-text {
   color: var(--esi-signature);
 }
@@ -141,7 +141,7 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
-/* Landing — one sans stack (Inter) for copy; one mono stack for labels / SVG chrome */
+/* Landing one sans stack (Inter) for copy; one mono stack for labels / SVG chrome */
 .esi-landing {
   font-family: var(--esi-font-sans);
   background: var(--esi-bg);
@@ -150,7 +150,7 @@ body {
   --esi-grid-line-faint: rgba(255, 255, 255, 0.05);
 }
 
-/** One fixed field for hero + scroll story — no background shift at handoff */
+/** One fixed field for hero + scroll story no background shift at handoff */
 .esi-landing__story-canvas {
   position: fixed;
   inset: 0;
@@ -269,7 +269,7 @@ body {
   color: var(--esi-text);
 }
 
-/* Product flyout — trigger matches Pricing / Resources; panel on hover */
+/* Product flyout trigger matches Pricing / Resources; panel on hover */
 .esi-landing__header-item--dropdown {
   position: relative;
 }
@@ -529,7 +529,7 @@ body {
   }
 }
 
-/* Hero — claims the first viewport so the whole story (eyebrow → hello →
+/* Hero claims the first viewport so the whole story (eyebrow → hello →
    subtitle → Begin → time machine) is visible without scrolling.
    Uses 100svh (small-viewport-height) so mobile address-bar resize doesn't
    chop the dial. Header height is approximated; safe to tune below. */
@@ -650,7 +650,7 @@ body {
 /* ─── Hero "ESI II.I · hello, II.I." ───────────────────────────────── */
 
 /**
- * Wordmark line. Plain text — no pill, no border, no white plate.
+ * Wordmark line. Plain text no pill, no border, no white plate.
  * Geometric mono caps with wide tracking carries enough presence on its own
  * and stays out of the greeting's way.
  */
@@ -666,7 +666,7 @@ body {
 }
 
 /**
- * Greeting. Inter at light weight — same family as the rest of the page so
+ * Greeting. Inter at light weight same family as the rest of the page so
  * it feels native, but tightly tracked at huge size for a modern, refined
  * "hello". Upright (no italic) reads cleaner against the dark canvas.
  */
@@ -674,7 +674,7 @@ body {
   font-family: var(--esi-font-sans);
   font-style: normal;
   font-weight: 300;
-  /* Greeting — refined and quiet so the chronograph below is the hero. */
+  /* Greeting refined and quiet so the chronograph below is the hero. */
   font-size: clamp(1.5rem, min(4.5vh, 5vw), 2.75rem);
   letter-spacing: -0.04em;
   background: linear-gradient(165deg, #ffffff 0%, #d4d4d4 42%, #a3a3a3 78%, #efefef 100%);
@@ -783,7 +783,7 @@ body {
   will-change: transform, opacity;
 }
 
-/* Hero wrapper — copy block; dial crossfades on the stage element */
+/* Hero wrapper copy block; dial crossfades on the stage element */
 .esi-landing__hero-machine {
   width: 100%;
   max-width: min(740px, 96vw, 78svh);
@@ -1193,7 +1193,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   max-height: 100%;
 }
 
-/* Collaborate — product window mockup (highlights + Look closer) */
+/* Collaborate product window mockup (highlights + Look closer) */
 .esi-hl-collab {
   width: 100%;
   max-width: 640px;
@@ -1461,7 +1461,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   border-color: rgba(255, 255, 255, 0.3);
 }
 
-/* ─── Tool explorer — sidebar + product window ───────────────────── */
+/* ─── Tool explorer sidebar + product window ───────────────────── */
 .esi-landing__closer {
   padding: 4rem 0 6rem;
 }
@@ -1810,7 +1810,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   100% { transform: scale(1); opacity: 1; }
 }
 
-/* MachineScene — crossfading version frames inside the canvas */
+/* MachineScene crossfading version frames inside the canvas */
 .esi-cl-machine-frame {
   opacity: 0;
   animation: esi-cl-frame 5.6s linear infinite;
@@ -1875,7 +1875,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   100% { opacity: 1; transform: scale(1); }
 }
 
-/* RestoreScene — old fades out, new fades in */
+/* RestoreScene old fades out, new fades in */
 .esi-cl-restore-out {
   animation: esi-cl-fade-out 0.5s var(--esi-ease-out) 0.4s forwards;
 }
@@ -1960,7 +1960,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   overflow: visible;
 }
 
-/* Scroll track — demo starts compact, spreads to full viewport as you scroll. */
+/* Scroll track demo starts compact, spreads to full viewport as you scroll. */
 .esi-tm-demo-track {
   --esi-tm-spread: 0;
   position: relative;
@@ -2312,12 +2312,12 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   }
 }
 
-/* Merge gate (phase 7) — scene stays up while scroll waits for branch vs merge */
+/* Merge gate (phase 7) scene stays up while scroll waits for branch vs merge */
 .esi-landing__sm-scene--gate-merge {
   opacity: calc(var(--esi-sm-p7) + (1 - var(--esi-sm-p7)) * var(--esi-sm-wait));
 }
 
-/* PM gate (phase 11) — same pattern for restart vs continue */
+/* PM gate (phase 11) same pattern for restart vs continue */
 .esi-landing__sm-scene--gate-pm {
   opacity: calc(var(--esi-sm-p12) + (1 - var(--esi-sm-p12)) * var(--esi-sm-wait-pm));
 }
@@ -2332,7 +2332,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   background: transparent;
 }
 
-/* Shared grid — only backdrop on scroll-story scenes */
+/* Shared grid only backdrop on scroll-story scenes */
 .esi-landing__sm-grid-field {
   position: absolute;
   inset: 0;
@@ -2351,7 +2351,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   display: block;
 }
 
-/* The canvas — fills the viewport, magnifies with --esi-sm-scale.
+/* The canvas fills the viewport, magnifies with --esi-sm-scale.
    No frame, no titlebar. The scenes ARE the page. */
 .esi-landing__sm-stage {
   position: absolute;
@@ -2373,7 +2373,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Scroll-scrubbed viewport story — keep scene crossfades tight so opacity tracks scroll. */
+/* Scroll-scrubbed viewport story keep scene crossfades tight so opacity tracks scroll. */
 .esi-landing__sm--viewport-build .esi-landing__sm-scene {
   transition: opacity 0.1s linear;
 }
@@ -2385,7 +2385,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   display: block;
 }
 
-/* ─── Open CAD → Connect ESI (phases 0–2, unified scene) ───────────── */
+/* ─── Open CAD → Connect ESI (phases 0-2, unified scene) ───────────── */
 .esi-landing__sm {
   --esi-sm-oc-field: 0;
   --esi-sm-oc-ptr-t: 0;
@@ -2583,7 +2583,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   color: var(--esi-text);
 }
 
-/* Late-story panels — one beat visible at a time (no stacked copy). */
+/* Late-story panels one beat visible at a time (no stacked copy). */
 .esi-landing__sm-panel[data-phase="7"],
 .esi-landing__sm-panel[data-phase="8"],
 .esi-landing__sm-panel[data-phase="12"],
@@ -2595,7 +2595,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   border: 1px solid color-mix(in srgb, var(--esi-border) 65%, transparent);
 }
 
-/* Per-position placement — the panels fall into the four corners + center
+/* Per-position placement the panels fall into the four corners + center
    bottom + branch top/bottom, the way Apple's product pages drop snippets
    around a magnified hero artifact. */
 .esi-landing__sm-panel--tl { top: clamp(3rem, 7vh, 5.5rem);    left: clamp(1.5rem, 6vw, 4rem); text-align: left; }
@@ -2610,7 +2610,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   max-width: min(28rem, 80vw);
 }
 
-/* Center copy — used during the interactive choose beat */
+/* Center copy used during the interactive choose beat */
 .esi-landing__sm-panel--mid {
   top: clamp(4.5rem, 11vh, 8rem);
   left: 50%;
@@ -2651,7 +2651,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.2s ease;
 }
 
-/* First gate: merge vs branch — fades once choice is locked */
+/* First gate: merge vs branch fades once choice is locked */
 .esi-landing__sm-choice-dock--merge {
   bottom: clamp(4.25rem, 10vh, 6rem);
   z-index: 7;
@@ -2705,7 +2705,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   border-color: rgba(168, 236, 200, 0.35);
 }
 
-/* Phase 7 — collab ping → Alex message → branch/merge fork (sequential). */
+/* Phase 7 collab ping → Alex message → branch/merge fork (sequential). */
 .esi-sm-collab-hub {
   pointer-events: none;
   opacity: var(--esi-sm-collab-icon-a, 0);
@@ -2771,7 +2771,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: calc(var(--esi-sm-collab-merge-ui, 0) * 0.28);
 }
 
-/* Second gate: PM restart vs stay — only after merge choice, until PM choice */
+/* Second gate: PM restart vs stay only after merge choice, until PM choice */
 .esi-landing__sm-choice-dock--pm {
   bottom: clamp(4.5rem, 11vh, 6.5rem);
   z-index: 7;
@@ -2933,7 +2933,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
 }
 
-/* ─── Time-machine rail — the timeline made visible ─────────────────
+/* ─── Time-machine rail the timeline made visible ─────────────────
  * A thin horizontal rail at the bottom of the viewport with one dot
  * per version (v00 · v02 · v05 · v06 · v06.1 · v07 · v12). The fill
  * bar grows with master scroll progress. Each dot brightens, scales
@@ -3123,7 +3123,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   .esi-landing__sm-rail-dot-label { font-size: 0.53rem; letter-spacing: 0.2em; }
 }
 
-/* Timeline HUD (image 2) — charcoal pill, muted line + dots, mono labels */
+/* Timeline HUD (image 2) charcoal pill, muted line + dots, mono labels */
 .esi-landing__sm-rail--v2 {
   padding: 0.55rem 1.25rem 0.35rem;
   border-radius: 9999px;
@@ -3167,13 +3167,13 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   color: rgba(180, 182, 190, calc(0.45 + var(--active) * 0.45));
 }
 
-/* ─── 'Alive' on the page — ambient micro-animations ────────────────
+/* ─── 'Alive' on the page ambient micro-animations ────────────────
  * Per-scene decorative loops that keep each phase breathing even when
  * the user pauses. None affect layout. All disabled under
  * prefers-reduced-motion.
  */
 
-/* v00 BLANK — construction grid drifts horizontally a hair */
+/* v00 BLANK construction grid drifts horizontally a hair */
 .esi-sm-drift {
   animation: esi-sm-drift 22s linear infinite;
   transform-box: fill-box;
@@ -3185,7 +3185,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   100% { transform: translateX(-8px); }
 }
 
-/* v00 BLANK — recording cursor blink + ring pulse */
+/* v00 BLANK recording cursor blink + ring pulse */
 .esi-sm-blink { animation: esi-sm-blink 1.6s ease-in-out infinite; }
 @keyframes esi-sm-blink {
   0%, 100% { opacity: 1; }
@@ -3212,7 +3212,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: stroke-dashoffset 0.04s linear;
 }
 
-/* CONNECT (phase 1) — launch tile + pointer, then CAD viewport zoom */
+/* CONNECT (phase 1) launch tile + pointer, then CAD viewport zoom */
 .esi-landing__sm-svg--connect {
   filter: drop-shadow(0 22px 44px rgba(0, 0, 0, 0.28));
 }
@@ -3222,7 +3222,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: none;
 }
 
-/* Hidden until CAD opens — no tiny preview during pointer wander (opacity alone still paints a speck). */
+/* Hidden until CAD opens no tiny preview during pointer wander (opacity alone still paints a speck). */
 .esi-sm-connect-cad-viewport {
   visibility: hidden;
   transform-box: fill-box;
@@ -3267,7 +3267,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 
 @keyframes esi-connect-pointer-tap {
-  /* Gentle sweep — fewer corners so motion reads fluid */
+  /* Gentle sweep fewer corners so motion reads fluid */
   0% {
     transform: translate(320px, 120px) scale(1);
   }
@@ -3309,7 +3309,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.12s ease-out;
 }
 
-/* TRACES — phase 2 */
+/* TRACES phase 2 */
 .esi-sm-draw--trace-a { stroke-dashoffset: clamp(0, calc(1 - var(--esi-sm-q2) * 1.55), 1); }
 .esi-sm-draw--trace-b { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q2) - 0.16) * 1.55), 1); }
 .esi-sm-draw--trace-c { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q2) - 0.34) * 1.55), 1); }
@@ -3324,13 +3324,13 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transform-origin: 600px 300px;
 }
 
-/* Fullscreen CAD — grid is a sibling; zoom + body + save overlay are separate scroll channels. */
+/* Fullscreen CAD grid is a sibling; zoom + body + save overlay are separate scroll channels. */
 .esi-landing__sm-svg--persp-3d .esi-sm-cad-persp-focus {
   opacity: calc(var(--esi-sm-persp-geom-alpha, 1) * var(--esi-sm-3d-body, var(--esi-sm-3d-ready, 0)));
   transition: none;
 }
 
-/* Phase 6 — click CAD tile → open workspace → ESI→program → saved frame. */
+/* Phase 6 click CAD tile → open workspace → ESI→program → saved frame. */
 .esi-sm-cad-resume-launch {
   --launch-out: var(--esi-sm-resume-openflow, 0);
   opacity: calc(var(--esi-sm-resume-launch, 0) * (1 - clamp(0, calc(var(--launch-out) * 1.15), 1)));
@@ -3452,7 +3452,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: calc(0.55 + var(--esi-sm-resume-badge, 0) * 0.45);
 }
 
-/* Save snapshot — rings expand, badge pops, CAD stays visible underneath. */
+/* Save snapshot rings expand, badge pops, CAD stays visible underneath. */
 .esi-sm-cad-save-dim {
   pointer-events: none;
   opacity: var(--esi-sm-save-dim, 0);
@@ -3504,13 +3504,13 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   }
 }
 
-/* DRAFT — body draws first, baseline closes mid-phase, window + wheels
+/* DRAFT body draws first, baseline closes mid-phase, window + wheels
    appear last. The silhouette here matches IsoCar3D so DRAFT→DIMENSION
    is geometrically continuous. */
 .esi-sm-draw--draft-body { stroke-dashoffset: clamp(0, calc(1 - var(--esi-sm-q3) * 1.8), 1); }
 .esi-sm-draw--draft-base { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q3) - 0.4) * 3.5), 1); }
 
-/* MORPH TO 3D — phase 4 */
+/* MORPH TO 3D phase 4 */
 .esi-sm-draw--morph-near { stroke-dashoffset: clamp(0, calc(1 - var(--esi-sm-q4) * 1.95), 1); }
 .esi-sm-draw--morph-far { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q4) - 0.12) * 1.95), 1); }
 .esi-sm-draw--morph-link { stroke-dashoffset: clamp(0, calc(1 - (var(--esi-sm-q4) - 0.26) * 2.4), 1); }
@@ -3533,7 +3533,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   pointer-events: none;
 }
 
-/* Phase 5: stage grid follows 3D visibility — lattice vanishes when the viewport cuts out. */
+/* Phase 5: stage grid follows 3D visibility lattice vanishes when the viewport cuts out. */
 .esi-landing__sm-svg--persp-3d .esi-sm-cad-stage-grid--phase5 {
   opacity: calc(0.9 * var(--esi-sm-persp-geom-alpha, 1));
 }
@@ -3544,7 +3544,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
     calc((var(--esi-sm-cad-side-fold, var(--esi-sm-q4-eased, var(--esi-sm-q4))) - 0.02) * 1.15),
     1
   );
-  /* transform-origin + --cad-move-dx/y from TSX — pivot = wheel baseline, target = LEFT cell center (side elevation). */
+  /* transform-origin + --cad-move-dx/y from TSX pivot = wheel baseline, target = LEFT cell center (side elevation). */
   transform: translate(
       calc(var(--front-t) * var(--cad-move-dx, 0) * 1px),
       calc(var(--front-t) * var(--cad-move-dy, 0) * 1px)
@@ -3561,8 +3561,8 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: clamp(0, calc((var(--esi-sm-q4-eased, var(--esi-sm-q4)) - 0.22) * 2.05), 1);
 }
 
-/* Phase 5: legacy “front beat” slot (q5) — also used to time fullscreen 3D / door build in Rebuilt. */
-/* FRONT elevation is the last of the four views to draw in — gate on the SHEET
+/* Phase 5: legacy “front beat” slot (q5) also used to time fullscreen 3D / door build in Rebuilt. */
+/* FRONT elevation is the last of the four views to draw in gate on the SHEET
    phase (q4), alongside PERSPECTIVE, not the following fullscreen phase (q5). */
 .esi-sm-cad-front-beat {
   opacity: clamp(
@@ -3739,7 +3739,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: var(--esi-sm-p5-s3, 0);
 }
 
-/* Door feature — eases in/out with scroll (no time-based pulse). */
+/* Door feature eases in/out with scroll (no time-based pulse). */
 .esi-sm-cad-persp-focus .esi-sm-cad-door-work {
   opacity: var(--esi-sm-door-work-on, 0);
 }
@@ -3850,7 +3850,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-sm-pop--draft-wheel-b { transition-delay: 0.04s; }
 
 /* ═══════════════════════════════════════════════════════════════════
- * IsoCar3D — canonical 3D primitive
+ * IsoCar3D canonical 3D primitive
  * ═══════════════════════════════════════════════════════════════════
  *
  * Every element binds to --iso-depth (0..1):
@@ -3869,7 +3869,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 }
 .esi-iso-car--ghost { opacity: 0.42; }
 
-/* Ground shadow — soft pool the car sits in. Fades in with depth. */
+/* Ground shadow soft pool the car sits in. Fades in with depth. */
 .esi-iso-shadow {
   fill: rgba(0, 0, 0, 0.55);
   filter: blur(8px);
@@ -3877,7 +3877,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: none;
 }
 
-/* Floor parallelogram — iso ground plane. Fades in with depth. */
+/* Floor parallelogram iso ground plane. Fades in with depth. */
 .esi-iso-floor {
   fill: rgba(255, 255, 255, 0.025);
   stroke: rgba(255, 255, 255, 0.16);
@@ -3887,14 +3887,14 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: none;
 }
 
-/* FAR side — translated by (60, -38) at full depth. */
+/* FAR side translated by (60, -38) at full depth. */
 .esi-iso-far {
   transform: translate(60px, -38px);
   opacity: 1;
   transition: none;
 }
 
-/* Depth connectors — drawn from each near vertex to its far vertex
+/* Depth connectors drawn from each near vertex to its far vertex
    via stroke-dashoffset bound to depth. Synchronized perfectly with
    the FAR-side translate so the form 'extrudes' coherently. */
 .esi-iso-edges line {
@@ -3919,7 +3919,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-iso-speed > line:nth-child(3) { stroke-opacity: 0.24; }
 .esi-iso-speed > line:nth-child(4) { stroke-opacity: 0.28; }
 
-/* Wheel spokes — spin only when the motion variant is engaged. */
+/* Wheel spokes spin only when the motion variant is engaged. */
 .esi-iso-wheel-spin {
   animation: esi-iso-spin 2.8s linear infinite;
 }
@@ -3944,7 +3944,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.16s ease-out;
 }
 
-/* ─── PING ALEX (phase 6) — second collaborator ─────────────────── */
+/* ─── PING ALEX (phase 6) second collaborator ─────────────────── */
 
 .esi-sm-alex-slide {
   opacity: 0;
@@ -3956,7 +3956,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.16s ease-out;
 }
 
-/* ─── OUTCOME (phase 8) — only the path you tapped is visible ───── */
+/* ─── OUTCOME (phase 8) only the path you tapped is visible ───── */
 
 .esi-sm-outcome-branch {
   opacity: calc(var(--esi-sm-vis-branch, 0) * clamp(0, calc((var(--esi-sm-q8) - 0.06) * 1.5), 1));
@@ -3984,7 +3984,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.16s ease-out;
 }
 
-/* ─── SHIP v12 (phase 9) — push-in ───────────────────────────────── */
+/* ─── SHIP v12 (phase 9) push-in ───────────────────────────────── */
 
 .esi-sm-ship-body {
   transform-box: fill-box;
@@ -3993,7 +3993,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: none;
 }
 
-/* ─── Client story — three beats (10 message · 11 rewind · 12 choice) */
+/* ─── Client story three beats (10 message · 11 rewind · 12 choice) */
 
 .esi-sm-client-beat {
   opacity: clamp(0, calc(var(--esi-sm-q10) * 1.8), 1);
@@ -4017,7 +4017,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: clamp(0, calc((var(--esi-sm-q11) - 0.35) * 2.2), 0.72);
 }
 
-/* ─── PM OUTCOME (phase 12) — restart vs continue, mutually exclusive */
+/* ─── PM OUTCOME (phase 12) restart vs continue, mutually exclusive */
 
 .esi-sm-pm-restart {
   opacity: calc(var(--esi-sm-vis-pm-restart, 0) * clamp(0, calc((var(--esi-sm-q12) - 0.04) * 1.6), 1));
@@ -4029,7 +4029,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.12s ease;
 }
 
-/* ─── HERO (phase 13) — vector iso only, matches prior beats ─────── */
+/* ─── HERO (phase 13) vector iso only, matches prior beats ─────── */
 
 .esi-landing__sm-svg--hero {
   max-height: min(82vh, 640px);
@@ -4050,7 +4050,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transition: opacity 0.18s ease-out;
 }
 
-/* Branch vs merge — reinforce the fork the user picked (section class from React) */
+/* Branch vs merge reinforce the fork the user picked (section class from React) */
 .esi-landing__sm--merge-branch .esi-sm-outcome-merge {
   filter: grayscale(0.35) brightness(0.75);
 }
@@ -4076,7 +4076,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   .esi-iso-speed > line { opacity: 1 !important; }
 
   /* Kill the camera zoom and per-scene slide. Phase opacity is set via
-     inline style on the scene wrapper and is preserved — scenes still
+     inline style on the scene wrapper and is preserved scenes still
      crossfade so the cinema reads as a slideshow. */
   .esi-landing__sm-stage { transform: none !important; }
   .esi-landing__sm-scene { transform: none !important; }
@@ -4201,7 +4201,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   50% { stroke-opacity: 1; }
 }
 
-/* Reserved center — headline lives here; corners cannot enter this box. */
+/* Reserved center headline lives here; corners cannot enter this box. */
 .esi-landing__film-void {
   position: absolute;
   left: 50%;
@@ -4306,7 +4306,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   filter: drop-shadow(0 12px 36px rgba(0, 0, 0, 0.55));
 }
 
-/* HTML beat labels — readable outside the SVG */
+/* HTML beat labels readable outside the SVG */
 .esi-film-point {
   display: flex;
   flex-direction: column;
@@ -4363,7 +4363,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   color: rgba(255, 255, 255, 0.72);
 }
 
-/* Center beat chips — cycle with spotlight */
+/* Center beat chips cycle with spotlight */
 .esi-film-beats {
   display: flex;
   flex-wrap: wrap;
@@ -4419,7 +4419,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   opacity: 0;
 }
 
-/* Center text — sits inside the reserved void, framed by the four sides. */
+/* Center text sits inside the reserved void, framed by the four sides. */
 .esi-landing__film-text {
   position: absolute;
   left: 50%;
@@ -4543,7 +4543,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-landing__film-cta-bracket { color: var(--esi-text-muted); }
 .esi-landing__film-cta:hover .esi-landing__film-cta-bracket { color: var(--esi-text); }
 
-/* Animation choreography — fires once when the section enters view.
+/* Animation choreography fires once when the section enters view.
    Each canvas slides in diagonally from its own outside corner; the
    center text fades up after the four canvases have settled. */
 @keyframes esi-film-slide-tl {
@@ -4653,7 +4653,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   animation: esi-film-fade-in 0.45s var(--esi-ease-out) 1.12s forwards;
 }
 
-/* START — hero car rises in */
+/* START hero car rises in */
 .esi-landing__film.is-active .esi-landing__film-canvas--tl .esi-film-v01-car {
   opacity: 0;
   transform: scale(0.9) translateY(6px);
@@ -4718,7 +4718,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   animation: esi-film-fade-in 0.45s var(--esi-ease-out) 1.7s forwards;
 }
 
-/* LIVE — car, roof callout, sync pulse */
+/* LIVE car, roof callout, sync pulse */
 .esi-landing__film.is-active .esi-landing__film-canvas--tr .esi-film-collab-car {
   opacity: 0;
   animation: esi-film-fade-in 0.5s var(--esi-ease-out) 1.4s forwards;
@@ -4769,7 +4769,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   transform-origin: center;
 }
 
-/* TWO WAYS — spine travel, branches bloom */
+/* TWO WAYS spine travel, branches bloom */
 .esi-landing__film.is-active .esi-landing__film-canvas--bl .esi-film-fork-spine {
   animation: esi-film-draw 0.8s var(--esi-ease-out) 1.95s forwards;
 }
@@ -4823,7 +4823,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
 .esi-landing__film.is-active .esi-landing__film-canvas--bl .esi-film-fork-label--alex { animation-delay: 3.1s; }
 .esi-landing__film.is-active .esi-landing__film-canvas--bl .esi-film-fork-label--you { animation-delay: 3.3s; }
 
-/* SHIP — drive test loop */
+/* SHIP drive test loop */
 .esi-landing__film.is-active .esi-landing__film-canvas--br .esi-film-ship-car {
   opacity: 0;
   transform-box: fill-box;
@@ -5317,7 +5317,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   }
 }
 
-/* ─── Pricing — Claude-inspired cards, Esi monochrome CAD ─────────── */
+/* ─── Pricing Claude-inspired cards, Esi monochrome CAD ─────────── */
 .esi-landing__pricing-band {
   padding-top: clamp(3rem, 6vw, 5rem);
   padding-bottom: clamp(3rem, 6vw, 5rem);
@@ -6235,7 +6235,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   color: #888;
 }
 
-/* ─── Site footer — black band + orange pop (landing + sign-in) ───── */
+/* ─── Site footer black band + orange pop (landing + sign-in) ───── */
 .esi-site-footer {
   position: relative;
   z-index: 1;
@@ -7815,7 +7815,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   color: var(--esi-text);
 }
 
-/* Activity heatmap — keep grid inside card (scroll, don't overflow). */
+/* Activity heatmap keep grid inside card (scroll, don't overflow). */
 .esi-activity-heatmap {
   max-width: 100%;
   overflow: hidden;

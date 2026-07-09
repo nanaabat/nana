@@ -1,6 +1,6 @@
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
 
-/** Time-machine scene — each tier gets a different Chronicle animation. */
+/** Time-machine scene each tier gets a different Chronicle animation. */
 export type WaitlistVisual =
   | "deep-chronicle"
   | "shared-branch"
@@ -18,7 +18,7 @@ export const waitlistBetaBlock = {
   ctaLabel: "Request beta code",
   hint: "We'll email you a code when a spot opens.",
   haveCodeLabel: "Already have a code?",
-  successMessage: "Request received — check your inbox for a beta code soon.",
+  successMessage: "Request received. Check your inbox for a beta code soon.",
 } as const;
 
 export const waitlistPageCopy = {
@@ -39,7 +39,7 @@ export type WaitlistTierContent = {
   tierId: PricingTierId;
   kicker: string;
   hook: string;
-  /** One line under the animation — pain → promise. */
+  /** One line under the animation pain → promise. */
   tagline: string;
   visual: WaitlistVisual;
   perks: readonly [string, string];
@@ -55,14 +55,14 @@ export const waitlistByTier: Record<
     tierId: "pro-plus",
     kicker: "Pro+ · deeper Chronicle",
     hook: "Stop losing history.",
-    tagline: "Big vault, long project — the rail shouldn't run out before you do.",
+    tagline: "Big vault, long project. The rail shouldn't run out before you do.",
     visual: "deep-chronicle",
     perks: [
       "Scrub years of saves, not just last week",
-      "Restore the assembly — skip the zip archaeology",
+      "Restore the assembly. Skip the zip archaeology",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge — we'll ping you when Pro+ opens.",
+    legalNote: "No charge. We'll ping you when Pro+ opens.",
   },
   plus: {
     tierId: "plus",
@@ -71,50 +71,50 @@ export const waitlistByTier: Record<
     tagline: "Branch the risky idea. Merge the winner. Never lose the trunk.",
     visual: "shared-branch",
     perks: [
-      "Two designers, one rail — no more v3_final_FINAL",
+      "Two designers, one rail. No more v3_final_FINAL",
       "Compare moments side by side before you commit",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge — we'll ping you when Plus opens.",
+    legalNote: "No charge. We'll ping you when Plus opens.",
   },
   "teams-standard": {
     tierId: "teams-standard",
     kicker: "Teams · studio rail",
     hook: "Stop the handoff panic.",
-    tagline: "Tuesday's board export lives on the timeline — not in someone's Downloads.",
+    tagline: "Tuesday's board export lives on the timeline, not in someone's Downloads.",
     visual: "studio-rail",
     perks: [
       "Every teammate's save lands on one Chronicle",
-      "Restore their last moment — don't chase the file",
+      "Restore their last moment. Don't chase the file",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge — we'll ping you when Teams opens.",
+    legalNote: "No charge. We'll ping you when Teams opens.",
   },
   "teams-premium": {
     tierId: "teams-premium",
     kicker: "Teams Premium · governed dial",
     hook: "IT needs proof. You need flow.",
-    tagline: "Audit who scrubbed where — without slowing the time machine.",
+    tagline: "Audit who scrubbed where, without slowing the time machine.",
     visual: "governed-chronicle",
     perks: [
       "SSO into every vault, one sign-in",
-      "Log every restore — compliance without copy-paste hell",
+      "Log every restore. Compliance without copy-paste hell",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge — we'll ping you when Premium opens.",
+    legalNote: "No charge. We'll ping you when Premium opens.",
   },
   enterprise: {
     tierId: "enterprise",
     kicker: "Enterprise · org Chronicle",
     hook: "Stop losing studio memory.",
-    tagline: "Every office, one design timeline — restore any campus, any moment.",
+    tagline: "Every office, one design timeline. Restore any campus, any moment.",
     visual: "org-chronicle",
     perks: [
       "Chronicle runs inside your boundary",
-      "Org-wide memory — not siloed project folders",
+      "Org-wide memory, not siloed project folders",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge — we'll reach out when Enterprise opens.",
+    legalNote: "No charge. We'll reach out when Enterprise opens.",
   },
 };
 

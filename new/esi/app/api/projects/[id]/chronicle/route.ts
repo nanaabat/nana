@@ -4,7 +4,7 @@ import { listProjectChronicle } from "@/lib/db/public-chronicle";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Authenticated OOO chronicle — same timeline as Rhino History + public explore feed. */
+/** Authenticated OOO chronicle same timeline as Rhino History + public explore feed. */
 export async function GET(request: Request, context: RouteContext) {
   const { id: projectId } = await context.params;
   if (!projectId?.trim()) {

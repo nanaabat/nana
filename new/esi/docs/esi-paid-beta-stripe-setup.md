@@ -1,4 +1,4 @@
-# Paid beta — Stripe + Supabase setup
+# Paid beta Stripe + Supabase setup
 
 Run through this before the first paid tester. Full product spec: `ooo/docs/esi-paid-beta-launch.md`.
 
@@ -32,7 +32,7 @@ STRIPE_WEBHOOK_SECRET=whsec_...
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_...
 SUPABASE_SERVICE_ROLE_KEY=...          # required for webhooks + invite validate
 ESI_BETA_REQUIRE_SUBSCRIPTION=1
-ESI_BETA_COMPLIMENTARY_CODES=ESI-PILOT-TEST   # owner QA — bypasses Stripe (optional)
+ESI_BETA_COMPLIMENTARY_CODES=ESI-PILOT-TEST   # owner QA bypasses Stripe (optional)
 ESI_ADMIN_EMAILS=you@example.com       # staff: beta metrics + unlock beta/OOO without Stripe
 ```
 
@@ -50,7 +50,7 @@ values ('BETA-001', 'cohort-1', 'first paid tester');
 ### Payment connection (Stripe test mode)
 
 1. `npm run dev` in `new/esi`
-2. Sign in, then click **Get Pro** on `/pricing` — you'll land on `/checkout` to enter your invite code, then continue to Stripe (test card `4242 4242 4242 4242`)
+2. Sign in, then click **Get Pro** on `/pricing` you'll land on `/checkout` to enter your invite code, then continue to Stripe (test card `4242 4242 4242 4242`)
 3. Or visit `/checkout?invite=BETA-001` directly after sign-in
 4. Webhook fires → `user_subscriptions.status = active`
 5. Redirect to `/billing?checkout=success` → **Open Studio**
@@ -61,7 +61,7 @@ Local webhooks: `stripe listen --forward-to localhost:3000/api/billing/webhooks/
 
 ### Owner bypass (no charge)
 
-Use **`ESI-PILOT-TEST`** to activate beta without Stripe — for testing subscription gating and Rhino connect before live billing:
+Use **`ESI-PILOT-TEST`** to activate beta without Stripe for testing subscription gating and Rhino connect before live billing:
 
 1. Set `ESI_BETA_COMPLIMENTARY_CODES=ESI-PILOT-TEST` in `.env.local` (or seed via complimentary migration)
 2. Visit `/beta?code=ESI-PILOT-TEST` → sign in → **Activate beta access (no charge)**

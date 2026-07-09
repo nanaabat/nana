@@ -16,7 +16,7 @@ export interface DayActivity {
 }
 
 interface ActivityHeatmapProps {
-  /** Last N days to show (e.g. 365). Cells are rendered in rows of 7 (Sun–Sat). */
+  /** Last N days to show (e.g. 365). Cells are rendered in rows of 7 (Sun-Sat). */
   days: DayActivity[];
   /** Max count for scaling color (default: max in data) */
   maxCount?: number;
@@ -28,7 +28,7 @@ interface ActivityHeatmapProps {
   fitContainer?: boolean;
 }
 
-/** Monochrome pulse fill — scales with --esi-text (works in light + dark workspace). */
+/** Monochrome pulse fill scales with --esi-text (works in light + dark workspace). */
 function heatFill(events: number, maxEvents: number, variant: "default" | "esi"): string {
   if (events <= 0 || maxEvents <= 0) return "";
   if (variant === "esi") {

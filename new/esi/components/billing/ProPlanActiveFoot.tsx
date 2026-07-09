@@ -30,7 +30,7 @@ export function ProPlanActiveFoot({
       }
       if (data.url) window.location.href = data.url;
     } catch {
-      setError("Network error — try again");
+      setError("Network error try again");
     } finally {
       setLoading(false);
     }
@@ -41,8 +41,8 @@ export function ProPlanActiveFoot({
       {activating || (checkoutSuccess && !subscription?.active) ? (
         <p className="esi-pricing__billing-notice esi-pricing__billing-notice--success">
           {activating
-            ? "Payment received — Pro is activating. Studio unlocks in a moment."
-            : "Payment received — Pro is active. Studio and Echo are unlocked."}
+            ? "Payment received Pro is activating. Studio unlocks in a moment."
+            : "Payment received Pro is active. Studio and Echo are unlocked."}
         </p>
       ) : null}
 
@@ -54,7 +54,7 @@ export function ProPlanActiveFoot({
 
       {checkoutSuccess ? (
         <Link href="/echo?checkout=success" className="esi-pricing__cta esi-pricing__cta--primary">
-          Go to your dashboard — set up Echo
+          Go to your dashboard set up Echo
         </Link>
       ) : (
         <Link href="/studio" className="esi-pricing__cta esi-pricing__cta--primary">

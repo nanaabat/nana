@@ -12,7 +12,7 @@ type ProfileAvatarCropProps = {
 const VIEWPORT = 280;
 const EXPORT = 512;
 
-/** Instagram-style circular profile photo crop — drag + zoom inside the circle. */
+/** Instagram-style circular profile photo crop drag + zoom inside the circle. */
 export function ProfileAvatarCrop({ file, imageUrl, onCancel, onConfirm }: ProfileAvatarCropProps) {
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -174,7 +174,7 @@ type FramedImageProps = {
   onPositionChange?: (position: string) => void;
 };
 
-/** Feed media framing — drag focal point when expanded (not used on avatar). */
+/** Feed media framing drag focal point when expanded (not used on avatar). */
 export function FramedImage({
   src,
   alt = "",

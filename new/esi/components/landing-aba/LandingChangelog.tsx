@@ -4,7 +4,7 @@ import { LandingSection } from "@/components/landing-aba/LandingSection";
 import { landing } from "@/components/landing-aba/landing-content";
 import { fetchPublishedChangelog } from "@/lib/db/team-content";
 
-/** Landing changelog strip — white band, light cards, time-machine copy. */
+/** Landing changelog strip white band, light cards, time-machine copy. */
 export async function LandingChangelog() {
   const entries = await fetchPublishedChangelog();
   const featured = entries.slice(0, 4);

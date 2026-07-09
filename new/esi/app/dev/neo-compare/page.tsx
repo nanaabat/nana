@@ -11,7 +11,7 @@ const BEATS = [
   { p: 0.72, label: "4 · compare" },
 ] as const;
 
-/** Standalone preview — use in Cursor Simple Browser: /dev/neo-compare */
+/** Standalone preview use in Cursor Simple Browser: /dev/neo-compare */
 export default function NeoCompareDevPage() {
   const [progress, setProgress] = useState(0.65);
 

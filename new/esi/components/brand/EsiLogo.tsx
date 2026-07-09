@@ -3,7 +3,7 @@ type EsiLogoMarkProps = {
   className?: string;
 };
 
-/** Dial mark — spindle / chronograph glyph for favicon-scale and header use. */
+/** Dial mark spindle / chronograph glyph for favicon-scale and header use. */
 export function EsiLogoMark({ size = 28, className = "" }: EsiLogoMarkProps) {
   return (
     <svg
@@ -43,11 +43,11 @@ export function EsiLogoMark({ size = 28, className = "" }: EsiLogoMarkProps) {
 type EsiLogoProps = {
   className?: string;
   markSize?: number;
-  /** Hide wordmark — mark only (tight layouts). */
+  /** Hide wordmark mark only (tight layouts). */
   markOnly?: boolean;
 };
 
-/** Product logo — dial mark + mono wordmark. */
+/** Product logo dial mark + mono wordmark. */
 export function EsiLogo({ className = "", markSize = 28, markOnly = false }: EsiLogoProps) {
   return (
     <span className={`esi-logo inline-flex items-center gap-2.5 ${className}`.trim()}>

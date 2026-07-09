@@ -7,12 +7,12 @@ export const contactSalesContact = {
 
 export const contactSalesHero = {
   line: "Design memory for the whole organization",
-  body: "Enterprise puts every studio on a shared Chronicle — SSO, roles, and a path to humans when the org needs more than self-serve.",
+  body: "Enterprise puts every studio on a shared Chronicle: SSO, roles, and a path to humans when the org needs more than self-serve.",
 } as const;
 
 export const contactSalesProof = {
   quote:
-    "When a studio becomes an organization, memory should travel with it. Restore any campus, any moment — without asking people to change how they create.",
+    "When a studio becomes an organization, memory should travel with it. Restore any campus, any moment, without asking people to change how they create.",
   attribution: "Esi Enterprise",
   storyHref: "/enterprise",
   storyLabel: "Read the Enterprise story",
@@ -49,7 +49,7 @@ export const contactSalesForm = {
   submitLabel: "Continue",
   successTitle: "Message received",
   successBody:
-    "Thanks — we’ll reply from support@esi.design. If it’s urgent, email us directly.",
+    "Thanks. We’ll reply from support@esi.design. If it’s urgent, email us directly.",
 } as const;
 
 export const contactSalesMarks = ["ECHO", "ORWRD", "INUM", "Enterprise"] as const;

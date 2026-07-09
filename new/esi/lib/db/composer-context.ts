@@ -41,7 +41,7 @@ function classifyFileBytes(
 
 /**
  * Aggregate Chronicle + file payload size into a single “context pressure” score and a 2D/3D mix hint.
- * Intended for composer UI (desktop) — not a hard enforcement limit.
+ * Intended for composer UI (desktop) not a hard enforcement limit.
  */
 export async function getComposerContextMetricsForProject(
   projectId: string,

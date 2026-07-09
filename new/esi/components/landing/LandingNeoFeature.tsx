@@ -12,7 +12,7 @@ function stageProgress(raw: number) {
   return clamp01(raw * 1.1 + 0.07);
 }
 
-/** Neo time-machine section — between Chapters and Closer Look. */
+/** Neo time-machine section between Chapters and Closer Look. */
 export function LandingNeoFeature() {
   const trackRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);

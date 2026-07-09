@@ -13,7 +13,7 @@ export const BETA_LOUNGE_KIND_LABELS: Record<BetaLoungeKind, string> = {
 export const BETA_LOUNGE_KIND_HINTS: Record<BetaLoungeKind, string> = {
   bug: "What you expected vs what happened, steps to reproduce, and which screen.",
   access: "Invite code, sign-in email, or feature you cannot reach.",
-  howto: "What you're trying to do in Esi — others may have solved it already.",
+  howto: "What you're trying to do in Esi others may have solved it already.",
   general: "Chat with other beta engineers",
   announcements: "Updates from the Esi team",
 };

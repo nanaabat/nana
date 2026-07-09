@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Landing chronograph — scrub twelve saves on the spindle.
+ * Landing chronograph scrub twelve saves on the spindle.
  * Drag or scroll to jump versions; release to return to live.
  */
 

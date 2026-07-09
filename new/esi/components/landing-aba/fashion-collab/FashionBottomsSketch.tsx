@@ -12,7 +12,7 @@ import { setupFashionCanvas } from "@/lib/landing/fashion-sketch-canvas";
 import type { CSSProperties } from "react";
 
 type Props = {
-  /** 0–1 scroll-driven draw. */
+  /** 0-1 scroll-driven draw. */
   scrollProgress?: number;
   /** Scale canvas to fit parent (James's monitor screen). */
   fit?: boolean;
@@ -20,7 +20,7 @@ type Props = {
   style?: CSSProperties;
 };
 
-/** Paired bottoms — scroll-driven on James's desktop. */
+/** Paired bottoms scroll-driven on James's desktop. */
 export function FashionBottomsSketch({
   scrollProgress = 0,
   fit = false,

@@ -1,5 +1,5 @@
 /**
- * Apple-style "Take a closer look" — light shell, story nav, zoom camera.
+ * Apple-style "Take a closer look" light shell, story nav, zoom camera.
  */
 
 .esi-closer-apple__shell {
@@ -18,7 +18,7 @@
     box-shadow 0.62s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Story field — whole card flips pure white or pure black */
+/* Story field whole card flips pure white or pure black */
 .esi-closer-apple__shell[data-tone="light"] {
   background: #ffffff;
   color: #1d1d1f;
@@ -158,7 +158,7 @@
   }
 }
 
-/* ─── Glass overlay nav — bleed beats only ─── */
+/* ─── Glass overlay nav bleed beats only ─── */
 .esi-closer-apple__shell--bleed .esi-closer-apple__nav-overlay {
   position: absolute;
   z-index: 5;
@@ -178,7 +178,7 @@
   display: none;
 }
 
-/* Ink story — dark pills on charcoal; active expand card is solid white */
+/* Ink story dark pills on charcoal; active expand card is solid white */
 .esi-closer-apple__shell[data-tone="ink"] .esi-closer-apple__chip {
   color: #f5f5f7;
 }
@@ -230,7 +230,7 @@
   color: #ffffff;
 }
 
-/* Light story — gray bubbles on white, active card lifts white */
+/* Light story gray bubbles on white, active card lifts white */
 .esi-closer-apple__shell[data-tone="light"] .esi-closer-apple__glass-bubble,
 .esi-closer-apple__shell[data-tone="ink"] .esi-closer-apple__nav-overlay .esi-closer-apple__glass-bubble {
   background: rgba(209, 209, 214, 0.88);
@@ -285,7 +285,7 @@
   display: none;
 }
 
-/* Arrows — left of chips */
+/* Arrows left of chips */
 .esi-closer-apple__arrows {
   display: flex;
   flex-direction: column;
@@ -360,7 +360,7 @@
   width: 100%;
 }
 
-/* Glass bubble — Apple-soft frosted pill */
+/* Glass bubble Apple-soft frosted pill */
 .esi-closer-apple__glass-bubble {
   border: 1px solid rgba(0, 0, 0, 0.05);
   backdrop-filter: blur(20px) saturate(1.25);
@@ -368,7 +368,7 @@
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
 }
 
-/* Collapsed pill — tone comes from shell */
+/* Collapsed pill tone comes from shell */
 .esi-closer-apple__chip {
   display: inline-flex;
   align-items: center;
@@ -510,7 +510,7 @@
   background: #ffffff;
 }
 
-/* Solid bullet when active — not +, not − */
+/* Solid bullet when active not +, not − */
 .esi-closer-apple__chip-bullet {
   display: block;
   width: 7px;
@@ -519,7 +519,7 @@
   background: #1d1d1f;
 }
 
-/* ─── Visual stage — inherits pure story field ─── */
+/* ─── Visual stage inherits pure story field ─── */
 .esi-closer-apple__shell--bleed .esi-closer-apple__visual {
   position: absolute;
   inset: 0;
@@ -624,7 +624,7 @@
   overflow: hidden;
 }
 
-/* Story beats fit inside the box — no camera crop */
+/* Story beats fit inside the box no camera crop */
 .esi-closer-apple__stage[data-focus="machine"],
 .esi-closer-apple__stage[data-focus="diagram"],
 .esi-closer-apple__stage[data-focus="hero"],
@@ -858,7 +858,7 @@
   max-height: 78%;
 }
 
-/* Compare — full pane, cars scale to fit (no cut-off), Apple product fill */
+/* Compare full pane, cars scale to fit (no cut-off), Apple product fill */
 .esi-closer-apple__layer--compare {
   gap: 0;
   padding: 0;
@@ -992,7 +992,7 @@
   box-shadow: 0 0 0 3px rgba(29, 29, 31, 0.14);
 }
 
-/* Branch diagram nodes — solid vs ghost outline readable on white and black */
+/* Branch diagram nodes solid vs ghost outline readable on white and black */
 .esi-closer-diagram-story__node--solid {
   fill: #1d1d1f;
   stroke: none;

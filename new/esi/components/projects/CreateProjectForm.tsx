@@ -163,7 +163,7 @@ export function CreateProjectForm() {
         <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
           A <strong className="text-[var(--esi-text)]">vault</strong> is your OOO home for states (drafts and commits) and the files you attach to each
           state. Add Illustrator, InDesign, Rhino, and other files when you record
-          commits—not on this page.
+          commitsnot on this page.
         </p>
         <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
           After you create the vault, you&apos;ll open its <strong className="text-[var(--esi-text)]">Chronicle</strong> (timeline) to add the first
@@ -326,7 +326,7 @@ export function CreateProjectForm() {
               <div>
                 <p className="text-sm font-medium text-[var(--esi-text)]">Design README</p>
                 <p className="text-xs text-[var(--esi-text-muted)]">
-                  Context for viewers: intent, audience, references—not a tech README.
+                  Context for viewers: intent, audience, referencesnot a tech README.
                 </p>
               </div>
               <button

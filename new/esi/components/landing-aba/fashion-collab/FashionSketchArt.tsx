@@ -1,6 +1,6 @@
 "use client";
 
-/** Fashion dress sketches — editorial pencil → CAD lines. */
+/** Fashion dress sketches editorial pencil → CAD lines. */
 export type FashionSketchVariant = "raw" | "yours" | "theirs" | "merged";
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
   className?: string;
 };
 
-/** Editorial hero — couture pencil on paper (Robert Wun–inspired silhouette). */
+/** Editorial hero couture pencil on paper (Robert Wun-inspired silhouette). */
 function EditorialSketch() {
   return (
     <g className="esi-fc-sketch__editorial">
@@ -23,7 +23,7 @@ function EditorialSketch() {
         </clipPath>
       </defs>
 
-      {/* Croquis ghost — long legs */}
+      {/* Croquis ghost long legs */}
       <g opacity={0.14} stroke="#1a1a1a" strokeWidth="0.5" fill="none">
         <line x1="140" y1="378" x2="132" y2="455" />
         <line x1="148" y1="378" x2="156" y2="455" />
@@ -75,7 +75,7 @@ function EditorialSketch() {
         strokeWidth="1.6"
       />
 
-      {/* Wing hips — architectural */}
+      {/* Wing hips architectural */}
       <path
         d="M 88 168 L 52 148 L 38 162 L 58 182 L 88 192 Z"
         fill="rgba(0,0,0,0.04)"
@@ -134,7 +134,7 @@ function EditorialSketch() {
         ))}
       </g>
 
-      {/* Other arm — hand on hip */}
+      {/* Other arm hand on hip */}
       <path d="M 228 148 Q 236 168 238 192" fill="none" stroke="#1d1d1f" strokeWidth="2" strokeLinecap="round" />
 
       {/* Drape scribbles */}

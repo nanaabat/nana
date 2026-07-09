@@ -1,5 +1,5 @@
 /**
- * Three chapters — Apple MacBook Neo scroll reference.
+ * Three chapters Apple MacBook Neo scroll reference.
  * Left: accent headline + prose. Right: floating product visual. White field.
  */
 
@@ -45,7 +45,7 @@
   letter-spacing: -0.01em;
 }
 
-/* Neo chapter stage — split layout */
+/* Neo chapter stage split layout */
 .esi-landing__stories-sticky {
   position: sticky;
   top: 0;
@@ -418,7 +418,7 @@
   background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.14));
 }
 
-/* iPad Pro — space black: charcoal shell, hairline edge, matte glass */
+/* iPad Pro space black: charcoal shell, hairline edge, matte glass */
 .esi-chapters__tablet-scene {
   --tablet-shell: #1c1c1e;
   --tablet-shell-hi: #2c2c2e;
@@ -902,7 +902,7 @@
   display: none;
 }
 
-/* Sharp diagonal rim light — white hairline */
+/* Sharp diagonal rim light white hairline */
 .esi-chapters__tm-rimlight {
   position: absolute;
   inset: 0;
@@ -919,7 +919,7 @@
   opacity: calc(0.25 + var(--tm-turn, 0) * 0.35);
 }
 
-/* Chronicle beam — white specular */
+/* Chronicle beam white specular */
 .esi-chapters__tm-beam {
   position: absolute;
   bottom: 0;
@@ -1293,7 +1293,7 @@
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
 }
 
-/* Time Machine hero — light: side-by-side grid; dark: centered iPad column */
+/* Time Machine hero light: side-by-side grid; dark: centered iPad column */
 .esi-landing__stories-unified {
   display: grid;
   grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
@@ -1545,7 +1545,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__copy--t
   transform: none;
 }
 
-/* Together chapter — two screens, one file */
+/* Together chapter two screens, one file */
 .esi-together-sync {
   width: 100%;
   display: flex;
@@ -1798,7 +1798,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-chapters__copy--t
   border: 1px solid rgba(0, 0, 0, 0.06);
 }
 
-/* Together chapter — staged collab beat */
+/* Together chapter staged collab beat */
 .esi-hl-collab--staged .esi-hl-collab__viewport {
   position: relative;
   border-radius: 10px;

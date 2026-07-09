@@ -91,14 +91,14 @@ export async function POST(request: Request) {
           msg === "invite_required" || msg === "invite_invalid"
             ? "This invite code is not valid for beta access"
             : msg === "invite_complimentary_use_activate"
-              ? "This code activates access without payment — use Activate instead"
+              ? "This code activates access without payment use Activate instead"
               : "This invite code is not valid for beta access",
       });
     }
     if (msg === "yearly_not_configured") {
       return jsonError(request, 503, {
         code: "yearly_not_configured",
-        message: "Annual billing is not configured yet — choose Monthly or contact support",
+        message: "Annual billing is not configured yet choose Monthly or contact support",
       });
     }
     return jsonError(request, 500, { code: "checkout_failed", message: "Could not start checkout" });

@@ -26,7 +26,7 @@ const ROWS = [
   {
     name: productPages.mist.name,
     sub: "Collaboration",
-    role: "Work on the same file — live on one vault",
+    role: "Work on the same file, live on one vault",
     href: "/product/mist",
   },
 ] as const;

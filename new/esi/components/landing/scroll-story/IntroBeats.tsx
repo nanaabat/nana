@@ -12,7 +12,7 @@ function BeatShell({ layer, children }: { layer: string; children: ReactNode }) 
   );
 }
 
-/** 01 — Time machine wakes on the Chronicle dial. */
+/** 01 Time machine wakes on the Chronicle dial. */
 export function AwakenBeat() {
   return (
     <BeatShell layer="spindle">
@@ -30,7 +30,7 @@ export function AwakenBeat() {
   );
 }
 
-/** 02 — Hover CAD software → light grid workspace. */
+/** 02 Hover CAD software → light grid workspace. */
 export function OpenBeat() {
   return (
     <BeatShell layer="open">
@@ -60,7 +60,7 @@ export function OpenBeat() {
   );
 }
 
-/** 03 — CAD links to the time machine; build can begin. */
+/** 03 CAD links to the time machine; build can begin. */
 export function SyncBeat() {
   return (
     <BeatShell layer="sync">

@@ -1,4 +1,4 @@
-/** Metallic side-profile car — reads as product render, not wireframe. */
+/** Metallic side-profile car reads as product render, not wireframe. */
 import { useId } from "react";
 
 export function CloserHeroCar({

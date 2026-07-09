@@ -86,7 +86,7 @@ export async function syncVaultProjectTitle(
   if (error) throw new Error(error.message);
 }
 
-/** Bind OOO vault to Esi project — creates Esi project on first connect from Rhino. */
+/** Bind OOO vault to Esi project creates Esi project on first connect from Rhino. */
 export async function linkVaultToEsiProject(
   user: User,
   input: { vault_id: string; title?: string; fork_parent_vault_id?: string | null }

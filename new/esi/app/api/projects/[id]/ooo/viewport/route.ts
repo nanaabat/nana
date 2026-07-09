@@ -57,7 +57,7 @@ async function parseViewportBody(request: Request): Promise<ParsedViewport | { e
   return { clientEventId, label, bytes };
 }
 
-/** Rhino viewport PNG — lightweight visual for time machine spindle. */
+/** Rhino viewport PNG lightweight visual for time machine spindle. */
 export async function POST(request: Request, context: RouteContext) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

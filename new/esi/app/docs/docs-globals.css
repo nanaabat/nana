@@ -1,4 +1,4 @@
-/* Esi docs — centered chrome (landing-style free edges), scoped under .docs-root */
+/* Esi docs centered chrome (landing-style free edges), scoped under .docs-root */
 
 .docs-root {
   --docs-bg: #0b0b0b;
@@ -674,7 +674,7 @@
   }
 }
 
-/* ——— Welcome (home) page — Cursor-style hero, cards, models, resources ——— */
+/*  Welcome (home) page Cursor-style hero, cards, models, resources  */
 
 .docs-welcome-lead {
   margin-bottom: 28px;
@@ -1013,7 +1013,7 @@
   gap: 6px;
 }
 
-/* ——— Quickstart — numbered steps, accordions, prompts, next grid ——— */
+/*  Quickstart numbered steps, accordions, prompts, next grid  */
 
 .docs-quickstart-lead {
   margin-bottom: 32px;
@@ -1262,7 +1262,7 @@
   color: var(--docs-muted);
 }
 
-/* ——— Models & Pricing — */
+/*  Models & Pricing */
 
 .docs-pricing-note {
   margin-bottom: 20px;
@@ -1304,7 +1304,7 @@
   font-size: 13px;
 }
 
-/* ——— Model detail (/models-pricing/[slug]) — */
+/*  Model detail (/models-pricing/[slug]) */
 
 .docs-model-spec-wrap {
   margin: 0 0 36px;

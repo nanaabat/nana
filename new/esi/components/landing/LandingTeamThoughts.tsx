@@ -4,7 +4,7 @@ import { LandingSection } from "@/components/landing/LandingSection";
 import { TEAM_THOUGHTS } from "@/lib/copy/team-thoughts";
 import { landing } from "@/components/landing/landing-content";
 
-/** Team notes — separate from the feature changelog. */
+/** Team notes separate from the feature changelog. */
 export function LandingTeamThoughts() {
   const featured = TEAM_THOUGHTS.slice(0, 4);
 

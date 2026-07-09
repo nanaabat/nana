@@ -3,7 +3,7 @@
 import { useLayoutEffect } from "react";
 import { isLandingFreshLoad, scrollLandingToHero } from "@/lib/landing/landing-home-scroll";
 
-/** Backup pin after hydration — bootstrap script runs before paint on full loads. */
+/** Backup pin after hydration bootstrap script runs before paint on full loads. */
 export function LandingHomeScroll() {
   useLayoutEffect(() => {
     const path = window.location.pathname;

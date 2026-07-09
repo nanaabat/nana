@@ -1,5 +1,5 @@
 /**
- * Landing — keep strings short; time-machine feel lives in `LandingTimeSpine` + layout.
+ * Landing keep strings short; time-machine feel lives in `LandingTimeSpine` + layout.
  */
 import type { TimeSpineMoment } from "@/components/landing-aba/LandingTimeSpine";
 import { ESI_TAGLINE } from "@/lib/copy/brand";
@@ -13,7 +13,7 @@ export const landing = {
   },
 
   /**
-   * Hero — two lines, two textures.
+   * Hero two lines, two textures.
    * - `brandLine`: structured caps wordmark + roman version (e.g. "ESI II.I").
    * - `helloLine`: italic-serif greeting + roman version aligned with brand (e.g. "hello II.I.").
    * The contrast (geometric caps vs script italic) makes hierarchy obvious:
@@ -32,7 +32,7 @@ export const landing = {
 
   timeMachine: TIME_MACHINE_LANDING,
 
-  /** Workspace band — interactive spindle demo. */
+  /** Workspace band interactive spindle demo. */
   timeMachineDemo: {
     eyebrow: "Chronicle",
     title: ESI_TAGLINE.heading,
@@ -40,7 +40,7 @@ export const landing = {
     scrubLabel: "Scrub the Chronicle",
   },
 
-  /** Vertical spine — past → now → hint of future */
+  /** Vertical spine past → now → hint of future */
   timeSpineMoments: [
     { time: "Mon 09:14", title: "Massing study", lane: "model", kind: "past" },
     { time: "Tue 14:22", title: "Drawing set sync", lane: "drawings", kind: "past" },
@@ -59,7 +59,7 @@ export const landing = {
     line: "Pair a folder once. Commit from Esi desk. Your Chronicle updates instantly.",
   },
 
-  /** Three beats — title + hint only */
+  /** Three beats title + hint only */
   pillars: [
     { title: "Track", hint: "Every change. Automatically captured." },
     { title: "Together", hint: "One file for everyone. See teammates' edits on your screen as they work." },
@@ -87,7 +87,7 @@ export const landing = {
 
   closing: "Time, on your side.",
 
-  /** One line before changelog — try + design timeline, without saying "time travel" */
+  /** One line before changelog try + design timeline, without saying "time travel" */
   timeTravelInvite: {
     headline: "Try time design travelling.",
     cta: "Here",
@@ -96,13 +96,13 @@ export const landing = {
 
   changelog: {
     title: "Changelog",
-    lede: "Features on the timeline — what each one does and how to use it.",
+    lede: "Features on the timeline: what each one does and how to use it.",
     more: "See all features on the timeline",
   },
 
   timeTravel: {
     title: "Time travel through thoughts.",
-    lede: "Notes from the team — what we're building, why it matters, and how you can shape it.",
+    lede: "Notes from the team: what we're building, why it matters, and how you can shape it.",
     more: "See what the team is building",
   },
 

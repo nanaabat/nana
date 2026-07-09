@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 /**
- * Combine — one identical car silhouette; only the highlighted feature changes.
+ * Combine one identical car silhouette; only the highlighted feature changes.
  *
  *   YOU · door  ┐
  *               ├─ node ─ MERGE  ─→  YOU + ALEX  (one shared branch, both features)
@@ -251,7 +251,7 @@ export function MergeCombineDiagram({ variant = "highlights", drawProgress }: Di
         <g style={{ opacity: reveal(0.66) }}>{dots(laneDotStart, brLead, brAlexY, true)}</g>
       </g>
 
-      {/* cars — same silhouette throughout */}
+      {/* cars same silhouette throughout */}
       <g style={{ opacity: reveal(0.08) }}>
         <Car feature="door" cx={inX} cy={youY} scale={inScale} />
       </g>
@@ -310,7 +310,7 @@ export function MergeCombineDiagram({ variant = "highlights", drawProgress }: Di
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
- * Branch — explore two of YOUR OWN directions in parallel, shown as CAD files.
+ * Branch explore two of YOUR OWN directions in parallel, shown as CAD files.
  * ──────────────────────────────────────────────────────────────────────── */
 
 type Roofline = "base" | "fastback" | "boxy";

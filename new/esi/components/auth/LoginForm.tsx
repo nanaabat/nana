@@ -2,7 +2,7 @@
 
 /**
  * Sign-in form: Google OAuth + magic link. Uses Supabase Auth.
- * Magic link creates an account on first use — no separate sign-up page.
+ * Magic link creates an account on first use no separate sign-up page.
  */
 
 import { useState, useEffect } from "react";
@@ -49,7 +49,7 @@ export function LoginForm({
 }: {
   variant?: "login" | "signup";
   returning?: boolean;
-  /** Post-auth path — stored via /api/auth/set-next before OAuth/magic link. */
+  /** Post-auth path stored via /api/auth/set-next before OAuth/magic link. */
   authNext?: string;
 }) {
   const searchParams = useSearchParams();

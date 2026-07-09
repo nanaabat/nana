@@ -1,7 +1,7 @@
 import type { RoughCanvas } from "roughjs/bin/canvas";
 import type { Options } from "roughjs/bin/core";
 
-/** Spiral curl — editorial flourish for sleeves, straps, hair. */
+/** Spiral curl editorial flourish for sleeves, straps, hair. */
 export function drawSpiralCurl(
   rc: RoughCanvas,
   cx: number,
@@ -23,7 +23,7 @@ export function drawSpiralCurl(
   rc.path(d, style);
 }
 
-/** Scalloped hem — tiered ruffle edge. */
+/** Scalloped hem tiered ruffle edge. */
 export function drawScallopHem(
   rc: RoughCanvas,
   left: number,
@@ -65,7 +65,7 @@ export function drawRuffleTier(
   );
 }
 
-/** Fabric fold — curved crease line. */
+/** Fabric fold curved crease line. */
 export function drawFold(
   rc: RoughCanvas,
   x1: number,
@@ -85,7 +85,7 @@ export function drawFold(
   rc.path(`M ${x1} ${y1} Q ${mx} ${my} ${ex} ${ey}`, style);
 }
 
-/** Rose bloom — layered petal curls. */
+/** Rose bloom layered petal curls. */
 export function drawRoseCurl(
   rc: RoughCanvas,
   cx: number,
@@ -112,7 +112,7 @@ export function drawRoseCurl(
   }
 }
 
-/** S-curve drape trail — train / ribbon / strap. */
+/** S-curve drape trail train / ribbon / strap. */
 export function drawDrapeTrail(
   rc: RoughCanvas,
   x0: number,

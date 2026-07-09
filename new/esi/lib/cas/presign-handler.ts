@@ -10,7 +10,7 @@ const MAX_BLOB_BYTES = 5 * 1024 * 1024 * 1024; // 5 GiB ceiling (plan limits can
  * Issue a signed upload URL so the client can PUT bytes directly to Storage,
  * bypassing Vercel body limits. Path is deterministic from user + sha256.
  *
- * Use HTTP 400 for bad input / unknown project — reserve 404 for missing routes only.
+ * Use HTTP 400 for bad input / unknown project reserve 404 for missing routes only.
  */
 export async function handleCasUploadPresign(request: Request): Promise<Response> {
   const user = await getCurrentUser();

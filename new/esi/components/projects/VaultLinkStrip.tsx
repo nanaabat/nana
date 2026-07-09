@@ -31,7 +31,7 @@ export function VaultLinkStrip({ vaultUrl, vaultId }: VaultLinkStripProps) {
     <div className="mt-6 rounded-xl border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-4">
       <p className="text-sm font-medium text-[var(--esi-text)]">OOO Connect</p>
       <p className="mt-1 text-xs text-[var(--esi-text-muted)]">
-        Vault id for Connect manifest — OooConnect writes this into .ooo/config.json.
+        Vault id for Connect manifest OooConnect writes this into .ooo/config.json.
       </p>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="min-w-0 flex-1">

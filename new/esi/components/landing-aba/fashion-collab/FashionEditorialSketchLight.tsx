@@ -16,7 +16,7 @@ type Props = {
 };
 
 /**
- * Three-figure editorial sketch — rough.js ink + watercolor washes,
+ * Three-figure editorial sketch rough.js ink + watercolor washes,
  * drawn live on canvas like a fashion illustrator.
  */
 export function FashionEditorialSketchLight({ className = "" }: Props) {

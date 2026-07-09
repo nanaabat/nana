@@ -26,7 +26,7 @@ export async function sendBetaApplicationNotify(input: BetaApplicationNotifyInpu
     ? `${input.introHostName ? `${input.introHostName} · ` : ""}${input.introHostEmail}`
     : null;
 
-  const subject = `Esi Beta application — ${input.applicantEmail}`;
+  const subject = `Esi Beta application ${input.applicantEmail}`;
   const text = `New Esi beta application
 
 Applicant: ${input.applicantEmail}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Landing — "Love at first version." cinematic moment.
+ * Landing "Love at first version." cinematic moment.
  *
  * Apple's "Love at first Mac." pattern, in monochrome and with design
  * artifacts instead of laptops. Four mini canvases (v01 sketch, v05
@@ -28,11 +28,11 @@ const STROKE_DIM = "rgba(255,255,255,0.4)";
  * The 4 canvases tell ONE design's journey through Esi's time machine:
  * v01 orthographic views → v05 rough massing → v08 refined surface →
  * v12 motion simulation. A car is the example, but the pattern reads to
- * any maker — building, robot, product, prop.
+ * any maker building, robot, product, prop.
  */
 
 function CanvasV01() {
-  // v01 — orthographic four-up: FRONT · TOP · LEFT · PERSPECTIVE
+  // v01 orthographic four-up: FRONT · TOP · LEFT · PERSPECTIVE
   return (
     <svg viewBox="0 0 300 200" className="h-full w-full" aria-hidden>
       {/* Quadrant dividers */}
@@ -45,20 +45,20 @@ function CanvasV01() {
       <text x="22" y="114" fontSize="6.5" letterSpacing="2" fill="rgba(255,255,255,0.55)">LEFT</text>
       <text x="152" y="114" fontSize="6.5" letterSpacing="2" fill="rgba(255,255,255,0.55)">PERSP</text>
 
-      {/* FRONT view — narrow rectangle with two wheel circles */}
+      {/* FRONT view narrow rectangle with two wheel circles */}
       <g>
         <rect x="56" y="50" width="64" height="34" fill="none" stroke={STROKE} strokeWidth="1.2" />
         <circle cx="66" cy="86" r="5" fill="none" stroke={STROKE} strokeWidth="1" />
         <circle cx="110" cy="86" r="5" fill="none" stroke={STROKE} strokeWidth="1" />
       </g>
 
-      {/* TOP view — long rectangle */}
+      {/* TOP view long rectangle */}
       <g>
         <rect x="178" y="55" width="86" height="30" rx="6" fill="none" stroke={STROKE} strokeWidth="1.2" />
         <line x1="220" y1="55" x2="220" y2="85" stroke={STROKE_DIM} strokeWidth="1" strokeDasharray="2 2" />
       </g>
 
-      {/* LEFT view — side profile silhouette */}
+      {/* LEFT view side profile silhouette */}
       <g>
         <path d="M 30 158 L 30 142 L 50 142 L 60 130 L 100 130 L 110 142 L 130 142 L 130 158 Z"
               fill="none" stroke={STROKE} strokeWidth="1.2" />
@@ -66,7 +66,7 @@ function CanvasV01() {
         <circle cx="110" cy="158" r="5" fill="none" stroke={STROKE} strokeWidth="1" />
       </g>
 
-      {/* PERSPECTIVE — angled cube */}
+      {/* PERSPECTIVE angled cube */}
       <g>
         <rect x="180" y="142" width="60" height="30" fill="none" stroke={STROKE} strokeWidth="1.2" />
         <rect x="194" y="132" width="60" height="30" fill="none" stroke={STROKE} strokeWidth="1.2" />
@@ -79,7 +79,7 @@ function CanvasV01() {
 }
 
 function CanvasV05() {
-  // v05 — rough massing of a car form, side profile with construction lines
+  // v05 rough massing of a car form, side profile with construction lines
   return (
     <svg viewBox="0 0 300 200" className="h-full w-full" aria-hidden>
       {/* Construction baselines */}
@@ -105,7 +105,7 @@ function CanvasV05() {
 }
 
 function CanvasV08() {
-  // v08 — refined surface, smoother curves, finer detail
+  // v08 refined surface, smoother curves, finer detail
   return (
     <svg viewBox="0 0 300 200" className="h-full w-full" aria-hidden>
       <line x1="20" y1="160" x2="280" y2="160" stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
@@ -139,7 +139,7 @@ function CanvasV08() {
 }
 
 function CanvasV12() {
-  // v12 — final presentation, car in motion (simulation/drive test)
+  // v12 final presentation, car in motion (simulation/drive test)
   return (
     <svg viewBox="0 0 300 200" className="h-full w-full" aria-hidden>
       {/* Ground line */}
@@ -159,7 +159,7 @@ function CanvasV12() {
       <path d="M 116 124 C 146 96, 212 96, 234 124 Z"
             fill="rgba(20,22,28,0.7)" stroke={STROKE_DIM} strokeWidth="1" />
 
-      {/* Wheels — extra ring suggests motion blur */}
+      {/* Wheels extra ring suggests motion blur */}
       <circle cx="100" cy="162" r="13" fill="rgba(20,22,28,0.95)" stroke={STROKE} strokeWidth="1.2" />
       <circle cx="100" cy="162" r="6"  fill="none" stroke={STROKE_DIM} strokeWidth="0.8" />
       <circle cx="100" cy="162" r="10" fill="none" stroke={STROKE_DIM} strokeWidth="0.6" strokeDasharray="2 2" />

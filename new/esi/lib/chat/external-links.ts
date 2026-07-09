@@ -35,7 +35,7 @@ export function iMessageUrl(text: string): string | null {
 
 export function chatExternalLinks(channelLabel: string, context: "lounge" | "team"): ChatExternalLinks {
   const place = context === "team" ? "Esi team chat" : "Esi Beta Lounge";
-  const text = `Hi — I'm in ${place} (#${channelLabel}) and wanted to connect.`;
+  const text = `Hi I'm in ${place} (#${channelLabel}) and wanted to connect.`;
   return {
     video_meet_url: defaultVideoMeetUrl(),
     whatsapp_url: whatsAppUrl(text),

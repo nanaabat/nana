@@ -27,9 +27,9 @@ type LandingPageProps = {
 };
 
 /**
- * Landing — "Hello, I." era.
+ * Landing "Hello, I." era.
  * - Apple-style hero: eyebrow (Esi · I) → script greeting → [ Begin ] → time machine.
- * - Time machine visual is the hook — not a product screenshot.
+ * - Time machine visual is the hook not a product screenshot.
  * - Pillars · how-it-works · workspace peek · desktop · closing.
  */
 export default async function LandingPage({ searchParams }: LandingPageProps) {
@@ -91,7 +91,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
           </div>
         </header>
 
-        {/* Hero — "Hello, II.II." Fits the first viewport without scrolling. */}
+        {/* Hero "Hello, II.II." Fits the first viewport without scrolling. */}
         <section className="esi-landing__hero relative overflow-hidden px-6 md:px-10">
           <div className="esi-landing__hero-glow pointer-events-none absolute inset-0" aria-hidden />
           <div className="esi-landing__hero-motion relative mx-auto flex w-full max-w-5xl flex-col items-center text-center">
@@ -128,13 +128,13 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
           </div>
         </section>
 
-        {/* Get the highlights — carousel of 5 features */}
+        {/* Get the highlights carousel of 5 features */}
         <LandingHighlights />
 
-        {/* "Look closer." — click-driven feature explorer */}
+        {/* "Look closer." click-driven feature explorer */}
         <LandingCloserLook />
 
-        {/* OOO — the memory infrastructure behind Esi. Pure typography beat. */}
+        {/* OOO the memory infrastructure behind Esi. Pure typography beat. */}
         <section className="esi-landing__engine" id="ooo" aria-labelledby="engine-title">
           <div className="esi-landing__engine-inner">
             <p className="esi-landing__engine-eyebrow">OOO</p>
@@ -144,7 +144,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
             </h2>
             <p className="esi-landing__engine-sub">
               OOO is the memory infrastructure under Esi. After every save,
-              your past, present, and future are held side by side — one
+              your past, present, and future are held side by side one
               continuous timeline you can travel any moment. Nothing you make
               is ever just gone.
             </p>
@@ -156,10 +156,10 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
           </div>
         </section>
 
-        {/* "Scroll to travel." — scroll-driven scrubby time machine */}
+        {/* "Scroll to travel." scroll-driven scrubby time machine */}
         <LandingScrollMachineRebuilt />
 
-        {/* "Love at first version." — cinematic 4-corner reveal */}
+        {/* "Love at first version." cinematic 4-corner reveal */}
         <LandingFilm ctaHref={primaryCtaHref} ctaLabel={primaryCtaLabel} />
 
         {/* Track / Revisit / Evolve */}
@@ -210,7 +210,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
           </div>
         </LandingSection>
 
-        {/* How it works — 3 steps */}
+        {/* How it works 3 steps */}
         <LandingSection id="how" className="esi-landing__band-pop">
           <div className="mx-auto max-w-6xl">
             <div className="mb-10 max-w-2xl">
@@ -235,7 +235,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
           </div>
         </LandingSection>
 
-        {/* Workspace peek — actual product, after the concept lands */}
+        {/* Workspace peek actual product, after the concept lands */}
         <LandingSection id="workspace" className="esi-landing__band-pop">
           <div className="mx-auto max-w-6xl">
             <div className="mb-8 max-w-2xl">
@@ -275,7 +275,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
           </div>
         </LandingSection>
 
-        {/* Formats — compact, no boxes */}
+        {/* Formats compact, no boxes */}
         <LandingSection className="esi-landing__band-pop">
           <div className="mx-auto max-w-4xl text-center">
             <p className="font-mono text-[0.65rem] uppercase tracking-[0.24em] text-[var(--esi-text-muted)]">
@@ -297,7 +297,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
               {landing.closing}
             </h2>
             <p className="mt-4 text-sm text-[var(--esi-text-muted)] md:text-base">
-              Open a vault and start the clock — your design, every step it took.
+              Open a vault and start the clock your design, every step it took.
             </p>
             <Link href={primaryCtaHref} className="esi-landing__begin group mt-8 inline-flex">
               <span className="esi-landing__begin-bracket" aria-hidden>[</span>

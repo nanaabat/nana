@@ -1,5 +1,5 @@
 /**
- * Theme-aware SVG ink — uses --esi-tm-ink-* tokens from theme-forced.css.
+ * Theme-aware SVG ink uses --esi-tm-ink-* tokens from theme-forced.css.
  * Works in SVG presentation attributes (stroke, fill) on modern browsers.
  */
 

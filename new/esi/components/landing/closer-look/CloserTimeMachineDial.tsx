@@ -29,7 +29,7 @@ type Props = {
   activeIdx: number;
 };
 
-/** Readable Chronicle dial for closer look — high contrast, labeled saves. */
+/** Readable Chronicle dial for closer look high contrast, labeled saves. */
 export function CloserTimeMachineDial({ activeIdx }: Props) {
   const idx = Math.max(0, Math.min(11, activeIdx));
   const stamp = `v${String(idx + 1).padStart(2, "0")}`;

@@ -9,7 +9,7 @@ type VaultConnectBannerProps = {
   variant?: "compact" | "full";
 };
 
-/** Empty vault — OooConnect binds the folder; no CLI wall on every vault click. */
+/** Empty vault OooConnect binds the folder; no CLI wall on every vault click. */
 export function VaultConnectBanner({ vaultTitle, vaultId, variant = "compact" }: VaultConnectBannerProps) {
   const isFull = variant === "full";
 
@@ -28,7 +28,7 @@ export function VaultConnectBanner({ vaultTitle, vaultId, variant = "compact" }:
       <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
         <strong className="text-[var(--esi-text)]">{vaultTitle}</strong> is linked on web. In Rhino,
         open your saved file and run <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">OooConnect</code>{" "}
-        — it writes <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">.ooo/config.json</code> and
+        it writes <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">.ooo/config.json</code> and
         History appears here. {OOO_CONNECT_COPY.bind}
       </p>
 
@@ -57,7 +57,7 @@ export function VaultConnectBanner({ vaultTitle, vaultId, variant = "compact" }:
         <p className="mt-4 text-xs text-[var(--esi-text-muted)]">{OOO_CONNECT_COPY.legacyUpload}</p>
       ) : (
         <p className="mt-4 text-xs text-[var(--esi-text-muted)]">
-          Vault id <code className="rounded bg-[var(--esi-bg)] px-1">{vaultId}</code> — copied into
+          Vault id <code className="rounded bg-[var(--esi-bg)] px-1">{vaultId}</code> copied into
           Connect automatically.{" "}
           <Link href={`/projects/${vaultId}?setup=1#connect`} className="text-[var(--esi-accent)] hover:underline">
             Advanced setup

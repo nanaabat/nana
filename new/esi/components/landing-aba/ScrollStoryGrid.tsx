@@ -1,4 +1,4 @@
-/** Shared dashed grid — the only “background” on scroll-story scenes. */
+/** Shared dashed grid the only “background” on scroll-story scenes. */
 export function ScrollStoryGrid({ className = "" }: { className?: string }) {
   return (
     <div className={`esi-landing__sm-grid-field${className ? ` ${className}` : ""}`} aria-hidden>

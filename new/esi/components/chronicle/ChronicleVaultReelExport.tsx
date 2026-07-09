@@ -81,7 +81,7 @@ export function ChronicleVaultReelExport({ projectTitle, frames, creatorHandle }
 
   const exportReel = useCallback(async () => {
     if (imageFrames.length < 2) {
-      setError("Need at least 2 viewport captures — keep modeling in Rhino, then try again.");
+      setError("Need at least 2 viewport captures keep modeling in Rhino, then try again.");
       return;
     }
 
@@ -136,7 +136,7 @@ export function ChronicleVaultReelExport({ projectTitle, frames, creatorHandle }
       a.download = `esi-vault-${slug}.webm`;
       a.click();
       URL.revokeObjectURL(a.href);
-      setProgress("Saved — upload to TikTok, Reels, or Shorts.");
+      setProgress("Saved upload to TikTok, Reels, or Shorts.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Export failed");
     } finally {
@@ -168,7 +168,7 @@ export function ChronicleVaultReelExport({ projectTitle, frames, creatorHandle }
                   and <strong>@{creatorHandle.replace(/^@/, "")}</strong>
                 </>
               ) : null}{" "}
-              — ready for TikTok, Reels, or Shorts.
+              ready for TikTok, Reels, or Shorts.
             </p>
             {error ? <p className="esi-vault-reel-modal__error">{error}</p> : null}
             {progress ? <p className="esi-vault-reel-modal__progress">{progress}</p> : null}
