@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { CareersHeroVisual } from "@/components/careers/CareersHeroVisual";
 import {
   careersHero,
   careersLocations,
@@ -31,11 +32,7 @@ export function CareersIndexClient() {
             <span aria-hidden> →</span>
           </a>
         </div>
-        <div className="esi-careers-hero-grid__visual" aria-hidden>
-          <div className="esi-careers-hero-grid__visual-frame">
-            <p className="esi-careers-hero-grid__visual-caption">{careersHero.visualCaption}</p>
-          </div>
-        </div>
+        <CareersHeroVisual />
       </div>
 
       <section
