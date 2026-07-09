@@ -19,7 +19,7 @@ export function DocsHelpPage() {
 
       <h2 id="models">Models</h2>
       <p className="docs-prose">
-        <strong>Echo</strong> (past → present), <strong>Orwrd</strong> (present → future), and <strong>Tinum</strong>{" "}
+        <strong>Echo</strong> (past → present), <strong>Orwrd</strong> (present → future), and <strong>Inum</strong>{" "}
         (multi-universe scrub) are product models on one Chronicle — not chat LLMs. See{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
           Models

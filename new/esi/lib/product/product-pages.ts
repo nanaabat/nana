@@ -1,5 +1,5 @@
 /**
- * Public Product pages — ECHO, ORWRD, TINUM, ENTERPRISE.
+ * Public Product pages — ECHO, ORWRD, INUM, ENTERPRISE.
  * Lead with general creative-versioning story; CAD / tool specifics only in `worksWith`.
  */
 
@@ -7,7 +7,7 @@ import { ESI_DESK } from "@/lib/copy/brand";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
 import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
 
-export type ProductSlug = "echo" | "orwrd" | "tinum" | "enterprise";
+export type ProductSlug = "echo" | "orwrd" | "inum" | "enterprise";
 
 export type ProductFeature = {
   id: string;
@@ -67,13 +67,13 @@ export type ProductMockupId =
   | "orwrd-lineage"
   | "orwrd-license"
   | "orwrd-merge"
-  | "tinum-hero"
-  | "tinum-scrub"
-  | "tinum-compare"
-  | "tinum-phases"
-  | "tinum-web"
-  | "tinum-desk"
-  | "tinum-restore"
+  | "inum-hero"
+  | "inum-scrub"
+  | "inum-compare"
+  | "inum-phases"
+  | "inum-web"
+  | "inum-desk"
+  | "inum-restore"
   | "enterprise-hero"
   | "enterprise-org"
   | "enterprise-sso"
@@ -111,7 +111,7 @@ export type ProductPageData = {
   trustedLine: string;
 };
 
-export const PRODUCT_SLUGS: ProductSlug[] = ["echo", "orwrd", "tinum", "enterprise"];
+export const PRODUCT_SLUGS: ProductSlug[] = ["echo", "orwrd", "inum", "enterprise"];
 
 const ENTERPRISE_WAITLIST = buildWaitlistPath("enterprise");
 
@@ -162,7 +162,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         title: "Moment timeline",
         body: "Each save becomes a moment on the Chronicle. Labels, diffs, and restore points stay in order.",
         linkLabel: "See Chronicle",
-        linkHref: "/product/tinum",
+        linkHref: "/product/inum",
         mockup: "echo-timeline",
       },
       {
@@ -250,12 +250,12 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         mockup: "orwrd-inherit",
       },
       {
-        id: "tinum",
-        title: "TINUM",
+        id: "inum",
+        title: "INUM",
         body: "Move across tools and surfaces without manual handoffs — one interconnected Chronicle.",
-        linkLabel: "Explore TINUM",
-        linkHref: "/product/tinum",
-        mockup: "tinum-scrub",
+        linkLabel: "Explore INUM",
+        linkHref: "/product/inum",
+        mockup: "inum-scrub",
       },
       {
         id: "enterprise",
@@ -360,7 +360,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         title: "Parent → child",
         body: "Child to grandchild, nothing starts from zero. The spine shows how ideas descended into the future.",
         linkLabel: "Chronicle",
-        linkHref: "/product/tinum",
+        linkHref: "/product/inum",
         mockup: "orwrd-lineage",
       },
       {
@@ -437,7 +437,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
     ],
     extendHeading: "Extend the line",
-    extendSub: "ORWRD sits on Echo moments and TINUM interconnect.",
+    extendSub: "ORWRD sits on Echo moments and INUM interconnect.",
     extend: [
       {
         id: "echo",
@@ -448,12 +448,12 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         mockup: "echo-timeline",
       },
       {
-        id: "tinum",
-        title: "TINUM",
+        id: "inum",
+        title: "INUM",
         body: "Move the same lineage across tools and surfaces — then inherit from the right mark.",
-        linkLabel: "Explore TINUM",
-        linkHref: "/product/tinum",
-        mockup: "tinum-scrub",
+        linkLabel: "Explore INUM",
+        linkHref: "/product/inum",
+        mockup: "inum-scrub",
       },
       {
         id: "enterprise",
@@ -512,16 +512,16 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     trustedLine: "Lineage for teams that branch for real.",
   },
 
-  tinum: {
-    slug: "tinum",
-    name: "TINUM",
-    eyebrow: "Tinum · Multi-universe",
+  inum: {
+    slug: "inum",
+    name: "INUM",
+    eyebrow: "Inum · Multi-universe",
     headline: "Multi-universe movement across your work.",
     subhead:
       "Move between surfaces and tools without the save-and-open handoff. One interconnected Chronicle — scrub, compare, restore.",
     primaryCta: { label: "Open Studio", href: "/studio" },
     secondaryCta: { label: "Begin", href: BEGIN_PATH },
-    heroMockup: "tinum-hero",
+    heroMockup: "inum-hero",
     surfacesHeading: "Everywhere you scrub",
     surfacesSub: "One agent across Studio, desk, and the dial.",
     surfaces: [
@@ -531,7 +531,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Scrub the spindle in the browser. Checkpoints orbit the dial — each mark a version.",
         linkLabel: "Open Studio",
         linkHref: "/studio",
-        mockup: "tinum-web",
+        mockup: "inum-web",
       },
       {
         id: "desk",
@@ -539,7 +539,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Pair a folder once. Commit from desk. Chronicle updates instantly — no export-import ritual.",
         linkLabel: "Get Esi desk",
         linkHref: "/download/desktop",
-        mockup: "tinum-desk",
+        mockup: "inum-desk",
       },
       {
         id: "connect",
@@ -551,7 +551,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
     ],
     understandHeading: "Interconnected without the handoff tax",
-    understandSub: "TINUM indexes every commit so you never re-save and re-open just to move universes.",
+    understandSub: "INUM indexes every commit so you never re-save and re-open just to move universes.",
     features: [
       {
         id: "scrub",
@@ -559,7 +559,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Drag or scroll through checkpoints. The viewport shows the work at every moment.",
         linkLabel: "Try demo",
         linkHref: "/#workspace",
-        mockup: "tinum-scrub",
+        mockup: "inum-scrub",
       },
       {
         id: "compare",
@@ -567,7 +567,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Two versions side by side. Changes highlighted so you know what moved.",
         linkLabel: "Closer look",
         linkHref: "/#workspace",
-        mockup: "tinum-compare",
+        mockup: "inum-compare",
       },
       {
         id: "phases",
@@ -575,7 +575,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Phases on the machine: SKETCH, BUILD, REFINE, LAUNCH — always in order, across lanes.",
         linkLabel: "Studio",
         linkHref: "/studio",
-        mockup: "tinum-phases",
+        mockup: "inum-phases",
       },
     ],
     lifecycleHeading: "Spans the full development lifecycle",
@@ -587,7 +587,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Every save lands on one timeline, always in order — across tools and lanes.",
         linkLabel: "Begin",
         linkHref: BEGIN_PATH,
-        mockup: "tinum-phases",
+        mockup: "inum-phases",
       },
       {
         id: "design",
@@ -595,7 +595,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Jump surfaces without the manual handoff loop. Branch and merge stay intact.",
         linkLabel: "ORWRD",
         linkHref: "/product/orwrd",
-        mockup: "tinum-compare",
+        mockup: "inum-compare",
       },
       {
         id: "debug",
@@ -603,7 +603,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Land any checkpoint — files, previews, and metadata come back together.",
         linkLabel: "Open Studio",
         linkHref: "/studio",
-        mockup: "tinum-restore",
+        mockup: "inum-restore",
       },
     ],
     equippedHeading: "Equipped for real creative engineering",
@@ -615,7 +615,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Pair the folder, keep working in your tools. No second home to maintain by hand.",
         linkLabel: "Formats",
         linkHref: "/#desktop",
-        mockup: "tinum-desk",
+        mockup: "inum-desk",
       },
       {
         id: "checkpoints",
@@ -623,7 +623,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "See how the project evolved. Roll back to a previous snapshot anytime.",
         linkLabel: "Studio",
         linkHref: "/studio",
-        mockup: "tinum-restore",
+        mockup: "inum-restore",
       },
       {
         id: "context",
@@ -631,11 +631,11 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         body: "Jump to a phase, a lane, or a labeled moment — then scrub from there.",
         linkLabel: "Demo",
         linkHref: "/#workspace",
-        mockup: "tinum-scrub",
+        mockup: "inum-scrub",
       },
     ],
     extendHeading: "Extend the line",
-    extendSub: "TINUM is the interconnect. Echo and ORWRD feed it.",
+    extendSub: "INUM is the interconnect. Echo and ORWRD feed it.",
     extend: [
       {
         id: "echo",
@@ -680,7 +680,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         linkHref: "/docs",
       },
       {
-        id: "desk-tinum",
+        id: "desk-inum",
         title: ESI_DESK,
         body: "Pair once on Windows. Desk commits from disk; Studio scrubs the interconnected Chronicle.",
         linkLabel: "Download desk",
@@ -749,7 +749,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
     ],
     understandHeading: "Stop losing studio memory",
-    understandSub: "Enterprise keeps Echo, ORWRD, and TINUM under one governed roof.",
+    understandSub: "Enterprise keeps Echo, ORWRD, and INUM under one governed roof.",
     features: [
       {
         id: "boundary",
@@ -770,7 +770,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "scale",
         title: "Scale the product line",
-        body: "Same Echo / ORWRD / TINUM story — with admin controls, higher limits, and priority paths.",
+        body: "Same Echo / ORWRD / INUM story — with admin controls, higher limits, and priority paths.",
         linkLabel: "Models",
         linkHref: "/docs",
         mockup: "enterprise-org",
@@ -782,7 +782,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "pilot",
         title: "Pilot",
-        body: "Run Echo + TINUM with a design team. Prove restore and review before you go org-wide.",
+        body: "Run Echo + INUM with a design team. Prove restore and review before you go org-wide.",
         linkLabel: "Begin",
         linkHref: BEGIN_PATH,
         mockup: "echo-studio",
@@ -833,7 +833,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
     ],
     extendHeading: "The full product line",
-    extendSub: "Enterprise wraps Echo, ORWRD, and TINUM for the organization.",
+    extendSub: "Enterprise wraps Echo, ORWRD, and INUM for the organization.",
     extend: [
       {
         id: "echo",
@@ -852,12 +852,12 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         mockup: "orwrd-hero",
       },
       {
-        id: "tinum",
-        title: "TINUM",
+        id: "inum",
+        title: "INUM",
         body: "Scrub and restore across offices on one interconnected dial.",
-        linkLabel: "Explore TINUM",
-        linkHref: "/product/tinum",
-        mockup: "tinum-hero",
+        linkLabel: "Explore INUM",
+        linkHref: "/product/inum",
+        mockup: "inum-hero",
       },
     ],
     worksWithHeading: "Works with the tools your studios already use",
@@ -910,7 +910,8 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
 };
 
 export function getProductPage(slug: string): ProductPageData | null {
-  if (slug === "echo" || slug === "orwrd" || slug === "tinum" || slug === "enterprise") {
+  if (slug === "tinum") return productPages.inum;
+  if (slug === "echo" || slug === "orwrd" || slug === "inum" || slug === "enterprise") {
     return productPages[slug];
   }
   return null;

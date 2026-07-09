@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: "Esi Documentation — Esi Docs",
       description:
-        "Esi is a design time machine: vault memory, Echo, Orwrd, Tinum, and workflows on web and desk.",
+        "Esi is a design time machine: vault memory, Echo, Orwrd, Inum, and workflows on web and desk.",
     };
   }
   if (path === "get-started/quickstart") {
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "get-started/models-pricing") {
     return {
       title: "Models — Esi Docs",
-      description: "Echo, Orwrd, and Tinum — Esi’s three product models for history, lineage, and time travel.",
+      description: "Echo, Orwrd, and Inum — Esi’s three product models for history, lineage, and time travel.",
     };
   }
   if (path.startsWith("get-started/models-pricing/")) {
@@ -82,7 +82,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "help") {
     return {
       title: "Help & support — Esi Docs",
-      description: "Echo, Orwrd, Tinum, vaults, billing, and support.",
+      description: "Echo, Orwrd, Inum, vaults, billing, and support.",
     };
   }
   const title = path

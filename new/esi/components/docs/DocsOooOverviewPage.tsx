@@ -56,8 +56,8 @@ export function DocsOooOverviewPage() {
           </Link>
         </li>
         <li>
-          <strong>Tinum</strong> — multi-universe: scrub, compare, restore across surfaces.{" "}
-          <Link href="/docs/get-started/models-pricing/tinum" className="docs-inline-link">
+          <strong>Inum</strong> — multi-universe: scrub, compare, restore across surfaces.{" "}
+          <Link href="/docs/get-started/models-pricing/inum" className="docs-inline-link">
             Docs
           </Link>
         </li>
@@ -102,7 +102,7 @@ export function DocsOooOverviewPage() {
         </Link>
         <Link href="/docs/get-started/models-pricing" className="docs-welcome-resource-card">
           <span className="docs-welcome-resource-title">Models</span>
-          <span className="docs-welcome-resource-desc">Echo, Orwrd, Tinum.</span>
+          <span className="docs-welcome-resource-desc">Echo, Orwrd, Inum.</span>
         </Link>
         <Link href="/docs/help" className="docs-welcome-resource-card">
           <span className="docs-welcome-resource-title">Help</span>

@@ -20,6 +20,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      { source: "/product/tinum", destination: "/product/inum", permanent: true },
+      {
+        source: "/docs/get-started/models-pricing/tinum",
+        destination: "/docs/get-started/models-pricing/inum",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/demo", destination: "/explore" },

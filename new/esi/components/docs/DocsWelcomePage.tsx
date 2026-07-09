@@ -54,7 +54,7 @@ export function DocsWelcomePage() {
           </span>
           <span className="docs-welcome-card-title">Models</span>
           <span className="docs-welcome-card-desc">
-            Echo (past → present), Orwrd (present → future), Tinum (multi-universe scrub).
+            Echo (past → present), Orwrd (present → future), Inum (multi-universe scrub).
           </span>
         </Link>
         <Link href="/changelog" className="docs-welcome-start-card">
