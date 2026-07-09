@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { WorkspaceModeSwitch } from "@/components/layout/WorkspaceModeSwitch";
+import {
+  WorkspaceSectionTabs,
+  type WorkspaceSectionTab,
+} from "@/components/layout/WorkspaceSectionTabs";
 
 type WorkspaceHeaderProps = {
   eyebrow?: string;
   title: string;
   primaryAction?: { label: string; href: string };
   secondaryAction?: { label: string; href: string };
+  tabs?: WorkspaceSectionTab[];
+  tabsLabel?: string;
+  hidden?: boolean;
 };
 
 export function WorkspaceHeader({
@@ -16,9 +21,11 @@ export function WorkspaceHeader({
   title,
   primaryAction,
   secondaryAction,
+  tabs,
+  tabsLabel = "Section",
+  hidden = false,
 }: WorkspaceHeaderProps) {
-  const pathname = usePathname() ?? "";
-  const showMode = pathname === "/dashboard" || pathname === "/studio";
+  if (hidden) return null;
 
   return (
     <header className="esi-workspace__header" role="banner">
@@ -27,9 +34,9 @@ export function WorkspaceHeader({
         <h1 className="esi-workspace__header-title">{title}</h1>
       </div>
 
-      {showMode ? (
+      {tabs && tabs.length > 0 ? (
         <div className="esi-workspace__header-center">
-          <WorkspaceModeSwitch />
+          <WorkspaceSectionTabs tabs={tabs} ariaLabel={tabsLabel} />
         </div>
       ) : null}
 

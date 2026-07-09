@@ -14,8 +14,8 @@ const NAV_PRIVATE = [
 
 const NAV_ACCOUNT = [
   { href: "/activity", label: "Esi pulse" },
-  { href: "/billing", label: "Billing & Plan" },
-  { href: "/settings", label: "Settings" },
+  { href: "/account/plan", label: "Plan" },
+  { href: "/account/profile", label: "Profile" },
 ] as const;
 
 interface SidebarProps {

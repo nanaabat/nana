@@ -90,10 +90,10 @@ export function BetaSignupForm({ initialCode = "", isLoggedIn }: BetaSignupFormP
 
       {checking && <p className="text-xs text-[var(--esi-text-muted)]">Checking code…</p>}
       {!checking && valid === true && !complimentary && (
-        <p className="text-xs text-[var(--esi-text-muted)]">Invite code is valid — proceed to subscribe.</p>
+        <p className="text-xs text-[var(--esi-text-muted)]">Invite code is valid. Proceed to subscribe.</p>
       )}
       {!checking && valid === true && complimentary && (
-        <p className="text-xs text-[var(--esi-text-muted)]">Test access code — no payment required.</p>
+        <p className="text-xs text-[var(--esi-text-muted)]">Test access code. No payment required.</p>
       )}
       {!checking && valid === false && (
         <p className="text-xs text-red-600">
@@ -117,7 +117,7 @@ export function BetaSignupForm({ initialCode = "", isLoggedIn }: BetaSignupFormP
         <Button variant="primary" disabled={!valid || loading} onClick={continueAccess}>
           {complimentary
             ? "Activate beta access"
-            : `Continue to payment — $${BETA_PRICE_USD}/mo`}
+            : `Continue to payment: $${BETA_PRICE_USD}/mo`}
         </Button>
       )}
 
@@ -126,7 +126,7 @@ export function BetaSignupForm({ initialCode = "", isLoggedIn }: BetaSignupFormP
       <p className="text-xs text-[var(--esi-text-muted)]">{BETA_PRICE_FOOTNOTE}</p>
 
       <p className="text-xs text-[var(--esi-text-muted)]">
-        Already subscribed? <Link href="/billing">Billing</Link>
+        Already subscribed? <Link href="/account/plan">Plan</Link>
       </p>
     </div>
   );

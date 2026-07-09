@@ -45,7 +45,7 @@ export function PublicProfileHeader({ profile, publicUrl, stats }: PublicProfile
                   View public page
                 </Link>
               ) : null}
-              <Link href="/settings" className="esi-feed__edit-profile">
+              <Link href="/account/profile" className="esi-feed__edit-profile">
                 Edit profile
               </Link>
             </div>

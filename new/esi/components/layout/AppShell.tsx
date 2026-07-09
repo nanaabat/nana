@@ -1,5 +1,7 @@
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { WorkspaceRail } from "./WorkspaceRail";
+import type { WorkspaceSectionTab } from "./WorkspaceSectionTabs";
+import type { WorkspaceChromeMode } from "@/lib/workspace/nav";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -12,6 +14,9 @@ interface AppShellProps {
   planLabel: string;
   isAdmin?: boolean;
   isBetaEngineer?: boolean;
+  chromeMode?: WorkspaceChromeMode;
+  sectionTabs?: WorkspaceSectionTab[];
+  sectionTabsLabel?: string;
 }
 
 export function AppShell({
@@ -25,9 +30,14 @@ export function AppShell({
   planLabel,
   isAdmin = false,
   isBetaEngineer = false,
+  chromeMode = "standard",
+  sectionTabs,
+  sectionTabsLabel,
 }: AppShellProps) {
+  const nested = chromeMode === "nested";
+
   return (
-      <div className="esi-workspace">
+    <div className={`esi-workspace esi-workspace--${chromeMode}`}>
       <WorkspaceRail
         userName={userDisplayName}
         userEmail={userEmail}
@@ -41,6 +51,9 @@ export function AppShell({
           title={pageTitle}
           primaryAction={primaryAction}
           secondaryAction={secondaryAction}
+          tabs={sectionTabs}
+          tabsLabel={sectionTabsLabel}
+          hidden={nested}
         />
         <main className="esi-workspace__content" role="main">
           <div className="esi-workspace__canvas">{children}</div>

@@ -134,7 +134,7 @@ export function WelcomeOnboarding({
       </button>
 
       <p className="esi-signup__hint">
-        You can edit this anytime in <Link href="/settings">Settings</Link>. Pro features like the private time
+        You can edit this anytime in <Link href="/account/profile">Settings</Link>. Pro features like the private time
         machine stay on the paid plan.
       </p>
     </form>

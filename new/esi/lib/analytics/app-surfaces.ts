@@ -38,8 +38,12 @@ export function surfaceForPath(pathname: string): SurfaceMatch {
   if (normalized === "/projects") return { surface: "vaults", feature: "vault_list" };
   if (normalized.startsWith("/projects/")) return { surface: "vault", feature: "vault_timeline" };
   if (normalized === "/activity") return { surface: "pulse", feature: "activity_heatmap" };
-  if (normalized === "/billing") return { surface: "billing", feature: "plan" };
-  if (normalized === "/settings") return { surface: "settings" };
+  if (normalized === "/billing" || normalized === "/account/plan") {
+    return { surface: "billing", feature: "plan" };
+  }
+  if (normalized === "/settings" || normalized.startsWith("/account")) {
+    return { surface: "settings" };
+  }
   if (normalized === "/admin") return { surface: "admin" };
   if (normalized === "/team-chat") return { surface: "admin", feature: "team_chat" };
   if (normalized === "/changelog") return { surface: "changelog" };

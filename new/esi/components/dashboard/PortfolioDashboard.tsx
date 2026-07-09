@@ -71,7 +71,7 @@ export function PortfolioDashboard({ signedIn = false }: { signedIn?: boolean })
           <Link href="/studio" className="esi-portfolio__link">
             Time machine
           </Link>
-          <Link href="/settings" className="esi-portfolio__link esi-portfolio__link--primary">
+          <Link href="/account/profile" className="esi-portfolio__link esi-portfolio__link--primary">
             Settings
           </Link>
         </div>

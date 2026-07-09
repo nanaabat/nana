@@ -1,5 +1,5 @@
 /**
- * Signed-in workspace — uses --esi-bg tokens (light/dark via html[data-esi-theme]).
+ * Signed-in workspace uses --esi-bg tokens (light/dark via html[data-esi-theme]).
  */
 
 html:has(.esi-workspace) body {
@@ -278,6 +278,176 @@ html:has(.esi-workspace) body {
 .esi-workspace__canvas {
   max-width: 68rem;
   margin-inline: auto;
+}
+
+.esi-workspace--work .esi-workspace__canvas {
+  max-width: 80rem;
+}
+
+.esi-workspace--nested .esi-workspace__content {
+  padding: 0.85rem 1rem 1.25rem;
+}
+
+.esi-workspace--nested .esi-workspace__canvas {
+  max-width: none;
+  margin-inline: 0;
+}
+
+.esi-workspace--account .esi-workspace__canvas {
+  max-width: 56rem;
+}
+
+/* Account panel */
+.esi-account-panel {
+  color: var(--esi-text);
+}
+
+.esi-account-panel__lede {
+  margin: 0 0 1.35rem;
+  max-width: 36rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--esi-text-muted);
+}
+
+.esi-account-panel__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.esi-account-panel__aside {
+  max-width: 28rem;
+}
+
+.esi-account-panel__aside--wide {
+  max-width: 36rem;
+}
+
+/* Shared section shell (Settings / lounge density) */
+.esi-section-shell {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 0;
+  border: 0;
+  border-radius: var(--esi-workspace-radius-lg, 0.9rem);
+  background: var(--esi-surface, var(--esi-bg));
+  overflow: hidden;
+  min-height: 28rem;
+}
+
+.esi-section-shell__rail {
+  border-right: 0;
+  padding: 1rem 0.65rem;
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
+}
+
+.esi-section-shell__rail-label {
+  margin: 0 0.55rem 0.55rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-section-shell__rail-label--spaced {
+  margin-top: 1.1rem;
+}
+
+.esi-section-shell__rail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.esi-section-shell__rail-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--esi-text-muted);
+  font-family: var(--esi-font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.esi-section-shell__rail-item:hover {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-section-shell__rail-item.is-active {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+}
+
+.esi-section-shell__rail-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.esi-section-shell__rail-title {
+  min-width: 0;
+}
+
+.esi-section-shell__rail-hint {
+  font-size: 0.68rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--esi-text-muted);
+}
+
+.esi-section-shell__rail-badge {
+  flex-shrink: 0;
+  margin-top: 0.12rem;
+  border: 1px solid var(--esi-border-subtle, transparent);
+  border-radius: var(--esi-workspace-radius-pill, 9999px);
+  padding: 0.12rem 0.45rem;
+  font-family: var(--esi-font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-section-shell__main {
+  padding: 1.25rem 1.35rem 1.5rem;
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  .esi-section-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .esi-section-shell__rail {
+    border-bottom: 0;
+    padding-bottom: 0.35rem;
+  }
+
+  .esi-section-shell__rail-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .esi-section-shell__rail-item {
+    width: auto;
+  }
 }
 
 .esi-workspace-hero {
@@ -569,7 +739,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   border-color: var(--esi-accent);
 }
 
-/* Machine — vault project lives in the viewport */
+/* Machine vault project lives in the viewport */
 
 .esi-tm-machine {
   position: relative;
@@ -678,7 +848,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   background: rgba(255, 255, 255, 0.06);
 }
 
-/* Memory engine menu — Time machine bezel dropdown (scales with OOO profiles) */
+/* Memory engine menu Time machine bezel dropdown (scales with OOO profiles) */
 .esi-tm-engine-menu {
   position: relative;
   z-index: 12;
@@ -1684,9 +1854,10 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   }
 }
 
-/* Billing page — Settings-style tabbed plan panel (time-machine monochrome) */
+/* Billing / account plan canvas */
 .esi-workspace__canvas:has(.esi-billing-panel),
-.esi-workspace__canvas:has(.esi-pricing-layout--billing) {
+.esi-workspace__canvas:has(.esi-pricing-layout--billing),
+.esi-workspace__canvas:has(.esi-section-shell) {
   max-width: 56rem;
 }
 

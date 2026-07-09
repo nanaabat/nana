@@ -5,37 +5,25 @@ import { usePathname } from "next/navigation";
 import { EsiWordmark } from "@/components/brand/EsiWordmark";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { SignOutButton } from "@/components/auth/SignOutButton";
+import { isAccountPath, isWorkPath } from "@/lib/workspace/nav";
 
 const PRIMARY = [
-  { href: "/studio", label: "Time machine", icon: "timeline" },
-  { href: "/echo", label: "Echo", icon: "echo" },
-  { href: "/dashboard", label: "Portfolio", icon: "portfolio" },
-  { href: "/projects", label: "Vaults", icon: "vaults" },
-] as const;
-
-const SECONDARY = [
-  { href: "/activity", label: "Pulse", icon: "pulse" },
-  { href: "/settings", label: "Settings", icon: "settings" },
-  { href: "/billing", label: "Plan", icon: "plan" },
+  { href: "/studio", label: "Work", icon: "work", match: "work" },
+  { href: "/projects", label: "Vaults", icon: "vaults", match: "projects" },
+  { href: "/activity", label: "Pulse", icon: "pulse", match: "activity" },
+  { href: "/account/profile", label: "Account", icon: "account", match: "account" },
 ] as const;
 
 function RailIcon({ name }: { name: string }) {
   const common = { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true as const };
   switch (name) {
-    case "timeline":
+    case "work":
       return (
         <svg {...common}>
           <path d="M2 8h12" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
           <circle cx="4" cy="8" r="1.5" fill="currentColor" />
           <circle cx="8" cy="8" r="2" fill="currentColor" />
           <circle cx="12" cy="8" r="1.5" fill="currentColor" />
-        </svg>
-      );
-    case "portfolio":
-      return (
-        <svg {...common}>
-          <rect x="2" y="3" width="12" height="10" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
-          <path d="M2 6h12" stroke="currentColor" strokeWidth="1.2" />
         </svg>
       );
     case "vaults":
@@ -53,36 +41,11 @@ function RailIcon({ name }: { name: string }) {
           <rect x="11" y="3" width="3" height="11" rx="0.5" fill="currentColor" />
         </svg>
       );
-    case "settings":
+    case "account":
       return (
         <svg {...common}>
-          <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.2" />
-          <path
-            d="M8 1.5v1.2M8 13.3v1.2M1.5 8h1.2M13.3 8h1.2M3.4 3.4l.85.85M11.75 11.75l.85.85M3.4 12.6l.85-.85M11.75 4.25l.85-.85"
-            stroke="currentColor"
-            strokeWidth="1.1"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-    case "echo":
-      return (
-        <svg {...common}>
-          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.2" />
-          <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.2" opacity="0.55" />
-        </svg>
-      );
-    case "plan":
-      return (
-        <svg {...common}>
-          <path d="M2 4h12v9H2z" stroke="currentColor" strokeWidth="1.2" />
-          <path d="M2 7h12" stroke="currentColor" strokeWidth="1.2" />
-        </svg>
-      );
-    case "analytics":
-      return (
-        <svg {...common}>
-          <path d="M2 12V8M6 12V5M10 12V9M14 12V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          <circle cx="8" cy="5.5" r="2.2" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M3 13c0-2.4 2.2-4 5-4s5 1.6 5 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       );
     case "beta":
@@ -92,10 +55,10 @@ function RailIcon({ name }: { name: string }) {
           <path d="M5.5 8h5M8 5.5v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       );
-    case "teamchat":
+    case "analytics":
       return (
         <svg {...common}>
-          <path d="M2.5 4.5h4v4h-4zM9.5 4.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M2 12V8M6 12V5M10 12V9M14 12V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
         </svg>
       );
     default:
@@ -103,18 +66,13 @@ function RailIcon({ name }: { name: string }) {
   }
 }
 
-function isActive(pathname: string, href: string): boolean {
-  if (pathname === href) return true;
-  if (href === "/dashboard" && pathname === "/dashboard") return true;
-  if (href === "/projects" && pathname.startsWith("/projects/")) return true;
-  if (href !== "/dashboard" && href !== "/studio" && href !== "/echo" && pathname.startsWith(`${href}/`))
-    return true;
+function isActive(pathname: string, match: string): boolean {
+  if (match === "work") return isWorkPath(pathname);
+  if (match === "account") return isAccountPath(pathname);
+  if (match === "projects") return pathname === "/projects" || pathname.startsWith("/projects/");
+  if (match === "activity") return pathname === "/activity" || pathname.startsWith("/activity/");
   return false;
 }
-
-const BETA_LINK = { href: "/beta-lounge", label: "Beta lounge", icon: "beta" } as const;
-const TEAM_CHAT_LINK = { href: "/team-chat", label: "Team chat", icon: "teamchat" } as const;
-const ADMIN_LINK = { href: "/admin", label: "Admin", icon: "analytics" } as const;
 
 type WorkspaceRailProps = {
   userName: string;
@@ -124,26 +82,14 @@ type WorkspaceRailProps = {
   isBetaEngineer?: boolean;
 };
 
-type RailItem = { href: string; label: string; icon: string };
-
-export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false, isBetaEngineer = false }: WorkspaceRailProps) {
+export function WorkspaceRail({
+  userName,
+  userEmail,
+  planLabel,
+  isAdmin = false,
+  isBetaEngineer = false,
+}: WorkspaceRailProps) {
   const pathname = usePathname() ?? "/studio";
-
-  function link(item: RailItem) {
-    const active = isActive(pathname, item.href);
-    return (
-      <Link
-        key={item.href}
-        href={item.href}
-        className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
-      >
-        <span className="esi-workspace__rail-icon">
-          <RailIcon name={item.icon} />
-        </span>
-        <span>{item.label}</span>
-      </Link>
-    );
-  }
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
@@ -153,22 +99,58 @@ export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false,
       </EsiHomeLink>
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">
-        {PRIMARY.map(link)}
-        <div className="esi-workspace__rail-divider" aria-hidden />
-        {SECONDARY.map(link)}
-      {isBetaEngineer ? (
-        <>
+        {PRIMARY.map((item) => {
+          const active = isActive(pathname, item.match);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className="esi-workspace__rail-icon">
+                <RailIcon name={item.icon} />
+              </span>
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+
+        {isBetaEngineer || isAdmin ? (
           <div className="esi-workspace__rail-divider" aria-hidden />
-          {link(BETA_LINK)}
-        </>
-      ) : null}
-      {isAdmin ? (
-        <>
-          <div className="esi-workspace__rail-divider" aria-hidden />
-          {link(TEAM_CHAT_LINK)}
-          {link(ADMIN_LINK)}
-        </>
-      ) : null}
+        ) : null}
+
+        {isBetaEngineer ? (
+          <Link
+            href="/beta-lounge"
+            className={`esi-workspace__rail-link${
+              pathname.startsWith("/beta-lounge") ? " is-active" : ""
+            }`}
+            aria-current={pathname.startsWith("/beta-lounge") ? "page" : undefined}
+          >
+            <span className="esi-workspace__rail-icon">
+              <RailIcon name="beta" />
+            </span>
+            <span>Lounge</span>
+          </Link>
+        ) : null}
+
+        {isAdmin ? (
+          <Link
+            href="/admin"
+            className={`esi-workspace__rail-link${
+              pathname.startsWith("/admin") || pathname.startsWith("/team-chat") ? " is-active" : ""
+            }`}
+            aria-current={
+              pathname.startsWith("/admin") || pathname.startsWith("/team-chat") ? "page" : undefined
+            }
+          >
+            <span className="esi-workspace__rail-icon">
+              <RailIcon name="analytics" />
+            </span>
+            <span>Admin</span>
+          </Link>
+        ) : null}
       </nav>
 
       <div className="esi-workspace__rail-footer">
@@ -180,7 +162,6 @@ export function WorkspaceRail({ userName, userEmail, planLabel, isAdmin = false,
         </div>
         <div className="esi-workspace__rail-meta">
           <SignOutButton />
-          <a href="/download/desktop">Desktop</a>
         </div>
       </div>
     </aside>

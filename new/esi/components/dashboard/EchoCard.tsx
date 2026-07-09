@@ -15,7 +15,7 @@ type EchoStatus = {
 };
 
 type Props = {
-  /** From server layout — card renders immediately instead of staying invisible. */
+  /** From server layout card renders immediately instead of staying invisible. */
   signedIn?: boolean;
   /** Open setup wizard on first paint (Echo page, post-checkout). */
   defaultSetupOpen?: boolean;
@@ -108,7 +108,7 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
 
       {checkoutSuccess && ready ? (
         <p className="esi-echo-card__banner">
-          Payment received — Echo is included with your beta. Follow the steps below to authorize this PC
+          Payment received Echo is included with your beta. Follow the steps below to authorize this PC
           and install Echo in Rhino, then run <code className="text-xs">OooConnect</code> on a saved file.
         </p>
       ) : null}
@@ -126,16 +126,16 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
         <>
           <p className="esi-echo-card__body">
             Echo keeps a moment-by-moment timeline of your Rhino model so you can land on any point in
-            its history. Included with the Esi beta — compatible with Rhino 7 and 8 on Windows.
+            its history. Included with the Esi beta compatible with Rhino 7 and 8 on Windows.
           </p>
-          <Link href="/billing" className="esi-echo-card__cta">
+          <Link href="/account/plan" className="esi-echo-card__cta">
             Unlock Echo
           </Link>
         </>
       ) : hasMoments ? (
         <>
           <p className="esi-echo-card__body">
-            Your timeline is growing — last moment {timeAgo(status!.last_moment_at!)}
+            Your timeline is growing last moment {timeAgo(status!.last_moment_at!)}
             {status!.last_moment_label ? ` (${status!.last_moment_label})` : ""}.
           </p>
           <div className="esi-echo-card__actions">
@@ -173,7 +173,7 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
       <details className="esi-echo-card__details">
         <summary>What is Echo?</summary>
         <p>
-          Echo is your model&apos;s memory — powered by OOO. While you work in Rhino, each change is
+          Echo is your model&apos;s memory powered by OOO. While you work in Rhino, each change is
           recorded as a moment on a timeline. Open Time Machine to travel back and land on any moment
           exactly as it was. Your team sees the same timeline in Studio.
         </p>
@@ -199,7 +199,7 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
           </p>
           {(status.block_reason === "subscription_missing" ||
             status.block_reason === "subscription_inactive") && (
-            <Link href="/billing" className="esi-echo-card__cta">
+            <Link href="/account/plan" className="esi-echo-card__cta">
               Go to Billing
             </Link>
           )}

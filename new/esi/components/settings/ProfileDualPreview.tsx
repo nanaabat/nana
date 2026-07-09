@@ -77,7 +77,7 @@ export function ProfileDualPreview() {
             Your two profiles
           </h3>
           <p className="esi-profile-dual__sub">
-            Public is what visitors see on your portfolio page. Private is your studio — vaults, notes, and
+            Public is what visitors see on your portfolio page. Private is your studio: vaults, notes, and
             behind-the-scenes moments.
           </p>
         </div>
@@ -121,7 +121,7 @@ export function ProfileDualPreview() {
             <span className="esi-profile-dual__badge esi-profile-dual__badge--private">Private</span>
             <div className="esi-profile-dual__card-links">
               <Link href="/studio">Open studio</Link>
-              <Link href="/settings">Edit note</Link>
+              <Link href="/account/profile">Edit note</Link>
             </div>
           </header>
 
