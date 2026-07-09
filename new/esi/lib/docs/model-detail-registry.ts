@@ -42,7 +42,7 @@ export type ModelDetailDoc = {
 
 const echo = productPages.echo;
 const orwrd = productPages.orwrd;
-const tinum = productPages.tinum;
+const inum = productPages.inum;
 
 export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
   echo: {
@@ -119,10 +119,10 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
       { id: "pricing", label: "Access" },
     ],
   },
-  tinum: {
-    slug: "tinum",
-    displayTitle: "Tinum",
-    modelId: "tinum",
+  inum: {
+    slug: "inum",
+    displayTitle: "Inum",
+    modelId: "inum",
     contextWindow: "Multi-universe",
     maxContext: "All saves",
     provider: "Esi",
@@ -130,22 +130,22 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     speed: "Interactive",
     cost: "Pro",
     intelligence: "Chronicle dial",
-    intro: tinum.subhead,
-    strengths: tinum.features.map((f) => `${f.title}: ${f.body}`),
+    intro: inum.subhead,
+    strengths: inum.features.map((f) => `${f.title}: ${f.body}`),
     limitations: [
       "Dial density depends on how often you save or commit.",
       "Large vaults may take a moment before the first scrub feels instant.",
     ],
-    tools: tinum.surfaces.map((s) => s.title),
+    tools: inum.surfaces.map((s) => s.title),
     pricing: {
-      name: "Tinum (plan feature)",
+      name: "Inum (plan feature)",
       input: "—",
       cacheWrite: "—",
       cacheRead: "—",
       output: "—",
     },
-    pricingSectionLeads: ["Tinum is a product model for scrubbing and restore across surfaces."],
-    pricingNote: "Open Studio: /studio · Product: /product/tinum",
+    pricingSectionLeads: ["Inum is a product model for scrubbing and restore across surfaces."],
+    pricingNote: "Open Studio: /studio · Product: /product/inum",
     h1Variant: "ai",
     toc: [
       { id: "specs", label: "Focus" },
@@ -158,5 +158,6 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
 };
 
 export function getModelDetailDoc(slug: string): ModelDetailDoc | null {
+  if (slug === "tinum") return MODEL_DETAIL_REGISTRY.inum ?? null;
   return MODEL_DETAIL_REGISTRY[slug] ?? null;
 }

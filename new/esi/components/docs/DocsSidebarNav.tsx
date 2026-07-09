@@ -36,7 +36,7 @@ export const DOCS_NAV: readonly DocsNavSection[] = [
           { href: "/docs/get-started/models-pricing", title: "Overview" },
           { href: "/docs/get-started/models-pricing/echo", title: "Echo" },
           { href: "/docs/get-started/models-pricing/orwrd", title: "Orwrd" },
-          { href: "/docs/get-started/models-pricing/tinum", title: "Tinum" },
+          { href: "/docs/get-started/models-pricing/inum", title: "Inum" },
         ],
       },
       { type: "link", href: "/changelog", title: "Changelog" },

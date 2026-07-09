@@ -58,8 +58,8 @@ export function DocsOooInfrastructurePage() {
           Orwrd
         </Link>
         , and{" "}
-        <Link href="/docs/get-started/models-pricing/tinum" className="docs-inline-link">
-          Tinum
+        <Link href="/docs/get-started/models-pricing/inum" className="docs-inline-link">
+          Inum
         </Link>{" "}
         are the product faces of that memory. They share one vault; each focuses on a different job.
       </p>

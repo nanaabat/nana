@@ -41,7 +41,7 @@ export function DocsApiOverviewPage() {
         </li>
         <li>
           <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
-            Models (Echo, Orwrd, Tinum)
+            Models (Echo, Orwrd, Inum)
           </Link>
         </li>
         <li>

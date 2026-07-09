@@ -9,7 +9,7 @@ const toc = [
   { id: "three-models", label: "Three models" },
   { id: "echo", label: "Echo" },
   { id: "orwrd", label: "Orwrd" },
-  { id: "tinum", label: "Tinum" },
+  { id: "inum", label: "Inum" },
   { id: "platform", label: "Platform" },
   { id: "model-table", label: "At a glance" },
   { id: "plans", label: "Plans" },
@@ -19,13 +19,13 @@ const toc = [
 export function DocsModelsPricingPage() {
   const echo = productPages.echo;
   const orwrd = productPages.orwrd;
-  const tinum = productPages.tinum;
+  const inum = productPages.inum;
 
   return (
     <DocsArticle breadcrumb="Get Started" title="Models" toc={toc}>
       <p className="docs-lead">
         Esi is built around three product models — <strong>Echo</strong>, <strong>Orwrd</strong>, and{" "}
-        <strong>Tinum</strong>. Together they record history, carry work forward, and move across surfaces on one
+        <strong>Inum</strong>. Together they record history, carry work forward, and move across surfaces on one
         Chronicle.
       </p>
       <p className="docs-prose">
@@ -39,7 +39,7 @@ export function DocsModelsPricingPage() {
       <h2 id="three-models">Three models</h2>
       <p className="docs-prose">
         Use <strong>Echo</strong> for past → present capture and lineage. Use <strong>Orwrd</strong> for present → future
-        branching with suggestions. Use <strong>Tinum</strong> to scrub, compare, and restore across tools and surfaces.
+        branching with suggestions. Use <strong>Inum</strong> to scrub, compare, and restore across tools and surfaces.
       </p>
 
       <h2 id="echo">Echo</h2>
@@ -72,14 +72,14 @@ export function DocsModelsPricingPage() {
         .
       </p>
 
-      <h2 id="tinum">Tinum</h2>
+      <h2 id="inum">Inum</h2>
       <p className="docs-prose">
-        {tinum.subhead}{" "}
-        <Link href="/docs/get-started/models-pricing/tinum" className="docs-inline-link">
-          Tinum docs
+        {inum.subhead}{" "}
+        <Link href="/docs/get-started/models-pricing/inum" className="docs-inline-link">
+          Inum docs
         </Link>{" "}
         ·{" "}
-        <Link href="/product/tinum" className="docs-inline-link">
+        <Link href="/product/inum" className="docs-inline-link">
           Product page
         </Link>
         .
@@ -178,7 +178,7 @@ export function DocsModelsPricingPage() {
       <h2 id="faq">FAQ</h2>
       <div className="docs-pricing-faq">
         <details className="docs-quickstart-details">
-          <summary>Are Echo / Orwrd / Tinum AI chat models?</summary>
+          <summary>Are Echo / Orwrd / Inum AI chat models?</summary>
           <p className="docs-prose docs-quickstart-details-body">
             No. They are Esi product models for vault memory, lineage, and multi-universe movement on the Chronicle.
           </p>
@@ -186,7 +186,7 @@ export function DocsModelsPricingPage() {
         <details className="docs-quickstart-details">
           <summary>Do I need all three?</summary>
           <p className="docs-prose docs-quickstart-details-body">
-            Most studios start with Echo + Tinum (capture and scrub). Add Orwrd when you need inherit, suggestions,
+            Most studios start with Echo + Inum (capture and scrub). Add Orwrd when you need inherit, suggestions,
             rejoin, and licensed forks.
           </p>
         </details>

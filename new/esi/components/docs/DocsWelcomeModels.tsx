@@ -15,10 +15,10 @@ const MODELS = [
     href: "/docs/get-started/models-pricing/orwrd",
   },
   {
-    name: productPages.tinum.name,
+    name: productPages.inum.name,
     sub: "Multi-universe",
-    role: productPages.tinum.subhead,
-    href: "/docs/get-started/models-pricing/tinum",
+    role: productPages.inum.subhead,
+    href: "/docs/get-started/models-pricing/inum",
   },
 ] as const;
 
@@ -32,7 +32,7 @@ export function DocsWelcomeModels() {
         Esi ships three product models. They describe how vaults remember, branch, and move across surfaces — not chat
         LLMs.{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
-          See Echo, Orwrd, and Tinum
+          See Echo, Orwrd, and Inum
         </Link>
         .
       </p>

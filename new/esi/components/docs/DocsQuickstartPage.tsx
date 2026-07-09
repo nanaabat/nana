@@ -171,7 +171,7 @@ export function DocsQuickstartPage() {
             <IcoGrid />
           </span>
           <span className="docs-quickstart-next-title">Models</span>
-          <span className="docs-quickstart-next-desc">Echo, Orwrd, and Tinum — past, future, and multi-universe.</span>
+          <span className="docs-quickstart-next-desc">Echo, Orwrd, and Inum — past, future, and multi-universe.</span>
         </Link>
         <Link href="/echo" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
@@ -180,11 +180,11 @@ export function DocsQuickstartPage() {
           <span className="docs-quickstart-next-title">Echo for Rhino</span>
           <span className="docs-quickstart-next-desc">Install live capture for Rhino 7 &amp; 8.</span>
         </Link>
-        <Link href="/docs/get-started/models-pricing/tinum" className="docs-quickstart-next-card">
+        <Link href="/docs/get-started/models-pricing/inum" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
             <IcoSearch />
           </span>
-          <span className="docs-quickstart-next-title">Tinum</span>
+          <span className="docs-quickstart-next-title">Inum</span>
           <span className="docs-quickstart-next-desc">Scrub, compare, and restore on the dial.</span>
         </Link>
         <Link href="/docs/ooo/vocabulary" className="docs-quickstart-next-card">

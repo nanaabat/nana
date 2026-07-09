@@ -18,10 +18,10 @@ const ROWS = [
     href: "/docs/get-started/models-pricing/orwrd",
   },
   {
-    name: productPages.tinum.name,
+    name: productPages.inum.name,
     sub: "Multi-universe",
     role: "Scrub, compare, and restore across Studio and desk",
-    href: "/docs/get-started/models-pricing/tinum",
+    href: "/docs/get-started/models-pricing/inum",
   },
 ] as const;
 
