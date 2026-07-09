@@ -57,4 +57,15 @@ describe("paid beta subscription gating", () => {
     });
     expect(result.ready).toBe(true);
   });
+
+  test("allows connect for staff without payment", async () => {
+    const { resolveOooAccess } = await import("@/lib/billing/require-subscription");
+    const result = resolveOooAccess({
+      requireSubscription: true,
+      subscription: null,
+      hasCommitModule: true,
+      isStaff: true,
+    });
+    expect(result.ready).toBe(true);
+  });
 });

@@ -6,7 +6,7 @@ import { getVaultLinkByVaultId } from "@/lib/db/ooo-vault-links";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  const access = await requireOooBetaAccess(request, user?.id ?? null);
+  const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
   if (!access.ok) return access.response;
   const { searchParams } = new URL(request.url);
   const vaultId = searchParams.get("vault_id")?.trim();
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
-  const access = await requireOooBetaAccess(request, user?.id ?? null);
+  const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
   if (!access.ok) return access.response;
   let body: {
     vault_id?: string;
