@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
   }
 
-  const session = await buildOooSessionPayload(user?.id ?? null);
+  const session = await buildOooSessionPayload(user?.id ?? null, user?.email);
   return jsonOk(request, {
     ...session,
     ...(!user && !isSupabaseConfigured() ? { dev_preview: true as const } : {}),

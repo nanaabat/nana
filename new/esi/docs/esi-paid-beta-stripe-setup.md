@@ -33,7 +33,7 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_...
 SUPABASE_SERVICE_ROLE_KEY=...          # required for webhooks + invite validate
 ESI_BETA_REQUIRE_SUBSCRIPTION=1
 ESI_BETA_COMPLIMENTARY_CODES=ESI-PILOT-TEST   # owner QA — bypasses Stripe (optional)
-ESI_ADMIN_EMAILS=you@example.com       # beta metrics API
+ESI_ADMIN_EMAILS=you@example.com       # staff: beta metrics + unlock beta/OOO without Stripe
 ```
 
 Local dev without paywall: `ESI_BETA_REQUIRE_SUBSCRIPTION=0`

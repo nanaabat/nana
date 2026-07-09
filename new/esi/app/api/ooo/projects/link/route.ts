@@ -6,7 +6,7 @@ import { linkVaultToEsiProject } from "@/lib/db/ooo-vault-links";
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
-  const access = await requireOooBetaAccess(request, user?.id ?? null);
+  const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
   if (!access.ok) return access.response;
   let body: { vault_id?: string; title?: string; fork_parent_vault_id?: string };
   try {
