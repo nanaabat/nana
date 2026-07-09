@@ -1,8 +1,10 @@
+import { CONTACT_SALES_HREF } from "@/lib/nav/site-nav";
 import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
 
 export const ENTERPRISE_CONTACT = {
   email: "support@esi.design",
   mailto: "mailto:support@esi.design",
+  href: CONTACT_SALES_HREF,
 } as const;
 
 export const ENTERPRISE_WAITLIST_HREF = buildWaitlistPath("enterprise");
@@ -68,14 +70,14 @@ export const enterprisePillars: EnterprisePillar[] = [
     id: "support",
     title: "A path to humans",
     body: "Security review, DPA, and dedicated support when the org needs more than self-serve.",
-    linkLabel: "Email us",
-    linkHref: ENTERPRISE_CONTACT.mailto,
+    linkLabel: "Contact sales",
+    linkHref: ENTERPRISE_CONTACT.href,
   },
 ];
 
 export const enterpriseClosing = {
   title: "Ready when the org is.",
   body: "Start with a studio pilot. Expand when the Chronicle proves itself — with custom deployment options, security review, and a real conversation.",
-  primaryCta: { label: "Contact sales", href: ENTERPRISE_CONTACT.mailto },
+  primaryCta: { label: "Contact sales", href: ENTERPRISE_CONTACT.href },
   secondaryCta: { label: "Join waitlist", href: ENTERPRISE_WAITLIST_HREF },
 } as const;

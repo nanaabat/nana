@@ -48,6 +48,8 @@ export function surfaceForPath(pathname: string): SurfaceMatch {
   if (normalized.startsWith("/time-travel/")) return { surface: "team_blog", feature: "article" };
   if (normalized === "/join" || normalized === "/careers" || normalized.startsWith("/careers/"))
     return { surface: "join" };
+  if (normalized === "/contact-sales") return { surface: "other", feature: "contact_sales" };
+  if (normalized === "/enterprise") return { surface: "other", feature: "enterprise" };
   if (normalized === "/login" || normalized === "/signup" || normalized === "/begin") return { surface: "auth" };
   if (normalized === "/checkout") return { surface: "checkout" };
   if (normalized === "/beta-lounge") return { surface: "beta_lounge", feature: "community" };

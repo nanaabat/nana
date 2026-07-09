@@ -37,7 +37,7 @@ export const primaryNavLinks: readonly SiteNavLink[] = [
   { label: "Resources", href: "/docs" },
 ] as const;
 
-export const CONTACT_SALES_HREF = ENTERPRISE_NAV_HREF;
+export const CONTACT_SALES_HREF = "/contact-sales";
 /** Public download page (version + installer CTA). */
 export const ESI_DESK_DOWNLOAD_HREF = "/download/desktop";
 /** Direct Windows installer — header/auth Download starts the ESI Desk file. */

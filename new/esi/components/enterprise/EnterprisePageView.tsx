@@ -93,9 +93,9 @@ export function EnterprisePageView() {
         </h2>
         <p className="esi-enterprise-close__body">{enterpriseClosing.body}</p>
         <div className="esi-enterprise-close__ctas">
-          <a href={enterpriseClosing.primaryCta.href} className="esi-enterprise-close__cta">
+          <Link href={enterpriseClosing.primaryCta.href} className="esi-enterprise-close__cta">
             {enterpriseClosing.primaryCta.label}
-          </a>
+          </Link>
           <Link href={enterpriseClosing.secondaryCta.href} className="esi-enterprise-close__cta-ghost">
             {enterpriseClosing.secondaryCta.label}
             <span aria-hidden> →</span>
