@@ -90,10 +90,10 @@ export function BetaSignupForm({ initialCode = "", isLoggedIn }: BetaSignupFormP
 
       {checking && <p className="text-xs text-[var(--esi-text-muted)]">Checking code…</p>}
       {!checking && valid === true && !complimentary && (
-        <p className="text-xs text-green-600">Invite code is valid — proceed to subscribe.</p>
+        <p className="text-xs text-[var(--esi-text-muted)]">Invite code is valid — proceed to subscribe.</p>
       )}
       {!checking && valid === true && complimentary && (
-        <p className="text-xs text-green-600">Test access code — no payment required.</p>
+        <p className="text-xs text-[var(--esi-text-muted)]">Test access code — no payment required.</p>
       )}
       {!checking && valid === false && (
         <p className="text-xs text-red-600">

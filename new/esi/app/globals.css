@@ -70,9 +70,9 @@
   --esi-font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
 
   /* ─── Radius ─── */
-  --esi-radius-sm: 6px;
-  --esi-radius-md: 10px;
-  --esi-radius-lg: 14px;
+  --esi-radius-sm: 0.55rem;
+  --esi-radius-md: 0.75rem;
+  --esi-radius-lg: 0.9rem;
   --esi-radius-pill: 9999px;
 
   /* ─── Motion ─── */
@@ -89,7 +89,7 @@
     --esi-border: #d4d4d8;
 
     --esi-text: #141414;
-    --esi-text-muted: #71717a;
+    --esi-text-muted: #48484a;
 
     --esi-brand: #141414;
     --esi-brand-hover: #000000;
@@ -867,7 +867,7 @@ html[data-esi-handoff="morph"] .esi-landing__time-machine-copy {
   font-size: 0.62rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--esi-text-muted) 82%, transparent);
+  color: var(--esi-text-muted);
   transition: color 0.25s ease;
 }
 
@@ -6362,7 +6362,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 .esi-site-footer__credit-sep {
   font-family: var(--esi-font-mono);
   font-size: 0.62rem;
-  color: rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .esi-site-footer__credit-year {
@@ -6370,7 +6370,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   font-size: 0.68rem;
   font-weight: 400;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.32);
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .esi-site-footer__sections {
@@ -6398,7 +6398,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   font-weight: 500;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .esi-site-footer__links {
@@ -7755,8 +7755,8 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--esi-success);
-  background: color-mix(in srgb, var(--esi-success) 18%, transparent);
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
 }
 
 .esi-studio-chronicle__commit-title {

@@ -68,7 +68,7 @@ export function TimeMachineMomentsDisplay({
         <div className="esi-tm-machine__bezel-left">
           <span className="esi-tm-machine__bezel-label">Vault</span>
           <span className="esi-tm-machine__bezel-vault">{vaultTitle}</span>
-          <span className="esi-tm-machine__bezel-live text-xs text-green-600">Live · OOO</span>
+          <span className="esi-tm-machine__bezel-live text-xs text-[var(--esi-text-muted)]">Live · OOO</span>
         </div>
         <TimeMachineEngineDial projectId={vaultId} variant="bezel" />
         <div className="esi-tm-machine__bezel-right">
