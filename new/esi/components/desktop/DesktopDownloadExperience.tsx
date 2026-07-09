@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ESI_DESK } from "@/lib/copy/brand";
 
 type DesktopInfoResponse = {
@@ -22,6 +22,7 @@ export function DesktopDownloadExperience({
 }) {
   const [info, setInfo] = useState<DesktopInfoResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const autoStarted = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +50,22 @@ export function DesktopDownloadExperience({
   const filename = info?.installerFilename ?? "Esi-Setup.exe";
   const version = info?.app?.version ?? null;
 
+  // On the dedicated download page, start the installer while staying on this page.
+  useEffect(() => {
+    if (variant !== "full" || loading || autoStarted.current) return;
+    autoStarted.current = true;
+    const frame = window.requestAnimationFrame(() => {
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.setAttribute("download", filename);
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [variant, loading, downloadUrl, filename]);
+
   return (
     <div className={variant === "full" ? "space-y-6" : "esi-desk-card__actions space-y-4"}>
       {variant === "full" ? (
@@ -59,6 +76,9 @@ export function DesktopDownloadExperience({
           ) : loading ? (
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">Loading…</p>
           ) : null}
+          <p className="mt-3 text-sm text-[var(--esi-text-muted)]">
+            Your download should start automatically. If it doesn&apos;t, use the button below.
+          </p>
         </div>
       ) : null}
 

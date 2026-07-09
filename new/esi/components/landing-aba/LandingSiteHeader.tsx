@@ -8,7 +8,7 @@ import { landing } from "@/components/landing-aba/landing-content";
 import { useLandingMe } from "@/components/landing-aba/LandingMeProvider";
 import { SiteNavProductMenu } from "@/components/site/SiteNavProductMenu";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
-import { CONTACT_SALES_HREF, ESI_DESK_INSTALLER_HREF, primaryNavLinks } from "@/lib/nav/site-nav";
+import { CONTACT_SALES_HREF, ESI_DESK_DOWNLOAD_HREF, primaryNavLinks } from "@/lib/nav/site-nav";
 
 /**
  * Landing title bar — Product flyout + Pricing / Resources; menu drawer on phone & iPad.
@@ -73,14 +73,13 @@ export function LandingSiteHeader() {
         </Link>
       </li>
       <li>
-        <a
-          href={ESI_DESK_INSTALLER_HREF}
+        <Link
+          href={ESI_DESK_DOWNLOAD_HREF}
           className="esi-landing__header-link esi-landing__header-link--download"
-          download
           onClick={closeMenu}
         >
           Download
-        </a>
+        </Link>
       </li>
     </>
   ) : (
@@ -109,14 +108,13 @@ export function LandingSiteHeader() {
         </Link>
       </li>
       <li>
-        <a
-          href={ESI_DESK_INSTALLER_HREF}
+        <Link
+          href={ESI_DESK_DOWNLOAD_HREF}
           className="esi-landing__header-link esi-landing__header-link--download"
-          download
           onClick={closeMenu}
         >
           Download
-        </a>
+        </Link>
       </li>
     </>
   );
@@ -143,14 +141,13 @@ export function LandingSiteHeader() {
         </Link>
       </li>
       <li>
-        <a
-          href={ESI_DESK_INSTALLER_HREF}
+        <Link
+          href={ESI_DESK_DOWNLOAD_HREF}
           className="esi-landing__header-link esi-landing__header-link--download"
-          download
           onClick={closeMenu}
         >
           Download
-        </a>
+        </Link>
       </li>
     </>
   ) : (
@@ -161,14 +158,13 @@ export function LandingSiteHeader() {
         </Link>
       </li>
       <li>
-        <a
-          href={ESI_DESK_INSTALLER_HREF}
+        <Link
+          href={ESI_DESK_DOWNLOAD_HREF}
           className="esi-landing__header-link esi-landing__header-link--download"
-          download
           onClick={closeMenu}
         >
           Download
-        </a>
+        </Link>
       </li>
     </>
   );
