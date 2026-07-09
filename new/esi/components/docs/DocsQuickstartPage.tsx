@@ -14,8 +14,8 @@ export function DocsQuickstartPage() {
   return (
     <DocsArticle breadcrumb="Get Started" title="Quickstart" toc={toc} tocHeading="Next steps">
       <p className="docs-lead docs-quickstart-lead">
-        Follow these steps to install Esi Desktop, connect your account, and run your first agent conversation against a
-        vault. You can do everything here on the web after sign-in; desktop adds local folders and offline-friendly flows.
+        Follow these steps to install Esi desk, connect your account, and open your first vault. You can do everything here
+        on the web after sign-in; desk adds local folders and offline-friendly flows with Echo and Tinum.
       </p>
 
       <section className="docs-qstep" id="step-1" aria-labelledby="qstep-1-title">
@@ -194,12 +194,12 @@ export function DocsQuickstartPage() {
         Next steps
       </h2>
       <div className="docs-quickstart-next-grid">
-        <Link href="/docs/agent/overview" className="docs-quickstart-next-card">
+        <Link href="/docs/get-started/models-pricing" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
             <IcoGrid />
           </span>
-          <span className="docs-quickstart-next-title">Agent overview</span>
-          <span className="docs-quickstart-next-desc">Tools, context, and how the agent uses your vault.</span>
+          <span className="docs-quickstart-next-title">Models</span>
+          <span className="docs-quickstart-next-desc">Echo, Orwrd, and Tinum — history, lineage, and the dial.</span>
         </Link>
         <Link href="/docs/customizing/rules" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
@@ -208,19 +208,19 @@ export function DocsQuickstartPage() {
           <span className="docs-quickstart-next-title">Rules</span>
           <span className="docs-quickstart-next-desc">Persistent instructions for your team and projects.</span>
         </Link>
-        <Link href="/docs/agent/prompting" className="docs-quickstart-next-card">
+        <Link href="/docs/get-started/models-pricing/tinum" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
             <IcoSearch />
           </span>
-          <span className="docs-quickstart-next-title">Understand your vault</span>
-          <span className="docs-quickstart-next-desc">Prompts and workflows for unfamiliar repos.</span>
+          <span className="docs-quickstart-next-title">Tinum</span>
+          <span className="docs-quickstart-next-desc">Scrub the Chronicle and restore any save.</span>
         </Link>
-        <Link href="/docs/agent/planning" className="docs-quickstart-next-card">
+        <Link href="/docs/get-started/models-pricing/echo" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
             <IcoPlan />
           </span>
-          <span className="docs-quickstart-next-title">Plan bigger work</span>
-          <span className="docs-quickstart-next-desc">End-to-end flow for shipping larger changes safely.</span>
+          <span className="docs-quickstart-next-title">Echo</span>
+          <span className="docs-quickstart-next-desc">Record Rhino history and open the same timeline on the web.</span>
         </Link>
       </div>
     </DocsArticle>

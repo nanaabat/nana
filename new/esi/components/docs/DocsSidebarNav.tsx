@@ -31,19 +31,24 @@ export const DOCS_NAV: readonly DocsNavSection[] = [
       {
         type: "group",
         id: "models-pricing-nav",
-        title: "Models & Pricing",
+        title: "Models",
         children: [
           { href: "/docs/get-started/models-pricing", title: "Overview" },
-          { href: "/docs/get-started/models-pricing/claude-sonnet", title: "Claude Sonnet" },
-          { href: "/docs/get-started/models-pricing/claude-opus", title: "Claude 4.6 Opus" },
-          { href: "/docs/get-started/models-pricing/gemini-pro", title: "Gemini 3.1 Pro" },
-          { href: "/docs/get-started/models-pricing/gpt-5", title: "GPT-5.4" },
-          { href: "/docs/get-started/models-pricing/gpt-codex", title: "GPT-5.3 Codex" },
-          { href: "/docs/get-started/models-pricing/grok", title: "Grok 4.20" },
-          { href: "/docs/get-started/models-pricing/esi-composer", title: "Composer 2" },
+          { href: "/docs/get-started/models-pricing/echo", title: "Echo" },
+          { href: "/docs/get-started/models-pricing/orwrd", title: "Orwrd" },
+          { href: "/docs/get-started/models-pricing/tinum", title: "Tinum" },
         ],
       },
       { type: "link", href: "/docs/get-started/changelog", title: "Changelog" },
+    ],
+  },
+  {
+    label: "OOO",
+    items: [
+      { type: "link", href: "/docs/ooo/overview", title: "Overview" },
+      { type: "link", href: "/docs/ooo/infrastructure", title: "Infrastructure" },
+      { type: "link", href: "/docs/ooo/vocabulary", title: "Vocabulary" },
+      { type: "link", href: "/docs/api/overview", title: "API" },
     ],
   },
   {

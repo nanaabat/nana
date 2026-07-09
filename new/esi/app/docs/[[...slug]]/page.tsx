@@ -7,6 +7,10 @@ import { DocsModelsPricingPage } from "@/components/docs/DocsModelsPricingPage";
 import { DocsQuickstartPage } from "@/components/docs/DocsQuickstartPage";
 import { DocsHelpPage } from "@/components/docs/DocsHelpPage";
 import { DocsWelcomePage } from "@/components/docs/DocsWelcomePage";
+import { DocsOooOverviewPage } from "@/components/docs/DocsOooOverviewPage";
+import { DocsOooInfrastructurePage } from "@/components/docs/DocsOooInfrastructurePage";
+import { DocsOooVocabularyPage } from "@/components/docs/DocsOooVocabularyPage";
+import { DocsApiOverviewPage } from "@/components/docs/DocsApiOverviewPage";
 import { getModelDetailDoc } from "@/lib/docs/model-detail-registry";
 
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -20,7 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "get-started/welcome") {
     return {
       title: "Esi Documentation — Esi Docs",
-      description: "Get started with Esi: vaults, desktop, web, models, and integrations.",
+      description:
+        "Esi is a design time machine: vault memory, Echo, Orwrd, Tinum, and workflows on web and desk.",
     };
   }
   if (path === "get-started/quickstart") {
@@ -31,8 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   if (path === "get-started/models-pricing") {
     return {
-      title: "Models & Pricing — Esi Docs",
-      description: "Plans, usage pools, and per-model token pricing for Esi.",
+      title: "Models — Esi Docs",
+      description: "Echo, Orwrd, and Tinum — Esi’s three product models for history, lineage, and time travel.",
     };
   }
   if (path.startsWith("get-started/models-pricing/")) {
@@ -45,6 +50,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       };
     }
   }
+  if (path === "ooo/overview") {
+    return {
+      title: "OOO overview — Esi Docs",
+      description: "OOO memory infrastructure, Esi product layer, and the three models.",
+    };
+  }
+  if (path === "ooo/infrastructure") {
+    return {
+      title: "Model infrastructure — Esi Docs",
+      description: "OOO modules, named bundles, Echo pins, and the Esi feature map.",
+    };
+  }
+  if (path === "ooo/vocabulary") {
+    return {
+      title: "Vocabulary — Esi Docs",
+      description: "Vault, Chronicle, Jump, Branch, Merge — OOO and Esi terms.",
+    };
+  }
+  if (path === "api/overview") {
+    return {
+      title: "API overview — Esi Docs",
+      description: "OOO engine-manifest, session, and related Esi APIs.",
+    };
+  }
   if (path === "customizing/plugins") {
     return {
       title: "Plugins — Esi Docs",
@@ -54,7 +83,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "help") {
     return {
       title: "Help & support — Esi Docs",
-      description: "OOO vault models vs AI assistants, vaults, billing, and what is not shipped yet.",
+      description: "OOO vault models, Echo Orwrd Tinum, vaults, billing, and what is not shipped yet.",
     };
   }
   const title = path
@@ -92,6 +121,22 @@ export default async function DocsSlugPage({ params }: Props) {
     if (doc) {
       return <DocsModelDetailPage doc={doc} />;
     }
+  }
+
+  if (path === "ooo/overview") {
+    return <DocsOooOverviewPage />;
+  }
+
+  if (path === "ooo/infrastructure") {
+    return <DocsOooInfrastructurePage />;
+  }
+
+  if (path === "ooo/vocabulary") {
+    return <DocsOooVocabularyPage />;
+  }
+
+  if (path === "api/overview") {
+    return <DocsApiOverviewPage />;
   }
 
   if (path === "customizing/plugins") {

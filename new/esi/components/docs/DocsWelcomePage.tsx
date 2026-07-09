@@ -7,6 +7,7 @@ const toc = [
   { id: "start-here", label: "Start here" },
   { id: "what-you-can-do", label: "What you can do with Esi" },
   { id: "models", label: "Models" },
+  { id: "ooo", label: "OOO & infrastructure" },
   { id: "more-resources", label: "More resources" },
 ];
 
@@ -14,9 +15,9 @@ export function DocsWelcomePage() {
   return (
     <DocsArticle breadcrumb="Get Started" title="Esi Documentation" toc={toc} tocHeading="Start here">
       <p className="docs-lead docs-welcome-lead">
-        Esi is your design time machine: vault memory, desktop and web workflows, and agents that understand your
-        projects. This documentation shows how to install the app, connect vaults, and get the most from models and
-        integrations.
+        Esi is a design time machine for architecture and CAD. It remembers every save in a vault, lets you scrub history
+        on web and desktop, branch without starting over, and restore any moment — so Rhino work, Studio scrubbing, and
+        desk commits stay on one timeline.
       </p>
 
       <div className="docs-welcome-hero" aria-hidden="true">
@@ -42,21 +43,25 @@ export function DocsWelcomePage() {
             <IconRocket />
           </span>
           <span className="docs-welcome-card-title">Get started</span>
-          <span className="docs-welcome-card-desc">Bind a folder, sync state, and open your vault on web or desktop.</span>
+          <span className="docs-welcome-card-desc">
+            Install Esi desk, sign in, bind a folder, and open the same vault on web or desktop.
+          </span>
         </Link>
         <Link href="/docs/get-started/models-pricing" className="docs-welcome-start-card">
           <span className="docs-welcome-card-ico" aria-hidden>
             <IconLightbulb />
           </span>
-          <span className="docs-welcome-card-title">Models &amp; Pricing</span>
-          <span className="docs-welcome-card-desc">Plans, included usage, and how models apply to chat and automation.</span>
+          <span className="docs-welcome-card-title">Models</span>
+          <span className="docs-welcome-card-desc">
+            Echo records Rhino history. Orwrd branches lineage. Tinum is the time machine dial.
+          </span>
         </Link>
         <Link href="/docs/get-started/changelog" className="docs-welcome-start-card">
           <span className="docs-welcome-card-ico" aria-hidden>
             <IconSparkles />
           </span>
           <span className="docs-welcome-card-title">Changelog</span>
-          <span className="docs-welcome-card-desc">What shipped recently across the web app, API, and Esi Desktop.</span>
+          <span className="docs-welcome-card-desc">What shipped recently across Studio, Echo, and Esi desk.</span>
         </Link>
       </div>
 
@@ -68,59 +73,90 @@ export function DocsWelcomePage() {
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconSearch />
           </span>
-          <h3 className="docs-welcome-feature-title">Understand your vault</h3>
+          <h3 className="docs-welcome-feature-title">Remember every save</h3>
           <p className="docs-welcome-feature-desc">
-            Trace history, branches, and design states so you always know what changed and when.
+            Vault memory captures moments as you model — geometry, materials, and intent stay ordered on the Chronicle.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconMap />
           </span>
-          <h3 className="docs-welcome-feature-title">Plan and ship work</h3>
+          <h3 className="docs-welcome-feature-title">Scrub the timeline</h3>
           <p className="docs-welcome-feature-desc">
-            Move from intent to commits with a timeline that matches how creative teams actually work.
+            Drag the dial in Studio, jump to any checkpoint, and land a past moment without losing direction.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconBug />
           </span>
-          <h3 className="docs-welcome-feature-title">Find and fix issues</h3>
+          <h3 className="docs-welcome-feature-title">Branch and rejoin</h3>
           <p className="docs-welcome-feature-desc">
-            Compare states, restore safely, and keep production aligned with what you reviewed.
+            Peel off to explore a risky idea, inherit from a parent save, then rejoin the trunk — or fork with license.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconDiff />
           </span>
-          <h3 className="docs-welcome-feature-title">Review changes</h3>
+          <h3 className="docs-welcome-feature-title">Compare versions</h3>
           <p className="docs-welcome-feature-desc">
-            Inspect diffs and checkpoints before you merge or publish to collaborators.
+            Put two saves side by side, see what moved, and restore safely before you publish to collaborators.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconSliders />
           </span>
-          <h3 className="docs-welcome-feature-title">Customize Esi</h3>
+          <h3 className="docs-welcome-feature-title">Work in Rhino and on the web</h3>
           <p className="docs-welcome-feature-desc">
-            Rules, skills, MCP servers, and hooks so agents follow your stack and policies.
+            Echo records in CAD; Studio and desk share the same vault id so History matches wherever you open it.
           </p>
         </div>
         <div className="docs-welcome-feature-card">
           <span className="docs-welcome-feature-ico" aria-hidden>
             <IconLink />
           </span>
-          <h3 className="docs-welcome-feature-title">Connect your workflow</h3>
+          <h3 className="docs-welcome-feature-title">Commit from disk</h3>
           <p className="docs-welcome-feature-desc">
-            Integrations for GitHub, GitLab, Slack, Linear, and more via the marketplace and API.
+            Pair a folder once with Esi desk. Commits and Rhino saves keep the Chronicle growing — even offline-first.
           </p>
         </div>
       </div>
 
       <DocsWelcomeModels />
+
+      <h2 className="docs-welcome-section-title docs-welcome-h2-rule" id="ooo">
+        OOO &amp; infrastructure
+      </h2>
+      <p className="docs-prose">
+        Under the product sits <strong>OOO</strong> — memory infrastructure for vaults, commits, and the Chronicle. Read
+        how Echo, Orwrd, and Tinum map onto modules and named bundles.
+      </p>
+      <div className="docs-welcome-start-grid">
+        <Link href="/docs/ooo/overview" className="docs-welcome-start-card">
+          <span className="docs-welcome-card-ico" aria-hidden>
+            <IconMap />
+          </span>
+          <span className="docs-welcome-card-title">OOO overview</span>
+          <span className="docs-welcome-card-desc">Esi product layer, OOO engine, and the three models.</span>
+        </Link>
+        <Link href="/docs/ooo/infrastructure" className="docs-welcome-start-card">
+          <span className="docs-welcome-card-ico" aria-hidden>
+            <IconSliders />
+          </span>
+          <span className="docs-welcome-card-title">Infrastructure</span>
+          <span className="docs-welcome-card-desc">Module IDs, Echo bundles, and the Esi ↔ OOO feature map.</span>
+        </Link>
+        <Link href="/docs/ooo/vocabulary" className="docs-welcome-start-card">
+          <span className="docs-welcome-card-ico" aria-hidden>
+            <IconDiff />
+          </span>
+          <span className="docs-welcome-card-title">Vocabulary</span>
+          <span className="docs-welcome-card-desc">Vault, Chronicle, Jump, Branch, Merge — shared terms.</span>
+        </Link>
+      </div>
 
       <h2 className="docs-welcome-section-title docs-welcome-h2-rule" id="more-resources">
         More resources
@@ -131,21 +167,28 @@ export function DocsWelcomePage() {
             <IconDownload />
           </span>
           <span className="docs-welcome-resource-title">Downloads</span>
-          <span className="docs-welcome-resource-desc">Get Esi Desktop for Windows (x64) from the download page.</span>
+          <span className="docs-welcome-resource-desc">Get Esi desk for Windows (x64) from the download page.</span>
+        </Link>
+        <Link href="/docs/api/overview" className="docs-welcome-resource-card">
+          <span className="docs-welcome-resource-ico" aria-hidden>
+            <IconLink />
+          </span>
+          <span className="docs-welcome-resource-title">API</span>
+          <span className="docs-welcome-resource-desc">Engine manifest, session, and integrator endpoints.</span>
         </Link>
         <Link href="/docs/help" className="docs-welcome-resource-card">
           <span className="docs-welcome-resource-ico" aria-hidden>
             <IconHelp />
           </span>
           <span className="docs-welcome-resource-title">Help</span>
-          <span className="docs-welcome-resource-desc">Answers to common questions and troubleshooting for web and desktop.</span>
+          <span className="docs-welcome-resource-desc">Vaults, models, billing, and troubleshooting for web and desk.</span>
         </Link>
         <a href="mailto:support@esi.design" className="docs-welcome-resource-card">
           <span className="docs-welcome-resource-ico" aria-hidden>
             <IconHeadset />
           </span>
           <span className="docs-welcome-resource-title">Support</span>
-          <span className="docs-welcome-resource-desc">Account, billing, and enterprise questions — we reply by email.</span>
+          <span className="docs-welcome-resource-desc">Account, billing, and studio questions — we reply by email.</span>
         </a>
       </div>
 
