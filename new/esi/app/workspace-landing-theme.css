@@ -235,11 +235,15 @@ html:has(.esi-workspace) .esi-billing-panel__tab,
 html:has(.esi-workspace) .esi-billing-panel__cta,
 html:has(.esi-workspace) .esi-billing-panel .esi-pricing__cta,
 html:has(.esi-workspace) .esi-billing-panel .esi-pricing__billing-notice {
-  border-radius: 0.5rem;
+  border-radius: 0.55rem;
 }
 
 html:has(.esi-workspace) .esi-billing-panel__shell {
-  border-radius: 0.75rem;
+  border-radius: 0.9rem;
+}
+
+html:has(.esi-workspace) .esi-billing-panel__rail {
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
 }
 
 /* ─── Studio / time machine (light workspace) ─── */
