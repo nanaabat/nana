@@ -1,6 +1,8 @@
 # esi-test OOO go-live — what **you** configure vs what **code/CI** already does
 
-**Goal:** Every paid beta subscriber on `https://esi-test.vercel.app` gets hosted OOO + silent Rhino install — no localhost.
+**Goal:** Every paid beta subscriber on `https://esi-test.vercel.app` gets hosted OOO + per-host Echo setup (Rhino, Revit, …) — no localhost.
+
+See also: [echo-hosted-test-playbook.md](../../ooo/docs/echo-hosted-test-playbook.md) · [echo-host-lanes.md](../../ooo/docs/echo-host-lanes.md)
 
 | Layer | You do (dashboard / one-time login) | Already in repo / CI |
 |-------|-------------------------------------|----------------------|
@@ -19,14 +21,16 @@ Your local `.env.local` does **not** contain Supabase keys — migrations and Ve
 **Where:** [vercel.com](https://vercel.com) → project **esi-test** → Settings → Environment Variables  
 **Apply to:** Production **and** Preview (same values).
 
-### New vars (OOO online + Rhino beta)
+### New vars (OOO online + Echo host lanes)
 
 | Name | Value |
 |------|--------|
-| `ESI_OOO_CORE_URL` | `https://ooo-esi-test.fly.dev` **or** `https://ooo-esi-test.onrender.com` |
-| `NEXT_PUBLIC_ESI_OOO_CORE_URL` | same as `ESI_OOO_CORE_URL` |
+| `ESI_OOO_CORE_URL` | `https://ooo-esi-test.onrender.com` |
+| `NEXT_PUBLIC_ESI_OOO_CORE_URL` | `https://ooo-esi-test.onrender.com` |
 | `ESI_RHINO_PLUGIN_RELEASE_BASE_URL` | `https://github.com/nanaabat/nana/releases/download/rhino-beta/` |
+| `ESI_REVIT_PLUGIN_RELEASE_BASE_URL` | `https://github.com/nanaabat/nana/releases/download/revit-beta/` |
 | `ESI_BETA_REQUIRE_SUBSCRIPTION` | `1` |
+| `OOO_CORE_AUTH_SECRET` | Same secret as Render `ooo-esi-test` service |
 
 ### Should already be set (verify)
 

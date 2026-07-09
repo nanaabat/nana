@@ -1,10 +1,10 @@
 # Smoke-check esi-test OOO go-live (no secrets required).
 # Usage: .\scripts\go-live-verify.ps1
-# Expect 401 on /api/ooo/session and 200 on /get-ooo after production redeploy.
+#        .\scripts\go-live-verify.ps1 -CoreUrl https://ooo-esi-test.onrender.com
 
 param(
   [string]$AppUrl = "https://esi-test.vercel.app",
-  [string]$CoreUrl = "https://ooo-esi-test.fly.dev"
+  [string]$CoreUrl = "https://ooo-esi-test.onrender.com"
 )
 
 $ErrorActionPreference = "Continue"
@@ -43,13 +43,17 @@ if (-not (Test-HttpOk "Esi /api/ooo/session" "$AppUrl/api/ooo/session" @(401, 40
 if (-not (Test-HttpOk "Esi /get-ooo" "$AppUrl/get-ooo" @(200, 307))) { $allOk = $false }
 if (-not (Test-HttpOk "Esi /echo" "$AppUrl/echo" @(200, 307))) { $allOk = $false }
 if (-not (Test-HttpOk "Esi /api/echo/status" "$AppUrl/api/echo/status" @(401, 403))) { $allOk = $false }
+if (-not (Test-HttpOk "Esi /api/echo/hosts" "$AppUrl/api/echo/hosts" @(200))) { $allOk = $false }
+if (-not (Test-HttpOk "Esi /api/rhino/setup/version" "$AppUrl/api/rhino/setup/version" @(200))) { $allOk = $false }
+if (-not (Test-HttpOk "Esi /api/revit/setup/version" "$AppUrl/api/revit/setup/version" @(200, 404))) { $allOk = $false }
 
 Write-Host ""
 Write-Host "Manual checks:" -ForegroundColor Yellow
-Write-Host "  1. Vercel esi-test env: ESI_OOO_CORE_URL, ESI_RHINO_PLUGIN_RELEASE_BASE_URL, ESI_BETA_REQUIRE_SUBSCRIPTION=1"
-Write-Host "  2. GitHub secrets: FLY_API_TOKEN, VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID_ESI_TEST"
+Write-Host "  1. Vercel esi-test env: ESI_OOO_CORE_URL (Render), ESI_RHINO_*, ESI_REVIT_* release URLs"
+Write-Host "  2. GitHub: ooo-core-render-deploy, ooo-rhino-plugin-release, ooo-revit-plugin-release"
 Write-Host "  3. Supabase test: run 20260618120000_ooo_connect.sql"
-Write-Host "  4. Rhino release: https://github.com/nanaabat/nana/releases/tag/rhino-beta"
+Write-Host "  4. Releases: rhino-beta + revit-beta on GitHub"
+Write-Host "  5. Test playbook: ooo/docs/echo-hosted-test-playbook.md"
 Write-Host ""
 
 if ($allOk) {

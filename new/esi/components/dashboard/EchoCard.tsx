@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { RhinoConnectWizard } from "@/components/rhino/RhinoConnectWizard";
+import { EchoHostSetupTabs } from "@/components/echo/EchoHostSetupTabs";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type EchoStatus = {
@@ -108,8 +108,8 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
 
       {checkoutSuccess && ready ? (
         <p className="esi-echo-card__banner">
-          Payment received — Echo is included with your beta. Follow the steps below to authorize this PC
-          and install Echo in Rhino, then run <code className="text-xs">OooConnect</code> on a saved file.
+          Payment received — Echo is included with your beta. Pick your host below (Rhino or Revit),
+          authorize this PC, then run Connect on a saved file.
         </p>
       ) : null}
 
@@ -125,8 +125,9 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
       ) : needsSubscription ? (
         <>
           <p className="esi-echo-card__body">
-            Echo keeps a moment-by-moment timeline of your Rhino model so you can land on any point in
-            its history. Included with the Esi beta — compatible with Rhino 7 and 8 on Windows.
+            Echo keeps a moment-by-moment timeline of your model so you can land on any point in
+            its history. Included with the Esi beta — Rhino, Revit, and more hosts share one Echo
+            cloud on Render.
           </p>
           <Link href="/billing" className="esi-echo-card__cta">
             Unlock Echo
@@ -154,8 +155,8 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
       ) : (
         <>
           <p className="esi-echo-card__body">
-            Your timeline has not started on this PC yet. Set up once per computer, connect in Rhino,
-            and each edit becomes a moment you can return to in Time Machine.
+            Your timeline has not started on this PC yet. Set up once per computer per host, connect
+            in your CAD app, and each edit becomes a moment you can return to in Time Machine.
           </p>
           <div className="esi-echo-card__actions">
             <button
@@ -165,7 +166,7 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
             >
               Set up this PC
             </button>
-            <span className="esi-echo-card__hint">Rhino 7 &amp; 8 · Windows</span>
+            <span className="esi-echo-card__hint">Rhino · Revit · Illustrator</span>
           </div>
         </>
       )}
@@ -173,18 +174,20 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
       <details className="esi-echo-card__details">
         <summary>What is Echo?</summary>
         <p>
-          Echo is your model&apos;s memory — powered by OOO. While you work in Rhino, each change is
-          recorded as a moment on a timeline. Open Time Machine to travel back and land on any moment
-          exactly as it was. Your team sees the same timeline in Studio.
+          Echo is your model&apos;s memory — powered by OOO on Render. While you work in Rhino,
+          Revit, Illustrator, or other hosts, each change is recorded as a moment on one timeline. Open Time Machine to
+          travel back and land on any moment exactly as it was.
         </p>
       </details>
 
       {setupOpen && ready ? (
-        <div className="esi-echo-card__setup">
+        <div className="esi-echo-card__setup flex flex-col gap-6">
           {sessionLoading && !session ? (
             <p className="esi-echo-card__body">Preparing setup…</p>
           ) : (
-            <RhinoConnectWizard session={session} />
+            <>
+              <EchoHostSetupTabs session={session} />
+            </>
           )}
         </div>
       ) : setupOpen && status && !ready ? (
