@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { DocsModelDetailPage } from "@/components/docs/DocsModelDetailPage";
-import { DocsPluginsPage } from "@/components/docs/DocsPluginsPage";
 import { DocsStubPage } from "@/components/docs/DocsStubPage";
 import { DocsModelsPricingPage } from "@/components/docs/DocsModelsPricingPage";
 import { DocsQuickstartPage } from "@/components/docs/DocsQuickstartPage";
@@ -77,7 +76,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "customizing/plugins") {
     return {
       title: "Plugins — Esi Docs",
-      description: "Plugins, marketplace, MCP servers, rules, and skills for Esi.",
+      description: "Esi does not ship a public plugin marketplace. See Echo, desk, and models instead.",
     };
   }
   if (path === "help") {
@@ -140,7 +139,7 @@ export default async function DocsSlugPage({ params }: Props) {
   }
 
   if (path === "customizing/plugins") {
-    return <DocsPluginsPage />;
+    redirect("/docs/get-started/models-pricing");
   }
 
   if (path === "help") {

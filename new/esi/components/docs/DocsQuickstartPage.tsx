@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { ESI_DESK } from "@/lib/copy/brand";
 import { DocsArticle } from "./DocsArticle";
 
 const toc = [
-  { id: "step-1", label: "Install & sign in" },
-  { id: "step-2", label: "Ask about your vault" },
-  { id: "step-3", label: "Make a small change" },
-  { id: "step-4", label: "Review & sync" },
-  { id: "step-5", label: "Plan bigger work" },
+  { id: "step-1", label: "Sign in" },
+  { id: "step-2", label: "Open a vault" },
+  { id: "step-3", label: "Pair a folder" },
+  { id: "step-4", label: "Record a commit" },
+  { id: "step-5", label: "Scrub Chronicle" },
   { id: "next-cards", label: "Next steps" },
 ];
 
@@ -14,8 +15,8 @@ export function DocsQuickstartPage() {
   return (
     <DocsArticle breadcrumb="Get Started" title="Quickstart" toc={toc} tocHeading="Next steps">
       <p className="docs-lead docs-quickstart-lead">
-        Follow these steps to install Esi desk, connect your account, and open your first vault. You can do everything here
-        on the web after sign-in; desk adds local folders and offline-friendly flows with Echo and Tinum.
+        Get from sign-in to your first checkpoint on the Chronicle. Use Studio on the web for review; use {ESI_DESK} on
+        Windows to pair a project folder and commit from disk.
       </p>
 
       <section className="docs-qstep" id="step-1" aria-labelledby="qstep-1-title">
@@ -24,43 +25,37 @@ export function DocsQuickstartPage() {
             1
           </span>
           <h2 className="docs-qstep-title" id="qstep-1-title">
-            Install Esi Desktop and sign in
+            Sign in
           </h2>
         </div>
         <div className="docs-qstep-body">
           <p className="docs-prose">
-            Download the Windows installer from the download page, run it, then sign in with the same account you use on
-            the web. Your vaults and API access stay in sync.
+            Create or sign in to the same Esi account on the web and on {ESI_DESK}. Vaults and History stay aligned across
+            surfaces.
           </p>
           <div className="docs-quickstart-cta-row">
             <Link href="/download/desktop" className="docs-welcome-btn-outline docs-quickstart-download">
-              Download Esi Desktop
+              Download {ESI_DESK}
+            </Link>
+            <Link href="/studio" className="docs-welcome-btn-outline docs-quickstart-download">
+              Open Studio
             </Link>
           </div>
           <div className="docs-quickstart-accordion">
             <details className="docs-quickstart-details">
-              <summary>Windows</summary>
+              <summary>Windows — {ESI_DESK}</summary>
               <p className="docs-prose docs-quickstart-details-body">
-                Run the NSIS installer from the download page. After install, Esi opens to the Welcome screen — use{" "}
-                <strong>Sign in</strong> to complete OAuth in your browser. If your org uses a proxy, configure{" "}
-                <strong>Settings → Network</strong> in the desktop app.
+                Run the installer from the download page. After install, open {ESI_DESK} and use <strong>Sign in</strong>{" "}
+                to complete OAuth in your browser. Welcome actions include <strong>Open project</strong>,{" "}
+                <strong>Open web</strong>, and <strong>New commit</strong>.
               </p>
             </details>
             <details className="docs-quickstart-details">
-              <summary>macOS</summary>
+              <summary>Web — Studio</summary>
               <p className="docs-prose docs-quickstart-details-body">
-                A signed macOS build is on the roadmap for this channel. For now, use the web app at your team&apos;s host
-                or run from source in a dev environment. Check the changelog for release notes.
-              </p>
-            </details>
-            <details className="docs-quickstart-details">
-              <summary>Linux</summary>
-              <p className="docs-prose docs-quickstart-details-body">
-                Linux desktop packages are not distributed yet. Use the web app or{" "}
-                <Link href="/docs/cli/overview" className="docs-inline-link">
-                  CLI
-                </Link>{" "}
-                where available for headless workflows.
+                Sign in on the site, then open <Link href="/studio" className="docs-inline-link">Studio</Link> to scrub
+                Chronicle and manage vaults. macOS and Linux desk builds are not distributed yet — use Studio on those
+                platforms.
               </p>
             </details>
           </div>
@@ -73,35 +68,13 @@ export function DocsQuickstartPage() {
             2
           </span>
           <h2 className="docs-qstep-title" id="qstep-2-title">
-            Ask Esi to explain your vault
+            Create or open a vault
           </h2>
         </div>
         <div className="docs-qstep-body">
           <p className="docs-prose">
-            Open the <strong>composer</strong> (or agent panel) on the vault you care about. Use{" "}
-            <kbd className="docs-kbd-inline">Ctrl</kbd> <span className="docs-kbd-plus">+</span>{" "}
-            <kbd className="docs-kbd-inline">I</kbd> on Windows / Linux or{" "}
-            <kbd className="docs-kbd-inline">⌘</kbd> <span className="docs-kbd-plus">+</span>{" "}
-            <kbd className="docs-kbd-inline">I</kbd> on macOS when focus is in the editor to jump to the agent input.
-          </p>
-          <div className="docs-quickstart-prompt">
-            <p className="docs-quickstart-prompt-text">
-              Explain this vault. Point me to the main entry points, how state is stored, and where I should look for
-              design history.
-            </p>
-            <Link href="/dashboard" className="docs-quickstart-try-btn">
-              <span className="docs-quickstart-try-ico" aria-hidden>
-                ↗
-              </span>
-              Try in Esi
-            </Link>
-          </div>
-          <p className="docs-prose docs-quickstart-footlink">
-            Want a deeper walkthrough? See{" "}
-            <Link href="/docs/agent/overview" className="docs-inline-link">
-              Agent overview
-            </Link>
-            .
+            A <strong>vault</strong> is one home for your 2D/3D assets and timeline. In Studio, create or select a vault.
+            On {ESI_DESK}, open Time Machine and pick the project you will pair.
           </p>
         </div>
       </section>
@@ -112,25 +85,16 @@ export function DocsQuickstartPage() {
             3
           </span>
           <h2 className="docs-qstep-title" id="qstep-3-title">
-            Make one small change
+            Pair a project folder
           </h2>
         </div>
         <div className="docs-qstep-body">
           <p className="docs-prose">
-            Stage a tiny edit or metadata tweak, write a short commit message, and push. Esi records the state so you can
-            rewind or compare later.
+            On {ESI_DESK}, use <strong>Open project</strong> / link a folder so disk maps to your vault. Desk can watch
+            saves in common design formats (including <code className="docs-model-spec-mono">.3dm</code>,{" "}
+            <code className="docs-model-spec-mono">.dwg</code>, <code className="docs-model-spec-mono">.ai</code>, and
+            related deliverables). Pair once — Studio shows the same vault.
           </p>
-          <div className="docs-quickstart-prompt">
-            <p className="docs-quickstart-prompt-text">
-              Suggest three small, safe improvements in this vault. Explain tradeoffs and wait for me to pick one.
-            </p>
-            <Link href="/dashboard" className="docs-quickstart-try-btn">
-              <span className="docs-quickstart-try-ico" aria-hidden>
-                ↗
-              </span>
-              Try in Esi
-            </Link>
-          </div>
         </div>
       </section>
 
@@ -140,20 +104,38 @@ export function DocsQuickstartPage() {
             4
           </span>
           <h2 className="docs-qstep-title" id="qstep-4-title">
-            Review and sync with your team
+            Record a commit
           </h2>
         </div>
         <div className="docs-qstep-body">
           <p className="docs-prose">
-            Open the project on the web to share context, review checkpoints, and align on what&apos;s merged. See{" "}
-            <Link href="/docs/customizing/rules" className="docs-inline-link">
-              Rules
+            Open the commit panel (<strong>New commit</strong> on Welcome). Choose a{" "}
+            <strong>lane</strong> that matches the work:
+          </p>
+          <ul className="docs-pricing-ul">
+            <li>
+              <strong>model</strong> — 3D / massing (e.g. Rhino, Revit)
+            </li>
+            <li>
+              <strong>drawings</strong> — 2D plans, sections, diagrams
+            </li>
+            <li>
+              <strong>presentation</strong> — decks and jury-ready exports
+            </li>
+            <li>
+              <strong>other</strong> — everything else
+            </li>
+          </ul>
+          <p className="docs-prose">
+            Attach the primary file (and a preview when you can), write a short message, then commit. That checkpoint
+            lands on the Chronicle — it is not a Git push.
+          </p>
+          <p className="docs-prose">
+            Optional: set up{" "}
+            <Link href="/echo" className="docs-inline-link">
+              Echo for Rhino
             </Link>{" "}
-            for persistent prompts and{" "}
-            <Link href="/docs/agent/tools" className="docs-inline-link">
-              Tools
-            </Link>{" "}
-            for how agents call your stack.
+            so Rhino 7/8 saves fill History as you work.
           </p>
         </div>
       </section>
@@ -164,28 +146,18 @@ export function DocsQuickstartPage() {
             5
           </span>
           <h2 className="docs-qstep-title" id="qstep-5-title">
-            Use Plan Mode for bigger changes
+            Scrub Chronicle in Studio
           </h2>
         </div>
         <div className="docs-qstep-body">
           <p className="docs-prose">
-            For larger refactors or multi-file work, switch the composer to a planning-style flow when available: the
-            agent researches the vault, asks clarifying questions, and proposes a plan before applying edits.{" "}
-            <kbd className="docs-kbd-inline">Shift</kbd> <span className="docs-kbd-plus">+</span>{" "}
-            <kbd className="docs-kbd-inline">Tab</kbd> in the agent input toggles Plan Mode where supported.
-          </p>
-          <ol className="docs-quickstart-ol">
-            <li>Research relevant files and prior states.</li>
-            <li>Ask clarifying questions about requirements.</li>
-            <li>Produce a written implementation plan.</li>
-            <li>Wait for your approval before building.</li>
-          </ol>
-          <p className="docs-prose docs-quickstart-footlink">
-            For a deeper walkthrough, see{" "}
-            <Link href="/docs/agent/planning" className="docs-inline-link">
-              Planning
+            Open{" "}
+            <Link href="/studio" className="docs-inline-link">
+              Studio
             </Link>
-            .
+            . Use the History dial to scrub checkpoints, compare two moments with previews, and restore when you need
+            exact files from a past state. Branching and rejoining (Orwrd) build on the same vault when your plan
+            includes them.
           </p>
         </div>
       </section>
@@ -199,28 +171,28 @@ export function DocsQuickstartPage() {
             <IcoGrid />
           </span>
           <span className="docs-quickstart-next-title">Models</span>
-          <span className="docs-quickstart-next-desc">Echo, Orwrd, and Tinum — history, lineage, and the dial.</span>
+          <span className="docs-quickstart-next-desc">Echo, Orwrd, and Tinum — past, future, and multi-universe.</span>
         </Link>
-        <Link href="/docs/customizing/rules" className="docs-quickstart-next-card">
+        <Link href="/echo" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
-            ≡
+            <IcoPlan />
           </span>
-          <span className="docs-quickstart-next-title">Rules</span>
-          <span className="docs-quickstart-next-desc">Persistent instructions for your team and projects.</span>
+          <span className="docs-quickstart-next-title">Echo for Rhino</span>
+          <span className="docs-quickstart-next-desc">Install live capture for Rhino 7 &amp; 8.</span>
         </Link>
         <Link href="/docs/get-started/models-pricing/tinum" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
             <IcoSearch />
           </span>
           <span className="docs-quickstart-next-title">Tinum</span>
-          <span className="docs-quickstart-next-desc">Scrub the timeline and restore any save.</span>
+          <span className="docs-quickstart-next-desc">Scrub, compare, and restore on the dial.</span>
         </Link>
-        <Link href="/docs/get-started/models-pricing/echo" className="docs-quickstart-next-card">
+        <Link href="/docs/ooo/vocabulary" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>
-            <IcoPlan />
+            ≡
           </span>
-          <span className="docs-quickstart-next-title">Echo</span>
-          <span className="docs-quickstart-next-desc">Record Rhino history and open the same timeline on the web.</span>
+          <span className="docs-quickstart-next-title">Glossary</span>
+          <span className="docs-quickstart-next-desc">Vault, Chronicle, lane, merge room, time machine.</span>
         </Link>
       </div>
     </DocsArticle>
@@ -231,13 +203,6 @@ function IcoGrid() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
       <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
-    </svg>
-  );
-}
-function IcoList() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
-      <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" strokeLinecap="round" />
     </svg>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ESI_DESK } from "@/lib/copy/brand";
 import { DocsArticle } from "./DocsArticle";
 
 const toc = [
@@ -12,18 +13,18 @@ export function DocsHelpPage() {
   return (
     <DocsArticle breadcrumb="Help" title="Help & support" toc={toc}>
       <p className="docs-lead">
-        Quick answers for using Esi today: product models, vaults, desk, and billing. For deeper platform questions,
-        email support — we keep implementation details off the public site.
+        Quick answers for Esi: product models, vaults, {ESI_DESK}, and billing. Implementation details stay off the public
+        site — email us for partner technical review.
       </p>
 
       <h2 id="models">Models</h2>
       <p className="docs-prose">
-        <strong>Echo</strong> records Rhino history, <strong>Orwrd</strong> branches lineage, and <strong>Tinum</strong>{" "}
-        scrubs the timeline. Start with{" "}
+        <strong>Echo</strong> (past → present), <strong>Orwrd</strong> (present → future), and <strong>Tinum</strong>{" "}
+        (multi-universe scrub) are product models on one Chronicle — not chat LLMs. See{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
           Models
         </Link>{" "}
-        or{" "}
+        and{" "}
         <Link href="/docs/ooo/overview" className="docs-inline-link">
           How Esi remembers
         </Link>
@@ -35,31 +36,42 @@ export function DocsHelpPage() {
         <Link href="/docs/get-started/quickstart" className="docs-inline-link">
           Quickstart
         </Link>{" "}
-        covers installing Esi desk (Windows), signing in, and first vault steps. Web vaults use the same account; desk
-        adds local folder workflows.
+        covers sign-in, pairing a folder with {ESI_DESK}, committing with a lane, and scrubbing Chronicle in Studio. Echo
+        for Rhino:{" "}
+        <Link href="/echo" className="docs-inline-link">
+          /echo
+        </Link>
+        .
       </p>
 
       <h2 id="billing-plans">Billing &amp; plans</h2>
       <p className="docs-prose">
-        Subscription and limits are managed in the app under{" "}
+        Live prices and waitlists:{" "}
+        <Link href="/pricing" className="docs-inline-link">
+          Pricing
+        </Link>
+        . Manage your plan in{" "}
         <Link href="/billing" className="docs-inline-link">
           Billing &amp; Plan
         </Link>
-        . For larger teams, email us below.
+        . Pro beta checkout requires an invite code.
       </p>
 
       <h2 id="contact">Contact</h2>
       <p className="docs-prose">
-        Account, billing, enterprise, and partner technical review:{" "}
+        Account, billing, enterprise, and partner review:{" "}
         <a href="mailto:support@esi.design" className="docs-inline-link">
           support@esi.design
         </a>
         .
       </p>
       <p className="docs-prose">
-        Documentation hub:{" "}
         <Link href="/docs/get-started/welcome" className="docs-inline-link">
-          Welcome
+          Documentation home
+        </Link>{" "}
+        ·{" "}
+        <Link href="/changelog" className="docs-inline-link">
+          Changelog
         </Link>
         .
       </p>
