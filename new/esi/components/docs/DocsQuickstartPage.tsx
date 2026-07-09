@@ -213,7 +213,7 @@ export function DocsQuickstartPage() {
             <IcoSearch />
           </span>
           <span className="docs-quickstart-next-title">Tinum</span>
-          <span className="docs-quickstart-next-desc">Scrub the Chronicle and restore any save.</span>
+          <span className="docs-quickstart-next-desc">Scrub the timeline and restore any save.</span>
         </Link>
         <Link href="/docs/get-started/models-pricing/echo" className="docs-quickstart-next-card">
           <span className="docs-quickstart-next-ico" aria-hidden>

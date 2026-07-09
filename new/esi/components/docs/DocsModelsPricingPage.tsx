@@ -7,7 +7,7 @@ const toc = [
   { id: "echo", label: "Echo" },
   { id: "orwrd", label: "Orwrd" },
   { id: "tinum", label: "Tinum" },
-  { id: "infrastructure", label: "Infrastructure" },
+  { id: "infrastructure", label: "Platform" },
   { id: "model-table", label: "At a glance" },
   { id: "plans", label: "Plans" },
   { id: "faq", label: "FAQ" },
@@ -18,7 +18,7 @@ export function DocsModelsPricingPage() {
     <DocsArticle breadcrumb="Get Started" title="Models" toc={toc}>
       <p className="docs-lead">
         Esi is built around three product models — <strong>Echo</strong>, <strong>Orwrd</strong>, and{" "}
-        <strong>Tinum</strong>. Together they record Rhino history, branch design lineage, and scrub the Chronicle like a
+        <strong>Tinum</strong>. Together they record Rhino history, branch design lineage, and scrub the timeline like a
         time machine.
       </p>
       <p className="docs-prose">
@@ -38,7 +38,7 @@ export function DocsModelsPricingPage() {
       <h2 id="echo">Echo</h2>
       <p className="docs-prose">
         Echo records moment-by-moment model history while you work in Rhino — then opens the same timeline on the web.
-        Install once, run OooConnect on a saved .3dm, and every save lands on your Chronicle.{" "}
+        Install once, connect a project, and every save lands on your vault timeline.{" "}
         <Link href="/docs/get-started/models-pricing/echo" className="docs-inline-link">
           Echo docs
         </Link>{" "}
@@ -65,7 +65,7 @@ export function DocsModelsPricingPage() {
 
       <h2 id="tinum">Tinum</h2>
       <p className="docs-prose">
-        Tinum is the time machine: every save on the Chronicle. Scrub backward, commit forward, restore without losing
+        Tinum is the time machine: every save on the timeline. Scrub backward, commit forward, restore without losing
         direction — across Studio, desk, and Echo feeds.{" "}
         <Link href="/docs/get-started/models-pricing/tinum" className="docs-inline-link">
           Tinum docs
@@ -77,21 +77,17 @@ export function DocsModelsPricingPage() {
         .
       </p>
 
-      <h2 id="infrastructure">Infrastructure</h2>
+      <h2 id="infrastructure">Platform</h2>
       <p className="docs-prose">
-        All three models run on <strong>OOO</strong> — commits, maps, files, pointers, merge, and export. Named bundles
-        (e.g. <code className="docs-model-spec-mono">OOO-ECHO-r1</code>) pin module stacks. Read the{" "}
+        All three models share Esi&apos;s design-memory platform — vault timeline, sync, and restore. We document what
+        you can do in product; engine internals stay private. See{" "}
         <Link href="/docs/ooo/infrastructure" className="docs-inline-link">
-          model infrastructure
+          Platform
         </Link>{" "}
-        guide,{" "}
+        and{" "}
         <Link href="/docs/ooo/vocabulary" className="docs-inline-link">
-          vocabulary
+          Glossary
         </Link>
-        , or the live{" "}
-        <a href="/api/ooo/engine-manifest" className="docs-inline-link">
-          engine manifest
-        </a>
         .
       </p>
 

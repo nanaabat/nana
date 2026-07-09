@@ -43,11 +43,11 @@ export const DOCS_NAV: readonly DocsNavSection[] = [
     ],
   },
   {
-    label: "OOO",
+    label: "Platform",
     items: [
-      { type: "link", href: "/docs/ooo/overview", title: "Overview" },
-      { type: "link", href: "/docs/ooo/infrastructure", title: "Infrastructure" },
-      { type: "link", href: "/docs/ooo/vocabulary", title: "Vocabulary" },
+      { type: "link", href: "/docs/ooo/overview", title: "How Esi remembers" },
+      { type: "link", href: "/docs/ooo/infrastructure", title: "Platform" },
+      { type: "link", href: "/docs/ooo/vocabulary", title: "Glossary" },
       { type: "link", href: "/docs/api/overview", title: "API" },
     ],
   },

@@ -52,26 +52,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   if (path === "ooo/overview") {
     return {
-      title: "OOO overview — Esi Docs",
-      description: "OOO memory infrastructure, Esi product layer, and the three models.",
+      title: "How Esi remembers — Esi Docs",
+      description: "Vault memory and the three models — product capabilities, not engine internals.",
     };
   }
   if (path === "ooo/infrastructure") {
     return {
-      title: "Model infrastructure — Esi Docs",
-      description: "OOO modules, named bundles, Echo pins, and the Esi feature map.",
+      title: "Platform — Esi Docs",
+      description: "Timeline, sync, branch, and restore as you experience them in Esi.",
     };
   }
   if (path === "ooo/vocabulary") {
     return {
-      title: "Vocabulary — Esi Docs",
-      description: "Vault, Chronicle, Jump, Branch, Merge — OOO and Esi terms.",
+      title: "Glossary — Esi Docs",
+      description: "Vault, timeline, branch, restore — everyday product terms.",
     };
   }
   if (path === "api/overview") {
     return {
       title: "API overview — Esi Docs",
-      description: "OOO engine-manifest, session, and related Esi APIs.",
+      description: "Product API scope and how to request partner access.",
     };
   }
   if (path === "customizing/plugins") {
@@ -83,7 +83,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "help") {
     return {
       title: "Help & support — Esi Docs",
-      description: "OOO vault models, Echo Orwrd Tinum, vaults, billing, and what is not shipped yet.",
+      description: "Echo, Orwrd, Tinum, vaults, billing, and support.",
     };
   }
   const title = path
