@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
     "/api/revit/download/route": ["./data/revit-beta/**/*"],
     "/api/revit/setup": ["./data/revit-beta/**/*"],
     "/api/revit/setup/route": ["./data/revit-beta/**/*"],
+    "/api/illustrator/download": ["./data/illustrator-beta/**/*"],
+    "/api/illustrator/download/route": ["./data/illustrator-beta/**/*"],
+    "/api/illustrator/setup": ["./data/illustrator-beta/**/*"],
+    "/api/illustrator/setup/route": ["./data/illustrator-beta/**/*"],
+    "/api/echo/setup": ["./data/**/*"],
+    "/api/echo/setup/route": ["./data/**/*"],
   },
   async headers() {
     return [

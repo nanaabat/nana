@@ -3,6 +3,8 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { RhinoConnectWizard } from "@/components/rhino/RhinoConnectWizard";
 import { RevitConnectWizard } from "@/components/revit/RevitConnectWizard";
+import { IllustratorConnectWizard } from "@/components/illustrator/IllustratorConnectWizard";
+import { EchoUnifiedSetupWizard } from "@/components/echo/EchoUnifiedSetupWizard";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type HostManifest = {
@@ -15,6 +17,7 @@ type HostManifest = {
 const WIZARDS: Record<string, ComponentType<{ session: OooSessionPayload | null }>> = {
   rhino: RhinoConnectWizard,
   revit: RevitConnectWizard,
+  illustrator: IllustratorConnectWizard,
 };
 
 type Props = {
@@ -44,27 +47,35 @@ export function EchoHostSetupTabs({ session }: Props) {
   const ActiveWizard = WIZARDS[active];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Echo host setup">
-        {liveHosts.map((h) => (
-          <button
-            key={h.tool}
-            type="button"
-            role="tab"
-            aria-selected={active === h.tool}
-            className={`rounded-md px-3 py-1.5 text-sm ${
-              active === h.tool
-                ? "bg-[var(--esi-accent)] text-white"
-                : "border border-[var(--esi-border)] bg-[var(--esi-surface)]"
-            }`}
-            onClick={() => setActive(h.tool)}
-          >
-            {h.label}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-col gap-6">
+      <EchoUnifiedSetupWizard session={session} />
 
-      {ActiveWizard ? <ActiveWizard session={session} /> : null}
+      <div className="flex flex-col gap-4">
+        <p className="text-sm font-medium text-[var(--esi-text-muted)]">
+          Or set up one app
+        </p>
+
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Echo host setup">
+          {liveHosts.map((h) => (
+            <button
+              key={h.tool}
+              type="button"
+              role="tab"
+              aria-selected={active === h.tool}
+              className={`rounded-md px-3 py-1.5 text-sm ${
+                active === h.tool
+                  ? "bg-[var(--esi-accent)] text-white"
+                  : "border border-[var(--esi-border)] bg-[var(--esi-surface)]"
+              }`}
+              onClick={() => setActive(h.tool)}
+            >
+              {h.label}
+            </button>
+          ))}
+        </div>
+
+        {ActiveWizard ? <ActiveWizard session={session} /> : null}
+      </div>
 
       {upcoming.length > 0 ? (
         <p className="text-xs text-[var(--esi-text-muted)]">

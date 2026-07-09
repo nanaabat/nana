@@ -6,6 +6,7 @@
  */
 
 import { OOO_ECHO_BUNDLE_ID } from "@/lib/ooo/echo-model";
+import { echoSetupV2VersionPayload } from "@/lib/echo/echo-setup-v2-version";
 
 export type EchoHostStatus = "test" | "ship" | "suspend" | "planned";
 
@@ -58,7 +59,7 @@ export const ECHO_HOST_LANES: EchoHostLane[] = [
     tool: "illustrator",
     label: "Illustrator",
     status: "test",
-    setupLive: false,
+    setupLive: true,
     setupApiBase: "/api/illustrator/setup",
     downloadApi: "/api/illustrator/download",
     releaseTag: "illustrator-beta",
@@ -126,8 +127,10 @@ export function echoHostsForSetup(): EchoHostLane[] {
 }
 
 export function echoHostsManifest() {
+  const includedHosts = echoHostsForSetup().map((h) => h.tool);
   return {
     engine_profile_id: ECHO_ENGINE_PROFILE_ID,
+    unified_setup: echoSetupV2VersionPayload(includedHosts),
     hosts: ECHO_HOST_LANES.map((h) => ({
       tool: h.tool,
       label: h.label,
