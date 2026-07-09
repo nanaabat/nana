@@ -22,12 +22,13 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
   return (
     <div className={`esi-auth${isSignup ? " esi-auth--signup" : ""}`}>
       <header className="esi-auth__header">
-        <EsiHomeLink
-          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
-        >
-          <EsiLogo />
-        </EsiHomeLink>
-        <nav className="esi-auth__nav" aria-label="Site">
+        <div className="esi-landing__header-inner">
+          <EsiHomeLink
+            className="esi-landing__logo-link rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--esi-bg)]"
+          >
+            <EsiLogo />
+          </EsiHomeLink>
+          <nav className="esi-auth__nav" aria-label="Site">
           <Link href="#pricing" className={navLink}>
             Pricing
           </Link>
@@ -53,6 +54,7 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
             Home
           </Link>
         </nav>
+        </div>
       </header>
 
       <div className="esi-auth__grid">
