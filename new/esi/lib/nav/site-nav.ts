@@ -29,7 +29,7 @@ export const productNavLinks: readonly ProductNavLink[] = [
   {
     label: "MIST",
     href: "/product/mist",
-    blurb: "Collaboration on the same file, live on one vault.",
+    blurb: "Part of Echo. Same file, live on one vault.",
   },
 ] as const;
 

@@ -13,7 +13,18 @@ export type ProductChapter = {
   strong: string;
   soft: string;
   body: string;
-  visual: "timeline" | "branch" | "dial" | "restore" | "compare" | "anywhere" | "collab" | "cad";
+  visual:
+    | "timeline"
+    | "branch"
+    | "dial"
+    | "restore"
+    | "compare"
+    | "anywhere"
+    | "collab"
+    | "cad"
+    | "ooo"
+    | "model"
+    | "suggest";
 };
 
 export type ProductPillar = {
@@ -67,25 +78,32 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     },
     chapters: [
       {
-        id: "capture",
-        strong: "It just remembers.",
-        soft: "You keep creating.",
-        body: "Connect a project once. As you save, Echo fills History in the background, sandboxed to your vault. No second workflow. No “remember to commit.”",
-        visual: "timeline",
+        id: "ooo",
+        strong: "Built on OOO.",
+        soft: "Memory, not a second app.",
+        body: "OOO is the memory infrastructure under Echo: vaults, commits, Chronicle, and Jump. Echo is how you feel that memory. Saves become moments. History stays sandboxed to your vault.",
+        visual: "ooo",
       },
       {
         id: "return",
         strong: "Last Tuesday.",
         soft: "Right there.",
         body: "When a client asks for an earlier version, you don’t dig through folders. You land the moment: form, materials, and intent. Then keep moving forward.",
-        visual: "restore",
+        visual: "dial",
+      },
+      {
+        id: "mist",
+        strong: "Mist lives in Echo.",
+        soft: "Same file. Same vault.",
+        body: "Mist is Echo’s collaboration layer, not a separate product silo. When a teammate saves, the moment lands on the same Chronicle you already scrub. Live on one vault. No emailed finals.",
+        visual: "collab",
       },
       {
         id: "line",
         strong: "Past to present.",
         soft: "Always in order.",
         body: "Every moment stays on the Chronicle. Branch when you explore. Merge when you’re ready. The line from then to now stays readable.",
-        visual: "anywhere",
+        visual: "branch",
       },
     ],
     pillarsTitle: "Where Echo lives",
@@ -105,16 +123,23 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         linkHref: "/download/desktop",
       },
       {
-        id: "connect",
-        title: "Live capture",
-        body: "Connect a project and Echo fills History as you save, with no second workflow to maintain.",
-        linkLabel: "How it works",
+        id: "mist",
+        title: "Mist",
+        body: "Collaboration inside Echo. Teammates share the same History and see updates as moments on one vault.",
+        linkLabel: "About Mist",
+        linkHref: "/product/mist",
+      },
+      {
+        id: "ooo",
+        title: "OOO",
+        body: "The engine under Echo. Vault, Chronicle, Jump, and commit primitives that keep design memory durable.",
+        linkLabel: "Read docs",
         linkHref: "/docs",
       },
     ],
     closing: {
       title: "Begin with the past.",
-      body: "Open a vault. Connect a project. Let the next save become a moment.",
+      body: "Open a vault. Connect a project. Let the next save become a moment, with Mist on the same line.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
       secondaryCta: { label: "Open Studio", href: "/studio" },
     },
@@ -137,21 +162,28 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         strong: "From where you are.",
         soft: "Not from zero.",
         body: "Start from any Echo checkpoint on the present line. Form, materials, and intent come with you, so the next build is a continuation, not a blank page.",
-        visual: "branch",
+        visual: "anywhere",
+      },
+      {
+        id: "model",
+        strong: "Echo plus the Orwrd model.",
+        soft: "Memory aimed forward.",
+        body: "Orwrd is Echo plus the Orwrd model: the same vault memory, pointed at what comes next. You keep the present line, then build toward the future without starting over.",
+        visual: "model",
       },
       {
         id: "suggest",
-        strong: "Suggestions for what’s next.",
-        soft: "You stay in control.",
-        body: "Orwrd proposes directions for the next build. Explore a risky idea without touching the live trunk. Both paths stay until you decide.",
-        visual: "compare",
+        strong: "OOO intelligence.",
+        soft: "Autocomplete from your past.",
+        body: "OOO intelligence learns from your history and helps with autocomplete. It proposes directions that fit how you already work, while you stay in control of every choice.",
+        visual: "suggest",
       },
       {
         id: "forward",
         strong: "Present to future.",
         soft: "Rejoin or fork.",
         body: "Merge when the direction is clear. Or publish a fork with license and attribution: lineage that travels with the work into the future.",
-        visual: "restore",
+        visual: "dial",
       },
     ],
     pillarsTitle: "What Orwrd holds",
@@ -159,14 +191,21 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "inherit",
         title: "Inherit",
-        body: "Carry intent forward from any present moment, then build toward the future.",
+        body: "Carry intent forward from any Echo moment, then build toward the future.",
         linkLabel: "See Echo",
         linkHref: "/product/echo",
       },
       {
-        id: "suggest",
-        title: "Suggestions",
-        body: "Guided next steps for the build ahead. Explore without erasing the live line.",
+        id: "model",
+        title: "Echo + Orwrd model",
+        body: "Orwrd is Echo plus the Orwrd model: vault memory aimed at the next build, not a blank page.",
+        linkLabel: "About Echo",
+        linkHref: "/product/echo",
+      },
+      {
+        id: "ooo",
+        title: "OOO intelligence",
+        body: "Learns from your past so autocomplete and suggestions fit how you already work.",
         linkLabel: "Open Studio",
         linkHref: "/studio",
       },
@@ -180,7 +219,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Move into the future.",
-      body: "Pick a present moment. Inherit it. Let Orwrd suggest what comes next.",
+      body: "Pick a present moment. Inherit it. Let Orwrd and OOO intelligence suggest what comes next.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
       secondaryCta: { label: "Explore Echo", href: "/product/echo" },
     },
@@ -255,20 +294,20 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   mist: {
     slug: "mist",
     name: "Mist",
-    subhead: "Collaboration on the same file. See updates live, without emailing versions.",
+    subhead: "Part of Echo. Collaboration on the same file, live on one vault.",
     hero: {
-      axis: "Collaboration",
+      axis: "Inside Echo · collaboration",
       hook: "Work on the same file.",
-      lede: "Mist is how teams collaborate in Esi. Alex updates the file. You see it right away, in the same window. No emailing finals back and forth.",
-      visualCaption: "Together · same vault",
+      lede: "Mist is Echo’s collaboration layer. Alex updates the file. You see it right away, in the same window, on the same Chronicle. No emailing finals back and forth.",
+      visualCaption: "Mist · lives in Echo",
       visual: "collab",
     },
     chapters: [
       {
         id: "same-file",
         strong: "Same file.",
-        soft: "Same moment.",
-        body: "Mist keeps collaborators on one vault timeline. When someone saves, the Chronicle updates, so review and create stay in sync.",
+        soft: "Same Echo moment.",
+        body: "Mist keeps collaborators on Echo’s vault timeline. When someone saves, the Chronicle updates, so review and create stay in sync.",
         visual: "collab",
       },
       {
@@ -289,6 +328,13 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     pillarsTitle: "How Mist collaborates",
     pillars: [
       {
+        id: "echo",
+        title: "Part of Echo",
+        body: "Mist is not a separate silo. It rides Echo’s History so teammates share the same past → present line.",
+        linkLabel: "See Echo",
+        linkHref: "/product/echo",
+      },
+      {
         id: "live",
         title: "Live on the vault",
         body: "Teammates see the same History. Updates land as moments, not as renamed attachments.",
@@ -302,19 +348,12 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         linkLabel: "Open Studio",
         linkHref: "/studio",
       },
-      {
-        id: "line",
-        title: "With Echo & Orwrd",
-        body: "Capture and branch stay intact while Mist keeps people on the same line.",
-        linkLabel: "See Echo",
-        linkHref: "/product/echo",
-      },
     ],
     closing: {
-      title: "Collaborate on the line.",
-      body: "Invite your team. Work on the same file. Keep every moment shared.",
+      title: "Collaborate on Echo’s line.",
+      body: "Invite your team. Work on the same file. Keep every moment shared inside Echo.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
-      secondaryCta: { label: "Open Studio", href: "/studio" },
+      secondaryCta: { label: "Explore Echo", href: "/product/echo" },
     },
   },
 };

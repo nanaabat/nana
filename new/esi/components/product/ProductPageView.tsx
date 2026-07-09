@@ -14,13 +14,24 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
     <div className={`esi-ps__visual esi-ps__visual--${visual}`} aria-hidden>
       <div className="esi-ps__frame">
         <div className="esi-ps__frame-glow" />
-        {visual === "timeline" || visual === "anywhere" ? (
-          <div className="esi-ps__lines">
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
+        {visual === "timeline" ? (
+          <div className="esi-ps__lines esi-ps__lines--story">
+            <span data-moment="1" />
+            <span data-moment="2" />
+            <span data-moment="3" />
+            <span data-moment="4" />
+            <span data-moment="5" className="esi-ps__lines-now" />
+          </div>
+        ) : null}
+        {visual === "anywhere" ? (
+          <div className="esi-ps__rail">
+            <i className="esi-ps__rail-track" />
+            <i className="esi-ps__rail-fill" />
+            <span className="esi-ps__rail-node" />
+            <span className="esi-ps__rail-node esi-ps__rail-node--mid" />
+            <span className="esi-ps__rail-node esi-ps__rail-node--now" />
+            <span className="esi-ps__rail-label">then</span>
+            <span className="esi-ps__rail-label esi-ps__rail-label--now">now</span>
           </div>
         ) : null}
         {visual === "branch" ? (
@@ -37,6 +48,7 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
             <i className="esi-ps__dial-ring" />
             <i className="esi-ps__dial-hub" />
             <i className="esi-ps__dial-arm" />
+            <span className="esi-ps__dial-land">Tue</span>
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <i key={i} className="esi-ps__dial-tick" style={{ ["--i" as string]: i }} />
             ))}
@@ -71,10 +83,48 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
               <span className="esi-ps__collab-avatar">A</span>
               <span className="esi-ps__collab-avatar esi-ps__collab-avatar--b">Y</span>
             </div>
-            <div className="esi-ps__lines esi-ps__lines--collab">
+            <div className="esi-ps__mist-pulse" />
+            <div className="esi-ps__mist-moment">
+              <i />
               <span />
-              <span />
-              <span />
+            </div>
+            <p className="esi-ps__mist-caption">Mist · live on Echo</p>
+          </div>
+        ) : null}
+        {visual === "ooo" ? (
+          <div className="esi-ps__ooo">
+            <span className="esi-ps__ooo-mark">OOO</span>
+            <p className="esi-ps__ooo-sub">memory under Echo</p>
+            <ul className="esi-ps__ooo-terms">
+              <li>Vault</li>
+              <li>Chronicle</li>
+              <li>Jump</li>
+              <li>Commit</li>
+            </ul>
+          </div>
+        ) : null}
+        {visual === "model" ? (
+          <div className="esi-ps__model">
+            <span className="esi-ps__model-chip">Echo</span>
+            <i className="esi-ps__model-plus" />
+            <span className="esi-ps__model-chip esi-ps__model-chip--orwrd">Orwrd model</span>
+            <span className="esi-ps__model-result">→ Orwrd</span>
+          </div>
+        ) : null}
+        {visual === "suggest" ? (
+          <div className="esi-ps__suggest">
+            <div className="esi-ps__suggest-row">
+              <i className="esi-ps__suggest-dot" />
+              <span className="esi-ps__suggest-bar esi-ps__suggest-bar--a" />
+            </div>
+            <div className="esi-ps__suggest-row">
+              <i className="esi-ps__suggest-dot" />
+              <span className="esi-ps__suggest-bar esi-ps__suggest-bar--b" />
+            </div>
+            <div className="esi-ps__suggest-row esi-ps__suggest-row--active">
+              <i className="esi-ps__suggest-dot" />
+              <span className="esi-ps__suggest-bar esi-ps__suggest-bar--c" />
+              <span className="esi-ps__suggest-hint">OOO</span>
             </div>
           </div>
         ) : null}
