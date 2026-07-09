@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EnterpriseHeroVisual } from "@/components/enterprise/EnterpriseHeroVisual";
 import {
   enterpriseChapters,
   enterpriseClosing,
@@ -20,26 +21,7 @@ export function EnterprisePageView() {
             <span aria-hidden> →</span>
           </a>
         </div>
-        <div className="esi-enterprise-hero-grid__visual" aria-hidden>
-          <div className="esi-enterprise-hero-grid__visual-frame">
-            <div className="esi-enterprise-hero-grid__visual-chrome">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="esi-enterprise-hero-grid__visual-tabs">
-              <span>Studio A</span>
-              <span>Studio B</span>
-              <span className="is-active">Campus</span>
-            </div>
-            <div className="esi-enterprise-hero-grid__visual-lines">
-              <span />
-              <span />
-              <span />
-            </div>
-            <p className="esi-enterprise-hero-grid__visual-caption">{enterpriseHero.visualCaption}</p>
-          </div>
-        </div>
+        <EnterpriseHeroVisual />
       </div>
 
       <section
