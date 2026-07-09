@@ -38,7 +38,7 @@ export const primaryNavLinks: readonly SiteNavLink[] = [
 ] as const;
 
 export const CONTACT_SALES_HREF = "/contact-sales";
-/** Public download page (version + installer CTA). */
+/** Public ESI Desk download page — header Download navigates here. */
 export const ESI_DESK_DOWNLOAD_HREF = "/download/desktop";
-/** Direct Windows installer — header/auth Download starts the ESI Desk file. */
+/** Direct Windows installer file (used by the download page CTA / auto-start). */
 export const ESI_DESK_INSTALLER_HREF = "/api/desktop/download/windows";
