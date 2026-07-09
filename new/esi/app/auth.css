@@ -42,18 +42,15 @@ html:has(.esi-auth-page) body {
 .esi-auth__header {
   position: relative;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: 1.25rem 1.5rem;
   background: transparent;
 }
 
-@media (min-width: 900px) {
-  .esi-auth__header {
-    padding-inline: clamp(1.5rem, 4vw, 3rem);
-  }
+.esi-auth__header .esi-landing__header-inner {
+  width: 100%;
+}
+
+.esi-auth__header .esi-landing__logo-link {
+  flex-shrink: 0;
 }
 
 @keyframes esi-auth-rise {
