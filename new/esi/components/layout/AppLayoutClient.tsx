@@ -43,7 +43,7 @@ const PAGE_META: Record<string, PageMeta> = {
     title: "Esi pulse",
   },
   "/billing": {
-    eyebrow: "Account",
+    eyebrow: "Account · Time machine",
     title: "Billing & plan",
   },
   "/settings": {

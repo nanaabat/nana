@@ -149,6 +149,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "Browse other designers' work",
       "View project contents shared publicly",
       "Message people on Esi",
+      "Desktop app download available",
       "No credit card required",
     ],
   },
@@ -166,6 +167,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "Restore any moment on the timeline",
       "Echo for Rhino — design history in Rhino 7/8",
       "Branch, compare & merge workflows",
+      "Private vaults (not public by default)",
       "Invite code required during beta",
     ],
   },
@@ -176,10 +178,10 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     status: "coming_soon",
     includesLabel: "Everything in Pro, plus:",
     features: [
-      "Higher vault limits",
-      "Priority sync & export",
+      "Higher vault storage & retention",
+      "Priority sync & export queues",
       "Early access to new connectors",
-      "Details coming soon",
+      "Details finalize as beta expands",
     ],
   },
   plus: {
@@ -189,9 +191,10 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     status: "coming_soon",
     includesLabel: "Everything in Pro, plus:",
     features: [
-      "Expanded collaboration",
+      "Expanded collaboration seats",
       "Shared vault workflows",
-      "Details coming soon",
+      "Studio-ready handoff tools",
+      "Details finalize as beta expands",
     ],
   },
   "teams-standard": {
@@ -204,8 +207,9 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     features: [
       "Centralized team billing",
       "Shared team vaults",
-      "Role-based access",
-      "Details coming soon",
+      "Role-based access controls",
+      "Channel-style studio coordination",
+      "Details coming soon — join the waitlist",
     ],
   },
   "teams-premium": {
@@ -217,9 +221,9 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     includesLabel: "Everything in Teams Standard, plus:",
     features: [
       "SSO / SAML",
-      "Admin controls & audit",
-      "Priority support",
-      "Details coming soon",
+      "Admin controls & audit trail",
+      "Priority support lane",
+      "Details coming soon — join the waitlist",
     ],
   },
   enterprise: {
@@ -230,9 +234,9 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     includesLabel: "Everything in Teams, plus:",
     features: [
       "Custom deployment options",
-      "Dedicated support",
+      "Dedicated support contact",
       "Security review & DPA",
-      "Contact us for pricing",
+      "Volume licensing conversation",
     ],
   },
 };
