@@ -81,9 +81,35 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-l
   color: #a1a1a6;
 }
 
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-dropdown-trigger {
+  color: #a1a1a6;
+}
+
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-link:hover,
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-link--emphasis {
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-link--emphasis,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-dropdown-trigger:hover,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-item--dropdown.is-open .esi-landing__header-dropdown-trigger {
   color: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-dropdown {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(20, 20, 22, 0.96);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-dropdown-link {
+  color: #f5f5f7;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-dropdown-link:hover,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-dropdown-link:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-dropdown-blurb,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-product-sub-blurb {
+  color: #a1a1a6;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__header-menu {
@@ -140,7 +166,7 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__apple-le
   font-weight: 400;
 }
 
-html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-changelog-band__heading,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-careers-hero-grid__line,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-news__heading,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-tt-invite__headline,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-join-team__line {

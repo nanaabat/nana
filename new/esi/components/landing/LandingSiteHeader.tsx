@@ -3,19 +3,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { EsiLogo } from "@/components/brand/EsiLogo";
-import { ESI_DESK } from "@/lib/copy/brand";
 import { landing } from "@/components/landing/landing-content";
 import { useLandingMe } from "@/components/landing/LandingMeProvider";
-
-const navLinks = [
-  { label: "Flow", href: "#story-inherit" },
-  { label: ESI_DESK, href: "#desktop" },
-  { label: "Chronicle", href: "#workspace" },
-  { label: "Careers", href: "/careers" },
-] as const;
+import { SiteNavProductMenu } from "@/components/site/SiteNavProductMenu";
+import { CONTACT_SALES_HREF, ESI_DESK_DOWNLOAD_HREF, primaryNavLinks } from "@/lib/nav/site-nav";
 
 /**
- * Landing title bar — full nav on wide screens; menu drawer on phone & iPad.
+ * Landing title bar — Product flyout + Pricing / Resources; menu drawer on phone & iPad.
  */
 export function LandingSiteHeader() {
   const { me, ready } = useLandingMe();
@@ -46,7 +40,7 @@ export function LandingSiteHeader() {
     return () => mq.removeEventListener("change", onChange);
   }, [closeMenu]);
 
-  const authLinks = me ? (
+  const desktopAuthLinks = me ? (
     <>
       <li className="esi-landing__header-links-item--account">
         <Link
@@ -67,12 +61,30 @@ export function LandingSiteHeader() {
           {landing.hero.ctaSignedIn}
         </Link>
       </li>
+      <li>
+        <Link
+          href={ESI_DESK_DOWNLOAD_HREF}
+          className="esi-landing__header-link esi-landing__header-link--download"
+          onClick={closeMenu}
+        >
+          Download
+        </Link>
+      </li>
     </>
   ) : (
     <>
       <li className="esi-landing__header-links-item--signin">
         <Link href="/login" className="esi-landing__header-link" onClick={closeMenu}>
           Sign in
+        </Link>
+      </li>
+      <li>
+        <Link
+          href={CONTACT_SALES_HREF}
+          className="esi-landing__header-link esi-landing__header-link--outline"
+          onClick={closeMenu}
+        >
+          Contact sales
         </Link>
       </li>
       <li>
@@ -84,8 +96,75 @@ export function LandingSiteHeader() {
           {landing.hero.cta}
         </Link>
       </li>
+      <li>
+        <Link
+          href={ESI_DESK_DOWNLOAD_HREF}
+          className="esi-landing__header-link esi-landing__header-link--download"
+          onClick={closeMenu}
+        >
+          Download
+        </Link>
+      </li>
     </>
   );
+
+  const compactAuthLinks = me ? (
+    <>
+      <li className="esi-landing__header-links-item--account">
+        <Link
+          href="/dashboard"
+          className="esi-landing__header-link esi-landing__header-link--account"
+          title={me.email || accountLabel}
+          onClick={closeMenu}
+        >
+          {accountLabel}
+        </Link>
+      </li>
+      <li>
+        <Link
+          href="/studio"
+          className="esi-landing__header-link esi-landing__header-link--emphasis"
+          onClick={closeMenu}
+        >
+          {landing.hero.ctaSignedIn}
+        </Link>
+      </li>
+      <li>
+        <Link
+          href={ESI_DESK_DOWNLOAD_HREF}
+          className="esi-landing__header-link esi-landing__header-link--download"
+          onClick={closeMenu}
+        >
+          Download
+        </Link>
+      </li>
+    </>
+  ) : (
+    <>
+      <li className="esi-landing__header-links-item--signin">
+        <Link href="/login" className="esi-landing__header-link" onClick={closeMenu}>
+          Sign in
+        </Link>
+      </li>
+      <li>
+        <Link
+          href={ESI_DESK_DOWNLOAD_HREF}
+          className="esi-landing__header-link esi-landing__header-link--download"
+          onClick={closeMenu}
+        >
+          Download
+        </Link>
+      </li>
+    </>
+  );
+
+  const primaryLinks = primaryNavLinks.map((link) => (
+    <li key={link.href}>
+      <Link href={link.href} className="esi-landing__header-link" onClick={closeMenu}>
+        {link.label}
+      </Link>
+    </li>
+  ));
 
   return (
     <header className="esi-landing__header">
@@ -98,7 +177,7 @@ export function LandingSiteHeader() {
         </Link>
 
         <nav className="esi-landing__header-nav" aria-label="Site">
-          <ul className="esi-landing__header-links esi-landing__header-links--cta">{authLinks}</ul>
+          <ul className="esi-landing__header-links esi-landing__header-links--cta">{compactAuthLinks}</ul>
 
           <button
             type="button"
@@ -117,26 +196,16 @@ export function LandingSiteHeader() {
             aria-hidden={!menuOpen}
           >
             <ul className="esi-landing__header-links esi-landing__header-links--drawer">
-              {navLinks.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="esi-landing__header-link" onClick={closeMenu}>
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-              {authLinks}
+              <SiteNavProductMenu variant="drawer" onNavigate={closeMenu} />
+              {primaryLinks}
+              {desktopAuthLinks}
             </ul>
           </div>
 
           <ul className="esi-landing__header-links esi-landing__header-links--desktop">
-            {navLinks.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="esi-landing__header-link">
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-            {authLinks}
+            <SiteNavProductMenu variant="desktop" />
+            {primaryLinks}
+            {desktopAuthLinks}
           </ul>
         </nav>
       </div>
