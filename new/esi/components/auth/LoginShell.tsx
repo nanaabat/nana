@@ -4,6 +4,7 @@ import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { ESI_DESK } from "@/lib/copy/brand";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
+import { ESI_DESK_DOWNLOAD_HREF, ESI_DESK_INSTALLER_HREF } from "@/lib/nav/site-nav";
 import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { LoginVisual } from "@/components/auth/LoginVisual";
 import { landing } from "@/components/landing/landing-content";
@@ -47,7 +48,7 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
               Sign up
             </Link>
           )}
-          <Link href="/#desktop" className={navLink}>
+          <Link href={ESI_DESK_DOWNLOAD_HREF} className={navLink}>
             {ESI_DESK}
           </Link>
           <Link href="/" className={navLink}>
@@ -121,15 +122,15 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
               {children}
             </div>
 
-            <Link href="/#desktop" className="esi-auth__desktop-link">
+            <a href={ESI_DESK_INSTALLER_HREF} className="esi-auth__desktop-link" download>
               <span className="esi-auth__desktop-icon" aria-hidden>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <rect x="2" y="3" width="12" height="9" rx="1" stroke="currentColor" strokeWidth="1.2" />
                   <path d="M5 12.5h6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                 </svg>
               </span>
-              Download desktop app
-            </Link>
+              Download {ESI_DESK}
+            </a>
 
             <Link href="/demo" className="esi-auth__desktop-link">
               See live preview: public profile &amp; time machine
