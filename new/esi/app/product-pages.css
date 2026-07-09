@@ -1,9 +1,9 @@
 /**
- * Product story pages — Apple product-page rhythm.
- * White field, ink type, generous space. No signature orange.
+ * Product story pages — Apple rhythm inside ESI landing chrome.
+ * White field, ink type, scroll reveals, soft motion on visuals.
  */
 
-.esi-product-page-shell {
+.esi-product-shell {
   --esi-apple-bg: #ffffff;
   --esi-apple-ink: #1d1d1f;
   --esi-apple-muted: #6e6e73;
@@ -11,6 +11,7 @@
   --esi-apple-line: rgba(0, 0, 0, 0.08);
   --esi-apple-surface: #f5f5f7;
   --esi-apple-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --esi-apple-link: #0066cc;
 
   background: var(--esi-apple-bg);
   color: var(--esi-apple-ink);
@@ -18,70 +19,138 @@
   min-height: 100vh;
 }
 
-.esi-product-page-shell__header {
-  border-bottom: 1px solid var(--esi-apple-line);
+.esi-product-shell .esi-landing__header {
+  border-bottom-color: var(--esi-apple-line);
   background: rgba(255, 255, 255, 0.82);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
-  position: sticky;
-  top: 0;
-  z-index: 20;
 }
 
-.esi-product-page-shell__header-inner {
+.esi-product-shell__footer {
+  border-top: 1px solid var(--esi-apple-line);
+  background: var(--esi-apple-bg);
+}
+
+.esi-product-story {
+  width: min(68rem, calc(100% - 2.5rem));
+  margin: 0 auto;
+  padding: 0 0 clamp(4rem, 10vw, 7rem);
+}
+
+/* ─── Product strip (stay in ESI, easy switch) ─── */
+.esi-product-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 1.25rem 0 clamp(2rem, 5vw, 3rem);
+  padding: 0.35rem;
+  border-radius: 16px;
+  background: var(--esi-apple-surface);
+  border: 1px solid var(--esi-apple-line);
+}
+
+.esi-product-strip__tab {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  max-width: 68rem;
-  margin-inline: auto;
-  padding: 0.75rem clamp(1.25rem, 4vw, 2rem);
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--esi-apple-muted);
+  transition:
+    background 0.25s var(--esi-apple-ease),
+    color 0.25s var(--esi-apple-ease),
+    transform 0.25s var(--esi-apple-ease);
 }
 
-.esi-product-page-shell__logo {
-  display: inline-flex;
-  border-radius: 6px;
-  outline: none;
+.esi-product-strip__tab:hover {
+  color: var(--esi-apple-ink);
+  background: rgba(255, 255, 255, 0.7);
 }
 
-.esi-product-page-shell__nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.85rem 1.15rem;
-  font-size: 0.78rem;
-  font-weight: 500;
+.esi-product-strip__tab.is-active {
+  color: var(--esi-apple-ink);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+.esi-product-strip__name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.esi-product-strip__blurb {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--esi-apple-faint);
+}
+
+.esi-product-strip__tab.is-active .esi-product-strip__blurb {
   color: var(--esi-apple-muted);
 }
 
-.esi-product-page-shell__nav a {
-  color: inherit;
-  text-decoration: none;
-  transition: color 0.2s ease;
+@media (max-width: 800px) {
+  .esi-product-strip {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
-.esi-product-page-shell__nav a:hover,
-.esi-product-page-shell__nav a.is-active {
-  color: var(--esi-apple-ink);
+@media (max-width: 480px) {
+  .esi-product-strip {
+    grid-template-columns: 1fr;
+  }
+  .esi-product-strip__blurb {
+    display: none;
+  }
 }
 
-.esi-product-page-shell__main {
-  padding: 0 clamp(1.25rem, 4vw, 2rem) clamp(4rem, 10vw, 7rem);
-  max-width: 68rem;
-  margin-inline: auto;
+/* ─── Reveal animation ─── */
+.esi-apple-reveal {
+  opacity: 0;
+  transform: translateY(1.25rem);
+  transition:
+    opacity 0.7s var(--esi-apple-ease),
+    transform 0.7s var(--esi-apple-ease);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.esi-apple-reveal.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-apple-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 /* ─── Hero ─── */
 .esi-apple-hero {
   text-align: center;
-  padding: clamp(3.5rem, 10vw, 6.5rem) 0 clamp(3rem, 8vw, 5rem);
+  padding: clamp(1.5rem, 4vw, 2.5rem) 0 clamp(3rem, 8vw, 5rem);
 }
 
 .esi-apple-hero__brand {
-  margin: 0 0 1.15rem;
+  margin: 0 0 0.35rem;
   font-size: clamp(1.65rem, 3.5vw, 2.35rem);
   font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--esi-apple-ink);
+  animation: esi-apple-fade-up 0.8s var(--esi-apple-ease) both;
+}
+
+.esi-apple-hero__axis {
+  margin: 0 0 1rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--esi-apple-faint);
+  animation: esi-apple-fade-up 0.8s var(--esi-apple-ease) 0.06s both;
 }
 
 .esi-apple-hero__hook {
@@ -92,15 +161,17 @@
   letter-spacing: -0.045em;
   line-height: 1.05;
   color: var(--esi-apple-ink);
+  animation: esi-apple-fade-up 0.85s var(--esi-apple-ease) 0.1s both;
 }
 
 .esi-apple-hero__lede {
   margin: 0 auto 1.75rem;
-  max-width: 36ch;
+  max-width: 38ch;
   font-size: clamp(1.05rem, 2vw, 1.25rem);
   font-weight: 400;
   line-height: 1.45;
   color: var(--esi-apple-muted);
+  animation: esi-apple-fade-up 0.85s var(--esi-apple-ease) 0.16s both;
 }
 
 .esi-apple-hero__ctas {
@@ -109,6 +180,7 @@
   gap: 0.75rem 1rem;
   justify-content: center;
   margin-bottom: clamp(2.5rem, 6vw, 3.5rem);
+  animation: esi-apple-fade-up 0.85s var(--esi-apple-ease) 0.22s both;
 }
 
 .esi-apple-hero__cta {
@@ -121,11 +193,12 @@
   font-size: 0.95rem;
   font-weight: 500;
   text-decoration: none;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.2s ease, transform 0.25s var(--esi-apple-ease);
 }
 
 .esi-apple-hero__cta:hover {
   opacity: 0.88;
+  transform: translateY(-1px);
 }
 
 .esi-apple-hero__cta-ghost {
@@ -133,7 +206,7 @@
   align-items: center;
   padding: 0.7rem 1.2rem;
   border-radius: 980px;
-  color: #0066cc;
+  color: var(--esi-apple-link);
   font-size: 0.95rem;
   font-weight: 400;
   text-decoration: none;
@@ -152,6 +225,7 @@
   padding: clamp(1.75rem, 4vw, 2.75rem);
   border-radius: 28px;
   background: var(--esi-apple-surface);
+  animation: esi-apple-fade-up 0.9s var(--esi-apple-ease) 0.28s both;
 }
 
 .esi-apple-hero__stage .esi-apple-scene__visual {
@@ -164,6 +238,17 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--esi-apple-faint);
+}
+
+@keyframes esi-apple-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ─── Story scenes ─── */
@@ -255,6 +340,38 @@
   background: rgba(0, 0, 0, 0.1);
   position: relative;
   padding-left: 1.15rem;
+  transform-origin: left center;
+}
+
+.esi-apple-reveal.is-in .esi-apple-scene__lines span {
+  animation: esi-apple-bar-in 0.7s var(--esi-apple-ease) both;
+}
+
+.esi-apple-reveal.is-in .esi-apple-scene__lines span:nth-child(1) {
+  animation-delay: 0.05s;
+}
+.esi-apple-reveal.is-in .esi-apple-scene__lines span:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.esi-apple-reveal.is-in .esi-apple-scene__lines span:nth-child(3) {
+  animation-delay: 0.19s;
+}
+.esi-apple-reveal.is-in .esi-apple-scene__lines span:nth-child(4) {
+  animation-delay: 0.26s;
+}
+.esi-apple-reveal.is-in .esi-apple-scene__lines span:nth-child(5) {
+  animation-delay: 0.33s;
+}
+
+@keyframes esi-apple-bar-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
 }
 
 .esi-apple-scene__lines span::before {
@@ -307,6 +424,7 @@
   left: 1.5rem;
   height: 2px;
   background: rgba(0, 0, 0, 0.16);
+  transform-origin: left center;
 }
 
 .esi-apple-scene__arm--a {
@@ -318,6 +436,23 @@
   top: 5.2rem;
   width: 7rem;
   background: var(--esi-apple-ink);
+}
+
+.esi-apple-reveal.is-in .esi-apple-scene__arm--a {
+  animation: esi-apple-arm 0.7s var(--esi-apple-ease) 0.15s both;
+}
+
+.esi-apple-reveal.is-in .esi-apple-scene__arm--b {
+  animation: esi-apple-arm 0.75s var(--esi-apple-ease) 0.28s both;
+}
+
+@keyframes esi-apple-arm {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .esi-apple-scene__tag {
@@ -370,6 +505,19 @@
   border-radius: 1px;
 }
 
+.esi-apple-reveal.is-in .esi-apple-scene__dial-arm {
+  animation: esi-apple-dial-sweep 1.4s var(--esi-apple-ease) 0.2s both;
+}
+
+@keyframes esi-apple-dial-sweep {
+  from {
+    transform: translateX(-50%) rotate(-40deg);
+  }
+  to {
+    transform: translateX(-50%) rotate(28deg);
+  }
+}
+
 .esi-apple-scene__dial-tick {
   position: absolute;
   left: 50%;
@@ -393,6 +541,105 @@
 
 .esi-apple-scene__compare .esi-apple-scene__lines {
   max-width: none;
+}
+
+/* CAD multiverse */
+.esi-apple-scene__cad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.esi-apple-scene__cad-app {
+  display: inline-flex;
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--esi-apple-line);
+  background: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--esi-apple-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.esi-apple-scene__cad-arrow {
+  width: 1.1rem;
+  height: 2px;
+  background: rgba(0, 0, 0, 0.22);
+  position: relative;
+}
+
+.esi-apple-scene__cad-arrow::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -3px;
+  border: 4px solid transparent;
+  border-left-color: rgba(0, 0, 0, 0.22);
+}
+
+.esi-apple-reveal.is-in .esi-apple-scene__cad-app {
+  animation: esi-apple-fade-up 0.55s var(--esi-apple-ease) both;
+}
+
+.esi-apple-reveal.is-in .esi-apple-scene__cad-app:nth-child(1) {
+  animation-delay: 0.08s;
+}
+.esi-apple-reveal.is-in .esi-apple-scene__cad-app:nth-child(3) {
+  animation-delay: 0.2s;
+}
+.esi-apple-reveal.is-in .esi-apple-scene__cad-app:nth-child(5) {
+  animation-delay: 0.32s;
+}
+
+/* Collab */
+.esi-apple-scene__collab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 16rem;
+}
+
+.esi-apple-scene__collab-people {
+  display: flex;
+  align-items: center;
+}
+
+.esi-apple-scene__collab-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--esi-apple-ink);
+  color: #f5f5f7;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 2px solid #f5f5f7;
+}
+
+.esi-apple-scene__collab-avatar--b {
+  background: #6e6e73;
+  margin-left: -0.55rem;
+}
+
+.esi-apple-scene__lines--collab {
+  max-width: none;
+  width: 100%;
+}
+
+.esi-apple-reveal.is-in .esi-apple-scene__collab-avatar {
+  animation: esi-apple-fade-up 0.55s var(--esi-apple-ease) 0.1s both;
+}
+
+.esi-apple-reveal.is-in .esi-apple-scene__collab-avatar--b {
+  animation-delay: 0.22s;
 }
 
 /* ─── Pillars ─── */
@@ -423,6 +670,7 @@
   gap: 1.5rem;
   padding: 1.35rem 0;
   border-bottom: 1px solid var(--esi-apple-line);
+  transition: background 0.25s ease;
 }
 
 .esi-apple-pillars__copy h3 {
@@ -443,7 +691,7 @@
   flex-shrink: 0;
   margin-top: 0.15rem;
   font-size: 0.95rem;
-  color: #0066cc;
+  color: var(--esi-apple-link);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -488,4 +736,66 @@
   gap: 0.75rem 1rem;
   justify-content: center;
   margin-top: 1.75rem;
+}
+
+/* ─── Continue exploring ─── */
+.esi-product-next {
+  margin-top: clamp(3.5rem, 8vw, 5.5rem);
+  padding-top: clamp(2rem, 4vw, 2.75rem);
+  border-top: 1px solid var(--esi-apple-line);
+}
+
+.esi-product-next__label {
+  margin: 0 0 1rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--esi-apple-faint);
+}
+
+.esi-product-next__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+@media (max-width: 800px) {
+  .esi-product-next__row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-product-next__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.15rem 1.2rem;
+  border-radius: 16px;
+  border: 1px solid var(--esi-apple-line);
+  background: var(--esi-apple-surface);
+  text-decoration: none;
+  color: inherit;
+  transition:
+    transform 0.25s var(--esi-apple-ease),
+    box-shadow 0.25s var(--esi-apple-ease),
+    border-color 0.25s ease;
+}
+
+.esi-product-next__card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.06);
+}
+
+.esi-product-next__name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.esi-product-next__blurb {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--esi-apple-muted);
 }

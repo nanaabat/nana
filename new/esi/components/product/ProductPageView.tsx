@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import type { ProductChapter, ProductPageData } from "@/lib/product/product-pages";
+import { productNavLinks } from "@/lib/nav/site-nav";
 
 type Props = {
   product: ProductPageData;
@@ -50,6 +54,28 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
             </div>
           </div>
         ) : null}
+        {visual === "cad" ? (
+          <div className="esi-apple-scene__cad">
+            <span className="esi-apple-scene__cad-app">.3dm</span>
+            <i className="esi-apple-scene__cad-arrow" />
+            <span className="esi-apple-scene__cad-app">.dwg</span>
+            <i className="esi-apple-scene__cad-arrow" />
+            <span className="esi-apple-scene__cad-app">.ai</span>
+          </div>
+        ) : null}
+        {visual === "collab" ? (
+          <div className="esi-apple-scene__collab">
+            <div className="esi-apple-scene__collab-people" aria-hidden>
+              <span className="esi-apple-scene__collab-avatar">A</span>
+              <span className="esi-apple-scene__collab-avatar esi-apple-scene__collab-avatar--b">Y</span>
+            </div>
+            <div className="esi-apple-scene__lines esi-apple-scene__lines--collab">
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -57,12 +83,50 @@ function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPag
 
 export function ProductPageView({ product }: Props) {
   const { hero, chapters, pillars, closing } = product;
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const nodes = root.querySelectorAll(".esi-apple-reveal");
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-in");
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.18, rootMargin: "0px 0px -8% 0px" },
+    );
+    nodes.forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, [product.slug]);
 
   return (
-    <>
-      {/* Hero — brand first, one hook, one lede, one visual */}
-      <section className="esi-apple-hero" aria-labelledby="product-hero-heading">
+    <div ref={rootRef} className="esi-product-story" key={product.slug}>
+      <nav className="esi-product-strip" aria-label="Products">
+        {productNavLinks.map((link) => {
+          const slug = link.href.replace("/product/", "");
+          const active = slug === product.slug;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`esi-product-strip__tab${active ? " is-active" : ""}`}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className="esi-product-strip__name">{link.label}</span>
+              <span className="esi-product-strip__blurb">{link.blurb}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <section className="esi-apple-hero esi-apple-reveal is-in" aria-labelledby="product-hero-heading">
         <p className="esi-apple-hero__brand">{product.name}</p>
+        <p className="esi-apple-hero__axis">{hero.axis}</p>
         <h1 id="product-hero-heading" className="esi-apple-hero__hook">
           {hero.hook}
         </h1>
@@ -81,13 +145,13 @@ export function ProductPageView({ product }: Props) {
         </div>
       </section>
 
-      {/* Story scenes — one idea each, Apple lead typography */}
       <div id="story" className="esi-apple-story">
         {chapters.map((chapter, index) => (
           <section
             key={chapter.id}
-            className={`esi-apple-scene${index % 2 === 1 ? " esi-apple-scene--flip" : ""}`}
+            className={`esi-apple-scene esi-apple-reveal${index % 2 === 1 ? " esi-apple-scene--flip" : ""}`}
             aria-labelledby={`scene-${chapter.id}`}
+            style={{ ["--reveal-delay" as string]: `${index * 40}ms` }}
           >
             <div className="esi-apple-scene__copy">
               <h2 id={`scene-${chapter.id}`} className="esi-apple-scene__lead">
@@ -101,8 +165,7 @@ export function ProductPageView({ product }: Props) {
         ))}
       </div>
 
-      {/* Pillars — sparse list, not cards */}
-      <section className="esi-apple-pillars" aria-labelledby="product-pillars-heading">
+      <section className="esi-apple-pillars esi-apple-reveal" aria-labelledby="product-pillars-heading">
         <h2 id="product-pillars-heading" className="esi-apple-pillars__title">
           {product.pillarsTitle}
         </h2>
@@ -121,8 +184,7 @@ export function ProductPageView({ product }: Props) {
         </ul>
       </section>
 
-      {/* Close */}
-      <section className="esi-apple-close" aria-labelledby="product-close-heading">
+      <section className="esi-apple-close esi-apple-reveal" aria-labelledby="product-close-heading">
         <h2 id="product-close-heading" className="esi-apple-close__title">
           {closing.title}
         </h2>
@@ -136,6 +198,20 @@ export function ProductPageView({ product }: Props) {
           </Link>
         </div>
       </section>
-    </>
+
+      <nav className="esi-product-next" aria-label="More products">
+        <p className="esi-product-next__label">Continue exploring</p>
+        <div className="esi-product-next__row">
+          {productNavLinks
+            .filter((l) => l.href !== `/product/${product.slug}`)
+            .map((link) => (
+              <Link key={link.href} href={link.href} className="esi-product-next__card">
+                <span className="esi-product-next__name">{link.label}</span>
+                <span className="esi-product-next__blurb">{link.blurb}</span>
+              </Link>
+            ))}
+        </div>
+      </nav>
+    </div>
   );
 }

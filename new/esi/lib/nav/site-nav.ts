@@ -14,17 +14,22 @@ export const productNavLinks: readonly ProductNavLink[] = [
   {
     label: "ECHO",
     href: "/product/echo",
-    blurb: "Past → present. Branch, merge, and keep every moment.",
+    blurb: "Past → present. Every save becomes a moment.",
   },
   {
     label: "ORWRD",
     href: "/product/orwrd",
-    blurb: "Present → future. Complete the build for you — with suggestions.",
+    blurb: "Present → future. Complete the next build — with suggestions.",
   },
   {
     label: "INUM",
     href: "/product/inum",
-    blurb: "Multi-universe movement — across tools, without the handoff.",
+    blurb: "CAD multiverse — without manual export and re-open.",
+  },
+  {
+    label: "MIST",
+    href: "/product/mist",
+    blurb: "Collaboration on the same file — live on one vault.",
   },
 ] as const;
 
