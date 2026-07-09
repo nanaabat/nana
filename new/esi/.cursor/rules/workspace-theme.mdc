@@ -10,31 +10,32 @@ Signed-in pages use `.esi-workspace` + `html[data-esi-theme="light|dark"]` (OS-s
 
 ## Principles
 
-1. **Flat field** — Light: `#ffffff` bg. Dark: `#000000` bg. No gradients, glow, or glass on workspace chrome.
+1. **Grey field** — Light: `#f5f5f7` bg. Dark: login charcoal `#1a1a1c` (not pure black). No gradients, glow, or glass on workspace chrome.
 2. **Ink from tokens** — Never hardcode `#fff` / `#ffffff` for text inside workspace. Use `var(--esi-text)` and `var(--esi-text-muted)`.
-3. **Structure = borders + soft edges** — Panels separated by `1px var(--esi-border)`, not shadows or tinted fills. Use soft radius tokens (`--esi-workspace-radius-sm` / `--esi-workspace-radius` / `--esi-workspace-radius-lg`), not sharp `0`.
-4. **Accent inverts** — Light: dark accent (`#1d1d1f`) + white label on primary CTAs. Dark: light accent (`#f5f5f7`) + black label.
-5. **SVG / time machine** — Use `tmInk()` and `--esi-tm-ink-*` from `lib/theme/svg-ink.ts`, never raw white rgba strokes.
-6. **One universe** — Studio, lounge, settings, plan, pulse, vaults share the same monochrome soft-edge language. No decorative green/purple/orange in chrome.
-7. **Pricing in workspace** — Billing inherits `--esi-pricing-*` and `--esi-billing-radius*` from workspace tokens.
+3. **No-boundary structure** — Prefer shade + spacing over hairline borders. Soft radius tokens (`--esi-workspace-radius-sm` / `--esi-workspace-radius` / `--esi-workspace-radius-lg`). Use `--esi-surface` for raised panels.
+4. **Settings-like type** — System UI stack (`-apple-system`, `Segoe UI`, `system-ui`), not Inter. Headings use slight negative tracking.
+5. **Accent inverts** — Light: dark accent + white label. Dark: light accent + charcoal label.
+6. **SVG / time machine** — Use `tmInk()` and `--esi-tm-ink-*` from `lib/theme/svg-ink.ts`, never raw white rgba strokes.
+7. **One universe** — Studio, lounge, settings, plan, pulse, vaults share the same monochrome soft-edge language. No decorative green/purple/orange in chrome.
 
 ## Token map
 
 | Token | Light workspace | Dark workspace |
 |-------|-----------------|----------------|
-| `--esi-bg` | `#ffffff` | `#000000` |
+| `--esi-bg` | `#f5f5f7` | `#1a1a1c` |
+| `--esi-surface` | `#ffffff` | `#222224` |
 | `--esi-text` | `#1d1d1f` | `#f5f5f7` |
-| `--esi-text-muted` | `#6e6e73` | `rgba(245,245,247,0.55)` |
-| `--esi-border` | `#d2d2d7` | `rgba(255,255,255,0.12)` |
+| `--esi-text-muted` | `#6e6e73` | `rgba(245,245,247,0.58)` |
+| `--esi-border` | `transparent` | `transparent` |
+| `--esi-border-subtle` | `rgba(0,0,0,0.06)` | `rgba(255,255,255,0.06)` |
 | `--esi-accent` | `#1d1d1f` | `#f5f5f7` |
-| `--esi-on-accent` | `#ffffff` | `#000000` |
+| `--esi-on-accent` | `#ffffff` | `#1a1a1c` |
 | `--esi-workspace-radius-sm` | `0.55rem` | `0.55rem` |
-| `--esi-workspace-radius` | `0.75rem` | `0.75rem` |
 | `--esi-workspace-radius-lg` | `0.9rem` | `0.9rem` |
 
 ## When adding UI
 
 - New workspace components: use tokens only; add scoped overrides to `workspace-landing-theme.css` if a legacy class still hardcodes dark ink.
-- Prefer `border-radius: var(--esi-workspace-radius-sm|lg)` over hardcoded rem/px.
+- Prefer `border-radius: var(--esi-workspace-radius-sm|lg)` and `background: var(--esi-surface)` over hardcoded rem/px and hairlines.
 - Admin console (`app/admin-analytics.css`): map `--admin-*` aliases to `--esi-*`; never hardcode `#f4f5f7` / white rgba for admin text.
 - Do not add `theme-light-surfaces.css` workspace patches — extend `workspace-landing-theme.css` instead.

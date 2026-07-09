@@ -2,33 +2,34 @@
  * Signed-in workspace theme — single source of truth for .esi-workspace light/dark.
  *
  * PRINCIPLES
- * 1. Flat field: light #fff, dark #000 — no gradients or glass.
+ * 1. Flat field: light #fff, dark charcoal grey (login #1a1a1c) — no pure black, no glass.
  * 2. All copy uses --esi-text / --esi-text-muted (never hardcoded #fff ink on panels).
- * 3. Depth = 1px borders (--esi-border), soft radius tokens, no box-shadow.
+ * 3. No-boundary structure: shade + spacing over hard rules; soft radius tokens.
  * 4. Primary CTA: --esi-accent fill + --esi-on-accent label (inverts per theme).
  * 5. Chronograph SVG: --esi-tm-ink-* + tmInk() helper.
  * 6. Billing/pricing inside workspace inherits --esi-pricing-* from here.
- * 7. One time-machine universe: soft edges + monochrome across studio, lounge, settings, plan.
+ * 7. One time-machine universe: Settings-like type, soft edges, monochrome.
  *
  * See .cursor/rules/workspace-theme.mdc for contributor rules.
  */
 
 html[data-esi-theme="light"]:has(.esi-workspace) {
-  --esi-bg: #ffffff;
+  --esi-bg: #f5f5f7;
   --esi-surface: #ffffff;
   --esi-surface-elevated: #ffffff;
-  --esi-border: #d2d2d7;
+  --esi-border: transparent;
+  --esi-border-subtle: rgba(0, 0, 0, 0.06);
   --esi-text: #1d1d1f;
-  --esi-text-muted: #48484a;
+  --esi-text-muted: #6e6e73;
   --esi-accent: #1d1d1f;
   --esi-accent-hover: #000000;
   --esi-on-accent: #ffffff;
   --esi-pricing-card: #ffffff;
-  --esi-pricing-card-border: #d2d2d7;
+  --esi-pricing-card-border: transparent;
   --esi-pricing-cycle-bg: #ffffff;
-  --esi-pricing-cycle-border: #d2d2d7;
+  --esi-pricing-cycle-border: transparent;
   --esi-pricing-cycle-active: #ffffff;
-  --esi-pricing-muted: #48484a;
+  --esi-pricing-muted: #6e6e73;
   --esi-tm-ink-r: 29;
   --esi-tm-ink-g: 29;
   --esi-tm-ink-b: 31;
@@ -41,34 +42,36 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
 }
 
 html[data-esi-theme="dark"]:has(.esi-workspace) {
-  --esi-bg: #000000;
-  --esi-surface: #000000;
-  --esi-surface-elevated: #000000;
-  --esi-border: rgba(255, 255, 255, 0.12);
+  /* Match login / auth charcoal — not pure black */
+  --esi-bg: #1a1a1c;
+  --esi-surface: #222224;
+  --esi-surface-elevated: #2a2a2c;
+  --esi-border: transparent;
+  --esi-border-subtle: rgba(255, 255, 255, 0.06);
   --esi-text: #f5f5f7;
-  --esi-text-muted: rgba(245, 245, 247, 0.62);
+  --esi-text-muted: rgba(245, 245, 247, 0.58);
   --esi-accent: #f5f5f7;
   --esi-accent-hover: #ffffff;
-  --esi-on-accent: #000000;
-  --esi-pricing-card: #000000;
-  --esi-pricing-card-border: rgba(255, 255, 255, 0.12);
-  --esi-pricing-cycle-bg: #000000;
-  --esi-pricing-cycle-border: rgba(255, 255, 255, 0.12);
-  --esi-pricing-cycle-active: #000000;
+  --esi-on-accent: #1a1a1c;
+  --esi-pricing-card: #222224;
+  --esi-pricing-card-border: transparent;
+  --esi-pricing-cycle-bg: #222224;
+  --esi-pricing-cycle-border: transparent;
+  --esi-pricing-cycle-active: #222224;
   --esi-pricing-muted: rgba(245, 245, 247, 0.55);
-  --esi-tm-ink-r: 255;
-  --esi-tm-ink-g: 255;
-  --esi-tm-ink-b: 255;
+  --esi-tm-ink-r: 245;
+  --esi-tm-ink-g: 245;
+  --esi-tm-ink-b: 247;
   --esi-tm-ink-solid: #f5f5f7;
-  --esi-tm-stamp-bg: rgba(10, 10, 12, 0.96);
+  --esi-tm-stamp-bg: rgba(26, 26, 28, 0.96);
   --esi-tm-stamp-fg: #f5f5f7;
   --esi-tm-hub-fill: #f5f5f7;
-  --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.88);
+  --esi-tm-glyph-stroke: rgba(245, 245, 247, 0.88);
   color-scheme: dark;
 }
 
 
-/* Soft edges — one radius language for the whole signed-in universe */
+/* Soft edges + Settings-like system type — whole signed-in universe */
 html:has(.esi-workspace) {
   --esi-workspace-radius-sm: 0.55rem;
   --esi-workspace-radius: 0.75rem;
@@ -82,6 +85,12 @@ html:has(.esi-workspace) {
   --esi-success: var(--esi-text);
   --esi-error: var(--esi-text-muted);
   --esi-warning: var(--esi-text-muted);
+  /* Native app Settings type — not Inter */
+  --esi-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", sans-serif;
+  --esi-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  font-family: var(--esi-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 html[data-esi-theme="light"]:has(.esi-workspace) body,
@@ -97,8 +106,52 @@ html[data-esi-theme="light"] .esi-workspace__header,
 html[data-esi-theme="dark"] .esi-workspace__rail,
 html[data-esi-theme="dark"] .esi-workspace__header {
   background: var(--esi-bg);
-  border-color: var(--esi-border);
+  border-color: transparent;
   backdrop-filter: none;
+}
+
+/* No-boundary chrome — shade, not hairlines */
+html:has(.esi-workspace) .esi-workspace__rail {
+  border-right: 0;
+  background: color-mix(in srgb, var(--esi-text) 3.5%, var(--esi-bg));
+}
+
+html:has(.esi-workspace) .esi-workspace__header {
+  border-bottom: 0;
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-workspace__canvas {
+  background: var(--esi-bg);
+}
+
+html:has(.esi-workspace) .esi-workspace__rail-link.is-active,
+html:has(.esi-workspace) .esi-workspace__rail-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+  border-color: transparent;
+}
+
+html:has(.esi-workspace) .esi-workspace-vault-card,
+html:has(.esi-workspace) .esi-profile-dual__card,
+html:has(.esi-workspace) .esi-pulse,
+html:has(.esi-workspace) .esi-pulse__streak-card,
+html:has(.esi-workspace) .esi-billing-panel__shell,
+html:has(.esi-workspace) .esi-beta-slack,
+html:has(.esi-workspace) .esi-tm-opening,
+html:has(.esi-workspace) .esi-admin__panel {
+  border-color: transparent;
+  background: var(--esi-surface);
+  box-shadow: none;
+}
+
+html:has(.esi-workspace) .esi-workspace__cta,
+html:has(.esi-workspace) .esi-workspace__mode,
+html:has(.esi-workspace) .esi-billing-panel__cycle,
+html:has(.esi-workspace) .esi-billing-panel__tabs,
+html:has(.esi-workspace) .esi-pulse__tabs,
+html:has(.esi-workspace) .esi-tm-cockpit__vault-tab {
+  border-color: var(--esi-border-subtle);
+  background: var(--esi-surface);
 }
 
 html:has(.esi-workspace) .esi-workspace__rail-user-name,
@@ -742,5 +795,43 @@ html:has(.esi-workspace) .esi-studio-chronicle__current {
 html:has(.esi-workspace) .esi-admin__whoami-dot,
 html:has(.esi-workspace) .esi-admin__status-dot {
   background: var(--esi-text);
+}
+
+/* ─── No-boundary pass — shade over hairlines ─── */
+html:has(.esi-workspace) .esi-workspace__rail,
+html:has(.esi-workspace) .esi-workspace__header,
+html:has(.esi-workspace) .esi-beta-slack,
+html:has(.esi-workspace) .esi-beta-slack__sidebar,
+html:has(.esi-workspace) .esi-beta-slack__workspace,
+html:has(.esi-workspace) .esi-billing-panel__shell,
+html:has(.esi-workspace) .esi-billing-panel__rail,
+html:has(.esi-workspace) .esi-billing-panel__section,
+html:has(.esi-workspace) .esi-workspace-vault-card,
+html:has(.esi-workspace) .esi-profile-dual__card,
+html:has(.esi-workspace) .esi-pulse,
+html:has(.esi-workspace) .esi-pulse__streak-card,
+html:has(.esi-workspace) .esi-admin__panel,
+html:has(.esi-workspace) .esi-admin__tabs,
+html:has(.esi-workspace) .esi-tm-opening,
+html:has(.esi-workspace) .esi-feed__card,
+html:has(.esi-workspace) .esi-feed__composer {
+  border-color: transparent;
+}
+
+html:has(.esi-workspace) .esi-workspace,
+html:has(.esi-workspace) .esi-workspace__main,
+html:has(.esi-workspace) .esi-workspace__canvas {
+  font-family: var(--esi-font-sans);
+  letter-spacing: -0.01em;
+}
+
+html:has(.esi-workspace) .esi-workspace__header-title,
+html:has(.esi-workspace) .esi-tm-opening__title,
+html:has(.esi-workspace) .esi-billing-panel__plan-title,
+html:has(.esi-workspace) .esi-profile-dual__card h2,
+html:has(.esi-workspace) .esi-admin__title {
+  font-family: var(--esi-font-sans);
+  font-weight: 600;
+  letter-spacing: -0.022em;
 }
 

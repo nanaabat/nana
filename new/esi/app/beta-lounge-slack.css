@@ -6,9 +6,9 @@
   grid-template-columns: 15rem minmax(0, 1fr);
   min-height: calc(100vh - 8rem);
   max-height: calc(100vh - 6rem);
-  border: 1px solid var(--esi-border);
+  border: 0;
   border-radius: var(--esi-workspace-radius-lg, 0.9rem);
-  background: var(--esi-bg);
+  background: var(--esi-surface, var(--esi-bg));
   color: var(--esi-text);
   overflow: hidden;
 }
@@ -39,7 +39,7 @@
 .esi-beta-slack__sidebar {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--esi-border);
+  border-right: 0;
   background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
   padding: 0.75rem 0.5rem;
   overflow-y: auto;
@@ -47,7 +47,7 @@
 
 .esi-beta-slack__workspace {
   padding: 0.35rem 0.55rem 0.75rem;
-  border-bottom: 1px solid var(--esi-border);
+  border-bottom: 0;
   margin-bottom: 0.5rem;
 }
 

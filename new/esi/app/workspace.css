@@ -27,8 +27,8 @@ html:has(.esi-workspace) body {
   width: 15.5rem;
   flex-shrink: 0;
   flex-direction: column;
-  border-right: 1px solid var(--esi-border);
-  background: var(--esi-bg);
+  border-right: 0;
+  background: color-mix(in srgb, var(--esi-text) 3.5%, var(--esi-bg));
 }
 
 .esi-workspace__rail-brand {
@@ -168,7 +168,7 @@ html:has(.esi-workspace) body {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem 1.5rem;
-  border-bottom: 1px solid var(--esi-border);
+  border-bottom: 0;
   background: var(--esi-bg);
 }
 
@@ -334,7 +334,7 @@ html:has(.esi-workspace) body {
   gap: 0.35rem;
   border-radius: 999px;
   border: 1px solid var(--esi-border);
-  background: rgba(0, 0, 0, 0.2);
+  background: color-mix(in srgb, var(--esi-bg) 80%, black);
   padding: 0.35rem 0.7rem;
   font-family: var(--esi-font-mono);
   font-size: 0.68rem;
@@ -394,16 +394,16 @@ html:has(.esi-workspace) body {
   gap: 0.45rem;
   padding: 1rem;
   border-radius: var(--esi-workspace-radius-lg, 0.9rem);
-  border: 1px solid var(--esi-border);
-  background: var(--esi-bg);
+  border: 0;
+  background: var(--esi-surface, var(--esi-bg));
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .esi-workspace-vault-card:hover {
-  border-color: var(--esi-text);
-  background: var(--esi-bg);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface, var(--esi-bg)));
   transform: translateY(-1px);
 }
 
@@ -594,7 +594,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   gap: 0.75rem 1rem;
   padding: 0.85rem 1.15rem;
   border-bottom: 1px solid var(--esi-border);
-  background: rgba(0, 0, 0, 0.28);
+  background: color-mix(in srgb, var(--esi-bg) 72%, black);
   font-family: var(--esi-font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.14em;
@@ -656,7 +656,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   gap: 0.35rem;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--esi-border);
-  background: rgba(0, 0, 0, 0.15);
+  background: color-mix(in srgb, var(--esi-bg) 85%, black);
 }
 
 .esi-tm-machine__branch-tab {
@@ -704,7 +704,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   padding: 0.2rem 0.35rem;
   border: 1px solid var(--esi-border);
   border-radius: var(--esi-workspace-radius-sm, 0.55rem);
-  background: rgba(0, 0, 0, 0.22);
+  background: color-mix(in srgb, var(--esi-bg) 78%, black);
 }
 
 .esi-tm-engine-menu--muted {
@@ -1150,7 +1150,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   padding: 0.85rem 1.15rem;
   overflow-x: auto;
   border-top: 1px solid var(--esi-border);
-  background: rgba(0, 0, 0, 0.22);
+  background: color-mix(in srgb, var(--esi-bg) 78%, black);
   scrollbar-width: thin;
 }
 
@@ -1214,7 +1214,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 .esi-tm-machine__readout {
   padding: 1rem 1.15rem 1.15rem;
   border-top: 1px solid var(--esi-border);
-  background: rgba(0, 0, 0, 0.18);
+  background: color-mix(in srgb, var(--esi-bg) 82%, black);
 }
 
 .esi-tm-machine__readout-copy {
@@ -1757,15 +1757,15 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   display: grid;
   grid-template-columns: 13.5rem minmax(0, 1fr);
   gap: 0;
-  border: 1px solid var(--esi-border);
+  border: 0;
   border-radius: var(--esi-billing-radius);
-  background: var(--esi-bg);
+  background: var(--esi-surface, var(--esi-bg));
   overflow: hidden;
   min-height: 30rem;
 }
 
 .esi-billing-panel__rail {
-  border-right: 1px solid var(--esi-border);
+  border-right: 0;
   padding: 1rem 0.65rem;
   background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-bg));
 }
@@ -1983,7 +1983,7 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   grid-template-columns: minmax(9rem, 11rem) minmax(0, 1fr);
   gap: 1rem 1.25rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--esi-border);
+  border-top: 0;
 }
 
 .esi-billing-panel__section--row {
