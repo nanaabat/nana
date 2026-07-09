@@ -2,9 +2,14 @@ import { ESI_OS_FOLLOW_HOSTS } from "@/lib/config/public-hosts";
 
 export type EsiTheme = "light" | "dark";
 
-/** Public marketing routes that respect OS light/dark when hostFollowsOs is true. */
+/** Public marketing routes that stay light on production (not product chronicle). */
 export function isMarketingLightRoute(pathname: string): boolean {
   return pathname === "/" || /^\/(join|careers|changelog|time-travel)(\/|$)/.test(pathname);
+}
+
+/** Product story pages — ink field; always dark for contrast. */
+export function isProductChronicleRoute(pathname: string): boolean {
+  return /^\/product(\/|$)/.test(pathname);
 }
 
 /**
@@ -43,6 +48,7 @@ export function resolveEsiTheme(
   host?: string,
 ): EsiTheme {
   if (forced === "light" || forced === "dark") return forced;
+  if (isProductChronicleRoute(pathname)) return "dark";
   if (isMarketingLightRoute(pathname) && isMarketingLightLocked(host)) return "light";
   return prefersLight ? "light" : "dark";
 }

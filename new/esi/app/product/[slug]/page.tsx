@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { ProductPageView } from "@/components/product/ProductPageView";
+import { ProductThemeForce } from "@/components/product/ProductThemeForce";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getProductPage, PRODUCT_SLUGS } from "@/lib/product/product-pages";
 
@@ -31,6 +32,7 @@ export default async function ProductSlugPage({ params }: Props) {
 
   return (
     <div className="esi-product-shell">
+      <ProductThemeForce />
       <LandingMeProvider>
         <LandingSiteHeader />
       </LandingMeProvider>
