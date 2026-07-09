@@ -21,6 +21,7 @@ const footerSections = {
       { label: "ORWRD", href: "/product/orwrd" },
       { label: "INUM", href: "/product/inum" },
       { label: "Enterprise", href: "/enterprise" },
+      { label: "Contact sales", href: "/contact-sales" },
       { label: "Echo setup", href: "/echo" },
       { label: "Pricing", href: "/pricing" },
       { label: ESI_DESK, href: "/download/desktop" },
