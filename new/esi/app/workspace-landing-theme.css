@@ -222,8 +222,24 @@ html:has(.esi-workspace) .esi-pricing__tab.is-active {
 
 html:has(.esi-workspace) .esi-pricing__billing-notice {
   border-color: var(--esi-border);
-  background: var(--esi-bg);
+  background: color-mix(in srgb, var(--esi-text) 5%, transparent);
   color: var(--esi-text);
+}
+
+/* Billing panel — soft edges inside the time-machine workspace */
+html:has(.esi-workspace) .esi-billing-panel__shell,
+html:has(.esi-workspace) .esi-billing-panel__cycle,
+html:has(.esi-workspace) .esi-billing-panel__tabs,
+html:has(.esi-workspace) .esi-billing-panel__rail-item,
+html:has(.esi-workspace) .esi-billing-panel__tab,
+html:has(.esi-workspace) .esi-billing-panel__cta,
+html:has(.esi-workspace) .esi-billing-panel .esi-pricing__cta,
+html:has(.esi-workspace) .esi-billing-panel .esi-pricing__billing-notice {
+  border-radius: 0.5rem;
+}
+
+html:has(.esi-workspace) .esi-billing-panel__shell {
+  border-radius: 0.75rem;
 }
 
 /* ─── Studio / time machine (light workspace) ─── */
