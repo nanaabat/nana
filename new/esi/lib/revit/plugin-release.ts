@@ -85,6 +85,6 @@ export function openRevitPluginZipStream(version: SupportedRevitVersion): Readab
 
 export function parseRevitVersionParam(raw: string | null): SupportedRevitVersion | null {
   const v = raw?.trim();
-  if (v === "2025" || v === "2024") return v;
+  if (v === "2024") return v;
   return null;
 }
