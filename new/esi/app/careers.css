@@ -551,3 +551,613 @@
 .esi-careers-apply__success a {
   color: var(--esi-signature, #ff5722);
 }
+
+/* Beta program — /beta (careers marketing surface) */
+
+.esi-beta-program__kicker {
+  margin: 0 0 0.85rem;
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-beta-program__apply {
+  max-width: 40rem;
+}
+
+.esi-beta-program__form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1.75rem;
+}
+
+.esi-beta-program__step {
+  padding: 1.35rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-beta-program__step.is-pending .esi-beta-program__step-body {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.esi-beta-program__step-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.esi-beta-program__step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(245, 245, 247, 0.55);
+  flex-shrink: 0;
+}
+
+.esi-beta-program__step.is-active .esi-beta-program__step-num {
+  border-color: var(--esi-signature, #ff5722);
+  color: var(--esi-signature, #ff5722);
+  background: rgba(255, 87, 34, 0.1);
+}
+
+.esi-beta-program__step.is-complete .esi-beta-program__step-num {
+  border-color: rgba(255, 87, 34, 0.45);
+  color: var(--esi-signature, #ff5722);
+  background: rgba(255, 87, 34, 0.12);
+}
+
+.esi-beta-program__step-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+
+.esi-beta-program__step-lede {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-beta-program__hint {
+  margin: 0.55rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-beta-program__alert {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 87, 34, 0.35);
+  background: rgba(255, 87, 34, 0.1);
+  color: #ffab91;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.esi-beta-program__booked {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1d1d1f;
+  line-height: 1.5;
+  color: #f5f5f7;
+}
+
+.esi-beta-program__booked strong {
+  color: #f5f5f7;
+  font-weight: 600;
+}
+
+.esi-beta-program__booked span {
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-beta-program__submit-wrap {
+  padding-top: 1.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-beta-program__submit-hint {
+  margin-top: 0.75rem;
+}
+
+.esi-beta-program__success {
+  max-width: 36rem;
+}
+
+.esi-beta-program__footer {
+  margin: clamp(2.5rem, 6vw, 3.5rem) 0 0;
+  font-size: 0.875rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-beta-program__footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: 600;
+  color: var(--esi-signature, #ff5722);
+  text-decoration: none;
+}
+
+.esi-beta-program__footer-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.esi-beta-program__skip {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-beta-scheduler__pick-label {
+  margin-bottom: 0.85rem;
+}
+
+.esi-beta-scheduler__day {
+  margin-bottom: 1.15rem;
+}
+
+.esi-beta-scheduler__day-label {
+  margin: 0 0 0.55rem;
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-beta-scheduler__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.esi-beta-scheduler__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 5.5rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: #1d1d1f;
+  color: #f5f5f7;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.esi-beta-scheduler__slot:hover:not(:disabled) {
+  border-color: rgba(255, 87, 34, 0.45);
+  background: rgba(255, 87, 34, 0.08);
+}
+
+.esi-beta-scheduler__slot:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.esi-beta-scheduler__slot--time-only {
+  align-items: center;
+  min-width: 4.75rem;
+  font-weight: 600;
+}
+
+.esi-beta-scheduler__change,
+.esi-beta-scheduler__retry {
+  margin-top: 0.65rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--esi-signature, #ff5722);
+}
+
+.esi-beta-scheduler__change:hover,
+.esi-beta-scheduler__retry:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.esi-beta-scheduler--booked {
+  padding: 0.15rem 0;
+}
+
+.esi-beta-scheduler--loading {
+  padding: 0.5rem 0;
+}
+
+.esi-beta-program__error {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #ff8a80;
+}
+
+/* Team notes article — careers dark surface */
+
+.esi-team-note__header {
+  max-width: 42rem;
+  margin-bottom: 2rem;
+}
+
+.esi-team-note__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.esi-team-note__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(245, 245, 247, 0.55);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.esi-team-note__date {
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-team-note__title {
+  margin: 0.85rem 0 0;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: #f5f5f7;
+}
+
+.esi-team-note__teaser {
+  margin: 0.65rem 0 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-team-note__prose {
+  max-width: 42rem;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: rgba(245, 245, 247, 0.88);
+}
+
+.esi-team-note__prose p {
+  margin: 0 0 1rem;
+}
+
+.esi-team-note__prose p:last-child {
+  margin-bottom: 0;
+}
+
+.esi-team-note__building {
+  max-width: 42rem;
+  margin-top: 2rem;
+  padding: 1.25rem 1.35rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    linear-gradient(145deg, rgba(255, 87, 34, 0.08) 0%, transparent 45%),
+    linear-gradient(220deg, rgba(255, 255, 255, 0.04) 0%, transparent 50%),
+    #1d1d1f;
+}
+
+.esi-team-note__building h2 {
+  margin: 0 0 0.85rem;
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-team-note__building ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.82);
+}
+
+.esi-team-note__building li + li {
+  margin-top: 0.45rem;
+}
+
+.esi-team-note__community {
+  max-width: 42rem;
+  margin-top: 2rem;
+  padding: 1.35rem 1.4rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 87, 34, 0.28);
+  background:
+    linear-gradient(145deg, rgba(255, 87, 34, 0.14) 0%, transparent 55%),
+    #1d1d1f;
+}
+
+.esi-team-note__community-label {
+  margin: 0 0 0.5rem;
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--esi-signature, #ff5722);
+}
+
+.esi-team-note__community-copy {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.82);
+}
+
+.esi-team-note__community-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.15rem;
+}
+
+.esi-team-note__cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 0;
+  background: #f5f5f7;
+  color: #000000;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.esi-team-note__cta:hover {
+  background: #ffffff;
+}
+
+.esi-team-note__cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: #f5f5f7;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.esi-team-note__cta-secondary:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Changelog — careers surface */
+
+.esi-changelog-hero__eyebrow {
+  margin: 0;
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-changelog-index__foot {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.9375rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-changelog-index__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+  color: var(--esi-signature, #ff5722);
+  text-decoration: none;
+}
+
+.esi-changelog-index__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.esi-changelog-article__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.65rem;
+}
+
+.esi-changelog-article__era {
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-changelog-article__date {
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.esi-changelog-article .esi-careers-role__prose h2:first-child {
+  margin-top: 0;
+}
+
+.esi-changelog-article__steps {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.esi-changelog-article__steps li + li {
+  margin-top: 0.45rem;
+}
+
+/* Legal — careers surface */
+
+.esi-careers-page__sidebar-link--active {
+  color: var(--esi-signature, #ff5722);
+}
+
+.esi-careers-page__sidebar-link:not(.esi-careers-page__sidebar-link--active) {
+  color: rgba(245, 245, 247, 0.55);
+  font-weight: 500;
+}
+
+.esi-careers-page__sidebar-link:not(.esi-careers-page__sidebar-link--active):hover {
+  color: #f5f5f7;
+}
+
+.esi-legal-index__eyebrow {
+  margin: 0 0 0.65rem;
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-legal-index__foot {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.9375rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-legal-index__nav-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.4);
+}
+
+.esi-legal-article .esi-careers-role__prose a {
+  color: var(--esi-signature, #ff5722);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.esi-legal-article .esi-careers-role__prose a:hover {
+  color: #ff8a65;
+}
+
+.esi-legal-article .esi-careers-role__prose code,
+.esi-legal-article .esi-beta-program__booked code {
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+  font-size: 0.85em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.esi-legal-article .esi-beta-program__booked a {
+  color: var(--esi-signature, #ff5722);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.esi-legal-article__intro {
+  max-width: 42rem;
+  margin-bottom: 2rem;
+}
+
+.esi-legal-article__intro p {
+  margin: 0;
+}
+
+.esi-legal-article__intro p + p {
+  margin-top: 0.75rem;
+  color: rgba(245, 245, 247, 0.72);
+}
+
+.esi-legal-article__prewrap {
+  white-space: pre-wrap;
+}
+
+.esi-legal-article__copyright {
+  margin: 2rem 0 0;
+  max-width: 42rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8125rem;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.esi-legal-article__callout {
+  max-width: 42rem;
+  margin-top: 2rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.esi-legal-article__callout h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+
+.esi-legal-article__callout p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: rgba(245, 245, 247, 0.78);
+}
+
+.esi-legal-article .esi-beta-program__alert {
+  margin-top: 1rem;
+}
+
+.esi-careers-role__footer .esi-changelog-index__link + .esi-changelog-index__link::before {
+  content: none;
+}
+
