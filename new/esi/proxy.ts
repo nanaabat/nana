@@ -27,6 +27,7 @@ const APP_ROUTES = [
   "/studio",
   "/projects",
   "/activity",
+  "/account",
   "/billing",
   "/settings",
   "/admin",
@@ -80,7 +81,7 @@ function applyEsiTheme(
   requestHeaders.set("x-esi-theme", theme);
 
   // Product chronicle is always dark for contrast, but don't overwrite the
-  // visitor's marketing theme cookie — returning home should feel continuous.
+  // visitor's marketing theme cookie returning home should feel continuous.
   if (!/^\/product(\/|$)/.test(pathname)) {
     response.cookies.set(THEME_COOKIE, theme, {
       path: "/",
@@ -229,6 +230,8 @@ export const config = {
     "/studio/:path*",
     "/projects/:path*",
     "/activity",
+    "/account",
+    "/account/:path*",
     "/billing",
     "/settings",
     "/admin",

@@ -208,7 +208,7 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
                     >
                       Edit profile
                     </button>
-                    <Link href="/settings" className="esi-public-profile__edit-link">
+                    <Link href="/account/profile" className="esi-public-profile__edit-link">
                       Settings
                     </Link>
                   </>

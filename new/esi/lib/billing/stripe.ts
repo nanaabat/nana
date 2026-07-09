@@ -145,7 +145,7 @@ export async function previewTax(params: {
       markTaxInactive();
       return { ...empty, active: false };
     }
-    // Incomplete address / unsupported location — treat as no tax for now.
+    // Incomplete address / unsupported location treat as no tax for now.
     return { ...empty, active: stripeTaxActive ?? false };
   }
 }
@@ -275,7 +275,7 @@ export async function createBetaSubscriptionIntent(params: {
   const meta = inviteMetadata(invite);
 
   // Base price + optional revenue margin ("service fee", not tax), grossed up
-  // so Stripe's processing fee is recovered. Beta is all-in — no sales tax added.
+  // so Stripe's processing fee is recovered. Beta is all-in no sales tax added.
   const subtotalUsd = subtotalForCycle(cycle);
   const bufferPercent = resolveBufferPercent(env.ESI_PRICE_BUFFER_PERCENT);
   const { bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
@@ -299,7 +299,7 @@ export async function createBetaSubscriptionIntent(params: {
     city: address.city || undefined,
   };
 
-  // Beta checkout is all-in at chargeableUsd — do not add Stripe Tax on top.
+  // Beta checkout is all-in at chargeableUsd do not add Stripe Tax on top.
   const existing = await fetchUserSubscription(params.userId);
   let customerId = existing?.stripe_customer_id ?? null;
   if (!customerId) {
@@ -386,7 +386,7 @@ export async function createCustomerPortalSession(params: {
   const stripe = getStripe();
   const session = await stripe.billingPortal.sessions.create({
     customer: params.stripeCustomerId,
-    return_url: appUrl("/billing"),
+    return_url: appUrl("/account/plan"),
   });
   return { url: session.url };
 }
@@ -465,7 +465,7 @@ export async function handleStripeWebhook(
         try {
           await redeemInviteCode(inviteCodeId, userId);
         } catch {
-          // Already redeemed — idempotent webhook retry
+          // Already redeemed idempotent webhook retry
         }
       }
 
@@ -494,7 +494,7 @@ export async function handleStripeWebhook(
           try {
             await redeemInviteCode(inviteCodeId, userId);
           } catch {
-            // Already redeemed / reusable — idempotent webhook retry
+            // Already redeemed / reusable idempotent webhook retry
           }
         }
         await insertAnalyticsEventAdmin({

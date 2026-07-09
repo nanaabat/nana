@@ -89,7 +89,7 @@ export function RhinoConnectWizard({ session }: Props) {
       <div>
         <h2 className="text-lg font-semibold">Install Echo on this PC</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          One download, one double-click — Echo authorizes this PC, installs into Rhino, and
+          One download, one double-click. Echo authorizes this PC, installs into Rhino, and
           connects to Esi cloud so your timeline syncs across computers.
         </p>
       </div>
@@ -102,7 +102,7 @@ export function RhinoConnectWizard({ session }: Props) {
         ) : versionMismatch ? (
           <span className="text-amber-600">
             {" "}
-            · page cache v{ECHO_SETUP_VERSION} — hard-refresh /echo
+            · page cache v{ECHO_SETUP_VERSION}. Hard-refresh /echo
           </span>
         ) : null}
       </p>
@@ -157,11 +157,11 @@ export function RhinoConnectWizard({ session }: Props) {
             </li>
             <li>
               Confirm the window title says{" "}
-              <strong>Echo Setup v{displayVersion}</strong> — if not, hard-refresh /echo and
+              <strong>Echo Setup v{displayVersion}</strong>. If not, hard-refresh /echo and
               download again
             </li>
             <li>
-              Wait until it says <strong>Success</strong> — Rhino opens, installs Echo, then
+              Wait until it says <strong>Success</strong>. Rhino opens, installs Echo, then
               closes
             </li>
             <li>
@@ -189,7 +189,7 @@ export function RhinoConnectWizard({ session }: Props) {
           Terms &amp; cancellation
         </Link>
         {" · "}
-        <Link href="/billing" className="underline">
+        <Link href="/account/plan" className="underline">
           Billing
         </Link>
       </p>

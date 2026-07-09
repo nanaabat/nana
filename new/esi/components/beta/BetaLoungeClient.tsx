@@ -123,7 +123,7 @@ const KIT_LINKS = [
   { href: "/studio", label: "Time machine" },
   { href: "/projects", label: "Vaults" },
   { href: "/activity", label: "Pulse" },
-  { href: "/billing", label: "Plan" },
+  { href: "/account/plan", label: "Plan" },
   { href: "/download/desktop", label: "Desktop" },
   { href: "/changelog", label: "Changelog" },
 ] as const;
@@ -666,7 +666,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
               Replies to your posts, private messages, and threads you joined.
             </p>
             {!inbox.length ? (
-              <p className="esi-beta-lounge__empty">Nothing new — you are caught up.</p>
+              <p className="esi-beta-lounge__empty">Nothing new you are caught up.</p>
             ) : (
               <ul className="esi-team-chat__inbox">
                 {inbox.map((item) => (
@@ -730,7 +730,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
                 <p className="esi-beta-lounge__empty">Loading messages…</p>
               ) : !messages.length ? (
                 <p className="esi-beta-lounge__empty">
-                  No messages yet — say hi or ask for help. Shift+Enter for a new line.
+                  No messages yet say hi or ask for help. Shift+Enter for a new line.
                 </p>
               ) : (
                 messages.map((msg) => (
@@ -808,7 +808,7 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
           <div className="esi-beta-slack__panel">
             <h1>Book office hours</h1>
             <p className="esi-beta-lounge__hint">
-              1:1 with {hostDisplayName("")} — pick a slot. Same calendar as intro calls.
+              1:1 with {hostDisplayName("")} pick a slot. Same calendar as intro calls.
             </p>
             {activeBooking ? (
               <div className="esi-beta-lounge__booking-card">

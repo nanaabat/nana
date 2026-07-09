@@ -18,10 +18,10 @@ export default async function BetaLoungePage() {
           <h1>Beta Lounge</h1>
           <p>
             Active beta membership required. Redeem your invite code on{" "}
-            <Link href="/billing">Plan</Link> or apply on <Link href="/beta">Join the beta</Link>.
+            <Link href="/account/plan">Plan</Link> or apply on <Link href="/beta">Join the beta</Link>.
           </p>
           <p className="esi-beta-lounge__hint">
-            Signed in as <strong>{user.email}</strong> — once your Pro · Beta subscription is active, this
+            Signed in as <strong>{user.email}</strong> once your Pro · Beta subscription is active, this
             lounge unlocks automatically.
           </p>
         </div>
