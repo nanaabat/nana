@@ -3,7 +3,7 @@ import { DocsArticle } from "./DocsArticle";
 
 const toc = [
   { id: "ooo-models", label: "OOO vault models" },
-  { id: "ai-assistants", label: "AI assistants" },
+  { id: "ai-assistants", label: "Product models" },
   { id: "vaults-desktop", label: "Vaults & desktop" },
   { id: "billing-plans", label: "Billing & plans" },
   { id: "contact", label: "Contact" },
@@ -14,20 +14,23 @@ export function DocsHelpPage() {
   return (
     <DocsArticle breadcrumb="Help" title="Help & support" toc={toc}>
       <p className="docs-lead">
-        Quick reference for how Esi is structured today: <strong>OOO</strong> names your vault timeline lens (Moment, Echo,
-        …); <strong>AI models</strong> power chat and composer. Those are different systems.
+        Quick reference for how Esi is structured today: product models <strong>Echo</strong>, <strong>Orwrd</strong>, and{" "}
+        <strong>Tinum</strong> power vault memory, lineage, and the time machine; OOO engine modules sit underneath.
       </p>
 
       <h2 id="ooo-models">OOO vault models</h2>
       <p className="docs-prose">
-        <strong>OOO</strong> (organized design operations) model version names describe which{" "}
-        <strong>engine modules</strong> and presets apply to vault checkpoints — lanes, commits, pointers, merge room,
-        etc. They are <strong>not</strong> the same as large-language-model names (Claude, Gemini, Composer 2).
+        <strong>OOO</strong> (organized design operations) engine modules and presets apply to vault checkpoints — lanes,
+        commits, pointers, merge room, etc. Product-facing models are <strong>Echo</strong>, <strong>Orwrd</strong>, and{" "}
+        <strong>Tinum</strong> — see{" "}
+        <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
+          Models
+        </Link>
+        .
       </p>
       <p className="docs-prose">
-        The desktop and web UIs currently expose these <strong>selectable lens names</strong> (availability can vary by
-        vault and configuration): <strong>Moment</strong>, <strong>Echo</strong>, <strong>Trace</strong>,{" "}
-        <strong>Snapshot</strong>, and <strong>Chronicle</strong>.
+        Desktop and web UIs may also expose timeline lens names (availability can vary by vault): <strong>Moment</strong>,{" "}
+        <strong>Echo</strong>, <strong>Trace</strong>, <strong>Snapshot</strong>, and <strong>Chronicle</strong>.
       </p>
       <p className="docs-prose">
         The <strong>Echo</strong> bundle published with this deploy is <code className="docs-model-spec-mono">OOO-ECHO-r1</code>{" "}
@@ -48,13 +51,14 @@ export function DocsHelpPage() {
         public doc page).
       </p>
 
-      <h2 id="ai-assistants">AI assistants</h2>
+      <h2 id="ai-assistants">Product models</h2>
       <p className="docs-prose">
-        Chat and composer use provider models (e.g. Claude, Gemini, Grok, Composer 2) documented under{" "}
+        <strong>Echo</strong> records Rhino history, <strong>Orwrd</strong> branches lineage, and <strong>Tinum</strong>{" "}
+        scrubs the Chronicle. Full write-ups live under{" "}
         <Link href="/docs/get-started/models-pricing" className="docs-inline-link">
-          Models &amp; Pricing
+          Models
         </Link>
-        . Plans and pools determine what you can run; pricing there is illustrative — confirm in your invoice.
+        . Plan limits are in Billing — confirm in your invoice.
       </p>
 
       <h2 id="vaults-desktop">Vaults & desktop</h2>
