@@ -78,10 +78,17 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     },
     chapters: [
       {
+        id: "capture",
+        strong: "It just remembers.",
+        soft: "You keep creating.",
+        body: "Connect a project once. As you save, Echo fills History in the background, sandboxed to your vault. No second workflow. No “remember to commit.”",
+        visual: "anywhere",
+      },
+      {
         id: "ooo",
         strong: "Built on OOO.",
         soft: "Memory, not a second app.",
-        body: "OOO is the memory infrastructure under Echo: vaults, commits, Chronicle, and Jump. Echo is how you feel that memory. Saves become moments. History stays sandboxed to your vault.",
+        body: "OOO is the memory infrastructure under Echo: Vault, Chronicle, Jump, and Commit. Echo is how you feel that memory. Saves become moments. History stays sandboxed to your vault.",
         visual: "ooo",
       },
       {
@@ -123,6 +130,13 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         linkHref: "/download/desktop",
       },
       {
+        id: "connect",
+        title: "Live capture",
+        body: "Connect a project and Echo fills History as you save, with no second workflow to maintain.",
+        linkLabel: "How it works",
+        linkHref: "/docs",
+      },
+      {
         id: "mist",
         title: "Mist",
         body: "Collaboration inside Echo. Teammates share the same History and see updates as moments on one vault.",
@@ -132,7 +146,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "ooo",
         title: "OOO",
-        body: "The engine under Echo. Vault, Chronicle, Jump, and commit primitives that keep design memory durable.",
+        body: "The engine under Echo. Vault, Chronicle, Jump, and Commit primitives that keep design memory durable.",
         linkLabel: "Read docs",
         linkHref: "/docs",
       },
