@@ -481,20 +481,27 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-landing__closer-c
 
 html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature,
 html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-landing__neo-feature-sticky {
-  background: #ffffff;
+  background: #f5f5f7;
 }
 
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__headline,
-html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__eyebrow {
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__headline {
   color: #1d1d1f;
 }
 
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__eyebrow {
+  color: rgba(29, 29, 31, 0.48);
+}
+
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__ver {
+  color: #ff4f00;
+}
+
 html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__soft {
-  color: #6e6e73;
+  color: rgba(29, 29, 31, 0.55);
 }
 
 html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__accent {
-  color: #7c6cff;
+  color: #1d1d1f;
 }
 
 .esi-landing.esi-landing--aba .esi-chronicle-demo__scrub-rail {
