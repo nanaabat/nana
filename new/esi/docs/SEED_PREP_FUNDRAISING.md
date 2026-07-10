@@ -77,7 +77,7 @@ Implied average burn if spent evenly: **~$111k/mo** over 18 months (hires ramp; 
 ## How to use the team platform
 
 1. Apply migration `20260709160000_company_finance.sql` if not already.  
-2. Open **`/finance`**.  
+2. Open **`/finance`** (also linked from Admin → “Open Finance”).  
 3. Click **Apply seed-prep defaults** (fills burn + raise ladder; overwrites $0 / refreshes planning rows).  
 4. Edit each expense to match **real invoices**.  
 5. Update **Raised** on milestones as capital lands.  
