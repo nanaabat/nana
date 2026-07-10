@@ -1,6 +1,6 @@
-# Morpho mobile (Expo)
+# II.I mobile (Expo)
 
-Phone capture app for **Morpho** — Timorph moments that land on the public page (`/u/[handle]`).
+Phone capture app for **II.I** — Timorph moments that land on the public page (`/u/[handle]`).
 
 ## Stack
 
@@ -25,7 +25,7 @@ Then press `i` (iOS simulator / device) or `a` (Android).
 
 | Screen | Role |
 |--------|------|
-| Home | Morpho identity + link to public page |
+| Home | II.I identity + link to public page |
 | Sign in | Email/password → Supabase session |
 | Timorph | Camera / library → caption → public/private → post |
 

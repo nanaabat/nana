@@ -4,11 +4,10 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChronicleRail } from "@/components/feed/ChronicleRail";
 import { MorphlineTimeline } from "@/components/feed/MorphlineTimeline";
-import { MorphreelStrip } from "@/components/feed/MorphreelStrip";
 import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
 import { PublicProfileHero } from "@/components/feed/PublicProfileHero";
 import { PublicPulseStrip } from "@/components/feed/PublicPulseStrip";
-import { MORPHO_ACTIVITY_BY_ID, MORPHO_BRAND } from "@/lib/copy/morpho";
+import { MORPHO_BRAND } from "@/lib/copy/morpho";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import {
   CHRONICLE_PHASES,
@@ -83,7 +82,6 @@ export function PortfolioExperience({
 
   const showPulse = Boolean(pulse) && (pulsePublic || isOwner);
   const showPulsePrompt = isOwner && !pulsePublic && Boolean(pulse);
-  const morphline = MORPHO_ACTIVITY_BY_ID.morphline;
   const isPublic = variant === "public";
 
   async function savePulse(patch: { pulsePublic?: boolean; pulseNote?: string }) {
@@ -175,15 +173,6 @@ export function PortfolioExperience({
           }}
         />
 
-        {isPublic ? (
-          <MorphreelStrip
-            moments={feedMoments}
-            profileHandle={profile.handle}
-            profileDisplayName={profile.displayName}
-            profileAvatarUrl={profile.avatarUrl}
-          />
-        ) : null}
-
         {showPulse && pulse ? (
           <PublicPulseStrip
             pulse={pulse}
@@ -209,7 +198,7 @@ export function PortfolioExperience({
           </div>
         ) : null}
 
-        {/* Phase rail (Sketch/Build/…) stays on dashboard / studio — not Morpho public */}
+        {/* Phase rail stays on dashboard / studio — not II.I public */}
         {!isPublic ? (
           <ChronicleRail
             activePhase={activePhase}
@@ -220,14 +209,14 @@ export function PortfolioExperience({
 
         <section aria-labelledby="portfolio-feed-heading">
           <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
-            {morphline.name}
+            {isPublic ? "Feed" : "Feed"}
           </h2>
           {composer}
           {isPublic ? (
             <MorphlineTimeline
               moments={feedMoments}
-              emptyTitle="No processes yet"
-              emptyBody="When moments are shared, they show up as linked process strips."
+              emptyTitle="Nothing on the feed yet"
+              emptyBody="Each process shows up as a linked strip — scroll them like a feed."
               profileHandle={profile.handle}
               profileAvatarUrl={profile.avatarUrl}
               vaultLinkOverride={vaultLinkOverride}

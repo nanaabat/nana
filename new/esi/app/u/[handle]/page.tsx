@@ -15,9 +15,9 @@ type PageProps = { params: Promise<{ handle: string }> };
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle } = await params;
   const row = await getProfileByHandle(handle);
-  if (!row) return { title: "Profile · Morpho" };
+  if (!row) return { title: "Profile · II.I" };
   return {
-    title: `@${row.handle} · ${row.display_name} · Morpho`,
+    title: `@${row.handle} · ${row.display_name} · II.I`,
     description: row.tagline || row.bio || "Person. Process. Becoming.",
   };
 }

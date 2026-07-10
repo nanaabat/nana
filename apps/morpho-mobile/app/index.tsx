@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { Link, useRouter } from "expo-router";
-import { fetchProfile, type MorphoProfile } from "@/lib/api";
+import { fetchProfile, type II.IProfile } from "@/lib/api";
 import { getCurrentSession, signOut } from "@/lib/auth";
 import { isAuthConfigured, morphoPublicUrl } from "@/lib/config";
 import { MORPHO_ACTIVITY, MORPHO_BRAND } from "@/lib/morpho";
@@ -16,7 +16,7 @@ import { MORPHO_ACTIVITY, MORPHO_BRAND } from "@/lib/morpho";
 export default function HomeScreen() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<MorphoProfile | null>(null);
+  const [profile, setProfile] = useState<II.IProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
 
@@ -40,7 +40,7 @@ export default function HomeScreen() {
       const state = await fetchProfile();
       setProfile(state.public);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load Morpho");
+      setError(e instanceof Error ? e.message : "Could not load II.I");
     } finally {
       setLoading(false);
     }
@@ -96,7 +96,7 @@ export default function HomeScreen() {
 
       {publicUrl ? (
         <Pressable style={styles.secondary} onPress={() => void Linking.openURL(publicUrl)}>
-          <Text style={styles.secondaryText}>Open your Morpho page</Text>
+          <Text style={styles.secondaryText}>Open your II.I page</Text>
         </Pressable>
       ) : null}
 

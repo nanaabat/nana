@@ -1,14 +1,14 @@
 /**
- * Morpho product language — person + process in public.
+ * II.I product language — person + process in public.
  * Canonical definitions; see also docs/morpho-vocabulary.md.
  *
  * Esi = time machine (desk, vault, Chronicle).
- * Morpho = public world where anyone shares who they are and how things became.
- * Activity words (Morphline, Morphreel, Timorph, …) live inside Morpho.
+ * II.I = public world where anyone shares who they are and how things became.
+ * Activity words (Morphline, Morphreel, Timorph, …) live inside II.I.
  */
 
 export const MORPHO_BRAND = {
-  app: "Morpho",
+  app: "II.I",
   tagline: "Person. Process. Becoming.",
   lede: "See the person, and travel the line of how it became — day, style, dress, or anything you make.",
 } as const;
@@ -25,15 +25,12 @@ export type MorphoActivityId =
 export type MorphoActivity = {
   id: MorphoActivityId;
   name: string;
-  /** Short role in the product */
   role: string;
-  /** What the user does */
   action: string;
-  /** Everyday speech examples */
   speech: readonly string[];
 };
 
-/** Activities inside Morpho (not alternate product names). */
+/** Activities inside II.I (not alternate product names). */
 export const MORPHO_ACTIVITIES: readonly MorphoActivity[] = [
   {
     id: "morphron",
@@ -66,8 +63,8 @@ export const MORPHO_ACTIVITIES: readonly MorphoActivity[] = [
   {
     id: "morphline",
     name: "Morphline",
-    role: "The long path of one project (or one person) across time.",
-    action: "Walk the line from first spark to now.",
+    role: "The feed of linked process strips on a public page.",
+    action: "Scroll processes; open one for Process | Behind.",
     speech: ["Walk their Morphline."],
   },
   {
@@ -80,7 +77,7 @@ export const MORPHO_ACTIVITIES: readonly MorphoActivity[] = [
   {
     id: "timorph",
     name: "Timorph",
-    role: "The capture act — stamp you + this moment into Morpho.",
+    role: "The capture act — stamp you + this moment into II.I.",
     action: "Phone action: take the pic or video as you go.",
     speech: ["Timorph it."],
   },
@@ -92,21 +89,19 @@ export const MORPHO_ACTIVITY_BY_ID: Record<MorphoActivityId, MorphoActivity> =
     MorphoActivity
   >;
 
-/** How terms nest — Morpho contains Morphron; Timorph feeds the line. */
 export const MORPHO_NESTING = {
-  app: "Morpho",
+  app: "II.I",
   contains: "Morphron",
   morphronContains: ["Morphline", "Morphreel"] as const,
   morphlineContains: ["Morphosis", "Morphe", "Morphback"] as const,
   capture: "Timorph",
 } as const;
 
-/** Locked distinctions so copy and UI don’t blur terms. */
 export const MORPHO_DISTINCTIONS = [
   {
     a: "Morphron",
     b: "Morphline",
-    rule: "Morphron is the person through time; Morphline is the project through time.",
+    rule: "Morphron is the person through time; Morphline is the feed of process strips.",
   },
   {
     a: "Morphreel",
@@ -125,21 +120,19 @@ export const MORPHO_DISTINCTIONS = [
   },
 ] as const;
 
-/** Product grammar — verb → job. */
 export const MORPHO_GRAMMAR = {
   Timorph: "capture",
   Morphreel: "share a slice",
-  Morphline: "follow a project",
+  Morphline: "scroll linked processes",
   Morphron: "follow a person through their work",
   Morphback: "time travel",
   Morphe: "land on a form",
   Morphosis: "feel the becoming",
 } as const;
 
-/** Relationship to Esi / OOO (studio memory stack). */
 export const MORPHO_AND_ESI = {
   esi: "Esi — time machine (desk, vault, Chronicle).",
-  morpho: "Morpho — public person + process; for everyone who makes anything.",
+  morpho: "II.I — public person + process; for everyone who makes anything.",
   bridge:
-    "Vault memory and Chronicle power the process; Morpho is how the world meets the person behind it.",
+    "Vault memory and Chronicle power the process; II.I is how the world meets the person behind it.",
 } as const;

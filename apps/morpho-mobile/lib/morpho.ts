@@ -3,7 +3,7 @@
  */
 
 export const MORPHO_BRAND = {
-  app: "Morpho",
+  app: "II.I",
   tagline: "Person. Process. Becoming.",
   lede: "See the person, and travel the line of how it became — day, style, dress, or anything you make.",
 } as const;
