@@ -1,29 +1,57 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { II1_DEMO_POSTS } from "@/lib/morpho/moment-to-ii1";
-import { II1_DEMO_PROFILES } from "@/lib/morpho/ii1-profiles";
+import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
+import { II1_CHRONICLE_YEARS } from "@/lib/morpho/ii1-profile-chronicle";
 import {
-  II1_CHRONICLE_YEARS,
-  II1_PINNED_PROJECTS,
-  type Ii1ChronicleYear,
-} from "@/lib/morpho/ii1-profile-chronicle";
+  buildChronicleYear,
+  demoPinsNeutral,
+  projectsToPins,
+  yearsFromPulse,
+} from "@/lib/morpho/ii1-profile-data";
+import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
+import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
+import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
 type Tab = "feed" | "process" | "saved";
 
 const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 
-function Heatmap({ year }: { year: Ii1ChronicleYear }) {
+export type Ii1ProfileViewProps = {
+  profile?: PublicProfile;
+  privateProfile?: PrivateProfile;
+  moments?: ProfileMoment[];
+  publicProjects?: PublicProjectSummary[];
+  isOwner?: boolean;
+  pulse?: PublicPulseSummary | null;
+  pulsePublic?: boolean;
+  /** Demo mode when no real account data */
+  demo?: boolean;
+  initialSavedIds?: string[];
+  initialLikedIds?: string[];
+  pinnedProjectIds?: string[];
+};
+
+function Heatmap({
+  contributions,
+  year,
+  heatmap,
+}: {
+  contributions: number;
+  year: number;
+  heatmap: number[][];
+}) {
   return (
-    <div className="ii1-heat" aria-label={`${year.contributions} contributions in ${year.year}`}>
+    <div className="ii1-heat" aria-label={`${contributions} contributions in ${year}`}>
       <div className="ii1-heat__head">
         <p className="ii1-heat__count">
-          <strong>{year.contributions}</strong> contributions in {year.year}
+          <strong>{contributions}</strong> contributions in {year}
         </p>
-        <span className="ii1-heat__settings">Contribution settings ▾</span>
       </div>
       <div className="ii1-heat__months" aria-hidden>
         {MONTHS.map((m) => (
@@ -31,14 +59,10 @@ function Heatmap({ year }: { year: Ii1ChronicleYear }) {
         ))}
       </div>
       <div className="ii1-heat__grid" role="img" aria-label="Contribution calendar">
-        {year.heatmap.map((week, wi) => (
+        {heatmap.map((week, wi) => (
           <div key={wi} className="ii1-heat__week">
             {week.map((level, di) => (
-              <span
-                key={di}
-                className={`ii1-heat__cell ii1-heat__cell--${level}`}
-                title={`Level ${level}`}
-              />
+              <span key={di} className={`ii1-heat__cell ii1-heat__cell--${level}`} title={`Level ${level}`} />
             ))}
           </div>
         ))}
@@ -56,102 +80,326 @@ function Heatmap({ year }: { year: Ii1ChronicleYear }) {
   );
 }
 
-function ChronicleActivity({ year }: { year: Ii1ChronicleYear }) {
-  return (
-    <div className="ii1-chron-act">
-      <h3 className="ii1-chron-act__month">{year.activityMonth}</h3>
-      <ul className="ii1-chron-act__list">
-        {year.activity.map((item) => {
-          if (item.kind === "commits") {
-            return (
-              <li key={item.id} className="ii1-chron-act__item">
-                <p className="ii1-chron-act__summary">{item.summary}</p>
-                <div className="ii1-chron-act__repo">
-                  <span>{item.detail}</span>
-                  <span className="ii1-chron-act__bar" style={{ width: `${item.bar}%` }} />
-                </div>
-              </li>
-            );
-          }
-          if (item.kind === "publish") {
-            return (
-              <li key={item.id} className="ii1-chron-act__item">
-                <p className="ii1-chron-act__summary">{item.summary}</p>
-                <article className="ii1-chron-act__card">
-                  <h4>{item.title}</h4>
-                  <p>{item.body}</p>
-                  <span className="ii1-chron-act__delta">{item.delta}</span>
-                </article>
-              </li>
-            );
-          }
-          return (
-            <li key={item.id} className="ii1-chron-act__item">
-              <p className="ii1-chron-act__summary">{item.summary}</p>
-              <div className="ii1-chron-act__badges">
-                {item.badges.map((b) => (
-                  <span key={b}>{b}</span>
-                ))}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <button type="button" className="ii1-chron-act__more">
-        Show more activity
-      </button>
-    </div>
-  );
-}
-
-export function Ii1ProfileView() {
-  const profile = II1_DEMO_PROFILES.find((p) => p.handle === "nanaabat") ?? II1_DEMO_PROFILES[0];
-  const feed = II1_DEMO_POSTS.filter(
-    (p) => p.author?.handle === profile.handle || p.id.includes("portfolio") || p.id.includes("atelier"),
-  );
+export function Ii1ProfileView({
+  profile: initialProfile,
+  privateProfile: initialPrivate,
+  moments = [],
+  publicProjects = [],
+  isOwner = false,
+  pulse = null,
+  pulsePublic = false,
+  demo = false,
+  initialSavedIds = [],
+  initialLikedIds = [],
+  pinnedProjectIds: initialPinned = [],
+}: Ii1ProfileViewProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("feed");
-  const [year, setYear] = useState(II1_CHRONICLE_YEARS[0].year);
-
-  const chronicle = useMemo(
-    () => II1_CHRONICLE_YEARS.find((y) => y.year === year) ?? II1_CHRONICLE_YEARS[0],
-    [year],
+  const [profile, setProfile] = useState(
+    initialProfile ?? {
+      handle: "nanaabat",
+      displayName: "Nana Aba Turkson",
+      tagline: "MArch I · FDA · process in public",
+      bio: "Architecture portfolio on II.I — flip the book, scrub the becoming.",
+      avatarUrl: "/ii1/demo/avatar-archivist.png",
+    },
   );
+  const [privateProfile, setPrivateProfile] = useState(initialPrivate);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(profile);
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [pinIds, setPinIds] = useState<string[]>(initialPinned);
+  const [customizingPins, setCustomizingPins] = useState(false);
+  const [activityLimit, setActivityLimit] = useState(4);
+  const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set(initialSavedIds));
+  const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set(initialLikedIds));
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  const yearOptions = useMemo(() => {
+    if (demo) return II1_CHRONICLE_YEARS.map((y) => y.year);
+    return yearsFromPulse(pulse, moments, publicProjects);
+  }, [demo, pulse, moments, publicProjects]);
+
+  const [year, setYear] = useState(yearOptions[0] ?? new Date().getFullYear());
+
+  useEffect(() => {
+    if (initialProfile) setProfile(initialProfile);
+  }, [initialProfile]);
+
+  useEffect(() => {
+    setPrivateProfile(initialPrivate);
+  }, [initialPrivate]);
+
+  useEffect(() => {
+    if (!yearOptions.includes(year)) setYear(yearOptions[0] ?? year);
+  }, [yearOptions, year]);
+
+  const feedMoments = useMemo(
+    () => buildPublicPortfolioFeed(moments, publicProjects),
+    [moments, publicProjects],
+  );
+
+  const posts = useMemo(() => {
+    if (demo) {
+      return II1_DEMO_POSTS.filter(
+        (p) =>
+          p.author?.handle === profile.handle ||
+          p.id.includes("portfolio") ||
+          p.id.includes("atelier"),
+      );
+    }
+    const asFeed: PortfolioFeedMoment[] = feedMoments.map((m) => ({
+      ...m,
+      author: {
+        handle: profile.handle,
+        displayName: profile.displayName,
+        avatarUrl: profile.avatarUrl,
+      },
+    }));
+    return momentsToIi1Posts(asFeed, { includeDemoWhenEmpty: false, prependDemo: false });
+  }, [demo, feedMoments, profile]);
+
+  const processPosts = useMemo(() => {
+    if (demo) return posts;
+    const behindIds = new Set(moments.filter((m) => m.kind === "behind").map((m) => m.id));
+    const filtered = posts.filter((p) => behindIds.has(p.id) || p.process.length > 1);
+    return filtered.length > 0 ? filtered : posts;
+  }, [demo, posts, moments]);
+
+  const savedPosts = useMemo(
+    () => posts.filter((p) => savedIds.has(p.id)),
+    [posts, savedIds],
+  );
+
+  const chronicle = useMemo(() => {
+    if (demo) {
+      return II1_CHRONICLE_YEARS.find((y) => y.year === year) ?? II1_CHRONICLE_YEARS[0];
+    }
+    return buildChronicleYear({ year, pulse, moments, projects: publicProjects });
+  }, [demo, year, pulse, moments, publicProjects]);
+
+  const pins = useMemo(() => {
+    if (demo) return demoPinsNeutral();
+    return projectsToPins(publicProjects, pinIds);
+  }, [demo, publicProjects, pinIds]);
+
+  async function saveProfile() {
+    if (!isOwner) return;
+    setSaving(true);
+    setEditError(null);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          handle: draft.handle.replace(/^@/, ""),
+          displayName: draft.displayName.trim(),
+          tagline: draft.tagline.trim(),
+          bio: draft.bio.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || data?.error || "Could not save");
+      if (data.public) setProfile(data.public as PublicProfile);
+      setEditing(false);
+      setStatusMsg("Profile saved");
+      if (typeof data.publicUrl === "string" && data.publicUrl !== `/u/${profile.handle}`) {
+        router.push(data.publicUrl);
+        router.refresh();
+      } else {
+        router.refresh();
+      }
+    } catch (e) {
+      setEditError(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function togglePulsePublic() {
+    if (!isOwner) return;
+    const next = !(privateProfile?.pulsePublic ?? pulsePublic);
+    setPrivateProfile((prev) => (prev ? { ...prev, pulsePublic: next } : prev));
+    try {
+      await fetch("/api/profile", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pulsePublic: next }),
+      });
+      setStatusMsg(next ? "Pulse is public" : "Pulse is private");
+      router.refresh();
+    } catch {
+      setStatusMsg("Could not update pulse");
+    }
+  }
+
+  async function savePins(nextIds: string[]) {
+    setPinIds(nextIds);
+    if (!isOwner || demo) return;
+    try {
+      await fetch("/api/profile", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinnedProjectIds: nextIds }),
+      });
+      setStatusMsg("Pins updated");
+    } catch {
+      setStatusMsg("Could not save pins");
+    }
+  }
+
+  async function toggleEngagement(kind: "like" | "save", targetId: string, on: boolean) {
+    if (kind === "like") {
+      setLikedIds((prev) => {
+        const n = new Set(prev);
+        if (on) n.add(targetId);
+        else n.delete(targetId);
+        return n;
+      });
+    } else {
+      setSavedIds((prev) => {
+        const n = new Set(prev);
+        if (on) n.add(targetId);
+        else n.delete(targetId);
+        return n;
+      });
+    }
+    try {
+      const res = await fetch("/api/ii1/engagement", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, targetId, on }),
+      });
+      if (res.status === 401) {
+        setStatusMsg("Sign in to like and save");
+        router.push(`/login?next=/u/${profile.handle}`);
+      }
+    } catch {
+      setStatusMsg("Could not update");
+    }
+  }
+
+  const visibleActivity = chronicle.activity.slice(0, activityLimit);
 
   return (
     <section className="ii1-profile" aria-label="Profile">
       <header className="ii1-profile__hero">
         <div className="ii1-profile__avatar" aria-hidden>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={profile.avatarUrl} alt="" />
+          {profile.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={profile.avatarUrl} alt="" />
+          ) : (
+            <span>{profile.displayName.slice(0, 2).toUpperCase()}</span>
+          )}
         </div>
         <div className="ii1-profile__identity">
-          <p className="ii1-profile__mark">{II1_BRAND.mark} · Instagram × GitHub</p>
-          <h1 className="ii1-profile__name">{profile.displayName}</h1>
-          <p className="ii1-profile__handle">@{profile.handle}</p>
-          <p className="ii1-profile__tagline">{profile.tagline}</p>
-          <p className="ii1-profile__bio">{profile.bio}</p>
-          <div className="ii1-profile__stats">
-            <span>
-              <strong>{feed.length}</strong> posts
-            </span>
-            <span>
-              <strong>40</strong> pages
-            </span>
-            <span>
-              <strong>{chronicle.contributions}</strong> contributions
-            </span>
-            <span>
-              <strong>{II1_PINNED_PROJECTS.length}</strong> pinned
-            </span>
-          </div>
-          <div className="ii1-profile__actions">
-            <Link href="/explore/create" className="ii1-profile__btn ii1-profile__btn--primary">
-              New post
-            </Link>
-            <button type="button" className="ii1-profile__btn">
-              Edit profile
-            </button>
-          </div>
+          <p className="ii1-profile__mark">{II1_BRAND.mark}</p>
+          {editing ? (
+            <div className="ii1-profile__edit">
+              <label>
+                Display name
+                <input
+                  value={draft.displayName}
+                  onChange={(e) => setDraft((d) => ({ ...d, displayName: e.target.value }))}
+                />
+              </label>
+              <label>
+                Handle
+                <input
+                  value={draft.handle}
+                  onChange={(e) => setDraft((d) => ({ ...d, handle: e.target.value }))}
+                />
+              </label>
+              <label>
+                Tagline
+                <input
+                  value={draft.tagline}
+                  onChange={(e) => setDraft((d) => ({ ...d, tagline: e.target.value }))}
+                />
+              </label>
+              <label>
+                Bio
+                <textarea
+                  rows={3}
+                  value={draft.bio}
+                  onChange={(e) => setDraft((d) => ({ ...d, bio: e.target.value }))}
+                />
+              </label>
+              {editError ? <p className="ii1-profile__error">{editError}</p> : null}
+              <div className="ii1-profile__actions">
+                <button
+                  type="button"
+                  className="ii1-profile__btn ii1-profile__btn--primary"
+                  disabled={saving}
+                  onClick={() => void saveProfile()}
+                >
+                  {saving ? "Saving…" : "Save"}
+                </button>
+                <button
+                  type="button"
+                  className="ii1-profile__btn"
+                  onClick={() => {
+                    setDraft(profile);
+                    setEditing(false);
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h1 className="ii1-profile__name">{profile.displayName}</h1>
+              <p className="ii1-profile__handle">@{profile.handle}</p>
+              <p className="ii1-profile__tagline">{profile.tagline}</p>
+              <p className="ii1-profile__bio">{profile.bio}</p>
+              <div className="ii1-profile__stats">
+                <span>
+                  <strong>{posts.length}</strong> posts
+                </span>
+                <span>
+                  <strong>{publicProjects.length || pins.length}</strong> pinned
+                </span>
+                <span>
+                  <strong>{chronicle.contributions}</strong> contributions
+                </span>
+              </div>
+              <div className="ii1-profile__actions">
+                {isOwner || demo ? (
+                  <>
+                    <Link href="/explore/create" className="ii1-profile__btn ii1-profile__btn--primary">
+                      New post
+                    </Link>
+                    <button
+                      type="button"
+                      className="ii1-profile__btn"
+                      onClick={() => {
+                        if (!isOwner && !demo) return;
+                        if (!isOwner) {
+                          setStatusMsg("Sign in to edit your profile");
+                          return;
+                        }
+                        setDraft(profile);
+                        setEditing(true);
+                      }}
+                    >
+                      Edit profile
+                    </button>
+                  </>
+                ) : (
+                  <Link href="/begin" className="ii1-profile__btn ii1-profile__btn--primary">
+                    Begin with Esi
+                  </Link>
+                )}
+              </div>
+            </>
+          )}
+          {statusMsg ? <p className="ii1-profile__status">{statusMsg}</p> : null}
         </div>
       </header>
 
@@ -177,35 +425,114 @@ export function Ii1ProfileView() {
       </div>
 
       <div className="ii1-profile__split">
-        {/* Instagram side — posts */}
         <div className="ii1-profile__ig" role="list">
-          {tab === "feed" ? (
-            feed.map((post) => (
+          {tab === "feed" &&
+            posts.map((post) => (
               <div key={post.id} id={`ii1-post-${post.id}`}>
-                <Ii1PostCard post={post} feedContext="profile" profileHandle={profile.handle} />
+                <Ii1PostCard
+                  post={post}
+                  feedContext="profile"
+                  profileHandle={profile.handle}
+                  liked={likedIds.has(post.id)}
+                  saved={savedIds.has(post.id)}
+                  onLike={(on) => void toggleEngagement("like", post.id, on)}
+                  onSave={(on) => void toggleEngagement("save", post.id, on)}
+                />
               </div>
-            ))
-          ) : (
+            ))}
+          {tab === "process" &&
+            (processPosts.length > 0 ? (
+              processPosts.map((post) => (
+                <div key={post.id}>
+                  <Ii1PostCard
+                    post={post}
+                    feedContext="profile"
+                    profileHandle={profile.handle}
+                    liked={likedIds.has(post.id)}
+                    saved={savedIds.has(post.id)}
+                    onLike={(on) => void toggleEngagement("like", post.id, on)}
+                    onSave={(on) => void toggleEngagement("save", post.id, on)}
+                  />
+                </div>
+              ))
+            ) : (
+              <p className="ii1-profile__empty">
+                Process boards appear here — publish behind-the-scenes moments.
+              </p>
+            ))}
+          {tab === "saved" &&
+            (savedPosts.length > 0 ? (
+              savedPosts.map((post) => (
+                <div key={post.id}>
+                  <Ii1PostCard
+                    post={post}
+                    feedContext="profile"
+                    profileHandle={profile.handle}
+                    liked={likedIds.has(post.id)}
+                    saved
+                    onLike={(on) => void toggleEngagement("like", post.id, on)}
+                    onSave={(on) => void toggleEngagement("save", post.id, on)}
+                  />
+                </div>
+              ))
+            ) : (
+              <p className="ii1-profile__empty">Saved posts appear here. Tap the bookmark on any post.</p>
+            ))}
+          {tab === "feed" && posts.length === 0 ? (
             <p className="ii1-profile__empty">
-              {tab === "process"
-                ? "Process boards you save land here — scrub stamps like a time machine."
-                : "Saved posts appear here."}
+              No public posts yet.{" "}
+              {isOwner ? <Link href="/explore/create">Share your first process.</Link> : null}
             </p>
-          )}
+          ) : null}
         </div>
 
-        {/* GitHub side — pins + heatmap + activity + year time machine */}
         <aside className="ii1-profile__gh" aria-label="Chronicle time machine">
           <div className="ii1-profile__gh-main">
             <div className="ii1-pins">
               <div className="ii1-pins__head">
                 <h2 className="ii1-pins__title">Pinned</h2>
-                <button type="button" className="ii1-pins__customize">
-                  Customize your pins
-                </button>
+                {isOwner ? (
+                  <button
+                    type="button"
+                    className="ii1-pins__customize"
+                    onClick={() => setCustomizingPins((v) => !v)}
+                  >
+                    {customizingPins ? "Done" : "Customize your pins"}
+                  </button>
+                ) : null}
               </div>
+
+              {customizingPins && isOwner ? (
+                <div className="ii1-pins__picker">
+                  {publicProjects.length === 0 ? (
+                    <p className="ii1-profile__empty">Make a project public to pin it.</p>
+                  ) : (
+                    publicProjects.map((p) => {
+                      const checked = pinIds.length === 0 ? true : pinIds.includes(p.id);
+                      return (
+                        <label key={p.id} className="ii1-pins__pick">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const base =
+                                pinIds.length === 0 ? publicProjects.map((x) => x.id) : [...pinIds];
+                              const next = e.target.checked
+                                ? [...new Set([...base, p.id])]
+                                : base.filter((id) => id !== p.id);
+                              void savePins(next);
+                            }}
+                          />
+                          <span>{p.title}</span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              ) : null}
+
               <div className="ii1-pins__grid">
-                {II1_PINNED_PROJECTS.map((pin) => (
+                {pins.map((pin) => (
                   <article key={pin.id} className="ii1-pin-card">
                     <div className="ii1-pin-card__top">
                       <span className="ii1-pin-card__icon" aria-hidden>
@@ -213,9 +540,26 @@ export function Ii1ProfileView() {
                       </span>
                       <h3 className="ii1-pin-card__name">{pin.name}</h3>
                       <span className="ii1-pin-card__vis">Public</span>
-                      <button type="button" className="ii1-pin-card__more" aria-label="More">
-                        ···
-                      </button>
+                      {isOwner ? (
+                        <button
+                          type="button"
+                          className="ii1-pin-card__more"
+                          aria-label={`Unpin ${pin.name}`}
+                          onClick={() => {
+                            const remaining =
+                              pinIds.length > 0
+                                ? pinIds.filter((id) => id !== pin.id)
+                                : publicProjects.filter((p) => p.id !== pin.id).map((p) => p.id);
+                            void savePins(remaining);
+                          }}
+                        >
+                          ···
+                        </button>
+                      ) : (
+                        <span className="ii1-pin-card__more" aria-hidden>
+                          ···
+                        </span>
+                      )}
                     </div>
                     <p className="ii1-pin-card__desc">{pin.description}</p>
                     <div className="ii1-pin-card__meta">
@@ -227,23 +571,93 @@ export function Ii1ProfileView() {
                     </div>
                   </article>
                 ))}
+                {pins.length === 0 ? (
+                  <p className="ii1-profile__empty">No pinned projects yet.</p>
+                ) : null}
               </div>
             </div>
 
-            <Heatmap year={chronicle} />
-            <ChronicleActivity year={chronicle} />
+            <div className="ii1-heat-wrap">
+              <div className="ii1-heat__settings-row">
+                {isOwner ? (
+                  <button type="button" className="ii1-pins__customize" onClick={() => void togglePulsePublic()}>
+                    Contribution settings · pulse {(privateProfile?.pulsePublic ?? pulsePublic) ? "on" : "off"}
+                  </button>
+                ) : (
+                  <span className="ii1-heat__settings">Public pulse</span>
+                )}
+              </div>
+              <Heatmap
+                contributions={chronicle.contributions}
+                year={chronicle.year}
+                heatmap={chronicle.heatmap}
+              />
+            </div>
+
+            <div className="ii1-chron-act">
+              <h3 className="ii1-chron-act__month">{chronicle.activityMonth}</h3>
+              <ul className="ii1-chron-act__list">
+                {visibleActivity.map((item) => {
+                  if (item.kind === "commits") {
+                    return (
+                      <li key={item.id} className="ii1-chron-act__item">
+                        <p className="ii1-chron-act__summary">{item.summary}</p>
+                        <div className="ii1-chron-act__repo">
+                          <span>{item.detail}</span>
+                          <span className="ii1-chron-act__bar" style={{ width: `${item.bar}%` }} />
+                        </div>
+                      </li>
+                    );
+                  }
+                  if (item.kind === "publish") {
+                    return (
+                      <li key={item.id} className="ii1-chron-act__item">
+                        <p className="ii1-chron-act__summary">{item.summary}</p>
+                        <article className="ii1-chron-act__card">
+                          <h4>{item.title}</h4>
+                          <p>{item.body}</p>
+                          <span className="ii1-chron-act__delta">{item.delta}</span>
+                        </article>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li key={item.id} className="ii1-chron-act__item">
+                      <p className="ii1-chron-act__summary">{item.summary}</p>
+                      <div className="ii1-chron-act__badges">
+                        {item.badges.map((b) => (
+                          <span key={b}>{b}</span>
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {activityLimit < chronicle.activity.length ? (
+                <button
+                  type="button"
+                  className="ii1-chron-act__more"
+                  onClick={() => setActivityLimit((n) => n + 4)}
+                >
+                  Show more activity
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <nav className="ii1-years" aria-label="Year time machine">
-            {II1_CHRONICLE_YEARS.map((y) => (
+            {yearOptions.map((y) => (
               <button
-                key={y.year}
+                key={y}
                 type="button"
-                className={`ii1-years__btn${y.year === year ? " is-active" : ""}`}
-                aria-pressed={y.year === year}
-                onClick={() => setYear(y.year)}
+                className={`ii1-years__btn${y === year ? " is-active" : ""}`}
+                aria-pressed={y === year}
+                onClick={() => {
+                  setYear(y);
+                  setActivityLimit(4);
+                }}
               >
-                {y.year}
+                {y}
               </button>
             ))}
           </nav>

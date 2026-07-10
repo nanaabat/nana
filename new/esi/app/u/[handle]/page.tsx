@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicProfileView } from "@/components/feed/PublicProfileView";
 import { getCurrentUser } from "@/lib/auth/session";
+import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
 import { getPublicPulseSummary } from "@/lib/db/public-pulse";
 import {
   getProfileByHandle,
+  getProfileByUserId,
   listPublicMomentsForUser,
   listPublicProjectsForUser,
 } from "@/lib/db/profiles";
@@ -25,10 +27,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PublicProfilePage({ params }: PageProps) {
   const { handle } = await params;
-  const row = await getProfileByHandle(handle);
+  const user = await getCurrentUser();
+
+  let row = await getProfileByHandle(handle);
+  // Owner can view their own profile even before onboarding_complete
+  if (!row && user) {
+    const own = await getProfileByUserId(user.id);
+    if (own && own.handle.toLowerCase() === handle.toLowerCase()) {
+      row = own;
+    }
+  }
   if (!row) notFound();
 
-  const user = await getCurrentUser();
   const isOwner = user?.id === row.user_id;
 
   const [moments, publicProjects] = await Promise.all([
@@ -42,6 +52,19 @@ export default async function PublicProfilePage({ params }: PageProps) {
       pulse = await getPublicPulseSummary(row.user_id);
     } catch {
       pulse = null;
+    }
+  }
+
+  let initialSavedIds: string[] = [];
+  let initialLikedIds: string[] = [];
+  if (user) {
+    try {
+      [initialSavedIds, initialLikedIds] = await Promise.all([
+        listSavedIds(user.id),
+        listLikedIds(user.id),
+      ]);
+    } catch {
+      // tables may not exist yet
     }
   }
 
@@ -70,6 +93,9 @@ export default async function PublicProfilePage({ params }: PageProps) {
       isOwner={isOwner}
       pulsePublic={row.pulse_public}
       pulse={pulse}
+      initialSavedIds={initialSavedIds}
+      initialLikedIds={initialLikedIds}
+      pinnedProjectIds={row.pinned_project_ids ?? []}
     />
   );
 }
