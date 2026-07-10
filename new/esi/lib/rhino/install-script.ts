@@ -45,7 +45,7 @@ function Ensure-EchoAccessToken {
     $status = $null
     try { $status = [int]$_.Exception.Response.StatusCode } catch {}
     if ($status -ne 401 -and $status -ne 403) {
-      Write-Host "  Note: session check failed ($_) will retry download with current token" -ForegroundColor Yellow
+      Write-Host "  Note: session check failed ($_) - will retry download with current token" -ForegroundColor Yellow
       return $true
     }
   }
@@ -165,7 +165,7 @@ function Invoke-RhinoMacro {
   $proc = Start-Process -FilePath $RhinoExe -WorkingDirectory $WorkDir -ArgumentList @("/nosplash", "/safemode", $runArg) -PassThru
   $finished = $proc.WaitForExit($TimeoutSec * 1000)
   if (-not $finished) {
-    Write-Host "  Rhino did not exit in \${TimeoutSec}s stopping..." -ForegroundColor Yellow
+    Write-Host "  Rhino did not exit in \${TimeoutSec}s - stopping..." -ForegroundColor Yellow
     Get-Process -Name "Rhino" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
     return $false
@@ -268,7 +268,7 @@ function Install-EchoForRhino {
   $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
 
   # Prefer registry (no Rhino launch). Avoid Yak + long PlugIns-Load boots that crash/stall Rhino.
-  Write-Host "  Registering Echo (registry fast path)..." -ForegroundColor Cyan
+  Write-Host "  Registering Echo (registry - fast path)..." -ForegroundColor Cyan
   $ok = Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major
 
   if (-not $ok) {
@@ -336,7 +336,7 @@ Write-Host ""
 
 }
 
-/** Self-extracting .cmd double-click; embeds full script (no command-line length limit). */
+/** Self-extracting .cmd - double-click; embeds full script (no command-line length limit). */
 export function buildEchoSetupCmd(
   appUrl: string,
   accessToken: string,
@@ -344,6 +344,13 @@ export function buildEchoSetupCmd(
   refreshToken?: string | null,
 ): string {
   const ps1 = buildFullInstallScript(appUrl, accessToken, preferredVersion, refreshToken);
+  // Guard: Windows PowerShell 5 reads .ps1 as ANSI unless BOM is present; any UTF-8
+  // multi-byte char (em-dash, curly quotes) becomes mojibake and can terminate strings.
+  if (/[^\x09\x0A\x0D\x20-\x7E]/.test(ps1)) {
+    throw new Error(
+      "EchoSetup PowerShell payload must be ASCII-only (found non-ASCII). Replace em-dashes/smart quotes.",
+    );
+  }
   const payload = Buffer.from(ps1, "utf8").toString("base64");
 
   return `@echo off
@@ -356,7 +363,7 @@ echo   Echo Setup v${ECHO_SETUP_VERSION} - Esi
 echo   Installing Echo for Rhino - please wait...
 echo   Fast path: download + registry (Rhino opens only if needed).
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('EchoSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload))); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt EchoSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('EchoSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/echo and download Echo Setup again.

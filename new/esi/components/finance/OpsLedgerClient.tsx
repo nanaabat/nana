@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   EXPENSE_BILLING_CYCLES,
   EXPENSE_CATEGORIES,
@@ -9,6 +8,7 @@ import {
   FUNDRAISING_ROUND_TYPES,
   FUNDRAISING_STATUSES,
   type CompanyExpense,
+  type CompanyRevenue,
   type ExpenseBillingCycle,
   type ExpenseCategory,
   type ExpenseStatus,
@@ -17,7 +17,16 @@ import {
   type FundraisingRoundType,
   type FundraisingStatus,
 } from "@/lib/db/company-finance";
-import { formatUsdFromCents, type SeedPrepPlan } from "@/lib/finance/seed-prep";
+import {
+  equityPctFromAskAndValuation,
+  formatUsdFromCents,
+  SAFE_INSTRUMENTS,
+  SAFE_STATUSES,
+  type SafeInstrument,
+  type SafeStatus,
+  type SeedPrepPlan,
+} from "@/lib/finance/seed-prep";
+import { isReceiptImageUrl } from "@/lib/finance/receipt-url";
 
 type Props = {
   adminEmail: string;
@@ -47,6 +56,11 @@ type MilestoneForm = {
   sort_order: string;
   criteria: string;
   notes: string;
+  valuation_usd: string;
+  equity_pct: string;
+  instrument: SafeInstrument | "";
+  safe_status: SafeStatus | "";
+  safe_doc_url: string;
 };
 
 const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
@@ -81,6 +95,26 @@ const ROUND_LABELS: Record<FundraisingRoundType, string> = {
   other: "Other",
 };
 
+const INSTRUMENT_LABELS: Record<SafeInstrument, string> = {
+  yc_post_money_safe: "YC post-money SAFE",
+  yc_pre_money_safe: "YC pre-money SAFE",
+  priced_equity: "Priced equity",
+  convertible_note: "Convertible note",
+  grant: "Grant",
+  other: "Other",
+};
+
+const SAFE_STATUS_LABELS: Record<SafeStatus, string> = {
+  not_started: "Not started",
+  drafting: "Drafting application",
+  applied: "Applied",
+  interview: "Interview",
+  offered: "Offered",
+  signed: "Signed",
+  funded: "Funded",
+  passed: "Passed",
+};
+
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -112,6 +146,11 @@ function emptyMilestone(): MilestoneForm {
     sort_order: "0",
     criteria: "",
     notes: "",
+    valuation_usd: "",
+    equity_pct: "",
+    instrument: "",
+    safe_status: "",
+    safe_doc_url: "",
   };
 }
 
@@ -156,6 +195,12 @@ function milestoneToForm(row: FundraisingMilestone): MilestoneForm {
     sort_order: String(row.sort_order),
     criteria: row.criteria ?? "",
     notes: row.notes ?? "",
+    valuation_usd:
+      row.valuation_cents != null ? (row.valuation_cents / 100).toFixed(2) : "",
+    equity_pct: row.equity_pct != null ? String(row.equity_pct) : "",
+    instrument: row.instrument ?? "",
+    safe_status: row.safe_status ?? "",
+    safe_doc_url: row.safe_doc_url ?? "",
   };
 }
 
@@ -169,24 +214,25 @@ function StatCard({
   hint?: string;
 }) {
   return (
-    <div className="esi-admin-stat">
-      <p className="esi-admin-stat__label">{label}</p>
-      <p className="esi-admin-stat__value">{value}</p>
-      {hint ? <p className="esi-admin-stat__hint">{hint}</p> : null}
+    <div className="esi-ops-ledger__stat">
+      <p className="esi-ops-ledger__stat-label">{label}</p>
+      <p className="esi-ops-ledger__stat-value">{value}</p>
+      {hint ? <p className="esi-ops-ledger__stat-hint">{hint}</p> : null}
     </div>
   );
 }
 
-export function CompanyFinanceClient({ adminEmail }: Props) {
+export function OpsLedgerClient({ adminEmail }: Props) {
   const [expenses, setExpenses] = useState<CompanyExpense[]>([]);
   const [milestones, setMilestones] = useState<FundraisingMilestone[]>([]);
+  const [revenue, setRevenue] = useState<CompanyRevenue[]>([]);
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
   const [seedPrep, setSeedPrep] = useState<SeedPrepPlan | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"expenses" | "milestones">("expenses");
+  const [panel, setPanel] = useState<"expenses" | "milestones" | "revenue">("expenses");
   const [expenseForm, setExpenseForm] = useState<ExpenseForm>(emptyExpense);
   const [milestoneForm, setMilestoneForm] = useState<MilestoneForm>(emptyMilestone);
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
@@ -195,11 +241,13 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
   const applyDashboard = useCallback((data: {
     expenses?: CompanyExpense[];
     milestones?: FundraisingMilestone[];
+    revenue?: CompanyRevenue[];
     summary?: FinanceSummary | null;
     seed_prep?: SeedPrepPlan | null;
   }) => {
     setExpenses(data.expenses ?? []);
     setMilestones(data.milestones ?? []);
+    setRevenue(data.revenue ?? []);
     setSummary(data.summary ?? null);
     setSeedPrep(data.seed_prep ?? null);
   }, []);
@@ -238,7 +286,7 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
       const refreshDefaults =
         hasData &&
         window.confirm(
-          "Update existing rows to the latest seed-prep planning defaults?\n\nOK = refresh planning amounts (keeps Raised on milestones).\nCancel = only add missing vendors / fill $0 expense rows."
+          "Update existing rows to the latest seed-prep planning defaults?\n\nOK = refresh planning amounts + YC SAFE valuation/% (keeps Raised on milestones).\nCancel = only add missing vendors / fill $0 expense rows."
         );
       const res = await fetch("/api/finance", {
         method: "POST",
@@ -261,14 +309,70 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
         (seeded?.expenses_updated ?? 0) +
         (seeded?.milestones_updated ?? 0);
       if (total === 0) {
-        setNotice("Seed-prep defaults already applied. Edit rows to match real invoices.");
+        setNotice("Seed-prep defaults already applied. Edit rows to match real invoices/receipts.");
       } else {
         setNotice(
-          `Applied seed-prep plan: +${seeded?.expenses_created ?? 0}/~${seeded?.expenses_updated ?? 0} expenses, +${seeded?.milestones_created ?? 0}/~${seeded?.milestones_updated ?? 0} milestones. Replace estimates with invoices.`
+          `Applied seed-prep plan: +${seeded?.expenses_created ?? 0}/~${seeded?.expenses_updated ?? 0} expenses, +${seeded?.milestones_created ?? 0}/~${seeded?.milestones_updated ?? 0} milestones. Paste receipt URLs on paid lines.`
         );
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Seed failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshThisMonth() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/finance", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "refresh_month" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? data.message ?? "Refresh failed");
+      applyDashboard(data);
+      const result = data.refresh_month as { created?: number; skipped?: number } | undefined;
+      setNotice(
+        `Monthly OPEX refresh: +${result?.created ?? 0} new lines this month (${result?.skipped ?? 0} skipped — already present or non-monthly).`
+      );
+      setPanel("expenses");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Refresh failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function uploadReceiptImage(file: File) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      if (editingExpenseId) body.append("expense_id", editingExpenseId);
+      const res = await fetch("/api/finance/receipts/upload", {
+        method: "POST",
+        credentials: "include",
+        body,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? data.message ?? "Upload failed");
+      const url = String(data.invoice_url ?? "");
+      if (!url) throw new Error("Upload returned no URL");
+      setExpenseForm((f) => ({
+        ...f,
+        invoice_url: url,
+        payment_method: f.payment_method || "venmo",
+      }));
+      setNotice("Receipt image uploaded — save the expense to keep it on this row.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
       setBusy(false);
     }
@@ -321,10 +425,25 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
     setError(null);
     setNotice(null);
     try {
+      const targetCents = parseUsdToCents(milestoneForm.target_usd);
+      let valuationCents: number | null = null;
+      if (milestoneForm.valuation_usd.trim()) {
+        valuationCents = parseUsdToCents(milestoneForm.valuation_usd);
+      }
+      let equityPct: number | null = null;
+      if (milestoneForm.equity_pct.trim()) {
+        equityPct = Number(milestoneForm.equity_pct);
+        if (!Number.isFinite(equityPct) || equityPct < 0 || equityPct > 100) {
+          throw new Error("Equity % must be 0–100");
+        }
+      } else if (valuationCents && valuationCents > 0) {
+        equityPct = equityPctFromAskAndValuation(targetCents, valuationCents);
+      }
+
       const payload = {
         title: milestoneForm.title,
         round_type: milestoneForm.round_type,
-        target_amount_cents: parseUsdToCents(milestoneForm.target_usd),
+        target_amount_cents: targetCents,
         raised_amount_cents: parseUsdToCents(milestoneForm.raised_usd || "0"),
         status: milestoneForm.status,
         target_date: milestoneForm.target_date || null,
@@ -332,6 +451,11 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
         sort_order: Number(milestoneForm.sort_order) || 0,
         criteria: milestoneForm.criteria || null,
         notes: milestoneForm.notes || null,
+        valuation_cents: valuationCents,
+        equity_pct: equityPct,
+        instrument: milestoneForm.instrument || null,
+        safe_status: milestoneForm.safe_status || null,
+        safe_doc_url: milestoneForm.safe_doc_url || null,
       };
 
       const res = await fetch(
@@ -411,49 +535,51 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
   const empty = !loading && expenses.length === 0 && milestones.length === 0;
 
   return (
-    <div className="esi-admin-finance">
-      <header className="esi-finance-ledger__head">
-        <div className="esi-finance-ledger__intro">
-          <p className="esi-admin__eyebrow">Burn · runway · raise</p>
-          <p className="esi-finance-ledger__lede">
-            Source of truth for deck numbers. Signed in as {adminEmail}.
-          </p>
-        </div>
-        <div className="esi-finance-ledger__actions">
-          <Link
-            className="esi-admin__refresh"
-            href="/admin?tab=beta_program&panel=payouts"
-          >
-            Lead payouts →
-          </Link>
-          <button
-            type="button"
-            className="esi-admin__refresh"
-            onClick={() => void load()}
-            disabled={loading || busy}
-          >
-            Refresh
-          </button>
-          <button
-            type="button"
-            className="esi-admin-beta-btn is-accept"
-            onClick={() => void seedStarters()}
-            disabled={busy}
-          >
-            Apply seed-prep defaults
-          </button>
-        </div>
+    <div className="esi-ops-ledger__body">
+      <header className="esi-ops-ledger__hero">
+            <p className="esi-ops-ledger__eyebrow">Internal · burn · revenue · raise</p>
+            <h1 className="esi-ops-ledger__title">Company ledger</h1>
+            <p className="esi-ops-ledger__lede">
+              Track expenses, beta revenue, YC SAFE seed terms, and fundraising — live source of
+              truth for deck numbers. Signed in as {adminEmail}.
+            </p>
+          <div className="esi-ops-ledger__actions">
+            <button
+              type="button"
+              className="esi-ops-ledger__btn"
+              onClick={() => void load()}
+              disabled={loading || busy}
+            >
+              Refresh
+            </button>
+            <button
+              type="button"
+              className="esi-ops-ledger__btn"
+              onClick={() => void refreshThisMonth()}
+              disabled={busy}
+            >
+              Refresh this month
+            </button>
+            <button
+              type="button"
+              className="esi-ops-ledger__btn esi-ops-ledger__btn--accent"
+              onClick={() => void seedStarters()}
+              disabled={busy}
+            >
+              Apply seed-prep defaults
+            </button>
+          </div>
       </header>
 
-      {error ? <p className="esi-admin__error">{error}</p> : null}
-      {notice ? <p className="esi-admin__notice">{notice}</p> : null}
+      {error ? <p className="esi-ops-ledger__msg esi-ops-ledger__msg--error">{error}</p> : null}
+      {notice ? <p className="esi-ops-ledger__msg esi-ops-ledger__msg--ok">{notice}</p> : null}
 
 
       {loading ? (
-        <p className="esi-admin__panel-note">Loading company finance…</p>
+        <p className="esi-ops-ledger__empty">Loading ledger…</p>
       ) : (
         <>
-          <div className="esi-admin__stats">
+          <div className="esi-ops-ledger__stats">
             <StatCard
               label="Seed ask"
               value={formatUsdFromCents(summary?.seed_ask_cents ?? seedPrep?.seed_ask_cents ?? 0)}
@@ -462,6 +588,21 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                   ? `${formatUsdFromCents(summary.gap_to_seed_cents)} still to raise`
                   : seedPrep?.seed_ask_label
               }
+            />
+            <StatCard
+              label="Post-money valuation"
+              value={formatUsdFromCents(
+                summary?.seed_valuation_cents ??
+                  seedPrep?.seed_post_money_valuation_cents ??
+                  0
+              )}
+              hint={`${summary?.seed_equity_pct ?? seedPrep?.seed_equity_pct ?? 10}% equity · ${
+                INSTRUMENT_LABELS[
+                  (summary?.seed_instrument as SafeInstrument) ||
+                    seedPrep?.seed_instrument ||
+                    "yc_post_money_safe"
+                ]
+              }`}
             />
             <StatCard
               label="Est. monthly burn"
@@ -473,28 +614,23 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
               }
             />
             <StatCard
-              label="Paid + due"
-              value={centsToUsd(summary?.total_spent_cents ?? 0)}
-              hint={`${summary?.expense_count ?? 0} active line items`}
-            />
-            <StatCard
-              label="Beta goal MRR"
-              value={formatUsdFromCents(seedPrep?.beta_goal_mrr_cents ?? 2_000_000)}
-              hint={`Keep ~${formatUsdFromCents(seedPrep?.beta_goal_net_cents ?? 1_700_000)} after lead share`}
+              label="Beta revenue (this mo)"
+              value={centsToUsd(summary?.revenue_mrr_cents ?? 0)}
+              hint={`${summary?.revenue_count ?? 0} Stripe/manual rows · total ${centsToUsd(summary?.revenue_total_cents ?? 0)}`}
             />
           </div>
 
           {seedPrep ? (
-            <section className="esi-admin__panel esi-admin-finance__seed" aria-labelledby="seed-prep">
-              <h2 id="seed-prep" className="esi-admin__panel-title">
+            <section className="esi-ops-ledger__section" aria-labelledby="seed-prep">
+              <h2 id="seed-prep" className="esi-ops-ledger__section-title">
                 Seed prep · how much &amp; why
               </h2>
-              <p className="esi-admin-finance__thesis">{seedPrep.thesis}</p>
+              <p className="esi-ops-ledger__thesis">{seedPrep.thesis}</p>
 
-              <div className="esi-admin-finance__seed-grid">
+              <div className="esi-ops-ledger__grid">
                 <div>
-                  <p className="esi-admin__subhead">Raise ladder</p>
-                  <ul className="esi-admin-finance__ladder">
+                  <p className="esi-ops-ledger__subhead">Raise ladder</p>
+                  <ul className="esi-ops-ledger__ladder">
                     <li>
                       <strong>Bootstrap</strong> {formatUsdFromCents(1_500_000)} · cover infra now
                     </li>
@@ -503,43 +639,71 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                       {formatUsdFromCents(seedPrep.bridge_ask_cents)} · optional bridge
                     </li>
                     <li>
-                      <strong>Seed</strong> {formatUsdFromCents(seedPrep.seed_ask_cents)} ·{" "}
-                      {seedPrep.runway_months} months @ ~
-                      {formatUsdFromCents(seedPrep.target_monthly_burn_cents)}/mo
+                      <strong>Seed</strong> {formatUsdFromCents(seedPrep.seed_ask_cents)} on{" "}
+                      {formatUsdFromCents(seedPrep.seed_post_money_valuation_cents)} post · ≈
+                      {seedPrep.seed_equity_pct}% · {seedPrep.runway_months} mo
                     </li>
                   </ul>
-                  <p className="esi-admin__meta-line">
+                  <p className="esi-ops-ledger__meta">
                     Planning burn today ≈ {formatUsdFromCents(seedPrep.current_monthly_burn_cents)}
-                    /mo (infra + AI + mid-ramp lead share). At 1,000 paid: lead share{" "}
+                    /mo. At 1,000 paid: lead share{" "}
                     {formatUsdFromCents(seedPrep.lead_share_at_goal_cents)}/mo funded from MRR.
+                    Beta Stripe cash auto-posts to Revenue; Head Lead mark-paid posts payroll OPEX
+                    (paste receipt URL when paying).
                   </p>
                 </div>
 
                 <div>
-                  <p className="esi-admin__subhead">Use of funds ({seedPrep.seed_ask_label})</p>
-                  <div className="esi-admin-finance__bars">
+                  <p className="esi-ops-ledger__subhead">YC SAFE application</p>
+                  <ul className="esi-ops-ledger__ladder">
+                    <li>
+                      <strong>Instrument</strong>{" "}
+                      {INSTRUMENT_LABELS[seedPrep.yc_safe.instrument]}
+                    </li>
+                    <li>
+                      <strong>Ask</strong> {formatUsdFromCents(seedPrep.yc_safe.ask_cents)} ·{" "}
+                      <strong>Valuation</strong>{" "}
+                      {formatUsdFromCents(seedPrep.yc_safe.post_money_valuation_cents)} ·{" "}
+                      <strong>~{seedPrep.yc_safe.equity_pct}%</strong> given up
+                    </li>
+                    <li>
+                      <strong>Status</strong>{" "}
+                      {SAFE_STATUS_LABELS[
+                        (summary?.seed_safe_status as SafeStatus) || seedPrep.yc_safe.status
+                      ]}{" "}
+                      — edit on the Seed milestone
+                    </li>
+                  </ul>
+                  <p className="esi-ops-ledger__meta">{seedPrep.yc_safe.notes}</p>
+                </div>
+              </div>
+
+              <div className="esi-ops-ledger__grid">
+                <div>
+                  <p className="esi-ops-ledger__subhead">Use of funds ({seedPrep.seed_ask_label})</p>
+                  <div className="esi-ops-ledger__bars">
                     {seedPrep.use_of_funds.map((line) => (
-                      <div key={line.id} className="esi-admin-bar">
-                        <div className="esi-admin-bar__meta">
-                          <span className="esi-admin-bar__label">
+                      <div key={line.id} className="esi-ops-ledger__bar">
+                        <div className="esi-ops-ledger__bar-meta">
+                          <span className="esi-ops-ledger__bar-label">
                             {line.label} · {line.pct}%
                           </span>
-                          <span className="esi-admin-bar__value">
+                          <span className="esi-ops-ledger__bar-value">
                             {formatUsdFromCents(line.amount_cents)}
                           </span>
                         </div>
-                        <div className="esi-admin-bar__track" aria-hidden>
-                          <div className="esi-admin-bar__fill" style={{ width: `${line.pct}%` }} />
+                        <div className="esi-ops-ledger__bar-track" aria-hidden>
+                          <div className="esi-ops-ledger__bar-fill" style={{ width: `${line.pct}%` }} />
                         </div>
-                        <p className="esi-admin-finance__fund-detail">{line.detail}</p>
+                        <p className="esi-ops-ledger__bar-detail">{line.detail}</p>
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
 
-              <p className="esi-admin__subhead">Proof points before opening seed</p>
-              <ul className="esi-admin-finance__proof">
+              <p className="esi-ops-ledger__subhead">Proof points before opening seed</p>
+              <ul className="esi-ops-ledger__proof">
                 {seedPrep.proof_points.map((p) => (
                   <li key={p.id}>
                     <strong>{p.label}</strong>
@@ -549,7 +713,7 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                 ))}
               </ul>
 
-              <ol className="esi-admin-finance__narrative">
+              <ol className="esi-ops-ledger__ladder">
                 {seedPrep.narrative.map((line) => (
                   <li key={line.slice(0, 48)}>{line}</li>
                 ))}
@@ -558,23 +722,23 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
           ) : null}
 
           {summary && summary.by_category.length > 0 ? (
-            <section className="esi-admin__panel" aria-labelledby="finance-by-cat">
-              <h2 id="finance-by-cat" className="esi-admin__panel-title">
+            <section className="esi-ops-ledger__section" aria-labelledby="finance-by-cat">
+              <h2 id="finance-by-cat" className="esi-ops-ledger__section-title">
                 Spend by category
               </h2>
-              <div className="esi-admin-finance__bars">
+              <div className="esi-ops-ledger__bars">
                 {summary.by_category.map((row) => {
                   const pct = Math.round((row.amount_cents / categoryMax) * 100);
                   return (
-                    <div key={row.category} className="esi-admin-bar">
-                      <div className="esi-admin-bar__meta">
-                        <span className="esi-admin-bar__label">
+                    <div key={row.category} className="esi-ops-ledger__bar">
+                      <div className="esi-ops-ledger__bar-meta">
+                        <span className="esi-ops-ledger__bar-label">
                           {CATEGORY_LABELS[row.category]} · {row.count}
                         </span>
-                        <span className="esi-admin-bar__value">{centsToUsd(row.amount_cents)}</span>
+                        <span className="esi-ops-ledger__bar-value">{centsToUsd(row.amount_cents)}</span>
                       </div>
-                      <div className="esi-admin-bar__track" aria-hidden>
-                        <div className="esi-admin-bar__fill" style={{ width: `${pct}%` }} />
+                      <div className="esi-ops-ledger__bar-track" aria-hidden>
+                        <div className="esi-ops-ledger__bar-fill" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -584,16 +748,16 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
           ) : null}
 
           {empty ? (
-            <section className="esi-admin__panel">
-              <h2 className="esi-admin__panel-title">Load seed-prep defaults</h2>
-              <p className="esi-admin__panel-note">
+            <section className="esi-ops-ledger__section">
+              <h2 className="esi-ops-ledger__section-title">Load seed-prep defaults</h2>
+              <p className="esi-ops-ledger__empty">
                 Applies realistic burn for domain, Supabase, Vercel, AI, Stripe, Resend, Workspace,
                 legal, and Head Lead share — plus bootstrap / F&amp;F / <strong>$2.0M seed</strong>{" "}
                 milestones with use-of-funds. Then replace estimates with your real invoices.
               </p>
               <button
                 type="button"
-                className="esi-admin-beta-btn is-accept"
+                className="esi-ops-ledger__btn esi-ops-ledger__btn--accent"
                 onClick={() => void seedStarters()}
                 disabled={busy}
               >
@@ -602,12 +766,12 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
             </section>
           ) : null}
 
-          <div className="esi-admin-finance__switch" role="tablist" aria-label="Finance panels">
+          <div className="esi-ops-ledger__tabs" role="tablist" aria-label="Finance panels">
             <button
               type="button"
               role="tab"
               aria-selected={panel === "expenses"}
-              className={`esi-admin__tab${panel === "expenses" ? " is-active" : ""}`}
+              className={`esi-ops-ledger__tab${panel === "expenses" ? " is-active" : ""}`}
               onClick={() => setPanel("expenses")}
             >
               Expenses
@@ -615,8 +779,17 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
             <button
               type="button"
               role="tab"
+              aria-selected={panel === "revenue"}
+              className={`esi-ops-ledger__tab${panel === "revenue" ? " is-active" : ""}`}
+              onClick={() => setPanel("revenue")}
+            >
+              Revenue
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={panel === "milestones"}
-              className={`esi-admin__tab${panel === "milestones" ? " is-active" : ""}`}
+              className={`esi-ops-ledger__tab${panel === "milestones" ? " is-active" : ""}`}
               onClick={() => setPanel("milestones")}
             >
               Fundraising
@@ -624,35 +797,58 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
           </div>
 
           {panel === "expenses" ? (
-            <div className="esi-admin-publish__layout">
-              <section className="esi-admin__panel esi-admin-publish__list-panel">
-                <h2 className="esi-admin__panel-title">Ledger</h2>
+            <div className="esi-ops-ledger__layout">
+              <section className="esi-ops-ledger__section">
+                <h2 className="esi-ops-ledger__section-title">Ledger</h2>
                 {expenses.length === 0 ? (
-                  <p className="esi-admin__empty">No expenses yet.</p>
+                  <p className="esi-ops-ledger__empty">No expenses yet.</p>
                 ) : (
-                  <ul className="esi-admin-publish__list">
+                  <ul className="esi-ops-ledger__list">
                     {expenses.map((row) => (
-                      <li key={row.id} className="esi-admin-publish__item">
+                      <li key={row.id} className="esi-ops-ledger__item">
+                        {row.invoice_url && isReceiptImageUrl(row.invoice_url) ? (
+                          <a
+                            className="esi-ops-ledger__receipt-thumb"
+                            href={row.invoice_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Open receipt"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={row.invoice_url} alt="" />
+                          </a>
+                        ) : null}
                         <button
                           type="button"
-                          className="esi-admin-publish__item-main"
+                          className="esi-ops-ledger__row"
                           onClick={() => {
                             setEditingExpenseId(row.id);
                             setExpenseForm(expenseToForm(row));
                           }}
                         >
-                          <span className="esi-admin-publish__item-title">{row.vendor}</span>
-                          <span className="esi-admin-publish__item-meta">
+                          <span className="esi-ops-ledger__row-title">{row.vendor}</span>
+                          <span className="esi-ops-ledger__row-meta">
                             {CATEGORY_LABELS[row.category]} · {CYCLE_LABELS[row.billing_cycle]} ·{" "}
                             {row.incurred_on}
+                            {row.invoice_url ? " · receipt" : ""}
                           </span>
                         </button>
-                        <div className="esi-admin-finance__row-side">
-                          <span className={`esi-admin-beta-status is-${row.status}`}>{row.status}</span>
+                        <div className="esi-ops-ledger__row-side">
+                          <span className="esi-ops-ledger__row-meta">{row.status}</span>
                           <strong>{centsToUsd(row.amount_cents)}</strong>
+                          {row.invoice_url ? (
+                            <a
+                              className="esi-ops-ledger__btn"
+                              href={row.invoice_url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Receipt
+                            </a>
+                          ) : null}
                           <button
                             type="button"
-                            className="esi-admin-beta-btn"
+                            className="esi-ops-ledger__btn"
                             onClick={() => void removeExpense(row.id)}
                             disabled={busy}
                           >
@@ -665,12 +861,12 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                 )}
               </section>
 
-              <section className="esi-admin__panel">
-                <h2 className="esi-admin__panel-title">
+              <section className="esi-ops-ledger__section">
+                <h2 className="esi-ops-ledger__section-title">
                   {editingExpenseId ? "Edit expense" : "Add expense"}
                 </h2>
                 <form
-                  className="esi-admin-publish__form esi-admin-finance__form"
+                  className="esi-ops-ledger__form"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void saveExpense();
@@ -685,7 +881,7 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                       placeholder="Supabase"
                     />
                   </label>
-                  <div className="esi-admin-finance__row2">
+                  <div className="esi-ops-ledger__row2">
                     <label>
                       Category
                       <select
@@ -727,7 +923,7 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                       placeholder="Pro plan — production project"
                     />
                   </label>
-                  <div className="esi-admin-finance__row2">
+                  <div className="esi-ops-ledger__row2">
                     <label>
                       Incurred on
                       <input
@@ -758,7 +954,7 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                       </select>
                     </label>
                   </div>
-                  <div className="esi-admin-finance__row2">
+                  <div className="esi-ops-ledger__row2">
                     <label>
                       Status
                       <select
@@ -784,20 +980,42 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                         onChange={(e) =>
                           setExpenseForm((f) => ({ ...f, payment_method: e.target.value }))
                         }
-                        placeholder="Company card"
+                        placeholder="Venmo / company card"
                       />
                     </label>
                   </div>
                   <label>
-                    Invoice URL
+                    Invoice / receipt URL
                     <input
                       value={expenseForm.invoice_url}
                       onChange={(e) =>
                         setExpenseForm((f) => ({ ...f, invoice_url: e.target.value }))
                       }
-                      placeholder="https://…"
+                      placeholder="https://… or upload a Venmo screenshot below"
                     />
                   </label>
+                  <label className="esi-ops-ledger__file">
+                    Upload receipt image
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      disabled={busy}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void uploadReceiptImage(file);
+                      }}
+                    />
+                  </label>
+                  {expenseForm.invoice_url && isReceiptImageUrl(expenseForm.invoice_url) ? (
+                    <div className="esi-ops-ledger__receipt-preview">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={expenseForm.invoice_url} alt="Receipt preview" />
+                      <a href={expenseForm.invoice_url} target="_blank" rel="noreferrer">
+                        Open full size
+                      </a>
+                    </div>
+                  ) : null}
                   <label>
                     Notes
                     <textarea
@@ -806,14 +1024,14 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                       rows={3}
                     />
                   </label>
-                  <div className="esi-admin-publish__toolbar">
-                    <button type="submit" className="esi-admin-beta-btn is-accept" disabled={busy}>
+                  <div className="esi-ops-ledger__actions">
+                    <button type="submit" className="esi-ops-ledger__btn esi-ops-ledger__btn--accent" disabled={busy}>
                       {editingExpenseId ? "Save expense" : "Add expense"}
                     </button>
                     {editingExpenseId ? (
                       <button
                         type="button"
-                        className="esi-admin__refresh"
+                        className="esi-ops-ledger__btn"
                         onClick={() => {
                           setEditingExpenseId(null);
                           setExpenseForm(emptyExpense());
@@ -826,14 +1044,59 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                 </form>
               </section>
             </div>
-          ) : (
-            <div className="esi-admin-publish__layout">
-              <section className="esi-admin__panel esi-admin-publish__list-panel">
-                <h2 className="esi-admin__panel-title">Milestones</h2>
-                {milestones.length === 0 ? (
-                  <p className="esi-admin__empty">No fundraising milestones yet.</p>
+          ) : panel === "revenue" ? (
+            <div className="esi-ops-ledger__layout">
+              <section className="esi-ops-ledger__section">
+                <h2 className="esi-ops-ledger__section-title">Beta &amp; other revenue</h2>
+                <p className="esi-ops-ledger__meta">
+                  Stripe <code>invoice.paid</code> auto-posts here when beta seats pay. Head Lead
+                  mark-paid posts payroll on the Expenses tab at the same time — attach receipts
+                  there.
+                </p>
+                {revenue.length === 0 ? (
+                  <p className="esi-ops-ledger__empty">
+                    No revenue rows yet. They appear automatically when beta subscriptions pay.
+                  </p>
                 ) : (
-                  <ul className="esi-admin-publish__list">
+                  <ul className="esi-ops-ledger__list">
+                    {revenue.map((row) => (
+                      <li key={row.id} className="esi-ops-ledger__item">
+                        <div className="esi-ops-ledger__row">
+                          <span className="esi-ops-ledger__row-title">
+                            {row.description || row.category}
+                          </span>
+                          <span className="esi-ops-ledger__row-meta">
+                            {row.source} · {row.category} · {row.received_on}
+                            {row.invoice_url ? " · invoice" : ""}
+                          </span>
+                        </div>
+                        <div className="esi-ops-ledger__row-side">
+                          <strong>{centsToUsd(row.amount_cents)}</strong>
+                          {row.invoice_url ? (
+                            <a
+                              className="esi-ops-ledger__btn"
+                              href={row.invoice_url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Open
+                            </a>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          ) : (
+            <div className="esi-ops-ledger__layout">
+              <section className="esi-ops-ledger__section">
+                <h2 className="esi-ops-ledger__section-title">Milestones</h2>
+                {milestones.length === 0 ? (
+                  <p className="esi-ops-ledger__empty">No fundraising milestones yet.</p>
+                ) : (
+                  <ul className="esi-ops-ledger__list">
                     {milestones.map((row) => {
                       const pct =
                         row.target_amount_cents > 0
@@ -843,29 +1106,36 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                             )
                           : 0;
                       return (
-                        <li key={row.id} className="esi-admin-publish__item esi-admin-finance__milestone">
+                        <li key={row.id} className="esi-ops-ledger__item esi-ops-ledger__item">
                           <button
                             type="button"
-                            className="esi-admin-publish__item-main"
+                            className="esi-ops-ledger__row"
                             onClick={() => {
                               setEditingMilestoneId(row.id);
                               setMilestoneForm(milestoneToForm(row));
                             }}
                           >
-                            <span className="esi-admin-publish__item-title">{row.title}</span>
-                            <span className="esi-admin-publish__item-meta">
+                            <span className="esi-ops-ledger__row-title">{row.title}</span>
+                            <span className="esi-ops-ledger__row-meta">
                               {ROUND_LABELS[row.round_type]} · {centsToUsd(row.raised_amount_cents)} /{" "}
                               {centsToUsd(row.target_amount_cents)}
+                              {row.valuation_cents != null
+                                ? ` · ${formatUsdFromCents(row.valuation_cents)} post`
+                                : ""}
+                              {row.equity_pct != null ? ` · ${row.equity_pct}%` : ""}
+                              {row.safe_status
+                                ? ` · SAFE ${SAFE_STATUS_LABELS[row.safe_status] ?? row.safe_status}`
+                                : ""}
                             </span>
-                            <div className="esi-admin-bar__track" aria-hidden>
-                              <div className="esi-admin-bar__fill" style={{ width: `${pct}%` }} />
+                            <div className="esi-ops-ledger__bar-track" aria-hidden>
+                              <div className="esi-ops-ledger__bar-fill" style={{ width: `${pct}%` }} />
                             </div>
                           </button>
-                          <div className="esi-admin-finance__row-side">
-                            <span className={`esi-admin-beta-status is-${row.status}`}>{row.status}</span>
+                          <div className="esi-ops-ledger__row-side">
+                            <span className="esi-ops-ledger__row-meta">{row.status}</span>
                             <button
                               type="button"
-                              className="esi-admin-beta-btn"
+                              className="esi-ops-ledger__btn"
                               onClick={() => void removeMilestone(row.id)}
                               disabled={busy}
                             >
@@ -879,12 +1149,12 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                 )}
               </section>
 
-              <section className="esi-admin__panel">
-                <h2 className="esi-admin__panel-title">
+              <section className="esi-ops-ledger__section">
+                <h2 className="esi-ops-ledger__section-title">
                   {editingMilestoneId ? "Edit milestone" : "Add milestone"}
                 </h2>
                 <form
-                  className="esi-admin-publish__form esi-admin-finance__form"
+                  className="esi-ops-ledger__form"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void saveMilestone();
@@ -899,7 +1169,7 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                       placeholder="Pre-seed"
                     />
                   </label>
-                  <div className="esi-admin-finance__row2">
+                  <div className="esi-ops-ledger__row2">
                     <label>
                       Round
                       <select
@@ -937,7 +1207,7 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                       </select>
                     </label>
                   </div>
-                  <div className="esi-admin-finance__row2">
+                  <div className="esi-ops-ledger__row2">
                     <label>
                       Target (USD)
                       <input
@@ -960,7 +1230,81 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                       />
                     </label>
                   </div>
-                  <div className="esi-admin-finance__row2">
+                  <div className="esi-ops-ledger__row2">
+                    <label>
+                      Post-money valuation (USD)
+                      <input
+                        value={milestoneForm.valuation_usd}
+                        onChange={(e) =>
+                          setMilestoneForm((f) => ({ ...f, valuation_usd: e.target.value }))
+                        }
+                        inputMode="decimal"
+                        placeholder="20000000"
+                      />
+                    </label>
+                    <label>
+                      Equity % given up
+                      <input
+                        value={milestoneForm.equity_pct}
+                        onChange={(e) =>
+                          setMilestoneForm((f) => ({ ...f, equity_pct: e.target.value }))
+                        }
+                        inputMode="decimal"
+                        placeholder="auto from ask ÷ valuation"
+                      />
+                    </label>
+                  </div>
+                  <div className="esi-ops-ledger__row2">
+                    <label>
+                      Instrument
+                      <select
+                        value={milestoneForm.instrument}
+                        onChange={(e) =>
+                          setMilestoneForm((f) => ({
+                            ...f,
+                            instrument: e.target.value as SafeInstrument | "",
+                          }))
+                        }
+                      >
+                        <option value="">—</option>
+                        {SAFE_INSTRUMENTS.map((i) => (
+                          <option key={i} value={i}>
+                            {INSTRUMENT_LABELS[i]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      YC SAFE / application status
+                      <select
+                        value={milestoneForm.safe_status}
+                        onChange={(e) =>
+                          setMilestoneForm((f) => ({
+                            ...f,
+                            safe_status: e.target.value as SafeStatus | "",
+                          }))
+                        }
+                      >
+                        <option value="">—</option>
+                        {SAFE_STATUSES.map((s) => (
+                          <option key={s} value={s}>
+                            {SAFE_STATUS_LABELS[s]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <label>
+                    SAFE / application doc URL
+                    <input
+                      value={milestoneForm.safe_doc_url}
+                      onChange={(e) =>
+                        setMilestoneForm((f) => ({ ...f, safe_doc_url: e.target.value }))
+                      }
+                      placeholder="https://… (YC app, signed SAFE, data room)"
+                    />
+                  </label>
+                  <div className="esi-ops-ledger__row2">
                     <label>
                       Target date
                       <input
@@ -1011,14 +1355,14 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
                       rows={2}
                     />
                   </label>
-                  <div className="esi-admin-publish__toolbar">
-                    <button type="submit" className="esi-admin-beta-btn is-accept" disabled={busy}>
+                  <div className="esi-ops-ledger__actions">
+                    <button type="submit" className="esi-ops-ledger__btn esi-ops-ledger__btn--accent" disabled={busy}>
                       {editingMilestoneId ? "Save milestone" : "Add milestone"}
                     </button>
                     {editingMilestoneId ? (
                       <button
                         type="button"
-                        className="esi-admin__refresh"
+                        className="esi-ops-ledger__btn"
                         onClick={() => {
                           setEditingMilestoneId(null);
                           setMilestoneForm(emptyMilestone());
