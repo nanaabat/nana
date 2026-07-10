@@ -90,3 +90,11 @@ Implied average burn if spent evenly: **~$111k/mo** over 18 months (hires ramp; 
 - Not a priced cap table or SAFE template.  
 - Not tax/accounting software.  
 - Planning defaults will diverge from invoices — always prefer the ledger over this doc once you edit amounts.
+
+## Live URLs
+
+- Production (after promote): `https://tryesi.com/finance`
+- Admin beta: `https://p4x2q8.tryesi.com/finance`
+- Test: `https://esi-test.vercel.app/finance`
+
+Sign in with an `ESI_ADMIN_EMAILS` / team-admin account. Non-admins see Restricted.
