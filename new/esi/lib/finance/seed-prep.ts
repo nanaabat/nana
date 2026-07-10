@@ -184,6 +184,16 @@ export const SEED_PREP_EXPENSES = [
       "GitHub Actions budget $20/mo. Paste receipt/invoice URL when billed; adjust if usage exceeds the cap.",
   },
   {
+    vendor: "Cloud authentication",
+    category: "tools" as const,
+    description: "Cloud auth service / identity",
+    amount_cents: usd(10),
+    billing_cycle: "monthly" as const,
+    status: "due" as const,
+    notes:
+      "Cloud authentication $10/mo. Paste receipt URL when billed; rename vendor if the provider label differs (Clerk, Cloudflare Access, etc.).",
+  },
+  {
     vendor: "Stripe",
     category: "payments" as const,
     description: "Processing fees on paid beta (~2.9% + $0.30)",
