@@ -143,7 +143,7 @@ jobs:
         env:
           EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
         run: |
-          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /finance; do
+          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /q8n4x2; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app${path}")
             if [ "$code" = "404" ]; then
               echo "FAIL: ${path} still 404 after deploy"

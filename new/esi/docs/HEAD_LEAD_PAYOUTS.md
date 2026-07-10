@@ -8,9 +8,11 @@ Pays Head Beta Leads **$2.50 from each recruit’s $20** while the subscription 
 Member pays $20/mo (Stripe)
   → invite_codes.cohort_id = HBL-01 (etc.)
   → user_subscriptions.invite_code_id
+  → Stripe invoice.paid → esi_company_revenue (beta cash in)
   → Admin “Accrue this month” snapshots active recruits × $2.50
   → status: releasable (as_you_go) OR held until pod = 100 (pod_complete)
   → “Mark paid” → Venmo/ACH/etc. + esi_company_expenses (category: payroll)
+       · optional invoice_url = payment receipt
 ```
 
 | Split | Amount |
@@ -35,8 +37,8 @@ Both still **earn** $2.50 per active recruit every month. The policy only contro
 2. Admin → **Lead pay** → create 10 leads with cohorts `HBL-01` … `HBL-10`
 3. Seed invite codes with matching `cohort_id` (non-complimentary, not reusable)
 4. Members checkout with those codes (existing Stripe flow)
-5. Weekly: **Accrue this month** → **Mark paid** for releasable rows
-6. `/finance` shows payroll expenses automatically
+5. Weekly: **Accrue this month** → **Mark paid** for releasable rows (paste receipt URL when prompted)
+6. `/q8n4x2` shows **Revenue** (Stripe) and **payroll Expenses** (mark paid) automatically
 
 ## APIs
 
@@ -49,7 +51,8 @@ Both still **earn** $2.50 per active recruit every month. The policy only contro
 ## Budget / OPEX link
 
 - Seed prep burn includes a planned **Head Beta Lead shares** payroll line (`lib/finance/seed-prep.ts`) at $2.50 economics.
-- Every **Mark paid** creates a real `esi_company_expenses` row (`category: payroll`, `status: paid`) so monthly burn and runway stay honest.
+- Every **Mark paid** creates a real `esi_company_expenses` row (`category: payroll`, `status: paid`, optional `invoice_url` receipt) so monthly burn and runway stay honest.
+- Every beta **Stripe invoice.paid** creates an `esi_company_revenue` row (idempotent on invoice id) so inflows land when you start paying leads.
 - Lead share is **funded from beta MRR**, not from seed cash — seed cash covers infra, legal, and GTM beyond the MRR-funded field team.
 
 ## Related

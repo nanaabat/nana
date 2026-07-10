@@ -8,6 +8,7 @@ import { AdminTeamMembers } from "@/components/admin/AdminTeamMembers";
 import { AdminTeamChat } from "@/components/admin/AdminTeamChat";
 import { AdminBetaProgramHub } from "@/components/admin/AdminBetaProgramHub";
 import type { ProgramHubPanelId } from "@/lib/beta/program-miniapps";
+import { OPS_LEDGER_PATH } from "@/lib/finance/ops-ledger-path";
 import "@/app/admin-analytics.css";
 import "@/app/beta-lounge.css";
 
@@ -165,8 +166,8 @@ export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProp
             <p className="esi-admin__lede">{active.blurb}</p>
           </div>
           <div className="esi-admin__hero-actions">
-            <Link href="/finance" className="esi-admin__refresh">
-              Open Finance →
+            <Link href={OPS_LEDGER_PATH} className="esi-admin__refresh">
+              Open ledger →
             </Link>
             <span className="esi-admin__whoami" title={adminEmail}>
               <span className="esi-admin__whoami-dot" aria-hidden />

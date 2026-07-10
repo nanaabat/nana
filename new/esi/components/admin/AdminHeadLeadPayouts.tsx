@@ -99,6 +99,10 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
   }
 
   async function payPayout(payout: HeadLeadPayout, force = false) {
+      const receipt = window.prompt(
+      "Most payouts are Venmo/ACH — paste receipt / proof-of-payment URL (optional, stored on payroll OPEX):",
+      ""
+    );
     setBusy(true);
     setError(null);
     try {
@@ -109,6 +113,7 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
         body: JSON.stringify({
           payment_method: "manual",
           force,
+          invoice_url: receipt?.trim() || undefined,
           notes: `Paid by ${adminEmail}`,
         }),
       });

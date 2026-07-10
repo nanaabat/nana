@@ -147,9 +147,9 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
   },
   {
     id: "company-finance",
-    title: "Company finance",
-    blurb: "Standalone expenses, burn/runway, seed prep, and fundraising milestones.",
-    href: "/finance",
+    title: "Company ledger",
+    blurb: "Opaque ops ledger — expenses, burn/runway, seed prep, fundraising.",
+    href: "/q8n4x2",
     visibility: "private",
     audience: "admins",
     external: true,

@@ -21,7 +21,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const tabRaw = params.tab;
   const tab = Array.isArray(tabRaw) ? tabRaw[0] : tabRaw;
   if (tab === "finance") {
-    redirect("/finance");
+    redirect("/q8n4x2");
   }
 
   const user = await getCurrentUser();
