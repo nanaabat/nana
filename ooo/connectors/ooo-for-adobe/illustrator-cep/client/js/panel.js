@@ -1,6 +1,6 @@
 /* global CSInterface */
 (function () {
-  var ECHO_PANEL_VERSION = "1.4.1";
+  var ECHO_PANEL_VERSION = "1.4.2";
   var cs = new CSInterface();
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
@@ -946,6 +946,17 @@
     });
   }
 
+  function exitPreviewAfterEdit() {
+    state.scrubbingHistory = false;
+    state.viewingRecordId = null;
+    selectedRecordId = state.timelineHead;
+    renderHistory(state.historyEntries);
+    updateButtons();
+    return evalHostNoArgs("echoUnhideAll").catch(function () {
+      return "{}";
+    });
+  }
+
   function pollOnce() {
     if (captureSubmitting || !oooClient || !state.projectId || state.suppressCapture) {
       return Promise.resolve();
@@ -1010,57 +1021,63 @@
         ) {
           return;
         }
+        var resumePreview = Promise.resolve();
+        if (state.scrubbingHistory || state.viewingRecordId) {
+          resumePreview = exitPreviewAfterEdit();
+        }
         captureSubmitting = true;
-        var createChain = Promise.resolve();
-        creates.forEach(function (c) {
-          createChain = createChain.then(function () {
-            return oooClient.resolveNode(state.projectId, nativeRef(c.uuid)).then(function (resolved) {
-              c.nodeId = resolved.node_id;
-              tracked[c.uuid] = {
-                uuid: c.uuid,
-                label: c.label,
-                kind: c.kind || "PathItem",
-                matrix: c.matrix,
-                geometrySig: c.geometrySig || "",
-                nodeId: resolved.node_id,
-              };
+        return resumePreview.then(function () {
+          var createChain = Promise.resolve();
+          creates.forEach(function (c) {
+            createChain = createChain.then(function () {
+              return oooClient.resolveNode(state.projectId, nativeRef(c.uuid)).then(function (resolved) {
+                c.nodeId = resolved.node_id;
+                tracked[c.uuid] = {
+                  uuid: c.uuid,
+                  label: c.label,
+                  kind: c.kind || "PathItem",
+                  matrix: c.matrix,
+                  geometrySig: c.geometrySig || "",
+                  nodeId: resolved.node_id,
+                };
+              });
+            });
+          });
+          return createChain.then(function () {
+            var recordId = mintRecordId();
+            var label = buildLabel(moves, creates, removed, reshapes);
+            var removedIds = removed.map(function (r) {
+              return r.nodeId;
+            });
+            var record;
+            if (
+              reshapes.length > 0 &&
+              moves.length === 0 &&
+              creates.length === 0 &&
+              removed.length === 0
+            ) {
+              record = actionRecord(state.projectId, recordId, state.timelineHead, label);
+            } else {
+              record = spatialBatch(
+                state.projectId,
+                recordId,
+                state.timelineHead,
+                moves,
+                creates,
+                removedIds,
+                label,
+              );
+            }
+            return oooClient.submitRecord(state.projectId, record).then(function (submitted) {
+              state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
+              removedUuids.forEach(function (uuid) {
+                delete tracked[uuid];
+              });
+              statusConnected("new edit while previewing — returned to Latest");
+              return maybeRefreshHistory(true);
             });
           });
         });
-        return createChain.then(function () {
-          var recordId = mintRecordId();
-          var label = buildLabel(moves, creates, removed, reshapes);
-          var removedIds = removed.map(function (r) {
-            return r.nodeId;
-          });
-          var record;
-          if (
-            reshapes.length > 0 &&
-            moves.length === 0 &&
-            creates.length === 0 &&
-            removed.length === 0
-          ) {
-            record = actionRecord(state.projectId, recordId, state.timelineHead, label);
-          } else {
-            record = spatialBatch(
-              state.projectId,
-              recordId,
-              state.timelineHead,
-              moves,
-              creates,
-              removedIds,
-              label,
-            );
-          }
-          return oooClient.submitRecord(state.projectId, record).then(function (submitted) {
-            state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
-            removedUuids.forEach(function (uuid) {
-              delete tracked[uuid];
-            });
-            return maybeRefreshHistory(true);
-          });
-        });
-      })
       .finally(function () {
         captureSubmitting = false;
       });
@@ -1153,9 +1170,7 @@
         return { ok: false, message: err.message || String(err) };
       })
       .finally(function () {
-        if (!options.previewOnly) {
-          state.suppressCapture = false;
-        }
+        state.suppressCapture = false;
       });
   }
 

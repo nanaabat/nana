@@ -1152,6 +1152,26 @@ function echoResetPreviewVisibility(doc) {
 
 
 
+function echoUnhideAll() {
+
+  try {
+
+    if (app.documents.length === 0) return echoJson({ error: "no_doc" });
+
+    echoResetPreviewVisibility(app.activeDocument);
+
+    return echoJson({ ok: true });
+
+  } catch (e) {
+
+    return echoJson({ error: String(e) });
+
+  }
+
+}
+
+
+
 function echoPointTypeFromName(name) {
 
   if (name === "SMOOTH") return PointType.SMOOTH;
@@ -1300,11 +1320,65 @@ function echoApplyLandState(payloadJson) {
 
     if (app.documents.length === 0) return echoJson({ error: "no_doc" });
 
-    if (!payload.assignments.length) return echoJson({ error: "no_assignments" });
-
     var doc = app.activeDocument;
 
     var previewOnly = Boolean(payload.previewOnly);
+
+    if (!payload.assignments.length) {
+
+      if (previewOnly) {
+
+        echoResetPreviewVisibility(doc);
+
+        var emptyCurrent = [];
+
+        var emptySeen = {};
+
+        echoScanDocumentTree(doc, emptyCurrent, emptySeen);
+
+        var emptyHidden = 0;
+
+        for (var e = 0; e < emptyCurrent.length; e++) {
+
+          var hideItem = echoFindItemByUuid(doc, emptyCurrent[e].uuid);
+
+          if (hideItem) {
+
+            try {
+
+              hideItem.hidden = true;
+
+              emptyHidden++;
+
+            } catch (eHide) {}
+
+          }
+
+        }
+
+        return echoJson({
+
+          applied: 0,
+
+          removed: 0,
+
+          hidden: emptyHidden,
+
+          missing: 0,
+
+          skipped: 0,
+
+          geometries: 0,
+
+          previewOnly: true,
+
+        });
+
+      }
+
+      return echoJson({ error: "no_assignments" });
+
+    }
 
     echoResetPreviewVisibility(doc);
 
