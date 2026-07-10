@@ -46,6 +46,57 @@ if (-not (Test-HttpOk "Esi /api/echo/status" "$AppUrl/api/echo/status" @(401, 40
 if (-not (Test-HttpOk "Esi /api/echo/hosts" "$AppUrl/api/echo/hosts" @(200))) { $allOk = $false }
 if (-not (Test-HttpOk "Esi /api/rhino/setup/version" "$AppUrl/api/rhino/setup/version" @(200))) { $allOk = $false }
 if (-not (Test-HttpOk "Esi /api/revit/setup/version" "$AppUrl/api/revit/setup/version" @(200, 404))) { $allOk = $false }
+if (-not (Test-HttpOk "Esi /api/illustrator/setup/version" "$AppUrl/api/illustrator/setup/version" @(200))) { $allOk = $false }
+
+function Get-BumpPolicyVersion {
+  param([string]$ConstName)
+  $policyPath = Join-Path $PSScriptRoot "..\lib\echo\echo-setup-bump-policy.ts"
+  $line = Select-String -Path $policyPath -Pattern "export const $ConstName = `"([^`"]+)`"" | Select-Object -First 1
+  if ($null -eq $line) { return $null }
+  return $line.Matches.Groups[1].Value
+}
+
+function Test-LiveJsonVersion {
+  param(
+    [string]$Label,
+    [string]$Url,
+    [string]$Expected
+  )
+  if ([string]::IsNullOrWhiteSpace($Expected)) {
+    Write-Host "  SKIP $Label - no expected version in bump policy" -ForegroundColor Yellow
+    return $true
+  }
+  try {
+    $json = Invoke-RestMethod -Uri $Url -Method Get -TimeoutSec 20
+    $live = [string]$json.version
+    if ($live -eq $Expected) {
+      Write-Host "  OK   $Label - live $live" -ForegroundColor Green
+      return $true
+    }
+    Write-Host "  FAIL $Label - live $live, expected $Expected" -ForegroundColor Red
+    return $false
+  } catch {
+    Write-Host "  FAIL $Label - $($_.Exception.Message)" -ForegroundColor Red
+    return $false
+  }
+}
+
+$expectedIllustrator = Get-BumpPolicyVersion "ILLUSTRATOR_ECHO_SETUP_VERSION"
+$expectedUnified = Get-BumpPolicyVersion "ECHO_SETUP_V2_VERSION"
+if (-not (Test-LiveJsonVersion "Illustrator EchoSetup" "$AppUrl/api/illustrator/setup/version" $expectedIllustrator)) { $allOk = $false }
+try {
+  $hosts = Invoke-RestMethod -Uri "$AppUrl/api/echo/hosts" -Method Get -TimeoutSec 20
+  $liveUnified = [string]$hosts.unified_setup.version
+  if ($liveUnified -eq $expectedUnified) {
+    Write-Host "  OK   Unified EchoSetup v2 - live $liveUnified" -ForegroundColor Green
+  } else {
+    Write-Host "  FAIL Unified EchoSetup v2 - live $liveUnified, expected $expectedUnified" -ForegroundColor Red
+    $allOk = $false
+  }
+} catch {
+  Write-Host "  FAIL Unified EchoSetup v2 - $($_.Exception.Message)" -ForegroundColor Red
+  $allOk = $false
+}
 
 Write-Host ""
 Write-Host "Manual checks:" -ForegroundColor Yellow
