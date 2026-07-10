@@ -185,6 +185,11 @@
   clip-path: inset(0 0 calc((1 - var(--hf-reveal, 1)) * 100%) 0);
 }
 
+/* White-ink HF assets → black ink on light monitors */
+html[data-esi-theme="light"] .esi-fc-hf-still__img {
+  filter: invert(1);
+}
+
 .esi-fc-sketch-fit .esi-fc-hf-still__img {
   width: 100%;
   height: 100%;
