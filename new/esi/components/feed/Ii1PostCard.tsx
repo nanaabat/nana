@@ -1,14 +1,14 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
   II1_MAIN_MAX_WIDTH,
-  defaultLaneOrder,
+  stampOptions,
   type Ii1Post,
-  type Ii1ProcessLane,
 } from "@/lib/morpho/post-formats";
 
 type Props = {
@@ -21,9 +21,11 @@ type Props = {
 
 function relativeWhen(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
-  const days = Math.floor(diff / 86400000);
-  if (days < 1) return "Today";
-  if (days === 1) return "1d";
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${Math.max(1, mins)}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
   if (days < 14) return `${days}d`;
   return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
@@ -37,13 +39,17 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
+function padIndex(i: number): string {
+  return String(i + 1).padStart(2, "0");
+}
+
 function HeartIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
         d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7.5a3.8 3.8 0 0 1 7 3.3C19 15.6 12 20 12 20Z"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.55"
         strokeLinejoin="round"
       />
     </svg>
@@ -52,12 +58,26 @@ function HeartIcon() {
 
 function CommentIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
         d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H10l-4 3.2V16H7.5A2.5 2.5 0 0 1 5 13.5v-7Z"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.55"
         strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+        strokeLinecap="round"
       />
     </svg>
   );
@@ -65,11 +85,25 @@ function CommentIcon() {
 
 function SaveIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
         d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.2L6 20V5a1 1 0 0 1 1-1Z"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function Chevron({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d={dir === "left" ? "M15 6 9 12l6 6" : "M9 6l6 6-6 6"}
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
     </svg>
@@ -83,48 +117,34 @@ export function Ii1PostCard({
   showAuthor,
   onDelete,
 }: Props) {
-  const lanes = useMemo(() => defaultLaneOrder(post.lanes), [post.lanes]);
-  const [activeLaneId, setActiveLaneId] = useState(
-    () => lanes.find((l) => l.steps.length > 0)?.id ?? lanes[0]?.id ?? "design",
-  );
-  const activeLane: Ii1ProcessLane | undefined =
-    lanes.find((l) => l.id === activeLaneId) ?? lanes[0];
-  const [activeStepId, setActiveStepId] = useState(post.main.id);
+  const stamps = post.process;
+  const [stepIndex, setStepIndex] = useState(() => Math.max(0, stamps.length - 1));
+  const [optionIndex, setOptionIndex] = useState(0);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const activeStep =
-    activeLane?.steps.find((s) => s.id === activeStepId) ??
-    activeLane?.steps[activeLane.steps.length - 1] ??
-    post.main;
+  const safeStep = Math.min(stepIndex, Math.max(0, stamps.length - 1));
+  const activeStamp = stamps[safeStep];
+  const options = activeStamp ? stampOptions(activeStamp) : [];
+  const safeOption = Math.min(optionIndex, Math.max(0, options.length - 1));
+  const displayMain = options[safeOption] ?? activeStamp?.face ?? post.main;
 
-  const displayMain = activeStep.url ? activeStep : post.main;
-  const isStory = post.aspect === "story";
   const author = post.author;
   const handle = author?.handle ?? profileHandle;
   const shouldShowAuthor = showAuthor ?? feedContext === "explore";
+  const hasProcess = stamps.length > 0;
+  const hasBts = options.length > 1;
 
-  function selectLane(laneId: string) {
-    setActiveLaneId(laneId);
-    const lane = lanes.find((l) => l.id === laneId);
-    const last = lane?.steps[lane.steps.length - 1];
-    if (last) setActiveStepId(last.id);
+  function selectStep(index: number) {
+    if (stamps.length === 0) return;
+    setStepIndex(Math.max(0, Math.min(stamps.length - 1, index)));
+    // Stay on the same timestamp's design face when moving horizontally
+    setOptionIndex(0);
   }
 
-  function selectStep(stepId: string) {
-    setActiveStepId(stepId);
-  }
-
-  function onRailKey(e: KeyboardEvent) {
-    const idx = lanes.findIndex((l) => l.id === activeLaneId);
-    if (e.key === "ArrowUp" && idx > 0) {
-      e.preventDefault();
-      selectLane(lanes[idx - 1].id);
-    }
-    if (e.key === "ArrowDown" && idx < lanes.length - 1) {
-      e.preventDefault();
-      selectLane(lanes[idx + 1].id);
-    }
+  function selectOption(index: number) {
+    if (options.length === 0) return;
+    setOptionIndex(Math.max(0, Math.min(options.length - 1, index)));
   }
 
   async function copyShare() {
@@ -136,236 +156,261 @@ export function Ii1PostCard({
     }
   }
 
-  const storyIndex = Math.max(
-    0,
-    (activeLane?.steps.findIndex((s) => s.id === activeStepId) ?? 0),
-  );
-  const storyCount = Math.max(1, activeLane?.steps.length ?? 1);
+  const stageStyle = {
+    "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
+    "--ii1-main-max": II1_MAIN_MAX_WIDTH[post.aspect],
+  } as CSSProperties;
+
+  let media: ReactNode;
+  if (post.mediaKind === "pdf" && post.pdfPages && post.pdfPages.length > 0) {
+    media = (
+      <Ii1PdfBookFlip
+        pages={post.pdfPages}
+        title={post.pdfTitle ?? "Portfolio"}
+        className="ii1-post__book"
+      />
+    );
+  } else if (displayMain.url) {
+    if (displayMain.mediaKind === "video") {
+      media = (
+        <video
+          src={displayMain.url}
+          className="ii1-post__visual"
+          muted
+          playsInline
+          controls
+          loop
+        />
+      );
+    } else {
+      media = (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={displayMain.url}
+          alt={displayMain.label ?? post.caption}
+          className="ii1-post__visual"
+        />
+      );
+    }
+  } else {
+    media = (
+      <div className="ii1-post__placeholder">
+        <span className="ii1-post__placeholder-mark">{II1_BRAND.mark}</span>
+        <strong>{post.caption || "Process"}</strong>
+      </div>
+    );
+  }
 
   return (
     <article
       className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}`}
       role="listitem"
-      data-lane={activeLaneId}
+      data-step={activeStamp?.id ?? "main"}
+      data-option={safeOption}
     >
       <header className="ii1-post__head">
-        <div className="ii1-post__head-left">
-          {shouldShowAuthor && handle ? (
-            <Link href={`/u/${handle}`} className="ii1-post__user">
-              <span className="ii1-post__avatar" aria-hidden>
-                {author?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={author.avatarUrl} alt="" />
-                ) : (
-                  initials(author?.displayName ?? handle)
-                )}
+        {shouldShowAuthor && handle ? (
+          <Link href={`/u/${handle}`} className="ii1-post__user">
+            <span className="ii1-post__avatar" aria-hidden>
+              {author?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={author.avatarUrl} alt="" />
+              ) : (
+                initials(author?.displayName ?? handle)
+              )}
+            </span>
+            <span className="ii1-post__user-meta">
+              <span className="ii1-post__handle">@{handle}</span>
+              <span className="ii1-post__dot" aria-hidden>
+                ·
               </span>
-              <span className="ii1-post__user-meta">
-                <span className="ii1-post__handle">@{handle}</span>
-                <time className="ii1-post__when" dateTime={post.createdAt}>
-                  {relativeWhen(post.createdAt)}
-                </time>
-              </span>
-            </Link>
-          ) : (
-            <div className="ii1-post__user ii1-post__user--static">
-              <span className="ii1-post__mark">{II1_BRAND.mark}</span>
               <time className="ii1-post__when" dateTime={post.createdAt}>
                 {relativeWhen(post.createdAt)}
               </time>
-            </div>
-          )}
-        </div>
-        <span className="ii1-post__brand" aria-label={II1_BRAND.name}>
-          {II1_BRAND.mark}
-        </span>
+            </span>
+          </Link>
+        ) : (
+          <div className="ii1-post__user ii1-post__user--static">
+            <span className="ii1-post__mark">{II1_BRAND.mark}</span>
+            <time className="ii1-post__when" dateTime={post.createdAt}>
+              {relativeWhen(post.createdAt)}
+            </time>
+          </div>
+        )}
+        <button type="button" className="ii1-post__more" aria-label="More">
+          ···
+        </button>
       </header>
 
       <div
-        className="ii1-post__stage"
-        style={
-          {
-            "--ii1-aspect": II1_ASPECT_RATIO[post.aspect],
-            "--ii1-main-max": II1_MAIN_MAX_WIDTH[post.aspect],
-          } as CSSProperties
-        }
+        className={`ii1-post__stage${post.mediaKind === "pdf" ? " ii1-post__stage--book" : ""}`}
+        style={stageStyle}
       >
-        <div className="ii1-post__main">
-          {displayMain.url ? (
-            displayMain.mediaKind === "video" ? (
-              <video
-                src={displayMain.url}
-                className="ii1-post__visual"
-                muted
-                playsInline
-                controls
-                loop
-              />
-            ) : displayMain.mediaKind === "pdf" ? (
-              <div className="ii1-post__pdf" role="img" aria-label={displayMain.label ?? "PDF"}>
-                <span className="ii1-post__pdf-label">PDF</span>
-                <span className="ii1-post__pdf-hint">Book flip coming in W2</span>
-              </div>
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={displayMain.url}
-                alt={displayMain.label ?? post.caption}
-                className="ii1-post__visual"
-              />
-            )
-          ) : (
-            <div className="ii1-post__placeholder">
-              <span className="ii1-post__placeholder-mark">{II1_BRAND.mark}</span>
-              <strong>{post.caption || "Process"}</strong>
-            </div>
-          )}
+        <div className={`ii1-post__main${post.mediaKind === "pdf" ? " ii1-post__main--book" : ""}`}>
+          {media}
         </div>
       </div>
-
-      <div className={`ii1-post__process${isStory ? " ii1-post__process--story" : ""}`}>
-        {!isStory ? (
-          <div
-            className="ii1-post__lane-rail"
-            role="tablist"
-            aria-label="Process lanes"
-            tabIndex={0}
-            onKeyDown={onRailKey}
-          >
-            <span className="ii1-post__lane-line" aria-hidden />
-            {lanes.map((lane) => {
-              const active = lane.id === activeLaneId;
-              return (
-                <button
-                  key={lane.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={`ii1-post__lane-node${active ? " is-active" : ""}`}
-                  title={lane.label}
-                  onClick={() => selectLane(lane.id)}
-                >
-                  <span className="ii1-post__lane-dot" />
-                  <span className="ii1-post__lane-label">{lane.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-
-        <div className="ii1-post__strip-wrap">
-          <p className="ii1-post__strip-label">Process</p>
-          {(activeLane?.steps.length ?? 0) > 0 ? (
-            <div className="ii1-post__strip" role="list">
-              {activeLane!.steps.map((s) => {
-                const on = s.id === activeStepId;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="listitem"
-                    className={`ii1-post__mini${on ? " is-active" : ""}`}
-                    style={{ aspectRatio: II1_ASPECT_RATIO[post.aspect] }}
-                    onClick={() => selectStep(s.id)}
-                    aria-label={s.label ?? "Process step"}
-                    aria-current={on ? "true" : undefined}
-                  >
-                    {s.url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={s.url} alt="" />
-                    ) : (
-                      <span className="ii1-post__mini-empty" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="ii1-post__strip-empty">No process steps in this lane yet.</p>
-          )}
-        </div>
-      </div>
-
-      {isStory ? (
-        <div className="ii1-post__story-scrub">
-          <div className="ii1-post__story-lanes" role="tablist" aria-label="Process lanes">
-            {lanes.map((lane) => (
-              <button
-                key={lane.id}
-                type="button"
-                role="tab"
-                aria-selected={lane.id === activeLaneId}
-                className={`ii1-post__story-lane${lane.id === activeLaneId ? " is-active" : ""}`}
-                onClick={() => selectLane(lane.id)}
-              >
-                {lane.label}
-              </button>
-            ))}
-          </div>
-          <input
-            type="range"
-            className="ii1-post__story-range"
-            min={0}
-            max={storyCount - 1}
-            value={storyIndex}
-            aria-label="Scrub process"
-            onChange={(e) => {
-              const next = activeLane?.steps[Number(e.target.value)];
-              if (next) selectStep(next.id);
-            }}
-          />
-        </div>
-      ) : null}
 
       <div className="ii1-post__actions">
+        <div className="ii1-post__actions-left">
+          <button
+            type="button"
+            className={`ii1-post__action${liked ? " is-on" : ""}`}
+            aria-pressed={liked}
+            aria-label="Like"
+            onClick={() => setLiked((v) => !v)}
+          >
+            <HeartIcon />
+          </button>
+          <button type="button" className="ii1-post__action" aria-label="Comment">
+            <CommentIcon />
+          </button>
+          <button
+            type="button"
+            className="ii1-post__action"
+            aria-label="Share"
+            onClick={() => void copyShare()}
+          >
+            <ShareIcon />
+          </button>
+        </div>
         <button
           type="button"
-          className={`ii1-post__action${liked ? " is-on" : ""}`}
-          aria-pressed={liked}
-          aria-label="Like"
-          onClick={() => setLiked((v) => !v)}
-        >
-          <HeartIcon />
-          {post.likes != null ? (
-            <span>{liked ? post.likes + 1 : post.likes}</span>
-          ) : null}
-        </button>
-        <button type="button" className="ii1-post__action" aria-label="Comment">
-          <CommentIcon />
-          {post.comments != null ? <span>{post.comments}</span> : null}
-        </button>
-        <button
-          type="button"
-          className={`ii1-post__action ii1-post__action--end${saved ? " is-on" : ""}`}
+          className={`ii1-post__action${saved ? " is-on" : ""}`}
           aria-pressed={saved}
           aria-label="Save"
           onClick={() => setSaved((v) => !v)}
         >
           <SaveIcon />
         </button>
-        <button type="button" className="ii1-post__action-text" onClick={() => void copyShare()}>
-          Share
-        </button>
-        {post.href ? (
-          <Link href={post.href} className="ii1-post__action-text">
-            Vault
-          </Link>
-        ) : null}
-        {onDelete && !post.id.startsWith("ii1-demo-") ? (
-          <button
-            type="button"
-            className="ii1-post__action-text ii1-post__action-text--danger"
-            onClick={() => onDelete(post.id)}
-          >
-            Remove
-          </button>
-        ) : null}
       </div>
 
       {post.caption ? (
         <p className="ii1-post__caption">
-          {shouldShowAuthor && handle ? <strong>@{handle}</strong> : null} {post.caption}
+          {handle ? <strong>@{handle}</strong> : null} {post.caption}
         </p>
+      ) : null}
+
+      {hasProcess ? (
+        <section className="ii1-process" aria-label="II.I process">
+          <header className="ii1-process__head">
+            <p className="ii1-process__title">Process</p>
+            <p className="ii1-process__hint">Scrub to explore</p>
+          </header>
+
+          <div className="ii1-process__board">
+            {hasBts ? (
+              <aside className="ii1-process__y" aria-label="Behind the scenes at this step">
+                <div className="ii1-process__y-stack" role="list">
+                  {options.map((opt, i) => {
+                    const on = i === safeOption;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="listitem"
+                        className={`ii1-process__y-cell${on ? " is-active" : ""}`}
+                        onClick={() => selectOption(i)}
+                        aria-label={opt.label ?? `Option ${i + 1}`}
+                        aria-current={on ? "true" : undefined}
+                        title={opt.label ?? `Option ${i + 1}`}
+                      >
+                        {opt.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={opt.url} alt="" />
+                        ) : (
+                          <span className="ii1-process__cell-empty" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="ii1-process__y-rail">
+                  <span className="ii1-process__rail-end" aria-hidden />
+                  <input
+                    type="range"
+                    className="ii1-process__y-range"
+                    min={0}
+                    max={options.length - 1}
+                    step={1}
+                    value={safeOption}
+                    aria-label="Slide behind-the-scenes options"
+                    aria-valuetext={options[safeOption]?.label ?? `Option ${safeOption + 1}`}
+                    onChange={(e) => selectOption(Number(e.target.value))}
+                  />
+                  <span className="ii1-process__rail-end" aria-hidden />
+                </div>
+              </aside>
+            ) : null}
+
+            <div className="ii1-process__x">
+              <div className="ii1-process__x-stack" role="list" aria-label="Process timeline">
+                {stamps.map((s, i) => {
+                  const on = i === safeStep;
+                  return (
+                    <div key={s.id} className="ii1-process__x-item" role="listitem">
+                      {i > 0 ? <span className="ii1-process__x-link" aria-hidden /> : null}
+                      <button
+                        type="button"
+                        className={`ii1-process__x-cell${on ? " is-active" : ""}`}
+                        onClick={() => selectStep(i)}
+                        aria-label={`${padIndex(i)} ${s.label ?? s.face.label ?? "step"}`}
+                        aria-current={on ? "true" : undefined}
+                      >
+                        {s.face.url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={s.face.url} alt="" />
+                        ) : (
+                          <span className="ii1-process__cell-empty" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="ii1-process__x-rail">
+              <button
+                type="button"
+                className="ii1-process__rail-btn"
+                aria-label="Previous step"
+                disabled={safeStep <= 0}
+                onClick={() => selectStep(safeStep - 1)}
+              >
+                <Chevron dir="left" />
+              </button>
+              <input
+                type="range"
+                className="ii1-process__x-range"
+                min={0}
+                max={Math.max(0, stamps.length - 1)}
+                value={safeStep}
+                aria-label="Slide process timeline"
+                onChange={(e) => selectStep(Number(e.target.value))}
+              />
+              <button
+                type="button"
+                className="ii1-process__rail-btn"
+                aria-label="Next step"
+                disabled={safeStep >= stamps.length - 1}
+                onClick={() => selectStep(safeStep + 1)}
+              >
+                <Chevron dir="right" />
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {onDelete && !post.id.startsWith("ii1-demo-") ? (
+        <button
+          type="button"
+          className="ii1-post__delete"
+          onClick={() => onDelete(post.id)}
+        >
+          Remove
+        </button>
       ) : null}
     </article>
   );

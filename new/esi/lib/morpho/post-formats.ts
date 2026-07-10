@@ -3,12 +3,11 @@
 export const II1_BRAND = {
   mark: "II.I",
   name: "ESI II.I",
-  tagline: "Person. Design. Process.",
+  tagline: "social feel + process chain",
 } as const;
 
 export type Ii1Aspect = "portrait" | "landscape" | "story";
 export type Ii1MediaKind = "image" | "video" | "pdf";
-export type Ii1LaneId = "design" | "bts" | (string & {});
 
 export type Ii1MediaStep = {
   id: string;
@@ -17,10 +16,17 @@ export type Ii1MediaStep = {
   label?: string;
 };
 
-export type Ii1ProcessLane = {
-  id: Ii1LaneId;
-  label: string;
-  steps: Ii1MediaStep[];
+/**
+ * One timestamp on the horizontal process strip.
+ * Vertical scrub only changes `options` at this stamp — the strip stays put.
+ */
+export type Ii1ProcessStamp = {
+  id: string;
+  label?: string;
+  /** Face shown on the horizontal process chain */
+  face: Ii1MediaStep;
+  /** Behind-the-scenes / variants at this timestamp (vertical). Usually includes face first. */
+  options: Ii1MediaStep[];
 };
 
 export type Ii1PostAuthor = {
@@ -33,16 +39,17 @@ export type Ii1Post = {
   id: string;
   aspect: Ii1Aspect;
   mediaKind: Ii1MediaKind;
-  /** Finished design shown in main (usually last design-lane step). */
   main: Ii1MediaStep;
-  lanes: Ii1ProcessLane[];
+  process: Ii1ProcessStamp[];
   caption: string;
   createdAt: string;
   author?: Ii1PostAuthor;
-  /** Optional vault / project deep link */
   href?: string;
   likes?: number;
   comments?: number;
+  /** When mediaKind is pdf — page images for book flip */
+  pdfPages?: string[];
+  pdfTitle?: string;
 };
 
 export const II1_ASPECT_RATIO: Record<Ii1Aspect, string> = {
@@ -51,14 +58,13 @@ export const II1_ASPECT_RATIO: Record<Ii1Aspect, string> = {
   story: "9 / 16",
 };
 
-/** Main frame max width per aspect (CSS). */
 export const II1_MAIN_MAX_WIDTH: Record<Ii1Aspect, string> = {
   portrait: "28rem",
-  landscape: "40rem",
+  landscape: "42rem",
   story: "24rem",
 };
 
-export function defaultLaneOrder(lanes: Ii1ProcessLane[]): Ii1ProcessLane[] {
-  const rank = (id: string) => (id === "design" ? 0 : id === "bts" ? 1 : 2);
-  return [...lanes].sort((a, b) => rank(a.id) - rank(b.id));
+export function stampOptions(stamp: Ii1ProcessStamp): Ii1MediaStep[] {
+  if (stamp.options.length > 0) return stamp.options;
+  return [stamp.face];
 }
