@@ -485,6 +485,128 @@
   color: #1d1d1f;
 }
 
+/* CAD still inside expanded tool bubble */
+.esi-closer-apple__chip-expand-cad {
+  margin: 0 0 0.7rem;
+  border-radius: 12px;
+  overflow: hidden;
+  animation: esi-closer-story-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.esi-closer-cad {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, #f0f0f2 0%, #e4e4e8 72%);
+}
+
+.esi-closer-cad__chrome {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem 0.2rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(29, 29, 31, 0.55);
+}
+
+.esi-closer-cad__file {
+  font-weight: 600;
+  color: rgba(29, 29, 31, 0.78);
+}
+
+.esi-closer-cad__caption {
+  color: rgba(29, 29, 31, 0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.esi-closer-cad__frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.esi-closer-cad__img {
+  object-fit: cover;
+  object-position: center;
+}
+
+.esi-closer-cad--compact {
+  min-height: 108px;
+  max-height: 128px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.esi-closer-cad--compact .esi-closer-cad__frame {
+  min-height: 78px;
+}
+
+.esi-closer-cad--stage {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  animation: esi-closer-cad-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.esi-closer-apple__viewport--cad {
+  background: #ececef;
+}
+
+.esi-closer-apple__layer--cad {
+  padding: 0;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.esi-closer-apple__layer--cad .esi-closer-cad {
+  border-radius: 0;
+}
+
+.esi-closer-apple__diff-markers--cad {
+  position: absolute;
+  right: 8%;
+  top: 28%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  pointer-events: none;
+}
+
+@keyframes esi-closer-cad-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-closer-cad--stage,
+  .esi-closer-apple__chip-expand-cad {
+    animation: none;
+  }
+}
+
 .esi-closer-apple__chip-icon {
   display: inline-flex;
   align-items: center;

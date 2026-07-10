@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Product story pages: chronicle atmosphere (ink field, not white-for-white).
  * Per-product accent, locked contrast on switch, intentional motion.
  */
@@ -14,6 +14,10 @@
   --esi-ps-line: rgba(255, 255, 255, 0.1);
   --esi-ps-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --esi-ps-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Cinema motion (Higgsfield-inspired: snappy settle, soft drift) */
+  --esi-ps-ease-cinema: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --esi-ps-ease-snap: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --esi-ps-ease-drift: cubic-bezier(0.45, 0.05, 0.25, 1);
   --esi-ps-accent: #f5f5f7;
   --esi-ps-accent-soft: rgba(245, 245, 247, 0.14);
   --esi-ps-glow: rgba(245, 245, 247, 0.08);
@@ -30,34 +34,19 @@
   color-scheme: dark;
 }
 
-/* Echo: strict grayscale, no tinted wash */
-.esi-ps[data-product="echo"] {
+/* Neutral chrome â€” color lives in the CAD stills, not page washes */
+.esi-ps[data-product="echo"],
+.esi-ps[data-product="orwrd"],
+.esi-ps[data-product="inum"],
+.esi-ps[data-product="mist"] {
   --esi-ps-accent: #f5f5f7;
   --esi-ps-accent-soft: rgba(245, 245, 247, 0.14);
-  --esi-ps-glow: rgba(255, 255, 255, 0.08);
-  --esi-ps-wash: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 255, 255, 0.07), transparent 55%);
-}
-
-.esi-ps[data-product="orwrd"] {
-  --esi-ps-accent: #e8dcc8;
-  --esi-ps-accent-soft: rgba(200, 170, 120, 0.22);
-  --esi-ps-glow: rgba(210, 175, 120, 0.18);
-  --esi-ps-wash: radial-gradient(ellipse 85% 55% at 72% -8%, rgba(190, 150, 95, 0.28), transparent 58%);
-  --esi-ps-tint: rgba(210, 175, 120, 0.14);
-}
-
-.esi-ps[data-product="inum"] {
-  --esi-ps-accent: #ececf0;
-  --esi-ps-accent-soft: rgba(236, 236, 240, 0.16);
-  --esi-ps-glow: rgba(140, 170, 200, 0.12);
-  --esi-ps-wash: radial-gradient(ellipse 70% 45% at 30% 0%, rgba(100, 140, 180, 0.2), transparent 50%);
-}
-
-.esi-ps[data-product="mist"] {
-  --esi-ps-accent: #e4e4e8;
-  --esi-ps-accent-soft: rgba(228, 228, 232, 0.16);
-  --esi-ps-glow: rgba(160, 160, 180, 0.14);
-  --esi-ps-wash: radial-gradient(ellipse 90% 55% at 50% -15%, rgba(140, 140, 170, 0.22), transparent 58%);
+  --esi-ps-glow: rgba(245, 245, 247, 0.08);
+  --esi-ps-card-a: #f5f5f7;
+  --esi-ps-card-b: #d4d4d8;
+  --esi-ps-card-wash: none;
+  --esi-ps-wash: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 255, 255, 0.05), transparent 55%);
+  --esi-ps-tint: transparent;
 }
 
 /* Header / footer force readable light type on dark shell */
@@ -149,60 +138,69 @@
   pointer-events: none;
   position: absolute;
   inset: -2rem -4rem auto;
-  height: min(70vh, 42rem);
+  height: min(78vh, 48rem);
   background: var(--esi-ps-wash, none);
   z-index: 0;
   opacity: 0;
   transform-origin: 50% 0%;
 }
 
-.esi-ps > *:not(.esi-ps__atmosphere) {
+.esi-ps__grain {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 -3rem;
+  z-index: 0;
+  opacity: 0;
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.035), transparent 42%),
+    radial-gradient(circle at 80% 30%, rgba(255, 255, 255, 0.02), transparent 38%);
+  mix-blend-mode: soft-light;
+}
+
+.esi-ps > *:not(.esi-ps__atmosphere):not(.esi-ps__grain) {
   position: relative;
   z-index: 1;
 }
 
-/* Page enter wipe + fade so switch never flashes unreadable */
+/* Page enter: cinematic clip rise (no mushy blur) */
 .esi-ps:not(.is-entered) .esi-ps__hero,
 .esi-ps:not(.is-entered) .esi-ps__strip {
   opacity: 0;
-  transform: translateY(14px) scale(0.992);
-  filter: blur(6px);
+  transform: translateY(22px) scale(0.985);
+  clip-path: inset(8% 0 0 0);
 }
 
 .esi-ps.is-entered .esi-ps__hero,
 .esi-ps.is-entered .esi-ps__strip {
   opacity: 1;
   transform: none;
-  filter: none;
+  clip-path: inset(0 0 0 0);
   transition:
-    opacity 0.65s var(--esi-ps-ease-out),
-    transform 0.65s var(--esi-ps-ease-out),
-    filter 0.65s var(--esi-ps-ease-out);
+    opacity 0.85s var(--esi-ps-ease-cinema),
+    transform 0.95s var(--esi-ps-ease-cinema),
+    clip-path 0.95s var(--esi-ps-ease-cinema);
 }
 
 .esi-ps.is-entered .esi-ps__strip {
-  transition-delay: 0.02s;
+  transition-delay: 0.04s;
 }
 
 .esi-ps.is-entered .esi-ps__hero {
-  transition-delay: 0.08s;
+  transition-delay: 0.1s;
 }
 
 .esi-ps.is-entered .esi-ps__atmosphere {
-  animation: esi-ps-wash-in 1.1s var(--esi-ps-ease-out) both;
+  animation: esi-ps-wash-in 1.35s var(--esi-ps-ease-cinema) both;
 }
 
-/* Orwrd: warm bloom when you arrive from Echoâ€™s grayscale */
-.esi-ps[data-product="orwrd"].is-entered .esi-ps__atmosphere {
-  animation:
-    esi-ps-wash-in 1.1s var(--esi-ps-ease-out) both,
-    esi-ps-orwrd-bloom 1.6s var(--esi-ps-ease-out) both;
+.esi-ps.is-entered .esi-ps__grain {
+  animation: esi-ps-grain-in 1.6s var(--esi-ps-ease-out) 0.15s both;
 }
 
 @keyframes esi-ps-wash-in {
   from {
     opacity: 0;
-    transform: scale(1.06);
+    transform: scale(1.1) translateY(-2%);
   }
   to {
     opacity: 1;
@@ -210,19 +208,16 @@
   }
 }
 
-@keyframes esi-ps-orwrd-bloom {
-  0% {
-    filter: saturate(0.35) brightness(0.92);
+@keyframes esi-ps-grain-in {
+  from {
+    opacity: 0;
   }
-  45% {
-    filter: saturate(1.35) brightness(1.06);
-  }
-  100% {
-    filter: none;
+  to {
+    opacity: 1;
   }
 }
 
-/* â”€â”€â”€ Product strip high contrast always â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Product strip high contrast always Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 .esi-ps__strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -245,17 +240,17 @@
   color: var(--esi-ps-faint);
   border: 1px solid transparent;
   transition:
-    color 0.28s var(--esi-ps-ease),
-    background 0.28s var(--esi-ps-ease),
-    border-color 0.28s var(--esi-ps-ease),
-    transform 0.28s var(--esi-ps-ease),
-    box-shadow 0.28s var(--esi-ps-ease);
+    color 0.32s var(--esi-ps-ease-cinema),
+    background 0.32s var(--esi-ps-ease-cinema),
+    border-color 0.32s var(--esi-ps-ease-cinema),
+    transform 0.32s var(--esi-ps-ease-cinema),
+    box-shadow 0.32s var(--esi-ps-ease-cinema);
 }
 
 .esi-ps__strip-tab:hover {
   color: var(--esi-ps-ink);
   background: rgba(255, 255, 255, 0.06);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
 .esi-ps__strip-tab.is-active {
@@ -266,22 +261,6 @@
     0 8px 28px rgba(0, 0, 0, 0.35),
     0 0 0 1px rgba(255, 255, 255, 0.08);
   transform: translateY(-1px);
-}
-
-/* Slight warm lift when Orwrd is selected (Echo stays pure white) */
-.esi-ps[data-product="orwrd"] .esi-ps__strip-tab.is-active,
-.esi-ps__strip-tab[data-product="orwrd"].is-active {
-  background: linear-gradient(165deg, #f7f1e6 0%, #efe4d2 100%);
-  border-color: rgba(190, 150, 95, 0.35);
-  box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.35),
-    0 0 0 1px rgba(210, 175, 120, 0.22),
-    0 0 36px rgba(190, 150, 95, 0.18);
-}
-
-.esi-ps[data-product="orwrd"] .esi-ps__strip-tab.is-active:hover,
-.esi-ps__strip-tab[data-product="orwrd"].is-active:hover {
-  background: linear-gradient(165deg, #faf6ee 0%, #f3e8d6 100%);
 }
 
 .esi-ps__strip-tab.is-active:hover {
@@ -323,22 +302,22 @@
   }
 }
 
-/* â”€â”€â”€ Reveal â”€â”€â”€ */
+/* â”€â”€â”€ Reveal: editorial rise + soft clip â”€â”€â”€ */
 .esi-ps__reveal {
   opacity: 0;
-  transform: translateY(1.75rem) scale(0.985);
-  filter: blur(4px);
+  transform: translateY(2.25rem) scale(0.978);
+  clip-path: inset(6% 0 0 0);
   transition:
-    opacity 0.85s var(--esi-ps-ease-out),
-    transform 0.85s var(--esi-ps-ease-out),
-    filter 0.85s var(--esi-ps-ease-out);
+    opacity 0.9s var(--esi-ps-ease-cinema),
+    transform 1s var(--esi-ps-ease-cinema),
+    clip-path 1s var(--esi-ps-ease-cinema);
   transition-delay: var(--reveal-delay, 0ms);
 }
 
 .esi-ps__reveal.is-in {
   opacity: 1;
   transform: none;
-  filter: none;
+  clip-path: inset(0 0 0 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -348,10 +327,13 @@
     opacity: 1;
     transform: none;
     filter: none;
+    clip-path: none;
     transition: none;
   }
   .esi-ps__atmosphere,
+  .esi-ps__grain,
   .esi-ps.is-entered .esi-ps__atmosphere,
+  .esi-ps.is-entered .esi-ps__grain,
   .esi-ps[data-product="orwrd"].is-entered .esi-ps__atmosphere {
     opacity: 1;
     animation: none;
@@ -380,25 +362,70 @@
   .esi-ps__reveal.is-in .esi-ps__ooo-sub,
   .esi-ps__reveal.is-in .esi-ps__ooo-terms li,
   .esi-ps__reveal.is-in .esi-ps__collab-avatar,
+  .esi-ps__reveal.is-in .esi-ps__collab-live,
   .esi-ps__reveal.is-in .esi-ps__mist-pulse,
   .esi-ps__reveal.is-in .esi-ps__mist-moment,
+  .esi-ps__reveal.is-in .esi-ps__mist-moment i,
+  .esi-ps__reveal.is-in .esi-ps__mist-moment span,
   .esi-ps__reveal.is-in .esi-ps__mist-caption,
   .esi-ps__reveal.is-in .esi-ps__cad-app,
   .esi-ps__reveal.is-in .esi-ps__cad-arrow,
+  .esi-ps__reveal.is-in .esi-ps__cad-core,
+  .esi-ps__reveal.is-in .esi-ps__cad-pulse,
+  .esi-ps__reveal.is-in .esi-ps__cad-stack span,
+  .esi-ps__reveal.is-in .esi-ps__cadbuild-car path,
+  .esi-ps__reveal.is-in .esi-ps__cadbuild-car circle,
+  .esi-ps__reveal.is-in .esi-ps__cadbuild-car rect,
+  .esi-ps__reveal.is-in .esi-ps__cadbuild-hint,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car path,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car circle,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car rect,
+  .esi-ps__reveal.is-in .esi-ps__universe,
+  .esi-ps__reveal.is-in .esi-ps__universe-bridge,
+  .esi-ps__reveal.is-in .esi-ps__universe-bridge span,
   .esi-ps__reveal.is-in .esi-ps__compare .esi-ps__lines,
   .esi-ps.is-entered .esi-ps__stage .esi-ps__lines span,
   .esi-ps.is-entered .esi-ps__stage .esi-ps__lines span::before,
   .esi-ps.is-entered .esi-ps__stage .esi-ps__trunk,
   .esi-ps.is-entered .esi-ps__stage .esi-ps__arm,
-  .esi-ps.is-entered .esi-ps__stage .esi-ps__tag {
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__tag,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__cad-app,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__cad-arrow,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__cad-core,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__cad-pulse,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__cad-stack span,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__frame-sweep,
+  .esi-ps.is-entered .esi-ps__stage-beam,
+  .esi-ps__reveal.is-in .esi-ps__frame-sweep,
+  .esi-ps__reveal.is-in .esi-ps__frame,
+  .esi-ps.is-entered .esi-ps__brand,
+  .esi-ps.is-entered .esi-ps__axis,
+  .esi-ps.is-entered .esi-ps__hook,
+  .esi-ps.is-entered .esi-ps__lede,
+  .esi-ps.is-entered .esi-ps__ctas,
+  .esi-ps.is-entered .esi-ps__stage,
+  .esi-ps__reveal.is-in .esi-ps__frame,
+  .esi-ps__frame-glow,
+  .esi-ps__story .esi-ps__reveal.is-in .esi-ps__arm--b,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__arm--b,
+  .esi-ps__story .esi-ps__reveal.is-in .esi-ps__tag--alt,
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__tag--alt {
     animation: none !important;
     opacity: 1;
     transform: none;
     filter: none;
   }
+  .esi-ps__frame:hover,
+  .esi-ps__next-card:hover {
+    transform: none;
+  }
+  .esi-ps__next-card:hover::after,
+  .esi-ps__frame:hover .esi-ps__frame-sweep {
+    animation: none !important;
+  }
 }
 
-/* â”€â”€â”€ Hero â”€â”€â”€ */
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Hero Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 .esi-ps__hero {
   text-align: center;
   padding: clamp(1.25rem, 3vw, 2rem) 0 clamp(3.25rem, 8vw, 5.25rem);
@@ -410,7 +437,7 @@
   font-weight: 600;
   letter-spacing: -0.035em;
   color: var(--esi-ps-ink);
-  animation: esi-ps-rise 0.9s var(--esi-ps-ease-out) both;
+  animation: esi-ps-rise 1s var(--esi-ps-ease-cinema) both;
 }
 
 .esi-ps__axis {
@@ -420,7 +447,7 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--esi-ps-faint);
-  animation: esi-ps-rise 0.9s var(--esi-ps-ease-out) 0.06s both;
+  animation: esi-ps-rise 1s var(--esi-ps-ease-cinema) 0.08s both;
 }
 
 .esi-ps__hook {
@@ -431,7 +458,7 @@
   letter-spacing: -0.048em;
   line-height: 1.02;
   color: var(--esi-ps-ink);
-  animation: esi-ps-rise 0.95s var(--esi-ps-ease-out) 0.12s both;
+  animation: esi-ps-hook-rise 1.1s var(--esi-ps-ease-cinema) 0.14s both;
 }
 
 .esi-ps__lede {
@@ -440,7 +467,7 @@
   font-size: clamp(1.05rem, 2vw, 1.28rem);
   line-height: 1.48;
   color: var(--esi-ps-muted);
-  animation: esi-ps-rise 0.95s var(--esi-ps-ease-out) 0.18s both;
+  animation: esi-ps-rise 1.05s var(--esi-ps-ease-cinema) 0.22s both;
 }
 
 .esi-ps__ctas {
@@ -449,7 +476,7 @@
   gap: 0.75rem 1rem;
   justify-content: center;
   margin-bottom: clamp(2.5rem, 6vw, 3.5rem);
-  animation: esi-ps-rise 0.95s var(--esi-ps-ease-out) 0.24s both;
+  animation: esi-ps-rise 1.05s var(--esi-ps-ease-cinema) 0.3s both;
 }
 
 .esi-ps__cta {
@@ -491,20 +518,72 @@
 }
 
 .esi-ps__stage {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1.1rem;
   padding: clamp(1.85rem, 4.5vw, 3rem);
   border-radius: 28px;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
-  border: 1px solid var(--esi-ps-line);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  animation: esi-ps-rise 1s var(--esi-ps-ease-out) 0.3s both;
+  background:
+    var(--esi-ps-card-wash, none),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.015) 55%),
+    rgba(18, 18, 20, 0.78);
+  border: 1px solid color-mix(in srgb, var(--esi-ps-card-a, #fff) 28%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 28px 70px rgba(0, 0, 0, 0.45),
+    0 0 60px color-mix(in srgb, var(--esi-ps-glow, transparent) 55%, transparent);
+  overflow: hidden;
+  animation: esi-ps-stage-in 1.15s var(--esi-ps-ease-cinema) 0.36s both;
+}
+
+.esi-ps.is-entered .esi-ps__stage {
+  animation:
+    esi-ps-stage-in 1.15s var(--esi-ps-ease-cinema) 0.36s both,
+    esi-ps-stage-alive 4.8s ease-in-out 1.6s infinite;
+}
+
+@keyframes esi-ps-stage-alive {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 28px 70px rgba(0, 0, 0, 0.45),
+      0 0 48px color-mix(in srgb, var(--esi-ps-glow, transparent) 40%, transparent);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 28px 70px rgba(0, 0, 0, 0.45),
+      0 0 78px color-mix(in srgb, var(--esi-ps-glow, transparent) 75%, transparent);
+  }
+}
+
+.esi-ps__stage-beam {
+  pointer-events: none;
+  position: absolute;
+  inset: -20% -30%;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.07) 48%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.05) 52%,
+    transparent 65%
+  );
+  transform: translateX(-40%) skewX(-12deg);
+  opacity: 0;
+}
+
+.esi-ps.is-entered .esi-ps__stage-beam {
+  animation: esi-ps-beam-sweep 1.6s var(--esi-ps-ease-drift) 0.55s both;
 }
 
 .esi-ps__stage .esi-ps__visual {
   width: min(100%, 30rem);
+  position: relative;
+  z-index: 1;
 }
 
 .esi-ps__caption {
@@ -513,12 +592,14 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--esi-ps-faint);
+  position: relative;
+  z-index: 1;
 }
 
 @keyframes esi-ps-rise {
   from {
     opacity: 0;
-    transform: translateY(1.15rem);
+    transform: translateY(1.35rem);
   }
   to {
     opacity: 1;
@@ -526,7 +607,47 @@
   }
 }
 
-/* â”€â”€â”€ Scenes â”€â”€â”€ */
+@keyframes esi-ps-hook-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.6rem) scale(0.985);
+    letter-spacing: -0.02em;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    letter-spacing: -0.048em;
+  }
+}
+
+@keyframes esi-ps-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.75rem) scale(0.97);
+    clip-path: inset(8% 4% 8% 4% round 28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 0 0 round 28px);
+  }
+}
+
+@keyframes esi-ps-beam-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-55%) skewX(-12deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(55%) skewX(-12deg);
+  }
+}
+
+/* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Scenes Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
 .esi-ps__story {
   display: flex;
   flex-direction: column;
@@ -592,9 +713,10 @@
   min-height: clamp(210px, 30vw, 300px);
   border-radius: 24px;
   background:
-    linear-gradient(165deg, rgba(255, 255, 255, 0.05), transparent 42%),
-    var(--esi-ps-surface);
-  border: 1px solid var(--esi-ps-line);
+    var(--esi-ps-card-wash, none),
+    linear-gradient(165deg, rgba(255, 255, 255, 0.08), transparent 42%),
+    linear-gradient(180deg, #1c1c22 0%, #121216 100%);
+  border: 1px solid color-mix(in srgb, var(--esi-ps-card-a, #fff) 32%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -602,12 +724,28 @@
   overflow: hidden;
   box-shadow:
     0 20px 50px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: border-color 0.35s var(--esi-ps-ease), box-shadow 0.35s var(--esi-ps-ease);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 42px color-mix(in srgb, var(--esi-ps-glow, transparent) 50%, transparent);
+  transition:
+    border-color 0.45s var(--esi-ps-ease-cinema),
+    box-shadow 0.45s var(--esi-ps-ease-cinema),
+    transform 0.45s var(--esi-ps-ease-cinema);
 }
 
 .esi-ps__reveal.is-in .esi-ps__frame {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: color-mix(in srgb, var(--esi-ps-card-a, #fff) 42%, transparent);
+  animation:
+    esi-ps-frame-settle 0.9s var(--esi-ps-ease-cinema) both,
+    esi-ps-frame-alive 3.8s ease-in-out 1.1s infinite;
+}
+
+.esi-ps__frame:hover {
+  transform: translateY(-3px) scale(1.015);
+  border-color: color-mix(in srgb, var(--esi-ps-card-a, #fff) 58%, transparent);
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 64px color-mix(in srgb, var(--esi-ps-glow, transparent) 80%, transparent);
 }
 
 .esi-ps__frame-glow {
@@ -616,9 +754,89 @@
   height: 70%;
   background: radial-gradient(circle at 50% 0%, var(--esi-ps-glow), transparent 65%);
   pointer-events: none;
+  animation: esi-ps-glow-drift 5s ease-in-out infinite;
 }
 
-/* ─── Story motion: one-shot per visual, plays when .is-in ─── */
+@keyframes esi-ps-frame-alive {
+  0%,
+  100% {
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 36px color-mix(in srgb, var(--esi-ps-glow, transparent) 45%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 0 58px color-mix(in srgb, var(--esi-ps-glow, transparent) 85%, transparent);
+  }
+}
+
+@keyframes esi-ps-glow-drift {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: translateX(-4%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(5%) scale(1.06);
+  }
+}
+
+.esi-ps__frame-sweep {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.045) 46%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.04) 54%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  opacity: 0;
+  z-index: 2;
+}
+
+.esi-ps__reveal.is-in .esi-ps__frame-sweep,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__frame-sweep {
+  animation: esi-ps-frame-sweep 1.45s var(--esi-ps-ease-drift) 0.2s both;
+}
+
+.esi-ps__frame:hover .esi-ps__frame-sweep {
+  animation: esi-ps-frame-sweep 1.1s var(--esi-ps-ease-drift) both;
+}
+
+@keyframes esi-ps-frame-settle {
+  from {
+    opacity: 0.65;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes esi-ps-frame-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(120%);
+  }
+}
+
+/* â”€â”€â”€ Story motion: one-shot per visual, plays when .is-in â”€â”€â”€ */
 @keyframes esi-ps-moment-in {
   0% {
     opacity: 0;
@@ -786,6 +1004,66 @@
   }
 }
 
+@keyframes esi-ps-mist-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scaleX(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes esi-ps-mist-line-live {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scaleX(0.55);
+  }
+  40% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  70% {
+    opacity: 0.7;
+    transform: scaleX(0.88);
+  }
+}
+
+@keyframes esi-ps-mist-dot-live {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.85);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes esi-ps-collab-live-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes esi-ps-avatar-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.12);
+  }
+}
+
 @keyframes esi-ps-trunk-grow {
   0% {
     transform: scaleY(0);
@@ -850,6 +1128,75 @@
   }
 }
 
+@keyframes esi-ps-cad-core-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+    filter: blur(4px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes esi-ps-cad-pulse-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  35% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes esi-ps-cad-arrow-draw {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes esi-ps-cad-app-land {
+  0% {
+    opacity: 0;
+    transform: translateY(0.7rem) scale(0.88);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-0.12rem) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes esi-ps-cad-stack-in {
+  0% {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes esi-ps-compare-split {
   0% {
     opacity: 0;
@@ -861,7 +1208,40 @@
   }
 }
 
-/* Timeline: moments write themselves past → present */
+@keyframes esi-ps-universe-in {
+  0% {
+    opacity: 0;
+    transform: translateY(0.65rem) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes esi-ps-bridge-draw {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes esi-ps-bridge-mark {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Timeline: moments write themselves past â†’ present */
 .esi-ps__story .esi-ps__reveal.is-in .esi-ps__lines span,
 .esi-ps.is-entered .esi-ps__stage .esi-ps__lines span {
   animation: esi-ps-moment-in 0.75s var(--esi-ps-ease-out) both;
@@ -946,8 +1326,32 @@
   animation-delay: 0.6s, 0.85s;
 }
 
-.esi-ps__lines-now {
-  background: rgba(255, 255, 255, 0.22);
+/* After entrance: timeline keeps a soft â€œnowâ€ pulse (cinema idle) */
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__lines--story span:nth-child(5)::before,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__lines--story span:nth-child(5)::before {
+  animation-name: esi-ps-dot-pop, esi-ps-now-glow, esi-ps-now-idle;
+  animation-duration: 0.55s, 0.9s, 2.8s;
+  animation-timing-function: var(--esi-ps-ease-out), var(--esi-ps-ease-out), ease-in-out;
+  animation-fill-mode: both, both, none;
+  animation-iteration-count: 1, 1, infinite;
+}
+
+.esi-ps.is-entered .esi-ps__stage .esi-ps__lines--story span:nth-child(5)::before {
+  animation-delay: 0.97s, 1.2s, 2.1s;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__lines--story span:nth-child(5)::before {
+  animation-delay: 0.6s, 0.85s, 1.7s;
+}
+
+@keyframes esi-ps-now-idle {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px var(--esi-ps-accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.14);
+  }
 }
 
 /* OOO: engine mark resolves, then primitives assemble */
@@ -1005,8 +1409,11 @@
   pointer-events: none;
 }
 
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__dial-ring {
-  animation: esi-ps-dial-ring 0.7s var(--esi-ps-ease-out) both;
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__dial-ring,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__dial-ring {
+  animation:
+    esi-ps-dial-ring 0.7s var(--esi-ps-ease-out) both,
+    esi-ps-dial-breathe 3.4s ease-in-out 1.8s infinite;
 }
 
 .esi-ps__story .esi-ps__reveal.is-in .esi-ps__dial-arm {
@@ -1022,13 +1429,32 @@
   animation-delay: calc(0.12s + var(--i) * 0.05s);
 }
 
-/* Mist: two people meet, mist blooms, save lands */
+@keyframes esi-ps-dial-breathe {
+  0%,
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+  50% {
+    opacity: 0.88;
+    filter: brightness(1.08);
+  }
+}
+
+/* Mist: people meet, then the shared line stays alive */
+.esi-ps__mist-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+  max-width: 9.5rem;
+}
+
 .esi-ps__mist-moment {
   display: flex;
   align-items: center;
   gap: 0.55rem;
   width: 100%;
-  max-width: 9rem;
 }
 
 .esi-ps__mist-moment i {
@@ -1048,24 +1474,115 @@
   transform-origin: left center;
 }
 
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab-avatar:not(.esi-ps__collab-avatar--b) {
+.esi-ps__mist-moment--late span {
+  width: 72%;
+  flex: 0 1 auto;
+}
+
+.esi-ps__mist-moment--now span {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab-avatar:not(.esi-ps__collab-avatar--b),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab-avatar:not(.esi-ps__collab-avatar--b) {
   animation: esi-ps-avatar-a 0.7s var(--esi-ps-ease-out) both;
 }
 
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab-avatar--b {
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab-avatar--b,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab-avatar--b {
   animation: esi-ps-avatar-b 0.75s var(--esi-ps-ease-out) 0.18s both;
 }
 
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__mist-pulse {
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__mist-pulse,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__mist-pulse {
   animation: esi-ps-mist-bloom 0.9s var(--esi-ps-ease-out) 0.35s both;
 }
 
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__mist-moment {
-  animation: esi-ps-mist-save 0.7s var(--esi-ps-ease-out) 0.55s both;
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__mist-moment,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__mist-moment {
+  animation: esi-ps-mist-save 0.7s var(--esi-ps-ease-out) both;
 }
 
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__mist-caption {
-  animation: esi-ps-ooo-sub 0.6s var(--esi-ps-ease-out) 0.7s both;
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__mist-moment:nth-child(1),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__mist-moment:nth-child(1) {
+  animation-delay: 0.45s;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__mist-moment:nth-child(2),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__mist-moment:nth-child(2) {
+  animation-delay: 0.6s;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__mist-moment:nth-child(3),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__mist-moment:nth-child(3) {
+  animation-delay: 0.75s;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__mist-caption,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__mist-caption {
+  animation: esi-ps-ooo-sub 0.6s var(--esi-ps-ease-out) 0.85s both;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab-live,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab-live {
+  animation: esi-ps-ooo-sub 0.55s var(--esi-ps-ease-out) 0.5s both;
+}
+
+/* After entrance: keep Mist breathing instead of a one-shot loop */
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__mist-pulse,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__mist-pulse {
+  animation:
+    esi-ps-mist-bloom 0.9s var(--esi-ps-ease-out) 0.35s both,
+    esi-ps-mist-breathe 2.8s ease-in-out 1.3s infinite;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__mist-moment span,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__mist-moment span {
+  animation: esi-ps-mist-line-live 2.6s ease-in-out infinite;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(1) span,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(1) span {
+  animation-delay: 0s;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(2) span,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(2) span {
+  animation-delay: 0.35s;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(3) span,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(3) span {
+  animation-delay: 0.7s;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__mist-moment i,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__mist-moment i {
+  animation: esi-ps-mist-dot-live 2.6s ease-in-out infinite;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(2) i,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(2) i {
+  animation-delay: 0.35s;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(3) i,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__mist-moment:nth-child(3) i {
+  animation-delay: 0.7s;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__collab-live,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__collab-live {
+  animation:
+    esi-ps-ooo-sub 0.55s var(--esi-ps-ease-out) 0.5s both,
+    esi-ps-collab-live-pulse 1.8s ease-in-out 1.1s infinite;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__collab--alive .esi-ps__collab-avatar--b,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab--alive .esi-ps__collab-avatar--b {
+  animation:
+    esi-ps-avatar-b 0.75s var(--esi-ps-ease-out) 0.18s both,
+    esi-ps-avatar-glow 2.4s ease-in-out 1.1s infinite;
 }
 
 /* Branch: trunk first, then fork into explore */
@@ -1093,7 +1610,7 @@
   animation: esi-ps-tag-in 0.55s var(--esi-ps-ease-out) 0.75s both;
 }
 
-/* Rail: fill past → present */
+/* Rail: fill past â†’ present */
 .esi-ps__rail-fill {
   position: absolute;
   left: 0.5rem;
@@ -1130,30 +1647,101 @@
   animation-delay: 0.85s;
 }
 
-/* CAD: handoff steps across tools */
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-app:nth-child(1) {
-  animation: esi-ps-cad-step 0.55s var(--esi-ps-ease-out) 0.08s both;
-}
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-arrow:nth-child(2) {
-  animation: esi-ps-cad-step 0.45s var(--esi-ps-ease-out) 0.22s both;
-}
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-app:nth-child(3) {
-  animation: esi-ps-cad-step 0.55s var(--esi-ps-ease-out) 0.36s both;
-}
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-arrow:nth-child(4) {
-  animation: esi-ps-cad-step 0.45s var(--esi-ps-ease-out) 0.5s both;
-}
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-app:nth-child(5) {
-  animation: esi-ps-cad-step 0.55s var(--esi-ps-ease-out) 0.64s both;
+/* Rail idle: now-node soft pulse */
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__rail-node--now,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__rail-node--now {
+  animation:
+    esi-ps-rail-node 0.45s var(--esi-ps-ease-out) 0.75s both,
+    esi-ps-now-idle 2.6s ease-in-out 1.4s infinite;
 }
 
-/* Compare: past / present split into view */
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__compare .esi-ps__lines:first-child {
+/* CAD: OOO core wakes, then tools land on one vault (one-shot) */
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-core,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-core {
+  animation: esi-ps-cad-core-in 0.85s var(--esi-ps-ease-out) 0.05s both;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-pulse,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-pulse {
+  animation: esi-ps-cad-pulse-ring 1.15s var(--esi-ps-ease-out) 0.2s both;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-flow .esi-ps__cad-app:nth-child(1),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-flow .esi-ps__cad-app:nth-child(1) {
+  animation: esi-ps-cad-app-land 0.7s var(--esi-ps-ease-out) 0.35s both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-flow .esi-ps__cad-arrow:nth-child(2),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-flow .esi-ps__cad-arrow:nth-child(2) {
+  animation: esi-ps-cad-arrow-draw 0.45s var(--esi-ps-ease-out) 0.52s both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-flow .esi-ps__cad-app:nth-child(3),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-flow .esi-ps__cad-app:nth-child(3) {
+  animation: esi-ps-cad-app-land 0.7s var(--esi-ps-ease-out) 0.62s both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-flow .esi-ps__cad-arrow:nth-child(4),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-flow .esi-ps__cad-arrow:nth-child(4) {
+  animation: esi-ps-cad-arrow-draw 0.45s var(--esi-ps-ease-out) 0.78s both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-flow .esi-ps__cad-app:nth-child(5),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-flow .esi-ps__cad-app:nth-child(5) {
+  animation: esi-ps-cad-app-land 0.7s var(--esi-ps-ease-out) 0.88s both;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-stack span,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-stack span {
+  animation: esi-ps-cad-stack-in 0.55s var(--esi-ps-ease-out) both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-stack span:nth-child(1),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-stack span:nth-child(1) {
+  animation-delay: 1.05s;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__cad-stack span:nth-child(2),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cad-stack span:nth-child(2) {
+  animation-delay: 1.18s;
+}
+
+/* Multiverse: two universes + OOO bridge (one-shot) */
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe:first-child {
+  animation: esi-ps-universe-in 0.75s var(--esi-ps-ease-out) 0.08s both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe--alt {
+  animation: esi-ps-universe-in 0.75s var(--esi-ps-ease-out) 0.42s both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe-bridge {
+  animation: esi-ps-bridge-draw 0.7s var(--esi-ps-ease-out) 0.28s both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe-bridge span {
+  animation: esi-ps-bridge-mark 0.55s var(--esi-ps-ease-out) 0.48s both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe .esi-ps__lines span {
+  animation: esi-ps-moment-in 0.55s var(--esi-ps-ease-out) both;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe:first-child .esi-ps__lines span:nth-child(1) {
+  animation-delay: 0.2s;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe:first-child .esi-ps__lines span:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe:first-child .esi-ps__lines span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe--alt .esi-ps__lines span:nth-child(1) {
+  animation-delay: 0.55s;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe--alt .esi-ps__lines span:nth-child(2) {
+  animation-delay: 0.65s;
+}
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__universe--alt .esi-ps__lines span:nth-child(3) {
+  animation-delay: 0.75s;
+}
+
+/* Legacy compare split (non-multiverse) */
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__compare:not(.esi-ps__compare--multiverse) .esi-ps__lines:first-child {
   --split: -0.85rem;
   animation: esi-ps-compare-split 0.7s var(--esi-ps-ease-out) 0.1s both;
 }
 
-.esi-ps__story .esi-ps__reveal.is-in .esi-ps__compare .esi-ps__lines:last-child {
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__compare:not(.esi-ps__compare--multiverse) .esi-ps__lines:last-child {
   --split: 0.85rem;
   animation: esi-ps-compare-split 0.7s var(--esi-ps-ease-out) 0.28s both;
 }
@@ -1173,10 +1761,15 @@
   display: block;
   height: 0.5rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--esi-ps-card-a, #fff) 35%, transparent),
+    color-mix(in srgb, var(--esi-ps-card-b, #fff) 18%, transparent)
+  );
   position: relative;
   padding-left: 1.2rem;
   transform-origin: left center;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--esi-ps-glow, transparent) 25%, transparent);
 }
 
 .esi-ps__lines span::before {
@@ -1188,8 +1781,10 @@
   height: 0.5rem;
   margin-top: -0.25rem;
   border-radius: 50%;
-  background: var(--esi-ps-ink);
-  box-shadow: 0 0 0 3px var(--esi-ps-accent-soft);
+  background: var(--esi-ps-card-b, #f5f5f7);
+  box-shadow:
+    0 0 0 3px var(--esi-ps-accent-soft),
+    0 0 10px color-mix(in srgb, var(--esi-ps-card-a, #fff) 55%, transparent);
 }
 
 .esi-ps__lines span:nth-child(1) {
@@ -1208,6 +1803,22 @@
   width: 56%;
 }
 
+.esi-ps__lines-now {
+  background: linear-gradient(
+    90deg,
+    var(--esi-ps-card-a, #fff),
+    color-mix(in srgb, var(--esi-ps-card-b, #fff) 70%, transparent)
+  ) !important;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--esi-ps-card-a, #fff) 45%, transparent);
+}
+
+.esi-ps__lines-now::before {
+  background: var(--esi-ps-card-a, #fff) !important;
+  box-shadow:
+    0 0 0 4px var(--esi-ps-accent-soft),
+    0 0 16px color-mix(in srgb, var(--esi-ps-card-a, #fff) 70%, transparent) !important;
+}
+
 /* Branch */
 .esi-ps__branch {
   position: relative;
@@ -1223,14 +1834,19 @@
   top: 0.4rem;
   bottom: 0.4rem;
   width: 2px;
-  background: rgba(255, 255, 255, 0.35);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--esi-ps-card-b, #fff) 55%, transparent),
+    color-mix(in srgb, var(--esi-ps-card-a, #fff) 80%, #fff)
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--esi-ps-glow, transparent) 60%, transparent);
 }
 
 .esi-ps__arm {
   position: absolute;
   left: 1.5rem;
   height: 2px;
-  background: rgba(255, 255, 255, 0.22);
+  background: color-mix(in srgb, var(--esi-ps-card-b, #fff) 45%, transparent);
   transform-origin: left center;
 }
 
@@ -1242,28 +1858,81 @@
 .esi-ps__arm--b {
   top: 5.3rem;
   width: 7.2rem;
-  background: #f5f5f7;
+  height: 3px;
+  background: linear-gradient(90deg, var(--esi-ps-card-a, #ffb45c), var(--esi-ps-card-b, #ffe0a8));
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--esi-ps-card-a, #ffb45c) 70%, transparent),
+    0 0 28px color-mix(in srgb, var(--esi-ps-glow, transparent) 50%, transparent);
 }
 
 .esi-ps__tag {
   position: absolute;
   left: 6.5rem;
   top: 1.7rem;
-  padding: 0.24rem 0.55rem;
+  padding: 0.28rem 0.65rem;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid color-mix(in srgb, var(--esi-ps-card-b, #fff) 35%, transparent);
   font-size: 0.6rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--esi-ps-muted);
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
 }
 
 .esi-ps__tag--alt {
-  top: 4.8rem;
+  top: 4.75rem;
   left: 9.1rem;
-  color: #f5f5f7;
-  border-color: rgba(255, 255, 255, 0.35);
+  color: #0a0a0b;
+  font-weight: 650;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--esi-ps-card-b, #ffe0a8), var(--esi-ps-card-a, #ffb45c));
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--esi-ps-card-a, #ffb45c) 55%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* Branch stays alive after draw */
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__arm--b,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__arm--b {
+  animation:
+    esi-ps-arm-grow 0.75s var(--esi-ps-ease-out) 0.55s both,
+    esi-ps-arm-pulse 2.4s ease-in-out 1.4s infinite;
+}
+
+.esi-ps__story .esi-ps__reveal.is-in .esi-ps__tag--alt,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__tag--alt {
+  animation:
+    esi-ps-tag-in 0.55s var(--esi-ps-ease-out) 0.75s both,
+    esi-ps-tag-glow 2.4s ease-in-out 1.4s infinite;
+}
+
+@keyframes esi-ps-arm-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+    box-shadow:
+      0 0 14px color-mix(in srgb, var(--esi-ps-card-a, #ffb45c) 70%, transparent),
+      0 0 28px color-mix(in srgb, var(--esi-ps-glow, transparent) 50%, transparent);
+  }
+  50% {
+    filter: brightness(1.25);
+    box-shadow:
+      0 0 22px color-mix(in srgb, var(--esi-ps-card-a, #ffb45c) 90%, transparent),
+      0 0 40px color-mix(in srgb, var(--esi-ps-glow, transparent) 80%, transparent);
+  }
+}
+
+@keyframes esi-ps-tag-glow {
+  0%,
+  100% {
+    transform: none;
+    filter: brightness(1);
+  }
+  50% {
+    transform: translateY(-1px) scale(1.03);
+    filter: brightness(1.08);
+  }
 }
 
 /* Dial */
@@ -1317,7 +1986,7 @@
   z-index: 1;
 }
 
-/* Compare */
+/* Compare / multiverse */
 .esi-ps__compare {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1331,6 +2000,55 @@
   max-width: none;
 }
 
+.esi-ps__compare--multiverse {
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: 22rem;
+}
+
+.esi-ps__universe {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.28);
+  opacity: 0;
+}
+
+.esi-ps__universe-label {
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-ps-faint);
+}
+
+.esi-ps__universe-bridge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  opacity: 0;
+  transform-origin: center;
+}
+
+.esi-ps__universe-bridge i {
+  width: 1px;
+  height: 0.85rem;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.esi-ps__universe-bridge span {
+  font-size: 0.55rem;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+  color: #f5f5f7;
+  opacity: 0;
+}
+
 /* CAD */
 .esi-ps__cad {
   display: flex;
@@ -1339,6 +2057,75 @@
   gap: 0.55rem;
   flex-wrap: wrap;
   z-index: 1;
+}
+
+.esi-ps__cad--alive {
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 20rem;
+}
+
+.esi-ps__cad-orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.esi-ps__cad-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  opacity: 0;
+}
+
+.esi-ps__cad-core {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 0.58rem;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  color: #f5f5f7;
+  opacity: 0;
+}
+
+.esi-ps__cad-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.esi-ps__cad-stack {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.esi-ps__cad-stack span {
+  display: inline-flex;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--esi-ps-muted);
+  opacity: 0;
 }
 
 .esi-ps__cad-app {
@@ -1351,6 +2138,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   color: #f5f5f7;
+  opacity: 0;
 }
 
 .esi-ps__cad-arrow {
@@ -1358,6 +2146,8 @@
   height: 2px;
   background: rgba(255, 255, 255, 0.35);
   position: relative;
+  opacity: 0;
+  transform-origin: left center;
 }
 
 .esi-ps__cad-arrow::after {
@@ -1380,7 +2170,12 @@
   z-index: 1;
 }
 
+.esi-ps__collab--alive {
+  max-width: 17rem;
+}
+
 .esi-ps__collab-people {
+  position: relative;
   display: flex;
   align-items: center;
 }
@@ -1405,12 +2200,22 @@
   margin-left: -0.55rem;
 }
 
+.esi-ps__collab-live {
+  margin-left: 0.65rem;
+  font-size: 0.58rem;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--esi-ps-muted);
+}
+
 .esi-ps__mist-pulse {
   width: 7.5rem;
   height: 2.5rem;
   border-radius: 999px;
   background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.18), transparent 70%);
   border: 1px solid rgba(255, 255, 255, 0.12);
+  transform-origin: center;
 }
 
 .esi-ps__mist-caption {
@@ -1458,8 +2263,15 @@
 .esi-ps__rail-node--now {
   left: auto;
   right: 8%;
-  background: #f5f5f7;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+  background: var(--esi-ps-card-a, #f5f5f7);
+  box-shadow:
+    0 0 0 3px var(--esi-ps-accent-soft),
+    0 0 16px color-mix(in srgb, var(--esi-ps-card-a, #fff) 60%, transparent);
+}
+
+.esi-ps__rail-fill {
+  background: linear-gradient(90deg, var(--esi-ps-card-b, #fff), var(--esi-ps-card-a, #fff)) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--esi-ps-glow, transparent) 55%, transparent);
 }
 
 .esi-ps__rail-label {
@@ -1546,9 +2358,9 @@
 }
 
 .esi-ps__model-chip--orwrd {
-  border-color: rgba(210, 175, 120, 0.4);
-  background: rgba(210, 175, 120, 0.12);
-  color: var(--esi-ps-accent, #e8dcc8);
+  border-color: rgba(245, 245, 247, 0.28);
+  background: rgba(245, 245, 247, 0.08);
+  color: var(--esi-ps-accent, #f5f5f7);
 }
 
 .esi-ps__model-plus {
@@ -1655,12 +2467,12 @@
 
 .esi-ps__suggest-bar--c {
   width: 94%;
-  background: linear-gradient(90deg, rgba(210, 175, 120, 0.45), rgba(245, 245, 247, 0.22));
+  background: linear-gradient(90deg, rgba(245, 245, 247, 0.45), rgba(245, 245, 247, 0.22));
 }
 
 .esi-ps__suggest-row--active .esi-ps__suggest-dot {
-  background: var(--esi-ps-accent, #e8dcc8);
-  box-shadow: 0 0 0 3px var(--esi-ps-accent-soft, rgba(200, 170, 120, 0.22));
+  background: var(--esi-ps-accent, #f5f5f7);
+  box-shadow: 0 0 0 3px var(--esi-ps-accent-soft, rgba(245, 245, 247, 0.22));
 }
 
 .esi-ps__suggest-hint {
@@ -1668,7 +2480,7 @@
   font-size: 0.58rem;
   font-weight: 650;
   letter-spacing: 0.16em;
-  color: var(--esi-ps-accent, #e8dcc8);
+  color: var(--esi-ps-accent, #f5f5f7);
   opacity: 0;
   transform: translateX(6px);
 }
@@ -1740,7 +2552,9 @@
 
 .esi-ps.is-entered .esi-ps__stage .esi-ps__arm--b {
   transform: scaleX(0);
-  animation: esi-ps-arm-draw 0.85s var(--esi-ps-ease-out) 0.7s both;
+  animation:
+    esi-ps-arm-draw 0.85s var(--esi-ps-ease-out) 0.7s both,
+    esi-ps-arm-pulse 2.4s ease-in-out 1.7s infinite;
 }
 
 .esi-ps.is-entered .esi-ps__stage .esi-ps__tag {
@@ -1750,7 +2564,9 @@
 }
 
 .esi-ps.is-entered .esi-ps__stage .esi-ps__tag--alt {
-  animation-delay: 1s;
+  animation:
+    esi-ps-pop-in 0.55s var(--esi-ps-ease-out) 1s both,
+    esi-ps-tag-glow 2.4s ease-in-out 1.7s infinite;
 }
 
 .esi-ps__scene.esi-ps__story .esi-ps__reveal.is-in .esi-ps__dial-arm {
@@ -1804,21 +2620,7 @@
   --i: 4;
 }
 
-/* Orwrd frames get a soft warm edge on reveal */
-.esi-ps[data-product="orwrd"] .esi-ps__story .esi-ps__reveal.is-in .esi-ps__frame {
-  border-color: rgba(210, 175, 120, 0.28);
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 0 40px rgba(190, 150, 95, 0.12);
-}
-
-.esi-ps[data-product="orwrd"] .esi-ps__stage {
-  border-color: rgba(210, 175, 120, 0.22);
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.4),
-    0 0 48px rgba(190, 150, 95, 0.1);
-}
+/* Per-product frame color is driven by --esi-ps-card-* tokens */
 
 @keyframes esi-ps-pop-in {
   from {
@@ -1894,6 +2696,189 @@
     opacity: 0;
   }
   to {
+    opacity: 1;
+  }
+}
+
+
+/* CAD build viewport (Orwrd: designing something) */
+.esi-ps__cadbuild {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.esi-ps__cadbuild-chrome {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 0.15rem;
+}
+
+.esi-ps__cadbuild-dots {
+  display: inline-flex;
+  gap: 0.28rem;
+}
+
+.esi-ps__cadbuild-dots i {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.esi-ps__cadbuild-dots i:nth-child(1) { background: rgba(255, 120, 100, 0.55); }
+.esi-ps__cadbuild-dots i:nth-child(2) { background: rgba(255, 200, 90, 0.5); }
+.esi-ps__cadbuild-dots i:nth-child(3) { background: rgba(120, 200, 120, 0.45); }
+
+.esi-ps__cadbuild-title {
+  flex: 1;
+  font-size: 0.62rem;
+  font-weight: 550;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.72);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.esi-ps__cadbuild-tool {
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--esi-ps-faint);
+}
+
+.esi-ps__cadbuild-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.esi-ps__cadbuild-caption {
+  margin: 0;
+  text-align: center;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-ps-faint);
+}
+
+.esi-ps__cadbuild-hint {
+  align-self: center;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 245, 247, 0.28);
+  background: rgba(245, 245, 247, 0.08);
+  font-size: 0.58rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--esi-ps-accent, #f5f5f7);
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.esi-ps__cadbuild-car path,
+.esi-ps__cadbuild-car circle,
+.esi-ps__cadbuild-car rect {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  opacity: 0.35;
+}
+
+.esi-ps__cadbuild-car--ghost path,
+.esi-ps__cadbuild-car--ghost circle,
+.esi-ps__cadbuild-car--ghost rect {
+  stroke: rgba(245, 245, 247, 0.55) !important;
+  fill: rgba(245, 245, 247, 0.06) !important;
+}
+
+.esi-ps__cadbuild-car--hot path,
+.esi-ps__cadbuild-car--hot circle,
+.esi-ps__cadbuild-car--hot rect {
+  stroke: rgba(245, 245, 247, 0.95) !important;
+}
+
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car--build path,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car--build circle,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car--build rect,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car path,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car circle,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car rect {
+  animation: esi-ps-cad-draw 1.15s var(--esi-ps-ease-out) both;
+}
+
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car--build path:nth-child(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car path:nth-child(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car circle:nth-child(1) {
+  animation-delay: 0.12s;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car--build path:nth-child(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car path:nth-child(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car circle:nth-child(2) {
+  animation-delay: 0.22s;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car--build path:nth-child(3),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car path:nth-child(3),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car circle:nth-child(3) {
+  animation-delay: 0.34s;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car--build path:nth-child(n+4),
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-car--build rect,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car path:nth-child(n+4),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car rect {
+  animation-delay: 0.48s;
+}
+
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car--ghost path,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car--ghost circle,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-car--ghost rect {
+  animation-delay: 0.55s;
+}
+
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-hint {
+  animation: esi-ps-pop-in 0.65s var(--esi-ps-ease-out) 0.85s both;
+}
+
+.esi-ps__model-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+  z-index: 1;
+}
+
+.esi-ps__model--overlay {
+  position: absolute;
+  left: 50%;
+  bottom: 2.4rem;
+  transform: translateX(-50%);
+  width: min(100%, 17rem);
+  padding: 0.55rem 0.65rem;
+  border-radius: 12px;
+  background: rgba(10, 10, 11, 0.78);
+  border: 1px solid rgba(245, 245, 247, 0.22);
+  backdrop-filter: blur(10px);
+  gap: 0.45rem 0.55rem;
+}
+
+@keyframes esi-ps-cad-draw {
+  0% {
+    stroke-dashoffset: 420;
+    opacity: 0.2;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
     opacity: 1;
   }
 }
@@ -2033,31 +3018,1421 @@
   padding: 1.25rem 1.3rem;
   border-radius: 18px;
   border: 1px solid var(--esi-ps-line);
-  background: rgba(255, 255, 255, 0.03);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015)),
+    rgba(255, 255, 255, 0.03);
   text-decoration: none;
   color: var(--esi-ps-ink);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   transition:
-    transform 0.3s var(--esi-ps-ease),
-    border-color 0.3s ease,
-    background 0.3s ease,
-    box-shadow 0.3s var(--esi-ps-ease);
+    transform 0.4s var(--esi-ps-ease-cinema),
+    border-color 0.35s ease,
+    background 0.35s ease,
+    box-shadow 0.4s var(--esi-ps-ease-cinema);
+}
+
+.esi-ps__next-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  opacity: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .esi-ps__next-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  transform: translateY(-5px) scale(1.015);
+  border-color: rgba(255, 255, 255, 0.26);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+    rgba(255, 255, 255, 0.05);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.42);
+}
+
+.esi-ps__next-card:hover::after {
+  animation: esi-ps-frame-sweep 0.95s var(--esi-ps-ease-drift) both;
 }
 
 .esi-ps__next-name {
   font-size: 0.72rem;
   font-weight: 650;
   letter-spacing: 0.16em;
+  position: relative;
+  z-index: 1;
 }
 
 .esi-ps__next-blurb {
   font-size: 0.9rem;
   line-height: 1.4;
   color: var(--esi-ps-muted);
+  position: relative;
+  z-index: 1;
+}
+
+
+/* Higgsfield media stills inside CAD chrome */
+.esi-ps__cadbuild--media {
+  max-width: 26rem;
+}
+
+.esi-ps__cadbuild-media {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.45);
+  aspect-ratio: 16 / 9;
+}
+
+.esi-ps__cadbuild-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.03);
+}
+
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-img,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-img {
+  animation: esi-ps-cad-media-in 1.05s var(--esi-ps-ease-out) 0.12s both;
+}
+
+.esi-ps__cadbuild-credit {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.45rem;
+  padding: 0.18rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 0.52rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+@keyframes esi-ps-cad-media-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-ps.is-entered .esi-ps__stage .esi-ps__cadbuild-img,
+  .esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadbuild-img {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* ── Feature-first CAD stages: each scene explains a different product meaning ── */
+.esi-ps__visual--media { width: 100%; }
+
+.esi-ps__frame--media {
+  padding: 0;
+  min-height: clamp(320px, 48vw, 520px);
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+}
+
+.esi-ps__stage .esi-ps__frame--media {
+  min-height: clamp(360px, 52vw, 560px);
+}
+
+.esi-ps__cadmedia {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 40%, #17171b 0%, #0a0a0b 70%);
+  display: flex;
+  flex-direction: column;
+}
+
+.esi-ps__cadchrome {
+  position: relative;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.7rem 0.2rem;
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.esi-ps.is-entered .esi-ps__stage .esi-ps__cadchrome,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__cadchrome {
+  animation: esi-ps-ui-in 0.4s var(--esi-ps-ease-snap) 0.04s both;
+}
+
+.esi-ps__cadchrome-dots { display: flex; gap: 0.25rem; }
+.esi-ps__cadchrome-dots span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(245, 245, 247, 0.25);
+}
+.esi-ps__cadchrome-dots span:nth-child(1) { background: #ff5f57; }
+.esi-ps__cadchrome-dots span:nth-child(2) { background: #febc2e; }
+.esi-ps__cadchrome-dots span:nth-child(3) { background: #28c840; }
+
+.esi-ps__cadchrome-file {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.05em;
+  color: rgba(245, 245, 247, 0.65);
+}
+
+.esi-ps__cadchrome-tool {
+  margin-left: auto;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 236, 208, 0.35);
+  background: rgba(168, 236, 208, 0.1);
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a8ecd0;
+}
+
+/* Banner: the feature meaning, always readable */
+.esi-ps__featbanner {
+  position: relative;
+  z-index: 7;
+  padding: 0.15rem 0.85rem 0.55rem;
+  flex-shrink: 0;
+  opacity: 0;
+}
+
+.esi-ps.is-entered .esi-ps__stage .esi-ps__featbanner,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__featbanner {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.12s both;
+}
+
+.esi-ps__featbanner-title {
+  margin: 0;
+  font-size: clamp(0.95rem, 2.2vw, 1.2rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #f5f5f7;
+}
+
+.esi-ps__featbanner-meaning {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: rgba(245, 245, 247, 0.62);
+  max-width: 36rem;
+}
+
+.esi-ps__carstage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 0.45rem 0.55rem;
+}
+
+.esi-ps__storystage {
+  position: absolute;
+  inset: 0;
+  padding: 0.35rem;
+}
+
+.esi-ps__panel-label {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.48);
+}
+
+.esi-ps__panel-label.is-hot { color: #a8ecd0; }
+.esi-ps__panel-label.is-bad { color: #ff8a84; }
+
+.esi-ps__car {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  display: block;
+}
+
+.esi-ps__car-ground,
+.esi-ps__car-body,
+.esi-ps__car-door,
+.esi-ps__car-hood,
+.esi-ps__car-glass,
+.esi-ps__car-wheel {
+  fill: none;
+  stroke: rgba(245, 245, 247, 0.9);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.esi-ps__car-ground { stroke: rgba(168, 236, 208, 0.55); stroke-width: 1.6; }
+.esi-ps__car-glass { stroke: rgba(170, 200, 255, 0.85); stroke-width: 1.8; }
+.esi-ps__car-door,
+.esi-ps__car-hood { stroke: rgba(245, 245, 247, 0.5); stroke-width: 1.5; }
+
+.esi-ps__car--solid path,
+.esi-ps__car--solid ellipse { opacity: 0; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--solid path,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--solid ellipse,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--solid path,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--solid ellipse {
+  animation: esi-ps-fade 0.45s ease 0.2s both;
+}
+
+.esi-ps__car--ghost path,
+.esi-ps__car--ghost ellipse {
+  stroke: rgba(168, 236, 208, 0.55);
+  stroke-dasharray: 5 4;
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--ghost path,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--ghost ellipse,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--ghost path,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--ghost ellipse {
+  animation: esi-ps-fade 0.5s ease 0.35s both;
+}
+
+.esi-ps__car--sketch path,
+.esi-ps__car--sketch ellipse {
+  stroke: rgba(245, 245, 247, 0.55);
+  stroke-width: 1.5;
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--sketch path,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--sketch ellipse,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--sketch path,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--sketch ellipse {
+  animation: esi-ps-fade 0.4s ease 0.2s both;
+}
+
+.esi-ps__car--broken path,
+.esi-ps__car--broken ellipse {
+  stroke: rgba(255, 120, 110, 0.8);
+  stroke-dasharray: 5 4;
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--broken path,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--broken ellipse,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--broken path,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--broken ellipse {
+  animation: esi-ps-fade 0.35s ease 0.15s both;
+}
+
+.esi-ps__car--draw path,
+.esi-ps__car--draw ellipse {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+}
+.esi-ps__car--draw .esi-ps__car-wheel {
+  stroke-dasharray: 280;
+  stroke-dashoffset: 280;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--draw .esi-ps__car-ground,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--draw .esi-ps__car-ground {
+  animation: esi-ps-stroke 0.5s var(--esi-ps-ease-out) 0.1s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--draw .esi-ps__car-body,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--draw .esi-ps__car-body {
+  animation: esi-ps-stroke 1s var(--esi-ps-ease-out) 0.25s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--draw .esi-ps__car-door,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--draw .esi-ps__car-door {
+  animation: esi-ps-stroke 0.65s var(--esi-ps-ease-out) 0.7s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--draw .esi-ps__car-hood,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--draw .esi-ps__car-hood {
+  animation: esi-ps-stroke 0.65s var(--esi-ps-ease-out) 0.85s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--draw .esi-ps__car-glass,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--draw .esi-ps__car-glass {
+  animation: esi-ps-stroke 0.7s var(--esi-ps-ease-out) 1s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--draw .esi-ps__car-wheel,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--draw .esi-ps__car-wheel {
+  animation: esi-ps-stroke-wheel 0.5s var(--esi-ps-ease-snap) 1.15s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__car--draw .esi-ps__car-wheel--front,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__car--draw .esi-ps__car-wheel--front {
+  animation-delay: 1.28s;
+}
+
+/* DESIGN */
+.esi-ps__storystage--design {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+.esi-ps__design-main { position: relative; min-width: 0; }
+.esi-ps__parttags { position: absolute; inset: 8% 2% 10%; pointer-events: none; }
+.esi-ps__parttag {
+  position: absolute;
+  padding: 0.18rem 0.4rem;
+  border-radius: 6px;
+  background: rgba(10, 10, 11, 0.75);
+  border: 1px solid rgba(255,255,255,0.14);
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+  opacity: 0;
+}
+.esi-ps__parttag--body { left: 18%; top: 28%; }
+.esi-ps__parttag--door { left: 40%; top: 52%; }
+.esi-ps__parttag--hood { right: 10%; top: 36%; }
+.esi-ps__parttag--glass { left: 48%; top: 18%; color: #aac8ff; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__parttag,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__parttag {
+  animation: esi-ps-pop 0.4s var(--esi-ps-ease-snap) both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__parttag--body,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__parttag--body { animation-delay: 0.45s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__parttag--door,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__parttag--door { animation-delay: 0.85s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__parttag--hood,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__parttag--hood { animation-delay: 1s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__parttag--glass,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__parttag--glass { animation-delay: 1.15s; }
+
+.esi-ps__buildsteps {
+  margin: 0;
+  padding: 0.4rem;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.esi-ps__buildsteps li {
+  font-size: 0.55rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245,245,247,0.3);
+  opacity: 0;
+}
+.esi-ps__buildsteps li.is-hot { color: #a8ecd0; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__buildsteps li,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__buildsteps li {
+  animation: esi-ps-pop 0.35s var(--esi-ps-ease-snap) both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__buildsteps li:nth-child(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__buildsteps li:nth-child(1) { animation-delay: 0.15s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__buildsteps li:nth-child(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__buildsteps li:nth-child(2) { animation-delay: 0.35s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__buildsteps li:nth-child(3),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__buildsteps li:nth-child(3) { animation-delay: 0.75s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__buildsteps li:nth-child(4),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__buildsteps li:nth-child(4) { animation-delay: 0.9s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__buildsteps li:nth-child(5),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__buildsteps li:nth-child(5) { animation-delay: 1.05s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__buildsteps li:nth-child(6),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__buildsteps li:nth-child(6) { animation-delay: 1.35s; }
+
+/* CAPTURE — split: design vs history */
+.esi-ps__capture-split {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 0.55rem;
+}
+.esi-ps__capture-work,
+.esi-ps__capture-history {
+  position: relative;
+  padding: 0.55rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__capture-work,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__capture-work {
+  animation: esi-ps-ui-in 0.5s var(--esi-ps-ease-out) 0.15s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__capture-history,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__capture-history {
+  animation: esi-ps-ui-in 0.5s var(--esi-ps-ease-out) 0.4s both;
+}
+.esi-ps__saveflash {
+  position: absolute;
+  right: 0.6rem;
+  top: 2rem;
+  padding: 0.28rem 0.5rem;
+  border-radius: 8px;
+  background: rgba(254, 188, 46, 0.18);
+  border: 1px solid rgba(254, 188, 46, 0.45);
+  color: #febc2e;
+  font-size: 0.58rem;
+  font-weight: 700;
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__saveflash,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__saveflash {
+  animation: esi-ps-pop 0.45s var(--esi-ps-ease-snap) 0.85s both;
+}
+.esi-ps__momentstack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.esi-ps__momentcard {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: 10px;
+  background: rgba(0,0,0,0.28);
+  border: 1px solid rgba(255,255,255,0.08);
+  opacity: 0;
+}
+.esi-ps__momentcard .esi-ps__car { width: 100%; max-width: 9rem; }
+.esi-ps__momentcard em {
+  font-style: normal;
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(245,245,247,0.5);
+}
+.esi-ps__momentcard.is-new {
+  border-color: rgba(168, 236, 208, 0.4);
+  background: rgba(168, 236, 208, 0.08);
+}
+.esi-ps__momentcard.is-new em { color: #a8ecd0; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__momentcard,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__momentcard {
+  animation: esi-ps-ui-in 0.4s var(--esi-ps-ease-out) both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__momentcard:nth-child(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__momentcard:nth-child(1) { animation-delay: 0.55s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__momentcard:nth-child(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__momentcard:nth-child(2) { animation-delay: 0.75s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__momentcard:nth-child(3),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__momentcard:nth-child(3) { animation-delay: 1.05s; }
+
+/* OOO stack */
+.esi-ps__ooo-stack {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 0.5rem;
+}
+.esi-ps__ooo-car,
+.esi-ps__ooo-engine {
+  padding: 0.5rem 0.65rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps__ooo-car .esi-ps__car { max-width: 22rem; margin: 0 auto; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__ooo-car,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__ooo-car {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.15s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__ooo-engine,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__ooo-engine {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.4s both;
+}
+.esi-ps__ooo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+.esi-ps__ooo-cell {
+  padding: 0.45rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid rgba(168, 236, 208, 0.28);
+  background: rgba(168, 236, 208, 0.07);
+  opacity: 0;
+}
+.esi-ps__ooo-cell strong {
+  display: block;
+  font-size: 0.68rem;
+  color: #a8ecd0;
+}
+.esi-ps__ooo-cell small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.58rem;
+  color: rgba(245,245,247,0.5);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__ooo-cell,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__ooo-cell {
+  animation: esi-ps-pop 0.4s var(--esi-ps-ease-snap) both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__ooo-cell:nth-child(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__ooo-cell:nth-child(1) { animation-delay: 0.55s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__ooo-cell:nth-child(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__ooo-cell:nth-child(2) { animation-delay: 0.7s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__ooo-cell:nth-child(3),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__ooo-cell:nth-child(3) { animation-delay: 0.85s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__ooo-cell:nth-child(4),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__ooo-cell:nth-child(4) { animation-delay: 1s; }
+
+/* RETURN */
+.esi-ps__return-board {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.45rem;
+  align-items: center;
+}
+.esi-ps__return-now,
+.esi-ps__return-past {
+  padding: 0.5rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps__return-past {
+  border-color: rgba(168, 236, 208, 0.35);
+  background: rgba(168, 236, 208, 0.06);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__return-now,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__return-now {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.1s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__return-past,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__return-past {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.9s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__return-fade,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__return-fade {
+  animation: esi-ps-dim 1.2s var(--esi-ps-ease-cinema) 0.5s both;
+}
+.esi-ps__return-dialwrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  opacity: 0;
+}
+.esi-ps__return-dialwrap em {
+  font-style: normal;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(245,245,247,0.45);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__return-dialwrap,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__return-dialwrap {
+  animation: esi-ps-pop 0.45s var(--esi-ps-ease-snap) 0.35s both;
+}
+.esi-ps__feat-dial {
+  position: relative;
+  width: 4.6rem;
+  height: 4.6rem;
+  border-radius: 50%;
+  border: 2px solid rgba(245,245,247,0.28);
+  display: grid;
+  place-items: center;
+}
+.esi-ps__feat-dial i {
+  position: absolute;
+  width: 2px;
+  height: 1.55rem;
+  background: #a8ecd0;
+  top: 0.55rem;
+  left: 50%;
+  transform-origin: bottom center;
+  transform: translateX(-50%) rotate(-110deg);
+}
+.esi-ps__feat-dial b {
+  position: absolute;
+  top: -1.1rem;
+  font-size: 0.5rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245,245,247,0.45);
+}
+.esi-ps__feat-dial span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8ecd0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__feat-dial i,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__feat-dial i {
+  animation: esi-ps-dial 1.2s var(--esi-ps-ease-cinema) 0.5s both;
+}
+
+/* COLLAB */
+.esi-ps__collab-board {
+  height: calc(100% - 1.6rem);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+.esi-ps__collab-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.58rem;
+  color: rgba(245,245,247,0.65);
+  opacity: 0;
+}
+.esi-ps__avatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(245,245,247,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.esi-ps__avatar.is-y {
+  background: rgba(126, 182, 255, 0.2);
+  border-color: rgba(126, 182, 255, 0.45);
+  color: #7eb6ff;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab-person--a,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__collab-person--a {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.2s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab-person--y,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__collab-person--y {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.45s both;
+}
+.esi-ps__collab-car {
+  position: relative;
+  padding: 0.5rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab-car,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__collab-car {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.15s both;
+}
+.esi-ps__hotpart {
+  position: absolute;
+  border: 1.5px solid rgba(126, 182, 255, 0.7);
+  border-radius: 6px;
+  opacity: 0;
+}
+.esi-ps__hotpart--door { left: 34%; top: 42%; width: 22%; height: 24%; }
+.esi-ps__hotpart--hood {
+  right: 12%; top: 34%; width: 18%; height: 26%;
+  border-color: rgba(245,245,247,0.65);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__hotpart--door,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__hotpart--door {
+  animation: esi-ps-pop 0.4s var(--esi-ps-ease-snap) 0.7s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__hotpart--hood,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__hotpart--hood {
+  animation: esi-ps-pop 0.4s var(--esi-ps-ease-snap) 0.95s both;
+}
+.esi-ps__feat-cursor {
+  position: absolute;
+  opacity: 0;
+}
+.esi-ps__feat-cursor svg {
+  width: 16px; height: 16px;
+  fill: currentColor;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));
+}
+.esi-ps__feat-cursor--a { left: 38%; top: 50%; color: #f5f5f7; }
+.esi-ps__feat-cursor--y { left: 68%; top: 36%; color: #7eb6ff; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__feat-cursor--a,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__feat-cursor--a {
+  animation: esi-ps-cursor-a 2.4s var(--esi-ps-ease-cinema) 0.55s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__feat-cursor--y,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__feat-cursor--y {
+  animation: esi-ps-cursor-y 2.4s var(--esi-ps-ease-cinema) 0.75s both;
+}
+.esi-ps__collab-note {
+  margin: 0.45rem 0 0;
+  text-align: center;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  color: rgba(245,245,247,0.5);
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__collab-note,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__collab-note {
+  animation: esi-ps-fade 0.4s ease 1.2s both;
+}
+
+/* LINE chronicle */
+.esi-ps__chronicle {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  height: calc(100% - 1.4rem);
+}
+.esi-ps__chron-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  padding: 0.45rem 0.3rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+  transform: translateY(12px);
+}
+.esi-ps__chron-item.is-now {
+  border-color: rgba(168, 236, 208, 0.4);
+  background: rgba(168, 236, 208, 0.08);
+}
+.esi-ps__chron-item span {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(245,245,247,0.55);
+}
+.esi-ps__chron-item.is-now span { color: #a8ecd0; }
+.esi-ps__chron-item small {
+  font-size: 0.55rem;
+  color: rgba(245,245,247,0.4);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-item,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-item {
+  animation: esi-ps-ui-in 0.5s var(--esi-ps-ease-out) both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-item:nth-child(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-item:nth-child(1) { animation-delay: 0.15s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-item:nth-child(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-item:nth-child(2) { animation-delay: 0.4s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-item:nth-child(3),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-item:nth-child(3) { animation-delay: 0.65s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-item:nth-child(4),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-item:nth-child(4) { animation-delay: 0.9s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-item .esi-ps__car path,
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-item .esi-ps__car ellipse,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-item .esi-ps__car path,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-item .esi-ps__car ellipse {
+  animation: none;
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+.esi-ps__chron-rail {
+  margin-top: 0.55rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  height: 3px;
+}
+.esi-ps__chron-rail i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(245,245,247,0.18);
+  opacity: 0;
+  transform: scaleX(0.2);
+  transform-origin: left;
+}
+.esi-ps__chron-rail i.is-now { background: #a8ecd0; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-rail i,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-rail i {
+  animation: esi-ps-line-grow 0.55s var(--esi-ps-ease-out) both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-rail i:nth-child(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-rail i:nth-child(1) { animation-delay: 0.25s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-rail i:nth-child(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-rail i:nth-child(2) { animation-delay: 0.5s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-rail i:nth-child(3),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-rail i:nth-child(3) { animation-delay: 0.75s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__chron-rail i:nth-child(4),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__chron-rail i:nth-child(4) { animation-delay: 1s; }
+
+/* INHERIT */
+.esi-ps__inherit-board {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.45rem;
+  align-items: center;
+}
+.esi-ps__inherit-card {
+  padding: 0.55rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps__inherit-card.is-next {
+  border-color: rgba(168, 236, 208, 0.35);
+  background: rgba(168, 236, 208, 0.06);
+}
+.esi-ps__inherit-card small {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.58rem;
+  color: rgba(245,245,247,0.45);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__inherit-card:not(.is-next),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__inherit-card:not(.is-next) {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.15s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__inherit-card.is-next,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__inherit-card.is-next {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.55s both;
+}
+.esi-ps__inherit-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  opacity: 0;
+}
+.esi-ps__inherit-arrow span {
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a8ecd0;
+  padding: 0.35rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 236, 208, 0.35);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__inherit-arrow,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__inherit-arrow {
+  animation: esi-ps-pop 0.4s var(--esi-ps-ease-snap) 0.4s both;
+}
+
+/* MODEL */
+.esi-ps__model-board {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 0.9fr auto 1.1fr;
+  gap: 0.45rem;
+  align-items: center;
+}
+.esi-ps__model-col {
+  padding: 0.5rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps__model-col.is-future {
+  border-color: rgba(168, 236, 208, 0.35);
+  background: rgba(168, 236, 208, 0.06);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__model-col:not(.is-future),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__model-col:not(.is-future) {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.15s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__model-col.is-future,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__model-col.is-future {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.7s both;
+}
+.esi-ps__model-mem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.esi-ps__model-mem .esi-ps__car { opacity: 0.7; }
+.esi-ps__model-bridge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  opacity: 0;
+}
+.esi-ps__model-bridge span {
+  padding: 0.25rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.14);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+}
+.esi-ps__model-bridge .is-hot {
+  border-color: rgba(168, 236, 208, 0.4);
+  color: #a8ecd0;
+}
+.esi-ps__model-bridge em { font-style: normal; color: rgba(245,245,247,0.45); }
+.esi-ps__model-bridge i {
+  width: 2px;
+  height: 1.8rem;
+  background: linear-gradient(#a8ecd0, transparent);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__model-bridge,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__model-bridge {
+  animation: esi-ps-pop 0.4s var(--esi-ps-ease-snap) 0.45s both;
+}
+
+/* SUGGEST */
+.esi-ps__suggest-board {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  gap: 0.5rem;
+}
+.esi-ps__suggest-main,
+.esi-ps__suggest-opts {
+  padding: 0.5rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__suggest-main,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__suggest-main {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.15s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__suggest-opts,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__suggest-opts {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.4s both;
+}
+.esi-ps__suggest-card {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.45rem;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(168, 236, 208, 0.45);
+  background: rgba(168, 236, 208, 0.07);
+  text-align: left;
+  color: inherit;
+  cursor: default;
+  opacity: 0;
+}
+.esi-ps__suggest-card.is-alt {
+  border-color: rgba(170, 200, 255, 0.45);
+  background: rgba(170, 200, 255, 0.07);
+}
+.esi-ps__suggest-card strong {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.68rem;
+  color: #a8ecd0;
+}
+.esi-ps__suggest-card.is-alt strong { color: #aac8ff; }
+.esi-ps__suggest-card small {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.55rem;
+  color: rgba(245,245,247,0.45);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__suggest-card,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__suggest-card {
+  animation: esi-ps-pop 0.4s var(--esi-ps-ease-snap) both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__suggest-card:nth-of-type(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__suggest-card:nth-of-type(1) { animation-delay: 0.65s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__suggest-card:nth-of-type(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__suggest-card:nth-of-type(2) { animation-delay: 0.9s; }
+
+/* FORK tree */
+.esi-ps__fork-tree {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 0.35rem;
+  justify-items: center;
+}
+.esi-ps__fork-root {
+  width: min(55%, 16rem);
+  padding: 0.4rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__fork-root,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__fork-root {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) 0.15s both;
+}
+.esi-ps__fork-y {
+  width: 55%;
+  height: 1.4rem;
+  border-left: 2px solid rgba(245,245,247,0.25);
+  border-right: 2px solid rgba(245,245,247,0.25);
+  border-top: 2px solid rgba(245,245,247,0.25);
+  border-radius: 12px 12px 0 0;
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__fork-y,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__fork-y {
+  animation: esi-ps-fade 0.4s ease 0.45s both;
+}
+.esi-ps__fork-arms {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+.esi-ps__fork-arm {
+  padding: 0.45rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps__fork-arm.is-fork {
+  border-color: rgba(168, 236, 208, 0.35);
+  background: rgba(168, 236, 208, 0.06);
+}
+.esi-ps__fork-arm small {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.55rem;
+  color: rgba(168, 236, 208, 0.75);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__fork-arm:not(.is-fork),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__fork-arm:not(.is-fork) {
+  animation: esi-ps-fork-left 0.55s var(--esi-ps-ease-out) 0.6s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__fork-arm.is-fork,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__fork-arm.is-fork {
+  animation: esi-ps-fork-right 0.55s var(--esi-ps-ease-out) 0.8s both;
+}
+
+/* HANDOFF */
+.esi-ps__handoff-row {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 0.3rem;
+  align-items: center;
+}
+.esi-ps__appframe {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps__appframe header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+  font-size: 0.55rem;
+}
+.esi-ps__appframe header b { color: #f5f5f7; }
+.esi-ps__appframe header em {
+  font-style: normal;
+  color: rgba(245,245,247,0.45);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__appframe,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__appframe {
+  animation: esi-ps-ui-in 0.45s var(--esi-ps-ease-out) both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__appframe:nth-of-type(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__appframe:nth-of-type(1) { animation-delay: 0.15s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__appframe:nth-of-type(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__appframe:nth-of-type(2) { animation-delay: 0.45s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__appframe:nth-of-type(3),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__appframe:nth-of-type(3) { animation-delay: 0.75s; }
+.esi-ps__handoff-link {
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8ecd0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__handoff-link,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__handoff-link {
+  animation: esi-ps-fade 0.4s ease 0.5s both;
+}
+
+/* MULTIVERSE */
+.esi-ps__universe-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  height: calc(100% - 1.5rem);
+}
+.esi-ps__universe {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps__universe small {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-size: 0.55rem;
+  color: rgba(245,245,247,0.45);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__universe,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__universe {
+  animation: esi-ps-ui-in 0.5s var(--esi-ps-ease-out) both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__universe:nth-child(1),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__universe:nth-child(1) { animation-delay: 0.15s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__universe:nth-child(2),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__universe:nth-child(2) { animation-delay: 0.4s; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__universe:nth-child(3),
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__universe:nth-child(3) { animation-delay: 0.65s; }
+.esi-ps__universe-note {
+  margin: 0.45rem 0 0;
+  text-align: center;
+  font-size: 0.62rem;
+  color: rgba(245,245,247,0.5);
+  opacity: 0;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__universe-note,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__universe-note {
+  animation: esi-ps-fade 0.4s ease 1s both;
+}
+
+/* RESTORE */
+.esi-ps__restore-board {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.45rem;
+  align-items: center;
+}
+.esi-ps__restore-card {
+  padding: 0.55rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  opacity: 0;
+}
+.esi-ps__restore-card.is-bad {
+  border-color: rgba(255, 120, 110, 0.4);
+  background: rgba(255, 80, 70, 0.08);
+}
+.esi-ps__restore-card.is-good {
+  border-color: rgba(168, 236, 208, 0.4);
+  background: rgba(168, 236, 208, 0.08);
+}
+.esi-ps__restore-card small {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.55rem;
+  color: rgba(245,245,247,0.45);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__restore-card.is-bad,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__restore-card.is-bad {
+  animation: esi-ps-shake-out 1.3s var(--esi-ps-ease-cinema) 0.2s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__restore-card.is-good,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__restore-card.is-good {
+  animation: esi-ps-land-in 0.7s var(--esi-ps-ease-out) 0.95s both;
+}
+.esi-ps__restore-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  opacity: 0;
+}
+.esi-ps__restore-action span,
+.esi-ps__restore-action strong {
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.esi-ps__restore-action span { color: rgba(245,245,247,0.45); }
+.esi-ps__restore-action strong { color: #a8ecd0; }
+.esi-ps__restore-action i {
+  width: 2px;
+  height: 2rem;
+  background: linear-gradient(rgba(245,245,247,0.2), #a8ecd0);
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__restore-action,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__restore-action {
+  animation: esi-ps-pop 0.4s var(--esi-ps-ease-snap) 0.55s both;
+}
+
+/* REVIEW */
+.esi-ps__review-board {
+  position: relative;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+}
+.esi-ps__review-board .esi-ps__car { max-width: 28rem; }
+.esi-ps__review-pin {
+  position: absolute;
+  max-width: 9.5rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 12px;
+  background: rgba(10, 10, 11, 0.9);
+  border: 1px solid rgba(255,255,255,0.16);
+  opacity: 0;
+}
+.esi-ps__review-pin b {
+  display: block;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a8ecd0;
+}
+.esi-ps__review-pin p {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  color: #f5f5f7;
+  line-height: 1.3;
+}
+.esi-ps__review-pin--1 { left: 8%; top: 18%; }
+.esi-ps__review-pin--2 { right: 6%; top: 42%; }
+.esi-ps.is-entered .esi-ps__stage .esi-ps__review-pin--1,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__review-pin--1 {
+  animation: esi-ps-pop 0.45s var(--esi-ps-ease-snap) 0.55s both;
+}
+.esi-ps.is-entered .esi-ps__stage .esi-ps__review-pin--2,
+.esi-ps__scene.esi-ps__reveal.is-in .esi-ps__review-pin--2 {
+  animation: esi-ps-pop 0.45s var(--esi-ps-ease-snap) 0.85s both;
+}
+
+.esi-ps__media-fallback {
+  margin: 0;
+  color: var(--esi-ps-faint);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@keyframes esi-ps-stroke { to { stroke-dashoffset: 0; } }
+@keyframes esi-ps-stroke-wheel { to { stroke-dashoffset: 0; } }
+@keyframes esi-ps-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes esi-ps-dim {
+  from { opacity: 1; filter: none; }
+  to { opacity: 0.28; filter: grayscale(0.4); }
+}
+@keyframes esi-ps-ui-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes esi-ps-pop {
+  0% { opacity: 0; transform: scale(0.88); }
+  70% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes esi-ps-dial {
+  from { transform: translateX(-50%) rotate(-110deg); }
+  to { transform: translateX(-50%) rotate(-35deg); }
+}
+@keyframes esi-ps-cursor-a {
+  0% { opacity: 0; transform: translate(0,0); }
+  20% { opacity: 1; }
+  100% { opacity: 0.9; transform: translate(12%, -6%); }
+}
+@keyframes esi-ps-cursor-y {
+  0% { opacity: 0; transform: translate(0,0); }
+  20% { opacity: 1; }
+  100% { opacity: 0.9; transform: translate(-10%, 14%); }
+}
+@keyframes esi-ps-line-grow {
+  from { opacity: 0; transform: scaleX(0.2); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+@keyframes esi-ps-fork-left {
+  from { opacity: 0; transform: translateX(12%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes esi-ps-fork-right {
+  from { opacity: 0; transform: translateX(-12%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes esi-ps-shake-out {
+  0% { opacity: 1; transform: none; }
+  20% { transform: translateX(-3px); }
+  40% { transform: translateX(3px); }
+  100% { opacity: 0.25; transform: scale(0.96); filter: grayscale(0.5); }
+}
+@keyframes esi-ps-land-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 720px) {
+  .esi-ps__capture-split,
+  .esi-ps__suggest-board,
+  .esi-ps__return-board,
+  .esi-ps__inherit-board,
+  .esi-ps__model-board,
+  .esi-ps__restore-board,
+  .esi-ps__handoff-row,
+  .esi-ps__storystage--design {
+    grid-template-columns: 1fr;
+  }
+  .esi-ps__buildsteps { display: none; }
+  .esi-ps__handoff-link { writing-mode: horizontal-tb; transform: none; text-align: center; }
+  .esi-ps__chronicle { grid-template-columns: 1fr 1fr; }
+  .esi-ps__universe-row { grid-template-columns: 1fr; }
+  .esi-ps__collab-board { grid-template-columns: 1fr; }
+  .esi-ps__collab-person { flex-direction: row; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-ps__cadmedia * { animation: none !important; }
+  .esi-ps__cadchrome,
+  .esi-ps__featbanner,
+  .esi-ps__car path,
+  .esi-ps__car ellipse,
+  .esi-ps__capture-work,
+  .esi-ps__capture-history,
+  .esi-ps__momentcard,
+  .esi-ps__ooo-car,
+  .esi-ps__ooo-engine,
+  .esi-ps__ooo-cell,
+  .esi-ps__chron-item,
+  .esi-ps__inherit-card,
+  .esi-ps__appframe,
+  .esi-ps__universe,
+  .esi-ps__fork-arm,
+  .esi-ps__fork-root,
+  .esi-ps__suggest-card,
+  .esi-ps__restore-card,
+  .esi-ps__review-pin {
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
 }

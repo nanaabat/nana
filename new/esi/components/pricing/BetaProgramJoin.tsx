@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
 import {
   BetaIntroScheduler,
   type IntroBooking,
 } from "@/components/pricing/BetaIntroScheduler";
+import { composeE164, isValidPhoneParts } from "@/lib/phone/country-codes";
 import { betaProgramCopy } from "@/lib/pricing/beta-program";
 
 type Props = {
   userEmail?: string | null;
   schedulerConfigured?: boolean;
-  /** Where to send users who want to skip beta apply (e.g. after free signup). */
   skipHref?: string | null;
 };
 
@@ -21,15 +22,20 @@ function isValidEmail(value: string): boolean {
 
 export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHref }: Props) {
   const [email, setEmail] = useState(userEmail ?? "");
+  const [phoneCountry, setPhoneCountry] = useState("US");
+  const [phoneNational, setPhoneNational] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [booking, setBooking] = useState<IntroBooking | null>(null);
 
   const emailValid = isValidEmail(email);
+  const phoneValid = isValidPhoneParts(phoneCountry, phoneNational);
+  const phoneE164 = composeE164(phoneCountry, phoneNational);
+  const contactReady = emailValid && phoneValid;
   const callBooked = Boolean(booking);
   const canSubmit =
-    emailValid && callBooked && schedulerConfigured && !loading && !submitted;
+    contactReady && callBooked && schedulerConfigured && !loading && !submitted;
 
   const onBooked = useCallback((next: IntroBooking) => {
     setBooking(next);
@@ -55,7 +61,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSubmit || !booking) return;
+    if (!canSubmit || !booking || !phoneE164) return;
 
     setError(null);
     setLoading(true);
@@ -65,6 +71,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: email.trim(),
+          phone: phoneE164,
           bookingId: booking.id,
         }),
       });
@@ -88,6 +95,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
           <p className="esi-beta-program__kicker">{betaProgramCopy.kicker}</p>
           <h1 className="esi-careers-hero-grid__line">{betaProgramCopy.title}</h1>
           <p className="esi-careers-hero-grid__body">{betaProgramCopy.lede}</p>
+          <p className="esi-careers-hero-grid__body">{betaProgramCopy.betaDiscountNote}</p>
           {!submitted ? (
             <a href="#apply" className="esi-careers-hero-grid__cta">
               {betaProgramCopy.applyCta}
@@ -119,20 +127,20 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
           <form onSubmit={submit} className="esi-beta-program__form">
             <section
-              className={`esi-beta-program__step${emailValid ? " is-complete" : " is-active"}`}
+              className={`esi-beta-program__step${contactReady ? " is-complete" : " is-active"}`}
               aria-labelledby="beta-email-heading"
             >
               <div className="esi-beta-program__step-head">
                 <span className="esi-beta-program__step-num" aria-hidden>
-                  {emailValid ? "✓" : "1"}
+                  {contactReady ? "✓" : "1"}
                 </span>
                 <h3 id="beta-email-heading" className="esi-beta-program__step-title">
-                  Your email
+                  Your contact
                 </h3>
               </div>
               <div className="esi-beta-program__step-body">
                 <label className="esi-careers-field">
-                  <span className="sr-only">{betaProgramCopy.emailLabel}</span>
+                  <span className="esi-careers-field__label">{betaProgramCopy.emailLabel}</span>
                   <input
                     type="email"
                     value={email}
@@ -144,12 +152,21 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
                   />
                 </label>
                 <p className="esi-beta-program__hint">{betaProgramCopy.emailHint}</p>
+                <PhoneCountryInput
+                  countryCode={phoneCountry}
+                  nationalNumber={phoneNational}
+                  onCountryChange={setPhoneCountry}
+                  onNationalChange={setPhoneNational}
+                  label={betaProgramCopy.phoneLabel}
+                  hint={betaProgramCopy.phoneHint}
+                  id="beta-phone"
+                />
               </div>
             </section>
 
             <section
               className={`esi-beta-program__step${
-                callBooked ? " is-complete" : emailValid ? " is-active" : " is-pending"
+                callBooked ? " is-complete" : contactReady ? " is-active" : " is-pending"
               }`}
               aria-labelledby="beta-calendar-heading"
             >
@@ -166,8 +183,12 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
                 {!schedulerConfigured ? (
                   <p className="esi-beta-program__alert">{betaProgramCopy.calendarMissing}</p>
-                ) : !emailValid ? (
-                  <p className="esi-beta-program__hint">{betaProgramCopy.calendarNeedEmail}</p>
+                ) : !contactReady ? (
+                  <p className="esi-beta-program__hint">
+                    {!emailValid
+                      ? betaProgramCopy.calendarNeedEmail
+                      : betaProgramCopy.contactNeedPhone}
+                  </p>
                 ) : (
                   <BetaIntroScheduler
                     email={email.trim().toLowerCase()}
@@ -191,9 +212,11 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
               <p id="beta-submit-hint" className="esi-beta-program__hint esi-beta-program__submit-hint">
                 {!emailValid
                   ? betaProgramCopy.submitNeedEmail
-                  : !callBooked
-                    ? betaProgramCopy.submitNeedCall
-                    : "Both steps complete. Send when ready."}
+                  : !phoneValid
+                    ? betaProgramCopy.contactNeedPhone
+                    : !callBooked
+                      ? betaProgramCopy.submitNeedCall
+                      : "Both steps complete. Send when ready."}
               </p>
               {error ? <p className="esi-careers-apply__error">{error}</p> : null}
             </div>
@@ -211,9 +234,9 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
       {skipHref ? (
         <p className="esi-beta-program__skip">
-          Free account ready?{" "}
+          Prefer Free for now?{" "}
           <Link href={skipHref} className="esi-beta-program__footer-link">
-            Continue to your portfolio
+            Continue to your dashboard
             <span aria-hidden> →</span>
           </Link>
         </p>

@@ -4,130 +4,41 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ProductChapter, ProductPageData, ProductSlug } from "@/lib/product/product-pages";
 import { productNavLinks } from "@/lib/nav/site-nav";
+import { hasProductMedia } from "@/lib/product/product-media";
+import { ProductCadMedia } from "@/components/product/ProductCadMedia";
 
 type Props = {
   product: ProductPageData;
 };
 
-function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPageData["hero"]["visual"] }) {
+function SceneVisual({
+  visual,
+  productSlug,
+  sceneId,
+  priority = false,
+}: {
+  visual: ProductChapter["visual"] | ProductPageData["hero"]["visual"];
+  productSlug: ProductSlug;
+  sceneId: string;
+  priority?: boolean;
+}) {
+  const useMedia = hasProductMedia(productSlug, sceneId);
+
   return (
-    <div className={`esi-ps__visual esi-ps__visual--${visual}`} aria-hidden>
-      <div className="esi-ps__frame">
-        <div className="esi-ps__frame-glow" />
-        {visual === "timeline" ? (
-          <div className="esi-ps__lines esi-ps__lines--story">
-            <span data-moment="1" />
-            <span data-moment="2" />
-            <span data-moment="3" />
-            <span data-moment="4" />
-            <span data-moment="5" className="esi-ps__lines-now" />
-          </div>
-        ) : null}
-        {visual === "anywhere" ? (
-          <div className="esi-ps__rail">
-            <i className="esi-ps__rail-track" />
-            <i className="esi-ps__rail-fill" />
-            <span className="esi-ps__rail-node" />
-            <span className="esi-ps__rail-node esi-ps__rail-node--mid" />
-            <span className="esi-ps__rail-node esi-ps__rail-node--now" />
-            <span className="esi-ps__rail-label">then</span>
-            <span className="esi-ps__rail-label esi-ps__rail-label--now">now</span>
-          </div>
-        ) : null}
-        {visual === "branch" ? (
-          <div className="esi-ps__branch">
-            <i className="esi-ps__trunk" />
-            <i className="esi-ps__arm esi-ps__arm--a" />
-            <i className="esi-ps__arm esi-ps__arm--b" />
-            <span className="esi-ps__tag">main</span>
-            <span className="esi-ps__tag esi-ps__tag--alt">explore</span>
-          </div>
-        ) : null}
-        {visual === "dial" || visual === "restore" ? (
-          <div className="esi-ps__dial">
-            <i className="esi-ps__dial-ring" />
-            <i className="esi-ps__dial-hub" />
-            <i className="esi-ps__dial-arm" />
-            <span className="esi-ps__dial-land">Tue</span>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <i key={i} className="esi-ps__dial-tick" style={{ ["--i" as string]: i }} />
-            ))}
-          </div>
-        ) : null}
-        {visual === "compare" ? (
-          <div className="esi-ps__compare">
-            <div className="esi-ps__lines">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="esi-ps__lines">
-              <span />
-              <span />
-              <span />
-            </div>
-          </div>
-        ) : null}
-        {visual === "cad" ? (
-          <div className="esi-ps__cad">
-            <span className="esi-ps__cad-app">.3dm</span>
-            <i className="esi-ps__cad-arrow" />
-            <span className="esi-ps__cad-app">.dwg</span>
-            <i className="esi-ps__cad-arrow" />
-            <span className="esi-ps__cad-app">.ai</span>
-          </div>
-        ) : null}
-        {visual === "collab" ? (
-          <div className="esi-ps__collab">
-            <div className="esi-ps__collab-people">
-              <span className="esi-ps__collab-avatar">A</span>
-              <span className="esi-ps__collab-avatar esi-ps__collab-avatar--b">Y</span>
-            </div>
-            <div className="esi-ps__mist-pulse" />
-            <div className="esi-ps__mist-moment">
-              <i />
-              <span />
-            </div>
-            <p className="esi-ps__mist-caption">Mist · live on Echo</p>
-          </div>
-        ) : null}
-        {visual === "ooo" ? (
-          <div className="esi-ps__ooo">
-            <span className="esi-ps__ooo-mark">OOO</span>
-            <p className="esi-ps__ooo-sub">memory under Echo</p>
-            <ul className="esi-ps__ooo-terms">
-              <li>Vault</li>
-              <li>Chronicle</li>
-              <li>Jump</li>
-              <li>Commit</li>
-            </ul>
-          </div>
-        ) : null}
-        {visual === "model" ? (
-          <div className="esi-ps__model">
-            <span className="esi-ps__model-chip">Echo</span>
-            <i className="esi-ps__model-plus" />
-            <span className="esi-ps__model-chip esi-ps__model-chip--orwrd">Orwrd model</span>
-            <span className="esi-ps__model-result">→ Orwrd</span>
-          </div>
-        ) : null}
-        {visual === "suggest" ? (
-          <div className="esi-ps__suggest">
-            <div className="esi-ps__suggest-row">
-              <i className="esi-ps__suggest-dot" />
-              <span className="esi-ps__suggest-bar esi-ps__suggest-bar--a" />
-            </div>
-            <div className="esi-ps__suggest-row">
-              <i className="esi-ps__suggest-dot" />
-              <span className="esi-ps__suggest-bar esi-ps__suggest-bar--b" />
-            </div>
-            <div className="esi-ps__suggest-row esi-ps__suggest-row--active">
-              <i className="esi-ps__suggest-dot" />
-              <span className="esi-ps__suggest-bar esi-ps__suggest-bar--c" />
-              <span className="esi-ps__suggest-hint">OOO</span>
-            </div>
-          </div>
-        ) : null}
+    <div
+      className={`esi-ps__visual esi-ps__visual--${visual}${useMedia ? " esi-ps__visual--media" : ""}`}
+      aria-hidden
+    >
+      <div className={`esi-ps__frame${useMedia ? " esi-ps__frame--media" : ""}`}>
+        {useMedia ? (
+          <ProductCadMedia slug={productSlug} sceneId={sceneId} priority={priority} />
+        ) : (
+          <>
+            <div className="esi-ps__frame-glow" />
+            <div className="esi-ps__frame-sweep" />
+            <p className="esi-ps__media-fallback">{visual}</p>
+          </>
+        )}
       </div>
     </div>
   );
@@ -158,7 +69,12 @@ export function ProductPageView({ product }: Props) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const nodes = root.querySelectorAll(".esi-ps__reveal");
+    if (reduce) {
+      nodes.forEach((n) => n.classList.add("is-in"));
+      return;
+    }
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -168,7 +84,7 @@ export function ProductPageView({ product }: Props) {
           }
         }
       },
-      { threshold: 0.14, rootMargin: "0px 0px -10% 0px" },
+      { threshold: 0.18, rootMargin: "0px 0px -12% 0px" },
     );
     nodes.forEach((n) => io.observe(n));
     return () => io.disconnect();
@@ -179,9 +95,11 @@ export function ProductPageView({ product }: Props) {
       ref={rootRef}
       className={`esi-ps${entered ? " is-entered" : ""}`}
       data-product={product.slug as ProductSlug}
+      data-motion="cinema"
       key={product.slug}
     >
       <div className="esi-ps__atmosphere" aria-hidden />
+      <div className="esi-ps__grain" aria-hidden />
 
       <nav className="esi-ps__strip" aria-label="Products">
         {productNavLinks.map((link) => {
@@ -218,7 +136,13 @@ export function ProductPageView({ product }: Props) {
           </a>
         </div>
         <div className="esi-ps__stage">
-          <SceneVisual visual={hero.visual} />
+          <div className="esi-ps__stage-beam" aria-hidden />
+          <SceneVisual
+            visual={hero.visual}
+            productSlug={product.slug}
+            sceneId="hero"
+            priority
+          />
           <p className="esi-ps__caption">{hero.visualCaption}</p>
         </div>
       </section>
@@ -238,7 +162,11 @@ export function ProductPageView({ product }: Props) {
               </h2>
               <p className="esi-ps__body">{chapter.body}</p>
             </div>
-            <SceneVisual visual={chapter.visual} />
+            <SceneVisual
+              visual={chapter.visual}
+              productSlug={product.slug}
+              sceneId={chapter.id}
+            />
           </section>
         ))}
       </div>

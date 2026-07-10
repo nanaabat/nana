@@ -1,5 +1,5 @@
 /**
- * July Beta / Head Lead program — miniapp registry.
+ * July Beta / Head Lead program miniapp registry.
  *
  * Visibility:
  * - public     → anyone (marketing / apply surfaces)
@@ -80,12 +80,21 @@ export const PROGRAM_HUB_PANELS: {
   },
 ];
 
-/** Canonical catalog — admin hub + public/restricted portals. */
+/** Canonical catalog: admin hub + public/restricted portals. */
 export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
+  {
+    id: "warm-join",
+    title: "Warm join",
+    blurb: "Known contacts: kickoff next week, pick beta or Head Lead, get commitment email.",
+    href: "/join-beta",
+    visibility: "public",
+    audience: "everyone",
+    external: true,
+  },
   {
     id: "head-lead-apply",
     title: "Head Lead apply",
-    blurb: "Public hiring page — pay, hours, train schedule, apply email.",
+    blurb: "Public hiring page: hours, train schedule, on-page apply.",
     href: "/beta-leads",
     visibility: "public",
     audience: "everyone",
@@ -94,7 +103,7 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
   {
     id: "paid-beta-join",
     title: "Paid beta join",
-    blurb: "Applicant flow — email, intro call, invite code checkout.",
+    blurb: "Applicant flow: email, intro call this week, invite after approve.",
     href: "/beta",
     visibility: "public",
     audience: "everyone",
@@ -103,7 +112,7 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
   {
     id: "waitlist",
     title: "Waitlist",
-    blurb: "Free viral list toward 1M — marketing engine.",
+    blurb: "Free viral list toward 1M. Marketing engine.",
     href: "/waitlist",
     visibility: "public",
     audience: "everyone",
@@ -121,25 +130,16 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
   {
     id: "lead-portal",
     title: "Head Lead portal",
-    blurb: "Pod progress, pay owed, training checklist — Head Leads only.",
+    blurb: "Pod progress, pay owed, training checklist. Head Leads only.",
     href: "/lead",
     adminPanel: "leads",
     visibility: "restricted",
     audience: "head_leads",
   },
   {
-    id: "company-finance",
-    title: "Company finance",
-    blurb: "Standalone expenses, burn/runway, seed prep, and fundraising milestones.",
-    href: "/finance",
-    visibility: "private",
-    audience: "admins",
-    external: true,
-  },
-  {
     id: "program-overview",
     title: "Program overview",
-    blurb: "Internal scoreboard — seats, waitlist path, company pilots.",
+    blurb: "Internal scoreboard: seats, waitlist path, company pilots.",
     href: "/admin?tab=beta_program&panel=overview",
     adminPanel: "overview",
     visibility: "private",
@@ -166,7 +166,7 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
   {
     id: "host-calendar",
     title: "Host calendar",
-    blurb: "Intro & office sessions — scheduler hosts only.",
+    blurb: "Intro and office sessions. Scheduler hosts only.",
     href: "/admin?tab=beta_program&panel=calendar",
     adminPanel: "calendar",
     visibility: "restricted",
@@ -199,7 +199,7 @@ export const VISIBILITY_COPY: Record<
 > = {
   public: {
     label: "Public",
-    detail: "Open on the marketing site — no login required to view.",
+    detail: "Open on the marketing site. No login required to view.",
   },
   private: {
     label: "Private",
@@ -207,6 +207,6 @@ export const VISIBILITY_COPY: Record<
   },
   restricted: {
     label: "Restricted",
-    detail: "Specific people — Head Leads, hosts, or an email allowlist.",
+    detail: "Specific people: Head Leads, hosts, or an email allowlist.",
   },
 };

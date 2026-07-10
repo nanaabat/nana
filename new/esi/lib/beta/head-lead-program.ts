@@ -1,4 +1,4 @@
-/** Public Head Beta Lead program — 6-month campaign. */
+/** Public Head Beta Lead program (6-month campaign). */
 
 export const HEAD_LEAD_PAY_PER_RECRUIT = 2.5;
 export const HEAD_LEAD_POD_SIZE = 100;
@@ -13,34 +13,34 @@ export const headLeadProgram = {
   duration: "6 months",
   seats: 10,
   tagline: "Lead the Esi beta from the inside. Build a pod. Shape the product.",
-  heroLine: "Ten people. Six months. Build Esi with the people who will use it.",
-  body: "Head Beta Leads are the field team for Esi’s paid beta. You bring designers and studios into the product, coach a pod of up to 100 members, and sit close to the founder as we turn early users into a real community — and a waitlist that proves demand.",
+  heroLine: "Be one of ten people who build Esi's first thousand users.",
+  body: "Head Beta Leads are the field team for Esi. You bring designers and studios into the product, coach a pod of up to 100 paying members, and work directly with the founder as we turn early users into a real community.",
   closing:
-    "This is a six-month contractor role with real ownership of a pod, not a side gig and not a full-time job offer. Compensation is shared after you commit. If you can show up for the training week and the months that follow, we want to meet you.",
-  invite: "Only 10 seats. Applications close when the cohort is full.",
+    "You get a pod to own, a seat next to the founder, and a paid role for the people you bring in. Training week gets you ready. Then you run.",
+  invite: "Only 10 seats. Apply while the cohort is open.",
   applyEmail: "admin@tryesi.com",
-  applySubject: "Head Beta Lead application — Esi",
+  applySubject: "Head Beta Lead application: Esi",
   sellPoints: [
     {
       title: "Own a pod",
-      body: "You are the face of Esi for up to 100 paying members — onboarding, office hours, and the feedback that ships.",
+      body: "You are the face of Esi for up to 100 paying members: onboarding, office hours, and the feedback that ships into the product.",
     },
     {
-      title: "Build with the founder",
-      body: "Daily standups, cohort calls, and AMAs. You are not a ticket in a queue — you help run the program.",
+      title: "Work with the founder",
+      body: "Daily standups, cohort calls, and AMAs. You help run the program, not wait in a support queue.",
     },
     {
-      title: "Grow the waitlist",
+      title: "Grow something that matters",
       body: "Paid members mint invites. Your pod becomes the engine that pushes the public waitlist toward one million.",
     },
     {
-      title: "Paid for results",
-      body: "You are compensated for the people you bring and keep active. Exact terms are in the contract after you commit — not on this page.",
+      title: "Get paid for results",
+      body: "You earn for the people you bring and keep active. We walk through pay and contract on the screening call.",
     },
   ],
 } as const;
 
-/** Public commitment copy — no payment math, no “cut of $20” language. */
+/** Public commitment copy: no payment math, no cut-of-$20 language. */
 export const headLeadCommitment = {
   payPerRecruit: HEAD_LEAD_PAY_PER_RECRUIT,
   memberPrice: MEMBER_PRICE,
@@ -50,23 +50,23 @@ export const headLeadCommitment = {
   hours: {
     trainingWeek: {
       label: "Training week",
-      range: "4–6 hrs / day",
-      total: "~25–35 hrs",
+      range: "4-6 hrs / day",
+      total: "~25-35 hrs",
       note: "Product, pitch, lounge, calendar, shadow founder calls.",
     },
     ongoing: {
-      label: "Ongoing (6 months)",
+      label: "While you run your pod",
       range: "Part-time, steady",
-      total: "cap discussed in contract",
+      total: "pace set with you",
       note: "Recruiting, onboarding, pod office hours, standups, feedback digests.",
     },
   },
   rules: [
-    "Six-month contractor engagement — not employment, not a one-week sprint.",
+    "You own a pod and coach the members you bring in.",
     "You earn only on people you personally bring and keep active. No multi-level downlines.",
-    "Compensation details are shared after you commit and sign — not published on this page.",
-    "Enterprise intros you originate may include a finder fee if we close — terms in the contract.",
+    "Enterprise intros you originate may include a finder fee if we close.",
     "You represent Esi honestly: beta product, fair use, and support through your pod first.",
+    "You get paid for results. Details are shared when you are ready to start.",
   ],
 } as const;
 
@@ -74,18 +74,18 @@ export const headLeadCommitment = {
 export const headLeadSchedule = {
   phase0: {
     id: "hire",
-    title: "Days 1–2 — Join",
+    title: "Days 1-2: Join",
     who: "Founder",
-    goal: "Contract all 10 Head Leads",
+    goal: "Bring on all 10 Head Leads",
     items: [
-      "Apply and short screening call",
+      "Apply on this page and short screening call",
       "Contract + calendar invite same day",
       "Receive your invite cohort codes",
     ],
   },
   phase1: {
     id: "train",
-    title: "Days 3–9 — Train",
+    title: "Days 3-9: Train",
     who: "Founder + 10 leads",
     goal: "Every lead can pitch, onboard, and run a pod",
     days: [
@@ -115,7 +115,7 @@ export const headLeadSchedule = {
         agenda: [
           "Founder AMA (leads as hosts-in-training)",
           "Feedback digest template",
-          "What members get — account limits & fair use",
+          "What members get: account limits and fair use",
           "Soft warm outreach starts",
         ],
       },
@@ -130,8 +130,8 @@ export const headLeadSchedule = {
         ],
       },
       {
-        day: "Day 7–9",
-        hours: "3–4 hrs / day",
+        day: "Day 7-9",
+        hours: "3-4 hrs / day",
         agenda: [
           "Finish certification",
           "Warm list ready",
@@ -142,7 +142,7 @@ export const headLeadSchedule = {
   },
   phase2: {
     id: "run",
-    title: "Months 1–6 — Run your pod",
+    title: "Run your pod",
     who: "10 leads",
     goal: "Grow and coach toward 1,000 paid seats + waitlist momentum",
     items: [
@@ -173,7 +173,7 @@ export const headLeadAccountLimits = [
   },
 ] as const;
 
-/** Internal / post-commitment only — not shown on the public page. */
+/** Internal / post-commitment only (not shown on the public page). */
 export const headLeadPayTable = [
   { recruits: 25, pay: 25 * HEAD_LEAD_PAY_PER_RECRUIT },
   { recruits: 50, pay: 50 * HEAD_LEAD_PAY_PER_RECRUIT },

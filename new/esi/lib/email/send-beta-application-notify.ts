@@ -7,6 +7,7 @@ export type BetaApplicationNotifyInput = {
   introCallBookedAt: string;
   introHostEmail?: string | null;
   introHostName?: string | null;
+  phone?: string | null;
 };
 
 export async function sendBetaApplicationNotify(input: BetaApplicationNotifyInput) {
@@ -25,11 +26,13 @@ export async function sendBetaApplicationNotify(input: BetaApplicationNotifyInpu
   const hostDetail = input.introHostEmail
     ? `${input.introHostName ? `${input.introHostName} · ` : ""}${input.introHostEmail}`
     : null;
+  const phone = input.phone?.trim() || "(none)";
 
   const subject = `Esi Beta application ${input.applicantEmail}`;
   const text = `New Esi beta application
 
 Applicant: ${input.applicantEmail}
+Phone: ${phone}
 Intro call: ${when}
 ${hostDetail ? `Host: ${hostDetail}\n` : ""}
 Review in admin: ${adminUrl}
@@ -40,9 +43,10 @@ Review in admin: ${adminUrl}
   <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">Esi · Beta</p>
   <h1 style="font-size: 22px; font-weight: 500;">New beta application</h1>
   <p><strong>Applicant:</strong> ${input.applicantEmail}</p>
+  <p><strong>Phone:</strong> ${phone}</p>
   <p><strong>Intro call:</strong> ${when}</p>
   ${hostDetail ? `<p><strong>Host:</strong> ${hostDetail}</p>` : ""}
-  <p><a href="${adminUrl}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;">Open admin →</a></p>
+  <p><a href="${adminUrl}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;">Open admin</a></p>
 </body></html>`;
 
   return sendResendEmail({ to: admins, subject, html, text });

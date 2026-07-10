@@ -93,7 +93,8 @@ function pickHostForSlot(
 
 export function listAvailableIntroSlots(
   existingBookings: Array<{ host_email: string; starts_at: string }>,
-  now = new Date()
+  now = new Date(),
+  options?: { startOffsetDays?: number; horizonDays?: number },
 ): BetaIntroSlot[] {
   const config = getBetaIntroSchedulerConfig();
   if (!config.hosts.length) return [];
@@ -109,10 +110,13 @@ export function listAvailableIntroSlots(
     hostBookingCounts.set(host, (hostBookingCounts.get(host) ?? 0) + 1);
   }
 
-  const horizonEnd = new Date(now.getTime() + config.horizonDays * 24 * 60 * 60 * 1000);
+  const startOffsetDays = Math.max(0, options?.startOffsetDays ?? 0);
+  const horizonDays = Math.max(1, options?.horizonDays ?? config.horizonDays);
+  const windowStart = new Date(now.getTime() + startOffsetDays * 24 * 60 * 60 * 1000);
+  const horizonEnd = new Date(windowStart.getTime() + horizonDays * 24 * 60 * 60 * 1000);
   const stepMs = config.slotMinutes * 60 * 1000;
   const minLeadMs = 2 * 60 * 60 * 1000;
-  let t = new Date(now.getTime() + minLeadMs).getTime();
+  let t = Math.max(windowStart.getTime(), now.getTime() + minLeadMs);
   t = Math.floor(t / 60_000) * 60_000;
 
   // Snap to the next slot boundary in the configured timezone.

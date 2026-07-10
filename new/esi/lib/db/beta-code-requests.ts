@@ -44,6 +44,7 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
 export async function insertBetaCodeRequest(params: {
   email: string;
   userId?: string | null;
+  phone?: string | null;
   introCallBookedAt?: string | null;
   introBookingId?: string | null;
   introHostEmail?: string | null;
@@ -57,6 +58,7 @@ export async function insertBetaCodeRequest(params: {
   const { error } = await admin.from("beta_code_requests").insert({
     email,
     user_id: params.userId ?? null,
+    phone: params.phone?.trim() || null,
     status: "pending",
     intro_call_booked_at: params.introCallBookedAt ?? null,
     intro_booking_id: params.introBookingId ?? null,
@@ -71,6 +73,23 @@ export async function insertBetaCodeRequest(params: {
   }
 
   return { ok: true };
+}
+
+export async function markBetaCodeRequestComms(
+  email: string,
+  opts: { zoomInviteSent?: boolean; smsReminderSent?: boolean },
+) {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+  const patch: Record<string, string> = {};
+  if (opts.zoomInviteSent) patch.zoom_invite_sent_at = new Date().toISOString();
+  if (opts.smsReminderSent) patch.sms_reminder_sent_at = new Date().toISOString();
+  if (!Object.keys(patch).length) return;
+  await admin
+    .from("beta_code_requests")
+    .update(patch)
+    .eq("email", email.trim().toLowerCase())
+    .eq("status", "pending");
 }
 
 export async function listBetaCodeRequests(limit = 200): Promise<BetaCodeRequestRow[] | null> {

@@ -24,7 +24,10 @@ export type ProductChapter = {
     | "cad"
     | "ooo"
     | "model"
-    | "suggest";
+    | "suggest"
+    | "design"
+    | "build"
+    | "fork";
 };
 
 export type ProductPillar = {
@@ -167,8 +170,8 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       axis: "Present → future",
       hook: "The next version, already in motion.",
       lede: "Orwrd takes you from the present into what comes next. Inherit a moment. Get suggestions for the next build. Rejoin the trunk, or fork with license and attribution.",
-      visualCaption: "Inherit · present → future",
-      visual: "branch",
+      visualCaption: "Rhino · building the next form",
+      visual: "design",
     },
     chapters: [
       {
@@ -176,7 +179,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         strong: "From where you are.",
         soft: "Not from zero.",
         body: "Start from any Echo checkpoint on the present line. Form, materials, and intent come with you, so the next build is a continuation, not a blank page.",
-        visual: "anywhere",
+        visual: "build",
       },
       {
         id: "model",
@@ -196,8 +199,8 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "forward",
         strong: "Present to future.",
         soft: "Rejoin or fork.",
-        body: "Merge when the direction is clear. Or publish a fork with license and attribution: lineage that travels with the work into the future.",
-        visual: "dial",
+        body: "Merge when the direction is clear. Or publish a fork with license and attribution: lineage that travels with the work into the future. Mist is included here too: teammates stay on the same Chronicle while you move forward.",
+        visual: "fork",
       },
     ],
     pillarsTitle: "What Orwrd holds",
@@ -224,6 +227,13 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         linkHref: "/studio",
       },
       {
+        id: "mist",
+        title: "Mist inside Orwrd",
+        body: "Collaboration is included. Mist keeps the team on the same vault while Orwrd aims the next build.",
+        linkLabel: "About Mist",
+        linkHref: "/product/mist",
+      },
+      {
         id: "fork",
         title: "Rejoin & fork",
         body: "Come back to the trunk, or publish a direction with terms and attribution.",
@@ -246,8 +256,9 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     hero: {
       axis: "Multiverse · CAD",
       hook: "CAD without the export tax.",
-      lede: "Inum is the multiverse for your CAD files. Move work across Rhino, AutoCAD, Illustrator, and more, without manually exporting and opening in the other app.",
-      visualCaption: "Multiverse · no manual export",
+      lede:
+        "Inum is the multiverse for your CAD files. Echo holds the past. Orwrd aims the next build. OOO is the system underneath: multitask across surfaces, and jump between universes, without manually exporting and opening in the other app.",
+      visualCaption: "Echo · Orwrd · OOO · one vault",
       visual: "cad",
     },
     chapters: [
@@ -255,21 +266,21 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "handoff",
         strong: "Stop the save-and-open loop.",
         soft: "Keep the vault.",
-        body: "Today, moving a model into drawings or layout means export, open, re-save, lose the thread. Inum keeps CAD files on one interconnected Chronicle: same vault, same dial.",
+        body: "Today, moving a model into drawings or layout means export, open, re-save, lose the thread. Inum keeps CAD files on Echo’s Chronicle: same vault, same dial, so Rhino, AutoCAD, and Illustrator stay on one line.",
         visual: "cad",
       },
       {
         id: "multiverse",
         strong: "One project.",
         soft: "Many universes.",
-        body: "Rhino ↔ Illustrator ↔ AutoCAD, and the rest of the folder. Scrub, compare, and restore across formats without building a parallel universe of dated exports.",
+        body: "OOO is the form that lets you multitask and move between universes. Rhino ↔ Illustrator ↔ AutoCAD stay linked. Orwrd can carry a moment forward in any surface. Scrub, compare, and restore without a parallel folder of dated exports.",
         visual: "compare",
       },
       {
         id: "restore",
         strong: "Land any checkpoint.",
         soft: "Across tools.",
-        body: "When a version breaks in one app, restore the moment that still worked. Files and previews come back together, not as orphaned exports.",
+        body: "When a version breaks in one app, land the Echo moment that still worked. Files and previews come back together across the multiverse, not as orphaned exports. Mist is included in Inum too: collaborators stay on the same CAD line while you jump universes.",
         visual: "dial",
       },
     ],
@@ -280,14 +291,21 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         title: "CAD & drawing apps",
         body: "Move across .3dm, .dwg, .ai, and related deliverables without the manual handoff ritual.",
         linkLabel: "Echo setup",
-        linkHref: "/echo",
+        linkHref: "/product/echo",
       },
       {
-        id: "desk",
-        title: ESI_DESK,
-        body: "Pair a folder once. Desk commits from disk; Studio scrubs the interconnected Chronicle.",
-        linkLabel: "Get Esi desk",
-        linkHref: "/download/desktop",
+        id: "ooo",
+        title: "OOO · multiverse system",
+        body: "The engine under Inum: multitask across tools, jump between universes, keep Echo memory and Orwrd forward motion on one vault.",
+        linkLabel: "About Echo",
+        linkHref: "/product/echo",
+      },
+      {
+        id: "mist",
+        title: "Mist inside Inum",
+        body: "Collaboration rides with the multiverse. Mist keeps the team on one Chronicle while CAD files move across tools.",
+        linkLabel: "About Mist",
+        linkHref: "/product/mist",
       },
       {
         id: "studio",
@@ -299,7 +317,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Leave the export loop behind.",
-      body: "Connect your CAD project. Let Inum keep the multiverse on one timeline.",
+      body: "Connect your CAD project. Let Echo, Orwrd, and OOO keep the multiverse on one timeline.",
       primaryCta: { label: "Open Studio", href: "/studio" },
       secondaryCta: { label: "Begin", href: BEGIN_PATH },
     },
@@ -308,21 +326,28 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   mist: {
     slug: "mist",
     name: "Mist",
-    subhead: "Part of Echo. Collaboration on the same file, live on one vault.",
+    subhead: "Collaboration on the same file, live on one vault.",
     hero: {
-      axis: "Inside Echo · collaboration",
+      axis: "Collaboration",
       hook: "Work on the same file.",
-      lede: "Mist is Echo’s collaboration layer. Alex updates the file. You see it right away, in the same window, on the same Chronicle. No emailing finals back and forth.",
-      visualCaption: "Mist · lives in Echo",
+      lede: "Mist is how teams collaborate in Esi. Alex updates the file. You see it right away, in the same window. No emailing finals back and forth.",
+      visualCaption: "Together · same vault",
       visual: "collab",
     },
     chapters: [
       {
         id: "same-file",
         strong: "Same file.",
-        soft: "Same Echo moment.",
-        body: "Mist keeps collaborators on Echo’s vault timeline. When someone saves, the Chronicle updates, so review and create stay in sync.",
+        soft: "Same moment.",
+        body: "Mist keeps collaborators on one vault timeline. When someone saves, the Chronicle updates, so review and create stay in sync. OOO is the system underneath that makes that shared line possible.",
         visual: "collab",
+      },
+      {
+        id: "ooo",
+        strong: "Built on OOO.",
+        soft: "The collaboration system.",
+        body: "OOO is the form of memory and presence that lets collaboration happen: one vault, one Chronicle, shared jumps and commits. Mist is how people feel that system, live, together, on the same file.",
+        visual: "ooo",
       },
       {
         id: "review",
@@ -333,21 +358,14 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
       {
         id: "together",
-        strong: "Branch together.",
-        soft: "Merge when ready.",
-        body: "Explore in parallel with Orwrd. Capture with Echo. Mist keeps the team on the same Chronicle, so collaboration doesn’t fracture the line.",
+        strong: "Inside Echo, Orwrd, and Inum.",
+        soft: "Not a separate silo.",
+        body: "Mist is included in Echo, Orwrd, and Inum. Capture with Echo. Branch forward with Orwrd. Move across CAD with Inum. Mist keeps the team on the same Chronicle so collaboration doesn’t fracture the line.",
         visual: "anywhere",
       },
     ],
     pillarsTitle: "How Mist collaborates",
     pillars: [
-      {
-        id: "echo",
-        title: "Part of Echo",
-        body: "Mist is not a separate silo. It rides Echo’s History so teammates share the same past → present line.",
-        linkLabel: "See Echo",
-        linkHref: "/product/echo",
-      },
       {
         id: "live",
         title: "Live on the vault",
@@ -362,12 +380,19 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         linkLabel: "Open Studio",
         linkHref: "/studio",
       },
+      {
+        id: "suite",
+        title: "With Echo, Orwrd & Inum",
+        body: "Mist rides inside each product. Capture, forward motion, and CAD multiverse stay collaborative on one OOO-backed vault.",
+        linkLabel: "See Echo",
+        linkHref: "/product/echo",
+      },
     ],
     closing: {
-      title: "Collaborate on Echo’s line.",
-      body: "Invite your team. Work on the same file. Keep every moment shared inside Echo.",
+      title: "Collaborate on the line.",
+      body: "Invite your team. Work on the same file. Keep every moment shared across Echo, Orwrd, and Inum.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
-      secondaryCta: { label: "Explore Echo", href: "/product/echo" },
+      secondaryCta: { label: "Open Studio", href: "/studio" },
     },
   },
 };
