@@ -67,8 +67,10 @@ public sealed class OooRevitApplication : IExternalApplication
         }
 
         var panel = app.CreateRibbonPanel(tabName, "Echo");
-        AddButton(panel, "Connect", typeof(OooConnectCommand), "Bind this .rvt to OOO memory");
-        AddButton(panel, "History", typeof(OooShowHistoryCommand), "Open the history window");
+        AddButton(panel, "Connect", typeof(OooConnectCommand),
+            $"Bind this .rvt to OOO memory ({OooRevitPluginInfo.StatusPrefix})");
+        AddButton(panel, "History", typeof(OooShowHistoryCommand),
+            $"Open the history window ({OooRevitPluginInfo.PluginVersion})");
         if (OooRevitFeature.LandEnabled)
             AddButton(panel, "Land", typeof(OooLandCommand), "Land on selected history record");
         AddButton(panel, "Disconnect", typeof(OooDisconnectCommand), "Unbind this document");
