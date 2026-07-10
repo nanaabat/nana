@@ -545,7 +545,12 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-stage.is-docke
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__sketch {
   position: relative;
-  background: #1c1c1e;
+  background: transparent;
+}
+
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock .esi-fc-editorial-canvas,
+html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__sketch .esi-fc-editorial-canvas {
+  background: transparent !important;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock::before,
@@ -606,8 +611,9 @@ html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop_
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-sketch-dock .esi-fc-editorial-canvas,
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-james-desktop__sketch .esi-fc-editorial-canvas {
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  background: transparent !important;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 html[data-esi-theme="dark"] .esi-landing.esi-landing--aba .esi-fc-grid-desktop__monitor,

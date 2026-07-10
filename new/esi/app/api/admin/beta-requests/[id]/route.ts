@@ -2,12 +2,19 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
 import { env } from "@/config/env";
 import {
+  getRejectionReason,
+  resolveFutureCategory,
+  type BetaRejectionReasonId,
+} from "@/lib/beta/future-pipeline";
+import {
   getBetaCodeRequestById,
   markBetaRequestAccepted,
   markBetaRequestRejected,
 } from "@/lib/db/beta-code-requests";
 import { allocateUnusedInviteCode } from "@/lib/db/invite-codes";
 import { sendBetaInviteEmail } from "@/lib/email/send-beta-invite-email";
+import { sendBetaRejectionEmail } from "@/lib/email/send-beta-rejection-email";
+import { isResendConfigured } from "@/lib/email/resend";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -18,7 +25,7 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  let body: { action?: string; notes?: string };
+  let body: { action?: string; notes?: string; rejectionReason?: string };
   try {
     body = await request.json();
   } catch {
@@ -45,13 +52,54 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   if (action === "reject") {
+    const reasonMeta = getRejectionReason(body.rejectionReason);
+    if (!reasonMeta) {
+      return jsonError(request, 400, {
+        code: "rejection_reason_required",
+        message: "Pick a reason why they are not a fit right now",
+      });
+    }
+
+    if (!isResendConfigured()) {
+      return jsonError(request, 503, {
+        code: "email_not_configured",
+        message: "Set ESI_RESEND_API_KEY and ESI_EMAIL_FROM in Vercel env",
+      });
+    }
+
+    const emailResult = await sendBetaRejectionEmail({
+      to: betaRequest.email,
+      rejectionReasonId: reasonMeta.id as BetaRejectionReasonId,
+    });
+
+    if (!emailResult.ok) {
+      return jsonError(request, 502, {
+        code: "email_send_failed",
+        message: "Could not send thank-you email",
+        details: emailResult.detail,
+      });
+    }
+
+    const sentAt = new Date().toISOString();
+    const futureCategory = resolveFutureCategory(reasonMeta.id);
+    const notes = [reasonMeta.label, body.notes?.trim()].filter(Boolean).join(" · ");
+
     await markBetaRequestRejected({
       requestId: id,
       adminUserId: admin.id,
-      notes: body.notes,
+      notes,
+      rejectionReason: reasonMeta.id,
+      futureCategory,
+      rejectionEmailSentAt: sentAt,
     });
+
     const updated = await getBetaCodeRequestById(id);
-    return jsonOk(request, { ok: true, request: updated });
+    return jsonOk(request, {
+      ok: true,
+      request: updated,
+      future_category: futureCategory,
+      email_id: emailResult.id,
+    });
   }
 
   const invite = await allocateUnusedInviteCode(env.ESI_BETA_INVITE_COHORT || null);

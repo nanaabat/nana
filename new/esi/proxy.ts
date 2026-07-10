@@ -31,6 +31,7 @@ const APP_ROUTES = [
   "/billing",
   "/settings",
   "/admin",
+  "/finance",
   "/beta-lounge",
   "/team-chat",
   "/connect",
@@ -154,13 +155,17 @@ export async function proxy(request: NextRequest) {
     const isWelcomePage = pathname === "/welcome";
     const isChoosePlanPage = pathname === "/choose-plan";
     const isAuthCallback = pathname.startsWith("/auth/");
+    const isWelcomePreview =
+      process.env.NODE_ENV === "development" &&
+      isWelcomePage &&
+      request.nextUrl.searchParams.get("preview") === "1";
 
     if (isAuthCallback) return response;
 
     const mightHaveSession = hasSupabaseAuthCookies(request.cookies.getAll());
 
     if (!mightHaveSession) {
-      if (isWelcomePage || isChoosePlanPage) {
+      if ((isWelcomePage || isChoosePlanPage) && !isWelcomePreview) {
         const signupUrl = new URL("/signup", request.url);
         signupUrl.searchParams.set("next", isChoosePlanPage ? "/choose-plan" : "/welcome");
         return NextResponse.redirect(signupUrl);
@@ -183,7 +188,7 @@ export async function proxy(request: NextRequest) {
 
     const isLoggedIn = Boolean(user);
 
-    if ((isWelcomePage || isChoosePlanPage) && !isLoggedIn) {
+    if ((isWelcomePage || isChoosePlanPage) && !isLoggedIn && !isWelcomePreview) {
       const signupUrl = new URL("/signup", request.url);
       signupUrl.searchParams.set("next", isChoosePlanPage ? "/choose-plan" : "/welcome");
       return NextResponse.redirect(signupUrl);
@@ -236,6 +241,7 @@ export const config = {
     "/billing",
     "/settings",
     "/admin",
+    "/finance",
     "/beta-lounge",
     "/team-chat",
     "/connect",

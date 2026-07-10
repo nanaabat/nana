@@ -541,6 +541,21 @@
 .esi-closer-cad__img {
   object-fit: cover;
   object-position: center;
+  animation: esi-closer-cad-ken 14s ease-in-out infinite alternate;
+}
+
+.esi-closer-cad--capture .esi-closer-cad__img {
+  animation-name: esi-closer-cad-ken, esi-closer-cad-save-flash;
+  animation-duration: 14s, 3.2s;
+  animation-timing-function: ease-in-out, ease;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: alternate, normal;
+}
+
+.esi-closer-cad--machine .esi-closer-cad__img {
+  animation-name: esi-closer-cad-crossfade;
+  animation-duration: 5.5s;
+  animation-direction: normal;
 }
 
 .esi-closer-cad--compact {
@@ -553,6 +568,10 @@
 
 .esi-closer-cad--compact .esi-closer-cad__frame {
   min-height: 78px;
+}
+
+.esi-closer-cad--compact .esi-closer-cad__img {
+  animation-duration: 10s;
 }
 
 .esi-closer-cad--stage {
@@ -587,6 +606,361 @@
   pointer-events: none;
 }
 
+.esi-closer-apple__diff-markers--play .esi-closer-apple__diff-bubble {
+  opacity: 0;
+  animation: esi-closer-diff-pop 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.esi-closer-apple__diff-markers--play .esi-closer-apple__diff-bubble:nth-child(2) {
+  animation-delay: 0.35s;
+}
+
+.esi-closer-apple__diff-markers--play .esi-closer-apple__diff-bubble:nth-child(3) {
+  animation-delay: 0.7s;
+}
+
+/* ── Idea motion overlays on CAD stills ── */
+.esi-closer-idea {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.esi-closer-idea--capture .esi-closer-idea__save-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 42%;
+  aspect-ratio: 1;
+  margin: -21% 0 0 -21%;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(29, 29, 31, 0.28);
+  animation: esi-closer-save-ring 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.esi-closer-idea--capture .esi-closer-idea__save-pill {
+  position: absolute;
+  top: 10%;
+  right: 6%;
+  padding: 0.28rem 0.55rem;
+  border-radius: 9999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1d1d1f;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  animation: esi-closer-save-pill 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.esi-closer-idea__rail {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 10%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 10px;
+}
+
+.esi-closer-idea__rail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(29, 29, 31, 0.22);
+}
+
+.esi-closer-idea__tick {
+  position: relative;
+  z-index: 1;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(29, 29, 31, 0.28);
+  opacity: 0;
+  animation: esi-closer-tick-in 2.8s ease infinite;
+}
+
+.esi-closer-idea__tick.is-past {
+  background: rgba(29, 29, 31, 0.55);
+}
+
+.esi-closer-idea__tick.is-live {
+  width: 8px;
+  height: 8px;
+  background: #1d1d1f;
+  box-shadow: 0 0 0 4px rgba(29, 29, 31, 0.12);
+  animation: esi-closer-tick-live 2.8s ease infinite;
+}
+
+.esi-closer-idea--together .esi-closer-idea__cursor {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.18rem 0.4rem 0.18rem 0.28rem;
+  border-radius: 9999px;
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #1d1d1f;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.esi-closer-idea--together .esi-closer-idea__cursor b {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 7px solid currentColor;
+  transform: rotate(-28deg);
+}
+
+.esi-closer-idea__cursor--you {
+  left: 28%;
+  top: 58%;
+  animation: esi-closer-cursor-drift 3.4s ease-in-out infinite;
+}
+
+.esi-closer-idea__cursor--peer {
+  left: 58%;
+  top: 34%;
+  background: #0071e3;
+  animation: esi-closer-cursor-drift-peer 3.4s ease-in-out infinite;
+}
+
+.esi-closer-idea__live {
+  position: absolute;
+  top: 10%;
+  left: 6%;
+  padding: 0.2rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #34c759;
+  animation: esi-closer-live-pulse 1.6s ease-in-out infinite;
+}
+
+.esi-closer-idea__fork {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  width: min(72%, 220px);
+  transform: translateX(-50%);
+  overflow: visible;
+}
+
+.esi-closer-idea__fork-main,
+.esi-closer-idea__fork-a,
+.esi-closer-idea__fork-b {
+  fill: none;
+  stroke: rgba(29, 29, 31, 0.55);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+}
+
+.esi-closer-idea--branch .esi-closer-idea__fork-main {
+  animation: esi-closer-draw 2.8s ease forwards infinite;
+}
+
+.esi-closer-idea--branch .esi-closer-idea__fork-a {
+  stroke: rgba(29, 29, 31, 0.85);
+  animation: esi-closer-draw 2.8s ease 0.35s forwards infinite;
+}
+
+.esi-closer-idea--branch .esi-closer-idea__fork-b {
+  stroke: rgba(29, 29, 31, 0.35);
+  stroke-dasharray: 4 5;
+  animation: esi-closer-draw 2.8s ease 0.5s forwards infinite;
+}
+
+.esi-closer-idea--combine .esi-closer-idea__fork-a,
+.esi-closer-idea--combine .esi-closer-idea__fork-b {
+  animation: esi-closer-draw 2.6s ease forwards infinite;
+}
+
+.esi-closer-idea--combine .esi-closer-idea__fork-b {
+  animation-delay: 0.12s;
+  stroke: rgba(29, 29, 31, 0.4);
+}
+
+.esi-closer-idea--combine .esi-closer-idea__fork-main {
+  stroke: rgba(29, 29, 31, 0.85);
+  animation: esi-closer-draw 2.6s ease 0.45s forwards infinite;
+}
+
+.esi-closer-idea__fork-node {
+  fill: #1d1d1f;
+  opacity: 0;
+  animation: esi-closer-node-pop 2.8s ease infinite;
+}
+
+.esi-closer-idea__fork-node--a {
+  animation-delay: 0.45s;
+}
+
+.esi-closer-idea__fork-node--b {
+  animation-delay: 0.6s;
+}
+
+.esi-closer-idea__fork-node.is-merge {
+  animation-delay: 0.85s;
+}
+
+.esi-closer-idea--compare .esi-closer-idea__wipe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: linear-gradient(180deg, transparent, rgba(29, 29, 31, 0.55), transparent);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  animation: esi-closer-wipe 3.4s ease-in-out infinite;
+}
+
+.esi-closer-idea__diff {
+  position: absolute;
+  right: 8%;
+  top: 28%;
+  padding: 0.18rem 0.4rem;
+  border-radius: 9999px;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1d1d1f;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+  opacity: 0;
+  animation: esi-closer-diff-pop 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.esi-closer-idea__diff--2 {
+  top: 42%;
+  animation-delay: 0.3s;
+}
+
+.esi-closer-idea__diff--3 {
+  top: 56%;
+  animation-delay: 0.55s;
+}
+
+.esi-closer-idea--restore .esi-closer-idea__badge {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.28rem 0.6rem;
+  border-radius: 9999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1d1d1f;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  animation: esi-closer-restore-badge 3.6s ease infinite;
+}
+
+.esi-closer-idea__scrub {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 12%;
+  height: 14px;
+}
+
+.esi-closer-idea__scrub-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 9999px;
+  background: rgba(29, 29, 31, 0.2);
+}
+
+.esi-closer-idea__scrub-thumb {
+  position: absolute;
+  top: 50%;
+  left: 72%;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 9999px;
+  background: #1d1d1f;
+  box-shadow: 0 0 0 3px rgba(29, 29, 31, 0.12);
+  animation: esi-closer-scrub-back 3.6s cubic-bezier(0.45, 0.05, 0.25, 1) infinite;
+}
+
+.esi-closer-idea__dial {
+  position: absolute;
+  right: 6%;
+  bottom: 8%;
+  width: min(28%, 88px);
+  overflow: visible;
+}
+
+.esi-closer-idea__dial-ring {
+  fill: none;
+  stroke: rgba(29, 29, 31, 0.28);
+  stroke-width: 1.4;
+}
+
+.esi-closer-idea__dial-ring--inner {
+  stroke: rgba(29, 29, 31, 0.14);
+}
+
+.esi-closer-idea__dial-tick {
+  stroke: rgba(29, 29, 31, 0.45);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.esi-closer-idea__dial-hand {
+  stroke: #1d1d1f;
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-origin: 32px 32px;
+  animation: esi-closer-dial-sweep 5.5s linear infinite;
+}
+
+.esi-closer-idea__dial-hub {
+  fill: #1d1d1f;
+}
+
+.esi-closer-cad--compact .esi-closer-idea__save-pill,
+.esi-closer-cad--compact .esi-closer-idea__live,
+.esi-closer-cad--compact .esi-closer-idea__badge {
+  font-size: 0.42rem;
+  padding: 0.14rem 0.35rem;
+}
+
+.esi-closer-cad--compact .esi-closer-idea__cursor {
+  font-size: 0.4rem;
+  padding: 0.1rem 0.28rem 0.1rem 0.18rem;
+}
+
+.esi-closer-cad--compact .esi-closer-idea__dial {
+  width: 34%;
+}
+
 @keyframes esi-closer-cad-in {
   from {
     opacity: 0;
@@ -600,10 +974,357 @@
   }
 }
 
+@keyframes esi-closer-cad-ken {
+  from {
+    transform: scale(1.02) translate3d(-0.6%, 0, 0);
+  }
+  to {
+    transform: scale(1.06) translate3d(0.8%, -0.4%, 0);
+  }
+}
+
+@keyframes esi-closer-cad-save-flash {
+  0%,
+  55%,
+  100% {
+    filter: none;
+  }
+  62% {
+    filter: brightness(1.08);
+  }
+}
+
+@keyframes esi-closer-cad-crossfade {
+  0%,
+  18% {
+    opacity: 1;
+    transform: scale(1.02);
+    filter: none;
+  }
+  28%,
+  48% {
+    opacity: 0.72;
+    transform: scale(1.05);
+    filter: contrast(1.05);
+  }
+  58%,
+  100% {
+    opacity: 1;
+    transform: scale(1.03);
+    filter: none;
+  }
+}
+
+@keyframes esi-closer-save-ring {
+  0%,
+  35% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  48% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes esi-closer-save-pill {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  52%,
+  78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes esi-closer-tick-in {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  35%,
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes esi-closer-tick-live {
+  0%,
+  35% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  48%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+}
+
+@keyframes esi-closer-cursor-drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(10px, -8px);
+  }
+}
+
+@keyframes esi-closer-cursor-drift-peer {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-12px, 10px);
+  }
+}
+
+@keyframes esi-closer-live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(52, 199, 89, 0);
+  }
+}
+
+@keyframes esi-closer-draw {
+  0% {
+    stroke-dashoffset: 120;
+  }
+  35%,
+  78% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.35;
+  }
+}
+
+@keyframes esi-closer-node-pop {
+  0%,
+  30% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  42%,
+  78% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes esi-closer-wipe {
+  0%,
+  100% {
+    transform: translateX(-18%);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateX(18%);
+    opacity: 1;
+  }
+}
+
+@keyframes esi-closer-diff-pop {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  32%,
+  72% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+
+@keyframes esi-closer-restore-badge {
+  0%,
+  28% {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  40%,
+  78% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0.35;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes esi-closer-scrub-back {
+  0%,
+  12% {
+    left: 78%;
+  }
+  48%,
+  72% {
+    left: 22%;
+  }
+  100% {
+    left: 22%;
+  }
+}
+
+@keyframes esi-closer-dial-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Stage overlay loops */
+.esi-closer-apple__cursor--drift {
+  left: 38%;
+  top: 52%;
+  animation:
+    esi-closer-cursor-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both,
+    esi-closer-cursor-drift 3.4s ease-in-out 0.6s infinite;
+}
+
+.esi-closer-apple__cursor--drift-peer {
+  left: 62%;
+  top: 38%;
+  animation:
+    esi-closer-cursor-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both,
+    esi-closer-cursor-drift-peer 3.4s ease-in-out 0.75s infinite;
+}
+
+.esi-closer-apple__toast--loop {
+  animation: esi-closer-toast-loop 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.esi-closer-apple__toast--save {
+  animation: esi-closer-toast-loop 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.esi-closer-apple__toast--save .esi-closer-apple__toast-dot {
+  background: #1d1d1f;
+  animation: esi-closer-live-pulse 1.4s ease-in-out infinite;
+}
+
+.esi-closer-apple__toast--loop .esi-closer-apple__toast-dot {
+  animation: esi-closer-live-pulse 1.6s ease-in-out infinite;
+}
+
+.esi-closer-apple__restore-badge--pulse {
+  animation: esi-closer-restore-badge 3.6s ease infinite;
+}
+
+.esi-closer-apple__restore-scrub--play .esi-closer-apple__restore-scrub-thumb {
+  animation: esi-closer-scrub-back 3.6s cubic-bezier(0.45, 0.05, 0.25, 1) infinite;
+}
+
+.esi-closer-apple__viewport[data-idea="capture"] .esi-closer-apple__timeline-dot.is-active,
+.esi-closer-apple__viewport[data-idea="machine"] .esi-closer-apple__timeline-dot.is-active {
+  animation: esi-closer-tick-live 2.4s ease infinite;
+}
+
+.esi-closer-apple__viewport[data-idea="branch"] .esi-closer-apple__timeline-branch,
+.esi-closer-apple__viewport[data-idea="merge"] .esi-closer-apple__timeline-branch {
+  animation: esi-closer-branch-grow 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transform-origin: left center;
+}
+
+@keyframes esi-closer-toast-loop {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  30%,
+  72% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes esi-closer-branch-grow {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  35%,
+  75% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.45;
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .esi-closer-cad--stage,
-  .esi-closer-apple__chip-expand-cad {
-    animation: none;
+  .esi-closer-apple__chip-expand-cad,
+  .esi-closer-cad__img,
+  .esi-closer-idea *,
+  .esi-closer-apple__cursor--drift,
+  .esi-closer-apple__cursor--drift-peer,
+  .esi-closer-apple__toast--loop,
+  .esi-closer-apple__toast--save,
+  .esi-closer-apple__restore-badge--pulse,
+  .esi-closer-apple__restore-scrub--play .esi-closer-apple__restore-scrub-thumb,
+  .esi-closer-apple__diff-markers--play .esi-closer-apple__diff-bubble,
+  .esi-closer-apple__viewport[data-idea] .esi-closer-apple__timeline-dot.is-active,
+  .esi-closer-apple__viewport[data-idea] .esi-closer-apple__timeline-branch {
+    animation: none !important;
+  }
+
+  .esi-closer-idea__fork-main,
+  .esi-closer-idea__fork-a,
+  .esi-closer-idea__fork-b {
+    stroke-dashoffset: 0;
+  }
+
+  .esi-closer-idea__fork-node,
+  .esi-closer-idea__diff,
+  .esi-closer-idea__save-pill,
+  .esi-closer-idea__tick,
+  .esi-closer-idea__badge {
+    opacity: 1;
   }
 }
 
@@ -1634,7 +2355,8 @@
 }
 
 .esi-closer-apple__cursor--peer span {
-  background: #0071e3;
+  background: #1d1d1f;
+  outline: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 @keyframes esi-closer-cursor-in {
@@ -1669,7 +2391,7 @@
   width: 7px;
   height: 7px;
   border-radius: 9999px;
-  background: #34c759;
+  background: #1d1d1f;
   flex-shrink: 0;
 }
 

@@ -28,7 +28,7 @@ const CAPABILITY_LABELS: Record<AdminCapability, string> = {
   admin_console: "Admin console (/admin)",
   landing_analytics: "Landing analytics (aggregate, no PII)",
   app_analytics: "App & pricing analytics (surfaces, features)",
-  company_finance: "Company expenses & fundraising milestones",
+  company_finance: "Company finance (/finance) — expenses & fundraising",
   beta_program: "July Beta program hub (leads, payouts, miniapps, access)",
   beta_invites: "Beta invites accept/reject & email codes",
   changelog_publish: "Changelog publish to landing & /changelog",
@@ -114,7 +114,7 @@ export const SECURITY_BEFORE_ADD: SecurityChecklistItem[] = [
     id: "need",
     title: "Least privilege",
     detail:
-      "Only add people who need the console: analytics, finance, changelog, team blog, or beta invites. They do not get Stripe, Supabase, or server secrets.",
+      "Only add people who need the console or /finance: analytics, company finance, changelog, team blog, or beta invites. They do not get Stripe, Supabase, or server secrets.",
   },
   {
     id: "mfa",
@@ -169,13 +169,13 @@ export const SECURITY_AFTER_ADD: SecurityChecklistItem[] = [
     id: "signin",
     title: "They sign in and verify",
     detail:
-      "Ask them to sign in, open /admin, and confirm they see Analytics, Finance, Changelog, Team blog, and Beta invites tabs.",
+      "Ask them to sign in, open /admin (and /finance), and confirm they see Analytics, Changelog, Team blog, Beta invites, and the finance platform.",
   },
   {
     id: "finance",
     title: "Finance is company-confidential",
     detail:
-      "Expenses and fundraising milestones are internal. Only grant admin access to people who should see burn and raise targets.",
+      "Expenses and fundraising milestones live at /finance. Only grant admin access to people who should see burn and raise targets.",
   },
   {
     id: "publish",
@@ -236,8 +236,8 @@ export function removeConfirmMessage(email: string): string {
     `Remove ${email} from the admin team?`,
     "",
     "They will immediately lose access to:",
-    "• /admin console",
-    "• Analytics, Finance, Changelog, Team blog, and Beta invites",
+    "• /admin console and /finance",
+    "• Analytics, Changelog, Team blog, and Beta invites",
     "",
     "Their Esi user account is not deleted only admin access is revoked.",
     "",

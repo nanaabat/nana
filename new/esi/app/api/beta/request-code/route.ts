@@ -2,6 +2,13 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { env } from "@/config/env";
 import {
+  formatToolLabels,
+  labelForCadId,
+  labelForVersioningId,
+  sanitizeCadSoftwares,
+  sanitizeVersioningTools,
+} from "@/lib/beta/design-tools";
+import {
   insertBetaCodeRequest,
   markBetaCodeRequestComms,
 } from "@/lib/db/beta-code-requests";
@@ -10,9 +17,7 @@ import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-not
 import { sendJoinBetaZoomInvite } from "@/lib/email/send-join-beta-zoom-invite";
 import { isResendConfigured } from "@/lib/email/resend";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
-import { sendBetaZoomReminderSms } from "@/lib/sms/send-sms";
-
-import { toE164 } from "@/lib/sms/send-sms";
+import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
 
 function normalizePhone(value: string): string {
   return toE164(value)?.slice(0, 32) ?? "";
@@ -39,11 +44,22 @@ export async function POST(request: Request) {
     phone?: string;
     bookingId?: string;
     name?: string;
+    cadSoftwares?: unknown;
+    versioningTools?: unknown;
+    toolsOther?: string;
   };
   try {
     body = await request.json();
   } catch {
     return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
+  }
+
+  const name = body.name?.trim() ?? "";
+  if (!name) {
+    return jsonError(request, 400, {
+      code: "name_required",
+      message: "Name is required",
+    });
   }
 
   const user = await getCurrentUser();
@@ -71,6 +87,24 @@ export async function POST(request: Request) {
     });
   }
 
+  const cadSoftwares = sanitizeCadSoftwares(body.cadSoftwares);
+  if (!cadSoftwares.length) {
+    return jsonError(request, 400, {
+      code: "cad_required",
+      message: "Select at least one CAD or design app you use",
+    });
+  }
+
+  const versioningTools = sanitizeVersioningTools(body.versioningTools);
+  if (!versioningTools.length) {
+    return jsonError(request, 400, {
+      code: "versioning_required",
+      message: "Select how you version or sync files today",
+    });
+  }
+
+  const toolsOther = body.toolsOther?.trim().slice(0, 500) || null;
+
   const booking = await getIntroBookingById(bookingId);
   if (!booking || booking.status !== "confirmed") {
     return jsonError(request, 400, {
@@ -86,11 +120,6 @@ export async function POST(request: Request) {
     });
   }
 
-  const name =
-    body.name?.trim() ||
-    email.split("@")[0]?.replace(/[._]/g, " ") ||
-    "there";
-
   const result = await insertBetaCodeRequest({
     email,
     userId: user?.id,
@@ -98,11 +127,13 @@ export async function POST(request: Request) {
     introCallBookedAt: booking.starts_at,
     introBookingId: booking.id,
     introHostEmail: booking.host_email,
+    cadSoftwares,
+    versioningTools,
+    toolsOther,
   });
 
   if (!result.ok) {
     if (result.reason === "duplicate") {
-      // Still send Zoom/SMS if they re-submit after booking.
       let zoomInviteSent = false;
       let smsSent = false;
       if (isResendConfigured()) {
@@ -144,6 +175,9 @@ export async function POST(request: Request) {
     introHostEmail: booking.host_email,
     introHostName: hostDisplayName(booking.host_email),
     phone,
+    cadSoftwares: formatToolLabels(cadSoftwares, labelForCadId),
+    versioningTools: formatToolLabels(versioningTools, labelForVersioningId),
+    toolsOther,
   });
 
   let zoomInviteSent = false;

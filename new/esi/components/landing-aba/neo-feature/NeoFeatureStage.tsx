@@ -1,9 +1,6 @@
 "use client";
 
-import { CompareOptionsCarousel } from "@/components/landing-aba/neo-feature/CompareOptionsCarousel";
-import { GameWorldCompareScreen } from "@/components/landing-aba/fashion-collab/GameWorldCompareScreen";
-import { NeoLaptopShell } from "@/components/landing-aba/fashion-collab/NeoLaptopShell";
-import { NeoIpadCompareShell } from "@/components/landing-aba/neo-feature/NeoIpadCompareShell";
+import { GameWorldScrollVideos } from "@/components/landing-aba/neo-feature/GameWorldScrollVideos";
 import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import type { CSSProperties } from "react";
 
@@ -23,68 +20,37 @@ type Props = {
   progress: number;
 };
 
+/**
+ * Neo time-machine stage: headlines + scroll-scrubbed Higgsfield game videos.
+ * Videos already include the iPad product shot, so they replace the CSS shell.
+ */
 export function NeoFeatureStage({ progress }: Props) {
   const theme = useEsiTheme();
   const isDark = theme === "dark";
   const p = progress;
 
   const enter = easeOutCubic(seg(p, 0, isDark ? 0.08 : 0.06));
-  const lidOpen = seg(p, 0, 0.14);
-  const screenOn = seg(p, isDark ? 0.04 : 0.02, isDark ? 0.16 : 0.1);
-  const cameraYaw = screenOn > 0.06 ? clamp01(Math.max(screenOn, seg(p, 0.04, 0.1))) : seg(p, 0.04, 0.1);
-  const cameraTilt = 1;
+  /* Screen wakes immediately so the iPad video is visible as soon as the section sticks. */
+  const screenOn = Math.max(0.55, seg(p, 0, isDark ? 0.12 : 0.1));
   const scrub = seg(p, 0.26, 0.52);
-  const compare = seg(p, isDark ? 0.56 : 0.58, isDark ? 0.74 : 0.78);
-  const options = seg(p, isDark ? 0.7 : 0.74, isDark ? 0.92 : 0.9);
-  const zoom = seg(p, isDark ? 0.88 : 0.8, isDark ? 0.98 : 0.98);
-
-  const edge = clamp01(1 - easeOutCubic(seg(p, 0.08, 0.28)) * 1.15);
-  const face = easeOutCubic(seg(p, 0.08, 0.28));
-  const tiltX = 52 * edge + 8 * (1 - edge) - zoom * 4;
-  const tiltY = -82 * edge + 6 * (1 - edge);
-  const scale = 0.68 + enter * 0.06 + face * 0.22 + zoom * 0.14;
-
-  const carouselSlide = clamp01((options - 0.04) / 0.88) * 2;
+  const compare = seg(p, isDark ? 0.56 : 0.58, isDark ? 0.86 : 0.88);
+  const zoom = seg(p, isDark ? 0.88 : 0.8, 0.98);
 
   const capV40 = clamp01(seg(p, 0.14, 0.22) * (1 - seg(p, 0.26, 0.34)));
   const capScrub = clamp01(seg(p, 0.28, 0.36) * (1 - seg(p, 0.48, 0.56)));
   const capV80 = clamp01(seg(p, 0.48, 0.56) * (1 - seg(p, 0.58, 0.66)));
   const capCompare = clamp01(seg(p, 0.6, 0.7) * (1 - seg(p, 0.9, 0.98)));
 
-  const stageStyle = isDark
-    ? ({
-        "--neo-enter": enter,
-        "--neo-screen": screenOn,
-        "--neo-scrub": scrub,
-        "--neo-compare": compare,
-        "--neo-options": options,
-        "--neo-zoom": zoom,
-        "--neo-edge": edge,
-      } as CSSProperties)
-    : ({
-        "--neo-enter": enter,
-        "--neo-lid-open": lidOpen,
-        "--neo-yaw": cameraYaw,
-        "--neo-tilt": cameraTilt,
-        "--neo-screen": screenOn,
-        "--neo-scrub": scrub,
-        "--neo-compare": compare,
-        "--neo-options": options,
-        "--neo-zoom": zoom,
-      } as CSSProperties);
-
-  const screen = (
-    <GameWorldCompareScreen
-      screenOn={screenOn}
-      scrub={scrub}
-      compare={compare}
-      options={options}
-      zoom={zoom}
-    />
-  );
+  const stageStyle = {
+    "--neo-enter": enter,
+    "--neo-screen": screenOn,
+    "--neo-scrub": scrub,
+    "--neo-compare": compare,
+    "--neo-zoom": zoom,
+  } as CSSProperties;
 
   return (
-    <div className="esi-neo-feature__stage" style={stageStyle}>
+    <div className="esi-neo-feature__stage esi-neo-feature__stage--video" style={stageStyle}>
       <div className="esi-neo-feature__copy" aria-hidden>
         <p
           className="esi-neo-feature__eyebrow"
@@ -114,32 +80,21 @@ export function NeoFeatureStage({ progress }: Props) {
         </p>
       </div>
 
-      <div className="esi-neo-feature__device">
-        {isDark ? (
-          <NeoIpadCompareShell
-            enter={enter}
-            screenOn={screenOn}
-            tiltX={tiltX}
-            tiltY={tiltY}
-            edge={edge}
-            scale={scale}
-            zoom={zoom}
-          >
-            {screen}
-            <CompareOptionsCarousel slide={carouselSlide} visible={options} />
-          </NeoIpadCompareShell>
-        ) : (
-          <NeoLaptopShell
-            enter={enter}
-            lidOpen={lidOpen}
-            cameraYaw={cameraYaw}
-            cameraTilt={cameraTilt}
-            screenOn={screenOn}
-            zoom={zoom}
-          >
-            {screen}
-          </NeoLaptopShell>
-        )}
+      <div
+        className="esi-neo-feature__device esi-neo-feature__device--video"
+        style={
+          {
+            opacity: 0.2 + enter * 0.8,
+            transform: `scale(${0.92 + enter * 0.08 + zoom * 0.06})`,
+          } as CSSProperties
+        }
+      >
+        <GameWorldScrollVideos
+          progress={p}
+          screenOn={screenOn}
+          scrub={scrub}
+          compare={compare}
+        />
       </div>
     </div>
   );

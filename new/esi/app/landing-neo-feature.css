@@ -167,6 +167,70 @@
   transform: translateY(calc(var(--neo-zoom, 0) * -4vh));
 }
 
+/* Scroll-scrubbed Higgsfield game-world videos (full iPad product shots) */
+.esi-neo-feature__stage--video {
+  align-items: center;
+  justify-items: center;
+  grid-template-rows: minmax(0, 1fr);
+  padding-bottom: clamp(1rem, 3vh, 2rem);
+}
+
+.esi-neo-feature__device--video {
+  width: min(96%, 980px);
+  align-items: center;
+  transform-origin: 50% 55%;
+  will-change: transform, opacity;
+}
+
+.esi-neo-gw-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  overflow: hidden;
+  background: #000;
+  opacity: calc(0.15 + var(--neo-screen, 0) * 0.85);
+}
+
+.esi-neo-gw-video__clip,
+.esi-neo-gw-video__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.esi-neo-gw-video__clip {
+  transition: opacity 80ms linear;
+  background: #000;
+}
+
+.esi-neo-gw-video__poster {
+  z-index: 0;
+}
+
+.esi-neo-gw-video__clip--scrub {
+  z-index: 1;
+}
+
+.esi-neo-gw-video__clip--mid {
+  z-index: 2;
+}
+
+.esi-neo-gw-video__clip--compare {
+  z-index: 3;
+}
+
+@media (max-width: 720px) {
+  .esi-neo-feature__device--video {
+    width: min(100%, 640px);
+  }
+}
+
 /* ─── Laptop rig (base fixed, lid-only hinge) ─── */
 .esi-neo-laptop {
   --neo-lime: #c4b5fd;

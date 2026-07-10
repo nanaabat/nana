@@ -99,8 +99,48 @@
   background: transparent;
 }
 
+.esi-finance-ledger__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(20, 20, 20, 0.08);
+}
+
+.esi-finance-ledger__intro {
+  min-width: 0;
+  max-width: 36rem;
+}
+
+.esi-finance-ledger__lede {
+  margin: 0.15rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: rgba(20, 20, 20, 0.62);
+}
+
+.esi-finance-ledger__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.esi-finance-ledger__actions a.esi-admin__refresh {
+  text-decoration: none;
+}
+
 @media (max-width: 640px) {
   .esi-finance-shell__whoami {
     display: none;
+  }
+
+  .esi-finance-ledger__actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 }

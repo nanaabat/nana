@@ -1,0 +1,17 @@
+Keep the EXACT same layout, framing, dark minimal aesthetic, typography, iPad bezel, and chapter pill navigation as the reference image. Refine and sharpen the FORK chapter as a clean product marketing still.
+
+Top headline: "Fork."
+Body text under headline: "Build on their design. Start from a published project on Esi with a clear license. Your work stays protected. Theirs stays cited. Attribution baked into the branch."
+
+Inside the iPad "ESI Time Machine" UI (LIVE badge top-right):
+- Title: "LICENSED FORK"
+- CAD white line-art architectural house drawings on pure black:
+  LEFT: simple house labeled "THEIR DESIGN" / "PUBLISHED ON ESI"
+  CENTER: white fork node labeled "FORK" / "LICENSE: BY-NC"
+  RIGHT: house with side extension labeled "YOUR BUILD" / "CONTRIBUTED: 12 FEB" and red accent text "ATTRIBUTION BY BRANCH"
+- Bottom status: "theirs PUBLISHED" · "fork LICENSE" · "yours CITED"
+- Bottom timeline scrubber ending at "v25"
+
+Bottom chapter pills: Fork selected (filled white), Inherit and Rejoin unselected (outline). Label above: "FLIP THROUGH CHAPTERS"
+
+Style: ultra-clean CAD UI mockup, white wireframe architecture drawings, black background, no photorealism, no purple glow, product marketing still matching the reference exactly.

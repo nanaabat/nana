@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   EXPENSE_BILLING_CYCLES,
   EXPENSE_CATEGORIES,
@@ -411,34 +412,36 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
 
   return (
     <div className="esi-admin-finance">
-      <header className="esi-admin__hero esi-admin__hero--compact">
-        <div className="esi-admin__hero-row">
-          <div>
-            <p className="esi-admin__eyebrow">Burn · runway · raise</p>
-            <h1 className="esi-admin__title">Company finance</h1>
-            <p className="esi-admin__lede">
-              Track expenses, seed prep, and fundraising milestones. Source of truth for deck
-              numbers.
-            </p>
-          </div>
-          <div className="esi-admin-publish__toolbar">
-            <button
-              type="button"
-              className="esi-admin__refresh"
-              onClick={() => void load()}
-              disabled={loading || busy}
-            >
-              Refresh
-            </button>
-            <button
-              type="button"
-              className="esi-admin-beta-btn is-accept"
-              onClick={() => void seedStarters()}
-              disabled={busy}
-            >
-              Apply seed-prep defaults
-            </button>
-          </div>
+      <header className="esi-finance-ledger__head">
+        <div className="esi-finance-ledger__intro">
+          <p className="esi-admin__eyebrow">Burn · runway · raise</p>
+          <p className="esi-finance-ledger__lede">
+            Source of truth for deck numbers. Signed in as {adminEmail}.
+          </p>
+        </div>
+        <div className="esi-finance-ledger__actions">
+          <Link
+            className="esi-admin__refresh"
+            href="/admin?tab=beta_program&panel=payouts"
+          >
+            Lead payouts →
+          </Link>
+          <button
+            type="button"
+            className="esi-admin__refresh"
+            onClick={() => void load()}
+            disabled={loading || busy}
+          >
+            Refresh
+          </button>
+          <button
+            type="button"
+            className="esi-admin-beta-btn is-accept"
+            onClick={() => void seedStarters()}
+            disabled={busy}
+          >
+            Apply seed-prep defaults
+          </button>
         </div>
       </header>
 

@@ -1,0 +1,18 @@
+Keep the EXACT same layout, framing, dark minimal aesthetic, typography, iPad bezel, and chapter pill navigation as the reference image. Only change the chapter content to INHERIT.
+
+Top headline: "Inherit."
+Body text under headline: "Branch from any save on the parent line. Geometry, materials, and intent carry forward. Child to grandchild, nothing starts from zero."
+
+Inside the iPad "ESI Time Machine" UI (LIVE badge top-right):
+- Title: "INHERIT · PARENT LINE"
+- CAD white line-art architectural house drawings on pure black:
+  LEFT: simple house labeled "PARENT" / "v01 · TRUNK"
+  MIDDLE: slightly more developed house labeled "CHILD" / "v02 · INHERITS"  
+  RIGHT: house with extension labeled "GRANDCHILD" / "v03 · EXTENDS"
+- Horizontal timeline spine connecting parent → child → grandchild with white dots
+- Footer caption on screen: "EACH GENERATION INHERITS THE PARENT. NOTHING STARTS FROM ZERO."
+- Bottom timeline scrubber ending at "v03"
+
+Bottom chapter pills: Inherit selected (filled white), Rejoin and Fork unselected (outline). Label above: "FLIP THROUGH CHAPTERS"
+
+Style: ultra-clean CAD UI mockup, white wireframe architecture drawings, black background, no photorealism, no purple glow, product marketing still matching the reference exactly.

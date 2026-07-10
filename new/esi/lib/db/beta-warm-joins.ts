@@ -10,6 +10,9 @@ export type BetaWarmJoinInsert = {
   kickoffStartsAt?: string | null;
   kickoffEndsAt?: string | null;
   testWindows: TestWindow[];
+  cadSoftwares?: string[];
+  versioningTools?: string[];
+  toolsOther?: string | null;
 };
 
 export async function insertBetaWarmJoin(input: BetaWarmJoinInsert) {
@@ -27,6 +30,9 @@ export async function insertBetaWarmJoin(input: BetaWarmJoinInsert) {
       kickoff_starts_at: input.kickoffStartsAt ?? null,
       kickoff_ends_at: input.kickoffEndsAt ?? null,
       test_windows: input.testWindows,
+      cad_softwares: input.cadSoftwares ?? [],
+      versioning_tools: input.versioningTools ?? [],
+      tools_other: input.toolsOther?.trim() || null,
       commitment_accepted_at: new Date().toISOString(),
     })
     .select("id")

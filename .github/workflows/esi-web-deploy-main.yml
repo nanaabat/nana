@@ -147,7 +147,7 @@ jobs:
           EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
           PREVIEW_BASE: https://p4x2q8.tryesi.com
         run: |
-          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
+          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /finance; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "${PREVIEW_BASE}${path}")
             if [ "$code" = "404" ]; then
               echo "FAIL: ${PREVIEW_BASE}${path} still 404 after deploy"
@@ -159,7 +159,7 @@ jobs:
           echo "Live EchoSetup on beta: $LIVE_VERSION (repo $EXPECTED_VERSION)"
           for base in "$PREVIEW_BASE" "https://esi-main.vercel.app"; do
             echo "=== Smoke $base ==="
-            for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
+            for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /finance; do
               code=$(curl -s -o /dev/null -w "%{http_code}" "${base}${path}")
               echo "OK: ${base}${path} returned $code"
             done

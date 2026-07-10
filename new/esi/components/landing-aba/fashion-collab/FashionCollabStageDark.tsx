@@ -21,8 +21,8 @@ const ACT1_END = 0.32;
 const ACT2_END = 0.82;
 
 /**
- * Site scroll choreography + high-fashion stills.
- * Act 1 dresses → Act 2 James shoes → Act 3 merge: complete looks on BOTH screens.
+ * Higgsfield couture stills + site scroll choreography.
+ * Dresses sketch-reveal, then James shoes sketch-reveal, then merge on BOTH screens.
  */
 export function FashionCollabStageDark({ progress }: Props) {
   const p = progress;
@@ -35,7 +35,7 @@ export function FashionCollabStageDark({ progress }: Props) {
   const desktopForm = seg(act1, 0.32, 0.68);
   const dock = seg(act1, 0.42, 0.86);
 
-  const dressesDraw = seg(act1, 0.48, 0.98);
+  const dressesDraw = seg(act1, 0.5, 1);
   const jamesEnter = seg(act2, 0.04, 0.26);
   const shoesDraw = seg(act2, 0.2, 0.58);
   const shoesHold = seg(act2, 0.58, 1);
@@ -58,6 +58,7 @@ export function FashionCollabStageDark({ progress }: Props) {
 
   const jamesShoesProgress = act3 > 0.02 && !transferActive ? 1 : shoesDraw;
   const completeProgress = Math.max(transfer, mergeDone);
+  const dressesProgress = Math.max(dressesDraw, dock > 0.9 ? 1 : 0);
 
   const style = {
     "--fc-dock": dock,
@@ -113,7 +114,7 @@ export function FashionCollabStageDark({ progress }: Props) {
           {showComplete ? (
             <FashionHfStill variant="complete" progress={completeProgress} fit />
           ) : (
-            <FashionHfStill variant="dresses" progress={Math.max(dressesDraw, dock > 0.85 ? 1 : 0)} fit />
+            <FashionHfStill variant="dresses" progress={dressesProgress} fit />
           )}
         </div>
       </FashionGridDesktop>
@@ -139,7 +140,7 @@ export function FashionCollabStageDark({ progress }: Props) {
                   variant="shoes"
                   progress={jamesShoesProgress}
                   fit
-                  className="esi-fc-james-shoes"
+                  className="esi-fc-james-bottoms"
                   style={{ opacity: transferActive ? Math.max(0, 1 - transfer * 2.2) : 1 }}
                 />
                 {transferActive && transfer > 0.08 && transfer < 0.75 ? (
@@ -147,7 +148,7 @@ export function FashionCollabStageDark({ progress }: Props) {
                     variant="shoes"
                     progress={1}
                     fit
-                    className="esi-fc-shoes-transfer"
+                    className="esi-fc-bottoms-transfer"
                     style={{ opacity: Math.min(1, transfer) }}
                   />
                 ) : null}
