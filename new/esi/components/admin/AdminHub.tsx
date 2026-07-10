@@ -5,7 +5,6 @@ import { LandingAnalyticsDashboard } from "@/components/admin/LandingAnalyticsDa
 import { AdminContentPublisher } from "@/components/admin/AdminContentPublisher";
 import { AdminTeamMembers } from "@/components/admin/AdminTeamMembers";
 import { AdminTeamChat } from "@/components/admin/AdminTeamChat";
-import { AdminCompanyFinance } from "@/components/admin/AdminCompanyFinance";
 import { AdminBetaProgramHub } from "@/components/admin/AdminBetaProgramHub";
 import type { ProgramHubPanelId } from "@/lib/beta/program-miniapps";
 import "@/app/admin-analytics.css";
@@ -13,7 +12,6 @@ import "@/app/beta-lounge.css";
 
 type AdminTab =
   | "analytics"
-  | "finance"
   | "beta_program"
   | "team_chat"
   | "changelog"
@@ -33,22 +31,6 @@ const TABS: {
     icon: (
       <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
         <path d="M2 12.5V9M6 12.5V5M10 12.5V8M14 12.5V3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    id: "finance",
-    label: "Finance",
-    blurb: "Seed ask, burn, expenses, and fundraising milestones",
-    icon: (
-      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
-        <path
-          d="M3 12.5h10M4.5 10.5V7M7.5 10.5V4.5M10.5 10.5V6M13 10.5V8"
-          stroke="currentColor"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
-        <path d="M2.5 3.5h11" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -127,6 +109,7 @@ function readQueryTab(): AdminTab | null {
   if (typeof window === "undefined") return null;
   const t = new URLSearchParams(window.location.search).get("tab");
   if (t === "lead_pay" || t === "beta" || t === "host_calendar") return "beta_program";
+  if (t === "finance") return null;
   if (TABS.some((x) => x.id === t)) return t as AdminTab;
   return null;
 }
@@ -205,8 +188,6 @@ export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProp
 
       {tab === "analytics" ? (
         <LandingAnalyticsDashboard adminEmail={adminEmail} embedded />
-      ) : tab === "finance" ? (
-        <AdminCompanyFinance adminEmail={adminEmail} />
       ) : tab === "beta_program" ? (
         <AdminBetaProgramHub
           adminEmail={adminEmail}
