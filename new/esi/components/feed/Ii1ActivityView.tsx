@@ -2,45 +2,53 @@
 
 import Link from "next/link";
 
-const ITEMS = [
-  {
-    id: "1",
-    who: "neoworld",
-    text: "scrubbed your Morphline to BUILD",
-    when: "2h",
-  },
-  {
-    id: "2",
-    who: "studioii",
-    text: "saved Complete looks — atelier merge",
-    when: "5h",
-  },
-  {
-    id: "3",
-    who: "archivist",
-    text: "left a note on your process stamp",
-    when: "1d",
-  },
-];
+export type Ii1ActivityItem = {
+  id: string;
+  who: string;
+  text: string;
+  when: string;
+  href?: string;
+};
 
-export function Ii1ActivityView() {
+type Props = {
+  items?: Ii1ActivityItem[];
+};
+
+function relativeWhen(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${Math.max(1, mins)}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 14) return `${days}d`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export function Ii1ActivityView({ items = [] }: Props) {
   return (
     <section className="ii1-activity" aria-label="Activity">
       <header className="ii1-activity__head">
         <h1>Activity</h1>
-        <p>Scrubs, saves, and notes on your public process.</p>
+        <p>Your publishes, saves, and likes on II.I.</p>
       </header>
-      <ul className="ii1-activity__list">
-        {ITEMS.map((item) => (
-          <li key={item.id} className="ii1-activity__item">
-            <Link href={`/u/${item.who}`} className="ii1-activity__who">
-              @{item.who}
-            </Link>
-            <span className="ii1-activity__text">{item.text}</span>
-            <time className="ii1-activity__when">{item.when}</time>
-          </li>
-        ))}
-      </ul>
+      {items.length === 0 ? (
+        <p className="ii1-search__empty">No activity yet — publish or save a process to start the trail.</p>
+      ) : (
+        <ul className="ii1-activity__list">
+          {items.map((item) => (
+            <li key={item.id} className="ii1-activity__item">
+              <Link href={item.href ?? `/u/${item.who}`} className="ii1-activity__who">
+                @{item.who}
+              </Link>
+              <span className="ii1-activity__text">{item.text}</span>
+              <time className="ii1-activity__when" dateTime={item.when}>
+                {relativeWhen(item.when)}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
