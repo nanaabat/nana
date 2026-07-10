@@ -1,10 +1,8 @@
 "use client";
 
-import { FashionBottomsSketch } from "@/components/landing-aba/fashion-collab/FashionBottomsSketch";
-import { FashionEditorialSketchLight } from "@/components/landing-aba/fashion-collab/FashionEditorialSketchLight";
+import { FashionHfStill } from "@/components/landing-aba/fashion-collab/FashionHfStill";
 import { FashionGridDesktop } from "@/components/landing-aba/fashion-collab/FashionGridDesktop";
 import { FashionJamesDesktop } from "@/components/landing-aba/fashion-collab/FashionJamesDesktop";
-import { FashionMergedSketchLight } from "@/components/landing-aba/fashion-collab/FashionMergedSketchLight";
 import type { CSSProperties } from "react";
 
 function clamp01(v: number) {
@@ -23,9 +21,8 @@ const ACT1_END = 0.32;
 const ACT2_END = 0.82;
 
 /**
- * Act 1 tops dock on your desktop.
- * Act 2 James's desktop; bottoms scroll-draw then hold.
- * Act 3 devices meet -> transfer -> full looks on both screens.
+ * Same HF couture stills + scroll choreography as dark.
+ * Light theme inverts white ink to black via CSS.
  */
 export function FashionCollabStageLight({ progress }: Props) {
   const p = progress;
@@ -38,28 +35,30 @@ export function FashionCollabStageLight({ progress }: Props) {
   const desktopForm = seg(act1, 0.32, 0.68);
   const dock = seg(act1, 0.42, 0.86);
 
+  const dressesDraw = seg(act1, 0.35, 1);
   const jamesEnter = seg(act2, 0.04, 0.26);
-  const bottomsDraw = seg(act2, 0.2, 0.58);
-  const bottomsHold = seg(act2, 0.58, 1);
-  const allBottomsOnJames = bottomsDraw >= 0.99 || bottomsHold > 0.01;
+  const shoesDraw = seg(act2, 0.2, 0.58);
+  const shoesHold = seg(act2, 0.58, 1);
+  const allShoesOnJames = shoesDraw >= 0.99 || shoesHold > 0.01;
 
-  const devicesJoin = allBottomsOnJames ? seg(act3, 0.1, 0.38) : 0;
-  const transfer = allBottomsOnJames ? seg(act3, 0.42, 0.86) : 0;
-  const mergeDone = allBottomsOnJames ? seg(act3, 0.84, 1) : 0;
+  const devicesJoin = allShoesOnJames ? seg(act3, 0.1, 0.38) : 0;
+  const transfer = allShoesOnJames ? seg(act3, 0.42, 0.86) : 0;
+  const mergeDone = allShoesOnJames ? seg(act3, 0.84, 1) : 0;
 
   const captionJames = clamp01(
-    (seg(act2, 0.1, 0.3) + bottomsHold * 0.7) * (1 - seg(act3, 0.52, 0.88)),
+    (seg(act2, 0.1, 0.3) + shoesHold * 0.7) * (1 - seg(act3, 0.52, 0.88)),
   );
-  const captionMerge = allBottomsOnJames ? seg(act3, 0.56, 0.92) : 0;
+  const captionMerge = allShoesOnJames ? seg(act3, 0.56, 0.92) : 0;
 
   const jamesVisible = jamesEnter > 0.04;
-  const jamesFullLook = mergeDone > 0.35;
-  const desktopFullLook = transfer > 0.12;
+  const showComplete = transfer > 0.12;
   const transferActive = transfer > 0.06;
-  const inBottomsHold =
-    allBottomsOnJames && (bottomsHold > 0.06 || (act3 > 0.02 && transfer < 0.06)) && !transferActive;
+  const inShoesHold =
+    allShoesOnJames && (shoesHold > 0.06 || (act3 > 0.02 && transfer < 0.06)) && !transferActive;
 
-  const jamesBottomsProgress = act3 > 0.02 && !transferActive ? 1 : bottomsDraw;
+  const jamesShoesProgress = act3 > 0.02 && !transferActive ? 1 : shoesDraw;
+  const completeProgress = Math.max(transfer, mergeDone);
+  const dressesProgress = Math.max(dressesDraw, dock > 0.85 ? 1 : 0);
 
   const style = {
     "--fc-dock": dock,
@@ -69,8 +68,8 @@ export function FashionCollabStageLight({ progress }: Props) {
     "--fc-devices-join": devicesJoin,
     "--fc-transfer": transfer,
     "--fc-merge-done": mergeDone,
-    "--fc-bottoms-hold": bottomsHold,
-    "--fc-bottoms-draw": bottomsDraw,
+    "--fc-bottoms-hold": shoesHold,
+    "--fc-bottoms-draw": shoesDraw,
   } as CSSProperties;
 
   const captionTops = clamp01(1 - captionJames - captionMerge);
@@ -79,7 +78,7 @@ export function FashionCollabStageLight({ progress }: Props) {
     "esi-fc-stage",
     dock > 0.72 ? "is-docked" : "",
     jamesVisible ? "is-collab" : "",
-    inBottomsHold ? "is-bottoms-hold" : "",
+    inShoesHold ? "is-bottoms-hold" : "",
     transferActive ? "is-transfer" : "",
     mergeDone > 0.55 ? "is-merged" : "",
   ]
@@ -112,10 +111,10 @@ export function FashionCollabStageLight({ progress }: Props) {
         title={mergeDone > 0.5 ? "timeline.unified" : "collection.sketch"}
       >
         <div className="esi-fc-sketch-dock">
-          {desktopFullLook ? (
-            <FashionMergedSketchLight merge={transfer} fit />
+          {showComplete ? (
+            <FashionHfStill variant="complete" progress={completeProgress} fit />
           ) : (
-            <FashionEditorialSketchLight />
+            <FashionHfStill variant="dresses" progress={dressesProgress} fit />
           )}
         </div>
       </FashionGridDesktop>
@@ -124,23 +123,30 @@ export function FashionCollabStageLight({ progress }: Props) {
         <FashionJamesDesktop
           enter={jamesEnter}
           join={devicesJoin}
-          hold={bottomsHold}
+          hold={shoesHold}
           title={mergeDone > 0.4 ? "timeline.unified" : "james.sketch"}
         >
           <div className="esi-fc-james-sketch-stack">
-            {jamesFullLook ? (
-              <FashionMergedSketchLight merge={mergeDone} fit className="esi-fc-james-merged" />
+            {showComplete ? (
+              <FashionHfStill
+                variant="complete"
+                progress={completeProgress}
+                fit
+                className="esi-fc-james-merged"
+              />
             ) : (
               <>
-                <FashionBottomsSketch
-                  scrollProgress={jamesBottomsProgress}
+                <FashionHfStill
+                  variant="shoes"
+                  progress={jamesShoesProgress}
                   fit
                   className="esi-fc-james-bottoms"
                   style={{ opacity: transferActive ? Math.max(0, 1 - transfer * 2.2) : 1 }}
                 />
                 {transferActive && transfer > 0.08 && transfer < 0.75 ? (
-                  <FashionBottomsSketch
-                    scrollProgress={1}
+                  <FashionHfStill
+                    variant="shoes"
+                    progress={1}
                     fit
                     className="esi-fc-bottoms-transfer"
                     style={{ opacity: Math.min(1, transfer) }}

@@ -35,7 +35,7 @@ export function FashionCollabStageDark({ progress }: Props) {
   const desktopForm = seg(act1, 0.32, 0.68);
   const dock = seg(act1, 0.42, 0.86);
 
-  const dressesDraw = seg(act1, 0.5, 1);
+  const dressesDraw = seg(act1, 0.35, 1);
   const jamesEnter = seg(act2, 0.04, 0.26);
   const shoesDraw = seg(act2, 0.2, 0.58);
   const shoesHold = seg(act2, 0.58, 1);
