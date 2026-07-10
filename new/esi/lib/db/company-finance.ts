@@ -725,9 +725,15 @@ export async function seedStarterFinance(
   const today = new Date().toISOString().slice(0, 10);
 
   for (const template of STARTER_EXPENSE_TEMPLATES) {
-    const existing = expenses.find(
-      (e) => e.vendor.toLowerCase() === template.vendor.toLowerCase()
-    );
+    const legacyAliases: Record<string, string[]> = {
+      godaddy: ["domain registrar", "paypal *godaddy.com"],
+      cursor: ["ai / cursor"],
+    };
+    const aliases = legacyAliases[template.vendor.toLowerCase()] ?? [];
+    const existing = expenses.find((e) => {
+      const v = e.vendor.toLowerCase();
+      return v === template.vendor.toLowerCase() || aliases.includes(v);
+    });
     if (!existing) {
       await createCompanyExpense({ ...template, incurred_on: today }, userId);
       expensesCreated += 1;
@@ -744,7 +750,7 @@ export async function seedStarterFinance(
           incurred_on: existing.incurred_on || today,
           billing_cycle: template.billing_cycle,
           status: template.status,
-          payment_method: existing.payment_method,
+          payment_method: existing.payment_method ?? "venmo",
           invoice_url: existing.invoice_url,
           notes: template.notes ?? existing.notes,
         },

@@ -99,8 +99,8 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
   }
 
   async function payPayout(payout: HeadLeadPayout, force = false) {
-    const receipt = window.prompt(
-      "Paste receipt / proof-of-payment URL (optional — stored on payroll OPEX in the company ledger):",
+      const receipt = window.prompt(
+      "Most payouts are Venmo/ACH — paste receipt / proof-of-payment URL (optional, stored on payroll OPEX):",
       ""
     );
     setBusy(true);
