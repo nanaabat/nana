@@ -24,6 +24,8 @@ export type PublicChronicleFrame = {
   changeClasses?: string[];
   /** Echo change_summary channels — spatial | geometry | material | relation */
   channels?: string[];
+  /** Optional GeometryDescriptor fingerprint for v2 similarity. */
+  descriptorFingerprint?: string | null;
 };
 
 export type ProjectChronicleResult = {

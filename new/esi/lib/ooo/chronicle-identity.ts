@@ -43,9 +43,9 @@ export function isValidVaultBinding(config: OooVaultConfig | null, projectId: st
   return Boolean(config?.vault?.id && config.vault.id === projectId);
 }
 
-/** Ingest payload — one Rhino OOO History row. */
+/** Ingest payload — one Echo History row from any CAD host connector. */
 export type OooHistoryIngestRow = {
-  /** Required for idempotent sync (Rhino row id or hash). */
+  /** Required for idempotent sync (host record id or hash). */
   client_event_id: string;
   event_kind?: "intent" | "action" | "artifact" | "review" | "decision" | "merge" | "replay_marker" | "agent_task";
   event_name: string;
@@ -55,6 +55,10 @@ export type OooHistoryIngestRow = {
   lane_key?: "model" | "drawings" | "presentation" | "other";
   branch_name?: string;
   parent_client_event_id?: string;
+  /**
+   * CAD host ToolRef — required for ORWD training (`rhino` | `revit` | `illustrator` | …).
+   * Do not default to rhino in connectors; set the host that produced the event.
+   */
   source_tool?: string;
   source_tool_version?: string;
   adapter_version?: string;
