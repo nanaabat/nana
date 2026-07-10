@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
@@ -211,55 +212,79 @@ export function Ii1DesktopShell({ children, active }: Props) {
           ))}
         </nav>
 
-        <div className="ii1-nav__menu-wrap" ref={menuRef}>
-          <button
-            type="button"
-            className={`ii1-nav__menu${menuOpen ? " is-open" : ""}`}
-            aria-label="Menu"
-            aria-expanded={menuOpen}
-            aria-controls={menuId}
-            onClick={() => setMenuOpen((v) => !v)}
+        <div className="ii1-nav__footer">
+          <Link
+            href="/dashboard"
+            className={`ii1-nav__link${pathname?.startsWith("/dashboard") ? " is-active" : ""}`}
+            aria-label="Dashboard"
+            aria-current={pathname?.startsWith("/dashboard") ? "page" : undefined}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
+            <NavIcon label="Dashboard">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <rect x="4" y="4" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+                <rect x="13" y="4" width="7" height="4.5" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+                <rect x="13" y="10.5" width="7" height="9.5" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+                <rect x="4" y="13" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
+              </svg>
+            </NavIcon>
+          </Link>
 
-          {menuOpen ? (
-            <div id={menuId} className="ii1-nav__panel" role="menu">
-              {MENU_LINKS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="ii1-nav__panel-link"
-                  role="menuitem"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <div className="ii1-nav__panel-sep" aria-hidden />
-              {signedIn ? (
-                <button
-                  type="button"
-                  className="ii1-nav__panel-link ii1-nav__panel-link--btn"
-                  role="menuitem"
-                  onClick={() => void signOut()}
-                >
-                  Sign out
-                </button>
-              ) : (
-                <Link
-                  href={`/login?next=${encodeURIComponent(pathname || "/explore")}`}
-                  className="ii1-nav__panel-link"
-                  role="menuitem"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Sign in
-                </Link>
-              )}
-            </div>
-          ) : null}
+          <Link href="/" className="ii1-nav__link ii1-nav__link--esi" aria-label="Esi landing page">
+            <NavIcon label="Esi">
+              <EsiLogoMark size={22} />
+            </NavIcon>
+          </Link>
+
+          <div className="ii1-nav__menu-wrap" ref={menuRef}>
+            <button
+              type="button"
+              className={`ii1-nav__menu${menuOpen ? " is-open" : ""}`}
+              aria-label="Menu"
+              aria-expanded={menuOpen}
+              aria-controls={menuId}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </button>
+
+            {menuOpen ? (
+              <div id={menuId} className="ii1-nav__panel" role="menu">
+                {MENU_LINKS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="ii1-nav__panel-link"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+                <div className="ii1-nav__panel-sep" aria-hidden />
+                {signedIn ? (
+                  <button
+                    type="button"
+                    className="ii1-nav__panel-link ii1-nav__panel-link--btn"
+                    role="menuitem"
+                    onClick={() => void signOut()}
+                  >
+                    Sign out
+                  </button>
+                ) : (
+                  <Link
+                    href={`/login?next=${encodeURIComponent(pathname || "/explore")}`}
+                    className="ii1-nav__panel-link"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Sign in
+                  </Link>
+                )}
+              </div>
+            ) : null}
+          </div>
         </div>
       </aside>
 
