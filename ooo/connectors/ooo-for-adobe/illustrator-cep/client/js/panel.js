@@ -1,6 +1,6 @@
 /* global CSInterface */
 (function () {
-  var ECHO_PANEL_VERSION = "1.2.6";
+  var ECHO_PANEL_VERSION = "1.2.7";
   var cs = new CSInterface();
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
@@ -464,6 +464,63 @@
     } catch (e) {}
   }
 
+  function clearLocalAnchor(key) {
+    try {
+      var fs = require("fs");
+      var path = require("path");
+      var file = path.join(echoAnchorStoreDir(), "anchors", echoAnchorFileName(key));
+      if (fs.existsSync(file)) fs.unlinkSync(file);
+    } catch (e) {}
+  }
+
+  function clearAnchorForDocument(doc) {
+    if (!doc) return Promise.resolve();
+    clearLocalAnchor(documentKeyFromDoc(doc));
+    if (!doc.path) return Promise.resolve();
+    return evalHost("echoDeleteAnchor", doc.path).catch(function () {
+      return null;
+    });
+  }
+
+  function isStaleVaultError(err) {
+    var msg = err && err.message ? err.message : String(err);
+    return msg.indexOf("404") >= 0 || msg.toLowerCase().indexOf("project not found") >= 0;
+  }
+
+  function resetConnectionState() {
+    stopCapture();
+    state.projectId = null;
+    state.timelineHead = null;
+    state.genesisRecordId = null;
+    state.connectedDocumentKey = null;
+    state.connectedDocumentPath = null;
+    state.connectedDocumentName = null;
+    tracked = {};
+  }
+
+  function createFreshProject(doc) {
+    var title = (doc.name || "Illustrator vault").replace(/\.[^.]+$/, "") || "Illustrator vault";
+    return oooClient.createProject(title).then(function (created) {
+      return created.project_id;
+    });
+  }
+
+  function loadProjectHistory(doc, projectId) {
+    return oooClient.getHistory(projectId, timelineId).catch(function (err) {
+      if (!isStaleVaultError(err)) throw err;
+      return clearAnchorForDocument(doc).then(function () {
+        return createFreshProject(doc).then(function (newPid) {
+          return {
+            entries: [],
+            timeline_head: null,
+            _replacedStaleVault: true,
+            _projectId: newPid,
+          };
+        });
+      });
+    });
+  }
+
   function readAnchorForDocument(doc) {
     var key = documentKeyFromDoc(doc);
     var local = readLocalAnchor(key);
@@ -832,6 +889,22 @@
         updateButtons();
       })
       .catch(function (err) {
+        if (isStaleVaultError(err)) {
+          return evalHostNoArgs("echoGetDocInfo")
+            .then(function (raw) {
+              var doc = JSON.parse(raw);
+              return clearAnchorForDocument(doc).then(function () {
+                resetConnectionState();
+                setStatus("Old vault not found on Echo cloud - click Connect to start fresh.");
+                renderHistory([]);
+                updateButtons();
+              });
+            })
+            .catch(function () {
+              resetConnectionState();
+              setStatus("Old vault not found - click Connect to start fresh.");
+            });
+        }
         setStatus(err.message || String(err));
       });
   }
@@ -906,18 +979,8 @@
         state.connectedDocumentName = doc.name || "";
         state.connectedDocumentKey = documentKeyFromDoc(doc);
         var projectId = null;
-        var anchorEndpoint = null;
         return readAnchorForDocument(doc).then(function (anchor) {
-          if (anchor && anchor.vault_id) {
-            projectId = anchor.vault_id;
-            anchorEndpoint = anchor.ooo_endpoint;
-          }
-          if (anchorEndpoint) {
-            oooClient.setBaseAddress(anchorEndpoint);
-            return ensureEsiSession().then(function () {
-              return { doc: doc, projectId: projectId };
-            });
-          }
+          if (anchor && anchor.vault_id) projectId = anchor.vault_id;
           return { doc: doc, projectId: projectId };
         });
       })
@@ -926,21 +989,20 @@
         var projectId = ctx.projectId;
         var chain = Promise.resolve(projectId);
         if (!projectId) {
-          var title = doc.name.replace(/\.[^.]+$/, "") || "Illustrator vault";
-          chain = oooClient.createProject(title).then(function (created) {
-            return created.project_id;
-          });
+          chain = createFreshProject(doc);
         }
         return chain.then(function (pid) {
           state.projectId = pid;
           tracked = {};
-          var historyRef = { entries: [], genesisOnly: true };
-          return oooClient.getHistory(pid, timelineId).then(function (history) {
-            historyRef.entries = history.entries || [];
-            historyRef.genesisOnly = historyIsGenesisOnly(history);
+          return loadProjectHistory(doc, pid).then(function (history) {
+            if (history._replacedStaleVault && history._projectId) {
+              pid = history._projectId;
+              state.projectId = pid;
+            }
+            var genesisOnly = historyIsGenesisOnly(history);
             var head =
               history.timeline_head ||
-              (history.entries.length > 0
+              (history.entries && history.entries.length > 0
                 ? history.entries[history.entries.length - 1].record_id
                 : null);
             if (!head) {
@@ -949,13 +1011,13 @@
                 head = submitted.timeline_head || genesisId;
                 state.genesisRecordId = genesisId;
                 state.timelineHead = head;
-                historyRef.genesisOnly = true;
-                return { pid: pid, doc: doc, head: head, genesisOnly: true };
+                return { pid: pid, doc: doc, head: head, genesisOnly: true, replacedStale: history._replacedStaleVault };
               });
             }
             state.timelineHead = head;
-            state.genesisRecordId = history.entries.length > 0 ? history.entries[0].record_id : head;
-            return { pid: pid, doc: doc, head: head, genesisOnly: historyRef.genesisOnly };
+            state.genesisRecordId =
+              history.entries && history.entries.length > 0 ? history.entries[0].record_id : head;
+            return { pid: pid, doc: doc, head: head, genesisOnly: genesisOnly, replacedStale: history._replacedStaleVault };
           });
         });
       })
@@ -1021,19 +1083,23 @@
         var docKey = documentKeyFromDoc(doc);
         return readAnchorForDocument(doc).then(function (anchor) {
           if (!anchor || !anchor.vault_id) return false;
-          if (anchor.ooo_endpoint) oooClient.setBaseAddress(anchor.ooo_endpoint);
           state.projectId = anchor.vault_id;
           state.connectedDocumentPath = doc.path || null;
           state.connectedDocumentName = doc.name || "";
           state.connectedDocumentKey = docKey;
           return ensureEsiSession()
             .then(function () {
-              return oooClient.getHistory(anchor.vault_id, timelineId);
+              return loadProjectHistory(doc, anchor.vault_id);
             })
             .then(function (history) {
+              if (history._replacedStaleVault && history._projectId) {
+                state.projectId = history._projectId;
+              }
               state.timelineHead = history.timeline_head || null;
               state.genesisRecordId =
-                history.entries.length > 0 ? history.entries[0].record_id : state.timelineHead;
+                history.entries && history.entries.length > 0
+                  ? history.entries[0].record_id
+                  : state.timelineHead;
               var genesisOnly = historyIsGenesisOnly(history);
               return baselinePaths().then(function (pathCount) {
                 if (genesisOnly && pathCount > 0) {

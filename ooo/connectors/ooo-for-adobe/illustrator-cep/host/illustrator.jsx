@@ -210,6 +210,28 @@ function echoWriteAnchor(docPath, jsonStr) {
 
 
 
+function echoDeleteAnchor(docPath) {
+
+  try {
+
+    var p = echoAnchorPath(docPath);
+
+    var f = new File(p);
+
+    if (f.exists) f.remove();
+
+    return echoJson({ ok: true });
+
+  } catch (e) {
+
+    return echoJson({ error: String(e) });
+
+  }
+
+}
+
+
+
 function echoIsTrackableType(typeName) {
 
   return (
