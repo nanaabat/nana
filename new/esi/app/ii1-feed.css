@@ -772,9 +772,14 @@
 
 .ii1-pin__media {
   display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
   border-radius: 0.85rem;
   overflow: hidden;
   background: #101010;
+  cursor: zoom-in;
+  color: inherit;
 }
 
 .ii1-pin__media img {
@@ -787,6 +792,158 @@
 
 .ii1-pin--landscape .ii1-pin__media img {
   width: 100%;
+}
+
+.ii1-pin-expand {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.ii1-pin-expand__card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 22rem);
+  gap: 0;
+  width: min(92vw, 64rem);
+  max-height: min(90vh, 44rem);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: #0c0c0c;
+  border: 1px solid var(--ii1-border);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+.ii1-pin-expand__close {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 2;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #f5f5f5;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ii1-pin-expand__media {
+  min-height: 0;
+  background: #050505;
+  display: grid;
+  place-items: center;
+}
+
+.ii1-pin-expand__media img {
+  width: 100%;
+  height: 100%;
+  max-height: min(90vh, 44rem);
+  object-fit: contain;
+  display: block;
+}
+
+.ii1-pin-expand__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.35rem 1.25rem 1.25rem;
+  border-left: 1px solid var(--ii1-border);
+  overflow: auto;
+}
+
+.ii1-pin-expand__mark {
+  margin: 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ii1-muted);
+}
+
+.ii1-pin-expand__title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.ii1-pin-expand__caption {
+  margin: 0;
+  color: var(--ii1-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.ii1-pin-expand__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--ii1-muted);
+}
+
+.ii1-pin-expand__author {
+  display: grid;
+  gap: 0.15rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ii1-pin-expand__author strong {
+  color: var(--ii1-text);
+  font-weight: 650;
+}
+
+.ii1-pin-expand__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.ii1-pin-expand__btn {
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--ii1-border);
+  background: #141414;
+  color: var(--ii1-text);
+  text-decoration: none;
+}
+
+.ii1-pin-expand__btn--primary {
+  background: #f5f5f5;
+  color: #0a0a0a;
+  border-color: #f5f5f5;
+}
+
+@media (max-width: 860px) {
+  .ii1-pin-expand__card {
+    grid-template-columns: 1fr;
+    max-height: 92vh;
+  }
+
+  .ii1-pin-expand__info {
+    border-left: none;
+    border-top: 1px solid var(--ii1-border);
+  }
+
+  .ii1-pin-expand__media img {
+    max-height: 48vh;
+  }
 }
 
 .ii1-pin__meta {
