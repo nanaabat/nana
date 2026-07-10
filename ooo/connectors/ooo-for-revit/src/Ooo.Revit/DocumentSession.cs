@@ -40,13 +40,28 @@ public sealed class DocumentSession
     public bool TryGetUniqueIdForNode(string nodeId, out string uniqueId) =>
         _nodeToUniqueId.TryGetValue(nodeId, out uniqueId!);
 
-    public void SetElement(string uniqueId, string nodeId, double[] matrix, long elementId = 0)
+    public void SetElement(
+        string uniqueId,
+        string nodeId,
+        double[] matrix,
+        long elementId = 0,
+        Dictionary<string, string>? parameters = null)
     {
-        _byUniqueId[uniqueId] = new ElementState(nodeId, (double[])matrix.Clone());
+        var state = new ElementState(nodeId, (double[])matrix.Clone());
+        if (parameters is not null)
+        {
+            foreach (var kvp in parameters)
+                state.Parameters[kvp.Key] = kvp.Value;
+        }
+
+        _byUniqueId[uniqueId] = state;
         _nodeToUniqueId[nodeId] = uniqueId;
         if (elementId != 0)
             _elementIdToUniqueId[elementId] = uniqueId;
     }
+
+    public void SetElement(string uniqueId, string nodeId, double[] matrix, long elementId = 0) =>
+        SetElement(uniqueId, nodeId, matrix, elementId, null);
 
     public void RemoveElement(string uniqueId)
     {
@@ -71,6 +86,14 @@ public sealed class DocumentSession
             state.Matrix = (double[])matrix.Clone();
     }
 
+    public void ReplaceParameters(string uniqueId, IReadOnlyDictionary<string, string> parameters)
+    {
+        if (!_byUniqueId.TryGetValue(uniqueId, out var state)) return;
+        state.Parameters.Clear();
+        foreach (var kvp in parameters)
+            state.Parameters[kvp.Key] = kvp.Value;
+    }
+
     public sealed class ElementState
     {
         public ElementState(string nodeId, double[] matrix)
@@ -81,5 +104,6 @@ public sealed class DocumentSession
 
         public string NodeId { get; }
         public double[] Matrix { get; set; }
+        public Dictionary<string, string> Parameters { get; } = new(StringComparer.Ordinal);
     }
 }

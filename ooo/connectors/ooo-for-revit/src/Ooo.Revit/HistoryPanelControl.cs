@@ -26,7 +26,7 @@ public sealed class HistoryPanelControl : UserControl
     };
     private readonly TextBlock _hint = new()
     {
-        Text = "Click a row or use ▲▼ to preview on canvas. Land here commits.",
+        Text = "Click a row or use ▲▼ to preview on canvas. Tracks geometry, type, height, and parameters.",
         TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(0, 0, 0, 6),
         FontSize = 11,

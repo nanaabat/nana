@@ -106,7 +106,7 @@ public static class ConnectService
                 var tracked = session.TrackedUniqueIds.Count();
                 plugin.Notify(
                     $"OOO connected: {projectId} — {history.Entries.Length} record(s), head={history.TimelineHead}");
-                plugin.Notify($"OOO: tracking {tracked} locatable element(s). Move or draw walls/lines to grow history.");
+                plugin.Notify($"OOO: tracking {tracked} model element(s). Edits to geometry, type, height, and parameters grow history.");
                 if (OooRevitFeature.LandEnabled)
                     plugin.Notify("OOO: pick a history row and click Land here (or run OooLand).");
             }
@@ -143,26 +143,27 @@ public static class ConnectService
 
     internal static void BaselineElements(Document doc, DocumentSession session, OooHttpClient client, string projectId)
     {
-        foreach (var element in CollectLocatableElements(doc))
+        foreach (var element in CollectTrackableElements(doc))
         {
             try
             {
-                if (!RevitLocationUtil.TryGetMatrix(element, out var matrix)) continue;
+                if (!RevitElementUtil.TryGetAnchorMatrix(element, out var matrix)) continue;
+                var parameters = RevitParameterCapture.Snapshot(element);
                 var nativeRef = RecordBuilder.RevitNativeRef(element.UniqueId);
                 var resolved = client.ResolveNodeAsync(projectId, nativeRef).GetAwaiter().GetResult();
-                session.SetElement(element.UniqueId, resolved.NodeId, matrix, element.Id.Value);
+                session.SetElement(element.UniqueId, resolved.NodeId, matrix, element.Id.Value, parameters);
             }
             catch
             {
-                // Skip grids, reference geometry, and other non-standard locatable elements.
+                // Skip reference geometry and other non-standard elements.
             }
         }
     }
 
-    internal static IEnumerable<Element> CollectLocatableElements(Document doc) =>
+    internal static IEnumerable<Element> CollectTrackableElements(Document doc) =>
         new FilteredElementCollector(doc)
             .WhereElementIsNotElementType()
-            .Where(e => e.Location is LocationPoint || e.Location is LocationCurve);
+            .Where(RevitElementUtil.IsTrackable);
 
     private static void WriteVaultAnchor(
         Document doc,

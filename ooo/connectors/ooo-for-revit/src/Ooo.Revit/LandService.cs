@@ -68,7 +68,6 @@ public static class LandService
                 foreach (var entity in pull.Configuration.Entities)
                 {
                     if (entity.Removed) continue;
-                    if (entity.Transform.Matrix is not { Length: 16 }) continue;
 
                     string? uniqueId = null;
                     if (session.TryGetUniqueIdForNode(entity.NodeId, out var mapped))
@@ -80,8 +79,17 @@ public static class LandService
                     var element = doc.GetElement(uniqueId);
                     if (element is null) continue;
 
-                    if (RevitLocationUtil.TryApplyMatrix(element, entity.Transform.Matrix, doc))
+                    if (entity.Transform.Matrix is { Length: 16 }
+                        && RevitLocationUtil.TryApplyMatrix(element, entity.Transform.Matrix, doc))
+                    {
                         applied++;
+                    }
+
+                    if (entity.Appearance.Properties.Count > 0)
+                    {
+                        RevitParameterCapture.ApplyProperties(element, entity.Appearance.Properties);
+                        applied++;
+                    }
                 }
 
                 tx.Commit();
@@ -94,11 +102,19 @@ public static class LandService
 
             foreach (var entity in pull.Configuration.Entities)
             {
-                if (entity.Removed || entity.Transform.Matrix is not { Length: 16 }) continue;
+                if (entity.Removed) continue;
                 if (!session.TryGetUniqueIdForNode(entity.NodeId, out var uid)
                     && !TryParseRevitUniqueId(entity.NodeId, pull.NodeMap, out uid))
                     continue;
-                session.UpdateMatrix(uid!, entity.Transform.Matrix);
+
+                if (entity.Transform.Matrix is { Length: 16 })
+                    session.UpdateMatrix(uid!, entity.Transform.Matrix);
+
+                if (entity.Appearance.Properties.Count > 0 && doc.GetElement(uid!) is { } el)
+                {
+                    RevitParameterCapture.ApplyProperties(el, entity.Appearance.Properties);
+                    session.ReplaceParameters(uid!, RevitParameterCapture.Snapshot(el));
+                }
             }
 
             session.ViewingRecordId = atRecordId;

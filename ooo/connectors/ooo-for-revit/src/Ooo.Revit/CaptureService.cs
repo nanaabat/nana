@@ -9,7 +9,7 @@ using Ooo.Client;
 
 namespace Ooo.Revit;
 
-/// <summary>MVP 1A/1B — capture spatial changes via DocumentChanged, debounced on Idling.</summary>
+/// <summary>MVP 1A/1B — capture spatial + parameter changes via DocumentChanged, debounced on Idling.</summary>
 public static class CaptureService
 {
     private static bool _hooked;
@@ -53,8 +53,8 @@ public static class CaptureService
         foreach (var id in e.GetAddedElementIds())
         {
             var el = doc.GetElement(id);
-            if (el is null || !HasLocatableGeometry(el)) continue;
-            pending.AddedUniqueIds.Add(el.UniqueId);
+            if (!RevitElementUtil.IsTrackable(el)) continue;
+            pending.AddedUniqueIds.Add(el!.UniqueId);
             pending.ModifiedUniqueIds.Remove(el.UniqueId);
             pending.DeletedUniqueIds.Remove(el.UniqueId);
         }
@@ -70,13 +70,12 @@ public static class CaptureService
         foreach (var id in e.GetModifiedElementIds())
         {
             var el = doc.GetElement(id);
-            if (el is null || !HasLocatableGeometry(el)) continue;
-            if (pending.AddedUniqueIds.Contains(el.UniqueId)) continue;
+            if (!RevitElementUtil.IsTrackable(el)) continue;
 
-            if (!pending.PreChangeMatrices.ContainsKey(el.UniqueId))
+            if (!pending.PreChangeMatrices.ContainsKey(el!.UniqueId)
+                && session.TryGetElement(el.UniqueId, out var state))
             {
-                if (session.TryGetElement(el.UniqueId, out var state))
-                    pending.PreChangeMatrices[el.UniqueId] = (double[])state.Matrix.Clone();
+                pending.PreChangeMatrices[el.UniqueId] = (double[])state.Matrix.Clone();
             }
 
             pending.ModifiedUniqueIds.Add(el.UniqueId);
@@ -119,6 +118,7 @@ public static class CaptureService
         var moves = new List<RecordBuilder.SpatialMovePayload>();
         var creates = new List<RecordBuilder.SpatialCreatePayload>();
         var removed = new List<string>();
+        var materials = new List<RecordBuilder.MaterialChangePayload>();
 
         foreach (var uid in pending.DeletedUniqueIds.ToList())
         {
@@ -130,14 +130,15 @@ public static class CaptureService
         foreach (var uid in pending.AddedUniqueIds.ToList())
         {
             var el = doc.GetElement(uid);
-            if (el is null || !RevitLocationUtil.TryGetMatrix(el, out var matrix)) continue;
+            if (el is null || !RevitElementUtil.TryGetAnchorMatrix(el, out var matrix)) continue;
 
             var nativeRef = RecordBuilder.RevitNativeRef(uid);
             var resolved = client.ResolveNodeAsync(session.ProjectId!, nativeRef).GetAwaiter().GetResult();
-            session.SetElement(uid, resolved.NodeId, matrix, el.Id.Value);
+            var parameters = RevitParameterCapture.Snapshot(el);
+            session.SetElement(uid, resolved.NodeId, matrix, el.Id.Value, parameters);
             creates.Add(new RecordBuilder.SpatialCreatePayload(
                 resolved.NodeId,
-                el.Category?.Name ?? "element",
+                RevitElementUtil.ElementKind(el),
                 "instance",
                 matrix));
         }
@@ -146,39 +147,56 @@ public static class CaptureService
         {
             if (pending.AddedUniqueIds.Contains(uid)) continue;
             var el = doc.GetElement(uid);
-            if (el is null || !RevitLocationUtil.TryGetMatrix(el, out var newMatrix)) continue;
+            if (el is null) continue;
+
+            var newParameters = RevitParameterCapture.Snapshot(el);
+            if (!RevitElementUtil.TryGetAnchorMatrix(el, out var newMatrix))
+            {
+                if (session.TryGetElement(uid, out var known))
+                {
+                    materials.AddRange(RevitParameterCapture.Diff(known.NodeId, known.Parameters, newParameters));
+                    session.ReplaceParameters(uid, newParameters);
+                }
+
+                continue;
+            }
 
             if (!session.TryGetElement(uid, out var state))
             {
                 var nativeRef = RecordBuilder.RevitNativeRef(uid);
                 var resolved = client.ResolveNodeAsync(session.ProjectId!, nativeRef).GetAwaiter().GetResult();
-                session.SetElement(uid, resolved.NodeId, newMatrix, el.Id.Value);
+                session.SetElement(uid, resolved.NodeId, newMatrix, el.Id.Value, newParameters);
                 creates.Add(new RecordBuilder.SpatialCreatePayload(
                     resolved.NodeId,
-                    el.Category?.Name ?? "element",
+                    RevitElementUtil.ElementKind(el),
                     "instance",
                     newMatrix));
                 continue;
             }
 
+            materials.AddRange(RevitParameterCapture.Diff(state.NodeId, state.Parameters, newParameters));
+
             var oldMatrix = pending.PreChangeMatrices.TryGetValue(uid, out var pre)
                 ? pre
                 : state.Matrix;
 
-            if (RevitLocationUtil.MatricesEqual(oldMatrix, newMatrix)) continue;
+            if (!RevitLocationUtil.MatricesEqual(oldMatrix, newMatrix))
+            {
+                moves.Add(new RecordBuilder.SpatialMovePayload(state.NodeId, oldMatrix, newMatrix));
+                session.UpdateMatrix(uid, newMatrix);
+            }
 
-            moves.Add(new RecordBuilder.SpatialMovePayload(state.NodeId, oldMatrix, newMatrix));
-            session.UpdateMatrix(uid, newMatrix);
+            session.ReplaceParameters(uid, newParameters);
         }
 
-        if (moves.Count == 0 && creates.Count == 0 && removed.Count == 0)
+        if (moves.Count == 0 && creates.Count == 0 && removed.Count == 0 && materials.Count == 0)
         {
             ClearPending(pending);
             return true;
         }
 
         var recordId = RecordBuilder.MintRecordId();
-        var label = BuildLabel(moves, creates, removed);
+        var label = BuildLabel(moves, creates, removed, materials);
         var record = RecordBuilder.SpatialBatch(
             session.ProjectId!,
             recordId,
@@ -186,7 +204,7 @@ public static class CaptureService
             moves,
             creates,
             removed,
-            Array.Empty<RecordBuilder.MaterialChangePayload>(),
+            materials,
             label,
             session.Actor,
             OooRevitFeature.ToolRef);
@@ -219,15 +237,29 @@ public static class CaptureService
     private static string BuildLabel(
         IReadOnlyList<RecordBuilder.SpatialMovePayload> moves,
         IReadOnlyList<RecordBuilder.SpatialCreatePayload> creates,
-        IReadOnlyList<string> removed)
+        IReadOnlyList<string> removed,
+        IReadOnlyList<RecordBuilder.MaterialChangePayload> materials)
     {
-        if (moves.Count > 0 && creates.Count == 0 && removed.Count == 0)
+        if (materials.Count > 0 && moves.Count == 0 && creates.Count == 0 && removed.Count == 0)
+        {
+            if (materials.Count == 1)
+            {
+                var prop = materials[0].Property;
+                if (prop.StartsWith("param:", StringComparison.Ordinal))
+                    prop = prop.Substring("param:".Length);
+                return $"Change {prop}";
+            }
+
+            return $"Change {materials.Count} parameters";
+        }
+
+        if (moves.Count > 0 && creates.Count == 0 && removed.Count == 0 && materials.Count == 0)
             return moves.Count == 1 ? "Move element" : $"Move {moves.Count} elements";
-        if (creates.Count > 0 && moves.Count == 0 && removed.Count == 0)
+        if (creates.Count > 0 && moves.Count == 0 && removed.Count == 0 && materials.Count == 0)
             return creates.Count == 1 ? "Create element" : $"Create {creates.Count} elements";
-        if (removed.Count > 0 && moves.Count == 0 && creates.Count == 0)
+        if (removed.Count > 0 && moves.Count == 0 && creates.Count == 0 && materials.Count == 0)
             return removed.Count == 1 ? "Delete element" : $"Delete {removed.Count} elements";
-        return "Edit elements";
+        return "Edit model";
     }
 
     private static PendingChangeSet GetPending(string docKey)
@@ -240,7 +272,4 @@ public static class CaptureService
 
         return pending;
     }
-
-    private static bool HasLocatableGeometry(Element element) =>
-        element.Location is LocationPoint or LocationCurve;
 }
