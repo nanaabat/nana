@@ -1,14 +1,44 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { insertBetaCodeRequest } from "@/lib/db/beta-code-requests";
+import { env } from "@/config/env";
+import {
+  insertBetaCodeRequest,
+  markBetaCodeRequestComms,
+} from "@/lib/db/beta-code-requests";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
+import { sendJoinBetaZoomInvite } from "@/lib/email/send-join-beta-zoom-invite";
+import { isResendConfigured } from "@/lib/email/resend";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
+import { sendBetaZoomReminderSms } from "@/lib/sms/send-sms";
+
+import { toE164 } from "@/lib/sms/send-sms";
+
+function normalizePhone(value: string): string {
+  return toE164(value)?.slice(0, 32) ?? "";
+}
+
+function isValidPhone(value: string): boolean {
+  return toE164(value) != null;
+}
+
+function formatKickoff(iso: string): string {
+  return new Date(iso).toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: env.ESI_BETA_SCHEDULER_TIMEZONE?.trim() || "America/New_York",
+  });
+}
 
 export async function POST(request: Request) {
   let body: {
     email?: string;
+    phone?: string;
     bookingId?: string;
+    name?: string;
   };
   try {
     body = await request.json();
@@ -22,6 +52,14 @@ export async function POST(request: Request) {
     return jsonError(request, 400, {
       code: "email_required",
       message: "Email is required",
+    });
+  }
+
+  const phone = normalizePhone(body.phone ?? "");
+  if (!isValidPhone(phone)) {
+    return jsonError(request, 400, {
+      code: "phone_required",
+      message: "Enter a mobile number for Zoom reminders",
     });
   }
 
@@ -48,9 +86,15 @@ export async function POST(request: Request) {
     });
   }
 
+  const name =
+    body.name?.trim() ||
+    email.split("@")[0]?.replace(/[._]/g, " ") ||
+    "there";
+
   const result = await insertBetaCodeRequest({
     email,
     userId: user?.id,
+    phone,
     introCallBookedAt: booking.starts_at,
     introBookingId: booking.id,
     introHostEmail: booking.host_email,
@@ -58,7 +102,35 @@ export async function POST(request: Request) {
 
   if (!result.ok) {
     if (result.reason === "duplicate") {
-      return jsonOk(request, { ok: true, already_registered: true });
+      // Still send Zoom/SMS if they re-submit after booking.
+      let zoomInviteSent = false;
+      let smsSent = false;
+      if (isResendConfigured()) {
+        const zoom = await sendJoinBetaZoomInvite({
+          name,
+          email,
+          phone,
+          kickoffStartsAt: booking.starts_at,
+          kickoffEndsAt: booking.ends_at,
+          bookingId: booking.id,
+        });
+        zoomInviteSent = zoom.ok;
+      }
+      const sms = await sendBetaZoomReminderSms({
+        to: phone,
+        kickoffLabel: formatKickoff(booking.starts_at),
+      });
+      smsSent = sms.ok;
+      await markBetaCodeRequestComms(email, {
+        zoomInviteSent,
+        smsReminderSent: smsSent,
+      });
+      return jsonOk(request, {
+        ok: true,
+        already_registered: true,
+        zoom_invite_sent: zoomInviteSent,
+        sms_sent: smsSent,
+      });
     }
     return jsonError(request, 503, {
       code: "not_configured",
@@ -71,10 +143,36 @@ export async function POST(request: Request) {
     introCallBookedAt: booking.starts_at,
     introHostEmail: booking.host_email,
     introHostName: hostDisplayName(booking.host_email),
+    phone,
+  });
+
+  let zoomInviteSent = false;
+  let smsSent = false;
+  if (isResendConfigured()) {
+    const zoom = await sendJoinBetaZoomInvite({
+      name,
+      email,
+      phone,
+      kickoffStartsAt: booking.starts_at,
+      kickoffEndsAt: booking.ends_at,
+      bookingId: booking.id,
+    });
+    zoomInviteSent = zoom.ok;
+  }
+  const sms = await sendBetaZoomReminderSms({
+    to: phone,
+    kickoffLabel: formatKickoff(booking.starts_at),
+  });
+  smsSent = sms.ok;
+  await markBetaCodeRequestComms(email, {
+    zoomInviteSent,
+    smsReminderSent: smsSent,
   });
 
   return jsonOk(request, {
     ok: true,
     admin_notified: notify.ok,
+    zoom_invite_sent: zoomInviteSent,
+    sms_sent: smsSent,
   });
 }

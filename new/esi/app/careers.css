@@ -1524,3 +1524,235 @@
 .esi-head-lead__close {
   padding-bottom: 2rem;
 }
+
+.esi-head-lead-apply {
+  display: grid;
+  gap: 1rem;
+  max-width: 36rem;
+  margin-top: 1.25rem;
+}
+
+.esi-head-lead-apply__check {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: rgba(245, 245, 247, 0.82);
+}
+
+.esi-head-lead-apply__check input {
+  margin-top: 0.25rem;
+  flex-shrink: 0;
+}
+
+.esi-head-lead-apply__error {
+  margin: 0;
+  color: #f0a8a8;
+  font-size: 0.95rem;
+}
+
+.esi-head-lead-apply__success {
+  margin-top: 1.25rem;
+  max-width: 36rem;
+  padding: 1.25rem 0;
+}
+
+.esi-head-lead-apply__success-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.esi-head-lead-apply .esi-careers-hero-grid__cta:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.esi-phone-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.esi-phone-field__row {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, 0.9fr) minmax(0, 1.4fr);
+  gap: 0.55rem;
+  align-items: stretch;
+}
+
+@media (max-width: 640px) {
+  .esi-phone-field__row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-phone-field__select {
+  width: 100%;
+  cursor: pointer;
+}
+
+.esi-phone-field__national-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.esi-phone-field__dial {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.65rem;
+  background: rgba(245, 245, 247, 0.08);
+  border: 1px solid rgba(245, 245, 247, 0.18);
+  border-right: none;
+  border-radius: 0.5rem 0 0 0.5rem;
+  color: rgba(245, 245, 247, 0.72);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.esi-phone-field__national-wrap .esi-phone-field__input {
+  border-radius: 0 0.5rem 0.5rem 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.esi-phone-field__national-wrap:has(.esi-phone-field__dial) .esi-phone-field__input {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.esi-join-beta__roles {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.esi-join-beta__role-layout {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .esi-join-beta__role-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+}
+
+.esi-join-beta__role {
+  display: grid;
+  gap: 0.35rem;
+  text-align: left;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(245, 245, 247, 0.18);
+  background: rgba(245, 245, 247, 0.04);
+  color: rgba(245, 245, 247, 0.88);
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+.esi-join-beta__role strong {
+  font-size: 1.05rem;
+  font-weight: 560;
+  color: #f5f5f7;
+}
+
+.esi-join-beta__role span {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: rgba(245, 245, 247, 0.7);
+}
+
+.esi-join-beta__role.is-selected,
+.esi-join-beta__role:hover,
+.esi-join-beta__role:focus-visible {
+  border-color: rgba(245, 245, 247, 0.55);
+  background: rgba(245, 245, 247, 0.1);
+}
+
+.esi-join-beta__role-detail {
+  min-height: 12rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid rgba(245, 245, 247, 0.14);
+  border-radius: 0.75rem;
+  background: rgba(245, 245, 247, 0.03);
+  color: rgba(245, 245, 247, 0.82);
+}
+
+.esi-join-beta__role-detail h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+  font-weight: 540;
+  color: #f5f5f7;
+}
+
+.esi-join-beta__role-detail ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.esi-join-beta__role-detail li {
+  line-height: 1.45;
+  font-size: 0.95rem;
+}
+
+.esi-join-beta__role-detail-kicker {
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.5);
+}
+
+.esi-join-beta__role-detail-note {
+  margin: 0.9rem 0 0;
+  font-size: 0.92rem;
+  color: rgba(245, 245, 247, 0.62);
+}
+
+.esi-join-beta__role-detail-empty {
+  margin: 0;
+  color: rgba(245, 245, 247, 0.45);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.esi-join-beta__day {
+  margin-bottom: 1rem;
+}
+
+.esi-beta-scheduler__slot.is-selected {
+  background: #f5f5f7;
+  color: #111;
+}
+
+.esi-join-beta__commitment {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 40rem;
+  margin-bottom: 1rem;
+}
+
+.esi-join-beta__commitment h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 520;
+}
+
+.esi-join-beta__commitment p,
+.esi-join-beta__commitment li {
+  color: rgba(245, 245, 247, 0.78);
+  line-height: 1.5;
+}
+
+.esi-join-beta__commitment ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.4rem;
+}

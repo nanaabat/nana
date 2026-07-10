@@ -167,6 +167,52 @@
   overflow: visible;
 }
 
+/* High-fashion stills (scroll reveal inside existing device choreography) */
+.esi-fc-hf-still {
+  width: 100%;
+  height: 100%;
+}
+
+.esi-fc-hf-still__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(58vh, 440px);
+  object-fit: cover;
+  object-position: center center;
+  clip-path: inset(0 0 calc((1 - var(--hf-reveal, 1)) * 100%) 0);
+  transition: none;
+}
+
+.esi-fc-sketch-fit .esi-fc-hf-still__img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  background: #0a0a0a;
+  transform: scale(1.14);
+  transform-origin: center center;
+}
+
+.esi-fc-hf-still--dresses .esi-fc-hf-still__img {
+  object-position: center 46%;
+}
+
+.esi-fc-hf-still--shoes .esi-fc-hf-still__img {
+  object-position: center 72%;
+}
+
+.esi-fc-hf-still--complete .esi-fc-hf-still__img {
+  object-position: center 52%;
+  transform: scale(1.16);
+}
+
+.esi-fc-hf-still--fit,
+.esi-fc-hf-still--fit .esi-fc-sketch-fit {
+  width: 100%;
+  height: 100%;
+}
+
 /* ─── Grid → desktop backdrop ─── */
 .esi-fc-grid-desktop {
   position: absolute;

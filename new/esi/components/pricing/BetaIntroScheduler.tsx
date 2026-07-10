@@ -23,6 +23,8 @@ type Props = {
   booking: IntroBooking | null;
   onBooked: (booking: IntroBooking) => void;
   onClear: () => void;
+  /** Optional slots endpoint override, e.g. /api/beta/intro-slots?startOffsetDays=7 */
+  slotsUrl?: string;
 };
 
 function formatSlotLabel(iso: string, timeZone = "America/New_York"): string {
@@ -52,7 +54,13 @@ function groupSlotsByDay(slots: Slot[]): Map<string, Slot[]> {
   return groups;
 }
 
-export function BetaIntroScheduler({ email, booking, onBooked, onClear }: Props) {
+export function BetaIntroScheduler({
+  email,
+  booking,
+  onBooked,
+  onClear,
+  slotsUrl = "/api/beta/intro-slots",
+}: Props) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingSlot, setBookingSlot] = useState<string | null>(null);
@@ -62,10 +70,10 @@ export function BetaIntroScheduler({ email, booking, onBooked, onClear }: Props)
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/beta/intro-slots");
+      const res = await fetch(slotsUrl);
       const data = await res.json();
       if (!res.ok) {
-        setError(data.message ?? betaProgramCopy.calendarLoadError);
+        setError(data.message ?? data.error ?? betaProgramCopy.calendarLoadError);
         setSlots([]);
         return;
       }
@@ -76,7 +84,7 @@ export function BetaIntroScheduler({ email, booking, onBooked, onClear }: Props)
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [slotsUrl]);
 
   useEffect(() => {
     void loadSlots();

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LandingAppleLead } from "@/components/landing-aba/LandingAppleLead";
+import { CloserCadStill } from "@/components/landing-aba/closer-look/CloserCadStill";
 import { CloserStage } from "@/components/landing-aba/closer-look/CloserStage";
 import {
   CLOSER_FEATURES,
@@ -95,6 +96,9 @@ function CloserNav({
                           <span className="esi-closer-apple__chip-bullet" />
                         </span>
                         <span className="esi-closer-apple__chip-expand-label">{chip.label}</span>
+                      </div>
+                      <div className="esi-closer-apple__chip-expand-cad">
+                        <CloserCadStill id={chip.id} compact />
                       </div>
                       <p className="esi-closer-apple__chip-expand-copy">
                         <strong>{chip.title}</strong> {chip.body}
