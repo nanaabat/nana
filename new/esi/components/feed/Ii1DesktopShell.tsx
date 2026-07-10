@@ -193,9 +193,8 @@ export function Ii1DesktopShell({ children, active }: Props) {
   return (
     <div className="ii1-app">
       <aside className="ii1-nav" aria-label="II.I">
-        <Link href="/explore" className="ii1-nav__brand" aria-label={`${II1_BRAND.mark} home`}>
+        <Link href="/welcome" className="ii1-nav__brand" aria-label={`${II1_BRAND.mark} welcome`}>
           <span className="ii1-nav__mark">{II1_BRAND.mark}</span>
-          <span className="ii1-nav__tag">{II1_BRAND.tagline}</span>
         </Link>
 
         <nav className="ii1-nav__links">
