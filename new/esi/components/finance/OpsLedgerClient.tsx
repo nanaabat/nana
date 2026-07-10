@@ -26,6 +26,7 @@ import {
   type SafeStatus,
   type SeedPrepPlan,
 } from "@/lib/finance/seed-prep";
+import { isReceiptImageUrl } from "@/lib/finance/receipt-url";
 
 type Props = {
   adminEmail: string;
@@ -342,6 +343,36 @@ export function OpsLedgerClient({ adminEmail }: Props) {
       setPanel("expenses");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Refresh failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function uploadReceiptImage(file: File) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      if (editingExpenseId) body.append("expense_id", editingExpenseId);
+      const res = await fetch("/api/finance/receipts/upload", {
+        method: "POST",
+        credentials: "include",
+        body,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? data.message ?? "Upload failed");
+      const url = String(data.invoice_url ?? "");
+      if (!url) throw new Error("Upload returned no URL");
+      setExpenseForm((f) => ({
+        ...f,
+        invoice_url: url,
+        payment_method: f.payment_method || "venmo",
+      }));
+      setNotice("Receipt image uploaded — save the expense to keep it on this row.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
       setBusy(false);
     }
@@ -775,6 +806,18 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                   <ul className="esi-ops-ledger__list">
                     {expenses.map((row) => (
                       <li key={row.id} className="esi-ops-ledger__item">
+                        {row.invoice_url && isReceiptImageUrl(row.invoice_url) ? (
+                          <a
+                            className="esi-ops-ledger__receipt-thumb"
+                            href={row.invoice_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Open receipt"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={row.invoice_url} alt="" />
+                          </a>
+                        ) : null}
                         <button
                           type="button"
                           className="esi-ops-ledger__row"
@@ -793,6 +836,16 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                         <div className="esi-ops-ledger__row-side">
                           <span className="esi-ops-ledger__row-meta">{row.status}</span>
                           <strong>{centsToUsd(row.amount_cents)}</strong>
+                          {row.invoice_url ? (
+                            <a
+                              className="esi-ops-ledger__btn"
+                              href={row.invoice_url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Receipt
+                            </a>
+                          ) : null}
                           <button
                             type="button"
                             className="esi-ops-ledger__btn"
@@ -927,7 +980,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                         onChange={(e) =>
                           setExpenseForm((f) => ({ ...f, payment_method: e.target.value }))
                         }
-                        placeholder="Company card"
+                        placeholder="Venmo / company card"
                       />
                     </label>
                   </div>
@@ -938,9 +991,31 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                       onChange={(e) =>
                         setExpenseForm((f) => ({ ...f, invoice_url: e.target.value }))
                       }
-                      placeholder="https://… (Venmo / card receipt for payments made)"
+                      placeholder="https://… or upload a Venmo screenshot below"
                     />
                   </label>
+                  <label className="esi-ops-ledger__file">
+                    Upload receipt image
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      disabled={busy}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void uploadReceiptImage(file);
+                      }}
+                    />
+                  </label>
+                  {expenseForm.invoice_url && isReceiptImageUrl(expenseForm.invoice_url) ? (
+                    <div className="esi-ops-ledger__receipt-preview">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={expenseForm.invoice_url} alt="Receipt preview" />
+                      <a href={expenseForm.invoice_url} target="_blank" rel="noreferrer">
+                        Open full size
+                      </a>
+                    </div>
+                  ) : null}
                   <label>
                     Notes
                     <textarea
