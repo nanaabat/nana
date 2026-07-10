@@ -4,8 +4,9 @@ import {
   type Ii1MediaKind,
   type Ii1MediaStep,
   type Ii1Post,
-  type Ii1ProcessLane,
+  type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
+import { II1_PORTFOLIO_PAGES } from "@/lib/morpho/ii1-profiles";
 
 const FASHION = {
   dresses: "/product/fashion-merge/01-collection-dresses.png",
@@ -22,8 +23,33 @@ const GAME = {
   compare: "/product/game-world/04-compare-options.png",
 } as const;
 
-function step(id: string, url: string, mediaKind: Ii1MediaKind = "image", label?: string): Ii1MediaStep {
+const CHAPTERS = {
+  fork: "/product/chapters/fork.png",
+  inherit: "/product/chapters/inherit.png",
+  rejoin: "/product/chapters/rejoin.png",
+} as const;
+
+const DEMO = {
+  pavilion: "/ii1/demo/hero-pavilion.png",
+  atelier: "/ii1/demo/hero-atelier.png",
+  forkVid: "/ii1/demo/process-fork.mp4",
+  rejoinVid: "/ii1/demo/process-rejoin.mp4",
+} as const;
+
+function media(id: string, url: string, mediaKind: Ii1MediaKind = "image", label?: string): Ii1MediaStep {
   return { id, url, mediaKind, label };
+}
+
+function stamp(
+  id: string,
+  face: Ii1MediaStep,
+  options: Ii1MediaStep[],
+  label?: string,
+): Ii1ProcessStamp {
+  const opts = options.length > 0 ? options : [face];
+  // Keep face first so option 0 = design at this timestamp
+  const withFace = opts[0]?.id === face.id ? opts : [face, ...opts.filter((o) => o.id !== face.id)];
+  return { id, label: label ?? face.label, face, options: withFace };
 }
 
 function inferAspect(_moment: PortfolioFeedMoment): Ii1Aspect {
@@ -35,25 +61,6 @@ function inferMediaKind(moment: PortfolioFeedMoment): Ii1MediaKind {
   return "image";
 }
 
-function lanesFromMoment(moment: PortfolioFeedMoment, main: Ii1MediaStep): Ii1ProcessLane[] {
-  const design: Ii1ProcessLane = {
-    id: "design",
-    label: "Design",
-    steps: [main],
-  };
-  const bts: Ii1ProcessLane = {
-    id: "bts",
-    label: "BTS",
-    steps: [],
-  };
-
-  if (moment.kind === "behind" && moment.mediaUrl) {
-    bts.steps = [main];
-  }
-
-  return [design, bts];
-}
-
 /** Map a portfolio / explore moment into an II.I post card model. */
 export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
   if (!moment.mediaUrl && !(moment.projectId && moment.projectTitle)) {
@@ -63,24 +70,20 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
   const mediaKind = inferMediaKind(moment);
   const aspect = inferAspect(moment);
   const mainUrl = moment.mediaUrl ?? "";
-  const main = step(
+  const main = media(
     `${moment.id}-main`,
     mainUrl,
     mediaKind,
-    moment.projectTitle ?? undefined,
+    moment.projectTitle ?? "COMPLETE",
   );
 
   if (!mainUrl) {
-    // Chronicle-only: still render a card shell with caption; main stays empty placeholder.
     return {
       id: moment.id,
       aspect,
       mediaKind: "image",
-      main: step(`${moment.id}-main`, "", "image", moment.projectTitle),
-      lanes: [
-        { id: "design", label: "Design", steps: [] },
-        { id: "bts", label: "BTS", steps: [] },
-      ],
+      main: media(`${moment.id}-main`, "", "image", moment.projectTitle),
+      process: [],
       caption: moment.caption || moment.projectTitle || "Chronicle",
       createdAt: moment.createdAt,
       author: moment.author,
@@ -88,12 +91,17 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     };
   }
 
+  const process: Ii1ProcessStamp[] =
+    moment.kind === "behind"
+      ? [stamp(`${moment.id}-t0`, main, [main], "BTS")]
+      : [stamp(`${moment.id}-t0`, main, [main], main.label ?? "COMPLETE")];
+
   return {
     id: moment.id,
     aspect,
     mediaKind,
     main,
-    lanes: lanesFromMoment(moment, main),
+    process,
     caption: moment.caption,
     createdAt: moment.createdAt,
     author: moment.author,
@@ -101,98 +109,270 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
   };
 }
 
-/** Rich demo posts so /explore and empty profiles show the settled card. */
+/** Demo posts: horizontal = process timeline; vertical = BTS options at that stamp. */
 export const II1_DEMO_POSTS: Ii1Post[] = [
+  {
+    id: "ii1-demo-portfolio-pdf",
+    aspect: "landscape",
+    mediaKind: "pdf",
+    main: media("pdf-main", II1_PORTFOLIO_PAGES[0], "pdf", "Portfolio"),
+    pdfPages: [...II1_PORTFOLIO_PAGES],
+    pdfTitle: "Turkson · MArch I FDA Portfolio",
+    process: [
+      stamp(
+        "pdf-t0",
+        media("pf0", II1_PORTFOLIO_PAGES[0], "image", "COVER"),
+        [
+          media("pf0", II1_PORTFOLIO_PAGES[0], "image", "COVER"),
+          media("pf0b", II1_PORTFOLIO_PAGES[1], "image", "BTS"),
+          media("pf0c", DEMO.pavilion, "image", "BTS"),
+        ],
+        "COVER",
+      ),
+      stamp(
+        "pdf-t1",
+        media("pf1", II1_PORTFOLIO_PAGES[2], "image", "PROJECT"),
+        [
+          media("pf1", II1_PORTFOLIO_PAGES[2], "image", "PROJECT"),
+          media("pf1b", II1_PORTFOLIO_PAGES[3], "image", "BTS"),
+          media("pf1c", CHAPTERS.fork, "image", "BTS"),
+        ],
+        "PROJECT",
+      ),
+      stamp(
+        "pdf-t2",
+        media("pf2", II1_PORTFOLIO_PAGES[5], "image", "DETAIL"),
+        [
+          media("pf2", II1_PORTFOLIO_PAGES[5], "image", "DETAIL"),
+          media("pf2b", II1_PORTFOLIO_PAGES[6], "image", "BTS"),
+        ],
+        "DETAIL",
+      ),
+      stamp(
+        "pdf-t3",
+        media("pf3", II1_PORTFOLIO_PAGES[8], "image", "COMPLETE"),
+        [
+          media("pf3", II1_PORTFOLIO_PAGES[8], "image", "COMPLETE"),
+          media("pf3b", II1_PORTFOLIO_PAGES[9], "image", "BTS"),
+        ],
+        "COMPLETE",
+      ),
+    ],
+    caption: "Upload a PDF portfolio — it flips like a book on II.I. Scrub BTS at each stamp.",
+    createdAt: new Date(Date.now() - 3600000).toISOString(),
+    author: {
+      handle: "nanaabat",
+      displayName: "Nana Aba Turkson",
+      avatarUrl: "/ii1/demo/avatar-archivist.png",
+    },
+    likes: 412,
+    comments: 47,
+  },
+  {
+    id: "ii1-demo-archivist",
+    aspect: "landscape",
+    mediaKind: "image",
+    main: media("arch-main", DEMO.pavilion, "image", "COMPLETE"),
+    process: [
+      stamp(
+        "arch-t0",
+        media("a0", CHAPTERS.fork, "image", "SKETCH"),
+        [
+          media("a0", CHAPTERS.fork, "image", "SKETCH"),
+          media("a0b", FASHION.raw, "image", "BTS"),
+          media("a0c", GAME.rewind, "image", "BTS"),
+        ],
+        "SKETCH",
+      ),
+      stamp(
+        "arch-t1",
+        media("a1", GAME.rewind, "image", "BLOCKOUT"),
+        [
+          media("a1", GAME.rewind, "image", "BLOCKOUT"),
+          media("a1b", GAME.scrub, "image", "BTS"),
+          media("a1c", DEMO.pavilion, "image", "BTS"),
+        ],
+        "BLOCKOUT",
+      ),
+      stamp(
+        "arch-t2",
+        media("a2", GAME.scrub, "image", "BUILD"),
+        [
+          media("a2", GAME.scrub, "image", "BUILD"),
+          media("a2b", FASHION.merge, "image", "BTS"),
+          media("a2c", CHAPTERS.inherit, "image", "BTS"),
+        ],
+        "BUILD",
+      ),
+      stamp(
+        "arch-t3",
+        media("a3", GAME.compare, "image", "REFINE"),
+        [
+          media("a3", GAME.compare, "image", "REFINE"),
+          media("a3b", FASHION.shoes, "image", "BTS"),
+          media("a3c", GAME.polished, "image", "BTS"),
+        ],
+        "REFINE",
+      ),
+      stamp(
+        "arch-t4",
+        media("a4", DEMO.pavilion, "image", "COMPLETE"),
+        [
+          media("a4", DEMO.pavilion, "image", "COMPLETE"),
+          media("a4b", CHAPTERS.rejoin, "image", "BTS"),
+          media("a4c", FASHION.looks, "image", "BTS"),
+        ],
+        "COMPLETE",
+      ),
+    ],
+    caption: "Isolation as a form. Silence as material. Built to observe. Made to endure.",
+    createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
+    author: {
+      handle: "archivist",
+      displayName: "The Archivist",
+      avatarUrl: "/ii1/demo/avatar-archivist.png",
+    },
+    likes: 248,
+    comments: 19,
+  },
+  {
+    id: "ii1-demo-fork-video",
+    aspect: "portrait",
+    mediaKind: "video",
+    main: media("fork-vid", DEMO.forkVid, "video", "FORK"),
+    process: [
+      stamp(
+        "fv0",
+        media("fv0", CHAPTERS.fork, "image", "SKETCH"),
+        [media("fv0", CHAPTERS.fork, "image", "SKETCH"), media("fv0b", FASHION.raw, "image", "BTS")],
+        "SKETCH",
+      ),
+      stamp(
+        "fv1",
+        media("fv1", DEMO.forkVid, "video", "MOTION"),
+        [media("fv1", DEMO.forkVid, "video", "MOTION"), media("fv1b", CHAPTERS.inherit, "image", "BTS")],
+        "MOTION",
+      ),
+      stamp(
+        "fv2",
+        media("fv2", DEMO.rejoinVid, "video", "REJOIN"),
+        [media("fv2", DEMO.rejoinVid, "video", "REJOIN"), media("fv2b", CHAPTERS.rejoin, "image", "BTS")],
+        "REJOIN",
+      ),
+    ],
+    caption: "Higgsfield process motion — fork the chapter, then rejoin the line.",
+    createdAt: new Date(Date.now() - 4 * 3600000).toISOString(),
+    author: {
+      handle: "studioii",
+      displayName: "Studio II.I",
+      avatarUrl: "/product/chapters/fork.png",
+    },
+    likes: 331,
+    comments: 28,
+  },
   {
     id: "ii1-demo-atelier",
     aspect: "portrait",
     mediaKind: "image",
-    main: step("atelier-main", FASHION.looks, "image", "Complete looks"),
-    lanes: [
-      {
-        id: "design",
-        label: "Design",
-        steps: [
-          step("d1", FASHION.dresses, "image", "Collection"),
-          step("d2", FASHION.shoes, "image", "Shoes"),
-          step("d3", FASHION.merge, "image", "Merge"),
-          step("d4", FASHION.looks, "image", "Looks"),
+    main: media("atelier-main", DEMO.atelier, "image", "COMPLETE"),
+    process: [
+      stamp(
+        "at-t0",
+        media("d0", FASHION.dresses, "image", "SKETCH"),
+        [
+          media("d0", FASHION.dresses, "image", "SKETCH"),
+          media("d0b", FASHION.raw, "image", "BTS"),
+          media("d0c", GAME.scrub, "image", "BTS"),
         ],
-      },
-      {
-        id: "bts",
-        label: "BTS",
-        steps: [
-          step("b1", FASHION.raw, "image", "Raw"),
-          step("b2", GAME.rewind, "image", "Studio"),
-          step("b3", GAME.scrub, "image", "Scrub"),
+        "SKETCH",
+      ),
+      stamp(
+        "at-t1",
+        media("d1", FASHION.shoes, "image", "BUILD"),
+        [
+          media("d1", FASHION.shoes, "image", "BUILD"),
+          media("d1b", GAME.rewind, "image", "BTS"),
+          media("d1c", CHAPTERS.fork, "image", "BTS"),
         ],
-      },
+        "BUILD",
+      ),
+      stamp(
+        "at-t2",
+        media("d2", FASHION.merge, "image", "REFINE"),
+        [
+          media("d2", FASHION.merge, "image", "REFINE"),
+          media("d2b", FASHION.raw, "image", "BTS"),
+          media("d2c", GAME.compare, "image", "BTS"),
+        ],
+        "REFINE",
+      ),
+      stamp(
+        "at-t3",
+        media("d3", DEMO.atelier, "image", "COMPLETE"),
+        [
+          media("d3", DEMO.atelier, "image", "COMPLETE"),
+          media("d3b", CHAPTERS.rejoin, "image", "BTS"),
+          media("d3c", GAME.polished, "image", "BTS"),
+        ],
+        "COMPLETE",
+      ),
     ],
     caption: "Atelier merge — dresses meet shoes on one Morphline.",
-    createdAt: new Date().toISOString(),
-    author: { handle: "ateliermora", displayName: "Atelier Mora" },
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    author: {
+      handle: "ateliermora",
+      displayName: "Atelier Mora",
+      avatarUrl: "/product/fashion-merge/01-collection-dresses.png",
+    },
     likes: 128,
     comments: 14,
-  },
-  {
-    id: "ii1-demo-game",
-    aspect: "landscape",
-    mediaKind: "image",
-    main: step("game-main", GAME.polished, "image", "v80"),
-    lanes: [
-      {
-        id: "design",
-        label: "Design",
-        steps: [
-          step("g1", GAME.rewind, "image", "v40"),
-          step("g2", GAME.scrub, "image", "Scrub"),
-          step("g3", GAME.polished, "image", "v80"),
-          step("g4", GAME.compare, "image", "Compare"),
-        ],
-      },
-      {
-        id: "bts",
-        label: "BTS",
-        steps: [
-          step("gb1", GAME.compare, "image", "Options"),
-          step("gb2", FASHION.raw, "image", "Hands"),
-        ],
-      },
-    ],
-    caption: "Rewind the world — scrub v40 → v80 without losing the line.",
-    createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-    author: { handle: "neoworld", displayName: "Neo World" },
-    likes: 86,
-    comments: 9,
   },
   {
     id: "ii1-demo-story",
     aspect: "story",
     mediaKind: "image",
-    main: step("story-main", FASHION.dresses, "image", "Drop"),
-    lanes: [
-      {
-        id: "design",
-        label: "Design",
-        steps: [
-          step("s1", FASHION.dresses, "image", "Sketch"),
-          step("s2", FASHION.merge, "image", "Build"),
-          step("s3", FASHION.looks, "image", "Drop"),
+    main: media("story-main", FASHION.dresses, "image", "COMPLETE"),
+    process: [
+      stamp(
+        "st-t0",
+        media("s0", FASHION.dresses, "image", "SKETCH"),
+        [
+          media("s0", FASHION.dresses, "image", "SKETCH"),
+          media("s0b", FASHION.raw, "image", "BTS"),
         ],
-      },
-      {
-        id: "bts",
-        label: "BTS",
-        steps: [
-          step("sb1", GAME.scrub, "image", "Timorph"),
-          step("sb2", FASHION.raw, "image", "Floor"),
+        "SKETCH",
+      ),
+      stamp(
+        "st-t1",
+        media("s1", FASHION.merge, "image", "BUILD"),
+        [
+          media("s1", FASHION.merge, "image", "BUILD"),
+          media("s1b", GAME.scrub, "image", "BTS"),
         ],
-      },
+        "BUILD",
+      ),
+      stamp(
+        "st-t2",
+        media("s2", CHAPTERS.rejoin, "image", "REFINE"),
+        [
+          media("s2", CHAPTERS.rejoin, "image", "REFINE"),
+          media("s2b", GAME.rewind, "image", "BTS"),
+        ],
+        "REFINE",
+      ),
+      stamp(
+        "st-t3",
+        media("s3", FASHION.looks, "image", "COMPLETE"),
+        [
+          media("s3", FASHION.looks, "image", "COMPLETE"),
+          media("s3b", GAME.polished, "image", "BTS"),
+        ],
+        "COMPLETE",
+      ),
     ],
-    caption: "Story format — process on the bottom scrubber.",
+    caption: "Story format — scrub the process under the frame.",
     createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-    author: { handle: "studioii", displayName: "Studio II.I" },
+    author: { handle: "studioii", displayName: "Studio II.I", avatarUrl: "/product/chapters/fork.png" },
     likes: 204,
     comments: 31,
   },
