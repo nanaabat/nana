@@ -136,15 +136,15 @@ jobs:
             echo "::warning::Could not alias p4x2q8.tryesi.com — add domain in Vercel + DNS (see docs/RELEASE_STAGES.md)"
           vercel alias set "$DEPLOY_URL" esi-main.vercel.app --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
             echo "::warning::Could not alias esi-main.vercel.app"
-          # Keep /finance pinned on beta even if a concurrent Git deploy races production.
+          # Keep opaque ledger pinned on beta even if a concurrent Git deploy races production.
           sleep 5
-          FIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://p4x2q8.tryesi.com/finance")
+          FIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://p4x2q8.tryesi.com/q8n4x2")
           if [ "$FIN_CODE" = "404" ]; then
-            echo "::error::p4x2q8 /finance is 404 right after alias — re-aliasing"
+            echo "::error::p4x2q8 /q8n4x2 is 404 right after alias — re-aliasing"
             vercel alias set "$DEPLOY_URL" p4x2q8.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID"
-            FIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://p4x2q8.tryesi.com/finance")
+            FIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://p4x2q8.tryesi.com/q8n4x2")
           fi
-          echo "Post-alias /finance => $FIN_CODE"
+          echo "Post-alias /q8n4x2 => $FIN_CODE"
           echo "::notice::tryesi.com unchanged — run 'Promote to tryesi.com' after beta QA. Until then use p4x2q8 or esi-test."
 
       - name: Parity gate (esi-test vs beta)
@@ -158,7 +158,7 @@ jobs:
           EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
           PREVIEW_BASE: https://p4x2q8.tryesi.com
         run: |
-          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /finance; do
+          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /q8n4x2; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "${PREVIEW_BASE}${path}")
             if [ "$code" = "404" ]; then
               echo "FAIL: ${PREVIEW_BASE}${path} still 404 after deploy"
@@ -170,7 +170,7 @@ jobs:
           echo "Live EchoSetup on beta: $LIVE_VERSION (repo $EXPECTED_VERSION)"
           for base in "$PREVIEW_BASE" "https://esi-main.vercel.app"; do
             echo "=== Smoke $base ==="
-            for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /finance; do
+            for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /q8n4x2; do
               code=$(curl -s -o /dev/null -w "%{http_code}" "${base}${path}")
               echo "OK: ${base}${path} returned $code"
               if [ "$code" = "404" ]; then
