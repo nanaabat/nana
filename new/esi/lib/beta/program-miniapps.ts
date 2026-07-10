@@ -128,6 +128,15 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
     audience: "head_leads",
   },
   {
+    id: "company-finance",
+    title: "Company finance",
+    blurb: "Standalone expenses, burn/runway, seed prep, and fundraising milestones.",
+    href: "/finance",
+    visibility: "private",
+    audience: "admins",
+    external: true,
+  },
+  {
     id: "program-overview",
     title: "Program overview",
     blurb: "Internal scoreboard — seats, waitlist path, company pilots.",
