@@ -635,7 +635,7 @@
   background: #121212;
   border: 1px solid var(--ii1-border);
   color: var(--ii1-muted);
-  margin-bottom: 0.85rem;
+  margin-bottom: 1.25rem;
 }
 
 .ii1-search__input {
@@ -687,7 +687,7 @@
 
 .ii1-pin {
   break-inside: avoid;
-  margin: 0 0 1rem;
+  margin: 0 0 0.85rem;
   display: inline-block;
   width: 100%;
 }
