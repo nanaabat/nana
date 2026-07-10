@@ -233,7 +233,7 @@ export function AdminBetaProgramHub({
               <Link href="/beta-leads">Open public Head Lead page →</Link>
             </li>
             <li>
-              <Link href="/admin?tab=finance">Finance / OPEX (payroll from payouts) →</Link>
+              <Link href="/finance">Finance / OPEX (payroll from payouts) →</Link>
             </li>
           </ul>
         </section>
