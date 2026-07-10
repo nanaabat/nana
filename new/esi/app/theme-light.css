@@ -112,6 +112,29 @@ html[data-esi-theme="light"] {
   color: color-mix(in srgb, var(--esi-text) 88%, transparent);
 }
 
+.esi-auth__sub a,
+.esi-auth__signup-note a,
+.esi-auth__legal a,
+.esi-auth__signin-link a {
+  color: color-mix(in srgb, var(--esi-text) 82%, transparent);
+}
+
+.esi-auth__sub a:hover,
+.esi-auth__signup-note a:hover,
+.esi-auth__legal a:hover,
+.esi-auth__signin-link a:hover {
+  color: var(--esi-text);
+}
+
+.esi-auth__visual-caption-explain {
+  color: color-mix(in srgb, var(--esi-text) 68%, transparent);
+}
+
+.esi-auth__scroll-hint,
+.esi-auth__powered {
+  color: var(--esi-text-muted);
+}
+
 .esi-auth__card {
   border-color: rgba(0, 0, 0, 0.08);
   background: rgba(255, 255, 255, 0.95);

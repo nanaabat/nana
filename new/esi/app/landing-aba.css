@@ -474,6 +474,10 @@ html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__eyebrow {
   color: #1d1d1f;
 }
 
+html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__ver {
+  color: #1d1d1f;
+}
+
 html[data-esi-theme="light"]:has(.esi-landing--aba) .esi-neo-feature__soft {
   color: #6e6e73;
 }

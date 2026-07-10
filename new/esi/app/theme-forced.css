@@ -175,6 +175,21 @@ html[data-esi-theme="light"] .esi-auth__display {
   color: var(--esi-text);
 }
 
+html[data-esi-theme="light"] .esi-auth__lede {
+  color: color-mix(in srgb, var(--esi-text) 88%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-auth__sub a,
+html[data-esi-theme="light"] .esi-auth__signup-note a,
+html[data-esi-theme="light"] .esi-auth__legal a,
+html[data-esi-theme="light"] .esi-auth__signin-link a {
+  color: color-mix(in srgb, var(--esi-text) 82%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-auth__visual-caption-explain {
+  color: color-mix(in srgb, var(--esi-text) 68%, transparent);
+}
+
 html[data-esi-theme="light"] .esi-auth__card {
   border-color: rgba(0, 0, 0, 0.08);
   background: rgba(255, 255, 255, 0.95);

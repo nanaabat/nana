@@ -160,7 +160,7 @@ html:has(.esi-auth-page) body {
   font-weight: 400;
   letter-spacing: -0.03em;
   line-height: 1.08;
-  color: #f4f4f5;
+  color: var(--esi-text);
   text-wrap: balance;
 }
 
@@ -169,7 +169,7 @@ html:has(.esi-auth-page) body {
   font-size: 1rem;
   font-weight: 500;
   letter-spacing: -0.01em;
-  color: rgba(228, 228, 231, 0.88);
+  color: color-mix(in srgb, var(--esi-text) 88%, transparent);
 }
 
 .esi-auth__sub {
@@ -178,6 +178,14 @@ html:has(.esi-auth-page) body {
   line-height: 1.55;
   color: var(--esi-text-muted);
   max-width: 24rem;
+}
+
+.esi-auth__sub a {
+  color: color-mix(in srgb, var(--esi-text) 92%, transparent);
+}
+
+.esi-auth__sub a:hover {
+  color: var(--esi-text);
 }
 
 .esi-auth__card {
@@ -250,7 +258,7 @@ html:has(.esi-auth-page) body {
   content: "";
   flex: 1;
   height: 1px;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--esi-text) 12%, transparent);
 }
 
 .esi-auth__email {
@@ -312,6 +320,16 @@ html:has(.esi-auth-page) body {
   text-align: center;
 }
 
+.esi-auth__signup-note a {
+  color: color-mix(in srgb, var(--esi-text) 82%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esi-auth__signup-note a:hover {
+  color: var(--esi-text);
+}
+
 .esi-auth__legal {
   margin: 1rem 0 0;
   font-size: 0.68rem;
@@ -321,7 +339,7 @@ html:has(.esi-auth-page) body {
 }
 
 .esi-auth__legal a {
-  color: rgba(228, 228, 231, 0.82);
+  color: color-mix(in srgb, var(--esi-text) 82%, transparent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -461,7 +479,7 @@ html:has(.esi-auth-page) body {
   font-size: clamp(2rem, 4.5vw, 2.75rem);
   font-weight: 400;
   letter-spacing: -0.03em;
-  color: #f4f4f5;
+  color: var(--esi-text);
 }
 
 .esi-auth__pricing-band .esi-landing__pricing-header {
@@ -479,7 +497,7 @@ html:has(.esi-auth-page) body {
   font-family: var(--esi-font-sans);
   font-size: 1.2rem;
   font-weight: 600;
-  color: #f4f4f5;
+  color: var(--esi-text);
 }
 
 .esi-auth__pricing-band .esi-pricing__price {
@@ -499,8 +517,8 @@ html:has(.esi-auth-page) body {
 }
 
 .esi-auth__pricing-band .esi-pricing__tab.is-active {
-  background: rgba(255, 255, 255, 0.1);
-  color: #f4f4f5;
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+  color: var(--esi-text);
 }
 
 .esi-auth__pricing-band .esi-pricing__includes,
@@ -778,7 +796,7 @@ html:has(.esi-auth-page) body {
 .esi-auth__visual-caption-explain {
   font-size: 0.8rem;
   line-height: 1.45;
-  color: rgba(228, 228, 231, 0.65);
+  color: color-mix(in srgb, var(--esi-text) 65%, transparent);
 }
 
 @media (min-width: 900px) {
