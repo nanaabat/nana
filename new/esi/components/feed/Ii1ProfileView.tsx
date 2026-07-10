@@ -97,11 +97,10 @@ export function Ii1ProfileView({
   const [tab, setTab] = useState<Tab>("feed");
   const [profile, setProfile] = useState(
     initialProfile ?? {
-      handle: "nanaabat",
-      displayName: "Nana Aba Turkson",
-      tagline: "MArch I · FDA · process in public",
-      bio: "Architecture portfolio on II.I — flip the book, scrub the becoming.",
-      avatarUrl: "/ii1/demo/avatar-archivist.png",
+      handle: "",
+      displayName: "",
+      tagline: "",
+      bio: "",
     },
   );
   const [privateProfile, setPrivateProfile] = useState(initialPrivate);

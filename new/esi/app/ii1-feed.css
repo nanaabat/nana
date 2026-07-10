@@ -1736,6 +1736,19 @@
   object-fit: cover;
 }
 
+.ii1-search__person-initials {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #1a1a1a;
+  border: 1px solid var(--ii1-border);
+  font-size: 0.65rem;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+
 .ii1-search__person span {
   display: grid;
   gap: 0.1rem;

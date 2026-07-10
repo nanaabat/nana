@@ -15,7 +15,6 @@ export function ExploreTimeMachineFeed({ items }: Props) {
         emptyTitle="No public work yet"
         emptyBody="When designers publish moments, they appear here."
         feedContext="explore"
-        prependDemo
       />
     </section>
   );
