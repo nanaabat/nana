@@ -21,8 +21,10 @@ export const FREE_SIGNUP = {
   },
   welcome: {
     title: "Claim your handle",
-    lede: "This is your public Chronicle: how other designers find and follow your work on Esi.",
+    lede: "This is your public II.I: how other designers find and follow your work on Esi.",
     submit: "Open my portfolio",
+    eyebrow: "II.I",
+    publicHost: "iii",
   },
   explore: {
     title: "Browse designers",
@@ -42,6 +44,7 @@ export const RESERVED_PROFILE_HANDLES = new Set([
   "demo",
   "docs",
   "explore",
+  "iii",
   "join",
   "legal",
   "login",
