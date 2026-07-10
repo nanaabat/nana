@@ -1,9 +1,9 @@
 # Morpho vocabulary
 
-**Morpho** is the creator app: person + design + process, in public.  
+**Morpho** is the public app: person + process — for everyone who makes anything (a day, a style, a dress, a product).  
 Canonical definitions: [`lib/copy/morpho.ts`](../lib/copy/morpho.ts).
 
-**Esi** remains the design time machine (desk, vault, Chronicle). Morpho is how the world meets the person behind the work.
+**Esi** remains the time machine (desk, vault, Chronicle). Morpho is how the world meets the person behind the becoming.
 
 ---
 
@@ -12,8 +12,8 @@ Canonical definitions: [`lib/copy/morpho.ts`](../lib/copy/morpho.ts).
 | | |
 |--|--|
 | App | **Morpho** |
-| Tagline | Person. Design. Process. |
-| Lede | The world of creators — see the person behind the work, and travel through how it became. |
+| Tagline | Person. Process. Becoming. |
+| Lede | See the person, and travel the line of how it became — day, style, dress, or anything you make. |
 
 Everyday: *“Open their Morpho.”* / *“I’m on Morpho.”*
 
@@ -29,8 +29,8 @@ These terms describe **what you do** inside Morpho.
 | **Morphosis** | The becoming itself — start → now (good, bad, obvious) | Watch how something turned into what it is | “Watch the morphosis.” |
 | **Morphback** | Jump to an earlier moment in the process | Travel back to a week, a save, a mood | “Morph back to week 2.” |
 | **Morphreel** | A short process story — you + the work, in order | Capture and drop a reel of the journey | “Drop a Morphreel.” |
-| **Morphline** | The long path of one project (or one person) across time | Walk the line from first spark to now | “Walk their Morphline.” |
-| **Morphe** | The form at a point in time — the design as it was then | Land on a specific shape or version of the work | “That’s the morphe from Paris.” |
+| **Morphline** | Linked timeline of events under the same process | Walk the line; each moment connects to the next | “Walk their Morphline.” |
+| **Morphe** | The form at a point in time — as it was then | Land on a specific shape or version | “That’s the morphe from Paris.” |
 | **Timorph** | The capture act — stamp you + this moment into Morpho | Phone action: take the pic or video as you go | “Timorph it.” |
 
 ---
@@ -40,13 +40,17 @@ These terms describe **what you do** inside Morpho.
 ```
 Morpho (the app)
  └── Morphron (person + process as one thing you can scrub)
-      ├── Morphline (the long path)
+      ├── Morphline (linked timeline — events under the same process)
       │    ├── Morphosis (watching the becoming)
       │    ├── Morphe (a single form / checkpoint)
       │    └── Morphback (jump to an earlier point)
       └── Morphreel (a short story cut from the line)
  Timorph = how new moments enter (phone capture)
 ```
+
+**Morphline is not an Instagram feed.** It is a linked list of moments: same project/process = one thread; open a node to see the event and what it continues into.
+
+Sketch / Build / Refine / Launch phase rails belong on studio/dashboard pages — not on the public Morpho page.
 
 ---
 
@@ -56,7 +60,7 @@ Morpho (the app)
 |------|-----|
 | **Timorph** | capture |
 | **Morphreel** | share a slice |
-| **Morphline** | follow a project |
+| **Morphline** | follow a linked process timeline |
 | **Morphron** | follow a person through their work |
 | **Morphback** | time travel |
 | **Morphe** | land on a form |
@@ -70,7 +74,7 @@ Do not blur these in UI or marketing:
 
 | Pair | Rule |
 |------|------|
-| **Morphron** vs **Morphline** | Morphron = the *person* through time; Morphline = the *project* through time. |
+| **Morphron** vs **Morphline** | Morphron = the *person* through time; Morphline = the *process* as a linked timeline. |
 | **Morphreel** vs **Morphosis** | Morphreel = a *posted story*; Morphosis = the *experience* of watching change. |
 | **Timorph** vs **Morphback** | Timorph *adds* a moment; Morphback *returns* to one. |
 | **Morphe** vs **Morphosis** | Morphe = the thing at a *point*; Morphosis = the whole *becoming*. |
@@ -82,7 +86,7 @@ Do not blur these in UI or marketing:
 | Layer | Name | Role |
 |-------|------|------|
 | Studio memory | **Esi** (+ OOO / Chronicle) | Desk, vault, saves, time machine for the work |
-| Creator world | **Morpho** | Public person + process; phone capture; follow becoming |
+| Public world | **Morpho** | Person + linked process; phone capture; for everyone |
 
 Bridge: vault memory and Chronicle power the process; Morpho is how the world meets the person behind it.
 
@@ -92,7 +96,7 @@ Related: [`docs/ooo-vocabulary.md`](ooo-vocabulary.md).
 
 ## Phone app (Timorph)
 
-Expo app lives at [`apps/morpho-mobile`](../apps/morpho-mobile). Same Morpho vocabulary:
+Expo app lives at [`apps/morpho-mobile`](../../apps/morpho-mobile). Same Morpho vocabulary:
 
 - Sign in with the Esi account (Supabase Bearer)
 - **Timorph** posts to `POST /api/moments`

@@ -47,7 +47,7 @@ export function MorphreelStrip({
       <section className="morpho-reel-strip morpho-reel-strip--empty" aria-label={morphreel.name}>
         <p className="morpho-reel-strip__eyebrow">{morphreel.name}</p>
         <p className="morpho-reel-strip__empty">
-          Process stories land here — Timorph a moment and drop a Morphreel.
+          Short process clips land here — Timorph a moment and it joins the line.
         </p>
       </section>
     );

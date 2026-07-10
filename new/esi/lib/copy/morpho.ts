@@ -1,15 +1,15 @@
 /**
- * Morpho product language — the creator app (person + design + process).
+ * Morpho product language — person + process in public.
  * Canonical definitions; see also docs/morpho-vocabulary.md.
  *
- * Esi = design time machine (desk, vault, Chronicle).
- * Morpho = public creator world built on that memory.
+ * Esi = time machine (desk, vault, Chronicle).
+ * Morpho = public world where anyone shares who they are and how things became.
  */
 
 export const MORPHO_BRAND = {
   app: "Morpho",
-  tagline: "Person. Design. Process.",
-  lede: "The world of creators — see the person behind the work, and travel through how it became.",
+  tagline: "Person. Process. Becoming.",
+  lede: "See the person, and travel the line of how it became — day, style, dress, or anything you make.",
 } as const;
 
 export type MorphoActivityId =
@@ -137,8 +137,8 @@ export const MORPHO_GRAMMAR = {
 
 /** Relationship to Esi / OOO (studio memory stack). */
 export const MORPHO_AND_ESI = {
-  esi: "Esi — design time machine (desk, vault, Chronicle).",
-  morpho: "Morpho — public creator world: person + design + process.",
+  esi: "Esi — time machine (desk, vault, Chronicle).",
+  morpho: "Morpho — public person + process; for everyone who makes anything.",
   bridge:
     "Vault memory and Chronicle power the process; Morpho is how the world meets the person behind it.",
 } as const;

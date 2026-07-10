@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChronicleRail } from "@/components/feed/ChronicleRail";
+import { MorphlineTimeline } from "@/components/feed/MorphlineTimeline";
 import { MorphreelStrip } from "@/components/feed/MorphreelStrip";
 import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
 import { PublicProfileHero } from "@/components/feed/PublicProfileHero";
@@ -83,6 +84,7 @@ export function PortfolioExperience({
   const showPulse = Boolean(pulse) && (pulsePublic || isOwner);
   const showPulsePrompt = isOwner && !pulsePublic && Boolean(pulse);
   const morphline = MORPHO_ACTIVITY_BY_ID.morphline;
+  const isPublic = variant === "public";
 
   async function savePulse(patch: { pulsePublic?: boolean; pulseNote?: string }) {
     setPrivateProfile((prev) =>
@@ -133,14 +135,15 @@ export function PortfolioExperience({
     }
   }
 
-  const shellClass =
-    variant === "public" ? "esi-public-profile" : "esi-public-profile esi-public-profile--dashboard";
+  const shellClass = isPublic
+    ? "esi-public-profile"
+    : "esi-public-profile esi-public-profile--dashboard";
 
   return (
     <div className={shellClass}>
-      {variant === "public" ? <div className="esi-public-profile__ambient" aria-hidden /> : null}
+      {isPublic ? <div className="esi-public-profile__ambient" aria-hidden /> : null}
 
-      {variant === "public" ? (
+      {isPublic ? (
         <header className="esi-public-profile__header">
           <Link href="/" className="esi-public-profile__brand" aria-label={`${MORPHO_BRAND.app} home`}>
             {MORPHO_BRAND.app}
@@ -155,7 +158,7 @@ export function PortfolioExperience({
             </Link>
           )}
           <Link href="/explore" className="esi-public-profile__explore-link">
-            Browse creators
+            Explore
           </Link>
         </header>
       ) : null}
@@ -172,7 +175,7 @@ export function PortfolioExperience({
           }}
         />
 
-        {variant === "public" ? (
+        {isPublic ? (
           <MorphreelStrip
             moments={feedMoments}
             profileHandle={profile.handle}
@@ -194,7 +197,7 @@ export function PortfolioExperience({
           <div className="esi-public-pulse esi-public-pulse--off">
             <p className="esi-public-pulse__eyebrow">Pulse</p>
             <p className="esi-public-pulse__lede">
-              Your activity heatmap is private. Turn it on to show visitors your design rhythm.
+              Your activity heatmap is private. Turn it on to show how your days move.
             </p>
             <button
               type="button"
@@ -206,38 +209,56 @@ export function PortfolioExperience({
           </div>
         ) : null}
 
-        <ChronicleRail
-          activePhase={activePhase}
-          onPhaseChange={setActivePhase}
-          momentCounts={phaseCounts}
-        />
+        {/* Phase rail (Sketch/Build/…) stays on dashboard / studio — not Morpho public */}
+        {!isPublic ? (
+          <ChronicleRail
+            activePhase={activePhase}
+            onPhaseChange={setActivePhase}
+            momentCounts={phaseCounts}
+          />
+        ) : null}
 
         <section aria-labelledby="portfolio-feed-heading">
           <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
             {morphline.name}
           </h2>
+          <p className="morphline__intro">
+            A linked timeline — each moment connects to what came before, under the same process.
+          </p>
           {composer}
-          <PortfolioFeed
-            moments={filteredMoments}
-            emptyTitle={
-              activePhase === "ALL"
-                ? "No public moments yet"
-                : `No ${activePhase.toLowerCase()} moments yet`
-            }
-            emptyBody={
-              activePhase === "ALL"
-                ? "Walk their Morphline as they Timorph photos, clips, and vault versions."
-                : `Try another Morphron phase: ${CHRONICLE_PHASES.join(", ")}.`
-            }
-            onDelete={onDelete}
-            vaultLinkOverride={vaultLinkOverride}
-            profileHandle={profile.handle}
-            profileDisplayName={profile.displayName}
-            profileAvatarUrl={profile.avatarUrl}
-            isOwner={isOwner}
-            onMediaPositionChange={isOwner ? saveMediaPosition : undefined}
-            feedContext="profile"
-          />
+          {isPublic ? (
+            <MorphlineTimeline
+              moments={feedMoments}
+              emptyTitle="Nothing on the line yet"
+              emptyBody="When moments are shared, they link here as a timeline — one process, step by step."
+              vaultLinkOverride={vaultLinkOverride}
+              isOwner={isOwner}
+              onDelete={onDelete}
+              onMediaPositionChange={isOwner ? saveMediaPosition : undefined}
+            />
+          ) : (
+            <PortfolioFeed
+              moments={filteredMoments}
+              emptyTitle={
+                activePhase === "ALL"
+                  ? "No public moments yet"
+                  : `No ${activePhase.toLowerCase()} moments yet`
+              }
+              emptyBody={
+                activePhase === "ALL"
+                  ? "Moments appear here as you share them."
+                  : `Try another phase: ${CHRONICLE_PHASES.join(", ")}.`
+              }
+              onDelete={onDelete}
+              vaultLinkOverride={vaultLinkOverride}
+              profileHandle={profile.handle}
+              profileDisplayName={profile.displayName}
+              profileAvatarUrl={profile.avatarUrl}
+              isOwner={isOwner}
+              onMediaPositionChange={isOwner ? saveMediaPosition : undefined}
+              feedContext="profile"
+            />
+          )}
         </section>
       </main>
     </div>

@@ -4,8 +4,8 @@
 
 export const MORPHO_BRAND = {
   app: "Morpho",
-  tagline: "Person. Design. Process.",
-  lede: "The world of creators — see the person behind the work, and travel through how it became.",
+  tagline: "Person. Process. Becoming.",
+  lede: "See the person, and travel the line of how it became — day, style, dress, or anything you make.",
 } as const;
 
 export const MORPHO_ACTIVITY = {
