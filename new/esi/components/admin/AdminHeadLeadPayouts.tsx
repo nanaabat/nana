@@ -1,0 +1,327 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import type {
+  HeadLeadLiveStats,
+  HeadLeadPayout,
+  HeadLeadPayoutDashboard,
+  HeadLeadPayoutPolicy,
+} from "@/lib/db/head-lead-payouts";
+import { formatUsdCents } from "@/lib/db/head-lead-payouts";
+
+type Props = {
+  adminEmail: string;
+};
+
+function money(cents: number) {
+  return formatUsdCents(cents);
+}
+
+export function AdminHeadLeadPayouts({ adminEmail }: Props) {
+  const [data, setData] = useState<HeadLeadPayoutDashboard | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [cohort, setCohort] = useState("HBL-01");
+  const [policy, setPolicy] = useState<HeadLeadPayoutPolicy>("as_you_go");
+
+  const load = useCallback(async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/head-leads", { credentials: "include" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? json.message ?? "Load failed");
+      setData(json as HeadLeadPayoutDashboard);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load");
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function createLead(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/head-leads", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lead: {
+            display_name: name.trim(),
+            email: email.trim(),
+            cohort_id: cohort.trim(),
+            payout_policy: policy,
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? json.message ?? "Create failed");
+      setName("");
+      setEmail("");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Create failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function accrue() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/head-leads", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "accrue" }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? json.message ?? "Accrue failed");
+      setData(json.dashboard as HeadLeadPayoutDashboard);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Accrue failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function payPayout(payout: HeadLeadPayout, force = false) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/head-leads/payouts/${payout.id}/pay`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          payment_method: "manual",
+          force,
+          notes: `Paid by ${adminEmail}`,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? json.message ?? "Pay failed");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Pay failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading && !data) {
+    return <p className="esi-admin__panel-note">Loading Head Lead payouts…</p>;
+  }
+
+  const t = data?.totals;
+
+  return (
+    <div className="esi-admin-finance">
+      <section className="esi-admin__panel" aria-labelledby="hl-overview">
+        <h2 id="hl-overview" className="esi-admin__panel-title">
+          Head Lead payouts
+        </h2>
+        <p className="esi-admin__panel-note">
+          Earn <strong>${((data?.pay_cents_per_recruit ?? 250) / 100).toFixed(2)}</strong> from
+          each recruit&apos;s <strong>$20</strong>. Accrue monthly from active attributed seats,
+          then pay when releasable (as-you-go) or when the pod hits 100 (pod-complete). Marking
+          paid posts a <strong>payroll</strong> expense to Finance / OPEX.
+        </p>
+        {error ? (
+          <p className="esi-admin__panel-note" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        {t ? (
+          <div className="esi-admin-finance__seed-grid" style={{ marginTop: "1rem" }}>
+            <div>
+              <p className="esi-admin__panel-note">Gross beta MRR (attributed)</p>
+              <p className="esi-admin__panel-title">{money(t.monthly_gross_mrr_cents)}</p>
+            </div>
+            <div>
+              <p className="esi-admin__panel-note">Lead share owed / mo</p>
+              <p className="esi-admin__panel-title">{money(t.monthly_owed_cents)}</p>
+            </div>
+            <div>
+              <p className="esi-admin__panel-note">Company keep / mo</p>
+              <p className="esi-admin__panel-title">{money(t.monthly_company_keep_cents)}</p>
+            </div>
+            <div>
+              <p className="esi-admin__panel-note">Releasable · Held · Paid YTD</p>
+              <p className="esi-admin__panel-title">
+                {money(t.releasable_cents)} · {money(t.held_cents)} · {money(t.paid_cents_ytd)}
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "1.25rem" }}>
+          <button
+            type="button"
+            className="esi-admin__btn"
+            disabled={busy}
+            onClick={() => void accrue()}
+          >
+            Accrue this month
+          </button>
+          <button
+            type="button"
+            className="esi-admin__btn esi-admin__btn--ghost"
+            disabled={busy}
+            onClick={() => void load()}
+          >
+            Refresh
+          </button>
+        </div>
+      </section>
+
+      <section className="esi-admin__panel" aria-labelledby="hl-add">
+        <h2 id="hl-add" className="esi-admin__panel-title">
+          Add Head Lead
+        </h2>
+        <form onSubmit={createLead} className="esi-admin-finance__form">
+          <label>
+            Name
+            <input value={name} onChange={(e) => setName(e.target.value)} required />
+          </label>
+          <label>
+            Email
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Cohort ID (invite codes)
+            <input
+              value={cohort}
+              onChange={(e) => setCohort(e.target.value)}
+              placeholder="HBL-01"
+              required
+            />
+          </label>
+          <label>
+            Payout policy
+            <select
+              value={policy}
+              onChange={(e) => setPolicy(e.target.value as HeadLeadPayoutPolicy)}
+            >
+              <option value="as_you_go">As you go — pay each month accrued</option>
+              <option value="pod_complete">Pod complete — hold until 100 recruits</option>
+            </select>
+          </label>
+          <button type="submit" className="esi-admin__btn" disabled={busy}>
+            Create lead
+          </button>
+        </form>
+        <p className="esi-admin__panel-note">
+          Seed invite codes with matching <code>cohort_id</code> (e.g. HBL-01-001). Attribution
+          flows from checkout → <code>user_subscriptions.invite_code_id</code>.
+        </p>
+      </section>
+
+      <section className="esi-admin__panel" aria-labelledby="hl-leads">
+        <h2 id="hl-leads" className="esi-admin__panel-title">
+          Live pods ({data?.leads.length ?? 0})
+        </h2>
+        {!data?.leads.length ? (
+          <p className="esi-admin__panel-note">No leads yet. Add 10 with cohorts HBL-01 … HBL-10.</p>
+        ) : (
+          <ul className="esi-admin-finance__ladder">
+            {data.leads.map((row: HeadLeadLiveStats) => (
+              <li key={row.lead.id}>
+                <strong>
+                  {row.lead.display_name} · {row.lead.cohort_id}
+                </strong>
+                <span>
+                  {" "}
+                  {row.active_recruits}/{row.lead.pod_size} · {money(row.monthly_owed_cents)}/mo ·{" "}
+                  {row.lead.payout_policy === "as_you_go" ? "as-you-go" : "pod-complete"} ·{" "}
+                  {row.pod_complete ? "pod full" : `${row.pod_progress_pct}%`}
+                  {row.existing_payout
+                    ? ` · payout ${row.existing_payout.status} (${money(row.existing_payout.amount_cents)})`
+                    : " · not accrued yet"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="esi-admin__panel" aria-labelledby="hl-payouts">
+        <h2 id="hl-payouts" className="esi-admin__panel-title">
+          Payout ledger
+        </h2>
+        {!data?.payouts.length ? (
+          <p className="esi-admin__panel-note">
+            No accruals yet. Click <strong>Accrue this month</strong> after leads have paying
+            recruits.
+          </p>
+        ) : (
+          <ul className="esi-admin-finance__ladder">
+            {data.payouts.map((p) => {
+              const lead = data.leads.find((l) => l.lead.id === p.lead_id)?.lead;
+              const canPay = p.status === "releasable" || p.status === "held";
+              return (
+                <li key={p.id}>
+                  <strong>
+                    {lead?.display_name ?? p.lead_id.slice(0, 8)} · {p.period_month.slice(0, 7)}
+                  </strong>
+                  <span>
+                    {" "}
+                    {p.active_recruits} recruits · {money(p.amount_cents)} · {p.status}
+                    {p.expense_id ? ` · expense ${p.expense_id.slice(0, 8)}…` : ""}
+                  </span>
+                  {canPay && p.amount_cents > 0 ? (
+                    <span style={{ marginLeft: "0.75rem" }}>
+                      <button
+                        type="button"
+                        className="esi-admin__btn"
+                        disabled={busy || p.status === "held"}
+                        onClick={() => void payPayout(p, false)}
+                        title={
+                          p.status === "held"
+                            ? "Held until pod complete — use Force pay if needed"
+                            : "Mark paid + post payroll expense"
+                        }
+                      >
+                        Mark paid
+                      </button>
+                      {p.status === "held" ? (
+                        <button
+                          type="button"
+                          className="esi-admin__btn esi-admin__btn--ghost"
+                          disabled={busy}
+                          onClick={() => void payPayout(p, true)}
+                          style={{ marginLeft: "0.35rem" }}
+                        >
+                          Force pay
+                        </button>
+                      ) : null}
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -1319,3 +1319,208 @@
   content: none;
 }
 
+
+/* Head Beta Lead program (/beta-leads) */
+
+.esi-head-lead__eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-head-lead__stat-panel {
+  align-self: start;
+  padding: 1.5rem 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.esi-head-lead__stat-kicker {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.5);
+}
+
+.esi-head-lead__stat-big {
+  margin: 0.35rem 0 0;
+  font-size: clamp(2.5rem, 6vw, 3.25rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #f5f5f7;
+}
+
+.esi-head-lead__stat-sub {
+  margin: 0.4rem 0 1.25rem;
+  font-size: 0.875rem;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-head-lead__stat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.esi-head-lead__stat-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+  color: rgba(245, 245, 247, 0.65);
+}
+
+.esi-head-lead__stat-list strong {
+  color: #f5f5f7;
+  font-weight: 600;
+}
+
+.esi-head-lead__section {
+  margin-top: clamp(3rem, 8vw, 4.5rem);
+  max-width: 48rem;
+}
+
+.esi-head-lead__lede {
+  margin: 0.75rem 0 1.25rem;
+  font-size: 0.9875rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.7);
+}
+
+.esi-head-lead__hours-grid {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .esi-head-lead__hours-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.esi-head-lead__hours-card {
+  padding: 1.15rem 1.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.esi-head-lead__hours-card h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+
+.esi-head-lead__hours-card p {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgba(245, 245, 247, 0.65);
+}
+
+.esi-head-lead__hours-range {
+  font-size: 1.125rem !important;
+  font-weight: 600;
+  color: #f5f5f7 !important;
+}
+
+.esi-head-lead__hours-total {
+  color: rgba(245, 245, 247, 0.5) !important;
+}
+
+.esi-head-lead__rules {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: rgba(245, 245, 247, 0.72);
+}
+
+.esi-head-lead__phases {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2rem;
+}
+
+.esi-head-lead__phases > li h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+
+.esi-head-lead__phase-meta {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  color: rgba(245, 245, 247, 0.5);
+}
+
+.esi-head-lead__phases ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: rgba(245, 245, 247, 0.72);
+}
+
+.esi-head-lead__train-days {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.esi-head-lead__train-day {
+  padding: 1rem 1.1rem;
+  border-left: 2px solid rgba(255, 255, 255, 0.18);
+}
+
+.esi-head-lead__train-day h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+
+.esi-head-lead__train-hours {
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.esi-head-lead__limits .esi-enterprise-pillar-row {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.esi-head-lead__legal-links {
+  margin: 1.25rem 0 0;
+  font-size: 0.875rem;
+  color: rgba(245, 245, 247, 0.5);
+}
+
+.esi-head-lead__legal-links a {
+  color: rgba(245, 245, 247, 0.78);
+  text-decoration: none;
+}
+
+.esi-head-lead__legal-links a:hover {
+  color: #f5f5f7;
+}
+
+.esi-head-lead__close {
+  padding-bottom: 2rem;
+}

@@ -6,6 +6,8 @@ export type AdminCapability =
   | "admin_console"
   | "landing_analytics"
   | "app_analytics"
+  | "company_finance"
+  | "beta_program"
   | "beta_invites"
   | "changelog_publish"
   | "team_blog_publish"
@@ -26,6 +28,8 @@ const CAPABILITY_LABELS: Record<AdminCapability, string> = {
   admin_console: "Admin console (/admin)",
   landing_analytics: "Landing analytics (aggregate, no PII)",
   app_analytics: "App & pricing analytics (surfaces, features)",
+  company_finance: "Company expenses & fundraising milestones",
+  beta_program: "July Beta program hub (leads, payouts, miniapps, access)",
   beta_invites: "Beta invites accept/reject & email codes",
   changelog_publish: "Changelog publish to landing & /changelog",
   team_blog_publish: "Team blog publish to landing & /time-travel",
@@ -41,6 +45,8 @@ const OG_CAPABILITIES: AdminCapability[] = [
   "admin_console",
   "landing_analytics",
   "app_analytics",
+  "company_finance",
+  "beta_program",
   "beta_invites",
   "changelog_publish",
   "team_blog_publish",
@@ -52,6 +58,8 @@ const TEAM_CAPABILITIES: AdminCapability[] = [
   "admin_console",
   "landing_analytics",
   "app_analytics",
+  "company_finance",
+  "beta_program",
   "beta_invites",
   "changelog_publish",
   "team_blog_publish",
@@ -106,7 +114,7 @@ export const SECURITY_BEFORE_ADD: SecurityChecklistItem[] = [
     id: "need",
     title: "Least privilege",
     detail:
-      "Only add people who need the console: analytics, changelog, team blog, or beta invites. They do not get Stripe, Supabase, or server secrets.",
+      "Only add people who need the console: analytics, finance, changelog, team blog, or beta invites. They do not get Stripe, Supabase, or server secrets.",
   },
   {
     id: "mfa",
@@ -124,7 +132,7 @@ export const SECURITY_BEFORE_ADD: SecurityChecklistItem[] = [
     id: "migration",
     title: "Database ready",
     detail:
-      "Supabase migrations 20260618120000, 20260618130000, and 20260630140000 must be applied, with SUPABASE_SERVICE_ROLE_KEY set on the deployment.",
+      "Supabase migrations through 20260709160000 (company finance) must be applied, with SUPABASE_SERVICE_ROLE_KEY set on the deployment.",
   },
 ];
 
@@ -161,7 +169,13 @@ export const SECURITY_AFTER_ADD: SecurityChecklistItem[] = [
     id: "signin",
     title: "They sign in and verify",
     detail:
-      "Ask them to sign in, open /admin, and confirm they see Analytics, Changelog, Team blog, and Beta invites tabs.",
+      "Ask them to sign in, open /admin, and confirm they see Analytics, Finance, Changelog, Team blog, and Beta invites tabs.",
+  },
+  {
+    id: "finance",
+    title: "Finance is company-confidential",
+    detail:
+      "Expenses and fundraising milestones are internal. Only grant admin access to people who should see burn and raise targets.",
   },
   {
     id: "publish",
@@ -223,7 +237,7 @@ export function removeConfirmMessage(email: string): string {
     "",
     "They will immediately lose access to:",
     "• /admin console",
-    "• Analytics, Changelog, Team blog, and Beta invites",
+    "• Analytics, Finance, Changelog, Team blog, and Beta invites",
     "",
     "Their Esi user account is not deleted only admin access is revoked.",
     "",
