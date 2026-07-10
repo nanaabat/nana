@@ -2417,6 +2417,12 @@
   max-height: none;
 }
 
+.iii-feed__hero[data-iii-ratio="story"] {
+  width: min(100%, 16.5rem);
+  margin-inline: auto;
+  max-height: min(70vh, 32rem);
+}
+
 .iii-feed__hero-media,
 .iii-feed__ph,
 .iii-feed__thumb-media,
