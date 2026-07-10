@@ -21,7 +21,11 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
     if (!file) return;
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
-    setMediaKind(file.type.startsWith("video/") ? "video" : "photo");
+    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      setMediaKind("photo"); // preview placeholder; API detects pdf
+    } else {
+      setMediaKind(file.type.startsWith("video/") ? "video" : "photo");
+    }
   }
 
   async function submit() {
@@ -78,13 +82,13 @@ export function MomentComposer({ visibility, projects, onPost }: MomentComposerP
         <input
           ref={fileRef}
           type="file"
-          accept="image/*,video/*"
+          accept="image/*,video/*,application/pdf,.pdf"
           className="sr-only"
           id={`moment-file-${visibility}`}
           onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
         />
         <label htmlFor={`moment-file-${visibility}`} className="esi-feed__composer-btn">
-          Photo / video
+          Image / video / PDF
         </label>
 
         {projects.length > 0 ? (

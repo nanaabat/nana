@@ -55,7 +55,7 @@ export type TimorphPayload = {
   kind?: "media" | "behind";
 };
 
-/** POST multipart to existing /api/moments (Bearer auth). Media must stay under 2 MB. */
+/** POST multipart to /api/moments (Bearer). Images/videos ≤2 MB; PDFs ≤8 MB. */
 export async function postTimorph(payload: TimorphPayload): Promise<unknown> {
   const form = new FormData();
   form.append("caption", payload.caption.trim());
@@ -63,11 +63,16 @@ export async function postTimorph(payload: TimorphPayload): Promise<unknown> {
   form.append("kind", payload.kind ?? "media");
   if (payload.viewRatio) form.append("viewRatio", payload.viewRatio);
 
-  const name = payload.fileName || (payload.mimeType?.startsWith("video/") ? "timorph.mp4" : "timorph.jpg");
+  const isPdf =
+    payload.mimeType === "application/pdf" ||
+    (payload.fileName ?? "").toLowerCase().endsWith(".pdf");
+  const name =
+    payload.fileName ||
+    (isPdf ? "timorph.pdf" : payload.mimeType?.startsWith("video/") ? "timorph.mp4" : "timorph.jpg");
   form.append("file", {
     uri: payload.uri,
     name,
-    type: payload.mimeType || "image/jpeg",
+    type: payload.mimeType || (isPdf ? "application/pdf" : "image/jpeg"),
   } as unknown as Blob);
 
   const res = await fetch(`${config.apiUrl}/api/moments`, {

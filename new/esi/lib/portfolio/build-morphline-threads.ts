@@ -32,7 +32,8 @@ export function laneForMoment(m: ProfileMoment): MorphlineLane {
 export function mediaKindLabel(m: ProfileMoment): string {
   if (m.kind === "behind") return "Behind";
   if (m.kind === "live") return "Live";
-  if (m.kind === "project" || isSyntheticProjectMoment(m.id)) return "Timeline";
+  if (m.kind === "project" || isSyntheticProjectMoment(m.id)) return "Time machine";
+  if (m.mediaKind === "pdf") return "Booklet";
   if (m.mediaKind === "video") return "Video";
   if (m.mediaUrl) return "Image";
   return "Moment";

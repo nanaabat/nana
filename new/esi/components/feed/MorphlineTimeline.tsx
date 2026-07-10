@@ -11,6 +11,7 @@ import {
 import { III_VIEW_RATIOS, processThumbBox } from "@/lib/copy/ii-i-ratios";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
 import { ChronicleTimelapse } from "@/components/feed/ChronicleTimelapse";
+import { PdfBooklet } from "@/components/feed/PdfBooklet";
 import { FramedImage } from "@/components/ui/ImageFrameEditor";
 import { MORPHO_BRAND } from "@/lib/copy/morpho";
 
@@ -52,11 +53,38 @@ function EventMedia({
   event,
   className,
   controls = false,
+  aspectRatio,
+  thumb = false,
 }: {
   event: ProfileMoment;
   className?: string;
   controls?: boolean;
+  aspectRatio?: string;
+  thumb?: boolean;
 }) {
+  if (event.mediaKind === "pdf" || (event.bookletPages && event.bookletPages.length > 0)) {
+    if (thumb) {
+      const cover = event.bookletPages?.[0];
+      if (cover) {
+        // eslint-disable-next-line @next/next/no-img-element
+        return <img src={cover} alt="" className={className} />;
+      }
+      return (
+        <div className={`${className ?? ""} iii-feed__ph`}>
+          <span>PDF</span>
+        </div>
+      );
+    }
+    return (
+      <PdfBooklet
+        src={event.mediaUrl}
+        pages={event.bookletPages}
+        aspectRatio={aspectRatio}
+        className={className}
+        pageCountHint={event.bookletPages?.length || 6}
+      />
+    );
+  }
   if (!event.mediaUrl) {
     return (
       <div className={`${className ?? ""} iii-feed__ph`}>
@@ -78,6 +106,62 @@ function EventMedia({
   }
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={event.mediaUrl} alt="" className={className} />;
+}
+
+function isChronicleCover(event: ProfileMoment | undefined): boolean {
+  if (!event) return false;
+  return Boolean(event.projectId && isSyntheticProjectMoment(event.id));
+}
+
+function HeroMedia({
+  cover,
+  thread,
+  ratioCss,
+}: {
+  cover: ProfileMoment | undefined;
+  thread: MorphlineThread;
+  ratioCss: string;
+}) {
+  // Published time machine fills the locked hero when this process is a public vault
+  if (isChronicleCover(cover) && cover?.projectId) {
+    return (
+      <ChronicleTimelapse
+        projectId={cover.projectId}
+        projectTitle={cover.projectTitle ?? thread.title}
+        stateCount={cover.stateCount}
+        feedMode
+      />
+    );
+  }
+  if (
+    cover &&
+    !cover.mediaUrl &&
+    !(cover.bookletPages && cover.bookletPages.length) &&
+    thread.projectId &&
+    (cover.kind === "project" || isSyntheticProjectMoment(cover.id))
+  ) {
+    return (
+      <ChronicleTimelapse
+        projectId={thread.projectId}
+        projectTitle={thread.title}
+        stateCount={cover.stateCount}
+        feedMode
+      />
+    );
+  }
+  if (cover) {
+    return <EventMedia event={cover} className="iii-feed__hero-media" controls aspectRatio={ratioCss} />;
+  }
+  if (thread.projectId) {
+    return (
+      <ChronicleTimelapse
+        projectId={thread.projectId}
+        projectTitle={thread.title}
+        feedMode
+      />
+    );
+  }
+  return <div className="iii-feed__ph iii-feed__hero-media"><span>Process</span></div>;
 }
 
 /**
@@ -166,12 +250,14 @@ function ProcessCard({
         </button>
       </header>
 
-      {/* Big view — locked IG ratio (4:5 / 1.91:1 / 9:16); tap edges to step views */}
+      {/* Big view — locked IG ratio; image / video / PDF booklet / published time machine */}
       <div
         className="iii-feed__hero"
         style={{ aspectRatio: ratio.css }}
         data-iii-ratio={ratio.id}
         onClick={(e) => {
+          if (cover?.mediaKind === "pdf" || cover?.bookletPages?.length) return;
+          if (isChronicleCover(cover)) return;
           const rect = e.currentTarget.getBoundingClientRect();
           const x = e.clientX - rect.left;
           onHeroSwipe(x > rect.width / 2 ? "next" : "prev");
@@ -179,7 +265,7 @@ function ProcessCard({
         role="img"
         aria-label={`${lane === "process" ? "Process" : "Behind"} · ${ratio.hint}`}
       >
-        {cover ? <EventMedia event={cover} className="iii-feed__hero-media" controls /> : null}
+        <HeroMedia cover={cover} thread={thread} ratioCss={ratio.css} />
       </div>
 
       {/* PROCESS strip — vertical dots switch Process↔Behind; thumbs are the story */}
@@ -234,7 +320,7 @@ function ProcessCard({
                       }}
                       onClick={() => setFocusId(event.id)}
                     >
-                      <EventMedia event={event} className="iii-feed__thumb-media" />
+                      <EventMedia event={event} className="iii-feed__thumb-media" thumb />
                     </button>
                     {!last ? <span className="iii-feed__link" aria-hidden /> : null}
                   </div>
@@ -401,6 +487,13 @@ function TimelineRail({
                         stateCount={event.stateCount}
                         feedMode
                       />
+                    ) : event.mediaKind === "pdf" || (event.bookletPages && event.bookletPages.length > 0) ? (
+                      <PdfBooklet
+                        src={event.mediaUrl}
+                        pages={event.bookletPages}
+                        aspectRatio={ratioCss}
+                        pageCountHint={event.bookletPages?.length || 6}
+                      />
                     ) : event.mediaUrl && event.mediaKind !== "video" ? (
                       <FramedImage
                         src={event.mediaUrl}
@@ -410,7 +503,7 @@ function TimelineRail({
                         className="iii-feed__focus-media"
                       />
                     ) : (
-                      <EventMedia event={event} className="iii-feed__focus-media" controls />
+                      <EventMedia event={event} className="iii-feed__focus-media" controls aspectRatio={ratioCss} />
                     )}
                     {onDelete && !isSyntheticProjectMoment(event.id) ? (
                       <button

@@ -51,19 +51,21 @@ export async function POST(request: Request) {
     }
 
     let mediaUrl: string | undefined;
-    let mediaKind: "photo" | "video" | undefined;
+    let mediaKind: "photo" | "video" | "pdf" | undefined;
 
     if (file instanceof File && file.size > 0) {
-      if (file.size > 2 * 1024 * 1024) {
+      const mime = file.type || "application/octet-stream";
+      const isPdf = mime === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      const maxBytes = isPdf ? 8 * 1024 * 1024 : 2 * 1024 * 1024;
+      if (file.size > maxBytes) {
         return jsonError(request, 400, {
           code: "file_too_large",
-          message: "Media must be under 2 MB.",
+          message: isPdf ? "PDF must be under 8 MB." : "Media must be under 2 MB.",
         });
       }
       const buffer = Buffer.from(await file.arrayBuffer());
-      const mime = file.type || "application/octet-stream";
       mediaUrl = `data:${mime};base64,${buffer.toString("base64")}`;
-      mediaKind = mime.startsWith("video/") ? "video" : "photo";
+      mediaKind = isPdf ? "pdf" : mime.startsWith("video/") ? "video" : "photo";
     }
 
     const moment = await createProfileMoment({

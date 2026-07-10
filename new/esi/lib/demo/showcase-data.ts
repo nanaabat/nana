@@ -297,6 +297,25 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     mediaKind: "photo",
     viewRatio: "landscape",
   },
+  // PDF booklet — pages flip like a book
+  {
+    id: "demo-booklet-1",
+    kind: "media",
+    visibility: "public",
+    caption: "Process booklet — flip through the presentation sheets.",
+    createdAt: daysAgo(0, 12),
+    projectId: "demo-v1",
+    projectTitle: "GT surfacing study",
+    mediaKind: "pdf",
+    viewRatio: "landscape",
+    bookletPages: [
+      demoImage("booklet-p1", 1600, 900),
+      demoImage("booklet-p2", 1600, 900),
+      demoImage("booklet-p3", 1600, 900),
+      demoImage("booklet-p4", 1600, 900),
+      demoImage("booklet-p5", 1600, 900),
+    ],
+  },
   // Brand system — 9:16 story process (thumbs are mini 9:16)
   {
     id: "demo-story-1",
