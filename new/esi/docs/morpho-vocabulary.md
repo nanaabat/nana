@@ -1,9 +1,9 @@
-# Morpho vocabulary
+# Apraba vocabulary
 
-**Morpho** is the public app: person + process — for everyone who makes anything (a day, a style, a dress, a product).  
+**Apraba** is the public app: person + process — for everyone who makes anything (a day, a style, a dress, a product).  
 Canonical definitions: [`lib/copy/morpho.ts`](../lib/copy/morpho.ts).
 
-**Esi** remains the time machine (desk, vault, Chronicle). Morpho is how the world meets the person behind the becoming.
+**Esi** remains the time machine (desk, vault, Chronicle). Apraba is how the world meets the person behind the becoming.
 
 ---
 
@@ -11,11 +11,13 @@ Canonical definitions: [`lib/copy/morpho.ts`](../lib/copy/morpho.ts).
 
 | | |
 |--|--|
-| App | **Morpho** |
+| App | **Apraba** |
 | Tagline | Person. Process. Becoming. |
 | Lede | See the person, and travel the line of how it became — day, style, dress, or anything you make. |
 
-Everyday: *“Open their Morpho.”* / *“I’m on Morpho.”*
+Everyday: *“Open their Apraba.”* / *“I’m on Apraba.”*
+
+Activity words inside Apraba: Morphline, Morphreel, Morphron, Timorph, etc.
 
 ---
 
@@ -38,7 +40,7 @@ These terms describe **what you do** inside Morpho.
 ## Nesting
 
 ```
-Morpho (the app)
+Morpho (activities inside Apraba)
  └── Morphron (person + process as one thing you can scrub)
       ├── Morphline (linked timeline — events under the same process)
       │    ├── Morphosis (watching the becoming)
@@ -50,7 +52,7 @@ Morpho (the app)
 
 **How you see it in the public feed**
 
-The public Morpho page and Explore are a **normal social feed** — vertical posts you scroll (avatar, media, caption, time), like Instagram / TikTok.
+The public Apraba page and Explore are a **normal social feed** — vertical posts you scroll (avatar, media, caption, time), like Instagram / TikTok.
 
 - Same process posts can sit next to each other with a soft lightning link (almost invisible).
 - Tap **View process** (or the process name) → sheet opens with the horizontal linked strip + **Process | Behind**.
@@ -87,14 +89,14 @@ Do not blur these in UI or marketing:
 
 ---
 
-## Morpho ↔ Esi
+## Apraba ↔ Esi
 
 | Layer | Name | Role |
 |-------|------|------|
 | Studio memory | **Esi** (+ OOO / Chronicle) | Desk, vault, saves, time machine for the work |
-| Public world | **Morpho** | Person + linked process; phone capture; for everyone |
+| Public world | **Apraba** | Person + linked process; phone capture; for everyone |
 
-Bridge: vault memory and Chronicle power the process; Morpho is how the world meets the person behind it.
+Bridge: vault memory and Chronicle power the process; Apraba is how the world meets the person behind it.
 
 Related: [`docs/ooo-vocabulary.md`](ooo-vocabulary.md).
 
@@ -102,7 +104,7 @@ Related: [`docs/ooo-vocabulary.md`](ooo-vocabulary.md).
 
 ## Phone app (Timorph)
 
-Expo app lives at [`apps/morpho-mobile`](../../apps/morpho-mobile). Same Morpho vocabulary:
+Expo app lives at [`apps/morpho-mobile`](../../apps/morpho-mobile). Same Apraba vocabulary:
 
 - Sign in with the Esi account (Supabase Bearer)
 - **Timorph** posts to `POST /api/moments`

@@ -1,13 +1,14 @@
 /**
- * Morpho product language — person + process in public.
+ * Apraba product language — person + process in public.
  * Canonical definitions; see also docs/morpho-vocabulary.md.
  *
  * Esi = time machine (desk, vault, Chronicle).
- * Morpho = public world where anyone shares who they are and how things became.
+ * Apraba = public world where anyone shares who they are and how things became.
+ * Activity words (Morphline, Morphreel, Timorph, …) live inside Apraba.
  */
 
 export const MORPHO_BRAND = {
-  app: "Morpho",
+  app: "Apraba",
   tagline: "Person. Process. Becoming.",
   lede: "See the person, and travel the line of how it became — day, style, dress, or anything you make.",
 } as const;
@@ -79,7 +80,7 @@ export const MORPHO_ACTIVITIES: readonly MorphoActivity[] = [
   {
     id: "timorph",
     name: "Timorph",
-    role: "The capture act — stamp you + this moment into Morpho.",
+    role: "The capture act — stamp you + this moment into Apraba.",
     action: "Phone action: take the pic or video as you go.",
     speech: ["Timorph it."],
   },
@@ -91,9 +92,9 @@ export const MORPHO_ACTIVITY_BY_ID: Record<MorphoActivityId, MorphoActivity> =
     MorphoActivity
   >;
 
-/** How terms nest — Morpho contains Morphron; Timorph feeds the line. */
+/** How terms nest — Apraba contains Morphron; Timorph feeds the line. */
 export const MORPHO_NESTING = {
-  app: "Morpho",
+  app: "Apraba",
   contains: "Morphron",
   morphronContains: ["Morphline", "Morphreel"] as const,
   morphlineContains: ["Morphosis", "Morphe", "Morphback"] as const,
@@ -138,7 +139,7 @@ export const MORPHO_GRAMMAR = {
 /** Relationship to Esi / OOO (studio memory stack). */
 export const MORPHO_AND_ESI = {
   esi: "Esi — time machine (desk, vault, Chronicle).",
-  morpho: "Morpho — public person + process; for everyone who makes anything.",
+  morpho: "Apraba — public person + process; for everyone who makes anything.",
   bridge:
-    "Vault memory and Chronicle power the process; Morpho is how the world meets the person behind it.",
+    "Vault memory and Chronicle power the process; Apraba is how the world meets the person behind it.",
 } as const;

@@ -34,7 +34,7 @@ export default function SignInScreen() {
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>Sign in to {MORPHO_BRAND.app}</Text>
-      <Text style={styles.lede}>Same Esi account. Timorph from your phone onto your Morpho page.</Text>
+      <Text style={styles.lede}>Same Esi account. Timorph from your phone onto your Apraba page.</Text>
 
       <Text style={styles.label}>Email</Text>
       <TextInput

@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "Morpho",
-    "slug": "morpho",
+    "name": "Apraba",
+    "slug": "apraba",
     "version": "0.1.0",
     "orientation": "portrait",
-    "scheme": "morpho",
+    "scheme": "apraba",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "icon": "./assets/icon.png",
@@ -15,10 +15,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.tryesi.morpho",
+      "bundleIdentifier": "com.tryesi.apraba",
       "infoPlist": {
-        "NSCameraUsageDescription": "Morpho uses the camera so you can Timorph your design process.",
-        "NSPhotoLibraryUsageDescription": "Morpho uses your library so you can Timorph moments into your Morphline."
+        "NSCameraUsageDescription": "Apraba uses the camera so you can Timorph your process.",
+        "NSPhotoLibraryUsageDescription": "Apraba uses your library so you can Timorph moments into your Morphline."
       }
     },
     "android": {
@@ -26,7 +26,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0c0c0d"
       },
-      "package": "com.tryesi.morpho",
+      "package": "com.tryesi.apraba",
       "permissions": [
         "CAMERA",
         "READ_MEDIA_IMAGES",
@@ -39,8 +39,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Morpho to access your photos for Timorph.",
-          "cameraPermission": "Allow Morpho to use your camera for Timorph."
+          "photosPermission": "Allow Apraba to access your photos for Timorph.",
+          "cameraPermission": "Allow Apraba to use your camera for Timorph."
         }
       ]
     ],
@@ -49,7 +49,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "morpho-mobile"
+        "projectId": "apraba-mobile"
       }
     }
   }

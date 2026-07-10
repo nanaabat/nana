@@ -209,7 +209,7 @@ export function PortfolioFeed({
               ) : null}
               {isExplore && itemHandle ? (
                 <Link href={`/u/${itemHandle}`} className="esi-ig-post__action">
-                  Morpho
+                  Apraba
                 </Link>
               ) : null}
               <button
