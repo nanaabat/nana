@@ -114,43 +114,64 @@ export function equityPctFromAskAndValuation(
   return Math.round((askCents / postMoneyValuationCents) * 1000) / 10;
 }
 
-/** Planning defaults for vendors you already pay (edit in Finance after seed). */
+/** Planning defaults grounded in Jul 2026 Venmo receipts (paste receipt URL on each paid row). */
 export const SEED_PREP_EXPENSES = [
   {
-    vendor: "Domain registrar",
+    vendor: "GoDaddy",
     category: "domain" as const,
-    description: "tryesi.com registration / renewal",
-    amount_cents: usd(20),
+    description: "tryesi.com / domain via PayPal · GoDaddy",
+    amount_cents: usd(38.8),
     billing_cycle: "yearly" as const,
     status: "paid" as const,
-    notes: "Planning default ~$20/yr. Replace with GoDaddy (or registrar) invoice/receipt URL.",
+    notes:
+      "Venmo: PAYPAL *GODADDY.COM −$38.80 (Jul 2026). Paste receipt URL on this row.",
   },
   {
     vendor: "Supabase",
     category: "database" as const,
-    description: "Pro org — test + production projects (Auth, Postgres, storage)",
-    amount_cents: usd(75),
+    description: "Pro org — Auth, Postgres, storage",
+    amount_cents: usd(25),
     billing_cycle: "monthly" as const,
     status: "paid" as const,
-    notes: "Refreshed Jul 2026: Pro + compute/overage buffer ≈ $75. Attach receipt/invoice URL in ledger.",
+    notes: "Venmo: SUPABASE −$25.00 (Jul 2026). Paste receipt URL on this row.",
   },
   {
     vendor: "Vercel",
     category: "hosting" as const,
     description: "Pro hosting + previews (tryesi.com / admin-preview)",
-    amount_cents: usd(20),
+    amount_cents: usd(21.75),
     billing_cycle: "monthly" as const,
     status: "paid" as const,
-    notes: "Planning default Vercel Pro seat. Attach receipt URL when paid.",
+    notes:
+      "Venmo: VERCEL INC. −$21.25 + −$0.50 (Jul 2026). Paste receipt URL on this row.",
   },
   {
-    vendor: "AI / Cursor",
+    vendor: "Cursor",
     category: "ai" as const,
-    description: "Cursor + model usage for product development",
-    amount_cents: usd(250),
+    description: "Cursor AI-powered IDE subscription",
+    amount_cents: usd(63.75),
     billing_cycle: "monthly" as const,
     status: "paid" as const,
-    notes: "Refreshed Jul 2026 heavy-builder default. Replace with Cursor / API invoices.",
+    notes:
+      "Venmo: CURSOR, AI POWERED IDE −$63.75 (Jun 2026). Paste receipt URL on this row.",
+  },
+  {
+    vendor: "Adobe",
+    category: "tools" as const,
+    description: "Creative Cloud / design tools",
+    amount_cents: usd(21.24),
+    billing_cycle: "monthly" as const,
+    status: "paid" as const,
+    notes: "Venmo: Adobe −$21.24 (Jul 2026). Paste receipt URL on this row.",
+  },
+  {
+    vendor: "Higgsfield",
+    category: "ai" as const,
+    description: "Higgsfield Inc. AI / creative tooling",
+    amount_cents: usd(19),
+    billing_cycle: "monthly" as const,
+    status: "paid" as const,
+    notes: "Venmo: HIGGSFIELD INC. −$19.00 (Jul 2026). Paste receipt URL on this row.",
   },
   {
     vendor: "Stripe",
@@ -159,7 +180,8 @@ export const SEED_PREP_EXPENSES = [
     amount_cents: usd(120),
     billing_cycle: "usage" as const,
     status: "due" as const,
-    notes: "Refreshed early-beta estimate. At 1,000 × $20 MRR fees ≈ $600–700/mo — update as volume grows. Gross beta cash lands in Revenue tab via Stripe webhooks.",
+    notes:
+      "Estimate until beta volume lands. Gross beta cash → Revenue tab via Stripe webhooks. Fees may appear as Stripe/bank lines — paste receipts when charged.",
   },
   {
     vendor: "Resend",
@@ -168,7 +190,7 @@ export const SEED_PREP_EXPENSES = [
     amount_cents: usd(20),
     billing_cycle: "monthly" as const,
     status: "planned" as const,
-    notes: "Planning default. Replace when billed; paste receipt URL.",
+    notes: "Not on Venmo yet. When billed, mark paid and paste receipt URL.",
   },
   {
     vendor: "Google Workspace",
@@ -177,7 +199,7 @@ export const SEED_PREP_EXPENSES = [
     amount_cents: usd(14),
     billing_cycle: "monthly" as const,
     status: "planned" as const,
-    notes: "Single Business Starter seat default.",
+    notes: "Single Business Starter seat default. Paste receipt when charged.",
   },
   {
     vendor: "Code signing (OV)",
@@ -205,7 +227,7 @@ export const SEED_PREP_EXPENSES = [
     billing_cycle: "monthly" as const,
     status: "planned" as const,
     notes:
-      "Mid-ramp planning (~500 active attributed seats). At full 1,000 paid = $2,500/mo funded from beta MRR. Live accruals in Admin → Lead pay.",
+      "Mid-ramp planning (~500 active attributed seats). At full 1,000 paid = $2,500/mo funded from beta MRR. Mark paid in Lead pay — receipt reminder prompts for Venmo/ACH proof.",
   },
 ] as const;
 
@@ -303,13 +325,15 @@ export function getSeedPrepPlan(): SeedPrepPlan {
   const runwayMonths = 18;
   const equityPct = equityPctFromAskAndValuation(seedAsk, SEED_POST_MONEY_VALUATION_CENTS);
   const currentBurn =
-    usd(75) + // supabase
-    usd(20) + // vercel
-    usd(250) + // ai
+    usd(25) + // supabase (Venmo)
+    usd(21.75) + // vercel $21.25+$0.50
+    usd(63.75) + // cursor
+    usd(21.24) + // adobe
+    usd(19) + // higgsfield
     usd(120) + // stripe est
-    usd(20) + // resend
-    usd(14) + // workspace
-    Math.round(usd(20) / 12) + // domain
+    usd(20) + // resend planned
+    usd(14) + // workspace planned
+    Math.round(usd(38.8) / 12) + // godaddy yearly
     Math.round(usd(300) / 12) + // signing
     usd(1250); // lead share ramp ($2.50 × ~500)
 
@@ -380,7 +404,7 @@ export function getSeedPrepPlan(): SeedPrepPlan {
       },
     ],
     narrative: [
-      "You are already paying for the company stack (domain, Supabase, Vercel, AI). Finance tracks that burn as the baseline — refresh monthly defaults and paste receipt URLs on each paid line.",
+      "Stack burn is grounded in Venmo receipts (GoDaddy, Supabase, Vercel, Cursor, Adobe, Higgsfield). Paste receipt URLs on each paid expense — most lines are card/Venmo payments, so the reminder matters.",
       "July beta is the proof campaign: scarce $20 seats, Head Leads paid from revenue ($2.50/seat), waitlist as marketing, enterprise as a parallel close track.",
       "When beta payments start, Stripe invoice.paid auto-posts to the Revenue tab. When you mark Head Leads paid, payroll OPEX posts at the same time — attach payment receipts on those rows.",
       "At goal: $20k MRR → $2.5k lead share → $17.5k company keep before Stripe. Lead pay posts to payroll OPEX when marked paid.",

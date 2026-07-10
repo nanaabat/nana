@@ -26,21 +26,22 @@ Track **YC SAFE application status** on the Seed milestone in the ledger (`draft
 
 Planning defaults in the ledger (refresh monthly; paste **invoice / receipt URLs** on paid lines):
 
-| Vendor | Cadence | Planning $ |
-|--------|---------|------------|
-| Domain (tryesi.com) | yearly | ~$20 |
-| Supabase (Pro + compute buffer) | monthly | ~$75 |
-| Vercel Pro | monthly | ~$20 |
-| AI / Cursor | monthly | ~$250 |
+| Vendor | Cadence | Actual / planning $ |
+|--------|---------|---------------------|
+| GoDaddy (PayPal) | yearly | **$38.80** (Venmo Jul 2026) |
+| Supabase | monthly | **$25.00** (Venmo Jul 2026) |
+| Vercel | monthly | **$21.75** ($21.25 + $0.50 Venmo Jul 2026) |
+| Cursor | monthly | **$63.75** (Venmo Jun 2026) |
+| Adobe | monthly | **$21.24** (Venmo Jul 2026) |
+| Higgsfield | monthly | **$19.00** (Venmo Jul 2026) |
 | Stripe fees | usage | ~$120 early (scales with MRR) |
-| Resend | monthly | ~$20 |
-| Google Workspace | monthly | ~$14 |
-| Code signing (OV) | yearly | ~$300 |
-| Legal / contractor pack | one-time | ~$2,500 |
+| Resend | monthly | ~$20 planned |
+| Google Workspace | monthly | ~$14 planned |
+| Code signing (OV) | yearly | ~$300 planned |
+| Legal / contractor pack | one-time | ~$2,500 planned |
 | Head Lead shares (mid-ramp) | monthly | ~$1,250 → **$2,500 at 1,000 paid** |
 
-**Est. monthly burn today (planning):** ~$2.1k (infra + AI + mid-ramp lead share).  
-Lead share at full beta is **funded from the $20 MRR**, not from seed cash.
+Most stack lines are **Venmo/card payments** — paste the receipt URL on each paid expense (and when marking Head Leads paid). The reminder is intentional.
 
 Use **Refresh this month** on `/q8n4x2` to add current-month OPEX lines without overwriting vendors that already have a receipt this month.
 
