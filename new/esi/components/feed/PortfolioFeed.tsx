@@ -1,6 +1,5 @@
 "use client";
 
-import { Ii1DiscoveryGrid } from "@/components/feed/Ii1DiscoveryGrid";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
@@ -17,9 +16,7 @@ type PortfolioFeedProps = {
   isOwner?: boolean;
   onMediaPositionChange?: (momentId: string, position: string) => void;
   layout?: "instagram" | "masonry";
-  /** Explore = home feed with author on each post. Profile = on /u/handle. */
   feedContext?: "explore" | "profile";
-  /** Prepend rich II.I demos so the settled card is always visible on explore. */
   prependDemo?: boolean;
 };
 
@@ -62,7 +59,6 @@ export function PortfolioFeed({
 
   return (
     <div className={`ii1-feed ii1-feed--${feedContext}`}>
-      <Ii1DiscoveryGrid posts={posts} />
       <div className="ii1-feed__list" role="list">
         {posts.map((post) => (
           <div key={post.id} id={`ii1-post-${post.id}`}>
