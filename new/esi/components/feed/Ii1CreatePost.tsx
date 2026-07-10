@@ -23,6 +23,7 @@ export function Ii1CreatePost() {
   const [aspect, setAspect] = useState<Ii1Aspect>("portrait");
   const [kind, setKind] = useState<Ii1MediaKind>("image");
   const [caption, setCaption] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [steps, setSteps] = useState<StepDraft[]>([
@@ -32,13 +33,16 @@ export function Ii1CreatePost() {
   ]);
   const [btsNote, setBtsNote] = useState("Add BTS options per timestamp after you post.");
   const [posted, setPosted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
 
   const aspectMeta = useMemo(() => ASPECTS.find((a) => a.id === aspect)!, [aspect]);
 
-  function onFile(file: File | null) {
-    if (!file) return;
-    setFileName(file.name);
-    const url = URL.createObjectURL(file);
+  function onFile(next: File | null) {
+    if (!next) return;
+    setFile(next);
+    setFileName(next.name);
+    const url = URL.createObjectURL(next);
     setPreviewUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return url;
@@ -52,9 +56,43 @@ export function Ii1CreatePost() {
     ]);
   }
 
-  function publish() {
-    setPosted(true);
-    window.setTimeout(() => router.push("/explore"), 1200);
+  async function publish() {
+    const text = caption.trim();
+    if (!text) {
+      setError("Caption is required");
+      return;
+    }
+    setPublishing(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.set("caption", `${text}\n\nProcess: ${steps.map((s) => s.label).join(" → ")}`);
+      form.set("visibility", "public");
+      form.set("kind", kind === "pdf" ? "media" : "media");
+      if (file) form.set("file", file);
+
+      const res = await fetch("/api/moments", {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        router.push("/login?next=/explore/create");
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || "Could not publish");
+      }
+      setPosted(true);
+      window.setTimeout(() => {
+        router.push("/explore/profile");
+        router.refresh();
+      }, 900);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Publish failed");
+      setPublishing(false);
+    }
   }
 
   return (
@@ -72,7 +110,9 @@ export function Ii1CreatePost() {
           <p className="ii1-create__label">Main · {aspectMeta.ratio}</p>
           <label
             className={`ii1-create__drop ii1-create__drop--${aspect}`}
-            style={{ aspectRatio: aspect === "portrait" ? "4 / 5" : aspect === "story" ? "9 / 16" : "16 / 9" }}
+            style={{
+              aspectRatio: aspect === "portrait" ? "4 / 5" : aspect === "story" ? "9 / 16" : "16 / 9",
+            }}
           >
             {previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -80,7 +120,9 @@ export function Ii1CreatePost() {
             ) : (
               <span className="ii1-create__drop-copy">
                 Drop finished design
-                <small>{kind.toUpperCase()} · {aspectMeta.label}</small>
+                <small>
+                  {kind.toUpperCase()} · {aspectMeta.label}
+                </small>
               </span>
             )}
             <input
@@ -171,14 +213,16 @@ export function Ii1CreatePost() {
             </button>
           </div>
 
+          {error ? <p className="ii1-profile__error">{error}</p> : null}
+
           <div className="ii1-create__actions">
             <button
               type="button"
               className="ii1-create__publish"
-              onClick={publish}
-              disabled={posted}
+              onClick={() => void publish()}
+              disabled={posted || publishing}
             >
-              {posted ? "Posted · opening feed…" : "Share to II.I"}
+              {posted ? "Posted · opening profile…" : publishing ? "Publishing…" : "Share to II.I"}
             </button>
             <button type="button" className="ii1-create__cancel" onClick={() => router.push("/explore")}>
               Cancel

@@ -71,7 +71,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
     name: "march-fda-portfolio",
     description: "MArch I FDA book — flip spreads, scrub process stamps",
     kind: "Portfolio",
-    accent: "#58a6ff",
+    accent: "#f5f5f5",
     meta: "40 pages",
   },
   {
@@ -79,7 +79,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
     name: "isolation-pavilion",
     description: "Brutal form · silent material · built to observe",
     kind: "Architecture",
-    accent: "#3fb950",
+    accent: "#f5f5f5",
     meta: "5 stamps",
   },
   {
@@ -87,7 +87,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
     name: "atelier-morphline",
     description: "Couture merge — dresses × shoes on one line",
     kind: "Fashion",
-    accent: "#f78166",
+    accent: "#f5f5f5",
     meta: "4 stamps",
   },
   {
@@ -95,7 +95,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
     name: "neo-world-scrub",
     description: "Rewind v40 → v80 without losing the line",
     kind: "Game",
-    accent: "#a371f7",
+    accent: "#f5f5f5",
     meta: "scrub",
   },
   {
@@ -103,7 +103,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
     name: "timorph-chapters",
     description: "Fork · inherit · rejoin story format",
     kind: "Story",
-    accent: "#d29922",
+    accent: "#f5f5f5",
     meta: "3 chapters",
   },
   {
@@ -111,7 +111,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
     name: "public-process",
     description: "II.I process board — horizontal time, vertical BTS",
     kind: "Process",
-    accent: "#79c0ff",
+    accent: "#f5f5f5",
     meta: "12 process",
   },
 ];

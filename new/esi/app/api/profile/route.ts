@@ -89,6 +89,12 @@ export async function PATCH(request: Request) {
     if (body.pulsePublic === false || body.pulse_public === false) {
       patch.pulse_public = false;
     }
+    if (Array.isArray(body.pinnedProjectIds)) {
+      patch.pinned_project_ids = body.pinnedProjectIds.map(String).slice(0, 12);
+    }
+    if (Array.isArray(body.pinned_project_ids)) {
+      patch.pinned_project_ids = body.pinned_project_ids.map(String).slice(0, 12);
+    }
 
     const row = await updateProfileForUser(user.id, patch);
     const handle = isPlaceholderProfileHandle(row.handle) ? row.handle : row.handle;
@@ -108,6 +114,7 @@ export async function PATCH(request: Request) {
         studioNote: row.studio_note,
         defaultVaultVisibility: row.default_vault_visibility,
         pulsePublic: row.pulse_public,
+        pinnedProjectIds: row.pinned_project_ids ?? [],
       },
       publicUrl: `/u/${handle}`,
       onboardingComplete: row.onboarding_complete,
