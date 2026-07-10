@@ -6,6 +6,10 @@ export type Ii1Pin = {
   handle: string;
   src: string;
   aspect: Ii1Aspect;
+  /** Optional detail shown when the pin expands */
+  caption?: string;
+  displayName?: string;
+  createdAt?: string;
 };
 
 /** Mixed portrait + landscape pins for the II.I search masonry. */

@@ -20,9 +20,12 @@ export default async function ExploreDiscoverPage() {
     .map((item) => ({
       id: item.id,
       title: (item.projectTitle || item.caption || "Process").slice(0, 96),
+      caption: item.caption || undefined,
       handle: item.author.handle,
+      displayName: item.author.displayName,
       src: item.mediaUrl as string,
       aspect: aspectFor(item),
+      createdAt: item.createdAt,
     }));
 
   return (
