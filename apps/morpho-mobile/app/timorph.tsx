@@ -27,7 +27,7 @@ export default function TimorphScreen() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [caption, setCaption] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
-  const [viewRatio, setViewRatio] = useState<"portrait" | "landscape">("portrait");
+  const [viewRatio, setViewRatio] = useState<"portrait" | "landscape">("landscape");
   const [lane, setLane] = useState<"media" | "behind">("media");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +158,7 @@ export default function TimorphScreen() {
           style={[styles.chip, viewRatio === "landscape" && styles.chipOn]}
           onPress={() => setViewRatio("landscape")}
         >
-          <Text style={[styles.chipText, viewRatio === "landscape" && styles.chipTextOn]}>Landscape 16:9</Text>
+          <Text style={[styles.chipText, viewRatio === "landscape" && styles.chipTextOn]}>Landscape 1.91:1</Text>
         </Pressable>
       </View>
 
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   chipTextOn: { color: "#0c0c0d" },
   preview: { width: "100%", borderRadius: 8, marginVertical: 8 },
   previewPortrait: { aspectRatio: 4 / 5 },
-  previewLandscape: { aspectRatio: 16 / 9 },
+  previewLandscape: { aspectRatio: 1.91 },
   placeholder: {
     width: "100%",
     borderRadius: 8,

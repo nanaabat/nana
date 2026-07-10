@@ -165,17 +165,18 @@ function ProcessCard({
         </button>
       </header>
 
-      {/* Big view — locked II.I ratio; swipe / tap edges to move through views */}
+      {/* Big view — Instagram locked ratio (4:5 or 1.91:1); tap edges to step views */}
       <div
         className="iii-feed__hero"
         style={{ aspectRatio: ratio.css }}
+        data-iii-ratio={ratio.id}
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           const x = e.clientX - rect.left;
           onHeroSwipe(x > rect.width / 2 ? "next" : "prev");
         }}
         role="img"
-        aria-label={`${lane === "process" ? "Process" : "Behind"} view`}
+        aria-label={`${lane === "process" ? "Process" : "Behind"} · ${ratio.hint}`}
       >
         {cover ? <EventMedia event={cover} className="iii-feed__hero-media" controls /> : null}
       </div>

@@ -8,25 +8,26 @@ Canonical: [`lib/copy/morpho.ts`](../lib/copy/morpho.ts) · ratios: [`lib/copy/i
 **Only color:** images, files, and profile photos.  
 UI chrome (wires, tabs, text, spines) stays monochrome.
 
-## Locked ratios
+## Locked ratios (Instagram feed sizes)
 
-Every process locks to one frame from the first big media:
+Every process locks to one hero frame from the first big media.
+Process strip thumbs are always **1:1**.
 
-| Ratio | CSS | Use |
-|-------|-----|-----|
-| **Portrait** | 4 / 5 | Default tall social |
-| **Landscape** | 16 / 9 | Wide social |
+| Frame | Ratio | Pixels | Use |
+|-------|-------|--------|-----|
+| **Portrait** | 4:5 | 1080 × 1350 | Tall IG feed |
+| **Landscape** | 1.91:1 | 1080 × 566 | Wide IG feed — locked first style |
+| **Process thumb** | 1:1 | square | Linked strip under the hero |
 
-Later updates to that process keep the same ratio — multiviews of one story.
+Default for a new process with no ratio yet: **landscape**.
 
 ## Feed
 
 1. Person-first public page — II.I brand mark, avatar, Morphline  
-2. Process cards (liked pattern): big locked-ratio hero → **PROCESS** strip  
+2. Process cards (locked first style): big IG-ratio hero → **PROCESS** strip  
 3. Vertical dots track the active view; tap **Process** label to flip to **Behind**  
-4. Horizontal square thumbs linked by a thin mono line  
+4. Horizontal **1:1** thumbs linked by a thin mono line  
 5. Social row (like / comment / save)  
-6. Locked frames: portrait **4:5** or landscape **16:9**  
 
 Preview: `/demo/profile`  
-Phone Timorph picks Portrait/Landscape + Process/Behind when posting.
+Phone Timorph picks Portrait 4:5 / Landscape 1.91:1 + Process/Behind when posting.
