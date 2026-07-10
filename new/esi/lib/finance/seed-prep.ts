@@ -174,6 +174,16 @@ export const SEED_PREP_EXPENSES = [
     notes: "Venmo: HIGGSFIELD INC. −$19.00 (Jul 2026). Paste receipt URL on this row.",
   },
   {
+    vendor: "GitHub Actions",
+    category: "tools" as const,
+    description: "Actions usage budget / spending limit",
+    amount_cents: usd(20),
+    billing_cycle: "monthly" as const,
+    status: "due" as const,
+    notes:
+      "GitHub Actions budget $20/mo. Paste receipt/invoice URL when billed; adjust if usage exceeds the cap.",
+  },
+  {
     vendor: "Stripe",
     category: "payments" as const,
     description: "Processing fees on paid beta (~2.9% + $0.30)",
@@ -330,6 +340,7 @@ export function getSeedPrepPlan(): SeedPrepPlan {
     usd(63.75) + // cursor
     usd(21.24) + // adobe
     usd(19) + // higgsfield
+    usd(20) + // github actions budget
     usd(120) + // stripe est
     usd(20) + // resend planned
     usd(14) + // workspace planned
@@ -404,7 +415,7 @@ export function getSeedPrepPlan(): SeedPrepPlan {
       },
     ],
     narrative: [
-      "Stack burn is grounded in Venmo receipts (GoDaddy, Supabase, Vercel, Cursor, Adobe, Higgsfield). Paste receipt URLs on each paid expense — most lines are card/Venmo payments, so the reminder matters.",
+      "Stack burn is grounded in Venmo receipts (GoDaddy, Supabase, Vercel, Cursor, Adobe, Higgsfield) plus a $20/mo GitHub Actions budget. Paste receipt URLs on each paid expense — most lines are card/Venmo payments, so the reminder matters.",
       "July beta is the proof campaign: scarce $20 seats, Head Leads paid from revenue ($2.50/seat), waitlist as marketing, enterprise as a parallel close track.",
       "When beta payments start, Stripe invoice.paid auto-posts to the Revenue tab. When you mark Head Leads paid, payroll OPEX posts at the same time — attach payment receipts on those rows.",
       "At goal: $20k MRR → $2.5k lead share → $17.5k company keep before Stripe. Lead pay posts to payroll OPEX when marked paid.",
