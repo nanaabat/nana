@@ -938,7 +938,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                       onChange={(e) =>
                         setExpenseForm((f) => ({ ...f, invoice_url: e.target.value }))
                       }
-                      placeholder="https://… (paste receipt for payments made)"
+                      placeholder="https://… (Venmo / card receipt for payments made)"
                     />
                   </label>
                   <label>
