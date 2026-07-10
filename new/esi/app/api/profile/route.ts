@@ -4,6 +4,7 @@ import { isBetaEngineerUser } from "@/lib/beta/membership";
 import {
   ensureProfileForUser,
   getProfileStateForUser,
+  isProfileHandleAvailable,
   isValidProfileHandle,
   normalizeProfileHandle,
   updateProfileForUser,
@@ -52,6 +53,13 @@ export async function PATCH(request: Request) {
         return jsonError(request, 400, {
           code: "invalid_handle",
           message: "Handle must be 3-40 characters: letters, numbers, dots, dashes, underscores.",
+        });
+      }
+      const available = await isProfileHandleAvailable(handle, user.id);
+      if (!available) {
+        return jsonError(request, 409, {
+          code: "handle_taken",
+          message: "That handle is already taken.",
         });
       }
       patch.handle = handle;

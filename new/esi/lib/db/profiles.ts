@@ -48,6 +48,30 @@ export function isValidProfileHandle(handle: string): boolean {
   return true;
 }
 
+/** True when no other profile owns this handle (current user excluded). */
+export async function isProfileHandleAvailable(
+  handle: string,
+  excludeUserId?: string
+): Promise<boolean> {
+  const normalized = normalizeProfileHandle(handle);
+  if (!isValidProfileHandle(normalized)) return false;
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  let query = admin.from("esi_profiles").select("user_id").ilike("handle", normalized).limit(1);
+  if (excludeUserId) {
+    query = query.neq("user_id", excludeUserId);
+  }
+
+  const { data, error } = await query.maybeSingle();
+  if (error) {
+    if (isMissingTable(error.message)) return true;
+    throw new Error(error.message);
+  }
+  return data == null;
+}
+
 function mapPublicProfile(row: ProfileRow): PublicProfile {
   return {
     handle: row.handle,
