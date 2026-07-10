@@ -1,16 +1,17 @@
 import { cookies } from "next/headers";
+import {
+  AUTH_INTENT_COOKIE,
+  parseAuthIntent,
+  type AuthIntent,
+} from "@/lib/auth/auth-intent-shared";
 
-/** Whether the auth attempt was started from signup or login. */
-export const AUTH_INTENT_COOKIE = "esi_auth_intent";
-export type AuthIntent = "signup" | "login";
+export {
+  AUTH_INTENT_COOKIE,
+  parseAuthIntent,
+  type AuthIntent,
+} from "@/lib/auth/auth-intent-shared";
 
 const MAX_AGE_SECONDS = 15 * 60;
-
-export function parseAuthIntent(raw: string | null | undefined): AuthIntent | null {
-  const value = raw?.trim().toLowerCase();
-  if (value === "signup" || value === "login") return value;
-  return null;
-}
 
 export async function readAuthIntentCookie(): Promise<AuthIntent | null> {
   const cookieStore = await cookies();
