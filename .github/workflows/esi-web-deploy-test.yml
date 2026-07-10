@@ -28,11 +28,12 @@ jobs:
           cache: "npm"
           cache-dependency-path: new/esi/package-lock.json
 
-      - name: Install & test
+      - name: Install, test & build
         run: |
           npm ci
           npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.1
           npm run test
+          npm run build
 
       - name: Install Vercel CLI
         working-directory: ${{ github.workspace }}
@@ -76,8 +77,12 @@ jobs:
             exit 1
           fi
           echo "project_id=$PROJECT_ID" >> "$GITHUB_OUTPUT"
-          EXPECTED=$(grep -oE 'ECHO_SETUP_VERSION = "[^"]+"' lib/rhino/echo-setup-version.ts | head -1 | sed 's/.*"\(.*\)"/\1/')
-          echo "expected_version=$EXPECTED" >> "$GITHUB_OUTPUT"
+          EXPECTED_RHINO=$(grep -oE 'ECHO_SETUP_VERSION = "[^"]+"' lib/rhino/echo-setup-version.ts | head -1 | sed 's/.*"\(.*\)"/\1/')
+          EXPECTED_ILLUSTRATOR=$(grep -oE 'ILLUSTRATOR_ECHO_SETUP_VERSION = "[^"]+"' lib/echo/echo-setup-bump-policy.ts | head -1 | sed 's/.*"\(.*\)"/\1/')
+          EXPECTED_UNIFIED=$(grep -oE 'ECHO_SETUP_V2_VERSION = "[^"]+"' lib/echo/echo-setup-bump-policy.ts | head -1 | sed 's/.*"\(.*\)"/\1/')
+          echo "expected_rhino_version=$EXPECTED_RHINO" >> "$GITHUB_OUTPUT"
+          echo "expected_illustrator_version=$EXPECTED_ILLUSTRATOR" >> "$GITHUB_OUTPUT"
+          echo "expected_unified_version=$EXPECTED_UNIFIED" >> "$GITHUB_OUTPUT"
 
       - name: Pin esi-test Node.js to 22.x on Vercel
         env:
@@ -141,9 +146,11 @@ jobs:
 
       - name: Smoke check
         env:
-          EXPECTED_VERSION: ${{ steps.vercel_meta.outputs.expected_version }}
+          EXPECTED_RHINO_VERSION: ${{ steps.vercel_meta.outputs.expected_rhino_version }}
+          EXPECTED_ILLUSTRATOR_VERSION: ${{ steps.vercel_meta.outputs.expected_illustrator_version }}
+          EXPECTED_UNIFIED_VERSION: ${{ steps.vercel_meta.outputs.expected_unified_version }}
         run: |
-          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version; do
+          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /api/illustrator/setup/version /api/echo/hosts; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app${path}")
             if [ "$code" = "404" ]; then
               echo "FAIL: ${path} still 404 after deploy"
@@ -151,13 +158,25 @@ jobs:
             fi
             echo "OK: ${path} returned $code"
           done
-          LIVE_VERSION=$(curl -sf "https://esi-test.vercel.app/api/rhino/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
-          echo "Live EchoSetup version: $LIVE_VERSION (expected $EXPECTED_VERSION)"
-          if [ -n "$EXPECTED_VERSION" ] && [ "$LIVE_VERSION" != "$EXPECTED_VERSION" ]; then
-            echo "FAIL: esi-test still serving EchoSetup $LIVE_VERSION, expected $EXPECTED_VERSION"
+          LIVE_RHINO=$(curl -sf "https://esi-test.vercel.app/api/rhino/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+          LIVE_ILLUSTRATOR=$(curl -sf "https://esi-test.vercel.app/api/illustrator/setup/version" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+          LIVE_UNIFIED=$(curl -sf "https://esi-test.vercel.app/api/echo/hosts" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).unified_setup.version")
+          echo "Live Rhino EchoSetup: $LIVE_RHINO (expected $EXPECTED_RHINO_VERSION)"
+          echo "Live Illustrator EchoSetup: $LIVE_ILLUSTRATOR (expected $EXPECTED_ILLUSTRATOR_VERSION)"
+          echo "Live unified EchoSetup v2: $LIVE_UNIFIED (expected $EXPECTED_UNIFIED_VERSION)"
+          if [ -n "$EXPECTED_RHINO_VERSION" ] && [ "$LIVE_RHINO" != "$EXPECTED_RHINO_VERSION" ]; then
+            echo "FAIL: esi-test still serving Rhino EchoSetup $LIVE_RHINO, expected $EXPECTED_RHINO_VERSION"
             exit 1
           fi
-          echo "OK: echo setup version $LIVE_VERSION"
+          if [ -n "$EXPECTED_ILLUSTRATOR_VERSION" ] && [ "$LIVE_ILLUSTRATOR" != "$EXPECTED_ILLUSTRATOR_VERSION" ]; then
+            echo "FAIL: esi-test still serving Illustrator EchoSetup $LIVE_ILLUSTRATOR, expected $EXPECTED_ILLUSTRATOR_VERSION"
+            exit 1
+          fi
+          if [ -n "$EXPECTED_UNIFIED_VERSION" ] && [ "$LIVE_UNIFIED" != "$EXPECTED_UNIFIED_VERSION" ]; then
+            echo "FAIL: esi-test still serving unified EchoSetup $LIVE_UNIFIED, expected $EXPECTED_UNIFIED_VERSION"
+            exit 1
+          fi
+          echo "OK: echo setup versions match staging"
           SESSION_BODY=$(curl -sf "https://esi-test.vercel.app/api/ooo/session" || echo "{}")
           if printf '%s' "$SESSION_BODY" | grep -q '"dev_preview":true'; then
             echo "FAIL: esi-test is in demo mode (Supabase env missing — check ESI_TEST_* GitHub secrets)"
