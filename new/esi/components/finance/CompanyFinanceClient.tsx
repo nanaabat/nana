@@ -411,34 +411,40 @@ export function CompanyFinanceClient({ adminEmail }: Props) {
 
   return (
     <div className="esi-admin-finance">
-          <div className="esi-admin-publish__head">
-        <div className="esi-admin-publish__head-meta">
-          <p className="esi-admin-publish__dest">
-            Seed prep · company burn · raise ask · /finance ({adminEmail})
-          </p>
+      <header className="esi-admin__hero esi-admin__hero--compact">
+        <div className="esi-admin__hero-row">
+          <div>
+            <p className="esi-admin__eyebrow">Burn · runway · raise</p>
+            <h1 className="esi-admin__title">Company finance</h1>
+            <p className="esi-admin__lede">
+              Track expenses, seed prep, and fundraising milestones. Source of truth for deck
+              numbers.
+            </p>
+          </div>
+          <div className="esi-admin-publish__toolbar">
+            <button
+              type="button"
+              className="esi-admin__refresh"
+              onClick={() => void load()}
+              disabled={loading || busy}
+            >
+              Refresh
+            </button>
+            <button
+              type="button"
+              className="esi-admin-beta-btn is-accept"
+              onClick={() => void seedStarters()}
+              disabled={busy}
+            >
+              Apply seed-prep defaults
+            </button>
+          </div>
         </div>
-        <div className="esi-admin-publish__toolbar">
-          <button
-            type="button"
-            className="esi-admin__refresh"
-            onClick={() => void load()}
-            disabled={loading || busy}
-          >
-            Refresh
-          </button>
-          <button
-            type="button"
-            className="esi-admin-beta-btn is-accept"
-            onClick={() => void seedStarters()}
-            disabled={busy}
-          >
-            Apply seed-prep defaults
-          </button>
-        </div>
-      </div>
+      </header>
 
       {error ? <p className="esi-admin__error">{error}</p> : null}
       {notice ? <p className="esi-admin__notice">{notice}</p> : null}
+
 
       {loading ? (
         <p className="esi-admin__panel-note">Loading company finance…</p>

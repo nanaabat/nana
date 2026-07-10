@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LandingAnalyticsDashboard } from "@/components/admin/LandingAnalyticsDashboard";
 import { AdminContentPublisher } from "@/components/admin/AdminContentPublisher";
@@ -163,10 +164,15 @@ export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProp
             <h1 className="esi-admin__title">{active.label}</h1>
             <p className="esi-admin__lede">{active.blurb}</p>
           </div>
-          <span className="esi-admin__whoami" title={adminEmail}>
-            <span className="esi-admin__whoami-dot" aria-hidden />
-            {adminEmail}
-          </span>
+          <div className="esi-admin__hero-actions">
+            <Link href="/finance" className="esi-admin__refresh">
+              Open Finance →
+            </Link>
+            <span className="esi-admin__whoami" title={adminEmail}>
+              <span className="esi-admin__whoami-dot" aria-hidden />
+              {adminEmail}
+            </span>
+          </div>
         </div>
 
         <nav className="esi-admin__tabs" role="tablist" aria-label="Admin sections">

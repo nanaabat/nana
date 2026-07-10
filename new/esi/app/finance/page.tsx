@@ -1,5 +1,5 @@
 import "@/app/admin-analytics.css";
-import { CareersShell } from "@/components/careers/CareersShell";
+import { FinanceShell } from "@/components/finance/FinanceShell";
 import { CompanyFinanceClient } from "@/components/finance/CompanyFinanceClient";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -21,8 +21,8 @@ export default async function FinancePage() {
   const admin = await getAdminUserOrNull();
   if (!admin) {
     return (
-      <CareersShell>
-        <div className="esi-admin" style={{ padding: "2rem 0" }}>
+      <FinanceShell adminEmail={user.email ?? undefined}>
+        <div className="esi-admin" style={{ padding: "1rem 0" }}>
           <section className="esi-admin__panel">
             <h1 className="esi-admin__panel-title">Restricted</h1>
             <p className="esi-admin__panel-note">
@@ -31,15 +31,15 @@ export default async function FinancePage() {
             </p>
           </section>
         </div>
-      </CareersShell>
+      </FinanceShell>
     );
   }
 
   return (
-    <CareersShell>
-      <div className="esi-admin" style={{ padding: "1rem 0 3rem" }}>
+    <FinanceShell adminEmail={admin.email ?? "admin"}>
+      <div className="esi-admin">
         <CompanyFinanceClient adminEmail={admin.email ?? "admin"} />
       </div>
-    </CareersShell>
+    </FinanceShell>
   );
 }
