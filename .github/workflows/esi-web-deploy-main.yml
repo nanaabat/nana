@@ -134,7 +134,18 @@ jobs:
           echo "Preview deployment: $DEPLOY_URL"
           vercel alias set "$DEPLOY_URL" p4x2q8.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
             echo "::warning::Could not alias p4x2q8.tryesi.com — add domain in Vercel + DNS (see docs/RELEASE_STAGES.md)"
-          echo "::notice::tryesi.com unchanged — run 'Promote to tryesi.com' after beta QA"
+          vercel alias set "$DEPLOY_URL" esi-main.vercel.app --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID" || \
+            echo "::warning::Could not alias esi-main.vercel.app"
+          # Keep /finance pinned on beta even if a concurrent Git deploy races production.
+          sleep 5
+          FIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://p4x2q8.tryesi.com/finance")
+          if [ "$FIN_CODE" = "404" ]; then
+            echo "::error::p4x2q8 /finance is 404 right after alias — re-aliasing"
+            vercel alias set "$DEPLOY_URL" p4x2q8.tryesi.com --token="$VERCEL_TOKEN" --scope="$VERCEL_ORG_ID"
+            FIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://p4x2q8.tryesi.com/finance")
+          fi
+          echo "Post-alias /finance => $FIN_CODE"
+          echo "::notice::tryesi.com unchanged — run 'Promote to tryesi.com' after beta QA. Until then use p4x2q8 or esi-test."
 
       - name: Parity gate (esi-test vs beta)
         continue-on-error: true
