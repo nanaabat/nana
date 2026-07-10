@@ -4,7 +4,7 @@ import { HeadLeadProgramView } from "@/components/beta/HeadLeadProgramView";
 import { headLeadProgram } from "@/lib/beta/head-lead-program";
 
 export const metadata: Metadata = {
-  title: "Head Beta Lead · Esi July 2026",
+  title: "Head Beta Lead · Esi",
   description: headLeadProgram.tagline,
 };
 

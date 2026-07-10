@@ -87,13 +87,13 @@ export function HeadLeadPortalClient({ email }: { email: string }) {
             </p>
           </div>
           <div>
-            <p className="esi-admin__panel-note">Your share / mo</p>
+            <p className="esi-admin__panel-note">Earned / mo</p>
             <p className="esi-admin__panel-title">
               {formatUsdCents(stats.monthly_owed_cents)}
             </p>
           </div>
           <div>
-            <p className="esi-admin__panel-note">Per recruit</p>
+            <p className="esi-admin__panel-note">Per person</p>
             <p className="esi-admin__panel-title">${c.payPerRecruit.toFixed(2)}</p>
           </div>
           <div>
@@ -111,8 +111,8 @@ export function HeadLeadPortalClient({ email }: { email: string }) {
             {c.hours.trainingWeek.total})
           </li>
           <li>
-            <strong>{c.hours.recruitSprint.label}</strong> — {c.hours.recruitSprint.range} (
-            {c.hours.recruitSprint.total})
+            <strong>{c.hours.ongoing.label}</strong> — {c.hours.ongoing.range} (
+            {c.hours.ongoing.total})
           </li>
         </ul>
       </section>
