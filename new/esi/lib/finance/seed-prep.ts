@@ -5,7 +5,7 @@
  * - Paid beta $20/mo · Head Lead cut $2.50/seat (12.5%)
  * - Goal: 1,000 paid → $20k MRR · $2.5k lead share · ~$17.5k company keep before Stripe
  *
- * Amounts are planning defaults — replace with real invoices in /admin Finance.
+ * Amounts are planning defaults — replace with real invoices in /finance.
  * Lead payouts post automatically to payroll when marked paid in /admin Lead pay.
  */
 

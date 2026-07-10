@@ -36,7 +36,7 @@ Both still **earn** $2.50 per active recruit every month. The policy only contro
 3. Seed invite codes with matching `cohort_id` (non-complimentary, not reusable)
 4. Members checkout with those codes (existing Stripe flow)
 5. Weekly: **Accrue this month** → **Mark paid** for releasable rows
-6. Finance tab shows payroll expenses automatically
+6. `/finance` shows payroll expenses automatically
 
 ## APIs
 
