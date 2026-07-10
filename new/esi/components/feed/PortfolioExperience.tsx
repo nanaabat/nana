@@ -223,7 +223,8 @@ export function PortfolioExperience({
             {morphline.name}
           </h2>
           <p className="morphline__intro">
-            Scroll the feed. Same process stays linked by a light strip — different process, new vibe.
+            Each process is a strip of linked moments. Open one to see the work beside what happened
+            behind it.
           </p>
           {composer}
           {isPublic ? (

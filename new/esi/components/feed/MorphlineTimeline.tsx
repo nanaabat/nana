@@ -3,8 +3,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ProfileMoment } from "@/types/profile";
-import { buildMorphlineFeed } from "@/lib/portfolio/build-morphline-feed";
-import { mediaKindLabel, type MorphlineThread } from "@/lib/portfolio/build-morphline-threads";
+import {
+  buildMorphlineThreads,
+  mediaKindLabel,
+  type MorphlineThread,
+} from "@/lib/portfolio/build-morphline-threads";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
 import { ChronicleTimelapse } from "@/components/feed/ChronicleTimelapse";
 import { FramedImage } from "@/components/ui/ImageFrameEditor";
@@ -22,11 +25,6 @@ type MorphlineTimelineProps = {
   onMediaPositionChange?: (momentId: string, position: string) => void;
 };
 
-function formatWhen(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
-
 function relativeWhen(iso: string): string {
   const d = new Date(iso);
   const diff = Date.now() - d.getTime();
@@ -34,7 +32,7 @@ function relativeWhen(iso: string): string {
   if (days < 1) return "Today";
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days}d ago`;
-  return formatWhen(iso);
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 function EventMedia({
@@ -48,7 +46,7 @@ function EventMedia({
 }) {
   if (!event.mediaUrl) {
     return (
-      <div className={`${className ?? ""} morph-feed__media--empty`}>
+      <div className={`${className ?? ""} morpho-line__ph`}>
         <span>{mediaKindLabel(event)}</span>
       </div>
     );
@@ -69,132 +67,186 @@ function EventMedia({
   return <img src={event.mediaUrl} alt="" className={className} />;
 }
 
-function LightningStrip({
-  direction,
-  accentIndex,
-  processTitle,
+function ProcessRow({
+  thread,
+  expanded,
+  activeId,
+  onOpen,
+  onSelectBead,
+  isOwner,
 }: {
-  direction: "up" | "down";
-  accentIndex: number;
-  processTitle: string;
+  thread: MorphlineThread;
+  expanded: boolean;
+  activeId: string | null;
+  onOpen: () => void;
+  onSelectBead: (id: string) => void;
+  isOwner: boolean;
 }) {
+  const beads = thread.events;
+
   return (
-    <div
-      className={`morph-feed__bolt morph-feed__bolt--${direction} morph-feed__bolt--accent-${accentIndex}`}
-      aria-hidden
-      title={`Same process · ${processTitle}`}
+    <section
+      className={`morpho-line__row morpho-line__row--a${thread.accentIndex}${expanded ? " is-open" : ""}`}
     >
-      <span className="morph-feed__bolt-line" />
-      <span className="morph-feed__bolt-zap" />
-      <span className="morph-feed__bolt-line" />
-    </div>
+      <header className="morpho-line__row-head">
+        <button type="button" className="morpho-line__row-title" onClick={onOpen}>
+          <span className="morpho-line__row-label">{thread.title}</span>
+          <span className="morpho-line__row-count">{beads.length}</span>
+        </button>
+        <button type="button" className="morpho-line__row-toggle" onClick={onOpen}>
+          {expanded ? "Close" : "Open"}
+        </button>
+      </header>
+
+      {/* Horizontal linked media — line runs through the posts like a social strip */}
+      <div className="morpho-line__strip" role="list">
+        <div className="morpho-line__wire" aria-hidden />
+        {beads.map((event) => (
+          <button
+            key={event.id}
+            type="button"
+            role="listitem"
+            className={`morpho-line__bead${activeId === event.id ? " is-on" : ""}`}
+            onClick={() => {
+              onSelectBead(event.id);
+              if (!expanded) onOpen();
+            }}
+            aria-label={event.caption || mediaKindLabel(event)}
+          >
+            <EventMedia event={event} className="morpho-line__bead-media" />
+          </button>
+        ))}
+        {isOwner ? (
+          <span className="morpho-line__bead morpho-line__bead--add" aria-hidden>
+            <span>+</span>
+          </span>
+        ) : null}
+      </div>
+    </section>
   );
 }
 
-function GraphSheet({
+function DualGraph({
   thread,
   activeId,
-  onClose,
   onSelect,
   vaultHref,
   isOwner,
   onDelete,
   onMediaPositionChange,
+  onCollapse,
 }: {
   thread: MorphlineThread;
-  activeId: string;
-  onClose: () => void;
+  activeId: string | null;
   onSelect: (id: string) => void;
   vaultHref: string | null;
   isOwner: boolean;
   onDelete?: (id: string) => void;
   onMediaPositionChange?: (momentId: string, position: string) => void;
+  onCollapse: () => void;
 }) {
   const hasBehind = thread.behindEvents.length > 0;
-  const lanes = hasBehind
-    ? [
-        { key: "process", title: "Process", events: thread.processEvents },
-        { key: "behind", title: "Behind", events: thread.behindEvents },
-      ]
-    : [{ key: "process", title: "Process", events: thread.processEvents }];
+
+  function renderLane(title: string, events: ProfileMoment[], soft: boolean) {
+    return (
+      <div className={`morpho-line__lane${soft ? " morpho-line__lane--soft" : ""}`}>
+        <p className="morpho-line__lane-kicker">{title}</p>
+        <ol className="morpho-line__lane-list">
+          {events.map((event, index) => {
+            const isLast = index === events.length - 1;
+            const open = activeId === event.id;
+            const isChronicle = Boolean(event.projectId && isSyntheticProjectMoment(event.id));
+            return (
+              <li key={event.id} className={`morpho-line__node${open ? " is-on" : ""}`}>
+                <div className="morpho-line__spine" aria-hidden>
+                  <span className="morpho-line__dot" />
+                  {!isLast ? <span className="morpho-line__seg" /> : null}
+                </div>
+                <div className="morpho-line__node-body">
+                  <p className="morpho-line__when">{relativeWhen(event.createdAt)}</p>
+                  <button
+                    type="button"
+                    className="morpho-line__card"
+                    onClick={() => onSelect(open ? "" : event.id)}
+                  >
+                    <EventMedia event={event} className="morpho-line__card-media" />
+                    <span className="morpho-line__card-text">
+                      <span className="morpho-line__card-title">
+                        {event.caption?.split(/[.!?\n]/)[0]?.slice(0, 42) || mediaKindLabel(event)}
+                      </span>
+                      <span className="morpho-line__card-body">
+                        {event.caption || "A moment on this line."}
+                      </span>
+                    </span>
+                  </button>
+                  {open ? (
+                    <div className="morpho-line__focus">
+                      {isChronicle && event.projectId ? (
+                        <ChronicleTimelapse
+                          projectId={event.projectId}
+                          projectTitle={event.projectTitle}
+                          stateCount={event.stateCount}
+                          feedMode
+                        />
+                      ) : event.mediaUrl && event.mediaKind !== "video" ? (
+                        <FramedImage
+                          src={event.mediaUrl}
+                          objectPosition={event.mediaObjectPosition ?? "50% 50%"}
+                          editable={isOwner}
+                          onPositionChange={(pos) => onMediaPositionChange?.(event.id, pos)}
+                          className="morpho-line__focus-media"
+                        />
+                      ) : (
+                        <EventMedia event={event} className="morpho-line__focus-media" controls />
+                      )}
+                      {onDelete && !isSyntheticProjectMoment(event.id) ? (
+                        <button
+                          type="button"
+                          className="morpho-line__remove"
+                          onClick={() => onDelete(event.id)}
+                        >
+                          Remove
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    );
+  }
 
   return (
-    <div className="morph-feed__sheet" role="dialog" aria-label={`${thread.title} line`}>
-      <div className="morph-feed__sheet-bar">
+    <div className={`morpho-line__graph morpho-line__graph--a${thread.accentIndex}`}>
+      <div className="morpho-line__graph-bar">
         <div>
-          <p className="morph-feed__sheet-kicker">Line</p>
-          <h3 className="morph-feed__sheet-title">{thread.title}</h3>
+          <p className="morpho-line__graph-kicker">Open line</p>
+          <h3 className="morpho-line__graph-title">{thread.title}</h3>
         </div>
-        <button type="button" className="morph-feed__sheet-close" onClick={onClose}>
-          Close
-        </button>
+        <div className="morpho-line__graph-actions">
+          {vaultHref ? (
+            <Link href={vaultHref} className="morpho-line__graph-link">
+              Full line
+            </Link>
+          ) : null}
+          <button type="button" className="morpho-line__graph-close" onClick={onCollapse}>
+            Collapse
+          </button>
+        </div>
       </div>
-      {vaultHref ? (
-        <Link href={vaultHref} className="morph-feed__sheet-vault">
-          Open full line
-        </Link>
+
+      <div className={`morpho-line__graph-grid${hasBehind ? " is-dual" : ""}`}>
+        {renderLane("Process", thread.processEvents, false)}
+        {hasBehind ? renderLane("Behind", thread.behindEvents, true) : null}
+      </div>
+      {!hasBehind ? (
+        <p className="morpho-line__graph-empty-behind">
+          Behind-the-scenes for this process land here — beside the work.
+        </p>
       ) : null}
-      <div className={`morph-feed__sheet-grid${hasBehind ? " is-dual" : ""}`}>
-        {lanes.map((lane) => (
-          <div key={lane.key} className="morph-feed__sheet-lane">
-            <p className="morph-feed__sheet-lane-title">{lane.title}</p>
-            <ol className="morph-feed__sheet-list">
-              {lane.events.map((event) => {
-                const isChronicle = Boolean(event.projectId && isSyntheticProjectMoment(event.id));
-                const open = activeId === event.id;
-                return (
-                  <li key={event.id}>
-                    <button
-                      type="button"
-                      className={`morph-feed__sheet-item${open ? " is-on" : ""}`}
-                      onClick={() => onSelect(event.id)}
-                    >
-                      <EventMedia event={event} className="morph-feed__sheet-thumb" />
-                      <span>
-                        <span className="morph-feed__sheet-when">{relativeWhen(event.createdAt)}</span>
-                        <span className="morph-feed__sheet-cap">
-                          {event.caption || mediaKindLabel(event)}
-                        </span>
-                      </span>
-                    </button>
-                    {open ? (
-                      <div className="morph-feed__sheet-detail">
-                        {isChronicle && event.projectId ? (
-                          <ChronicleTimelapse
-                            projectId={event.projectId}
-                            projectTitle={event.projectTitle}
-                            stateCount={event.stateCount}
-                            feedMode
-                          />
-                        ) : event.mediaUrl && event.mediaKind !== "video" ? (
-                          <FramedImage
-                            src={event.mediaUrl}
-                            objectPosition={event.mediaObjectPosition ?? "50% 50%"}
-                            editable={isOwner}
-                            onPositionChange={(pos) => onMediaPositionChange?.(event.id, pos)}
-                            className="morph-feed__detail-media"
-                          />
-                        ) : (
-                          <EventMedia event={event} className="morph-feed__detail-media" controls />
-                        )}
-                        {onDelete && !isSyntheticProjectMoment(event.id) ? (
-                          <button
-                            type="button"
-                            className="morph-feed__remove"
-                            onClick={() => onDelete(event.id)}
-                          >
-                            Remove
-                          </button>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
@@ -203,21 +255,18 @@ export function MorphlineTimeline({
   moments,
   emptyTitle,
   emptyBody,
-  profileHandle,
-  profileAvatarUrl,
   vaultLinkOverride,
   isOwner = false,
   onDelete,
   onMediaPositionChange,
 }: MorphlineTimelineProps) {
-  const feed = useMemo(() => buildMorphlineFeed(moments), [moments]);
-  const [sheetThreadId, setSheetThreadId] = useState<string | null>(null);
+  const threads = useMemo(() => buildMorphlineThreads(moments), [moments]);
+  const [openId, setOpenId] = useState<string | null>(threads[0]?.id ?? null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const morphline = MORPHO_ACTIVITY_BY_ID.morphline;
+  const openThread = threads.find((t) => t.id === openId) ?? null;
 
-  const sheetThread = feed.find((f) => f.threadId === sheetThreadId)?.thread ?? null;
-
-  if (feed.length === 0) {
+  if (threads.length === 0) {
     return (
       <div className="esi-feed__empty">
         <p className="esi-feed__empty-title">{emptyTitle}</p>
@@ -227,125 +276,41 @@ export function MorphlineTimeline({
   }
 
   return (
-    <div className="morph-feed" aria-label={morphline.name}>
-      {feed.map((item) => {
-        const { event, linksUp, linksDown, threadTitle, accentIndex, thread } = item;
-        const isChronicle = Boolean(event.projectId && isSyntheticProjectMoment(event.id));
-        const vaultHref =
-          vaultLinkOverride ?? (item.projectId ? `/projects/${item.projectId}` : null);
+    <div className="morpho-line" aria-label={morphline.name}>
+      {/* Stack of horizontal process strips — social, not a diagram */}
+      <div className="morpho-line__rows">
+        {threads.map((thread) => (
+          <ProcessRow
+            key={thread.id}
+            thread={thread}
+            expanded={openId === thread.id}
+            activeId={openId === thread.id ? activeId : null}
+            onOpen={() => {
+              setOpenId((prev) => (prev === thread.id ? null : thread.id));
+              setActiveId(null);
+            }}
+            onSelectBead={(id) => setActiveId(id)}
+            isOwner={isOwner}
+          />
+        ))}
+      </div>
 
-        return (
-          <div key={event.id} className={`morph-feed__block morph-feed__block--accent-${accentIndex}`}>
-            {linksUp ? (
-              <LightningStrip direction="up" accentIndex={accentIndex} processTitle={threadTitle} />
-            ) : (
-              <div className="morph-feed__break" aria-hidden />
-            )}
-
-            <article className="morph-feed__post">
-              <header className="morph-feed__head">
-                <div className="morph-feed__who">
-                  <span className="morph-feed__avatar" aria-hidden>
-                    {profileAvatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={profileAvatarUrl} alt="" />
-                    ) : (
-                      (profileHandle ?? "?").slice(0, 1).toUpperCase()
-                    )}
-                  </span>
-                  <div className="morph-feed__who-text">
-                    {profileHandle ? (
-                      <span className="morph-feed__handle">@{profileHandle}</span>
-                    ) : null}
-                    <span className="morph-feed__process">{threadTitle}</span>
-                  </div>
-                </div>
-                <time className="morph-feed__time" dateTime={event.createdAt}>
-                  {relativeWhen(event.createdAt)}
-                </time>
-              </header>
-
-              <div className="morph-feed__stage">
-                {isChronicle && event.projectId ? (
-                  <ChronicleTimelapse
-                    projectId={event.projectId}
-                    projectTitle={event.projectTitle}
-                    stateCount={event.stateCount}
-                    feedMode
-                  />
-                ) : event.mediaUrl && event.mediaKind !== "video" && isOwner ? (
-                  <FramedImage
-                    src={event.mediaUrl}
-                    objectPosition={event.mediaObjectPosition ?? "50% 50%"}
-                    editable
-                    onPositionChange={(pos) => onMediaPositionChange?.(event.id, pos)}
-                    className="morph-feed__visual-wrap"
-                  />
-                ) : (
-                  <EventMedia event={event} className="morph-feed__visual" controls />
-                )}
-              </div>
-
-              <div className="morph-feed__actions">
-                <button
-                  type="button"
-                  className="morph-feed__action morph-feed__action--bolt"
-                  onClick={() => {
-                    setSheetThreadId(thread.id);
-                    setActiveId(event.id);
-                  }}
-                >
-                  ⚡ Line
-                </button>
-                {vaultHref ? (
-                  <Link href={vaultHref} className="morph-feed__action">
-                    Open
-                  </Link>
-                ) : null}
-                {onDelete && !isSyntheticProjectMoment(event.id) ? (
-                  <button
-                    type="button"
-                    className="morph-feed__action morph-feed__action--danger"
-                    onClick={() => onDelete(event.id)}
-                  >
-                    Remove
-                  </button>
-                ) : null}
-              </div>
-
-              <p className="morph-feed__caption">
-                {profileHandle ? <strong>@{profileHandle} </strong> : null}
-                {event.caption}
-              </p>
-            </article>
-
-            {linksDown ? (
-              <LightningStrip
-                direction="down"
-                accentIndex={accentIndex}
-                processTitle={threadTitle}
-              />
-            ) : null}
-          </div>
-        );
-      })}
-
-      {sheetThread && activeId ? (
-        <GraphSheet
-          thread={sheetThread}
+      {openThread ? (
+        <DualGraph
+          thread={openThread}
           activeId={activeId}
-          onClose={() => {
-            setSheetThreadId(null);
-            setActiveId(null);
-          }}
-          onSelect={setActiveId}
+          onSelect={(id) => setActiveId(id || null)}
           vaultHref={
             vaultLinkOverride ??
-            (sheetThread.projectId ? `/projects/${sheetThread.projectId}` : null)
+            (openThread.projectId ? `/projects/${openThread.projectId}` : null)
           }
           isOwner={isOwner}
           onDelete={onDelete}
           onMediaPositionChange={onMediaPositionChange}
+          onCollapse={() => {
+            setOpenId(null);
+            setActiveId(null);
+          }}
         />
       ) : null}
     </div>

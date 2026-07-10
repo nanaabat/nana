@@ -2295,360 +2295,374 @@
 }
 
 
+
 .morphline__intro {
-  margin: -0.35rem 0 1rem;
-  font-size: 0.84rem;
+  margin: -0.35rem 0 1.15rem;
+  font-size: 0.86rem;
   line-height: 1.45;
   color: var(--esi-text-muted, rgba(245, 245, 247, 0.58));
-  max-width: 28rem;
+  max-width: 34rem;
 }
 
-/* Social Morphline feed — IG/TikTok feel, lightning links almost invisible */
-.morph-feed {
-  max-width: 28rem;
-  margin: 0 auto;
+/* Morpho line — social strips (mockup structure, social feel) */
+.morpho-line {
   display: flex;
   flex-direction: column;
+  gap: 1.35rem;
+  max-width: 52rem;
 }
 
-.morph-feed__block--accent-0 { --morph-accent: #f5f5f7; }
-.morph-feed__block--accent-1 { --morph-accent: #c5d4e8; }
-.morph-feed__block--accent-2 { --morph-accent: #d8cfc0; }
-.morph-feed__block--accent-3 { --morph-accent: #c9d8c8; }
-.morph-feed__block--accent-4 { --morph-accent: #ddd0d8; }
-
-.morph-feed__break {
-  height: 1.1rem;
-}
-
-.morph-feed__bolt {
+.morpho-line__rows {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  height: 1.35rem;
-  opacity: 0.22;
-  transition: opacity 0.2s ease;
+  flex-direction: column;
+  gap: 1.35rem;
 }
 
-.morph-feed__block:hover .morph-feed__bolt,
-.morph-feed__bolt:focus-within {
-  opacity: 0.55;
-}
+.morpho-line__row--a0 { --morph-accent: #5b8def; }
+.morpho-line__row--a1 { --morph-accent: #9b7aef; }
+.morpho-line__row--a2 { --morph-accent: #6db3a8; }
+.morpho-line__row--a3 { --morph-accent: #d4a574; }
+.morpho-line__row--a4 { --morph-accent: #c77d9a; }
 
-.morph-feed__bolt-line {
-  height: 1px;
-  width: 2.5rem;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--morph-accent, #f5f5f7),
-    transparent
-  );
-}
-
-.morph-feed__bolt-zap {
-  width: 0.45rem;
-  height: 0.7rem;
-  flex: 0 0 auto;
-  background: var(--morph-accent, #f5f5f7);
-  clip-path: polygon(40% 0, 100% 0, 55% 48%, 85% 48%, 0 100%, 35% 52%, 10% 52%);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--morph-accent, #f5f5f7) 55%, transparent));
-}
-
-.morph-feed__action--bolt::before {
-  content: "";
-  display: inline-block;
-  width: 0.4rem;
-  height: 0.62rem;
-  margin-right: 0.35rem;
-  vertical-align: -0.05rem;
-  background: currentColor;
-  clip-path: polygon(40% 0, 100% 0, 55% 48%, 85% 48%, 0 100%, 35% 52%, 10% 52%);
-}
-
-.morph-feed__post {
-  background: transparent;
-}
-
-.morph-feed__head {
+.morpho-line__row-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.55rem 0.15rem 0.65rem;
+  margin-bottom: 0.7rem;
 }
 
-.morph-feed__who {
+.morpho-line__row-title {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  text-align: left;
+}
+
+.morpho-line__row-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+}
+
+.morpho-line__row-count {
+  font-size: 0.72rem;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.morpho-line__row-toggle {
+  border: 0;
+  background: transparent;
+  color: rgba(245, 245, 247, 0.55);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+
+.morpho-line__row.is-open .morpho-line__row-toggle {
+  color: #f5f5f7;
+}
+
+.morpho-line__strip {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  min-width: 0;
+  gap: 0;
+  overflow-x: auto;
+  padding: 0.55rem 0.15rem 0.85rem;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
 }
 
-.morph-feed__avatar {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
+.morpho-line__wire {
+  position: absolute;
+  left: 0.15rem;
+  right: 0.15rem;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--morph-accent, #5b8def);
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.morpho-line__bead {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: 5.6rem;
+  height: 5.6rem;
+  margin-right: 1.15rem;
+  padding: 0;
+  border: 2px solid #0c0c0d;
+  border-radius: 0.85rem;
   overflow: hidden;
   background: #1a1a1c;
-  display: grid;
-  place-items: center;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #f5f5f7;
-  flex: 0 0 auto;
+  cursor: pointer;
+  scroll-snap-align: start;
+  box-shadow: 0 0 0 2px var(--morph-accent, #5b8def);
 }
 
-.morph-feed__avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.morpho-line__bead.is-on {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--morph-accent, #5b8def);
 }
 
-.morph-feed__who-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.morph-feed__handle {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #f5f5f7;
-}
-
-.morph-feed__process {
-  font-size: 0.72rem;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 14rem;
-}
-
-.morph-feed__time {
-  font-size: 0.72rem;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.5));
-  flex: 0 0 auto;
-}
-
-.morph-feed__stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  border-radius: 0.35rem;
-  overflow: hidden;
-  background: #111;
-}
-
-.morph-feed__visual,
-.morph-feed__visual-wrap {
+.morpho-line__bead-media,
+.morpho-line__ph {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.morph-feed__media--empty {
-  width: 100%;
-  height: 100%;
+.morpho-line__ph {
   display: grid;
   place-items: center;
-  color: rgba(245, 245, 247, 0.45);
-  font-size: 0.85rem;
+  font-size: 0.65rem;
+  color: rgba(245, 245, 247, 0.5);
   background: #161618;
 }
 
-.morph-feed__actions {
-  display: flex;
-  gap: 0.85rem;
-  align-items: center;
-  padding: 0.7rem 0.1rem 0.35rem;
-}
-
-.morph-feed__action {
-  border: 0;
+.morpho-line__bead--add {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  box-shadow: none;
+  border-color: rgba(245, 245, 247, 0.28);
   background: transparent;
-  color: #f5f5f7;
-  font-size: 0.84rem;
-  font-weight: 600;
-  padding: 0;
-  cursor: pointer;
-  text-decoration: none;
+  color: rgba(245, 245, 247, 0.55);
+  font-size: 1.4rem;
+  cursor: default;
 }
 
-.morph-feed__action--bolt {
-  color: var(--morph-accent, #f5f5f7);
-  opacity: 0.85;
+/* Expanded Process | Behind — social cards on parallel spines */
+.morpho-line__graph {
+  margin-top: 0.25rem;
+  padding: 1rem 1rem 1.15rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--morph-accent, #5b8def) 45%, transparent);
+  background: rgba(255, 255, 255, 0.02);
 }
 
-.morph-feed__action--danger {
-  color: rgba(255, 138, 128, 0.9);
-  margin-left: auto;
-  font-weight: 500;
-  font-size: 0.78rem;
-}
+.morpho-line__graph--a0 { --morph-accent: #5b8def; }
+.morpho-line__graph--a1 { --morph-accent: #9b7aef; }
+.morpho-line__graph--a2 { --morph-accent: #6db3a8; }
+.morpho-line__graph--a3 { --morph-accent: #d4a574; }
+.morpho-line__graph--a4 { --morph-accent: #c77d9a; }
 
-.morph-feed__caption {
-  margin: 0;
-  padding: 0 0.1rem 0.35rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: #f5f5f7;
-}
-
-.morph-feed__caption strong {
-  margin-right: 0.25rem;
-}
-
-/* Line sheet — process | behind graph under the social surface */
-.morph-feed__sheet {
-  position: fixed;
-  inset: auto 0 0;
-  z-index: 40;
-  max-height: min(78vh, 40rem);
-  overflow: auto;
-  padding: 1rem 1rem 1.5rem;
-  border-radius: 1.1rem 1.1rem 0 0;
-  background: #141416;
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
-}
-
-.morph-feed__sheet-bar {
+.morpho-line__graph-bar {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1rem;
 }
 
-.morph-feed__sheet-kicker {
+.morpho-line__graph-kicker {
   margin: 0;
   font-size: 0.68rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(245, 245, 247, 0.5);
+  color: rgba(245, 245, 247, 0.45);
 }
 
-.morph-feed__sheet-title {
-  margin: 0.25rem 0 0;
-  font-size: 1.1rem;
+.morpho-line__graph-title {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
   font-weight: 600;
   color: #f5f5f7;
 }
 
-.morph-feed__sheet-close {
-  border: 1px solid rgba(255, 255, 255, 0.14);
+.morpho-line__graph-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.morpho-line__graph-link,
+.morpho-line__graph-close {
+  border: 0;
   background: transparent;
-  color: #f5f5f7;
-  border-radius: 999px;
-  padding: 0.4rem 0.8rem;
-  font-size: 0.78rem;
+  color: rgba(245, 245, 247, 0.65);
+  font-size: 0.8rem;
+  font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
+  padding: 0;
 }
 
-.morph-feed__sheet-vault {
-  display: inline-block;
-  margin-bottom: 0.85rem;
-  color: rgba(245, 245, 247, 0.7);
-  font-size: 0.82rem;
+.morpho-line__graph-close:hover,
+.morpho-line__graph-link:hover {
+  color: #f5f5f7;
 }
 
-.morph-feed__sheet-grid {
+.morpho-line__graph-grid {
   display: grid;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
-.morph-feed__sheet-grid.is-dual {
+.morpho-line__graph-grid.is-dual {
   grid-template-columns: 1fr;
 }
 
-@media (min-width: 720px) {
-  .morph-feed__sheet {
-    left: 50%;
-    right: auto;
-    width: min(40rem, 100vw);
-    transform: translateX(-50%);
-  }
-  .morph-feed__sheet-grid.is-dual {
+@media (min-width: 760px) {
+  .morpho-line__graph-grid.is-dual {
     grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
   }
 }
 
-.morph-feed__sheet-lane-title {
-  margin: 0 0 0.55rem;
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
+.morpho-line__lane-kicker {
+  margin: 0 0 0.85rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(245, 245, 247, 0.5);
+  font-weight: 700;
+  color: var(--morph-accent, #5b8def);
 }
 
-.morph-feed__sheet-list {
+.morpho-line__lane--soft .morpho-line__lane-kicker {
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.morpho-line__lane-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
 }
 
-.morph-feed__sheet-item {
+.morpho-line__node {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  gap: 0.7rem;
+}
+
+.morpho-line__spine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 1.55rem;
+}
+
+.morpho-line__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--morph-accent, #5b8def);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--morph-accent, #5b8def) 25%, transparent);
+  flex: 0 0 auto;
+}
+
+.morpho-line__lane--soft .morpho-line__dot {
+  background: rgba(245, 245, 247, 0.55);
+  box-shadow: 0 0 0 3px rgba(245, 245, 247, 0.08);
+}
+
+.morpho-line__seg {
+  flex: 1 1 auto;
+  width: 2px;
+  min-height: 1.5rem;
+  margin-top: 0.35rem;
+  background: linear-gradient(
+    to bottom,
+    var(--morph-accent, #5b8def),
+    color-mix(in srgb, var(--morph-accent, #5b8def) 15%, transparent)
+  );
+}
+
+.morpho-line__lane--soft .morpho-line__seg {
+  background: linear-gradient(to bottom, rgba(245, 245, 247, 0.35), rgba(245, 245, 247, 0.05));
+}
+
+.morpho-line__node-body {
+  min-width: 0;
+  padding-bottom: 1.1rem;
+}
+
+.morpho-line__when {
+  margin: 0 0 0.4rem;
+  font-size: 0.72rem;
+  color: rgba(245, 245, 247, 0.5);
+}
+
+.morpho-line__card {
   width: 100%;
   display: grid;
-  grid-template-columns: 3.2rem minmax(0, 1fr);
-  gap: 0.6rem;
-  align-items: center;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
   text-align: left;
   border: 0;
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 0.65rem;
-  padding: 0.35rem;
+  border-radius: 0.85rem;
+  padding: 0.45rem;
   color: inherit;
   cursor: pointer;
 }
 
-.morph-feed__sheet-item.is-on {
-  background: rgba(255, 255, 255, 0.07);
+.morpho-line__node.is-on .morpho-line__card,
+.morpho-line__card:hover {
+  background: rgba(255, 255, 255, 0.055);
 }
 
-.morph-feed__sheet-thumb {
-  width: 3.2rem;
-  height: 3.2rem;
-  border-radius: 0.45rem;
+.morpho-line__card-media {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.65rem;
   object-fit: cover;
   display: block;
-  background: #1a1a1c;
+  background: #161618;
 }
 
-.morph-feed__sheet-when {
+.morpho-line__card-title {
   display: block;
-  font-size: 0.68rem;
-  color: rgba(245, 245, 247, 0.5);
-}
-
-.morph-feed__sheet-cap {
-  display: block;
-  margin-top: 0.15rem;
-  font-size: 0.84rem;
+  font-size: 0.92rem;
+  font-weight: 600;
   color: #f5f5f7;
+  line-height: 1.3;
 }
 
-.morph-feed__sheet-detail {
-  margin-top: 0.45rem;
-  padding: 0.45rem;
+.morpho-line__card-body {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: rgba(245, 245, 247, 0.58);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.morph-feed__detail-media {
+.morpho-line__focus {
+  margin-top: 0.55rem;
+}
+
+.morpho-line__focus-media {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 0.65rem;
+  border-radius: 0.85rem;
   object-fit: cover;
   display: block;
   background: #111;
 }
 
-.morph-feed__remove {
+.morpho-line__graph-empty-behind {
+  margin: 0.85rem 0 0;
+  font-size: 0.8rem;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.morpho-line__remove {
   margin-top: 0.55rem;
   border: 0;
   background: transparent;

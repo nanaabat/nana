@@ -48,13 +48,13 @@ Morpho (the app)
  Timorph = how new moments enter (phone capture)
 ```
 
-**Morphline is a social feed** (TikTok / Instagram feel): full media posts you scroll.
+**Morphline (public)** matches this structure, in a social way:
 
-Underneath, same process stays one chain — a **lightning strip** between posts (soft / almost invisible) marks continuation. A different process the same day is just the next post in the feed, with no bolt between them.
+1. **Horizontal process strips** — each process is a row of linked media (line through the posts). Process 1 and Process 2 are separate strips even on the same day.
+2. **Open a strip** → **Process | Behind** side by side (the work becoming, and how they got there).
+3. Media can be images, sketches, drawings, video — anything.
 
-Tap **⚡ Line** to open the graph: Process beside Behind-the-scenes.
-
-**Explore / search** (separate) is the Pinterest-like / Instagram-search grid across people.
+Feels like social media (scroll strips, tap open), not a project dashboard. Explore/search stays the Pinterest / IG-search grid across people.
 
 Sketch / Build / Refine / Launch phase rails belong on studio/dashboard — not on public Morpho.
 
