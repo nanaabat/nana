@@ -1,23 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LandingAnalyticsDashboard } from "@/components/admin/LandingAnalyticsDashboard";
 import { AdminContentPublisher } from "@/components/admin/AdminContentPublisher";
+import { AdminBetaRequests } from "@/components/admin/AdminBetaRequests";
 import { AdminTeamMembers } from "@/components/admin/AdminTeamMembers";
 import { AdminTeamChat } from "@/components/admin/AdminTeamChat";
-import { AdminBetaProgramHub } from "@/components/admin/AdminBetaProgramHub";
-import type { ProgramHubPanelId } from "@/lib/beta/program-miniapps";
+import { BetaHostCalendarPanel } from "@/components/beta/BetaHostCalendarPanel";
 import "@/app/admin-analytics.css";
 import "@/app/beta-lounge.css";
 
-type AdminTab =
-  | "analytics"
-  | "beta_program"
-  | "team_chat"
-  | "changelog"
-  | "team_news"
-  | "team";
+type AdminTab = "analytics" | "team_chat" | "beta" | "host_calendar" | "changelog" | "team_news" | "team";
 
 const TABS: {
   id: AdminTab;
@@ -36,27 +30,34 @@ const TABS: {
     ),
   },
   {
-    id: "beta_program",
-    label: "Beta program",
-    blurb: "July Head Leads, miniapps, payouts, invites, calendar, access",
+    id: "team_chat",
+    label: "Team chat",
+    blurb: "Internal Slack-style chat for admins — not visible to beta engineers",
     icon: (
       <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
-        <path
-          d="M8 2.5l1.8 3.6 4 .6-2.9 2.8.7 4L8 11.5 4.4 13.5l.7-4L2.2 6.7l4-.6L8 2.5z"
-          stroke="currentColor"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
+        <path d="M2.5 4.5h4v4h-4zM9.5 4.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" stroke="currentColor" strokeWidth="1.2" />
       </svg>
     ),
   },
   {
-    id: "team_chat",
-    label: "Team chat",
-    blurb: "Internal Slack-style chat for admins not visible to beta engineers",
+    id: "beta",
+    label: "Beta invites",
+    blurb: "Accept applicants and email invite codes",
     icon: (
       <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
-        <path d="M2.5 4.5h4v4h-4zM9.5 4.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M2.5 4.5h11v8h-11z" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M2.5 7h11M5.5 4.5V3M10.5 4.5V3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    id: "host_calendar",
+    label: "Host calendar",
+    blurb: "Upcoming intro & office sessions with prep to-dos — sync to Google or Outlook",
+    icon: (
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
+        <rect x="2" y="3" width="12" height="11" rx="1.2" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M2 6h12M5 1.5V4M11 1.5V4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -96,36 +97,6 @@ const TABS: {
   },
 ];
 
-const PANEL_IDS = new Set<ProgramHubPanelId>([
-  "overview",
-  "miniapps",
-  "leads",
-  "payouts",
-  "invites",
-  "calendar",
-  "access",
-]);
-
-function readQueryTab(): AdminTab | null {
-  if (typeof window === "undefined") return null;
-  const t = new URLSearchParams(window.location.search).get("tab");
-  if (t === "lead_pay" || t === "beta" || t === "host_calendar") return "beta_program";
-  if (t === "finance") return null;
-  if (TABS.some((x) => x.id === t)) return t as AdminTab;
-  return null;
-}
-
-function readQueryPanel(): ProgramHubPanelId {
-  if (typeof window === "undefined") return "overview";
-  const p = new URLSearchParams(window.location.search).get("panel");
-  if (p && PANEL_IDS.has(p as ProgramHubPanelId)) return p as ProgramHubPanelId;
-  const t = new URLSearchParams(window.location.search).get("tab");
-  if (t === "lead_pay") return "payouts";
-  if (t === "beta") return "invites";
-  if (t === "host_calendar") return "calendar";
-  return "overview";
-}
-
 type AdminHubProps = {
   adminEmail: string;
   isOgAdmin: boolean;
@@ -134,26 +105,7 @@ type AdminHubProps = {
 
 export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProps) {
   const [tab, setTab] = useState<AdminTab>("analytics");
-  const [programPanel, setProgramPanel] = useState<ProgramHubPanelId>("overview");
   const active = TABS.find((t) => t.id === tab) ?? TABS[0];
-
-  useEffect(() => {
-    const qTab = readQueryTab();
-    if (qTab) setTab(qTab);
-    setProgramPanel(readQueryPanel());
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", tab);
-    if (tab === "beta_program") {
-      url.searchParams.set("panel", programPanel);
-    } else {
-      url.searchParams.delete("panel");
-    }
-    window.history.replaceState({}, "", url.toString());
-  }, [tab, programPanel]);
 
   return (
     <div className="esi-admin">
@@ -194,15 +146,18 @@ export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProp
 
       {tab === "analytics" ? (
         <LandingAnalyticsDashboard adminEmail={adminEmail} embedded />
-      ) : tab === "beta_program" ? (
-        <AdminBetaProgramHub
-          adminEmail={adminEmail}
-          isHost={isHost}
-          initialPanel={programPanel}
-          onPanelChange={setProgramPanel}
-        />
       ) : tab === "team_chat" ? (
         <AdminTeamChat adminEmail={adminEmail} />
+      ) : tab === "beta" ? (
+        <AdminBetaRequests adminEmail={adminEmail} embedded />
+      ) : tab === "host_calendar" ? (
+        isHost ? (
+          <BetaHostCalendarPanel hostEmail={adminEmail} />
+        ) : (
+          <p className="esi-admin__panel-note">
+            Add your email to <code>ESI_BETA_SCHEDULER_HOSTS</code> to see host prep calendar and ICS sync.
+          </p>
+        )
       ) : tab === "team" ? (
         <AdminTeamMembers adminEmail={adminEmail} isOgAdmin={isOgAdmin} />
       ) : (

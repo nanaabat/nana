@@ -47,7 +47,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
             </li>
             <li>Restart <code>npm run dev</code> after changing env vars</li>
             <li>
-              Use <strong>http://localhost:3000</strong> only not <code>127.0.0.1</code> (cookies
+              Use <strong>http://localhost:3000</strong> only — not <code>127.0.0.1</code> (cookies
               differ)
             </li>
           </ul>
