@@ -211,14 +211,14 @@ export function PortfolioExperience({
 
         <section aria-labelledby="portfolio-feed-heading">
           <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
-            {isPublic ? "Morphline" : "Feed"}
+            {isPublic ? "II.I" : "Feed"}
           </h2>
           {composer}
           {isPublic ? (
             <MorphlineTimeline
               moments={feedMoments}
-              emptyTitle="Nothing on the Morphline yet"
-              emptyBody="Swipe through a process. Switch to Behind. Trace how it became."
+              emptyTitle="Nothing here yet"
+              emptyBody="Add a photo, clip, or PDF booklet. Publish a time machine to show how it became."
               profileHandle={profile.handle}
               profileAvatarUrl={profile.avatarUrl}
               vaultLinkOverride={vaultLinkOverride}

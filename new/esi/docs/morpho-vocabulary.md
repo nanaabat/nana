@@ -10,7 +10,7 @@ UI chrome (wires, tabs, text, spines) stays monochrome.
 
 ## Free public page
 
-`/u/[handle]` is the free II.I Morphline.
+`/u/[handle]` is free **II.I**.
 
 You can Timorph:
 - **Images**
@@ -34,7 +34,7 @@ Default for a new process with no ratio yet: **landscape**.
 
 ## Feed
 
-1. Person-first public page — II.I brand mark, avatar, Morphline  
+1. Person-first public page — II.I brand mark, avatar, feed  
 2. Process cards: big locked-ratio hero → **PROCESS** strip  
 3. Vertical dots track the active view; tap **Process** label to flip to **Behind**  
 4. Horizontal thumbs = mini of the chosen post size  

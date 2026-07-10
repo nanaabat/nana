@@ -92,7 +92,7 @@ export default function HomeScreen() {
       <Pressable style={styles.primary} onPress={() => router.push("/timorph")}>
         <Text style={styles.primaryText}>{MORPHO_ACTIVITY.timorph}</Text>
       </Pressable>
-      <Text style={styles.hint}>Capture you + the work. It lands on your Morphline.</Text>
+      <Text style={styles.hint}>Capture you + the work. It lands on your II.I page.</Text>
 
       {publicUrl ? (
         <Pressable style={styles.secondary} onPress={() => void Linking.openURL(publicUrl)}>

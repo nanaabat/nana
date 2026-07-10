@@ -108,7 +108,7 @@ export default function TimorphScreen() {
     <View style={styles.screen}>
       <Text style={styles.title}>{MORPHO_ACTIVITY.timorph}</Text>
       <Text style={styles.lede}>
-        Stamp you + this moment into II.I. Public moments appear on your Morphreel and Morphline.
+        Stamp you + this moment into II.I. Public moments appear on your page.
       </Text>
 
       <View style={styles.row}>

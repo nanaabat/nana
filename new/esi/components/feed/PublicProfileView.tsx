@@ -18,7 +18,7 @@ type PublicProfileViewProps = {
   vaultLinkOverride?: string;
 };
 
-/** Free II.I public page — Morphline + Timorph (image / video / PDF booklet) + published time machines. */
+/** Free II.I public page — Timorph (image / video / PDF booklet) + published time machines. */
 export function PublicProfileView({
   profile,
   privateProfile,

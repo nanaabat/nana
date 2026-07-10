@@ -548,7 +548,7 @@ export function MorphlineTimeline({
   }
 
   return (
-    <div className="iii-feed" aria-label={`${MORPHO_BRAND.app} Morphline`}>
+    <div className="iii-feed" aria-label={MORPHO_BRAND.app}>
       {threads.map((thread) => (
         <ProcessCard
           key={thread.id}

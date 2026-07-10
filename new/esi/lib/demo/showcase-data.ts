@@ -147,7 +147,7 @@ export const DEMO_PUBLIC_PROFILE: PublicProfile = {
   handle: DEMO_HANDLE,
   displayName: "Nana A.",
   tagline: "I make chairs, shells, and the nights between them.",
-  bio: "Follow the Morphline — sketches become foam, foam becomes form. Process and behind, same story.",
+  bio: "Sketches become foam, foam becomes form. Process and behind, same story.",
   avatarUrl: demoImage("avatar", 400, 400),
 };
 

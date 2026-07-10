@@ -49,7 +49,7 @@ export function IiiPublicComposer({
       await onPost({
         kind: lane === "behind" ? "behind" : previewUrl || file ? "media" : "live",
         visibility,
-        caption: trimmed || (mediaKind === "pdf" ? "Booklet" : "On the Morphline"),
+        caption: trimmed || (mediaKind === "pdf" ? "Booklet" : "On II.I"),
         projectId: projectId || undefined,
         file,
         previewUrl,
@@ -74,7 +74,7 @@ export function IiiPublicComposer({
 
   return (
     <section className="iii-composer" aria-label="Timorph to II.I">
-      <p className="iii-composer__label">Timorph · free public Morphline</p>
+      <p className="iii-composer__label">Timorph · II.I</p>
       <textarea
         className="iii-composer__input"
         rows={3}
