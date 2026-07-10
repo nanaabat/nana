@@ -89,7 +89,21 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 | **1D** | Land restores **shape** (trim, boolean, profile edits) |
 | **1F** | 5+ testers, **zero wrong landings** in a week |
 
-Illustrator Echo today: **1A + 1B spatial** (pose + delete extras on land). Geometry recreate on land (1D) follows when geometry pool is wired.
+Illustrator Echo today: **1A + 1B spatial** (pose + hide/remove extras on preview; geometry journal for path scrub). Geometry recreate on land (1D) follows when geometry pool is wired.
+
+---
+
+## Law 8 — Esi session (no expiration prompts)
+
+Connectors must **never** block modeling with “session expired” while the machine can still renew auth.
+
+1. **Echo Setup stores `refreshToken`** in `~/.esi/config.json` beside `accessToken` and `appUrl` (all CAD hosts).
+2. **Silent renewal** — before Connect, capture, or history refresh:
+   - Proactively refresh when the access JWT expires within **10 minutes**
+   - On `401` from `GET /api/ooo/session`, call `POST /api/desktop/auth/refresh`, persist new tokens, retry once
+3. **No student-facing expiry copy** during normal use — renewal is automatic; users keep working in CAD.
+4. **Re-setup only when refresh fails** (revoked refresh token, billing block, or missing `refreshToken` on old installs).
+5. **Same rule everywhere** — Rhino, Illustrator, Revit, InDesign, and future hosts share this contract (`lib/echo/echo-session-contract.ts` on Esi).
 
 ---
 
@@ -98,7 +112,7 @@ Illustrator Echo today: **1A + 1B spatial** (pose + delete extras on land). Geom
 | Host | Native ref | Capture trigger | Land (current) |
 |------|------------|-----------------|----------------|
 | **Rhino** | `rhino:{guid}` | Command end + transform hooks | Full purge + rebuild from pool |
-| **Illustrator** | `illustrator:{uuid}` | 800ms poll + geometry sig | Pose + remove not-yet-born objects |
+| **Illustrator** | `illustrator:{uuid}` | 400ms poll + geometry sig | Pose + hide later-born on preview |
 | **Revit** | `revit:{uniqueId}` | DocumentChanged + Idling | Spatial location pull |
 
 ---

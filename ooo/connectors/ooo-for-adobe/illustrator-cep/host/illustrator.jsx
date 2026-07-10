@@ -104,6 +104,136 @@ function echoReadEsiConfig() {
 
 
 
+var ECHO_DOC_LAYER_NAME = "__OOO_ECHO_DOC__";
+
+var ECHO_DOC_MARKER = "OOO_DOC:";
+
+
+
+function echoMintDocInstanceId() {
+
+  return "doc_" + String(new Date().getTime()) + "_" + String(Math.round(Math.random() * 1e9));
+
+}
+
+
+
+function echoReadDocInstanceId(doc) {
+
+  try {
+
+    for (var li = 0; li < doc.layers.length; li++) {
+
+      var layer = doc.layers[li];
+
+      if (layer.name !== ECHO_DOC_LAYER_NAME) continue;
+
+      for (var i = 0; i < layer.textFrames.length; i++) {
+
+        var text = String(layer.textFrames[i].contents || "");
+
+        if (text.indexOf(ECHO_DOC_MARKER) === 0) {
+
+          return text.slice(ECHO_DOC_MARKER.length);
+
+        }
+
+      }
+
+    }
+
+  } catch (e) {}
+
+  return null;
+
+}
+
+
+
+function echoEnsureDocLayer(doc) {
+
+  try {
+
+    for (var i = 0; i < doc.layers.length; i++) {
+
+      if (doc.layers[i].name === ECHO_DOC_LAYER_NAME) return doc.layers[i];
+
+    }
+
+  } catch (e) {}
+
+  var layer = doc.layers.add();
+
+  layer.name = ECHO_DOC_LAYER_NAME;
+
+  try {
+
+    layer.visible = false;
+
+    layer.locked = true;
+
+    layer.printable = false;
+
+  } catch (e2) {}
+
+  return layer;
+
+}
+
+
+
+function echoBindDocInstance() {
+
+  try {
+
+    if (app.documents.length === 0) return echoJson({ error: "no_doc" });
+
+    var doc = app.activeDocument;
+
+    var instanceId = echoReadDocInstanceId(doc);
+
+    if (!instanceId) {
+
+      instanceId = echoMintDocInstanceId();
+
+      var layer = echoEnsureDocLayer(doc);
+
+      var tf = layer.textFrames.add();
+
+      tf.contents = ECHO_DOC_MARKER + instanceId;
+
+      try {
+
+        tf.hidden = true;
+
+        tf.opacity = 0;
+
+      } catch (e2) {}
+
+    }
+
+    return echoJson({
+
+      instance_id: instanceId,
+
+      key: "unsaved:" + doc.name + ":" + instanceId,
+
+      name: doc.name,
+
+      saved: doc.saved,
+
+    });
+
+  } catch (e) {
+
+    return echoJson({ error: String(e) });
+
+  }
+
+}
+
+
+
 function echoGetDocInfo() {
 
   try {
@@ -120,7 +250,23 @@ function echoGetDocInfo() {
 
     } catch (e2) {}
 
-    info.key = info.path || ("unsaved:" + doc.name);
+    if (info.path) {
+
+      info.key = info.path;
+
+    } else {
+
+      var instanceId = echoReadDocInstanceId(doc);
+
+      if (instanceId) {
+
+        info.instance_id = instanceId;
+
+        info.key = "unsaved:" + doc.name + ":" + instanceId;
+
+      }
+
+    }
 
     return echoJson(info);
 
@@ -258,6 +404,30 @@ function echoIsTrackableType(typeName) {
 
 
 
+var ECHO_NOTE_PREFIX = "ooo:id:";
+
+
+
+function echoNoteId(item) {
+
+  try {
+
+    var note = String(item.note || "");
+
+    if (note.indexOf(ECHO_NOTE_PREFIX) === 0) {
+
+      return note.slice(ECHO_NOTE_PREFIX.length);
+
+    }
+
+  } catch (e) {}
+
+  return null;
+
+}
+
+
+
 function echoItemUuid(item) {
 
   try {
@@ -280,31 +450,35 @@ function echoItemUuid(item) {
 
   } catch (e) {}
 
-  return null;
+  return echoNoteId(item);
 
 }
 
 
 
-function echoSyntheticUuid(item, indexHint) {
+function echoMintSynId(item, indexHint) {
 
-  var parts = [item.typename, String(indexHint)];
+  return "syn:" + item.typename + ":" + String(indexHint) + "_" + String(Math.round(Math.random() * 1e9));
+
+}
+
+
+
+function echoEnsurePersistentId(item, indexHint) {
+
+  var uuid = echoItemUuid(item);
+
+  if (uuid) return uuid;
+
+  uuid = echoMintSynId(item, indexHint);
 
   try {
 
-    var bb = item.geometricBounds;
-
-    if (bb && bb.length >= 4) {
-
-      parts.push(String(Math.round(bb[0])) + "," + String(Math.round(bb[1])));
-
-      parts.push(String(Math.round(bb[2])) + "," + String(Math.round(bb[3])));
-
-    }
+    item.note = ECHO_NOTE_PREFIX + uuid;
 
   } catch (e) {}
 
-  return "syn:" + parts.join(":");
+  return uuid;
 
 }
 
@@ -532,13 +706,13 @@ function echoPushTrackable(item, out, seen, indexHint) {
 
   if (!echoIsTrackableType(type)) return;
 
-  var uuid = echoItemUuid(item);
-
-  if (!uuid) uuid = echoSyntheticUuid(item, indexHint);
+  var uuid = echoEnsurePersistentId(item, indexHint);
 
   var matrix = echoReadMatrix(item);
 
   if (!matrix) return;
+
+  var center = echoBoundsCenter(item);
 
   if (seen[uuid]) return;
 
@@ -557,6 +731,8 @@ function echoPushTrackable(item, out, seen, indexHint) {
     shape: echoPathShapeKind(item),
 
     matrix: matrix,
+
+    center: center,
 
     geometrySig: echoGeometrySig(item),
 
@@ -698,25 +874,109 @@ function echoListPaths() {
 
 
 
+function echoBoundsCenter(item) {
+
+  try {
+
+    var b = item.geometricBounds;
+
+    if (!b || b.length < 4) return null;
+
+    return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+
+  } catch (e) {
+
+    return null;
+
+  }
+
+}
+
+
+
+function echoItemMatchesUuid(item, uuid) {
+
+  if (!item || !uuid) return false;
+
+  if (echoItemUuid(item) === uuid) return true;
+
+  var noteId = echoNoteId(item);
+
+  if (noteId && noteId === uuid) return true;
+
+  return false;
+
+}
+
+
+
+function echoFindInCollection(coll, uuid) {
+
+  if (!coll) return null;
+
+  for (var i = 0; i < coll.length; i++) {
+
+    if (echoItemMatchesUuid(coll[i], uuid)) return coll[i];
+
+  }
+
+  return null;
+
+}
+
+
+
 function echoFindItemByUuid(doc, uuid) {
 
   try {
 
-    if (doc.getPageItemFromUuid) {
+    if (uuid && String(uuid).indexOf("syn:") !== 0 && String(uuid).indexOf("id:") !== 0 && doc.getPageItemFromUuid) {
 
-      var found = doc.getPageItemFromUuid(uuid);
+      var byApi = doc.getPageItemFromUuid(uuid);
 
-      if (found) return found;
+      if (byApi) return byApi;
 
     }
 
   } catch (e) {}
 
+  var found = echoFindInCollection(doc.pathItems, uuid);
+
+  if (found) return found;
+
+  found = echoFindInCollection(doc.compoundPathItems, uuid);
+
+  if (found) return found;
+
+  found = echoFindInCollection(doc.textFrames, uuid);
+
+  if (found) return found;
+
+  found = echoFindInCollection(doc.placedItems, uuid);
+
+  if (found) return found;
+
+  found = echoFindInCollection(doc.rasterItems, uuid);
+
+  if (found) return found;
+
+  found = echoFindInCollection(doc.symbolItems, uuid);
+
+  if (found) return found;
+
+  found = echoFindInCollection(doc.meshItems, uuid);
+
+  if (found) return found;
+
+  found = echoFindInCollection(doc.pluginItems, uuid);
+
+  if (found) return found;
+
   function walk(item) {
 
     if (!item) return null;
 
-    if (echoIsTrackableType(item.typename) && echoItemUuid(item) === uuid) return item;
+    if (echoIsTrackableType(item.typename) && echoItemMatchesUuid(item, uuid)) return item;
 
     if (item.typename === "GroupItem") {
 
@@ -746,6 +1006,26 @@ function echoFindItemByUuid(doc, uuid) {
 
     var layer = doc.layers[li];
 
+    found = echoFindInCollection(layer.pathItems, uuid);
+
+    if (found) return found;
+
+    found = echoFindInCollection(layer.compoundPathItems, uuid);
+
+    if (found) return found;
+
+    found = echoFindInCollection(layer.textFrames, uuid);
+
+    if (found) return found;
+
+    found = echoFindInCollection(layer.placedItems, uuid);
+
+    if (found) return found;
+
+    found = echoFindInCollection(layer.rasterItems, uuid);
+
+    if (found) return found;
+
     for (var k = 0; k < layer.pageItems.length; k++) {
 
       var layerItem = walk(layer.pageItems[k]);
@@ -757,6 +1037,28 @@ function echoFindItemByUuid(doc, uuid) {
   }
 
   return null;
+
+}
+
+
+
+function echoApplyCenterPose(item, targetCenter) {
+
+  if (!item || !targetCenter || targetCenter.length < 2) return false;
+
+  var current = echoBoundsCenter(item);
+
+  if (!current) return false;
+
+  var dx = Number(targetCenter[0]) - current[0];
+
+  var dy = Number(targetCenter[1]) - current[1];
+
+  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return true;
+
+  item.translate(dx, dy);
+
+  return true;
 
 }
 
@@ -826,6 +1128,168 @@ function echoApplyMatrices(payloadJson) {
 
 
 
+function echoResetPreviewVisibility(doc) {
+
+  var current = [];
+
+  echoScanDocumentTree(doc, current, {});
+
+  for (var i = 0; i < current.length; i++) {
+
+    var item = echoFindItemByUuid(doc, current[i].uuid);
+
+    if (!item) continue;
+
+    try {
+
+      item.hidden = false;
+
+    } catch (e) {}
+
+  }
+
+}
+
+
+
+function echoPointTypeFromName(name) {
+
+  if (name === "SMOOTH") return PointType.SMOOTH;
+
+  if (name === "PLAIN") return PointType.PLAIN;
+
+  return PointType.CORNER;
+
+}
+
+
+
+function echoExportPathGeometry(item) {
+
+  if (!item || item.typename !== "PathItem") return null;
+
+  try {
+
+    var points = [];
+
+    var pp = item.pathPoints;
+
+    for (var i = 0; i < pp.length; i++) {
+
+      points.push({
+
+        anchor: [pp[i].anchor[0], pp[i].anchor[1]],
+
+        leftDirection: [pp[i].leftDirection[0], pp[i].leftDirection[1]],
+
+        rightDirection: [pp[i].rightDirection[0], pp[i].rightDirection[1]],
+
+        pointType: String(pp[i].pointType),
+
+      });
+
+    }
+
+    return { closed: !!item.closed, points: points };
+
+  } catch (e) {
+
+    return null;
+
+  }
+
+}
+
+
+
+function echoApplyPathGeometry(item, geom) {
+
+  if (!item || !geom || item.typename !== "PathItem" || !geom.points) return false;
+
+  try {
+
+    var target = geom.points;
+
+    while (item.pathPoints.length > target.length) {
+
+      item.pathPoints[item.pathPoints.length - 1].remove();
+
+    }
+
+    for (var i = 0; i < target.length; i++) {
+
+      var pt;
+
+      if (i < item.pathPoints.length) {
+
+        pt = item.pathPoints[i];
+
+      } else {
+
+        pt = item.pathPoints.add();
+
+      }
+
+      pt.anchor = [target[i].anchor[0], target[i].anchor[1]];
+
+      pt.leftDirection = [target[i].leftDirection[0], target[i].leftDirection[1]];
+
+      pt.rightDirection = [target[i].rightDirection[0], target[i].rightDirection[1]];
+
+      pt.pointType = echoPointTypeFromName(target[i].pointType);
+
+    }
+
+    item.closed = !!geom.closed;
+
+    return true;
+
+  } catch (e2) {
+
+    return false;
+
+  }
+
+}
+
+
+
+function echoExportCanvasGeometries() {
+
+  try {
+
+    if (app.documents.length === 0) return echoJson({ error: "no_doc" });
+
+    var doc = app.activeDocument;
+
+    var out = [];
+
+    var seen = {};
+
+    echoScanDocumentTree(doc, out, seen);
+
+    for (var i = 0; i < out.length; i++) {
+
+      var row = out[i];
+
+      var item = echoFindItemByUuid(doc, row.uuid);
+
+      if (item) row.geometry = echoExportPathGeometry(item);
+
+    }
+
+    return echoJson(out);
+
+  } catch (e) {
+
+    return echoJson({ error: String(e) });
+
+  }
+
+}
+
+
+
 function echoApplyLandState(payloadJson) {
 
   try {
@@ -836,13 +1300,27 @@ function echoApplyLandState(payloadJson) {
 
     if (app.documents.length === 0) return echoJson({ error: "no_doc" });
 
+    if (!payload.assignments.length) return echoJson({ error: "no_assignments" });
+
     var doc = app.activeDocument;
+
+    var previewOnly = Boolean(payload.previewOnly);
+
+    echoResetPreviewVisibility(doc);
 
     var keep = {};
 
     for (var i = 0; i < payload.assignments.length; i++) {
 
-      keep[payload.assignments[i].uuid] = payload.assignments[i].matrix;
+      var row = payload.assignments[i];
+
+      keep[row.uuid] = {
+
+        center: row.center || [row.matrix[4], row.matrix[5]],
+
+        geometry: row.geometry || null,
+
+      };
 
     }
 
@@ -852,7 +1330,75 @@ function echoApplyLandState(payloadJson) {
 
     echoScanDocumentTree(doc, current, seen);
 
+    var applied = 0;
+
+    var missing = 0;
+
+    var skipped = 0;
+
+    var geometries = 0;
+
+    for (var uuid in keep) {
+
+      if (!keep.hasOwnProperty(uuid)) continue;
+
+      var poseItem = echoFindItemByUuid(doc, uuid);
+
+      if (!poseItem) {
+
+        missing++;
+
+        continue;
+
+      }
+
+      try {
+
+        poseItem.hidden = false;
+
+        var pose = keep[uuid];
+
+        var didPose = false;
+
+        if (pose.geometry) {
+
+          if (echoApplyPathGeometry(poseItem, pose.geometry)) {
+
+            geometries++;
+
+            didPose = true;
+
+          }
+
+        }
+
+        if (!didPose && pose.center) {
+
+          didPose = echoApplyCenterPose(poseItem, pose.center);
+
+        }
+
+        if (didPose) {
+
+          applied++;
+
+        } else {
+
+          skipped++;
+
+        }
+
+      } catch (ePose) {
+
+        skipped++;
+
+      }
+
+    }
+
     var removed = 0;
+
+    var hidden = 0;
 
     for (var j = 0; j < current.length; j++) {
 
@@ -864,9 +1410,19 @@ function echoApplyLandState(payloadJson) {
 
           try {
 
-            doomed.remove();
+            if (previewOnly) {
 
-            removed++;
+              doomed.hidden = true;
+
+              hidden++;
+
+            } else {
+
+              doomed.remove();
+
+              removed++;
+
+            }
 
           } catch (e2) {}
 
@@ -876,57 +1432,15 @@ function echoApplyLandState(payloadJson) {
 
     }
 
-    var applied = 0;
-
-    var missing = 0;
-
-    var skipped = 0;
-
-    for (var uuid in keep) {
-
-      if (!keep.hasOwnProperty(uuid)) continue;
-
-      var item = echoFindItemByUuid(doc, uuid);
-
-      if (!item) {
-
-        missing++;
-
-        continue;
-
-      }
-
-      var m = keep[uuid];
-
-      try {
-
-        var mtx = item.matrix;
-
-        mtx.mValueA = m[0];
-
-        mtx.mValueB = m[1];
-
-        mtx.mValueC = m[2];
-
-        mtx.mValueD = m[3];
-
-        mtx.mValueTX = m[4];
-
-        mtx.mValueTY = m[5];
-
-        item.matrix = mtx;
-
-        applied++;
-
-      } catch (e3) {
-
-        skipped++;
-
-      }
-
-    }
-
-    return echoJson({ applied: applied, removed: removed, missing: missing, skipped: skipped });
+    return echoJson({
+      applied: applied,
+      removed: removed,
+      hidden: hidden,
+      missing: missing,
+      skipped: skipped,
+      geometries: geometries,
+      previewOnly: previewOnly,
+    });
 
   } catch (e) {
 

@@ -1,6 +1,6 @@
 /* global CSInterface */
 (function () {
-  var ECHO_PANEL_VERSION = "1.2.9";
+  var ECHO_PANEL_VERSION = "1.4.1";
   var cs = new CSInterface();
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
@@ -78,6 +78,60 @@
 
   function oooMatrixToIllustrator(m) {
     return [m[0], m[4], m[1], m[5], m[3], m[7]];
+  }
+
+  function oooTransformCenter(m) {
+    if (!m || m.length < 16) return null;
+    return [m[3], m[7]];
+  }
+
+  function centersEqual(a, b) {
+    if (!a || !b || a.length < 2 || b.length < 2) return false;
+    return Math.abs(a[0] - b[0]) <= MOVE_EPSILON && Math.abs(a[1] - b[1]) <= MOVE_EPSILON;
+  }
+
+  function poseToOooTransform(aiMatrix, center) {
+    var m = illustratorMatrixToOoo(aiMatrix || [1, 0, 0, 1, 0, 0]);
+    if (center && center.length >= 2) {
+      m[3] = center[0];
+      m[7] = center[1];
+    }
+    return m;
+  }
+
+  function poseFromPath(path) {
+    var matrix = poseToOooTransform(path.matrix, path.center);
+    return { matrix: matrix, center: path.center || oooTransformCenter(matrix) };
+  }
+
+  function buildLandAssignments(pull) {
+    var entities = (pull.configuration.entities || []).filter(function (e) {
+      return !e.removed;
+    });
+    var byNode = {};
+    entities.forEach(function (e) {
+      byNode[e.node_id] = e;
+    });
+    var uuidByNode = {};
+    Object.keys(tracked).forEach(function (uuid) {
+      if (tracked[uuid] && tracked[uuid].nodeId) uuidByNode[tracked[uuid].nodeId] = uuid;
+    });
+    var assignments = [];
+    entities.forEach(function (entity) {
+      if (!entity.transform || !entity.transform.matrix) return;
+      var ref = pull.node_map && pull.node_map[entity.node_id];
+      var uuid = null;
+      var prefix = "illustrator:";
+      if (ref && ref.indexOf(prefix) === 0) uuid = ref.slice(prefix.length);
+      else if (uuidByNode[entity.node_id]) uuid = uuidByNode[entity.node_id];
+      if (!uuid) return;
+      assignments.push({
+        uuid: uuid,
+        matrix: oooMatrixToIllustrator(entity.transform.matrix),
+        center: oooTransformCenter(entity.transform.matrix),
+      });
+    });
+    return { assignments: assignments, entityCount: entities.length };
   }
 
   function matricesEqual(a, b) {
@@ -191,6 +245,92 @@
     return null;
   }
 
+  function writeConfigToNode(cfg) {
+    try {
+      var fs = require("fs");
+      var path = require("path");
+      var home = process.env.USERPROFILE || process.env.HOME || "";
+      if (home) {
+        var dir = path.join(home, ".esi");
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify(cfg, null, 2), "utf8");
+      }
+      try {
+        if (window.__adobe_cep__ && window.__adobe_cep__.getSystemPath) {
+          var extPath = window.__adobe_cep__.getSystemPath("extension");
+          fs.writeFileSync(path.join(extPath, "esi-config.json"), JSON.stringify(cfg, null, 2), "utf8");
+        }
+      } catch (e2) {}
+      esiConfig = cfg;
+    } catch (e) {}
+  }
+
+  function tokenExpiresWithin(accessToken, withinSeconds) {
+    try {
+      var parts = String(accessToken).split(".");
+      if (parts.length < 2) return true;
+      var payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (payload.length % 4) payload += "=";
+      var json = JSON.parse(atob(payload));
+      if (!json.exp) return true;
+      return json.exp * 1000 <= Date.now() + withinSeconds * 1000;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function refreshEsiAccessToken(cfg) {
+    if (!cfg || !cfg.refreshToken || !cfg.appUrl) return Promise.resolve(false);
+    return fetch(cfg.appUrl.replace(/\/+$/, "") + "/api/desktop/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: cfg.refreshToken }),
+    })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then(function (body) {
+        if (!body || !body.token) return false;
+        cfg.accessToken = body.token;
+        if (body.refresh_token) cfg.refreshToken = body.refresh_token;
+        writeConfigToNode(cfg);
+        return true;
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  function requestOooSession(cfg) {
+    return fetch(cfg.appUrl.replace(/\/+$/, "") + "/api/ooo/session", {
+      headers: { Authorization: "Bearer " + cfg.accessToken },
+    }).then(function (res) {
+      return res
+        .json()
+        .catch(function () {
+          return null;
+        })
+        .then(function (session) {
+          return { status: res.status, ok: res.ok, session: session };
+        });
+    });
+  }
+
+  function applyOooSession(cfg, session) {
+    if (!session || !session.ready) {
+      throw new Error("Esi subscription not active - check /billing");
+    }
+    var endpoint = session.ooo_endpoint || cfg.ooo_endpoint;
+    if (!endpoint) throw new Error("Echo cloud not configured on Esi");
+    cfg.ooo_endpoint = endpoint;
+    writeConfigToNode(cfg);
+    if (!oooClient) oooClient = new OooHttpClient(endpoint);
+    oooClient.setBaseAddress(endpoint);
+    if (session.core_token) oooClient.setBearerToken(session.core_token);
+    return session;
+  }
+
   function loadEsiConfig() {
     var fromNode = readConfigFromNode();
     if (fromNode) {
@@ -216,22 +356,34 @@
       if (!cfg.appUrl || !cfg.accessToken) {
         throw new Error("Echo Setup incomplete - re-download from /echo");
       }
-      return fetch(cfg.appUrl.replace(/\/+$/, "") + "/api/ooo/session", {
-        headers: { Authorization: "Bearer " + cfg.accessToken },
-      })
-        .then(function (res) {
-          if (res.status === 401) throw new Error("Esi session expired - sign in again at /echo");
-          if (!res.ok) throw new Error("Esi session failed (" + res.status + ")");
-          return res.json();
+      function loadSession() {
+        return requestOooSession(cfg);
+      }
+      function maybeProactiveRefresh() {
+        if (cfg.refreshToken && tokenExpiresWithin(cfg.accessToken, 600)) {
+          return refreshEsiAccessToken(cfg);
+        }
+        return Promise.resolve();
+      }
+      return maybeProactiveRefresh()
+        .then(loadSession)
+        .then(function (result) {
+          if (result.status === 401 && cfg.refreshToken) {
+            return refreshEsiAccessToken(cfg).then(function (refreshed) {
+              if (!refreshed) {
+                throw new Error("Re-run Echo Setup from /echo once to enable auto-renewal");
+              }
+              return loadSession();
+            });
+          }
+          return result;
         })
-        .then(function (session) {
-          if (!session.ready) throw new Error("Esi subscription not active - check /billing");
-          var endpoint = session.ooo_endpoint || cfg.ooo_endpoint;
-          if (!endpoint) throw new Error("Echo cloud not configured on Esi");
-          if (!oooClient) oooClient = new OooHttpClient(endpoint);
-          oooClient.setBaseAddress(endpoint);
-          if (session.core_token) oooClient.setBearerToken(session.core_token);
-          return session;
+        .then(function (result) {
+          if (result.status === 401) {
+            throw new Error("Re-run Echo Setup from /echo to authorize this PC");
+          }
+          if (!result.ok) throw new Error("Esi session failed (" + result.status + ")");
+          return applyOooSession(cfg, result.session);
         });
     });
   }
@@ -381,28 +533,21 @@
       .toLowerCase();
   }
 
-  function documentKeysMatch(currentKey, expectedKey, currentName, expectedName) {
-    if (currentKey === expectedKey) return true;
-    if (
-      currentKey &&
-      expectedKey &&
-      currentKey.indexOf("unsaved:") === 0 &&
-      expectedKey.indexOf("unsaved:") === 0 &&
-      normalizeDocName(currentName) === normalizeDocName(expectedName)
-    ) {
-      return true;
-    }
-    if (currentName && expectedName && normalizeDocName(currentName) === normalizeDocName(expectedName)) {
-      return true;
-    }
-    return false;
+  function documentKeysMatch(currentKey, expectedKey) {
+    if (!currentKey || !expectedKey) return false;
+    return normalizeDocumentKey(currentKey) === normalizeDocumentKey(expectedKey);
   }
 
   function documentKeyFromDoc(doc) {
     if (!doc) return "";
     if (doc.key) return normalizeDocumentKey(doc.key);
     if (doc.path) return normalizeDocumentKey(doc.path);
-    return "unsaved:" + (doc.name || "document");
+    if (doc.instance_id) return "unsaved:" + (doc.name || "document") + ":" + doc.instance_id;
+    return "";
+  }
+
+  function isUnboundUnsavedDoc(doc) {
+    return Boolean(doc && !doc.path && !doc.instance_id);
   }
 
   function normalizeDocumentKey(key) {
@@ -499,7 +644,50 @@
     state.connectedDocumentKey = null;
     state.connectedDocumentPath = null;
     state.connectedDocumentName = null;
+    state.landedRecordId = null;
+    state.viewingRecordId = null;
+    state.scrubbingHistory = false;
+    state.suppressCapture = false;
+    state.historyEntries = [];
+    selectedRecordId = null;
     tracked = {};
+    renderHistory([]);
+    updateButtons();
+  }
+
+  function disconnectForDocumentChange(message) {
+    resetConnectionState();
+    setStatus(message);
+  }
+
+  function ensureDocumentBinding() {
+    return evalHostNoArgs("echoGetDocInfo")
+      .then(function (raw) {
+        var doc = JSON.parse(raw);
+        if (doc.error === "no_doc") {
+          if (state.projectId) disconnectForDocumentChange("No document open.");
+          return null;
+        }
+        var key = documentKeyFromDoc(doc);
+        if (state.projectId && state.connectedDocumentKey && key !== state.connectedDocumentKey) {
+          disconnectForDocumentChange("Switched document — click Connect on this file.");
+        }
+        return doc;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function bindUnsavedDocument(doc) {
+    if (!isUnboundUnsavedDoc(doc)) return Promise.resolve(doc);
+    return evalHostNoArgs("echoBindDocInstance").then(function (raw) {
+      var bound = JSON.parse(raw);
+      if (bound.error) throw new Error(bound.error);
+      doc.instance_id = bound.instance_id;
+      doc.key = bound.key;
+      return doc;
+    });
   }
 
   function createFreshProject(doc) {
@@ -527,6 +715,7 @@
 
   function readAnchorForDocument(doc) {
     var key = documentKeyFromDoc(doc);
+    if (!key) return Promise.resolve(null);
     var local = readLocalAnchor(key);
     if (local) return Promise.resolve(local);
     if (!doc.path) return Promise.resolve(null);
@@ -703,15 +892,8 @@
       return maybeMigrateSavedDocument(doc).then(function () {
         if (!state.connectedDocumentKey) return doc;
         var current = documentKeyFromDoc(doc);
-        if (
-          !documentKeysMatch(
-            current,
-            state.connectedDocumentKey,
-            doc.name,
-            state.connectedDocumentName,
-          )
-        ) {
-          stopCapture();
+        if (!documentKeysMatch(current, state.connectedDocumentKey)) {
+          disconnectForDocumentChange("Switched document — click Connect on this file.");
           throw new Error("Switched document - click Connect on this file.");
         }
         state.connectedDocumentKey = current;
@@ -932,26 +1114,14 @@
     return oooClient
       .pullConfiguration(state.projectId, recordId, "illustrator", timelineId)
       .then(function (pull) {
-        var entities = (pull.configuration.entities || []).filter(function (e) {
-          return !e.removed;
-        });
-        var byNode = {};
-        entities.forEach(function (e) {
-          byNode[e.node_id] = e;
-        });
-        var assignments = [];
-        Object.keys(pull.node_map || {}).forEach(function (ref) {
-          var nodeId = pull.node_map[ref];
-          var entity = byNode[nodeId];
-          if (!entity || !entity.transform || !entity.transform.matrix) return;
-          var prefix = "illustrator:";
-          if (ref.indexOf(prefix) !== 0) return;
-          assignments.push({
-            uuid: ref.slice(prefix.length),
-            matrix: oooMatrixToIllustrator(entity.transform.matrix),
-          });
-        });
-        return evalHost("echoApplyLandState", [JSON.stringify({ assignments: assignments })]).then(
+        var built = buildLandAssignments(pull);
+        var assignments = built.assignments;
+        if (assignments.length === 0 && built.entityCount > 0) {
+          throw new Error("Could not map cloud state to canvas objects.");
+        }
+        return evalHost("echoApplyLandState", [
+          JSON.stringify({ assignments: assignments, previewOnly: previewOnly }),
+        ]).then(
           function (raw) {
             var result = JSON.parse(raw);
             if (result.error) throw new Error(result.error);
@@ -964,11 +1134,11 @@
               state.scrubbingHistory = true;
             }
             return baselinePaths().then(function () {
-              var detail =
-                result.applied + " on canvas, " + result.removed + " removed from later steps";
-              if (result.missing > 0) {
-                detail += ", " + result.missing + " not yet born at this step";
-              }
+              var detail = result.applied + " posed on canvas";
+              if (result.hidden > 0) detail += ", " + result.hidden + " hidden from later steps";
+              if (result.removed > 0) detail += ", " + result.removed + " removed from later steps";
+              if (result.missing > 0) detail += ", " + result.missing + " missing on canvas";
+              if (result.geometries > 0) detail += ", " + result.geometries + " shapes restored";
               var prefix = previewOnly ? "Preview" : "Landed";
               return {
                 ok: true,
@@ -1009,13 +1179,15 @@
       .then(function (raw) {
         var doc = JSON.parse(raw);
         if (doc.error === "no_doc") throw new Error("Open a document first.");
-        state.connectedDocumentPath = doc.path || null;
-        state.connectedDocumentName = doc.name || "";
-        state.connectedDocumentKey = documentKeyFromDoc(doc);
-        var projectId = null;
-        return readAnchorForDocument(doc).then(function (anchor) {
-          if (anchor && anchor.vault_id) projectId = anchor.vault_id;
-          return { doc: doc, projectId: projectId };
+        return bindUnsavedDocument(doc).then(function (boundDoc) {
+          state.connectedDocumentPath = boundDoc.path || null;
+          state.connectedDocumentName = boundDoc.name || "";
+          state.connectedDocumentKey = documentKeyFromDoc(boundDoc);
+          var projectId = null;
+          return readAnchorForDocument(boundDoc).then(function (anchor) {
+            if (anchor && anchor.vault_id) projectId = anchor.vault_id;
+            return { doc: boundDoc, projectId: projectId };
+          });
         });
       })
       .then(function (ctx) {
@@ -1114,7 +1286,9 @@
       .then(function (raw) {
         var doc = JSON.parse(raw);
         if (doc.error === "no_doc") return false;
+        if (!doc.path) return false;
         var docKey = documentKeyFromDoc(doc);
+        if (!docKey) return false;
         return readAnchorForDocument(doc).then(function (anchor) {
           if (!anchor || !anchor.vault_id) return false;
           state.projectId = anchor.vault_id;
@@ -1219,13 +1393,19 @@
   var verEl = $("panel-version");
   if (verEl) verEl.textContent = "v" + ECHO_PANEL_VERSION;
 
-  tryAutoConnect().then(function (ok) {
+  ensureDocumentBinding().then(function () {
+    return tryAutoConnect();
+  }).then(function (ok) {
     if (ok) {
-      setStatus("Auto-connected from vault anchor.");
+      setStatus("Auto-connected from saved-file anchor.");
       refreshHistory();
     } else {
-      setStatus("Open a document, then click Connect. Unsaved files are OK.");
+      setStatus("Open a document, then click Connect. New unsaved files start with a fresh timeline.");
       updateButtons();
     }
   });
+
+  setInterval(function () {
+    ensureDocumentBinding().catch(function () {});
+  }, POLL_MS);
 })();
