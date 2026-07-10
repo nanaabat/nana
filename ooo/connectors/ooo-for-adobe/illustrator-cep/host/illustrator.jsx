@@ -824,3 +824,115 @@ function echoApplyMatrices(payloadJson) {
 
 }
 
+
+
+function echoApplyLandState(payloadJson) {
+
+  try {
+
+    var payload = eval("(" + payloadJson + ")");
+
+    if (!payload || !payload.assignments) return echoJson({ error: "bad_payload" });
+
+    if (app.documents.length === 0) return echoJson({ error: "no_doc" });
+
+    var doc = app.activeDocument;
+
+    var keep = {};
+
+    for (var i = 0; i < payload.assignments.length; i++) {
+
+      keep[payload.assignments[i].uuid] = payload.assignments[i].matrix;
+
+    }
+
+    var current = [];
+
+    var seen = {};
+
+    echoScanDocumentTree(doc, current, seen);
+
+    var removed = 0;
+
+    for (var j = 0; j < current.length; j++) {
+
+      if (!keep[current[j].uuid]) {
+
+        var doomed = echoFindItemByUuid(doc, current[j].uuid);
+
+        if (doomed) {
+
+          try {
+
+            doomed.remove();
+
+            removed++;
+
+          } catch (e2) {}
+
+        }
+
+      }
+
+    }
+
+    var applied = 0;
+
+    var missing = 0;
+
+    var skipped = 0;
+
+    for (var uuid in keep) {
+
+      if (!keep.hasOwnProperty(uuid)) continue;
+
+      var item = echoFindItemByUuid(doc, uuid);
+
+      if (!item) {
+
+        missing++;
+
+        continue;
+
+      }
+
+      var m = keep[uuid];
+
+      try {
+
+        var mtx = item.matrix;
+
+        mtx.mValueA = m[0];
+
+        mtx.mValueB = m[1];
+
+        mtx.mValueC = m[2];
+
+        mtx.mValueD = m[3];
+
+        mtx.mValueTX = m[4];
+
+        mtx.mValueTY = m[5];
+
+        item.matrix = mtx;
+
+        applied++;
+
+      } catch (e3) {
+
+        skipped++;
+
+      }
+
+    }
+
+    return echoJson({ applied: applied, removed: removed, missing: missing, skipped: skipped });
+
+  } catch (e) {
+
+    return echoJson({ error: String(e) });
+
+  }
+
+}
+

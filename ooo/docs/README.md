@@ -13,6 +13,7 @@ This is the authoritative design documentation for OOO — the first memory oper
 7. **[Protocol](protocol.md)** — The public contract for connectors, platforms, and agents.
 8. **[Geometry Descriptor Spec](geometry-descriptor-spec.md)** — Canonical buffers, G0–G2 intelligence, change classification.
 9. **[Glossary](glossary.md)** — Authoritative terminology reference.
+10. **[OOO Laws](ooo-laws.md)** — Canonical rules every host connector must follow (capture, land, history, vault).
 
 ## MVP & Rollout
 
@@ -24,8 +25,10 @@ This is the authoritative design documentation for OOO — the first memory oper
 14. **[Design Family Model](design-family-model.md)** — Planning: DAG timelines, marriage/merge, DNA, custody, branch-from-branch.
 15. **[Pilot Knowledge Ladder](pilot-knowledge-ladder.md)** — L1–L10 what to store; four-first focus for 50-user pilot.
 16. **[Pilot Readiness Tests](pilot-readiness-tests.md)** — Gates 0–7 before inviting pilot cohort.
-17. **[Esi Pilot Product](esi-pilot-product.md)** — Version previews, video replay, public profiles, Stripe, analytics.
-18. **[Esi Paid Beta Launch](esi-paid-beta-launch.md)** — $20/mo, no free tier, pre-revenue, legal + analytics + build list.
+17. **[Mist Collaborator Cases](mist-collaborator-cases.md)** — Echo multi-actor collab: roles, Cases 1–10, Phase 4 joint-test gate.
+17b. **[Mist Rhino MVP Scenarios](mist-rhino-mvp-scenarios.md)** — Echo → ORWD → Inum ship order on Rhino.
+18. **[Esi Pilot Product](esi-pilot-product.md)** — Version previews, video replay, public profiles, Stripe, analytics.
+19. **[Esi Paid Beta Launch](esi-paid-beta-launch.md)** — $20/mo, no free tier, pre-revenue, legal + analytics + build list.
 
 Esi implementation setup: `new/esi/docs/esi-paid-beta-stripe-setup.md`.
 17. **[GSD Story](gsd-story.md)** — Application order: Rhino → Grasshopper → Illustrator → InDesign → …

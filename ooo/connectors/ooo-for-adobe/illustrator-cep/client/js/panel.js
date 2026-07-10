@@ -1,6 +1,6 @@
 /* global CSInterface */
 (function () {
-  var ECHO_PANEL_VERSION = "1.2.7";
+  var ECHO_PANEL_VERSION = "1.2.8";
   var cs = new CSInterface();
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
@@ -21,6 +21,8 @@
     connectedDocumentKey: null,
     landEnabled: true,
     suppressCapture: false,
+    landedRecordId: null,
+    viewingRecordId: null,
   };
 
   function $(id) {
@@ -593,10 +595,16 @@
         var label = document.createElement("div");
         label.className = "row-label";
         label.textContent = entry.label || entry.record_id;
+        if (entry.record_id === state.landedRecordId) {
+          label.textContent = "[landed] " + label.textContent;
+        } else if (entry.record_id === state.viewingRecordId && entry.record_id !== state.landedRecordId) {
+          label.textContent = "[viewing] " + label.textContent;
+        }
         li.appendChild(time);
         li.appendChild(label);
         li.addEventListener("click", function () {
           selectedRecordId = entry.record_id;
+          state.viewingRecordId = entry.record_id;
           renderHistory(entries);
           updateButtons();
         });
@@ -936,26 +944,30 @@
             matrix: oooMatrixToIllustrator(entity.transform.matrix),
           });
         });
-        return evalHost("echoApplyMatrices", [JSON.stringify({ assignments: assignments })]).then(
+        return evalHost("echoApplyLandState", [JSON.stringify({ assignments: assignments })]).then(
           function (raw) {
             var result = JSON.parse(raw);
             if (result.error) throw new Error(result.error);
-            assignments.forEach(function (a) {
-              if (tracked[a.uuid]) {
-                tracked[a.uuid].matrix = illustratorMatrixToOoo(a.matrix);
-              }
-            });
-            return {
-              ok: true,
-              message:
+            state.landedRecordId = recordId;
+            state.viewingRecordId = recordId;
+            selectedRecordId = recordId;
+            return baselinePaths().then(function () {
+              var msg =
                 "Landed @ " +
                 recordId +
-                " - " +
+                " — " +
                 result.applied +
-                " path(s) updated, " +
-                result.skipped +
-                " skipped.",
-            };
+                " pose(s), " +
+                result.removed +
+                " removed";
+              if (result.missing > 0) {
+                msg += ", " + result.missing + " not yet in doc (born later)";
+              }
+              return {
+                ok: true,
+                message: msg,
+              };
+            });
           },
         );
       })
@@ -1131,6 +1143,7 @@
     landAt(selectedRecordId)
       .then(function (result) {
         setStatus(result.message);
+        if (result.ok) refreshHistory();
       })
       .finally(function () {
         updateButtons();
