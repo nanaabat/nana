@@ -2299,23 +2299,40 @@
   font-size: 0.88rem;
   line-height: 1.5;
   color: var(--esi-text-muted, rgba(245, 245, 247, 0.62));
-  max-width: 34rem;
+  max-width: 38rem;
 }
 
 .morphline {
   display: flex;
   flex-direction: column;
-  gap: 2.25rem;
-  max-width: 36rem;
+  gap: 2rem;
+  max-width: 52rem;
+}
+
+.morphline__legend {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
+  max-width: 40rem;
+}
+
+.morphline__thread {
+  padding: 1rem 0 0.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .morphline__thread-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 0.85rem;
 }
 
 .morphline__thread-title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--esi-text, #f5f5f7);
@@ -2336,115 +2353,279 @@
   text-decoration: underline;
 }
 
-.morphline__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.morphline__node {
-  display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: stretch;
-}
-
-.morphline__spine {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 0.85rem;
-}
-
-.morphline__dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: #f5f5f7;
-  box-shadow: 0 0 0 3px rgba(245, 245, 247, 0.12);
+.morphline__expand {
   flex: 0 0 auto;
-  z-index: 1;
-}
-
-.morphline__node.is-open .morphline__dot {
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(245, 245, 247, 0.22);
-}
-
-.morphline__link {
-  flex: 1 1 auto;
-  width: 1px;
-  min-height: 1.5rem;
-  margin-top: 0.35rem;
-  background: linear-gradient(
-    to bottom,
-    rgba(245, 245, 247, 0.45),
-    rgba(245, 245, 247, 0.12)
-  );
-}
-
-.morphline__card {
-  min-width: 0;
-  padding-bottom: 1.1rem;
-}
-
-.morphline__event {
-  width: 100%;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.65rem;
-  align-items: center;
-  text-align: left;
-  border: 0;
-  background: rgba(255, 255, 255, 0.03);
-  color: inherit;
-  border-radius: 0.85rem;
-  padding: 0.7rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: #f5f5f7;
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.morphline__event:hover {
-  background: rgba(255, 255, 255, 0.055);
+.morphline__expand:hover {
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.morphline__when {
-  font-size: 0.72rem;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
-  white-space: nowrap;
+/* Accent rails — parallel chains stay visually distinct */
+.morphline__thread--accent-0 { --morph-accent: #f5f5f7; }
+.morphline__thread--accent-1 { --morph-accent: #c5d4e8; }
+.morphline__thread--accent-2 { --morph-accent: #d8cfc0; }
+.morphline__thread--accent-3 { --morph-accent: #c9d8c8; }
+.morphline__thread--accent-4 { --morph-accent: #ddd0d8; }
+
+.morphline__thread-title::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--morph-accent, #f5f5f7);
+  margin-right: 0.55rem;
+  vertical-align: middle;
 }
 
-.morphline__caption {
-  font-size: 0.9rem;
-  line-height: 1.35;
-  color: var(--esi-text, #f5f5f7);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Media-first horizontal linked list */
+.morphline__beads {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0 0.5rem;
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
 }
 
-.morphline__thumb {
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 0.45rem;
+.morphline__bead-wrap {
+  flex: 0 0 auto;
+  width: 7.5rem;
+  scroll-snap-align: start;
+}
+
+.morphline__day {
+  margin: 0 0 0.4rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.5));
+}
+
+.morphline__bead-row {
+  display: flex;
+  align-items: center;
+}
+
+.morphline__bead {
+  position: relative;
+  width: 5.5rem;
+  height: 5.5rem;
+  padding: 0;
+  border: 2px solid var(--morph-accent, #f5f5f7);
+  border-radius: 0.85rem;
   overflow: hidden;
   background: #1a1a1c;
+  cursor: pointer;
   flex: 0 0 auto;
 }
 
-.morphline__thumb img,
-.morphline__thumb video {
+.morphline__bead.is-active {
+  box-shadow: 0 0 0 3px rgba(245, 245, 247, 0.2);
+}
+
+.morphline__bead-media {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.morphline__detail {
+.morphline__media--empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 0.7rem;
+  color: rgba(245, 245, 247, 0.55);
+  background: #161618;
+}
+
+.morphline__bead-kind {
+  position: absolute;
+  left: 0.35rem;
+  bottom: 0.35rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.35rem;
+  border-radius: 999px;
+  background: rgba(12, 12, 13, 0.72);
+  color: #f5f5f7;
+}
+
+.morphline__bead-connector {
+  width: 1.4rem;
+  height: 2px;
+  margin: 0 0.15rem;
+  background: var(--morph-accent, #f5f5f7);
+  opacity: 0.55;
+  flex: 0 0 auto;
+}
+
+.morphline__bead-connector.is-same-day {
+  opacity: 0.95;
+  background: linear-gradient(90deg, var(--morph-accent, #f5f5f7), rgba(245, 245, 247, 0.35));
+}
+
+.morphline__bead-caption {
+  margin: 0.4rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--esi-text, #f5f5f7);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 5.8rem;
+}
+
+.morphline__bead-cont {
+  margin: 0.2rem 0 0;
+  font-size: 0.62rem;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.5));
+}
+
+/* Expanded graph: process | behind */
+.morphline__graph {
+  margin-top: 1.1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.morphline__graph--dual {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 720px) {
+  .morphline__graph--dual {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+}
+
+.morphline__lane {
+  padding: 0.85rem;
+  border-radius: 0.95rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.morphline__lane--empty {
+  opacity: 0.7;
+}
+
+.morphline__lane-title {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.58));
+}
+
+.morphline__lane-hint {
+  margin: 0.35rem 0 0.85rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
+}
+
+.morphline__lane-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.morphline__lane-node {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  gap: 0.65rem;
+}
+
+.morphline__lane-spine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 1.1rem;
+}
+
+.morphline__lane-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--morph-accent, #f5f5f7);
+  flex: 0 0 auto;
+}
+
+.morphline__lane-link {
+  flex: 1 1 auto;
+  width: 1px;
+  min-height: 1.25rem;
+  margin-top: 0.3rem;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--morph-accent, #f5f5f7) 70%, transparent),
+    rgba(245, 245, 247, 0.1)
+  );
+}
+
+.morphline__lane-body {
+  min-width: 0;
+  padding-bottom: 0.85rem;
+}
+
+.morphline__lane-event {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: center;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.morphline__lane-thumb {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 0.55rem;
+  object-fit: cover;
+  background: #161618;
+  display: block;
+}
+
+.morphline__lane-when {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.5));
+}
+
+.morphline__lane-cap {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--esi-text, #f5f5f7);
+}
+
+.morphline__lane-detail {
   margin-top: 0.55rem;
-  padding: 0.75rem;
-  border-radius: 0.85rem;
-  background: rgba(255, 255, 255, 0.04);
+  padding: 0.65rem;
+  border-radius: 0.75rem;
+  background: rgba(0, 0, 0, 0.25);
 }
 
 .morphline__media,
@@ -2460,7 +2641,7 @@
 
 .morphline__detail-caption {
   margin: 0.75rem 0 0;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   line-height: 1.5;
   color: var(--esi-text, #f5f5f7);
 }

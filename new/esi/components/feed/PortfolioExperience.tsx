@@ -223,14 +223,16 @@ export function PortfolioExperience({
             {morphline.name}
           </h2>
           <p className="morphline__intro">
-            A linked timeline — each moment connects to what came before, under the same process.
+            Linked lists of process — images, sketches, drawings, video. Same process stays one
+            chain; a different process is a different chain. Open a line to see process beside
+            behind-the-scenes.
           </p>
           {composer}
           {isPublic ? (
             <MorphlineTimeline
               moments={feedMoments}
               emptyTitle="Nothing on the line yet"
-              emptyBody="When moments are shared, they link here as a timeline — one process, step by step."
+              emptyBody="Share images, sketches, drawings, or video on a process — they link into a chain. A different process stays a different chain."
               vaultLinkOverride={vaultLinkOverride}
               isOwner={isOwner}
               onDelete={onDelete}
