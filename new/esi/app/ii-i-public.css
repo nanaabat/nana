@@ -74,10 +74,10 @@
 }
 
 .esi-public-profile__brand {
-  font-family: var(--iii-font-display);
-  font-size: clamp(1.55rem, 4.5vw, 1.9rem);
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: clamp(1.65rem, 5vw, 2rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--iii-ink);
   text-decoration: none;
   line-height: 1;

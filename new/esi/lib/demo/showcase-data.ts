@@ -173,20 +173,20 @@ export const DEMO_PROJECTS: ProjectWithMeta[] = VAULT_SPECS.map((spec, i) => ({
   fork_count: i % 2,
 }));
 
-/** Process chains with locked ratios — swipe Process / Behind on /demo/profile */
+/** Process chains — landscape hero + linked process strip (liked @ateliermora card). */
 export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
-  // Chair lineage — portrait 4:5 process + behind
+  // Chair lineage — landscape hero, square process thumbs via crop
   {
     id: "demo-chair-1",
     kind: "media",
     visibility: "public",
-    caption: "First orthographic pass — profile, front, three-quarter.",
+    caption: "Orthographic pass — profile, front, three-quarter.",
     createdAt: daysAgo(14, 10),
     projectId: "demo-v3",
     projectTitle: "Chair lineage",
-    mediaUrl: demoImage("chair-sketch", 1080, 1350),
+    mediaUrl: demoImage("chair-sketch", 1400, 900),
     mediaKind: "photo",
-    viewRatio: "portrait",
+    viewRatio: "landscape",
   },
   {
     id: "demo-chair-2",
@@ -196,21 +196,33 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     createdAt: daysAgo(9, 16),
     projectId: "demo-v3",
     projectTitle: "Chair lineage",
-    mediaUrl: demoImage("chair-foam", 1080, 1350),
+    mediaUrl: demoImage("chair-foam", 1400, 900),
     mediaKind: "photo",
-    viewRatio: "portrait",
+    viewRatio: "landscape",
   },
   {
     id: "demo-chair-3",
     kind: "media",
     visibility: "public",
     caption: "Joinery mock — still deciding the back rake.",
-    createdAt: daysAgo(3, 19),
+    createdAt: daysAgo(5, 15),
     projectId: "demo-v3",
     projectTitle: "Chair lineage",
-    mediaUrl: demoImage("chair-joinery", 1080, 1350),
+    mediaUrl: demoImage("chair-joinery", 1400, 900),
     mediaKind: "photo",
-    viewRatio: "portrait",
+    viewRatio: "landscape",
+  },
+  {
+    id: "demo-chair-4",
+    kind: "media",
+    visibility: "public",
+    caption: "Finished form under studio light.",
+    createdAt: daysAgo(0, 17),
+    projectId: "demo-v3",
+    projectTitle: "Chair lineage",
+    mediaUrl: demoImage("chair-final", 1600, 900),
+    mediaKind: "photo",
+    viewRatio: "landscape",
   },
   {
     id: "demo-chair-behind-1",
@@ -220,9 +232,9 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     createdAt: daysAgo(10, 9),
     projectId: "demo-v3",
     projectTitle: "Chair lineage",
-    mediaUrl: demoImage("chair-shop", 1080, 1350),
+    mediaUrl: demoImage("chair-shop", 1400, 900),
     mediaKind: "photo",
-    viewRatio: "portrait",
+    viewRatio: "landscape",
   },
   {
     id: "demo-chair-behind-2",
@@ -232,11 +244,11 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     createdAt: daysAgo(8, 22),
     projectId: "demo-v3",
     projectTitle: "Chair lineage",
-    mediaUrl: demoImage("chair-desk", 1080, 1350),
+    mediaUrl: demoImage("chair-desk", 1400, 900),
     mediaKind: "photo",
-    viewRatio: "portrait",
+    viewRatio: "landscape",
   },
-  // Pavilion — landscape 16:9 process
+  // Pavilion — second process card
   {
     id: "demo-pav-1",
     kind: "media",
@@ -284,30 +296,6 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     mediaUrl: demoImage("pavilion-site", 1600, 900),
     mediaKind: "photo",
     viewRatio: "landscape",
-  },
-  // GT surfacing — portrait single + project card
-  {
-    id: "demo-gt-1",
-    kind: "media",
-    visibility: "public",
-    caption: "Night session on the shoulder line before review.",
-    createdAt: daysAgo(2, 22),
-    projectId: "demo-v1",
-    projectTitle: "GT surfacing study",
-    mediaUrl: demoImage("gt-night", 1080, 1350),
-    mediaKind: "photo",
-    viewRatio: "portrait",
-  },
-  {
-    id: "demo-m3",
-    kind: "project",
-    visibility: "public",
-    caption: "GT surfacing study hit v12 — full Chronicle on the vault.",
-    createdAt: daysAgo(2),
-    projectId: "demo-v1",
-    projectTitle: "GT surfacing study",
-    stateCount: 12,
-    viewRatio: "portrait",
   },
 ];
 

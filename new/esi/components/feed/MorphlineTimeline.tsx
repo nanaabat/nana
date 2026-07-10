@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ProfileMoment } from "@/types/profile";
 import {
@@ -32,10 +32,20 @@ function relativeWhen(iso: string): string {
   const d = new Date(iso);
   const diff = Date.now() - d.getTime();
   const days = Math.floor(diff / 86400000);
-  if (days < 1) return "Today";
+  if (days < 1) {
+    const hours = Math.max(1, Math.floor(diff / 3600000));
+    return `${hours}h ago`;
+  }
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days}d ago`;
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/** Stable decorative social counts until real engagement lands. */
+function demoCounts(seed: string): { likes: number; comments: number } {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return { likes: 40 + (h % 80), comments: 2 + (h % 12) };
 }
 
 function EventMedia({
@@ -71,99 +81,10 @@ function EventMedia({
 }
 
 /**
- * Full-bleed snap carousel — images slide; no link wires, no visible slider chrome.
- * Tiny mono marks show position without becoming a slider UI.
+ * II.I process card — matches the liked feed pattern:
+ * big locked-ratio hero, PROCESS strip with vertical dots (Process↔Behind)
+ * and linked square thumbs, then social actions.
  */
-function ViewCarousel({
-  events,
-  ratioCss,
-  activeId,
-  onActiveChange,
-  label,
-}: {
-  events: ProfileMoment[];
-  ratioCss: string;
-  activeId: string | null;
-  onActiveChange: (id: string) => void;
-  label: string;
-}) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el || !activeId) return;
-    const slide = el.querySelector<HTMLElement>(`[data-slide-id="${activeId}"]`);
-    if (!slide) return;
-    el.scrollTo({ left: slide.offsetLeft, behavior: "smooth" });
-  }, [activeId, events]);
-
-  function onScroll() {
-    const el = scrollerRef.current;
-    if (!el || events.length === 0) return;
-    const center = el.scrollLeft + el.clientWidth / 2;
-    let best = events[0]!;
-    let bestDist = Infinity;
-    for (const event of events) {
-      const node = el.querySelector<HTMLElement>(`[data-slide-id="${event.id}"]`);
-      if (!node) continue;
-      const mid = node.offsetLeft + node.clientWidth / 2;
-      const dist = Math.abs(mid - center);
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = event;
-      }
-    }
-    if (best.id !== activeId) onActiveChange(best.id);
-  }
-
-  if (events.length === 0) {
-    return (
-      <div className="iii-feed__slider-empty" style={{ aspectRatio: ratioCss }}>
-        <p>Nothing in {label.toLowerCase()} yet</p>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div
-        ref={scrollerRef}
-        className="iii-feed__slider"
-        role="list"
-        aria-label={label}
-        onScroll={onScroll}
-      >
-        {events.map((event) => (
-          <div
-            key={event.id}
-            data-slide-id={event.id}
-            role="listitem"
-            className={`iii-feed__slide${activeId === event.id ? " is-on" : ""}`}
-            style={{ aspectRatio: ratioCss }}
-          >
-            <EventMedia event={event} className="iii-feed__slide-media" controls />
-          </div>
-        ))}
-      </div>
-      {events.length > 1 ? (
-        <div className="iii-feed__marks" aria-hidden>
-          {events.map((event) => (
-            <button
-              key={event.id}
-              type="button"
-              className={`iii-feed__mark${activeId === event.id ? " is-on" : ""}`}
-              onClick={() => onActiveChange(event.id)}
-              tabIndex={-1}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="iii-feed__marks" aria-hidden />
-      )}
-    </>
-  );
-}
-
 function ProcessCard({
   thread,
   profileHandle,
@@ -189,7 +110,8 @@ function ProcessCard({
       null,
   );
   const [openDetail, setOpenDetail] = useState(false);
-  const lanePagerRef = useRef<HTMLDivElement>(null);
+  const [saved, setSaved] = useState(false);
+  const [liked, setLiked] = useState(false);
 
   const laneEvents = lane === "process" ? thread.processEvents : thread.behindEvents;
   const cover =
@@ -197,39 +119,28 @@ function ProcessCard({
     laneEvents[laneEvents.length - 1] ??
     thread.events[thread.events.length - 1];
 
-  const viewCount =
-    lane === "process" ? thread.processEvents.length : thread.behindEvents.length;
-  const viewMeta =
-    viewCount > 1
-      ? `${viewCount} views · ${ratio.hint}`
-      : viewCount === 1
-        ? `1 view · ${ratio.hint}`
-        : ratio.hint;
+  const counts = demoCounts(thread.id);
+  const likeCount = counts.likes + (liked ? 1 : 0);
+  const activeIndex = Math.max(
+    0,
+    laneEvents.findIndex((e) => e.id === focusId),
+  );
 
-  function onLanePagerScroll() {
-    const el = lanePagerRef.current;
-    if (!el) return;
-    const page = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
-    const next: LaneMode = page >= 1 ? "behind" : "process";
-    if (next !== lane) {
-      setLane(next);
-      const list = next === "process" ? thread.processEvents : thread.behindEvents;
-      const last = list[list.length - 1];
-      if (last) setFocusId(last.id);
-    }
-  }
-
-  function goLane(next: LaneMode) {
+  function selectLane(next: LaneMode) {
     setLane(next);
     const list = next === "process" ? thread.processEvents : thread.behindEvents;
     const last = list[list.length - 1];
     if (last) setFocusId(last.id);
-    const el = lanePagerRef.current;
-    if (!el) return;
-    el.scrollTo({
-      left: next === "behind" ? el.clientWidth : 0,
-      behavior: "smooth",
-    });
+  }
+
+  function onHeroSwipe(direction: "prev" | "next") {
+    if (laneEvents.length < 2) return;
+    const i = activeIndex < 0 ? laneEvents.length - 1 : activeIndex;
+    const next =
+      direction === "next"
+        ? laneEvents[(i + 1) % laneEvents.length]
+        : laneEvents[(i - 1 + laneEvents.length) % laneEvents.length];
+    if (next) setFocusId(next.id);
   }
 
   return (
@@ -246,57 +157,117 @@ function ProcessCard({
           </span>
           <div className="iii-feed__who-text">
             {profileHandle ? <span className="iii-feed__handle">@{profileHandle}</span> : null}
-            <span className="iii-feed__process">{thread.title}</span>
+            <span className="iii-feed__time-inline">{relativeWhen(thread.latestAt)}</span>
           </div>
         </div>
-        <time className="iii-feed__time" dateTime={thread.latestAt}>
-          {relativeWhen(thread.latestAt)}
-        </time>
+        <button type="button" className="iii-feed__menu" aria-label="More" onClick={() => setOpenDetail((v) => !v)}>
+          ···
+        </button>
       </header>
 
-      <div className="iii-feed__lane-switch" role="tablist" aria-label="Process or behind">
+      {/* Big view — locked II.I ratio; swipe / tap edges to move through views */}
+      <div
+        className="iii-feed__hero"
+        style={{ aspectRatio: ratio.css }}
+        onClick={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          onHeroSwipe(x > rect.width / 2 ? "next" : "prev");
+        }}
+        role="img"
+        aria-label={`${lane === "process" ? "Process" : "Behind"} view`}
+      >
+        {cover ? <EventMedia event={cover} className="iii-feed__hero-media" controls /> : null}
+      </div>
+
+      {/* PROCESS strip — vertical dots switch Process↔Behind; thumbs are the story */}
+      <div className="iii-feed__process-block">
         <button
           type="button"
-          role="tab"
-          aria-selected={lane === "process"}
-          className={`iii-feed__lane-tab${lane === "process" ? " is-on" : ""}`}
-          onClick={() => goLane("process")}
+          className="iii-feed__process-kicker"
+          onClick={() => selectLane(lane === "process" ? "behind" : "process")}
+          aria-label={
+            lane === "process" ? "Process — tap to show behind" : "Behind — tap to show process"
+          }
         >
-          Process
+          {lane === "process" ? "Process" : "Behind"}
+        </button>
+
+        <div className="iii-feed__process-row">
+          {/* Vertical dots track the active view — same story as the strip */}
+          <div className="iii-feed__vrail" role="tablist" aria-label="Views in this lane">
+            {(laneEvents.length > 0 ? laneEvents : [null, null]).map((event, i, arr) => (
+              <div key={event?.id ?? `empty-${i}`} className="iii-feed__vrail-step">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={event ? focusId === event.id : false}
+                  className={`iii-feed__vdot${event && focusId === event.id ? " is-on" : ""}`}
+                  onClick={() => {
+                    if (event) setFocusId(event.id);
+                    else selectLane(i === 0 ? "process" : "behind");
+                  }}
+                />
+                {i < arr.length - 1 ? <span className="iii-feed__vline" aria-hidden /> : null}
+              </div>
+            ))}
+          </div>
+
+          <div className="iii-feed__strip" role="list" aria-label={lane === "process" ? "Process" : "Behind"}>
+            {laneEvents.length === 0 ? (
+              <p className="iii-feed__strip-empty">Nothing here yet</p>
+            ) : (
+              laneEvents.map((event, i) => {
+                const last = i === laneEvents.length - 1;
+                const on = focusId === event.id;
+                return (
+                  <div key={event.id} className="iii-feed__strip-item" role="listitem">
+                    <button
+                      type="button"
+                      className={`iii-feed__thumb${on ? " is-on" : ""}`}
+                      onClick={() => setFocusId(event.id)}
+                    >
+                      <EventMedia event={event} className="iii-feed__thumb-media" />
+                    </button>
+                    {!last ? <span className="iii-feed__link" aria-hidden /> : null}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="iii-feed__social">
+        <button
+          type="button"
+          className={`iii-feed__social-btn${liked ? " is-on" : ""}`}
+          onClick={() => setLiked((v) => !v)}
+          aria-label="Like"
+        >
+          <HeartIcon filled={liked} />
+          <span>{likeCount}</span>
+        </button>
+        <button type="button" className="iii-feed__social-btn" aria-label="Comments">
+          <CommentIcon />
+          <span>{counts.comments}</span>
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={lane === "behind"}
-          className={`iii-feed__lane-tab${lane === "behind" ? " is-on" : ""}`}
-          onClick={() => goLane("behind")}
+          className={`iii-feed__social-btn iii-feed__social-btn--end${saved ? " is-on" : ""}`}
+          onClick={() => setSaved((v) => !v)}
+          aria-label="Save"
         >
-          Behind
+          <BookmarkIcon filled={saved} />
         </button>
       </div>
 
-      <div ref={lanePagerRef} className="iii-feed__lane-pager" onScroll={onLanePagerScroll}>
-        <div className="iii-feed__lane-page">
-          <ViewCarousel
-            events={thread.processEvents}
-            ratioCss={ratio.css}
-            activeId={lane === "process" ? focusId : null}
-            onActiveChange={setFocusId}
-            label="Process"
-          />
-        </div>
-        <div className="iii-feed__lane-page">
-          <ViewCarousel
-            events={thread.behindEvents}
-            ratioCss={ratio.css}
-            activeId={lane === "behind" ? focusId : null}
-            onActiveChange={setFocusId}
-            label="Behind"
-          />
-        </div>
-      </div>
-
-      <p className="iii-feed__meta">{viewMeta}</p>
+      {cover?.caption ? (
+        <p className="iii-feed__caption">
+          {profileHandle ? <strong>@{profileHandle} </strong> : null}
+          {cover.caption}
+        </p>
+      ) : null}
 
       <div className="iii-feed__actions">
         <button type="button" className="iii-feed__action" onClick={() => setOpenDetail((v) => !v)}>
@@ -308,13 +279,6 @@ function ProcessCard({
           </Link>
         ) : null}
       </div>
-
-      {cover?.caption ? (
-        <p className="iii-feed__caption">
-          {profileHandle ? <strong>@{profileHandle} </strong> : null}
-          {cover.caption}
-        </p>
-      ) : null}
 
       {openDetail ? (
         <TimelineRail
@@ -329,6 +293,45 @@ function ProcessCard({
         />
       ) : null}
     </article>
+  );
+}
+
+function HeartIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+      <path
+        d="M12 21s-6.5-4.35-9.2-8.1C1.1 10.7 1.4 7.4 3.8 5.7c2-1.4 4.6-.9 6 1 1.4-1.9 4-2.4 6-1 2.4 1.7 2.7 5 1 7.2C18.5 16.65 12 21 12 21z"
+        fill={filled ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+    </svg>
+  );
+}
+
+function CommentIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+      <path
+        d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+    </svg>
+  );
+}
+
+function BookmarkIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+      <path
+        d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.5L6 20V5a1 1 0 0 1 1-1z"
+        fill={filled ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+    </svg>
   );
 }
 
