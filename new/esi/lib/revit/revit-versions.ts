@@ -48,7 +48,7 @@ export function revitEchoSetupFilename(revitYear: SupportedRevitVersion): string
 }
 
 /** Bump when Revit EchoSetup auth / install behavior changes. */
-export const REVIT_ECHO_SETUP_VERSION = "1.1.1";
+export const REVIT_ECHO_SETUP_VERSION = "1.1.2";
 
 export function revitSetupVersionKey(year: SupportedRevitVersion): `revit${SupportedRevitVersion}` {
   return `revit${year}`;
