@@ -7,9 +7,11 @@ import { II1_ASPECT_RATIO } from "@/lib/morpho/post-formats";
 
 type Props = {
   pins?: Ii1Pin[];
+  /** Discover grid: images only, no search field */
+  hideSearch?: boolean;
 };
 
-export function Ii1SearchMasonry({ pins = [] }: Props) {
+export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
@@ -24,21 +26,24 @@ export function Ii1SearchMasonry({ pins = [] }: Props) {
   }, [pins, query]);
 
   return (
-    <section className="ii1-search" aria-label="Search">
-      <div className="ii1-search__bar">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-          <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-        <input
-          type="search"
-          className="ii1-search__input"
-          placeholder="Search work…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search"
-        />
-      </div>
+    <section className="ii1-search" aria-label={hideSearch ? "Discover" : "Search"}>
+      {hideSearch ? null : (
+        <div className="ii1-search__bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <circle cx="11" cy="11" r="6.25" stroke="currentColor" strokeWidth="1.5" />
+            <path d="m16 16 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <input
+            type="search"
+            className="ii1-search__input"
+            placeholder="Search work…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search"
+            autoFocus
+          />
+        </div>
+      )}
 
       <div className="ii1-masonry">
         {filtered.map((pin) => (
