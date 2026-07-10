@@ -5,8 +5,12 @@
  * - Paid beta $20/mo · Head Lead cut $2.50/seat (12.5%)
  * - Goal: 1,000 paid → $20k MRR · $2.5k lead share · ~$17.5k company keep before Stripe
  *
- * Amounts are planning defaults — replace with real invoices in /q8n4x2.
+ * Seed instrument default: YC-style post-money SAFE
+ *   $2.0M ask on $20M post-money ≈ 10% equity given up.
+ *
+ * Amounts are planning defaults — replace with real invoices/receipts in /q8n4x2.
  * Lead payouts post automatically to payroll when marked paid in /admin Lead pay.
+ * Beta Stripe invoice.paid posts automatically to company revenue.
  */
 
 export type UseOfFundsLine = {
@@ -24,12 +28,72 @@ export type SeedProofPoint = {
   why: string;
 };
 
+export type SafeInstrument =
+  | "yc_post_money_safe"
+  | "yc_pre_money_safe"
+  | "priced_equity"
+  | "convertible_note"
+  | "grant"
+  | "other";
+
+export type SafeStatus =
+  | "not_started"
+  | "drafting"
+  | "applied"
+  | "interview"
+  | "offered"
+  | "signed"
+  | "funded"
+  | "passed";
+
+export const SAFE_STATUSES: SafeStatus[] = [
+  "not_started",
+  "drafting",
+  "applied",
+  "interview",
+  "offered",
+  "signed",
+  "funded",
+  "passed",
+];
+
+export const SAFE_INSTRUMENTS: SafeInstrument[] = [
+  "yc_post_money_safe",
+  "yc_pre_money_safe",
+  "priced_equity",
+  "convertible_note",
+  "grant",
+  "other",
+];
+
+const usd = (dollars: number) => Math.round(dollars * 100);
+
+/** $2M / $20M post-money SAFE ≈ 10%. */
+export const SEED_POST_MONEY_VALUATION_CENTS = usd(20_000_000);
+export const SEED_EQUITY_PCT = 10;
+export const SEED_INSTRUMENT: SafeInstrument = "yc_post_money_safe";
+export const DEFAULT_SAFE_STATUS: SafeStatus = "drafting";
+
+export type YcSafeApplication = {
+  instrument: SafeInstrument;
+  post_money_valuation_cents: number;
+  ask_cents: number;
+  equity_pct: number;
+  status: SafeStatus;
+  application_url: string | null;
+  notes: string;
+};
+
 export type SeedPrepPlan = {
   version: string;
   as_of: string;
   thesis: string;
   seed_ask_cents: number;
   seed_ask_label: string;
+  seed_post_money_valuation_cents: number;
+  seed_equity_pct: number;
+  seed_instrument: SafeInstrument;
+  yc_safe: YcSafeApplication;
   runway_months: number;
   target_monthly_burn_cents: number;
   current_monthly_burn_cents: number;
@@ -42,7 +106,13 @@ export type SeedPrepPlan = {
   narrative: string[];
 };
 
-const usd = (dollars: number) => Math.round(dollars * 100);
+export function equityPctFromAskAndValuation(
+  askCents: number,
+  postMoneyValuationCents: number
+): number {
+  if (!postMoneyValuationCents || postMoneyValuationCents <= 0) return 0;
+  return Math.round((askCents / postMoneyValuationCents) * 1000) / 10;
+}
 
 /** Planning defaults for vendors you already pay (edit in Finance after seed). */
 export const SEED_PREP_EXPENSES = [
@@ -53,16 +123,16 @@ export const SEED_PREP_EXPENSES = [
     amount_cents: usd(20),
     billing_cycle: "yearly" as const,
     status: "paid" as const,
-    notes: "Planning default ~$20/yr. Replace with GoDaddy (or registrar) invoice.",
+    notes: "Planning default ~$20/yr. Replace with GoDaddy (or registrar) invoice/receipt URL.",
   },
   {
     vendor: "Supabase",
     category: "database" as const,
     description: "Pro org — test + production projects (Auth, Postgres, storage)",
-    amount_cents: usd(50),
+    amount_cents: usd(75),
     billing_cycle: "monthly" as const,
     status: "paid" as const,
-    notes: "Default: Pro $25 + 2nd Micro compute ~$10 + buffer/overage ≈ $50. Docs note Micro upgrade on esi-test.",
+    notes: "Refreshed Jul 2026: Pro + compute/overage buffer ≈ $75. Attach receipt/invoice URL in ledger.",
   },
   {
     vendor: "Vercel",
@@ -71,25 +141,25 @@ export const SEED_PREP_EXPENSES = [
     amount_cents: usd(20),
     billing_cycle: "monthly" as const,
     status: "paid" as const,
-    notes: "Planning default Vercel Pro seat. Replace with invoice.",
+    notes: "Planning default Vercel Pro seat. Attach receipt URL when paid.",
   },
   {
     vendor: "AI / Cursor",
     category: "ai" as const,
     description: "Cursor + model usage for product development",
-    amount_cents: usd(200),
+    amount_cents: usd(250),
     billing_cycle: "monthly" as const,
     status: "paid" as const,
-    notes: "Heavy builder default. Replace with Cursor / API invoices.",
+    notes: "Refreshed Jul 2026 heavy-builder default. Replace with Cursor / API invoices.",
   },
   {
     vendor: "Stripe",
     category: "payments" as const,
     description: "Processing fees on paid beta (~2.9% + $0.30)",
-    amount_cents: usd(80),
+    amount_cents: usd(120),
     billing_cycle: "usage" as const,
     status: "due" as const,
-    notes: "Early-stage estimate. At 1,000 × $20 MRR fees ≈ $600–700/mo — update as volume grows.",
+    notes: "Refreshed early-beta estimate. At 1,000 × $20 MRR fees ≈ $600–700/mo — update as volume grows. Gross beta cash lands in Revenue tab via Stripe webhooks.",
   },
   {
     vendor: "Resend",
@@ -98,7 +168,7 @@ export const SEED_PREP_EXPENSES = [
     amount_cents: usd(20),
     billing_cycle: "monthly" as const,
     status: "planned" as const,
-    notes: "Planning default. Replace when billed.",
+    notes: "Planning default. Replace when billed; paste receipt URL.",
   },
   {
     vendor: "Google Workspace",
@@ -165,6 +235,11 @@ export const SEED_PREP_MILESTONES = [
     criteria:
       "Extend runway through beta campaign + first enterprise pilots without pausing product. Use if seed timing slips past proof points.",
     notes: "Optional bridge. Prefer converting strong angels into the seed.",
+    valuation_cents: usd(8_000_000),
+    equity_pct: equityPctFromAskAndValuation(usd(150_000), usd(8_000_000)),
+    instrument: "yc_post_money_safe" as const,
+    safe_status: "not_started" as const,
+    safe_doc_url: null as string | null,
   },
   {
     title: "Seed round",
@@ -174,8 +249,13 @@ export const SEED_PREP_MILESTONES = [
     status: "planned" as const,
     sort_order: 30,
     criteria:
-      "Open after July proof: paid demand (path to / retention on 1,000 seats), waitlist momentum, 5–15 enterprise pilots signed or in paperwork, clear unit economics ($20 ARPU, 15% lead share).",
-    notes: "$2.0M · ~18 months runway · see use-of-funds on Finance.",
+      "Open after July proof: paid demand (path to / retention on 1,000 seats), waitlist momentum, 5–15 enterprise pilots signed or in paperwork, clear unit economics ($20 ARPU, 12.5% lead share). Track YC SAFE application status on this milestone.",
+    notes: `$2.0M on $${(SEED_POST_MONEY_VALUATION_CENTS / 100).toLocaleString()} post-money SAFE ≈ ${SEED_EQUITY_PCT}% equity · ~18 months runway · see use-of-funds.`,
+    valuation_cents: SEED_POST_MONEY_VALUATION_CENTS,
+    equity_pct: SEED_EQUITY_PCT,
+    instrument: SEED_INSTRUMENT,
+    safe_status: DEFAULT_SAFE_STATUS,
+    safe_doc_url: null as string | null,
   },
 ] as const;
 
@@ -221,11 +301,12 @@ function buildUseOfFunds(askCents: number): UseOfFundsLine[] {
 export function getSeedPrepPlan(): SeedPrepPlan {
   const seedAsk = usd(2_000_000);
   const runwayMonths = 18;
+  const equityPct = equityPctFromAskAndValuation(seedAsk, SEED_POST_MONEY_VALUATION_CENTS);
   const currentBurn =
-    usd(50) + // supabase
+    usd(75) + // supabase
     usd(20) + // vercel
-    usd(200) + // ai
-    usd(80) + // stripe est
+    usd(250) + // ai
+    usd(120) + // stripe est
     usd(20) + // resend
     usd(14) + // workspace
     Math.round(usd(20) / 12) + // domain
@@ -233,12 +314,25 @@ export function getSeedPrepPlan(): SeedPrepPlan {
     usd(1250); // lead share ramp ($2.50 × ~500)
 
   return {
-    version: "2026-07-seed-v1",
+    version: "2026-07-seed-v2-safe",
     as_of: "2026-07",
     thesis:
-      "Raise a $2.0M seed after July beta proves paid demand, viral waitlist, and enterprise willingness to pay — then fund 18 months to harden product and graduate pricing.",
+      "Raise a $2.0M seed on a YC-style $20M post-money SAFE (~10% equity) after July beta proves paid demand, viral waitlist, and enterprise willingness to pay — then fund 18 months to harden product and graduate pricing.",
     seed_ask_cents: seedAsk,
-    seed_ask_label: "$2.0M seed",
+    seed_ask_label: "$2.0M seed · ~10% on $20M post",
+    seed_post_money_valuation_cents: SEED_POST_MONEY_VALUATION_CENTS,
+    seed_equity_pct: equityPct,
+    seed_instrument: SEED_INSTRUMENT,
+    yc_safe: {
+      instrument: SEED_INSTRUMENT,
+      post_money_valuation_cents: SEED_POST_MONEY_VALUATION_CENTS,
+      ask_cents: seedAsk,
+      equity_pct: equityPct,
+      status: DEFAULT_SAFE_STATUS,
+      application_url: null,
+      notes:
+        "Draft YC post-money SAFE application in parallel with July proof. Update safe_status on the Seed milestone as you apply → interview → offer → sign → fund.",
+    },
     runway_months: runwayMonths,
     target_monthly_burn_cents: Math.round(seedAsk / runwayMonths),
     current_monthly_burn_cents: currentBurn,
@@ -278,13 +372,20 @@ export function getSeedPrepPlan(): SeedPrepPlan {
         target: "OOO/desktop reliability + Chronicle retention in beta lounge feedback",
         why: "Seed buys scale; product must already work for design teams.",
       },
+      {
+        id: "safe",
+        label: "YC SAFE readiness",
+        target: "Application drafted; valuation/ask/% locked; counsel review of post-money SAFE",
+        why: "Instrument clarity speeds closes once proof points land.",
+      },
     ],
     narrative: [
-      "You are already paying for the company stack (domain, Supabase, Vercel, AI). Finance tracks that burn as the baseline.",
+      "You are already paying for the company stack (domain, Supabase, Vercel, AI). Finance tracks that burn as the baseline — refresh monthly defaults and paste receipt URLs on each paid line.",
       "July beta is the proof campaign: scarce $20 seats, Head Leads paid from revenue ($2.50/seat), waitlist as marketing, enterprise as a parallel close track.",
+      "When beta payments start, Stripe invoice.paid auto-posts to the Revenue tab. When you mark Head Leads paid, payroll OPEX posts at the same time — attach payment receipts on those rows.",
       "At goal: $20k MRR → $2.5k lead share → $17.5k company keep before Stripe. Lead pay posts to payroll OPEX when marked paid.",
       "Friends & family ($150k) is an optional bridge if seed timing slips — not a substitute for proof points.",
-      "Seed ask: $2.0M for ~18 months. Use of funds prioritizes product/engineering (45%), then GTM (20%), with runway buffer so you do not raise mid-build.",
+      `Seed ask: $2.0M on $${(SEED_POST_MONEY_VALUATION_CENTS / 100).toLocaleString()} post-money YC SAFE ≈ ${equityPct}% equity for ~18 months. Use of funds prioritizes product/engineering (45%), then GTM (20%), with runway buffer so you do not raise mid-build.`,
     ],
   };
 }

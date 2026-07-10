@@ -19,6 +19,7 @@ import {
   findUserIdByStripeCustomerId,
   upsertUserSubscription,
 } from "@/lib/db/subscriptions";
+import { createCompanyRevenue } from "@/lib/db/company-finance";
 import type { SubscriptionStatus } from "@/types/billing";
 
 let stripeClient: Stripe | null = null;
@@ -514,6 +515,39 @@ export async function handleStripeWebhook(
           props: { invoice_id: invoice.id },
           subscription_status: subscription.status,
         });
+      }
+
+      // Route beta cash into company revenue ledger (idempotent on invoice id).
+      // Runs alongside Head Lead payroll OPEX when you mark leads paid.
+      try {
+        const amountPaid =
+          typeof invoice.amount_paid === "number" ? invoice.amount_paid : Number(invoice.total ?? 0);
+        if (amountPaid > 0 && invoice.id) {
+          const receivedOn = invoice.status_transitions?.paid_at
+            ? new Date(invoice.status_transitions.paid_at * 1000).toISOString().slice(0, 10)
+            : new Date().toISOString().slice(0, 10);
+          await createCompanyRevenue({
+            source: "stripe",
+            category: "beta_subscription",
+            description: `Beta subscription · ${invoice.billing_reason ?? "invoice"}`,
+            amount_cents: amountPaid,
+            currency: (invoice.currency ?? "usd").toUpperCase(),
+            received_on: receivedOn,
+            stripe_invoice_id: invoice.id,
+            stripe_subscription_id: subscription.id,
+            stripe_customer_id:
+              typeof invoice.customer === "string"
+                ? invoice.customer
+                : invoice.customer?.id ?? null,
+            user_id: userId ?? null,
+            invite_code_id: inviteCodeId ?? null,
+            cohort_id: subscription.metadata.cohort_id ?? null,
+            invoice_url: invoice.hosted_invoice_url ?? invoice.invoice_pdf ?? null,
+            notes: `Auto-posted from Stripe invoice.paid · sub ${subscription.id}`,
+          });
+        }
+      } catch {
+        // Ledger table may be missing pre-migration; never fail the webhook.
       }
       break;
     }

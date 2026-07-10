@@ -8,9 +8,11 @@ Pays Head Beta Leads **$2.50 from each recruit’s $20** while the subscription 
 Member pays $20/mo (Stripe)
   → invite_codes.cohort_id = HBL-01 (etc.)
   → user_subscriptions.invite_code_id
+  → Stripe invoice.paid → esi_company_revenue (beta cash in)
   → Admin “Accrue this month” snapshots active recruits × $2.50
   → status: releasable (as_you_go) OR held until pod = 100 (pod_complete)
   → “Mark paid” → Venmo/ACH/etc. + esi_company_expenses (category: payroll)
+       · optional invoice_url = payment receipt
 ```
 
 | Split | Amount |
