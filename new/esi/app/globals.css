@@ -7287,6 +7287,14 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   color: var(--esi-text);
 }
 
+.esi-public-profile__morpho-lede {
+  margin: 0.55rem 0 0;
+  max-width: 34rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--esi-text-muted);
+}
+
 .esi-public-profile__feed-title {
   margin: 0 0 1rem;
   font-size: 0.72rem;

@@ -2445,9 +2445,21 @@ html:has(.esi-waitlist-page) body {
 }
 
 .esi-pricing__beta-code-note {
-  margin: 0.65rem 0 0;
-  font-size: 0.78rem;
+  margin: 0.85rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
   text-align: center;
-  color: var(--esi-text-muted, #666);
+  color: var(--esi-text, rgba(255, 255, 255, 0.88));
+}
+
+.esi-pricing__beta-code-note a {
+  color: var(--esi-text, #fff);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.esi-pricing__beta-code-note a:hover {
+  opacity: 0.85;
 }
 

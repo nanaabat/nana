@@ -5,10 +5,10 @@ import type { ProfileMoment } from "@/types/profile";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import { chroniclePhaseForMoment } from "@/lib/portfolio/chronicle-phases";
-import { ProfileFlipCarouselFeed } from "@/components/feed/ProfileFlipCarouselFeed";
 import { PublicVaultMachineEmbed } from "@/components/feed/PublicVaultMachineEmbed";
 import { ChronicleTimelapse } from "@/components/feed/ChronicleTimelapse";
 import { FramedImage } from "@/components/ui/ImageFrameEditor";
+import { MORPHO_ACTIVITY_BY_ID } from "@/lib/copy/morpho";
 
 type PortfolioFeedProps = {
   moments: PortfolioFeedMoment[];
@@ -44,13 +44,13 @@ function relativeWhen(iso: string): string {
 function kindLabel(kind: ProfileMoment["kind"]): string {
   switch (kind) {
     case "media":
-      return "Photo";
+      return MORPHO_ACTIVITY_BY_ID.morphe.name;
     case "project":
-      return "Chronicle";
+      return MORPHO_ACTIVITY_BY_ID.morphosis.name;
     case "live":
       return "Live";
     case "behind":
-      return "BTS";
+      return MORPHO_ACTIVITY_BY_ID.morphreel.name;
     default:
       return "Moment";
   }
@@ -99,23 +99,9 @@ export function PortfolioFeed({
     );
   }
 
-  if (feedContext === "profile") {
-    return (
-      <ProfileFlipCarouselFeed
-        moments={moments}
-        emptyTitle={emptyTitle}
-        emptyBody={emptyBody}
-        onDelete={onDelete}
-        vaultLinkOverride={vaultLinkOverride}
-        profileHandle={profileHandle}
-        isOwner={isOwner}
-        onMediaPositionChange={onMediaPositionChange}
-      />
-    );
-  }
-
   const feedClass = `esi-portfolio-feed esi-portfolio-feed--instagram esi-portfolio-feed--${feedContext}`;
   const isExplore = feedContext === "explore";
+  const isProfile = feedContext === "profile";
 
   return (
     <div className={feedClass} role="list">
@@ -213,7 +199,7 @@ export function PortfolioFeed({
             <div className="esi-ig-post__actions">
               {vaultHref && !(isChronicle && isExplore) ? (
                 <Link href={vaultHref} className="esi-ig-post__action">
-                  Open vault
+                  {isProfile ? "Morphback" : "Open vault"}
                 </Link>
               ) : null}
               {isOwner && isChronicle ? (
@@ -223,7 +209,7 @@ export function PortfolioFeed({
               ) : null}
               {isExplore && itemHandle ? (
                 <Link href={`/u/${itemHandle}`} className="esi-ig-post__action">
-                  Profile
+                  Morpho
                 </Link>
               ) : null}
               <button
@@ -249,11 +235,9 @@ export function PortfolioFeed({
                 ) : null}
                 {moment.caption}
               </p>
-              {isExplore ? (
-                <time className="esi-ig-post__time" dateTime={moment.createdAt}>
-                  {relativeWhen(moment.createdAt)}
-                </time>
-              ) : null}
+              <time className="esi-ig-post__time" dateTime={moment.createdAt}>
+                {relativeWhen(moment.createdAt)}
+              </time>
             </div>
 
             {onDelete && !isSyntheticProjectMoment(moment.id) ? (
