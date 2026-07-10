@@ -35,6 +35,10 @@ public class OooRhinoPlugin : PlugIn
         try
         {
             Client = new OooHttpClient(baseUrl);
+            OooHttpClient.LocalPoolPut = (projectId, hash, bytes) =>
+                LocalGeometryPool.Put(projectId, hash, bytes);
+            OooHttpClient.LocalPoolGet = (projectId, hash) =>
+                LocalGeometryPool.TryGet(projectId, hash, out var bytes) ? bytes : null;
             CaptureService.Initialize();
             MaterialCaptureService.Initialize();
             RhinoDoc.EndOpenDocument += OnEndOpenDocument;

@@ -77,6 +77,35 @@ public static class EsiPlatformClient
 
     public static string ConfigFilePath() => Path.Combine(ConfigDir(), "config.json");
 
+    public static string OrwdSetupFilePath() => Path.Combine(ConfigDir(), "orwd-setup.json");
+
+    /// <summary>Legacy path from early Forward Setup builds.</summary>
+    public static string ForwardSetupFilePath() => Path.Combine(ConfigDir(), "forward-setup.json");
+
+    /// <summary>True when ORWD Setup wrote ~/.esi/orwd-setup.json (or legacy forward-setup.json).</summary>
+    public static bool IsOrwdConfigured
+    {
+        get
+        {
+            foreach (var path in new[] { OrwdSetupFilePath(), ForwardSetupFilePath() })
+            {
+                try
+                {
+                    if (File.Exists(path) && new FileInfo(path).Length > 10)
+                        return true;
+                }
+                catch
+                {
+                    // ignore
+                }
+            }
+            return false;
+        }
+    }
+
+    /// <summary>@deprecated Prefer <see cref="IsOrwdConfigured"/>.</summary>
+    public static bool IsForwardConfigured => IsOrwdConfigured;
+
     public static string TokenFilePath() => Path.Combine(ConfigDir(), "access_token");
 
     public static string? AccessToken
@@ -368,6 +397,12 @@ public static class EsiPlatformClient
                     ["actor_label"] = string.IsNullOrWhiteSpace(entry.Actor) ? "Owner" : entry.Actor,
                     ["record_id"] = entry.RecordId,
                     ["timeline_id"] = entry.TimelineId,
+                    ["branch_kind"] = string.IsNullOrEmpty(entry.TimelineId)
+                        || string.Equals(entry.TimelineId, "tl_main", StringComparison.Ordinal)
+                        ? "main"
+                        : entry.TimelineId.StartsWith("tl_explore_", StringComparison.Ordinal)
+                            ? "orwd_explore"
+                            : "branch",
                 },
             });
         }
@@ -497,6 +532,51 @@ public static class EsiPlatformClient
         var resp = await http.PostAsJsonAsync("api/ooo/chronicle/moments", body, JsonOptions, ct)
             .ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>List mirrored chronicle moments for a vault (survives Core wipes).</summary>
+    public static async Task<EsiMomentDto[]> FetchMomentsAsync(
+        string vaultId,
+        string? timelineId = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)
+            || string.IsNullOrWhiteSpace(vaultId))
+            return Array.Empty<EsiMomentDto>();
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return Array.Empty<EsiMomentDto>();
+
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        var url = $"api/ooo/chronicle/moments?vault_id={Uri.EscapeDataString(vaultId)}";
+        if (!string.IsNullOrWhiteSpace(timelineId))
+            url += $"&timeline_id={Uri.EscapeDataString(timelineId)}";
+
+        var resp = await http.GetAsync(url, ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) return Array.Empty<EsiMomentDto>();
+
+        var payload = await resp.Content.ReadFromJsonAsync<EsiMomentsResponse>(JsonOptions, ct)
+            .ConfigureAwait(false);
+        return payload?.Moments ?? Array.Empty<EsiMomentDto>();
+    }
+
+    public sealed class EsiMomentDto
+    {
+        [JsonPropertyName("record_id")] public string RecordId { get; set; } = "";
+        [JsonPropertyName("timeline_id")] public string TimelineId { get; set; } = "tl_main";
+        [JsonPropertyName("label")] public string? Label { get; set; }
+        [JsonPropertyName("actor")] public string? Actor { get; set; }
+        [JsonPropertyName("command")] public string? Command { get; set; }
+        [JsonPropertyName("branch_label")] public string? BranchLabel { get; set; }
+        [JsonPropertyName("recorded_at")] public string? RecordedAt { get; set; }
+    }
+
+    private sealed class EsiMomentsResponse
+    {
+        [JsonPropertyName("moments")] public EsiMomentDto[]? Moments { get; set; }
     }
 
     public static void EmitDisconnect()

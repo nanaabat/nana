@@ -46,6 +46,8 @@ public class HistoryPanel : Panel, IPanel
 
     private readonly Button _renameBranch = new() { Text = "Rename", ToolTip = "Give this branch a creative name (or OooRenameBranch in the command line)." };
     private readonly Button _mergeBranch = new() { Text = "Merge ↑", ToolTip = "Fold this branch into its parent (OooMergeBranch)." };
+    private readonly Button _newExplore = new() { Text = "New explore", ToolTip = "ORWD 2A — branch from main Now (OooNewExplore)." };
+    private readonly Button _returnToMain = new() { Text = "Return to main", ToolTip = "Exit explore — restore main latest (OooReturnToMain)." };
 
     private bool _suppressPreview;
 
@@ -67,6 +69,8 @@ public class HistoryPanel : Panel, IPanel
 
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
+        _newExplore.Visible = OooRhinoFeature.ForwardEnabled;
+        _returnToMain.Visible = OooRhinoFeature.ForwardEnabled;
 
         _hint = new Label
         {
@@ -130,6 +134,8 @@ public class HistoryPanel : Panel, IPanel
         _branch.SelectedKeyChanged += (_, _) => OnBranchChanged();
         _renameBranch.Click += (_, _) => OnRenameBranch();
         _mergeBranch.Click += (_, _) => OnMergeBranch();
+        _newExplore.Click += (_, _) => OnNewExplore();
+        _returnToMain.Click += (_, _) => OnReturnToMain();
 
         var branchRow = new StackLayout
         {
@@ -137,6 +143,15 @@ public class HistoryPanel : Panel, IPanel
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
             Items = { new Label { Text = "Branch:" }, _branch, _renameBranch, _mergeBranch },
+        };
+
+        var forwardRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Visible = OooRhinoFeature.ForwardEnabled,
+            Items = { _newExplore, _returnToMain },
         };
 
 
@@ -165,34 +180,24 @@ public class HistoryPanel : Panel, IPanel
 
 
 
+        // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
+        // sizes it to all rows and Rhino clips the panel with no scrollbar.
         Content = new StackLayout
-
         {
-
             Orientation = Orientation.Vertical,
-
             Padding = 8,
-
             Spacing = 6,
-
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Items =
-
             {
-
                 new Label { Text = "OOO History", Font = SystemFonts.Bold() },
-
                 _hint,
-
                 _status,
-
                 branchRow,
-
-                _grid,
-
+                forwardRow,
+                new StackLayoutItem(_grid, VerticalAlignment.Stretch) { Expand = true },
                 actionRow,
-
             },
-
         };
 
 
@@ -397,6 +402,11 @@ public class HistoryPanel : Panel, IPanel
             _mergeBranch.Visible = tree.Count > 1;
             _mergeBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
                                    && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
+            if (OooRhinoFeature.ForwardEnabled)
+            {
+                _newExplore.Enabled = !string.IsNullOrEmpty(session.ProjectId);
+                _returnToMain.Enabled = !TimelineFamily.IsRoot(session.TimelineId);
+            }
             _suppressBranch = false;
         }
         catch
@@ -449,6 +459,48 @@ public class HistoryPanel : Panel, IPanel
         _status.Text = result.Ok
             ? $"Married into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} — {result.MomentsFolded} moment(s)"
             : $"Merge failed: {result.Error}";
+        if (result.Ok)
+            RefreshHistory();
+    }
+
+    private void OnReturnToMain()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        var result = ExploreService.ReturnToMain(doc, session, plugin.Client);
+        _status.Text = result.Ok
+            ? "Returned to main timeline latest."
+            : $"Return to main failed: {result.Error}";
+        if (result.Ok)
+            RefreshHistory();
+    }
+
+    private void OnNewExplore()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        var result = ExploreService.CreateFromCurrent(doc, session, plugin.Client, interactiveName: true);
+        _status.Text = result.Ok
+            ? $"Explore \"{result.DisplayName}\" — edit here; main stays safe."
+            : $"New explore failed: {result.Error}";
         if (result.Ok)
             RefreshHistory();
     }
@@ -611,7 +663,7 @@ public class HistoryPanel : Panel, IPanel
 
             PopulateBranches(plugin.Client, session);
 
-            var history = BranchHistory.LoadForDisplay(plugin.Client, session.ProjectId!, session.TimelineId);
+            var history = RecoverHistory.LoadMerged(plugin.Client, session.ProjectId!, session.TimelineId);
 
             session.TimelineHead = history.TimelineHead;
 
