@@ -389,7 +389,7 @@ export function momentsToIi1Posts(
   if (opts?.prependDemo) {
     return [...II1_DEMO_POSTS, ...mapped];
   }
-  if (mapped.length === 0 && opts?.includeDemoWhenEmpty !== false) {
+  if (mapped.length === 0 && opts?.includeDemoWhenEmpty === true) {
     return II1_DEMO_POSTS;
   }
   return mapped;

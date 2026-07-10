@@ -44,8 +44,8 @@ export function PortfolioFeed({
   });
 
   const posts = momentsToIi1Posts(withAuthor, {
-    prependDemo: feedContext === "explore" || prependDemo,
-    includeDemoWhenEmpty: true,
+    prependDemo: prependDemo,
+    includeDemoWhenEmpty: false,
   });
 
   if (posts.length === 0) {
