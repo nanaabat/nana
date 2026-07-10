@@ -1,13 +1,32 @@
 "use client";
 
-import { FloatingIsle2DScene } from "@/components/landing-aba/fashion-collab/FloatingIsle2DScene";
+import { GAME_WORLD_MEDIA } from "@/lib/product/game-world-media";
 import type { CSSProperties } from "react";
 
 const OPTIONS = [
-  { id: "keep", label: "Keep v40", sub: "Ship the classic build", variant: "v40" as const },
-  { id: "merge", label: "Merge", sub: "Combine both worlds", variant: "split" as const },
-  { id: "ship", label: "Ship v80", sub: "Go with the new line", variant: "v80" as const },
-];
+  {
+    id: "keep",
+    label: "Ship golden hour",
+    sub: "Warm final look",
+    kind: "single" as const,
+    src: GAME_WORLD_MEDIA.posters.final,
+  },
+  {
+    id: "merge",
+    label: "Compare looks",
+    sub: "Same shot · two finals",
+    kind: "split" as const,
+    left: GAME_WORLD_MEDIA.posters.final,
+    right: GAME_WORLD_MEDIA.posters.finalSnow,
+  },
+  {
+    id: "ship",
+    label: "Ship snow pass",
+    sub: "Cold final look",
+    kind: "single" as const,
+    src: GAME_WORLD_MEDIA.posters.finalSnow,
+  },
+] as const;
 
 type Props = {
   slide: number;
@@ -50,13 +69,13 @@ export function CompareOptionsCarousel({ slide, visible }: Props) {
               }
             >
               <div className="esi-neo-carousel__card-preview">
-                {opt.variant === "split" ? (
+                {opt.kind === "split" ? (
                   <div className="esi-neo-carousel__split">
-                    <FloatingIsle2DScene variant="v40" />
-                    <FloatingIsle2DScene variant="v80" />
+                    <img className="esi-neo-carousel__card-media" src={opt.left} alt="" draggable={false} />
+                    <img className="esi-neo-carousel__card-media" src={opt.right} alt="" draggable={false} />
                   </div>
                 ) : (
-                  <FloatingIsle2DScene variant={opt.variant} />
+                  <img className="esi-neo-carousel__card-media" src={opt.src} alt="" draggable={false} />
                 )}
               </div>
               <div className="esi-neo-carousel__card-copy">
