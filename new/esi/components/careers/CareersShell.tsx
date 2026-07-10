@@ -18,6 +18,7 @@ export function CareersShell({ children, variant = "index" }: Props) {
           </EsiHomeLink>
           <nav className="esi-careers-page__nav" aria-label="Site">
             <Link href="/">Home</Link>
+            <Link href="/beta-leads">Head Leads</Link>
             <Link href="/pricing">Pricing</Link>
             <Link href="/login">Sign in</Link>
           </nav>
