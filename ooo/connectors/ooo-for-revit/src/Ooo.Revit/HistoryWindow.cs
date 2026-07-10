@@ -15,8 +15,11 @@ public sealed class HistoryWindow : Window
     private readonly string _docKey;
     private readonly UIDocument _uiDoc;
     private readonly ListView _list = new();
+    private readonly ScrollViewer _scroll = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Visible };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
     private readonly Button _refresh = new() { Content = "Refresh", Margin = new Thickness(0, 0, 8, 0) };
+    private readonly Button _scrollUp = new() { Content = "\u25B2", Width = 28, Margin = new Thickness(0, 0, 4, 0), ToolTip = "Scroll up" };
+    private readonly Button _scrollDown = new() { Content = "\u25BC", Width = 28, Margin = new Thickness(0, 0, 8, 0), ToolTip = "Scroll down" };
     private readonly Button _land = new() { Content = "Land here", Margin = new Thickness(0, 0, 8, 0) };
     private readonly Button _landHead = new() { Content = "Latest", Margin = new Thickness(0, 0, 8, 0) };
 
@@ -27,8 +30,8 @@ public sealed class HistoryWindow : Window
         _uiDoc = uiDoc;
         _docKey = DocumentSession.DocumentKey(uiDoc.Document.PathName, uiDoc.Document.Title);
 
-        Title = "OOO History — Revit";
-        Width = 420;
+        Title = "OOO History - Revit";
+        Width = 440;
         Height = 520;
         Background = System.Windows.Media.Brushes.WhiteSmoke;
 
@@ -36,12 +39,16 @@ public sealed class HistoryWindow : Window
         _landHead.Visibility = OooRevitFeature.LandEnabled ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
         _refresh.Click += (_, _) => Refresh();
+        _scrollUp.Click += (_, _) => ScrollHistory(-1);
+        _scrollDown.Click += (_, _) => ScrollHistory(1);
         _land.Click += (_, _) => LandSelected();
         _landHead.Click += (_, _) => LandHead();
         _list.SelectionChanged += (_, _) => UpdateStatusSelection();
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8) };
         buttons.Children.Add(_refresh);
+        buttons.Children.Add(_scrollUp);
+        buttons.Children.Add(_scrollDown);
         buttons.Children.Add(_land);
         buttons.Children.Add(_landHead);
 
@@ -50,19 +57,37 @@ public sealed class HistoryWindow : Window
         grid.Columns.Add(new GridViewColumn { Header = "Label", DisplayMemberBinding = new System.Windows.Data.Binding("Label"), Width = 180 });
         grid.Columns.Add(new GridViewColumn { Header = "Actor", DisplayMemberBinding = new System.Windows.Data.Binding("Actor"), Width = 80 });
         _list.View = grid;
+        ScrollViewer.SetVerticalScrollBarVisibility(_list, ScrollBarVisibility.Auto);
+        _scroll.Content = _list;
 
         var root = new DockPanel { Margin = new Thickness(8) };
         DockPanel.SetDock(buttons, Dock.Top);
         DockPanel.SetDock(_status, Dock.Bottom);
         root.Children.Add(buttons);
         root.Children.Add(_status);
-        root.Children.Add(_list);
+        root.Children.Add(_scroll);
 
         Content = root;
         Loaded += (_, _) => Refresh();
     }
 
     public void RefreshFromHost() => Refresh();
+
+    private void ScrollHistory(int delta)
+    {
+        if (_rows.Count == 0) return;
+
+        var idx = _list.SelectedIndex;
+        if (idx < 0) idx = delta > 0 ? 0 : _rows.Count - 1;
+        else idx = Math.Max(0, Math.Min(_rows.Count - 1, idx + delta));
+
+        _list.SelectedIndex = idx;
+        _list.Focus();
+        if (_list.SelectedItem is not null)
+            _list.ScrollIntoView(_list.SelectedItem);
+
+        _scroll.ScrollToVerticalOffset(Math.Max(0, _scroll.VerticalOffset + (delta * 24)));
+    }
 
     private void Refresh()
     {
@@ -72,7 +97,7 @@ public sealed class HistoryWindow : Window
         {
             _rows = new List<HistoryRow>();
             _list.ItemsSource = null;
-            _status.Text = "Not connected — run OooConnect.";
+            _status.Text = "Not connected - run Connect or edit geometry to auto-connect.";
             return;
         }
 
@@ -90,7 +115,7 @@ public sealed class HistoryWindow : Window
             }).Reverse().ToList();
 
             _list.ItemsSource = _rows;
-            _status.Text = $"{_rows.Count} record(s) — head: {ShortId(history.TimelineHead)}";
+            _status.Text = $"{_rows.Count} record(s) - head: {ShortId(history.TimelineHead)}";
         }
         catch (Exception ex)
         {
@@ -125,14 +150,14 @@ public sealed class HistoryWindow : Window
     {
         if (!OooRevitFeature.LandEnabled)
         {
-            _status.Text = "Land is off — set OOO_MVP1B=1.";
+            _status.Text = "Land is off - set OOO_MVP1B=1.";
             return;
         }
 
         var session = DocumentSession.ForDocument(_docKey);
         var result = LandService.ApplySpatial(_uiDoc.Document, session, recordId);
         _status.Text = result.Ok
-            ? $"Landed @ {ShortId(recordId)} — {result.Applied} element(s) updated."
+            ? $"Landed @ {ShortId(recordId)} - {result.Applied} element(s) updated."
             : $"Land failed: {result.Error}";
         Refresh();
     }
@@ -143,12 +168,12 @@ public sealed class HistoryWindow : Window
         {
             var session = DocumentSession.ForDocument(_docKey);
             session.ViewingRecordId = row.RecordId;
-            _status.Text = $"Selected {ShortId(row.RecordId)} — {row.Label}";
+            _status.Text = $"Selected {ShortId(row.RecordId)} - {row.Label}";
         }
     }
 
     private static string ShortId(string? id) =>
-        string.IsNullOrEmpty(id) ? "—" : id.Length > 12 ? id.Substring(id.Length - 12) : id;
+        string.IsNullOrEmpty(id) ? "-" : id.Length > 12 ? id.Substring(id.Length - 12) : id;
 
     private static string FormatTimestamp(string ts)
     {

@@ -144,10 +144,17 @@ public static class ConnectService
     {
         foreach (var element in CollectLocatableElements(doc))
         {
-            if (!RevitLocationUtil.TryGetMatrix(element, out var matrix)) continue;
-            var nativeRef = RecordBuilder.RevitNativeRef(element.UniqueId);
-            var resolved = client.ResolveNodeAsync(projectId, nativeRef).GetAwaiter().GetResult();
-            session.SetElement(element.UniqueId, resolved.NodeId, matrix, element.Id.Value);
+            try
+            {
+                if (!RevitLocationUtil.TryGetMatrix(element, out var matrix)) continue;
+                var nativeRef = RecordBuilder.RevitNativeRef(element.UniqueId);
+                var resolved = client.ResolveNodeAsync(projectId, nativeRef).GetAwaiter().GetResult();
+                session.SetElement(element.UniqueId, resolved.NodeId, matrix, element.Id.Value);
+            }
+            catch
+            {
+                // Skip grids, reference geometry, and other non-standard locatable elements.
+            }
         }
     }
 

@@ -46,9 +46,8 @@ public static class CaptureService
         var doc = e.GetDocument();
         var docKey = DocumentSession.DocumentKey(doc.PathName, doc.Title);
         var session = DocumentSession.ForDocument(docKey);
-        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture) return;
+        if (session.SuppressCapture) return;
         if (OooRevitApplication.Instance.Client is null) return;
-        if (string.IsNullOrEmpty(session.TimelineHead)) return;
 
         var pending = GetPending(docKey);
         foreach (var id in e.GetAddedElementIds())
@@ -95,6 +94,13 @@ public static class CaptureService
 
         var docKey = DocumentSession.DocumentKey(doc.PathName, doc.Title);
         if (!PendingByDoc.TryGetValue(docKey, out var pending) || !pending.Dirty) return;
+
+        if (OooRevitFeature.AutoConnectOnEdit)
+        {
+            var session = DocumentSession.ForDocument(docKey);
+            if (string.IsNullOrEmpty(session.ProjectId) && !ConnectService.Connect(doc, quiet: true))
+                return;
+        }
 
         pending.Dirty = false;
         FlushPending(doc, docKey, pending);

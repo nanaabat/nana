@@ -28,4 +28,11 @@ public static class OooRevitFeature
             Environment.GetEnvironmentVariable("OOO_NO_AUTO_CONNECT"),
             "1",
             StringComparison.Ordinal);
+
+    /// <summary>Connect when the user first edits geometry (even before saving the .rvt).</summary>
+    public static bool AutoConnectOnEdit =>
+        !string.Equals(
+            Environment.GetEnvironmentVariable("OOO_NO_AUTO_CONNECT_ON_EDIT"),
+            "1",
+            StringComparison.Ordinal);
 }
