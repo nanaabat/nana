@@ -90,11 +90,12 @@ Implied average burn if spent evenly: **~$111k/mo** over 18 months (hires ramp; 
 1. Apply migrations:
    - `20260709160000_company_finance.sql`
    - `20260710180000_ledger_safe_revenue.sql` (valuation / SAFE columns + `esi_company_revenue`)
+   - `20260710190000_admin_finance_receipts.sql` (private bucket for receipt images)
 2. Open **`/q8n4x2`** (also linked from Admin → “Open ledger”). `/finance` redirects here.  
 3. Click **Apply seed-prep defaults** (confirm refresh to pull valuation, ~10% equity, YC SAFE status, refreshed monthly burn).  
 4. Click **Refresh this month** when a new calendar month starts.  
 5. Edit the **Seed** milestone: post-money valuation, equity %, instrument, SAFE application status, doc URL.  
-6. Paste **invoice / receipt URLs** on expenses (and when marking Head Leads paid).  
+6. Paste **invoice / receipt URLs** or **upload a Venmo screenshot** on expenses (and when marking Head Leads paid).  
 7. Watch **Revenue** fill from Stripe as beta payments land.
 
 ---
