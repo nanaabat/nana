@@ -1,6 +1,6 @@
 # Seed prep — how much to raise & why
 
-**Audience:** founder + team admins (`/finance`)  
+**Audience:** founder + team admins (opaque ledger at `/q8n4x2`)  
 **Model version:** `2026-07-seed-v1` in `lib/finance/seed-prep.ts`  
 **Grounded in:** [JULY_BETA_GROWTH_PROGRAM.md](JULY_BETA_GROWTH_PROGRAM.md)
 
@@ -22,7 +22,7 @@
 
 ### 1. Current company burn (already paying)
 
-Planning defaults in Finance (replace with invoices):
+Planning defaults in the ledger (replace with invoices):
 
 | Vendor | Cadence | Planning $ |
 |--------|---------|------------|
@@ -77,11 +77,21 @@ Implied average burn if spent evenly: **~$111k/mo** over 18 months (hires ramp; 
 ## How to use the team platform
 
 1. Apply migration `20260709160000_company_finance.sql` if not already.  
-2. Open **`/finance`** (also linked from Admin → “Open Finance”).  
+2. Open **`/q8n4x2`** (also linked from Admin → “Open ledger”). `/finance` redirects here.  
 3. Click **Apply seed-prep defaults** (fills burn + raise ladder; overwrites $0 / refreshes planning rows).  
 4. Edit each expense to match **real invoices**.  
 5. Update **Raised** on milestones as capital lands.  
-6. Use the **Seed prep** panel for deck numbers; keep Finance as the live source of truth.
+6. Use the **Seed prep** panel for deck numbers; keep the ledger as the live source of truth.
+
+---
+
+## Live URLs
+
+- Production (after promote): `https://tryesi.com/q8n4x2`
+- Admin beta: `https://p4x2q8.tryesi.com/q8n4x2`
+- Test: `https://esi-test.vercel.app/q8n4x2`
+
+Sign in with an `ESI_ADMIN_EMAILS` / team-admin account. Non-admins see Restricted.
 
 ---
 
@@ -90,11 +100,3 @@ Implied average burn if spent evenly: **~$111k/mo** over 18 months (hires ramp; 
 - Not a priced cap table or SAFE template.  
 - Not tax/accounting software.  
 - Planning defaults will diverge from invoices — always prefer the ledger over this doc once you edit amounts.
-
-## Live URLs
-
-- Production (after promote): `https://tryesi.com/finance`
-- Admin beta: `https://p4x2q8.tryesi.com/finance`
-- Test: `https://esi-test.vercel.app/finance`
-
-Sign in with an `ESI_ADMIN_EMAILS` / team-admin account. Non-admins see Restricted.
