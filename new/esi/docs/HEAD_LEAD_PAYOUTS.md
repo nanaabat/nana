@@ -1,0 +1,60 @@
+# Head Lead payout system
+
+Pays Head Beta Leads **$2.50 from each recruit’s $20** while the subscription is active. Ties into company Finance as **payroll OPEX**.
+
+## How money moves
+
+```
+Member pays $20/mo (Stripe)
+  → invite_codes.cohort_id = HBL-01 (etc.)
+  → user_subscriptions.invite_code_id
+  → Admin “Accrue this month” snapshots active recruits × $2.50
+  → status: releasable (as_you_go) OR held until pod = 100 (pod_complete)
+  → “Mark paid” → Venmo/ACH/etc. + esi_company_expenses (category: payroll)
+```
+
+| Split | Amount |
+|-------|--------|
+| Lead | $2.50 (12.5%) |
+| Esi | $17.50 (87.5%) |
+| Full pod (100) | $250/mo to that lead |
+| 1,000 seats | $2,500 lead share · $17,500 company keep (before Stripe fees) |
+
+## Payout policies
+
+| Policy | When they receive money |
+|--------|-------------------------|
+| **as_you_go** (default) | Each month’s accrual is **releasable** immediately — pay weekly/biweekly from the ledger |
+| **pod_complete** | Accrual is **held** until that lead has ≥100 active attributed recruits, then releasable |
+
+Both still **earn** $2.50 per active recruit every month. The policy only controls **when cash goes out**.
+
+## Setup checklist
+
+1. Apply migration: `supabase/migrations/20260710120000_head_lead_payouts.sql`
+2. Admin → **Lead pay** → create 10 leads with cohorts `HBL-01` … `HBL-10`
+3. Seed invite codes with matching `cohort_id` (non-complimentary, not reusable)
+4. Members checkout with those codes (existing Stripe flow)
+5. Weekly: **Accrue this month** → **Mark paid** for releasable rows
+6. `/finance` shows payroll expenses automatically
+
+## APIs
+
+| Method | Path | Action |
+|--------|------|--------|
+| GET | `/api/admin/head-leads` | Dashboard (live pods + ledger + budget totals) |
+| POST | `/api/admin/head-leads` | `{ lead: {...} }` create · `{ action: "accrue" }` · `{ action: "update", id, patch }` |
+| POST | `/api/admin/head-leads/payouts/:id/pay` | Mark paid + post payroll expense (`force: true` overrides held) |
+
+## Budget / OPEX link
+
+- Seed prep burn includes a planned **Head Beta Lead shares** payroll line (`lib/finance/seed-prep.ts`) at $2.50 economics.
+- Every **Mark paid** creates a real `esi_company_expenses` row (`category: payroll`, `status: paid`) so monthly burn and runway stay honest.
+- Lead share is **funded from beta MRR**, not from seed cash — seed cash covers infra, legal, and GTM beyond the MRR-funded field team.
+
+## Related
+
+- Program: [`JULY_BETA_GROWTH_PROGRAM.md`](JULY_BETA_GROWTH_PROGRAM.md)
+- Contract brief: [`HEAD_BETA_LEAD_CONTRACT_BRIEF.md`](HEAD_BETA_LEAD_CONTRACT_BRIEF.md)
+- Public apply: `/beta-leads`
+- Stripe beta: [`esi-paid-beta-stripe-setup.md`](esi-paid-beta-stripe-setup.md)

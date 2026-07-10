@@ -1,5 +1,5 @@
 /* ============================================================
-   Admin console — uses workspace theme tokens (--esi-*).
+   Admin console uses workspace theme tokens (--esi-*).
    Inside .esi-workspace, light/dark follow workspace-landing-theme.css.
    ============================================================ */
 
@@ -11,7 +11,7 @@
   --admin-text: var(--esi-text);
   --admin-muted: var(--esi-text-muted);
   --admin-faint: var(--esi-text-muted);
-  --admin-live: #22a06b;
+  --admin-live: var(--esi-text);
   --admin-draft: #c77800;
   max-width: 74rem;
   margin: 0 auto;
@@ -31,6 +31,14 @@
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+.esi-admin__hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
 }
 
 .esi-admin__eyebrow {
@@ -91,7 +99,7 @@
   gap: 0.4rem;
   margin-top: 1.25rem;
   padding: 0.3rem;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--admin-border);
   background: var(--admin-surface);
   width: fit-content;
@@ -104,7 +112,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--admin-muted);
-  border-radius: 0.6rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 0.5rem 0.95rem;
   font-size: 0.84rem;
   font-weight: 500;
@@ -171,7 +179,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border-radius: 0.6rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--admin-border-strong);
   background: var(--admin-surface-2);
   color: var(--admin-text);
@@ -276,7 +284,7 @@
 .esi-admin-stat {
   position: relative;
   border: 1px solid var(--admin-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 0.95rem 1rem 1rem;
   background: var(--admin-surface);
   overflow: hidden;
@@ -330,7 +338,7 @@
 
 .esi-admin__panel {
   border: 1px solid var(--admin-border);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 1.1rem 1.15rem 1.2rem;
   background: var(--admin-surface);
   margin-bottom: 0.85rem;
@@ -795,7 +803,7 @@
   border: 1px solid var(--admin-border);
   background: var(--admin-surface);
   color: var(--admin-text);
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   padding: 0.5rem 0.6rem;
   font-size: 0.85rem;
   font-family: inherit;
@@ -941,7 +949,7 @@
 .esi-landing-card__pill {
   display: inline-flex;
   padding: 0.22rem 0.6rem;
-  border-radius: 0;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
   border: 1px solid var(--admin-border);
   background: var(--admin-surface);
   font-size: 0.64rem;
@@ -1120,4 +1128,189 @@
 
 .esi-admin--team-chat-page .esi-admin__team-chat .esi-beta-slack {
   max-height: calc(100vh - 11rem);
+}
+
+/* ----------------------------- Company finance ----------------------------- */
+
+.esi-admin-finance {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.esi-admin-finance__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.esi-admin-finance__switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.esi-admin-finance__row-side {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.esi-admin-finance__milestone .esi-admin-bar__track {
+  margin-top: 0.45rem;
+  max-width: 14rem;
+}
+
+.esi-admin-finance__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.esi-admin-finance__form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--admin-muted);
+}
+
+.esi-admin-finance__row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+@media (max-width: 640px) {
+  .esi-admin-finance__row2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-admin-publish__form select,
+.esi-admin-finance__form select {
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+  font-family: inherit;
+}
+
+.esi-admin-publish__form select:focus,
+.esi-admin-finance__form select:focus {
+  outline: none;
+  border-color: var(--admin-text);
+}
+
+.esi-admin-beta-status.is-paid,
+.esi-admin-beta-status.is-hit,
+.esi-admin-beta-status.is-closed,
+.esi-admin-beta-status.is-active {
+  color: var(--admin-live);
+}
+
+.esi-admin-beta-status.is-due,
+.esi-admin-beta-status.is-planned {
+  color: var(--admin-draft);
+}
+
+.esi-admin-beta-status.is-canceled,
+.esi-admin-beta-status.is-missed {
+  color: var(--admin-faint);
+}
+
+.esi-admin-finance__seed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.esi-admin-finance__thesis {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--admin-text);
+  max-width: 52rem;
+}
+
+.esi-admin-finance__seed-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 1.1rem;
+}
+
+@media (max-width: 900px) {
+  .esi-admin-finance__seed-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-admin-finance__ladder {
+  margin: 0 0 0.75rem;
+  padding-left: 1.1rem;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--admin-muted);
+}
+
+.esi-admin-finance__ladder strong {
+  color: var(--admin-text);
+}
+
+.esi-admin-finance__fund-detail {
+  margin: 0.28rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--admin-faint);
+}
+
+.esi-admin-finance__proof {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.65rem;
+}
+
+.esi-admin-finance__proof li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 0.65rem;
+  background: var(--admin-surface);
+}
+
+.esi-admin-finance__proof strong {
+  font-size: 0.8rem;
+  color: var(--admin-text);
+}
+
+.esi-admin-finance__proof span {
+  font-size: 0.76rem;
+  color: var(--admin-muted);
+  line-height: 1.4;
+}
+
+.esi-admin-finance__proof em {
+  font-size: 0.7rem;
+  font-style: normal;
+  color: var(--admin-faint);
+  line-height: 1.4;
+}
+
+.esi-admin-finance__narrative {
+  margin: 0.25rem 0 0;
+  padding-left: 1.15rem;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--admin-muted);
 }

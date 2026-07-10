@@ -150,7 +150,7 @@ jobs:
           EXPECTED_ILLUSTRATOR_VERSION: ${{ steps.vercel_meta.outputs.expected_illustrator_version }}
           EXPECTED_UNIFIED_VERSION: ${{ steps.vercel_meta.outputs.expected_unified_version }}
         run: |
-          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /api/illustrator/setup/version /api/echo/hosts; do
+          for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /api/illustrator/setup/version /api/echo/hosts /finance; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "https://esi-test.vercel.app${path}")
             if [ "$code" = "404" ]; then
               echo "FAIL: ${path} still 404 after deploy"
