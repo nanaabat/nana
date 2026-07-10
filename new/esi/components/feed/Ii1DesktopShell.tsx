@@ -1,7 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { createSupabaseBrowserClient } from "@/lib/db/client";
+import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 
 export type Ii1NavId = "home" | "search" | "explore" | "activity" | "profile" | "create";
@@ -49,7 +52,7 @@ const LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = 
   },
   {
     id: "explore",
-    href: "/explore/search",
+    href: "/explore/discover",
     label: "Explore",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -107,34 +110,158 @@ const LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = 
   },
 ];
 
-export function Ii1DesktopShell({ children, active = "home" }: Props) {
+function activeFromPath(pathname: string | null): Ii1NavId | null {
+  if (!pathname) return null;
+  if (pathname === "/explore" || pathname === "/explore/") return "home";
+  if (pathname.startsWith("/explore/search")) return "search";
+  if (pathname.startsWith("/explore/discover")) return "explore";
+  if (pathname.startsWith("/explore/activity")) return "activity";
+  if (pathname.startsWith("/explore/profile") || pathname.startsWith("/u/")) return "profile";
+  if (pathname.startsWith("/explore/create")) return "create";
+  return null;
+}
+
+const MENU_LINKS = [
+  { href: "/studio", label: "Time machine" },
+  { href: "/account/profile", label: "Account settings" },
+  { href: "/account/plan", label: "Plan" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/begin", label: "Begin with Esi" },
+] as const;
+
+export function Ii1DesktopShell({ children, active }: Props) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const resolved = activeFromPath(pathname) ?? active ?? "home";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const menuId = useId();
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function check() {
+      try {
+        const res = await fetch("/api/profile", { credentials: "include" });
+        if (!cancelled) setSignedIn(res.ok);
+      } catch {
+        if (!cancelled) setSignedIn(false);
+      }
+    }
+    void check();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    function onPointer(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onPointer);
+    };
+  }, [menuOpen]);
+
+  async function signOut() {
+    try {
+      if (isSupabaseConfigured()) {
+        const supabase = createSupabaseBrowserClient();
+        await supabase.auth.signOut();
+      }
+    } catch {
+      // continue
+    }
+    setMenuOpen(false);
+    router.push("/");
+    router.refresh();
+  }
+
   return (
     <div className="ii1-app">
       <aside className="ii1-nav" aria-label="II.I">
-        <p className="ii1-nav__brand">
+        <Link href="/explore" className="ii1-nav__brand" aria-label={`${II1_BRAND.mark} home`}>
           <span className="ii1-nav__mark">{II1_BRAND.mark}</span>
           <span className="ii1-nav__tag">{II1_BRAND.tagline}</span>
-        </p>
+        </Link>
 
         <nav className="ii1-nav__links">
           {LINKS.map((link) => (
             <Link
               key={link.id}
               href={link.href}
-              className={`ii1-nav__link${active === link.id ? " is-active" : ""}`}
+              className={`ii1-nav__link${resolved === link.id ? " is-active" : ""}`}
               aria-label={link.label}
-              aria-current={active === link.id ? "page" : undefined}
+              aria-current={resolved === link.id ? "page" : undefined}
             >
               <NavIcon label={link.label}>{link.icon}</NavIcon>
             </Link>
           ))}
         </nav>
 
-        <button type="button" className="ii1-nav__menu" aria-label="Menu">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-        </button>
+        <div className="ii1-nav__menu-wrap" ref={menuRef}>
+          <button
+            type="button"
+            className={`ii1-nav__menu${menuOpen ? " is-open" : ""}`}
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+
+          {menuOpen ? (
+            <div id={menuId} className="ii1-nav__panel" role="menu">
+              {MENU_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="ii1-nav__panel-link"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <div className="ii1-nav__panel-sep" aria-hidden />
+              {signedIn ? (
+                <button
+                  type="button"
+                  className="ii1-nav__panel-link ii1-nav__panel-link--btn"
+                  role="menuitem"
+                  onClick={() => void signOut()}
+                >
+                  Sign out
+                </button>
+              ) : (
+                <Link
+                  href={`/login?next=${encodeURIComponent(pathname || "/explore")}`}
+                  className="ii1-nav__panel-link"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Sign in
+                </Link>
+              )}
+            </div>
+          ) : null}
+        </div>
       </aside>
 
       <div className="ii1-app__body">{children}</div>
