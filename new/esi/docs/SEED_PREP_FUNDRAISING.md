@@ -35,6 +35,7 @@ Planning defaults in the ledger (refresh monthly; paste **invoice / receipt URLs
 | Adobe | monthly | **$21.24** (Venmo Jul 2026) |
 | Higgsfield | monthly | **$19.00** (Venmo Jul 2026) |
 | GitHub Actions | monthly | **$20.00** budget / spending limit |
+| Cloud authentication | monthly | **$10.00** |
 | Stripe fees | usage | ~$120 early (scales with MRR) |
 | Resend | monthly | ~$20 planned |
 | Google Workspace | monthly | ~$14 planned |
