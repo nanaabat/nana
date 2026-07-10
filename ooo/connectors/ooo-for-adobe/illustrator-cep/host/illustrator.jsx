@@ -115,3 +115,53 @@ function echoListPaths() {
     return echoJson({ error: String(e) });
   }
 }
+
+function echoFindPathByUuid(doc, uuid) {
+  function walk(item) {
+    if (item.typename === "PathItem" && String(item.uuid) === uuid) return item;
+    if (item.typename === "GroupItem") {
+      for (var i = 0; i < item.pageItems.length; i++) {
+        var found = walk(item.pageItems[i]);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+  for (var j = 0; j < doc.pageItems.length; j++) {
+    var f = walk(doc.pageItems[j]);
+    if (f) return f;
+  }
+  return null;
+}
+
+function echoApplyMatrices(payloadJson) {
+  try {
+    var payload = eval("(" + payloadJson + ")");
+    if (!payload || !payload.assignments) return echoJson({ error: "bad_payload" });
+    if (app.documents.length === 0) return echoJson({ error: "no_doc" });
+    var doc = app.activeDocument;
+    var applied = 0;
+    var skipped = 0;
+    for (var i = 0; i < payload.assignments.length; i++) {
+      var row = payload.assignments[i];
+      var item = echoFindPathByUuid(doc, row.uuid);
+      if (!item) {
+        skipped++;
+        continue;
+      }
+      var m = row.matrix;
+      var mtx = item.matrix;
+      mtx.mValueA = m[0];
+      mtx.mValueB = m[1];
+      mtx.mValueC = m[2];
+      mtx.mValueD = m[3];
+      mtx.mValueTX = m[4];
+      mtx.mValueTY = m[5];
+      item.matrix = mtx;
+      applied++;
+    }
+    return echoJson({ applied: applied, skipped: skipped });
+  } catch (e) {
+    return echoJson({ error: String(e) });
+  }
+}
