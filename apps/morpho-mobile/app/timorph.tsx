@@ -104,7 +104,7 @@ export default function TimorphScreen() {
     <View style={styles.screen}>
       <Text style={styles.title}>{MORPHO_ACTIVITY.timorph}</Text>
       <Text style={styles.lede}>
-        Stamp you + this moment into Apraba. Public moments appear on your Morphreel and Morphline.
+        Stamp you + this moment into Morpho. Public moments appear on your Morphreel and Morphline.
       </Text>
 
       <View style={styles.row}>
@@ -150,7 +150,7 @@ export default function TimorphScreen() {
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {done ? <Text style={styles.ok}>Posted. Check your Apraba page.</Text> : null}
+      {done ? <Text style={styles.ok}>Posted. Check your Morpho page.</Text> : null}
 
       <Pressable style={styles.primary} onPress={() => void submit()} disabled={busy}>
         {busy ? (

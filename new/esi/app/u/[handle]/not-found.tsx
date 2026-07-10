@@ -8,7 +8,7 @@ export default function MorphoProfileNotFound() {
       <div className="esi-public-profile__ambient" aria-hidden />
       <div className="morpho-not-found__inner">
         <p className="morpho-not-found__brand">{MORPHO_BRAND.app}</p>
-        <h1 className="morpho-not-found__title">This Apraba page isn’t public yet</h1>
+        <h1 className="morpho-not-found__title">This Morpho page isn’t public yet</h1>
         <p className="morpho-not-found__body">
           Pages appear at <code>/u/handle</code> after onboarding is complete. Check the handle, or
           explore people already sharing their process.

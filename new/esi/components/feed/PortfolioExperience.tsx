@@ -226,8 +226,8 @@ export function PortfolioExperience({
           {isPublic ? (
             <MorphlineTimeline
               moments={feedMoments}
-              emptyTitle="Nothing here yet"
-              emptyBody="When they post, it shows up here — like a feed."
+              emptyTitle="No processes yet"
+              emptyBody="When moments are shared, they show up as linked process strips."
               profileHandle={profile.handle}
               profileAvatarUrl={profile.avatarUrl}
               vaultLinkOverride={vaultLinkOverride}

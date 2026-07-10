@@ -14,7 +14,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: "#0c0c0d" },
         }}
       >
-        <Stack.Screen name="index" options={{ title: "Apraba" }} />
+        <Stack.Screen name="index" options={{ title: "Morpho" }} />
         <Stack.Screen name="sign-in" options={{ title: "Sign in" }} />
         <Stack.Screen name="timorph" options={{ title: "Timorph" }} />
       </Stack>

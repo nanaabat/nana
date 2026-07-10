@@ -40,7 +40,7 @@ export default function HomeScreen() {
       const state = await fetchProfile();
       setProfile(state.public);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load Apraba");
+      setError(e instanceof Error ? e.message : "Could not load Morpho");
     } finally {
       setLoading(false);
     }
@@ -96,7 +96,7 @@ export default function HomeScreen() {
 
       {publicUrl ? (
         <Pressable style={styles.secondary} onPress={() => void Linking.openURL(publicUrl)}>
-          <Text style={styles.secondaryText}>Open your Apraba page</Text>
+          <Text style={styles.secondaryText}>Open your Morpho page</Text>
         </Pressable>
       ) : null}
 

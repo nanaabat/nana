@@ -1,113 +1,55 @@
-# Apraba vocabulary
+# Morpho vocabulary
 
-**Apraba** is the public app: person + process — for everyone who makes anything (a day, a style, a dress, a product).  
+**Morpho** is the working name for the public app: person + process — for everyone who makes anything.  
 Canonical definitions: [`lib/copy/morpho.ts`](../lib/copy/morpho.ts).
 
-**Esi** remains the time machine (desk, vault, Chronicle). Apraba is how the world meets the person behind the becoming.
+**Esi** remains the time machine (desk, vault, Chronicle). Morpho is how the world meets the person behind the becoming.
+
+> Brand name is still open — Morpho is the placeholder until a better word lands.
 
 ---
 
-## Brand
+## Brand (placeholder)
 
 | | |
 |--|--|
-| App | **Apraba** |
+| App | **Morpho** (TBD) |
 | Tagline | Person. Process. Becoming. |
 | Lede | See the person, and travel the line of how it became — day, style, dress, or anything you make. |
-
-Everyday: *“Open their Apraba.”* / *“I’m on Apraba.”*
-
-Activity words inside Apraba: Morphline, Morphreel, Morphron, Timorph, etc.
 
 ---
 
 ## Activities (not alternate product names)
 
-These terms describe **what you do** inside Morpho.
-
 | Term | Role | What you do | Everyday speech |
 |------|------|-------------|-----------------|
-| **Morphron** | Person + process as one scrubbable becoming-line | Open someone’s Morphron; scrub through who they were while they made it | “Scrub their Morphron.” / “Morphron that day.” |
-| **Morphosis** | The becoming itself — start → now (good, bad, obvious) | Watch how something turned into what it is | “Watch the morphosis.” |
-| **Morphback** | Jump to an earlier moment in the process | Travel back to a week, a save, a mood | “Morph back to week 2.” |
-| **Morphreel** | A short process story — you + the work, in order | Capture and drop a reel of the journey | “Drop a Morphreel.” |
-| **Morphline** | Linked timeline of events under the same process | Walk the line; each moment connects to the next | “Walk their Morphline.” |
-| **Morphe** | The form at a point in time — as it was then | Land on a specific shape or version | “That’s the morphe from Paris.” |
-| **Timorph** | The capture act — stamp you + this moment into Morpho | Phone action: take the pic or video as you go | “Timorph it.” |
+| **Morphron** | Person + process as one scrubbable becoming-line | Open someone’s Morphron | “Scrub their Morphron.” |
+| **Morphosis** | The becoming itself | Watch how something turned into what it is | “Watch the morphosis.” |
+| **Morphback** | Jump to an earlier moment | Travel back | “Morph back to week 2.” |
+| **Morphreel** | A short process story | Capture and drop a reel | “Drop a Morphreel.” |
+| **Morphline** | Linked process strips on the public page | Walk the line; open Process \| Behind | “Walk their Morphline.” |
+| **Morphe** | The form at a point in time | Land on a version | “That’s the morphe from Paris.” |
+| **Timorph** | The capture act | Phone: take the pic/video | “Timorph it.” |
 
 ---
 
-## Nesting
+## How the public page works (not an IG feed clone)
 
-```
-Morpho (activities inside Apraba)
- └── Morphron (person + process as one thing you can scrub)
-      ├── Morphline (linked timeline — events under the same process)
-      │    ├── Morphosis (watching the becoming)
-      │    ├── Morphe (a single form / checkpoint)
-      │    └── Morphback (jump to an earlier point)
-      └── Morphreel (a short story cut from the line)
- Timorph = how new moments enter (phone capture)
-```
+1. **Process strips** — each process is a horizontal row of linked media (colored line through the shots). Process 1 and Process 2 stay separate even on the same day.
+2. **Open a strip** → **Process | Behind** side by side (the work + how they got there).
+3. Media: images, sketches, drawings, video — anything.
 
-**How you see it in the public feed**
+Explore can still be a discovery grid later. The profile Morphline is strips + graph, not a generic post feed.
 
-The public Apraba page and Explore are a **normal social feed** — vertical posts you scroll (avatar, media, caption, time), like Instagram / TikTok.
-
-- Same process posts can sit next to each other with a soft lightning link (almost invisible).
-- Tap **View process** (or the process name) → sheet opens with the horizontal linked strip + **Process | Behind**.
-- That strip/graph is the model underneath — not what you stare at while scrolling the feed.
-
-Explore = discovery feed across people. Profile Morphline = that person’s feed.
+Sketch / Build / Refine stay on studio/dashboard — not on the public page.
 
 ---
 
-## Product grammar
-
-| Term | Job |
-|------|-----|
-| **Timorph** | capture |
-| **Morphreel** | share a slice |
-| **Morphline** | follow a linked process timeline |
-| **Morphron** | follow a person through their work |
-| **Morphback** | time travel |
-| **Morphe** | land on a form |
-| **Morphosis** | feel the becoming |
-
----
-
-## Locked distinctions
-
-Do not blur these in UI or marketing:
-
-| Pair | Rule |
-|------|------|
-| **Morphron** vs **Morphline** | Morphron = the *person* through time; Morphline = the *process* as a linked timeline. |
-| **Morphreel** vs **Morphosis** | Morphreel = a *posted story*; Morphosis = the *experience* of watching change. |
-| **Timorph** vs **Morphback** | Timorph *adds* a moment; Morphback *returns* to one. |
-| **Morphe** vs **Morphosis** | Morphe = the thing at a *point*; Morphosis = the whole *becoming*. |
-
----
-
-## Apraba ↔ Esi
+## Morpho ↔ Esi
 
 | Layer | Name | Role |
 |-------|------|------|
-| Studio memory | **Esi** (+ OOO / Chronicle) | Desk, vault, saves, time machine for the work |
-| Public world | **Apraba** | Person + linked process; phone capture; for everyone |
+| Studio memory | **Esi** | Desk, vault, Chronicle |
+| Public world | **Morpho** (name TBD) | Person + linked process; phone capture |
 
-Bridge: vault memory and Chronicle power the process; Apraba is how the world meets the person behind it.
-
-Related: [`docs/ooo-vocabulary.md`](ooo-vocabulary.md).
-
----
-
-## Phone app (Timorph)
-
-Expo app lives at [`apps/morpho-mobile`](../../apps/morpho-mobile). Same Apraba vocabulary:
-
-- Sign in with the Esi account (Supabase Bearer)
-- **Timorph** posts to `POST /api/moments`
-- Public moments appear on `/u/[handle]` Morphreel + Morphline
-
-Default API target while publishing: staging `https://m7k9n2.tryesi.com`.
+Phone: [`apps/morpho-mobile`](../../apps/morpho-mobile) — Timorph → `POST /api/moments`.
