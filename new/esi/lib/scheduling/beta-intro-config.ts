@@ -41,12 +41,12 @@ export function getBetaIntroSchedulerConfig(): BetaIntroSchedulerConfig {
   return {
     hosts: parseHosts(),
     timezone: env.ESI_BETA_SCHEDULER_TIMEZONE?.trim() || "America/New_York",
-    slotMinutes: parseIntEnv(env.ESI_BETA_SCHEDULER_SLOT_MINUTES, 30),
+    slotMinutes: parseIntEnv(env.ESI_BETA_SCHEDULER_SLOT_MINUTES, 60),
     startHour: parseIntEnv(env.ESI_BETA_SCHEDULER_START_HOUR, 9),
-    endHour: parseIntEnv(env.ESI_BETA_SCHEDULER_END_HOUR, 17),
+    endHour: parseIntEnv(env.ESI_BETA_SCHEDULER_END_HOUR, 21),
     weekdays: parseWeekdays(),
-    horizonDays: parseIntEnv(env.ESI_BETA_SCHEDULER_HORIZON_DAYS, 21),
-    maxSlots: parseIntEnv(env.ESI_BETA_SCHEDULER_MAX_SLOTS, 48),
+    horizonDays: parseIntEnv(env.ESI_BETA_SCHEDULER_HORIZON_DAYS, 7),
+    maxSlots: parseIntEnv(env.ESI_BETA_SCHEDULER_MAX_SLOTS, 84),
   };
 }
 

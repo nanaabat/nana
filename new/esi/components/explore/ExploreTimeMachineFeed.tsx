@@ -1,14 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChronicleRail } from "@/components/feed/ChronicleRail";
 import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
-import {
-  CHRONICLE_PHASES,
-  chroniclePhaseForMoment,
-  filterMomentsByPhase,
-  type ChroniclePhase,
-} from "@/lib/portfolio/chronicle-phases";
+import { II1_BRAND } from "@/lib/morpho/post-formats";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 
 type Props = {
@@ -16,52 +9,24 @@ type Props = {
 };
 
 export function ExploreTimeMachineFeed({ items }: Props) {
-  const [activePhase, setActivePhase] = useState<ChroniclePhase | "ALL">("ALL");
-
-  const phaseCounts = useMemo(() => {
-    const counts: Partial<Record<ChroniclePhase, number>> = {};
-    for (const m of items) {
-      const phase = chroniclePhaseForMoment(m);
-      counts[phase] = (counts[phase] ?? 0) + 1;
-    }
-    return counts;
-  }, [items]);
-
-  const filtered = useMemo(
-    () => filterMomentsByPhase(items, activePhase),
-    [items, activePhase],
-  );
-
   return (
     <section className="esi-explore-feed" aria-labelledby="explore-feed-heading">
       <div className="esi-explore-feed__head">
+        <p className="esi-explore-feed__mark">{II1_BRAND.mark}</p>
         <h2 id="explore-feed-heading" className="esi-explore-feed__title">
           Feed
         </h2>
         <p className="esi-explore-feed__lede">
-          Scrub vault timelines in the viewport photos, videos, and chronicle versions from designers.
+          Finished work up front — slide the process rail for design and behind the scenes.
         </p>
       </div>
 
-      <ChronicleRail
-        activePhase={activePhase}
-        onPhaseChange={setActivePhase}
-        momentCounts={phaseCounts}
-      />
-
       <PortfolioFeed
-        moments={filtered}
-        emptyTitle={
-          activePhase === "ALL"
-            ? "No public work yet"
-            : `No ${activePhase.toLowerCase()} moments in the feed`
-        }
-        emptyBody={
-          activePhase === "ALL"
-            ? "When designers publish vaults and moments, they appear here in chronological order."
-            : `Try another Chronicle phase ${CHRONICLE_PHASES.join(", ")}.`
-        }
+        moments={items}
+        emptyTitle="No public work yet"
+        emptyBody="When designers publish moments, they appear here. Until then, explore the II.I card with demo process lanes."
         feedContext="explore"
+        prependDemo
       />
     </section>
   );

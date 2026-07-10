@@ -24,8 +24,8 @@ const ACT2_END = 0.82;
 
 /**
  * Act 1 tops dock on your desktop.
- * Act 2 James's desktop; bottoms scroll-draw (all 3) then hold.
- * Act 3 devices meet → transfer → full looks on both screens.
+ * Act 2 James's desktop; bottoms scroll-draw then hold.
+ * Act 3 devices meet -> transfer -> full looks on both screens.
  */
 export function FashionCollabStageLight({ progress }: Props) {
   const p = progress;
@@ -89,11 +89,11 @@ export function FashionCollabStageLight({ progress }: Props) {
   return (
     <div className={stageClass} style={style}>
       <p className="esi-fc-film-caption esi-fc-film-caption--tops" style={{ opacity: captionTops }}>
-        <span className="esi-fc-film-caption__strong">You sketch the tops.</span>{" "}
-        <span className="esi-fc-film-caption__soft">Louis Vuitton. Waist up.</span>
+        <span className="esi-fc-film-caption__strong">You sketch the dresses.</span>{" "}
+        <span className="esi-fc-film-caption__soft">Full silhouette. Floor to hem.</span>
       </p>
       <p className="esi-fc-film-caption esi-fc-film-caption--james" style={{ opacity: captionJames }}>
-        <span className="esi-fc-film-caption__strong">James sketches the bottoms.</span>{" "}
+        <span className="esi-fc-film-caption__strong">James sketches the shoes.</span>{" "}
         <span className="esi-fc-film-caption__soft">Another screen. Another branch.</span>
       </p>
       <p className="esi-fc-film-caption esi-fc-film-caption--merge" style={{ opacity: captionMerge }}>
@@ -125,7 +125,7 @@ export function FashionCollabStageLight({ progress }: Props) {
           enter={jamesEnter}
           join={devicesJoin}
           hold={bottomsHold}
-          title={mergeDone > 0.4 ? "timeline.branch" : "james.sketch"}
+          title={mergeDone > 0.4 ? "timeline.unified" : "james.sketch"}
         >
           <div className="esi-fc-james-sketch-stack">
             {jamesFullLook ? (

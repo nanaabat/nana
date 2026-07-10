@@ -176,11 +176,11 @@ export function AdminBetaProgramHub({
             </div>
             <div>
               <p className="esi-admin__panel-note">Head Leads</p>
-              <p className="esi-admin__panel-title">{dash?.totals.active_leads ?? "—"} / 10</p>
+              <p className="esi-admin__panel-title">{dash?.totals.active_leads ?? "-"} / 10</p>
             </div>
             <div>
               <p className="esi-admin__panel-note">Attributed active</p>
-              <p className="esi-admin__panel-title">{dash?.totals.active_recruits ?? "—"}</p>
+              <p className="esi-admin__panel-title">{dash?.totals.active_recruits ?? "-"}</p>
             </div>
           </div>
 
@@ -221,13 +221,13 @@ export function AdminBetaProgramHub({
 
           <ul className="esi-admin-finance__ladder" style={{ marginTop: "1.5rem" }}>
             <li>
-              <strong>Public</strong> — /beta-leads, /beta, /waitlist
+              <strong>Public</strong>: /beta-leads, /beta, /waitlist
             </li>
             <li>
-              <strong>Private</strong> — this hub (payouts, invites, overview, access)
+              <strong>Private</strong>: this hub (payouts, invites, overview, access)
             </li>
             <li>
-              <strong>Restricted</strong> — /lead (Head Leads), host calendar, lounge members
+              <strong>Restricted</strong>: /lead (Head Leads), host calendar, lounge members
             </li>
             <li>
               <Link href="/beta-leads">Open public Head Lead page →</Link>

@@ -56,20 +56,22 @@ export function LandingNeoFeature() {
 
   useEffect(() => {
     if (!ready) return;
-    if (isLandingFreshLoad()) return;
 
     const run = () => {
       updateProgress();
+      /* Always honor deep-link — even on fresh load (otherwise hash lands on a blank intro frame). */
       if (window.location.hash === "#neo-compare" || window.location.hash === "#story-fork") {
-        scrollToBeat(0.68);
+        scrollToBeat(isLandingFreshLoad() ? 0.22 : 0.68);
       }
     };
     run();
     const t = window.setTimeout(run, 120);
     const t2 = window.setTimeout(run, 480);
+    const t3 = window.setTimeout(run, 900);
     return () => {
       window.clearTimeout(t);
       window.clearTimeout(t2);
+      window.clearTimeout(t3);
     };
   }, [ready, updateProgress, scrollToBeat]);
 

@@ -1,6 +1,9 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getBetaIntroSchedulerConfig } from "@/lib/scheduling/beta-intro-config";
-import { resolveHostForSlot } from "@/lib/scheduling/beta-intro-slots";
+import {
+  listAvailableIntroSlots,
+  resolveHostForSlot,
+} from "@/lib/scheduling/beta-intro-slots";
 
 export type BetaIntroBookingRow = {
   id: string;
@@ -49,6 +52,10 @@ export async function getIntroBookingById(id: string): Promise<BetaIntroBookingR
   return (data as BetaIntroBookingRow | null) ?? null;
 }
 
+/**
+ * Shared booking path for /beta and /join-beta.
+ * Uses the same confirmed pool + unique (host, starts_at) so slots cannot double-book.
+ */
 export async function createIntroBooking(params: {
   applicantEmail: string;
   startsAt: string;
@@ -67,20 +74,37 @@ export async function createIntroBooking(params: {
     return { ok: false, reason: "invalid_slot" };
   }
 
+  const startsIso = startsAt.toISOString();
   const endsAt = new Date(startsAt.getTime() + config.slotMinutes * 60 * 1000);
   const applicantEmail = params.applicantEmail.trim().toLowerCase();
 
   const existing = await listConfirmedIntroBookings(new Date().toISOString());
   if (!existing) return { ok: false, reason: "not_configured" };
 
-  const hostEmail = resolveHostForSlot(startsAt.toISOString(), existing);
+  // Reject if this exact start is already taken by any host (shared calendar).
+  if (existing.some((b) => b.starts_at === startsIso)) {
+    return { ok: false, reason: "slot_unavailable" };
+  }
+
+  // Also require the slot to still appear in the open list (business hours + lead time).
+  // Wide horizon so /beta (this week) and /join-beta (next week) share one conflict pool.
+  const open = listAvailableIntroSlots(
+    existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
+    new Date(),
+    { startOffsetDays: 0, horizonDays: Math.max(21, config.horizonDays + 14) },
+  );
+  if (!open.some((s) => s.startsAt === startsIso)) {
+    return { ok: false, reason: "slot_unavailable" };
+  }
+
+  const hostEmail = resolveHostForSlot(startsIso, existing);
   if (!hostEmail) return { ok: false, reason: "slot_unavailable" };
 
   const { data, error } = await admin
     .from("beta_intro_bookings")
     .insert({
       host_email: hostEmail,
-      starts_at: startsAt.toISOString(),
+      starts_at: startsIso,
       ends_at: endsAt.toISOString(),
       applicant_email: applicantEmail,
       status: "confirmed",
@@ -145,14 +169,19 @@ export async function createOfficeBooking(params: {
   const existing = await listConfirmedIntroBookings(new Date().toISOString());
   if (!existing) return { ok: false, reason: "not_configured" };
 
-  const hostEmail = resolveHostForSlot(startsAt.toISOString(), existing);
+  const startsIso = startsAt.toISOString();
+  if (existing.some((b) => b.starts_at === startsIso)) {
+    return { ok: false, reason: "slot_unavailable" };
+  }
+
+  const hostEmail = resolveHostForSlot(startsIso, existing);
   if (!hostEmail) return { ok: false, reason: "slot_unavailable" };
 
   const { data, error } = await admin
     .from("beta_intro_bookings")
     .insert({
       host_email: hostEmail,
-      starts_at: startsAt.toISOString(),
+      starts_at: startsIso,
       ends_at: endsAt.toISOString(),
       applicant_email: memberEmail,
       member_user_id: params.memberUserId,

@@ -3,17 +3,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
-import { ChronicleRail } from "@/components/feed/ChronicleRail";
 import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
 import { PublicProfileHero } from "@/components/feed/PublicProfileHero";
 import { PublicPulseStrip } from "@/components/feed/PublicPulseStrip";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
-import {
-  CHRONICLE_PHASES,
-  chroniclePhaseForMoment,
-  filterMomentsByPhase,
-  type ChroniclePhase,
-} from "@/lib/portfolio/chronicle-phases";
+import { II1_BRAND } from "@/lib/morpho/post-formats";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
 type PortfolioExperienceProps = {
@@ -46,7 +40,6 @@ export function PortfolioExperience({
   const [profile, setProfile] = useState(initialProfile);
   const [privateProfile, setPrivateProfile] = useState(initialPrivate);
   const [pulse, setPulse] = useState(initialPulse);
-  const [activePhase, setActivePhase] = useState<ChroniclePhase | "ALL">("ALL");
 
   useEffect(() => {
     setProfile(initialProfile);
@@ -63,20 +56,6 @@ export function PortfolioExperience({
   const feedMoments = useMemo(
     () => buildPublicPortfolioFeed(moments, publicProjects),
     [moments, publicProjects],
-  );
-
-  const phaseCounts = useMemo(() => {
-    const counts: Partial<Record<ChroniclePhase, number>> = {};
-    for (const m of feedMoments) {
-      const phase = chroniclePhaseForMoment(m);
-      counts[phase] = (counts[phase] ?? 0) + 1;
-    }
-    return counts;
-  }, [feedMoments]);
-
-  const filteredMoments = useMemo(
-    () => filterMomentsByPhase(feedMoments, activePhase),
-    [feedMoments, activePhase],
   );
 
   const showPulse = Boolean(pulse) && (pulsePublic || isOwner);
@@ -141,7 +120,7 @@ export function PortfolioExperience({
       {variant === "public" ? (
         <header className="esi-public-profile__header">
           <EsiHomeLink className="esi-public-profile__brand">
-            Esi
+            {II1_BRAND.mark}
           </EsiHomeLink>
           {isOwner ? (
             <Link href="/studio" className="esi-public-profile__owner-link">
@@ -159,12 +138,6 @@ export function PortfolioExperience({
       ) : null}
 
       <main className="esi-public-profile__main">
-        <ChronicleRail
-          activePhase={activePhase}
-          onPhaseChange={setActivePhase}
-          momentCounts={phaseCounts}
-        />
-
         <PublicProfileHero
           profile={profile}
           isOwner={isOwner}
@@ -207,17 +180,9 @@ export function PortfolioExperience({
           </h2>
           {composer}
           <PortfolioFeed
-            moments={filteredMoments}
-            emptyTitle={
-              activePhase === "ALL"
-                ? "No public moments yet"
-                : `No ${activePhase.toLowerCase()} moments yet`
-            }
-            emptyBody={
-              activePhase === "ALL"
-                ? "Vault chronicles, photos, and clips appear here as you capture versions on the timeline."
-                : `Try another Chronicle phase: ${CHRONICLE_PHASES.join(", ")}.`
-            }
+            moments={feedMoments}
+            emptyTitle="No public moments yet"
+            emptyBody="Photos, clips, and process lanes appear here as you Timorph versions. Demo II.I cards show the layout until you publish."
             onDelete={onDelete}
             vaultLinkOverride={vaultLinkOverride}
             profileHandle={profile.handle}

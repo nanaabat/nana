@@ -52,4 +52,4 @@ export const contactSalesForm = {
     "Thanks. We’ll reply from support@esi.design. If it’s urgent, email us directly.",
 } as const;
 
-export const contactSalesMarks = ["ECHO", "ORWRD", "INUM", "Enterprise"] as const;
+export const contactSalesMarks = ["ECHO", "ORWRD", "INUM", "MIST"] as const;

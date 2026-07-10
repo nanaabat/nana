@@ -107,11 +107,11 @@ export function HeadLeadPortalClient({ email }: { email: string }) {
         <h2 className="esi-admin__panel-title">Hours you committed to</h2>
         <ul className="esi-admin-finance__ladder">
           <li>
-            <strong>{c.hours.trainingWeek.label}</strong> — {c.hours.trainingWeek.range} (
+            <strong>{c.hours.trainingWeek.label}</strong>: {c.hours.trainingWeek.range} (
             {c.hours.trainingWeek.total})
           </li>
           <li>
-            <strong>{c.hours.ongoing.label}</strong> — {c.hours.ongoing.range} (
+            <strong>{c.hours.ongoing.label}</strong>: {c.hours.ongoing.range} (
             {c.hours.ongoing.total})
           </li>
         </ul>

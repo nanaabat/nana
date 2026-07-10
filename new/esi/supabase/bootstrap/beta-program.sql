@@ -111,6 +111,28 @@ alter table public.beta_intro_bookings enable row level security;
 alter table public.beta_code_requests
   add column if not exists intro_booking_id uuid references public.beta_intro_bookings (id) on delete set null;
 
+alter table public.beta_code_requests
+  add column if not exists cad_softwares text[] not null default '{}';
+
+alter table public.beta_code_requests
+  add column if not exists versioning_tools text[] not null default '{}';
+
+alter table public.beta_code_requests
+  add column if not exists tools_other text;
+
+alter table public.beta_code_requests
+  add column if not exists rejection_reason text;
+
+alter table public.beta_code_requests
+  add column if not exists future_category text;
+
+alter table public.beta_code_requests
+  add column if not exists rejection_email_sent_at timestamptz;
+
+create index if not exists beta_code_requests_future_category_idx
+  on public.beta_code_requests (future_category)
+  where future_category is not null;
+
 -- Done — verify:
 -- select count(*) from public.beta_code_requests;
 -- select count(*) from public.beta_intro_bookings;

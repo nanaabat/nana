@@ -1,0 +1,11 @@
+﻿node.exe : Error: unknown command "models" for "higgsfield"
+At C:\Users\Owner\AppData\Roaming\npm\higgsfield.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/@higgsfield/cli/bin/higgsfie ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Error: unknown ...or "higgsfield":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Did you mean this?
+	model
+

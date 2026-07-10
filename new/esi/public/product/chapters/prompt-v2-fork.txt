@@ -1,0 +1,11 @@
+Dark CAD software UI screen only, black background, white line art, ESI Time Machine style. No outer marketing page. Title: FORK THEIR VAULT.
+
+Story left to right:
+1) THEIR VAULT: vault folder icon with contents listed (house.3dm, drawings, materials) plus their published house wireframe labeled PUBLISHED VAULT
+2) Center: FORK node with LICENSE badge
+3) YOUR VAULT: you receive their vault contents and build on top — house with a new extension/room added, labeled BUILD ON TOP · CITED
+
+Red accent label: ATTRIBUTION BY BRANCH
+Bottom labels: theirs VAULT · fork LICENSE · yours BUILD
+Footer: FORK ANOTHER PERSONS VAULT. KEEP CONTENTS. BUILD ON TOP.
+Ultra clean product UI mockup, readable English only, no gibberish, no purple glow.
