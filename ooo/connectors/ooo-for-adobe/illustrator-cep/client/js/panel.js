@@ -1,6 +1,6 @@
 /* global CSInterface */
 (function () {
-  var ECHO_PANEL_VERSION = "1.2.8";
+  var ECHO_PANEL_VERSION = "1.2.9";
   var cs = new CSInterface();
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
@@ -23,6 +23,8 @@
     suppressCapture: false,
     landedRecordId: null,
     viewingRecordId: null,
+    historyEntries: [],
+    scrubbingHistory: false,
   };
 
   function $(id) {
@@ -605,8 +607,9 @@
         li.addEventListener("click", function () {
           selectedRecordId = entry.record_id;
           state.viewingRecordId = entry.record_id;
-          renderHistory(entries);
+          renderHistory(state.historyEntries);
           updateButtons();
+          previewAt(entry.record_id, entry.label || entry.record_id);
         });
         list.appendChild(li);
       });
@@ -892,8 +895,9 @@
       .getHistory(state.projectId, timelineId)
       .then(function (history) {
         state.timelineHead = history.timeline_head || state.timelineHead;
+        state.historyEntries = history.entries || [];
         statusConnected(history.entries.length + " moment(s)");
-        renderHistory(history.entries || []);
+        renderHistory(state.historyEntries);
         updateButtons();
       })
       .catch(function (err) {
@@ -917,7 +921,10 @@
       });
   }
 
-  function landAt(recordId) {
+  function landAt(recordId, options) {
+    options = options || {};
+    var previewOnly = Boolean(options.previewOnly);
+    var displayLabel = options.label || recordId;
     if (!oooClient || !state.projectId) {
       return Promise.resolve({ ok: false, message: "Not connected." });
     }
@@ -948,24 +955,25 @@
           function (raw) {
             var result = JSON.parse(raw);
             if (result.error) throw new Error(result.error);
-            state.landedRecordId = recordId;
             state.viewingRecordId = recordId;
             selectedRecordId = recordId;
+            if (!previewOnly) {
+              state.landedRecordId = recordId;
+              state.scrubbingHistory = false;
+            } else {
+              state.scrubbingHistory = true;
+            }
             return baselinePaths().then(function () {
-              var msg =
-                "Landed @ " +
-                recordId +
-                " — " +
-                result.applied +
-                " pose(s), " +
-                result.removed +
-                " removed";
+              var detail =
+                result.applied + " on canvas, " + result.removed + " removed from later steps";
               if (result.missing > 0) {
-                msg += ", " + result.missing + " not yet in doc (born later)";
+                detail += ", " + result.missing + " not yet born at this step";
               }
+              var prefix = previewOnly ? "Preview" : "Landed";
               return {
                 ok: true,
-                message: msg,
+                previewOnly: previewOnly,
+                message: prefix + ": " + displayLabel + " — " + detail,
               };
             });
           },
@@ -975,8 +983,22 @@
         return { ok: false, message: err.message || String(err) };
       })
       .finally(function () {
-        state.suppressCapture = false;
+        if (!options.previewOnly) {
+          state.suppressCapture = false;
+        }
       });
+  }
+
+  function previewAt(recordId, label) {
+    return landAt(recordId, { previewOnly: true, label: label }).then(function (result) {
+      if (result.ok) {
+        setStatus(result.message + " — click Land here to stay, Latest to return");
+        renderHistory(state.historyEntries);
+      } else {
+        setStatus(result.message);
+      }
+      return result;
+    });
   }
 
   function connectDocument() {
@@ -1132,6 +1154,15 @@
       });
   }
 
+  function selectedLabel() {
+    for (var i = 0; i < state.historyEntries.length; i++) {
+      if (state.historyEntries[i].record_id === selectedRecordId) {
+        return state.historyEntries[i].label || selectedRecordId;
+      }
+    }
+    return selectedRecordId || "moment";
+  }
+
   $("btn-connect").addEventListener("click", onConnect);
   $("btn-refresh").addEventListener("click", function () {
     refreshHistory();
@@ -1140,7 +1171,7 @@
     if (!selectedRecordId) return;
     var btn = $("btn-land");
     if (btn) btn.disabled = true;
-    landAt(selectedRecordId)
+    landAt(selectedRecordId, { previewOnly: false, label: selectedLabel() })
       .then(function (result) {
         setStatus(result.message);
         if (result.ok) refreshHistory();
@@ -1153,7 +1184,7 @@
     if (!state.timelineHead) return;
     var btn = $("btn-latest");
     if (btn) btn.disabled = true;
-    landAt(state.timelineHead)
+    landAt(state.timelineHead, { previewOnly: false, label: "Latest" })
       .then(function (result) {
         setStatus(result.message);
         if (result.ok) {

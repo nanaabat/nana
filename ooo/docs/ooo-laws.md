@@ -55,8 +55,9 @@ If a host cannot land exact state at a moment, it is **not** Echo-complete for t
 
 1. **Newest-first list** with time + label per moment.
 2. **Scroll** when history grows (buttons or native scrollbar).
-3. **Select a row** → marks viewing target; **Land here** commits time travel.
-4. **Show landed state** — `[landed]` prefix on the active row after successful land.
+3. **Select a row** → **preview** that moment on canvas (scrub step-by-step through the process).
+4. **Land here** commits the preview; **Latest** returns to the newest moment.
+5. **Show state** — `[viewing]` while previewing; `[landed]` after commit.
 5. **Auto-refresh** after capture submit (user should not need manual Refresh to see new moments).
 
 ---
