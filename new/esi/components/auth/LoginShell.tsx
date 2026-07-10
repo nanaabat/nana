@@ -30,13 +30,13 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
             <EsiLogo />
           </EsiHomeLink>
           <nav className="esi-auth__nav" aria-label="Site">
-          <Link href="#pricing" className={navLink}>
+          <Link href="/pricing" className={navLink}>
             Pricing
           </Link>
           <Link href={buildBetaProgramPath()} className={`${navLink} esi-auth__nav-beta`}>
             Pro beta
           </Link>
-          <Link href="#faq" className={navLink}>
+          <Link href={isSignup ? "/pricing#faq" : "#faq"} className={navLink}>
             FAQ
           </Link>
           {isSignup ? (
@@ -76,13 +76,13 @@ export function LoginShell({ children, returning = false, mode = "login" }: Logi
               <p className="esi-auth__sub">
                 {isSignup ? (
                   <>
-                    {FREE_SIGNUP.lede} Want more?{" "}
-                    <Link href={buildBetaProgramPath()} className="underline underline-offset-2">
-                      Join the Pro beta
+                    {FREE_SIGNUP.lede} After signup you&apos;ll pick Free or Pro. Want details first?{" "}
+                    <Link href="/pricing" className="underline underline-offset-2">
+                      See pricing
                     </Link>{" "}
                     or{" "}
-                    <Link href="#pricing" className="underline underline-offset-2">
-                      compare plans
+                    <Link href={buildBetaProgramPath()} className="underline underline-offset-2">
+                      join the Pro beta
                     </Link>
                     .
                   </>

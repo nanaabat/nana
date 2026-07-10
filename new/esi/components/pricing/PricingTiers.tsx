@@ -37,7 +37,8 @@ function CheckIcon() {
 
 type PricingTiersProps = {
   isLoggedIn?: boolean;
-  variant?: "auth" | "page" | "billing";
+  variant?: "auth" | "page" | "billing" | "choose";
+  needsOnboarding?: boolean;
   billing?: {
     subscription: SubscriptionSummary | null;
     checkoutSuccess?: boolean;
@@ -47,7 +48,15 @@ type PricingTiersProps = {
   };
 };
 
-function ctaLabel(columnId: PricingColumnId, tier: (typeof pricingTiers)[PricingTierId]): string {
+function ctaLabel(
+  columnId: PricingColumnId,
+  tier: (typeof pricingTiers)[PricingTierId],
+  variant: PricingTiersProps["variant"],
+): string {
+  if (variant === "choose") {
+    if (columnId === "free") return "Continue free";
+    if (tier.checkout) return "Continue with Pro";
+  }
   if (columnId === "free") return "Get started";
   if (tier.checkout) return "Join beta program";
   if (columnId === "teams") return "Join waitlist";
@@ -55,9 +64,15 @@ function ctaLabel(columnId: PricingColumnId, tier: (typeof pricingTiers)[Pricing
   return "Join waitlist";
 }
 
-export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: PricingTiersProps) {
+export function PricingTiers({
+  isLoggedIn = false,
+  variant = "page",
+  needsOnboarding = false,
+  billing,
+}: PricingTiersProps) {
   const router = useRouter();
   const isBilling = variant === "billing" && Boolean(billing);
+  const isChoose = variant === "choose";
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
     free: "free",
@@ -69,7 +84,7 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
   const resolveCta = useCallback(
     (columnId: PricingColumnId, tierId: PricingTierId) => {
       const tier = pricingTiers[tierId];
-      const label = ctaLabel(columnId, tier);
+      const label = ctaLabel(columnId, tier, variant);
 
       if (isBilling && billing) {
         if (columnId === "free") {
@@ -93,6 +108,29 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
         }
       }
 
+      if (isChoose) {
+        if (columnId === "free") {
+          return {
+            href: needsOnboarding ? "/welcome?next=/dashboard" : "/dashboard",
+            label,
+            primary: true,
+          };
+        }
+        if (tier.status === "coming_soon") {
+          return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
+        }
+        if (tier.checkout) {
+          // Paid path: beta options, then dashboard (welcome if still needed).
+          const afterBeta = needsOnboarding ? "/welcome?next=/dashboard" : "/dashboard";
+          return {
+            href: buildBetaProgramPath(afterBeta),
+            label,
+            primary: true,
+          };
+        }
+        return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
+      }
+
       if (columnId === "free") {
         return isLoggedIn
           ? { href: "/dashboard", label: "Open dashboard", primary: false }
@@ -109,12 +147,17 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
 
       return { href: buildWaitlistPath(tierId), label, primary: false };
     },
-    [billing, billingCycle, isBilling, isLoggedIn],
+    [billing, billingCycle, isBilling, isChoose, isLoggedIn, needsOnboarding, variant],
   );
 
   const goToBetaProgram = useCallback(() => {
+    if (isChoose) {
+      const afterBeta = needsOnboarding ? "/welcome?next=/dashboard" : "/dashboard";
+      router.push(buildBetaProgramPath(afterBeta));
+      return;
+    }
     router.push(buildBetaProgramPath());
-  }, [router]);
+  }, [isChoose, needsOnboarding, router]);
 
   const goToCheckout = useCallback(() => {
     router.push(
@@ -158,7 +201,7 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
 
       <div
         className={`esi-pricing__grid${
-          variant === "auth"
+          variant === "auth" || variant === "choose"
             ? " esi-pricing__grid--auth"
             : variant === "billing"
               ? " esi-pricing__grid--billing"
@@ -269,7 +312,7 @@ export function PricingTiers({ isLoggedIn = false, variant = "page", billing }: 
                     {cta.label}
                   </span>
                 ) : cta && "href" in cta && cta.href ? (
-                  tier.checkout && !isBilling ? (
+                  tier.checkout && !isBilling && !isChoose ? (
                     <>
                       <button
                         type="button"

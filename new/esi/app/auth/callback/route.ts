@@ -1,20 +1,17 @@
 /**
- * Supabase Auth callback. Handles magic link and OAuth redirects.
- * Supabase redirects here after sign-in; we exchange code for session and redirect to dashboard.
- * See docs/esi-begin-and-beta-auth-plan.md.
- *
- * Desktop handoff: after `exchangeCodeForSession`, we finalize in-process when possible so the
- * session cookie is fully applied before updating `desktop_auth_requests` (avoids a race where
- * a separate GET /api/desktop/auth/finalize saw no session).
+ * Supabase Auth callback for tryesi.com (and previews).
+ * Signup creates a profile; login requires an existing signed-up profile.
  */
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import type { User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import { finalizeDesktopAuthRequest } from "@/lib/desktop/finalize-desktop-auth";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
-import { ensureProfileForUser } from "@/lib/db/profiles";
+import { ensureProfileForUser, getProfileByUserId } from "@/lib/db/profiles";
 import {
   RETURNING_VISITOR_COOKIE,
   RETURNING_VISITOR_MAX_AGE,
@@ -24,6 +21,12 @@ import {
   readLoginNextCookie,
   resolveLoginDestination,
 } from "@/lib/auth/login-next-cookie";
+import {
+  AUTH_INTENT_COOKIE,
+  clearAuthIntentCookie,
+  parseAuthIntent,
+  type AuthIntent,
+} from "@/lib/auth/auth-intent";
 
 function redirectWithReturning(origin: string, path: string): NextResponse {
   const response = NextResponse.redirect(`${origin}${path}`);
@@ -33,7 +36,29 @@ function redirectWithReturning(origin: string, path: string): NextResponse {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   });
+  response.cookies.delete(AUTH_INTENT_COOKIE);
   return response;
+}
+
+function redirectNoAccount(origin: string): NextResponse {
+  const response = NextResponse.redirect(`${origin}/signup?error=no_account`);
+  response.cookies.delete(AUTH_INTENT_COOKIE);
+  return response;
+}
+
+async function rejectLoginWithoutSignup(
+  origin: string,
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  user: User,
+): Promise<NextResponse> {
+  const admin = createSupabaseServiceRoleClient();
+  if (admin) {
+    await admin.auth.admin.deleteUser(user.id).catch(() => undefined);
+  }
+  await supabase.auth.signOut().catch(() => undefined);
+  await clearLoginNextCookie();
+  await clearAuthIntentCookie();
+  return redirectNoAccount(origin);
 }
 
 export async function GET(request: Request) {
@@ -42,10 +67,18 @@ export async function GET(request: Request) {
   const nextFromQuery = searchParams.get("next");
   const nextFromCookie = await readLoginNextCookie();
   const next = resolveLoginDestination(nextFromQuery, nextFromCookie);
+  const cookieStore = await cookies();
+
+  // Prefer intent from callback URL (survives Google → auth.tryesi.com), then cookie.
+  const intent: AuthIntent =
+    parseAuthIntent(searchParams.get("intent")) ??
+    parseAuthIntent(cookieStore.get(AUTH_INTENT_COOKIE)?.value) ??
+    "login";
 
   if (code) {
     try {
       const supabase = await createSupabaseServerClient();
+
       const { error } = await withSupabaseTimeout(
         "auth.exchangeCodeForSession",
         supabase.auth.exchangeCodeForSession(code),
@@ -55,11 +88,21 @@ export async function GET(request: Request) {
         const {
           data: { user },
         } = await withSupabaseTimeout("auth.getUser", supabase.auth.getUser());
+
         if (user) {
-          void ensureProfileForUser(user).catch(() => undefined);
+          const existingProfile = await getProfileByUserId(user.id).catch(() => null);
+
+          if (intent === "login") {
+            // tryesi.com rule: /login only works after /signup (profile exists).
+            if (!existingProfile) {
+              return rejectLoginWithoutSignup(origin, supabase, user);
+            }
+          } else {
+            // Must finish before redirect so /login can find this account.
+            await ensureProfileForUser(user).catch(() => undefined);
+          }
         }
 
-        const cookieStore = await cookies();
         const raw = cookieStore.get("esi_desktop_exchange_key_hash")?.value ?? null;
         let desktopExchangeKeyHash: string | null = null;
         if (raw) {
@@ -74,21 +117,24 @@ export async function GET(request: Request) {
           cookieStore.delete("esi_desktop_exchange_key_hash");
 
           const fin = await finalizeDesktopAuthRequest(supabase, desktopExchangeKeyHash);
-          if (!fin.ok) {
-            // 409 = no pending row (wrong/expired key). Web sign-in still succeeded; desktop must start again.
-            if (fin.status === 409) {
-              /* fall through to dashboard */
-            } else {
-              const normalized = normalizeDesktopExchangeKeyHash(desktopExchangeKeyHash);
-              return NextResponse.redirect(
-                `${origin}/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(normalized)}`
-              );
-            }
+          if (!fin.ok && fin.status !== 409) {
+            const normalized = normalizeDesktopExchangeKeyHash(desktopExchangeKeyHash);
+            return NextResponse.redirect(
+              `${origin}/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(normalized)}`,
+            );
           }
         }
 
         await clearLoginNextCookie();
-        return redirectWithReturning(origin, next);
+        await clearAuthIntentCookie();
+
+        const destination =
+          intent === "signup" &&
+          (next === "/dashboard" || next === "/welcome" || next === "/choose-plan")
+            ? "/choose-plan"
+            : next;
+
+        return redirectWithReturning(origin, destination);
       }
     } catch {
       // Supabase not configured or exchange failed

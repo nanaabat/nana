@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 
 /** Primary CTA for logged-out users server picks signup vs sign-in. */
 export function authEntryPath(next?: string | null, returning?: boolean): string {
-  const safe = sanitizeLoginNext(next) ?? "/welcome";
+  const safe = sanitizeLoginNext(next) ?? "/choose-plan";
   const enc = encodeURIComponent(safe);
   if (returning) return `/login?redirect=${enc}`;
   return `/signup?next=${enc}`;
