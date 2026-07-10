@@ -48,15 +48,15 @@ Morpho (the app)
  Timorph = how new moments enter (phone capture)
 ```
 
-**Morphline is not an Instagram feed.** It is linked lists of media (images, sketches, drawings, video — anything):
+**Morphline is a social feed** (TikTok / Instagram feel): full media posts you scroll.
 
-- Same process/project = **one chain forever** (Project A morning + Project A evening = continuation).
-- A different process the same day = **a different chain** (Project B never merges into A by calendar).
-- Open a chain → it expands into a **graph**: Process lane beside Behind-the-scenes (finished work next to how they got there). Process 2 is a new chain when they start the next thing.
+Underneath, same process stays one chain — a **lightning strip** between posts (soft / almost invisible) marks continuation. A different process the same day is just the next post in the feed, with no bolt between them.
 
-**Explore / search** (separate surface) is where a Pinterest-like / Instagram-search grid shows many different moments across people — discovery, not the linked-list page.
+Tap **⚡ Line** to open the graph: Process beside Behind-the-scenes.
 
-Sketch / Build / Refine / Launch phase rails belong on studio/dashboard pages — not on the public Morpho page.
+**Explore / search** (separate) is the Pinterest-like / Instagram-search grid across people.
+
+Sketch / Build / Refine / Launch phase rails belong on studio/dashboard — not on public Morpho.
 
 ---
 

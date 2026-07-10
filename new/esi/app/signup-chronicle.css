@@ -2294,377 +2294,362 @@
   margin: 0 auto;
 }
 
+
 .morphline__intro {
-  margin: -0.35rem 0 1.25rem;
-  font-size: 0.88rem;
-  line-height: 1.5;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.62));
-  max-width: 38rem;
+  margin: -0.35rem 0 1rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.58));
+  max-width: 28rem;
 }
 
-.morphline {
+/* Social Morphline feed — IG/TikTok feel, lightning links almost invisible */
+.morph-feed {
+  max-width: 28rem;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-  max-width: 52rem;
 }
 
-.morphline__legend {
-  margin: 0 0 0.25rem;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
-  max-width: 40rem;
+.morph-feed__block--accent-0 { --morph-accent: #f5f5f7; }
+.morph-feed__block--accent-1 { --morph-accent: #c5d4e8; }
+.morph-feed__block--accent-2 { --morph-accent: #d8cfc0; }
+.morph-feed__block--accent-3 { --morph-accent: #c9d8c8; }
+.morph-feed__block--accent-4 { --morph-accent: #ddd0d8; }
+
+.morph-feed__break {
+  height: 1.1rem;
 }
 
-.morphline__thread {
-  padding: 1rem 0 0.25rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.morphline__thread-head {
+.morph-feed__bolt {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 1.35rem;
+  opacity: 0.22;
+  transition: opacity 0.2s ease;
+}
+
+.morph-feed__block:hover .morph-feed__bolt,
+.morph-feed__bolt:focus-within {
+  opacity: 0.55;
+}
+
+.morph-feed__bolt-line {
+  height: 1px;
+  width: 2.5rem;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--morph-accent, #f5f5f7),
+    transparent
+  );
+}
+
+.morph-feed__bolt-zap {
+  width: 0.45rem;
+  height: 0.7rem;
+  flex: 0 0 auto;
+  background: var(--morph-accent, #f5f5f7);
+  clip-path: polygon(40% 0, 100% 0, 55% 48%, 85% 48%, 0 100%, 35% 52%, 10% 52%);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--morph-accent, #f5f5f7) 55%, transparent));
+}
+
+.morph-feed__action--bolt::before {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.62rem;
+  margin-right: 0.35rem;
+  vertical-align: -0.05rem;
+  background: currentColor;
+  clip-path: polygon(40% 0, 100% 0, 55% 48%, 85% 48%, 0 100%, 35% 52%, 10% 52%);
+}
+
+.morph-feed__post {
+  background: transparent;
+}
+
+.morph-feed__head {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.85rem;
+  gap: 0.75rem;
+  padding: 0.55rem 0.15rem 0.65rem;
 }
 
-.morphline__thread-title {
-  margin: 0;
-  font-size: 1.08rem;
+.morph-feed__who {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.morph-feed__avatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #1a1a1c;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--esi-text, #f5f5f7);
+  color: #f5f5f7;
+  flex: 0 0 auto;
 }
 
-.morphline__thread-meta {
-  margin: 0.3rem 0 0;
-  font-size: 0.78rem;
+.morph-feed__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.morph-feed__who-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.morph-feed__handle {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+
+.morph-feed__process {
+  font-size: 0.72rem;
   color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 14rem;
 }
 
-.morphline__thread-link {
-  color: var(--esi-text, #f5f5f7);
+.morph-feed__time {
+  font-size: 0.72rem;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.5));
+  flex: 0 0 auto;
+}
+
+.morph-feed__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 0.35rem;
+  overflow: hidden;
+  background: #111;
+}
+
+.morph-feed__visual,
+.morph-feed__visual-wrap {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.morph-feed__media--empty {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: rgba(245, 245, 247, 0.45);
+  font-size: 0.85rem;
+  background: #161618;
+}
+
+.morph-feed__actions {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  padding: 0.7rem 0.1rem 0.35rem;
+}
+
+.morph-feed__action {
+  border: 0;
+  background: transparent;
+  color: #f5f5f7;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
   text-decoration: none;
 }
 
-.morphline__thread-link:hover {
-  text-decoration: underline;
+.morph-feed__action--bolt {
+  color: var(--morph-accent, #f5f5f7);
+  opacity: 0.85;
 }
 
-.morphline__expand {
-  flex: 0 0 auto;
+.morph-feed__action--danger {
+  color: rgba(255, 138, 128, 0.9);
+  margin-left: auto;
+  font-weight: 500;
+  font-size: 0.78rem;
+}
+
+.morph-feed__caption {
+  margin: 0;
+  padding: 0 0.1rem 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #f5f5f7;
+}
+
+.morph-feed__caption strong {
+  margin-right: 0.25rem;
+}
+
+/* Line sheet — process | behind graph under the social surface */
+.morph-feed__sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  max-height: min(78vh, 40rem);
+  overflow: auto;
+  padding: 1rem 1rem 1.5rem;
+  border-radius: 1.1rem 1.1rem 0 0;
+  background: #141416;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.morph-feed__sheet-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.morph-feed__sheet-kicker {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.5);
+}
+
+.morph-feed__sheet-title {
+  margin: 0.25rem 0 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+
+.morph-feed__sheet-close {
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: transparent;
   color: #f5f5f7;
   border-radius: 999px;
-  padding: 0.45rem 0.85rem;
+  padding: 0.4rem 0.8rem;
   font-size: 0.78rem;
-  font-weight: 600;
   cursor: pointer;
 }
 
-.morphline__expand:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-/* Accent rails — parallel chains stay visually distinct */
-.morphline__thread--accent-0 { --morph-accent: #f5f5f7; }
-.morphline__thread--accent-1 { --morph-accent: #c5d4e8; }
-.morphline__thread--accent-2 { --morph-accent: #d8cfc0; }
-.morphline__thread--accent-3 { --morph-accent: #c9d8c8; }
-.morphline__thread--accent-4 { --morph-accent: #ddd0d8; }
-
-.morphline__thread-title::before {
-  content: "";
+.morph-feed__sheet-vault {
   display: inline-block;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: var(--morph-accent, #f5f5f7);
-  margin-right: 0.55rem;
-  vertical-align: middle;
+  margin-bottom: 0.85rem;
+  color: rgba(245, 245, 247, 0.7);
+  font-size: 0.82rem;
 }
 
-/* Media-first horizontal linked list */
-.morphline__beads {
-  list-style: none;
-  margin: 0;
-  padding: 0.25rem 0 0.5rem;
-  display: flex;
-  gap: 0;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
-}
-
-.morphline__bead-wrap {
-  flex: 0 0 auto;
-  width: 7.5rem;
-  scroll-snap-align: start;
-}
-
-.morphline__day {
-  margin: 0 0 0.4rem;
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.5));
-}
-
-.morphline__bead-row {
-  display: flex;
-  align-items: center;
-}
-
-.morphline__bead {
-  position: relative;
-  width: 5.5rem;
-  height: 5.5rem;
-  padding: 0;
-  border: 2px solid var(--morph-accent, #f5f5f7);
-  border-radius: 0.85rem;
-  overflow: hidden;
-  background: #1a1a1c;
-  cursor: pointer;
-  flex: 0 0 auto;
-}
-
-.morphline__bead.is-active {
-  box-shadow: 0 0 0 3px rgba(245, 245, 247, 0.2);
-}
-
-.morphline__bead-media {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.morphline__media--empty {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  font-size: 0.7rem;
-  color: rgba(245, 245, 247, 0.55);
-  background: #161618;
-}
-
-.morphline__bead-kind {
-  position: absolute;
-  left: 0.35rem;
-  bottom: 0.35rem;
-  font-size: 0.58rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 0.15rem 0.35rem;
-  border-radius: 999px;
-  background: rgba(12, 12, 13, 0.72);
-  color: #f5f5f7;
-}
-
-.morphline__bead-connector {
-  width: 1.4rem;
-  height: 2px;
-  margin: 0 0.15rem;
-  background: var(--morph-accent, #f5f5f7);
-  opacity: 0.55;
-  flex: 0 0 auto;
-}
-
-.morphline__bead-connector.is-same-day {
-  opacity: 0.95;
-  background: linear-gradient(90deg, var(--morph-accent, #f5f5f7), rgba(245, 245, 247, 0.35));
-}
-
-.morphline__bead-caption {
-  margin: 0.4rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.3;
-  color: var(--esi-text, #f5f5f7);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  max-width: 5.8rem;
-}
-
-.morphline__bead-cont {
-  margin: 0.2rem 0 0;
-  font-size: 0.62rem;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.5));
-}
-
-/* Expanded graph: process | behind */
-.morphline__graph {
-  margin-top: 1.1rem;
+.morph-feed__sheet-grid {
   display: grid;
   gap: 1rem;
 }
 
-.morphline__graph--dual {
+.morph-feed__sheet-grid.is-dual {
   grid-template-columns: 1fr;
 }
 
 @media (min-width: 720px) {
-  .morphline__graph--dual {
+  .morph-feed__sheet {
+    left: 50%;
+    right: auto;
+    width: min(40rem, 100vw);
+    transform: translateX(-50%);
+  }
+  .morph-feed__sheet-grid.is-dual {
     grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
   }
 }
 
-.morphline__lane {
-  padding: 0.85rem;
-  border-radius: 0.95rem;
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.morphline__lane--empty {
-  opacity: 0.7;
-}
-
-.morphline__lane-title {
-  margin: 0;
-  font-size: 0.72rem;
+.morph-feed__sheet-lane-title {
+  margin: 0 0 0.55rem;
+  font-size: 0.68rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.58));
+  color: rgba(245, 245, 247, 0.5);
 }
 
-.morphline__lane-hint {
-  margin: 0.35rem 0 0.85rem;
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
-}
-
-.morphline__lane-list {
+.morph-feed__sheet-list {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.morphline__lane-node {
-  display: grid;
-  grid-template-columns: 1rem minmax(0, 1fr);
-  gap: 0.65rem;
-}
-
-.morphline__lane-spine {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding-top: 1.1rem;
+  gap: 0.55rem;
 }
 
-.morphline__lane-dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
-  background: var(--morph-accent, #f5f5f7);
-  flex: 0 0 auto;
-}
-
-.morphline__lane-link {
-  flex: 1 1 auto;
-  width: 1px;
-  min-height: 1.25rem;
-  margin-top: 0.3rem;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--morph-accent, #f5f5f7) 70%, transparent),
-    rgba(245, 245, 247, 0.1)
-  );
-}
-
-.morphline__lane-body {
-  min-width: 0;
-  padding-bottom: 0.85rem;
-}
-
-.morphline__lane-event {
+.morph-feed__sheet-item {
   width: 100%;
   display: grid;
-  grid-template-columns: 3.4rem minmax(0, 1fr);
-  gap: 0.65rem;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  gap: 0.6rem;
   align-items: center;
   text-align: left;
   border: 0;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 0.65rem;
+  padding: 0.35rem;
   color: inherit;
   cursor: pointer;
-  padding: 0;
 }
 
-.morphline__lane-thumb {
-  width: 3.4rem;
-  height: 3.4rem;
-  border-radius: 0.55rem;
+.morph-feed__sheet-item.is-on {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.morph-feed__sheet-thumb {
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 0.45rem;
   object-fit: cover;
-  background: #161618;
   display: block;
+  background: #1a1a1c;
 }
 
-.morphline__lane-when {
+.morph-feed__sheet-when {
   display: block;
   font-size: 0.68rem;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.5));
+  color: rgba(245, 245, 247, 0.5);
 }
 
-.morphline__lane-cap {
+.morph-feed__sheet-cap {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.86rem;
-  line-height: 1.35;
-  color: var(--esi-text, #f5f5f7);
+  font-size: 0.84rem;
+  color: #f5f5f7;
 }
 
-.morphline__lane-detail {
-  margin-top: 0.55rem;
-  padding: 0.65rem;
-  border-radius: 0.75rem;
-  background: rgba(0, 0, 0, 0.25);
+.morph-feed__sheet-detail {
+  margin-top: 0.45rem;
+  padding: 0.45rem;
 }
 
-.morphline__media,
-.morphline__media-wrap {
+.morph-feed__detail-media {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 0.65rem;
-  overflow: hidden;
   object-fit: cover;
+  display: block;
   background: #111;
-  display: block;
 }
 
-.morphline__detail-caption {
-  margin: 0.75rem 0 0;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: var(--esi-text, #f5f5f7);
-}
-
-.morphline__detail-time {
-  display: block;
-  margin-top: 0.35rem;
-  font-size: 0.75rem;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.55));
-}
-
-.morphline__continues {
-  margin: 0.75rem 0 0;
-  font-size: 0.78rem;
-  color: var(--esi-text-muted, rgba(245, 245, 247, 0.62));
-}
-
-.morphline__continues--end {
-  font-style: italic;
-}
-
-.morphline__remove {
-  margin-top: 0.65rem;
+.morph-feed__remove {
+  margin-top: 0.55rem;
   border: 0;
   background: transparent;
   color: rgba(255, 138, 128, 0.9);

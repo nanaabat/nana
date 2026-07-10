@@ -223,16 +223,16 @@ export function PortfolioExperience({
             {morphline.name}
           </h2>
           <p className="morphline__intro">
-            Linked lists of process — images, sketches, drawings, video. Same process stays one
-            chain; a different process is a different chain. Open a line to see process beside
-            behind-the-scenes.
+            Scroll the feed. Same process stays linked by a light strip — different process, new vibe.
           </p>
           {composer}
           {isPublic ? (
             <MorphlineTimeline
               moments={feedMoments}
-              emptyTitle="Nothing on the line yet"
-              emptyBody="Share images, sketches, drawings, or video on a process — they link into a chain. A different process stays a different chain."
+              emptyTitle="Nothing here yet"
+              emptyBody="Photos, sketches, drawings, video — post them and they land in the feed."
+              profileHandle={profile.handle}
+              profileAvatarUrl={profile.avatarUrl}
               vaultLinkOverride={vaultLinkOverride}
               isOwner={isOwner}
               onDelete={onDelete}
