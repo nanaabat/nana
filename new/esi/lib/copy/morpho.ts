@@ -139,6 +139,7 @@ export const MORPHO_GRAMMAR = {
 export const MORPHO_AND_ESI = {
   esi: "Esi — design time machine (desk, vault, Chronicle).",
   morpho: "Morpho — public creator world: person + design + process.",
+  ii1: "II.I — free public feed surfaces (/explore + /u/[handle]) for finished work + process lanes.",
   bridge:
-    "Vault memory and Chronicle power the process; Morpho is how the world meets the person behind it.",
+    "Vault memory and Chronicle power the process; II.I is how the world meets the person behind it.",
 } as const;
