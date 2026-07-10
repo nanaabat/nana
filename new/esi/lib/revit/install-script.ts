@@ -86,7 +86,7 @@ try {
     Write-Host "  Echo cloud: $($session.ooo_endpoint)" -ForegroundColor Cyan
   }
 } catch {
-  Write-Host "  Warning: could not read session — config will still authorize this PC" -ForegroundColor Yellow
+  Write-Host "  Warning: could not read session - config will still authorize this PC" -ForegroundColor Yellow
 }
 $config | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "config.json") -Encoding UTF8
 Write-Host "  [OK] Authorized ~/.esi/config.json" -ForegroundColor Green
@@ -95,7 +95,7 @@ function Install-EchoForRevit {
   param([string]$Year, [string]$Label)
   $addinsDir = Join-Path $env:APPDATA "Autodesk\\Revit\\Addins\\$Year"
   if (-not (Test-Path (Split-Path $addinsDir -Parent))) {
-    Write-Host "  Skip $Label — Revit Addins folder not found" -ForegroundColor DarkGray
+    Write-Host "  Skip $Label - Revit Addins folder not found" -ForegroundColor DarkGray
     return $false
   }
   New-Item -ItemType Directory -Force -Path $addinsDir | Out-Null
@@ -164,7 +164,7 @@ echo.
 echo   Echo Setup Revit v${REVIT_ECHO_SETUP_VERSION} - Esi
 echo   Installing Echo for Revit - please wait...
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); $p = Join-Path $env:TEMP ('EchoSetup-Revit-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload))); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); $p = Join-Path $env:TEMP ('EchoSetup-Revit-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/echo and download again.
