@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { ChronicleRail } from "@/components/feed/ChronicleRail";
+import { MorphreelStrip } from "@/components/feed/MorphreelStrip";
 import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
 import { PublicProfileHero } from "@/components/feed/PublicProfileHero";
 import { PublicPulseStrip } from "@/components/feed/PublicPulseStrip";
+import { MORPHO_ACTIVITY_BY_ID, MORPHO_BRAND } from "@/lib/copy/morpho";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import {
   CHRONICLE_PHASES,
@@ -81,6 +82,7 @@ export function PortfolioExperience({
 
   const showPulse = Boolean(pulse) && (pulsePublic || isOwner);
   const showPulsePrompt = isOwner && !pulsePublic && Boolean(pulse);
+  const morphline = MORPHO_ACTIVITY_BY_ID.morphline;
 
   async function savePulse(patch: { pulsePublic?: boolean; pulseNote?: string }) {
     setPrivateProfile((prev) =>
@@ -140,9 +142,9 @@ export function PortfolioExperience({
 
       {variant === "public" ? (
         <header className="esi-public-profile__header">
-          <EsiHomeLink className="esi-public-profile__brand">
-            Esi
-          </EsiHomeLink>
+          <Link href="/" className="esi-public-profile__brand" aria-label={`${MORPHO_BRAND.app} home`}>
+            {MORPHO_BRAND.app}
+          </Link>
           {isOwner ? (
             <Link href="/studio" className="esi-public-profile__owner-link">
               Time machine
@@ -153,18 +155,12 @@ export function PortfolioExperience({
             </Link>
           )}
           <Link href="/explore" className="esi-public-profile__explore-link">
-            Browse designers
+            Browse creators
           </Link>
         </header>
       ) : null}
 
       <main className="esi-public-profile__main">
-        <ChronicleRail
-          activePhase={activePhase}
-          onPhaseChange={setActivePhase}
-          momentCounts={phaseCounts}
-        />
-
         <PublicProfileHero
           profile={profile}
           isOwner={isOwner}
@@ -175,6 +171,15 @@ export function PortfolioExperience({
             }
           }}
         />
+
+        {variant === "public" ? (
+          <MorphreelStrip
+            moments={feedMoments}
+            profileHandle={profile.handle}
+            profileDisplayName={profile.displayName}
+            profileAvatarUrl={profile.avatarUrl}
+          />
+        ) : null}
 
         {showPulse && pulse ? (
           <PublicPulseStrip
@@ -201,9 +206,15 @@ export function PortfolioExperience({
           </div>
         ) : null}
 
+        <ChronicleRail
+          activePhase={activePhase}
+          onPhaseChange={setActivePhase}
+          momentCounts={phaseCounts}
+        />
+
         <section aria-labelledby="portfolio-feed-heading">
           <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
-            Feed
+            {morphline.name}
           </h2>
           {composer}
           <PortfolioFeed
@@ -215,8 +226,8 @@ export function PortfolioExperience({
             }
             emptyBody={
               activePhase === "ALL"
-                ? "Vault chronicles, photos, and clips appear here as you capture versions on the timeline."
-                : `Try another Chronicle phase: ${CHRONICLE_PHASES.join(", ")}.`
+                ? "Walk their Morphline as they Timorph photos, clips, and vault versions."
+                : `Try another Morphron phase: ${CHRONICLE_PHASES.join(", ")}.`
             }
             onDelete={onDelete}
             vaultLinkOverride={vaultLinkOverride}

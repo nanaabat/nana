@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { PublicProfile } from "@/types/profile";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
+import { MORPHO_BRAND } from "@/lib/copy/morpho";
 import { ProfileAvatarCrop } from "@/components/ui/ImageFrameEditor";
 
 type PublicProfileHeroProps = {
@@ -257,8 +258,9 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
           {error ? <p className="esi-public-profile__error">{error}</p> : null}
 
           <p className="esi-public-profile__powered">
-            Powered by <span>aba</span>
+            {MORPHO_BRAND.tagline} · <span>{MORPHO_BRAND.app}</span>
           </p>
+          <p className="esi-public-profile__morpho-lede">{MORPHO_BRAND.lede}</p>
         </div>
       </section>
     </>

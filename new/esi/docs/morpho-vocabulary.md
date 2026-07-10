@@ -87,3 +87,15 @@ Do not blur these in UI or marketing:
 Bridge: vault memory and Chronicle power the process; Morpho is how the world meets the person behind it.
 
 Related: [`docs/ooo-vocabulary.md`](ooo-vocabulary.md).
+
+---
+
+## Phone app (Timorph)
+
+Expo app lives at [`apps/morpho-mobile`](../apps/morpho-mobile). Same Morpho vocabulary:
+
+- Sign in with the Esi account (Supabase Bearer)
+- **Timorph** posts to `POST /api/moments`
+- Public moments appear on `/u/[handle]` Morphreel + Morphline
+
+Default API target while publishing: staging `https://m7k9n2.tryesi.com`.

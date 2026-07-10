@@ -1,5 +1,6 @@
 "use client";
 
+import { MORPHO_ACTIVITY_BY_ID } from "@/lib/copy/morpho";
 import {
   CHRONICLE_PHASES,
   chroniclePhaseCaption,
@@ -13,15 +14,16 @@ type ChronicleRailProps = {
 };
 
 export function ChronicleRail({ activePhase, onPhaseChange, momentCounts }: ChronicleRailProps) {
+  const morphron = MORPHO_ACTIVITY_BY_ID.morphron;
   const caption =
     activePhase === "ALL"
-      ? "Public timeline · portfolio moments and vaults shared on Esi"
+      ? "Person + process · scrub their Morphron through every public moment"
       : chroniclePhaseCaption(activePhase);
 
   return (
-    <section className="esi-public-profile__chronicle-rail" aria-label="Chronicle time machine">
-      <p className="esi-public-profile__chronicle-eyebrow">Chronicle</p>
-      <div className="esi-public-profile__chronicle-track" role="tablist" aria-label="Chronicle phases">
+    <section className="esi-public-profile__chronicle-rail" aria-label={morphron.name}>
+      <p className="esi-public-profile__chronicle-eyebrow">{morphron.name}</p>
+      <div className="esi-public-profile__chronicle-track" role="tablist" aria-label="Morphron phases">
         <button
           type="button"
           role="tab"
