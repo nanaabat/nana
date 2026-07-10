@@ -91,6 +91,66 @@ function pickHostForSlot(
   return chosen;
 }
 
+/** Add calendar days to a Y-M-D triple (month is 1-12). */
+export function addCalendarDays(
+  year: number,
+  month: number,
+  day: number,
+  days: number
+): { year: number; month: number; day: number } {
+  const utc = new Date(Date.UTC(year, month - 1, day + days));
+  return {
+    year: utc.getUTCFullYear(),
+    month: utc.getUTCMonth() + 1,
+    day: utc.getUTCDate(),
+  };
+}
+
+/**
+ * Convert a wall-clock date/time in `timeZone` to a UTC Date.
+ * Iteratively corrects for DST so Monday 9am ET stays Monday 9am ET.
+ */
+export function zonedWallTimeToUtc(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  timeZone: string
+): Date {
+  let guess = Date.UTC(year, month - 1, day, hour, minute, 0);
+  for (let i = 0; i < 4; i++) {
+    const parts = getZonedParts(new Date(guess), timeZone);
+    const asUtc = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      0
+    );
+    const desired = Date.UTC(year, month - 1, day, hour, minute, 0);
+    const delta = desired - asUtc;
+    if (delta === 0) break;
+    guess += delta;
+  }
+  return new Date(guess);
+}
+
+/**
+ * Start of the calendar day that is `offsetDays` after "today" in `timeZone`
+ * (midnight local). Offset 0 = today at 00:00 in that zone — not "now + N hours".
+ */
+export function calendarDayStartUtc(
+  now: Date,
+  offsetDays: number,
+  timeZone: string
+): Date {
+  const parts = getZonedParts(now, timeZone);
+  const target = addCalendarDays(parts.year, parts.month, parts.day, Math.max(0, offsetDays));
+  return zonedWallTimeToUtc(target.year, target.month, target.day, 0, 0, timeZone);
+}
+
 export function listAvailableIntroSlots(
   existingBookings: Array<{ host_email: string; starts_at: string }>,
   now = new Date(),
@@ -112,11 +172,19 @@ export function listAvailableIntroSlots(
 
   const startOffsetDays = Math.max(0, options?.startOffsetDays ?? 0);
   const horizonDays = Math.max(1, options?.horizonDays ?? config.horizonDays);
-  const windowStart = new Date(now.getTime() + startOffsetDays * 24 * 60 * 60 * 1000);
-  const horizonEnd = new Date(windowStart.getTime() + horizonDays * 24 * 60 * 60 * 1000);
+  // Anchor to calendar midnights in the scheduler timezone so "next Monday"
+  // does not drift as the clock moves (e.g. Friday evening must still show
+  // Monday 9am–9pm ET, not Monday evening onward).
+  const windowStart = calendarDayStartUtc(now, startOffsetDays, config.timezone);
+  const horizonEnd = calendarDayStartUtc(now, startOffsetDays + horizonDays, config.timezone);
   const stepMs = config.slotMinutes * 60 * 1000;
   const minLeadMs = 2 * 60 * 60 * 1000;
-  let t = Math.max(windowStart.getTime(), now.getTime() + minLeadMs);
+  // Lead time only applies to "this week" (offset 0). Future-week windows
+  // are already days away — do not trim morning slots as "today" advances.
+  let t =
+    startOffsetDays > 0
+      ? windowStart.getTime()
+      : Math.max(windowStart.getTime(), now.getTime() + minLeadMs);
   t = Math.floor(t / 60_000) * 60_000;
 
   // Snap to the next slot boundary in the configured timezone.
@@ -129,7 +197,7 @@ export function listAvailableIntroSlots(
   const slots: BetaIntroSlot[] = [];
   const seenStarts = new Set<string>();
 
-  for (; t <= horizonEnd.getTime(); t += stepMs) {
+  for (; t < horizonEnd.getTime(); t += stepMs) {
     const instant = new Date(t);
     const parts = getZonedParts(instant, config.timezone);
     if (parts.minute % config.slotMinutes !== 0) continue;

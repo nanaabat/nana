@@ -1,5 +1,9 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { listAvailableIntroSlots, resolveHostForSlot } from "@/lib/scheduling/beta-intro-slots";
+import {
+  getZonedParts,
+  listAvailableIntroSlots,
+  resolveHostForSlot,
+} from "@/lib/scheduling/beta-intro-slots";
 
 vi.mock("@/lib/scheduling/beta-intro-config", () => ({
   getBetaIntroSchedulerConfig: () => ({
@@ -42,6 +46,38 @@ describe("listAvailableIntroSlots", () => {
     if (sameSlot) {
       expect(sameSlot.hostEmail).not.toBe(first.hostEmail);
     }
+  });
+
+  it("keeps full next-Monday morning slots even late on Friday", () => {
+    // Friday Jul 10, 2026 8pm ET = Saturday Jul 11 00:00 UTC
+    vi.setSystemTime(new Date("2026-07-11T00:00:00.000Z"));
+    const slots = listAvailableIntroSlots([], new Date(), {
+      startOffsetDays: 3,
+      horizonDays: 1,
+    });
+    expect(slots.length).toBeGreaterThan(0);
+    const first = getZonedParts(new Date(slots[0]!.startsAt), "America/New_York");
+    expect(first.weekday).toBe(1); // Monday
+    expect(first.day).toBe(13);
+    expect(first.month).toBe(7);
+    expect(first.hour).toBe(9);
+    expect(first.minute).toBe(0);
+  });
+
+  it("does not treat next-week Monday as today when offset is used", () => {
+    // Friday morning ET
+    vi.setSystemTime(new Date("2026-07-10T14:00:00.000Z"));
+    const morning = listAvailableIntroSlots([], new Date(), {
+      startOffsetDays: 3,
+      horizonDays: 1,
+    });
+    // Same calendar Monday later the same Friday evening
+    vi.setSystemTime(new Date("2026-07-11T01:00:00.000Z"));
+    const evening = listAvailableIntroSlots([], new Date(), {
+      startOffsetDays: 3,
+      horizonDays: 1,
+    });
+    expect(morning.map((s) => s.startsAt)).toEqual(evening.map((s) => s.startsAt));
   });
 });
 

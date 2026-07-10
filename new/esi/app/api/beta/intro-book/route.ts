@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { cancelIntroBooking, createIntroBooking } from "@/lib/db/beta-intro-bookings";
+import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { isBetaIntroSchedulerConfigured } from "@/lib/scheduling/beta-intro-config";
 
 export async function POST(request: Request) {
@@ -42,6 +43,15 @@ export async function POST(request: Request) {
       message: "Booking is not available on this server yet",
     });
   }
+
+  // Notify admin as soon as the slot is held (do not wait for full application submit).
+  void sendBetaIntroBookingNotify({
+    applicantEmail: result.booking.applicant_email,
+    startsAt: result.booking.starts_at,
+    endsAt: result.booking.ends_at,
+    hostEmail: result.booking.host_email,
+    bookingId: result.booking.id,
+  }).catch(() => undefined);
 
   return jsonOk(request, {
     booking: {
