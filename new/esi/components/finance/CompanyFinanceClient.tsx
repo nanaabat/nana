@@ -176,7 +176,7 @@ function StatCard({
   );
 }
 
-export function AdminCompanyFinance({ adminEmail }: Props) {
+export function CompanyFinanceClient({ adminEmail }: Props) {
   const [expenses, setExpenses] = useState<CompanyExpense[]>([]);
   const [milestones, setMilestones] = useState<FundraisingMilestone[]>([]);
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
@@ -207,7 +207,7 @@ export function AdminCompanyFinance({ adminEmail }: Props) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/finance", { credentials: "include" });
+      const res = await fetch("/api/finance", { credentials: "include" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? data.message ?? "Could not load finance");
       applyDashboard(data);
@@ -239,7 +239,7 @@ export function AdminCompanyFinance({ adminEmail }: Props) {
         window.confirm(
           "Update existing rows to the latest seed-prep planning defaults?\n\nOK = refresh planning amounts (keeps Raised on milestones).\nCancel = only add missing vendors / fill $0 expense rows."
         );
-      const res = await fetch("/api/admin/finance", {
+      const res = await fetch("/api/finance", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -293,8 +293,8 @@ export function AdminCompanyFinance({ adminEmail }: Props) {
 
       const res = await fetch(
         editingExpenseId
-          ? `/api/admin/finance/expenses/${editingExpenseId}`
-          : "/api/admin/finance",
+          ? `/api/finance/expenses/${editingExpenseId}`
+          : "/api/finance",
         {
           method: editingExpenseId ? "PATCH" : "POST",
           credentials: "include",
@@ -335,8 +335,8 @@ export function AdminCompanyFinance({ adminEmail }: Props) {
 
       const res = await fetch(
         editingMilestoneId
-          ? `/api/admin/finance/milestones/${editingMilestoneId}`
-          : "/api/admin/finance",
+          ? `/api/finance/milestones/${editingMilestoneId}`
+          : "/api/finance",
         {
           method: editingMilestoneId ? "PATCH" : "POST",
           credentials: "include",
@@ -364,7 +364,7 @@ export function AdminCompanyFinance({ adminEmail }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/finance/expenses/${id}`, {
+      const res = await fetch(`/api/finance/expenses/${id}`, {
         method: "DELETE",
         credentials: "include",
       });
@@ -388,7 +388,7 @@ export function AdminCompanyFinance({ adminEmail }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/finance/milestones/${id}`, {
+      const res = await fetch(`/api/finance/milestones/${id}`, {
         method: "DELETE",
         credentials: "include",
       });
@@ -414,7 +414,7 @@ export function AdminCompanyFinance({ adminEmail }: Props) {
           <div className="esi-admin-publish__head">
         <div className="esi-admin-publish__head-meta">
           <p className="esi-admin-publish__dest">
-            Seed prep · company burn · raise ask · admins only ({adminEmail})
+            Seed prep · company burn · raise ask · /finance ({adminEmail})
           </p>
         </div>
         <div className="esi-admin-publish__toolbar">
