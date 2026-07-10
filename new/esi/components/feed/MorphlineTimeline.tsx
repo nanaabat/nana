@@ -3,11 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ProfileMoment } from "@/types/profile";
-import {
-  buildMorphlineThreads,
-  mediaKindLabel,
-  type MorphlineThread,
-} from "@/lib/portfolio/build-morphline-threads";
+import { buildMorphlineFeed, type MorphlineFeedItem } from "@/lib/portfolio/build-morphline-feed";
+import { mediaKindLabel, type MorphlineThread } from "@/lib/portfolio/build-morphline-threads";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
 import { ChronicleTimelapse } from "@/components/feed/ChronicleTimelapse";
 import { FramedImage } from "@/components/ui/ImageFrameEditor";
@@ -46,7 +43,7 @@ function EventMedia({
 }) {
   if (!event.mediaUrl) {
     return (
-      <div className={`${className ?? ""} morpho-line__ph`}>
+      <div className={`${className ?? ""} morph-ig__empty`}>
         <span>{mediaKindLabel(event)}</span>
       </div>
     );
@@ -67,206 +64,290 @@ function EventMedia({
   return <img src={event.mediaUrl} alt="" className={className} />;
 }
 
-function ProcessRow({
-  thread,
-  expanded,
-  activeId,
-  onOpen,
-  onSelectBead,
-  isOwner,
-}: {
-  thread: MorphlineThread;
-  expanded: boolean;
-  activeId: string | null;
-  onOpen: () => void;
-  onSelectBead: (id: string) => void;
-  isOwner: boolean;
-}) {
-  const beads = thread.events;
-
+/** Soft bolt between two posts on the same process — almost invisible. */
+function SoftLink({ accentIndex }: { accentIndex: number }) {
   return (
-    <section
-      className={`morpho-line__row morpho-line__row--a${thread.accentIndex}${expanded ? " is-open" : ""}`}
-    >
-      <header className="morpho-line__row-head">
-        <button type="button" className="morpho-line__row-title" onClick={onOpen}>
-          <span className="morpho-line__row-label">{thread.title}</span>
-          <span className="morpho-line__row-count">{beads.length}</span>
-        </button>
-        <button type="button" className="morpho-line__row-toggle" onClick={onOpen}>
-          {expanded ? "Close" : "Open"}
-        </button>
-      </header>
-
-      {/* Horizontal linked media — line runs through the posts like a social strip */}
-      <div className="morpho-line__strip" role="list">
-        <div className="morpho-line__wire" aria-hidden />
-        {beads.map((event) => (
-          <button
-            key={event.id}
-            type="button"
-            role="listitem"
-            className={`morpho-line__bead${activeId === event.id ? " is-on" : ""}`}
-            onClick={() => {
-              onSelectBead(event.id);
-              if (!expanded) onOpen();
-            }}
-            aria-label={event.caption || mediaKindLabel(event)}
-          >
-            <EventMedia event={event} className="morpho-line__bead-media" />
-          </button>
-        ))}
-        {isOwner ? (
-          <span className="morpho-line__bead morpho-line__bead--add" aria-hidden>
-            <span>+</span>
-          </span>
-        ) : null}
-      </div>
-    </section>
+    <div className={`morph-ig__softlink morph-ig__softlink--a${accentIndex}`} aria-hidden>
+      <span className="morph-ig__softlink-line" />
+      <span className="morph-ig__softlink-zap" />
+      <span className="morph-ig__softlink-line" />
+    </div>
   );
 }
 
-function DualGraph({
+function ProcessSheet({
   thread,
-  activeId,
-  onSelect,
+  focusId,
+  onClose,
+  onFocus,
   vaultHref,
   isOwner,
   onDelete,
   onMediaPositionChange,
-  onCollapse,
 }: {
   thread: MorphlineThread;
-  activeId: string | null;
-  onSelect: (id: string) => void;
+  focusId: string;
+  onClose: () => void;
+  onFocus: (id: string) => void;
   vaultHref: string | null;
   isOwner: boolean;
   onDelete?: (id: string) => void;
   onMediaPositionChange?: (momentId: string, position: string) => void;
-  onCollapse: () => void;
 }) {
   const hasBehind = thread.behindEvents.length > 0;
 
-  function renderLane(title: string, events: ProfileMoment[], soft: boolean) {
-    return (
-      <div className={`morpho-line__lane${soft ? " morpho-line__lane--soft" : ""}`}>
-        <p className="morpho-line__lane-kicker">{title}</p>
-        <ol className="morpho-line__lane-list">
-          {events.map((event, index) => {
-            const isLast = index === events.length - 1;
-            const open = activeId === event.id;
-            const isChronicle = Boolean(event.projectId && isSyntheticProjectMoment(event.id));
-            return (
-              <li key={event.id} className={`morpho-line__node${open ? " is-on" : ""}`}>
-                <div className="morpho-line__spine" aria-hidden>
-                  <span className="morpho-line__dot" />
-                  {!isLast ? <span className="morpho-line__seg" /> : null}
-                </div>
-                <div className="morpho-line__node-body">
-                  <p className="morpho-line__when">{relativeWhen(event.createdAt)}</p>
-                  <button
-                    type="button"
-                    className="morpho-line__card"
-                    onClick={() => onSelect(open ? "" : event.id)}
-                  >
-                    <EventMedia event={event} className="morpho-line__card-media" />
-                    <span className="morpho-line__card-text">
-                      <span className="morpho-line__card-title">
-                        {event.caption?.split(/[.!?\n]/)[0]?.slice(0, 42) || mediaKindLabel(event)}
-                      </span>
-                      <span className="morpho-line__card-body">
-                        {event.caption || "A moment on this line."}
-                      </span>
-                    </span>
-                  </button>
-                  {open ? (
-                    <div className="morpho-line__focus">
-                      {isChronicle && event.projectId ? (
-                        <ChronicleTimelapse
-                          projectId={event.projectId}
-                          projectTitle={event.projectTitle}
-                          stateCount={event.stateCount}
-                          feedMode
-                        />
-                      ) : event.mediaUrl && event.mediaKind !== "video" ? (
-                        <FramedImage
-                          src={event.mediaUrl}
-                          objectPosition={event.mediaObjectPosition ?? "50% 50%"}
-                          editable={isOwner}
-                          onPositionChange={(pos) => onMediaPositionChange?.(event.id, pos)}
-                          className="morpho-line__focus-media"
-                        />
-                      ) : (
-                        <EventMedia event={event} className="morpho-line__focus-media" controls />
-                      )}
-                      {onDelete && !isSyntheticProjectMoment(event.id) ? (
-                        <button
-                          type="button"
-                          className="morpho-line__remove"
-                          onClick={() => onDelete(event.id)}
-                        >
-                          Remove
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    );
-  }
-
   return (
-    <div className={`morpho-line__graph morpho-line__graph--a${thread.accentIndex}`}>
-      <div className="morpho-line__graph-bar">
+    <div className="morph-ig__sheet" role="dialog" aria-modal="true" aria-label={thread.title}>
+      <div className="morph-ig__sheet-handle" aria-hidden />
+      <div className="morph-ig__sheet-top">
         <div>
-          <p className="morpho-line__graph-kicker">Open line</p>
-          <h3 className="morpho-line__graph-title">{thread.title}</h3>
+          <p className="morph-ig__sheet-kicker">Process</p>
+          <h3 className="morph-ig__sheet-title">{thread.title}</h3>
         </div>
-        <div className="morpho-line__graph-actions">
-          {vaultHref ? (
-            <Link href={vaultHref} className="morpho-line__graph-link">
-              Full line
-            </Link>
-          ) : null}
-          <button type="button" className="morpho-line__graph-close" onClick={onCollapse}>
-            Collapse
-          </button>
-        </div>
+        <button type="button" className="morph-ig__sheet-x" onClick={onClose}>
+          Done
+        </button>
       </div>
 
-      <div className={`morpho-line__graph-grid${hasBehind ? " is-dual" : ""}`}>
-        {renderLane("Process", thread.processEvents, false)}
-        {hasBehind ? renderLane("Behind", thread.behindEvents, true) : null}
+      {/* Horizontal strip — the linked list, social carousel style */}
+      <div className={`morph-ig__carousel morph-ig__carousel--a${thread.accentIndex}`}>
+        <div className="morph-ig__carousel-wire" aria-hidden />
+        {thread.events.map((event) => (
+          <button
+            key={event.id}
+            type="button"
+            className={`morph-ig__carousel-bead${focusId === event.id ? " is-on" : ""}`}
+            onClick={() => onFocus(event.id)}
+          >
+            <EventMedia event={event} className="morph-ig__carousel-media" />
+          </button>
+        ))}
       </div>
-      {!hasBehind ? (
-        <p className="morpho-line__graph-empty-behind">
-          Behind-the-scenes for this process land here — beside the work.
-        </p>
+
+      {/* Process | Behind */}
+      <div className={`morph-ig__dual${hasBehind ? " is-dual" : ""}`}>
+        <Lane
+          title="Process"
+          events={thread.processEvents}
+          focusId={focusId}
+          onFocus={onFocus}
+          isOwner={isOwner}
+          onDelete={onDelete}
+          onMediaPositionChange={onMediaPositionChange}
+        />
+        {hasBehind ? (
+          <Lane
+            title="Behind"
+            events={thread.behindEvents}
+            focusId={focusId}
+            onFocus={onFocus}
+            soft
+            isOwner={isOwner}
+            onDelete={onDelete}
+            onMediaPositionChange={onMediaPositionChange}
+          />
+        ) : (
+          <p className="morph-ig__dual-empty">Behind-the-scenes for this process show up here.</p>
+        )}
+      </div>
+
+      {vaultHref ? (
+        <Link href={vaultHref} className="morph-ig__sheet-vault">
+          Open full line
+        </Link>
       ) : null}
     </div>
   );
 }
 
+function Lane({
+  title,
+  events,
+  focusId,
+  onFocus,
+  soft = false,
+  isOwner,
+  onDelete,
+  onMediaPositionChange,
+}: {
+  title: string;
+  events: ProfileMoment[];
+  focusId: string;
+  onFocus: (id: string) => void;
+  soft?: boolean;
+  isOwner: boolean;
+  onDelete?: (id: string) => void;
+  onMediaPositionChange?: (momentId: string, position: string) => void;
+}) {
+  return (
+    <div className={`morph-ig__lane${soft ? " is-soft" : ""}`}>
+      <p className="morph-ig__lane-title">{title}</p>
+      <ul className="morph-ig__lane-list">
+        {events.map((event) => {
+          const open = focusId === event.id;
+          const isChronicle = Boolean(event.projectId && isSyntheticProjectMoment(event.id));
+          return (
+            <li key={event.id}>
+              <button
+                type="button"
+                className={`morph-ig__lane-item${open ? " is-on" : ""}`}
+                onClick={() => onFocus(event.id)}
+              >
+                <EventMedia event={event} className="morph-ig__lane-thumb" />
+                <span>
+                  <span className="morph-ig__lane-when">{relativeWhen(event.createdAt)}</span>
+                  <span className="morph-ig__lane-cap">{event.caption || mediaKindLabel(event)}</span>
+                </span>
+              </button>
+              {open ? (
+                <div className="morph-ig__lane-focus">
+                  {isChronicle && event.projectId ? (
+                    <ChronicleTimelapse
+                      projectId={event.projectId}
+                      projectTitle={event.projectTitle}
+                      stateCount={event.stateCount}
+                      feedMode
+                    />
+                  ) : event.mediaUrl && event.mediaKind !== "video" ? (
+                    <FramedImage
+                      src={event.mediaUrl}
+                      objectPosition={event.mediaObjectPosition ?? "50% 50%"}
+                      editable={isOwner}
+                      onPositionChange={(pos) => onMediaPositionChange?.(event.id, pos)}
+                      className="morph-ig__focus-media"
+                    />
+                  ) : (
+                    <EventMedia event={event} className="morph-ig__focus-media" controls />
+                  )}
+                  {onDelete && !isSyntheticProjectMoment(event.id) ? (
+                    <button
+                      type="button"
+                      className="morph-ig__remove"
+                      onClick={() => onDelete(event.id)}
+                    >
+                      Remove
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function FeedPost({
+  item,
+  profileHandle,
+  profileAvatarUrl,
+  showSoftLinkAbove,
+  onOpenProcess,
+  isOwner,
+  onDelete,
+  onMediaPositionChange,
+}: {
+  item: MorphlineFeedItem;
+  profileHandle?: string;
+  profileAvatarUrl?: string;
+  showSoftLinkAbove: boolean;
+  onOpenProcess: () => void;
+  isOwner: boolean;
+  onDelete?: (id: string) => void;
+  onMediaPositionChange?: (momentId: string, position: string) => void;
+}) {
+  const { event, threadTitle, accentIndex } = item;
+  const isChronicle = Boolean(event.projectId && isSyntheticProjectMoment(event.id));
+
+  return (
+    <div className={`morph-ig__block morph-ig__block--a${accentIndex}`}>
+      {showSoftLinkAbove ? <SoftLink accentIndex={accentIndex} /> : <div className="morph-ig__gap" />}
+
+      <article className="morph-ig__post">
+        <header className="morph-ig__head">
+          <button type="button" className="morph-ig__user" onClick={onOpenProcess}>
+            <span className="morph-ig__avatar" aria-hidden>
+              {profileAvatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profileAvatarUrl} alt="" />
+              ) : (
+                (profileHandle ?? "?").slice(0, 1).toUpperCase()
+              )}
+            </span>
+            <span className="morph-ig__user-meta">
+              {profileHandle ? <span className="morph-ig__handle">@{profileHandle}</span> : null}
+              <span className="morph-ig__process">{threadTitle}</span>
+            </span>
+          </button>
+          <time className="morph-ig__time" dateTime={event.createdAt}>
+            {relativeWhen(event.createdAt)}
+          </time>
+        </header>
+
+        <div className="morph-ig__media">
+          {isChronicle && event.projectId ? (
+            <ChronicleTimelapse
+              projectId={event.projectId}
+              projectTitle={event.projectTitle}
+              stateCount={event.stateCount}
+              feedMode
+            />
+          ) : event.mediaUrl && event.mediaKind !== "video" && isOwner ? (
+            <FramedImage
+              src={event.mediaUrl}
+              objectPosition={event.mediaObjectPosition ?? "50% 50%"}
+              editable
+              onPositionChange={(pos) => onMediaPositionChange?.(event.id, pos)}
+              className="morph-ig__visual-wrap"
+            />
+          ) : (
+            <EventMedia event={event} className="morph-ig__visual" controls />
+          )}
+        </div>
+
+        <div className="morph-ig__bar">
+          <button type="button" className="morph-ig__bar-btn" onClick={onOpenProcess}>
+            View process
+          </button>
+          {onDelete && !isSyntheticProjectMoment(event.id) ? (
+            <button type="button" className="morph-ig__bar-btn is-muted" onClick={() => onDelete(event.id)}>
+              Remove
+            </button>
+          ) : null}
+        </div>
+
+        <p className="morph-ig__caption">
+          {profileHandle ? <strong>@{profileHandle} </strong> : null}
+          {event.caption}
+        </p>
+      </article>
+    </div>
+  );
+}
+
+/**
+ * Public Morphline = Instagram/TikTok-style vertical feed.
+ * Process strips + Process|Behind open from a post — not the default view.
+ */
 export function MorphlineTimeline({
   moments,
   emptyTitle,
   emptyBody,
+  profileHandle,
+  profileAvatarUrl,
   vaultLinkOverride,
   isOwner = false,
   onDelete,
   onMediaPositionChange,
 }: MorphlineTimelineProps) {
-  const threads = useMemo(() => buildMorphlineThreads(moments), [moments]);
-  const [openId, setOpenId] = useState<string | null>(threads[0]?.id ?? null);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const feed = useMemo(() => buildMorphlineFeed(moments), [moments]);
+  const [sheet, setSheet] = useState<{ threadId: string; focusId: string } | null>(null);
   const morphline = MORPHO_ACTIVITY_BY_ID.morphline;
-  const openThread = threads.find((t) => t.id === openId) ?? null;
 
-  if (threads.length === 0) {
+  const sheetItem = sheet ? feed.find((f) => f.threadId === sheet.threadId) : null;
+
+  if (feed.length === 0) {
     return (
       <div className="esi-feed__empty">
         <p className="esi-feed__empty-title">{emptyTitle}</p>
@@ -276,42 +357,47 @@ export function MorphlineTimeline({
   }
 
   return (
-    <div className="morpho-line" aria-label={morphline.name}>
-      {/* Stack of horizontal process strips — social, not a diagram */}
-      <div className="morpho-line__rows">
-        {threads.map((thread) => (
-          <ProcessRow
-            key={thread.id}
-            thread={thread}
-            expanded={openId === thread.id}
-            activeId={openId === thread.id ? activeId : null}
-            onOpen={() => {
-              setOpenId((prev) => (prev === thread.id ? null : thread.id));
-              setActiveId(null);
-            }}
-            onSelectBead={(id) => setActiveId(id)}
+    <div className="morph-ig" aria-label={morphline.name}>
+      {feed.map((item, index) => {
+        const newer = feed[index - 1];
+        const showSoftLinkAbove = Boolean(newer && newer.threadId === item.threadId);
+        return (
+          <FeedPost
+            key={item.event.id}
+            item={item}
+            profileHandle={profileHandle}
+            profileAvatarUrl={profileAvatarUrl}
+            showSoftLinkAbove={showSoftLinkAbove}
+            onOpenProcess={() => setSheet({ threadId: item.threadId, focusId: item.event.id })}
             isOwner={isOwner}
+            onDelete={onDelete}
+            onMediaPositionChange={onMediaPositionChange}
           />
-        ))}
-      </div>
+        );
+      })}
 
-      {openThread ? (
-        <DualGraph
-          thread={openThread}
-          activeId={activeId}
-          onSelect={(id) => setActiveId(id || null)}
-          vaultHref={
-            vaultLinkOverride ??
-            (openThread.projectId ? `/projects/${openThread.projectId}` : null)
-          }
-          isOwner={isOwner}
-          onDelete={onDelete}
-          onMediaPositionChange={onMediaPositionChange}
-          onCollapse={() => {
-            setOpenId(null);
-            setActiveId(null);
-          }}
-        />
+      {sheet && sheetItem ? (
+        <>
+          <button
+            type="button"
+            className="morph-ig__backdrop"
+            aria-label="Close"
+            onClick={() => setSheet(null)}
+          />
+          <ProcessSheet
+            thread={sheetItem.thread}
+            focusId={sheet.focusId}
+            onClose={() => setSheet(null)}
+            onFocus={(id) => setSheet({ threadId: sheet.threadId, focusId: id })}
+            vaultHref={
+              vaultLinkOverride ??
+              (sheetItem.projectId ? `/projects/${sheetItem.projectId}` : null)
+            }
+            isOwner={isOwner}
+            onDelete={onDelete}
+            onMediaPositionChange={onMediaPositionChange}
+          />
+        </>
       ) : null}
     </div>
   );

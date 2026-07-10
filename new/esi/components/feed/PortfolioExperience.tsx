@@ -222,16 +222,12 @@ export function PortfolioExperience({
           <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
             {morphline.name}
           </h2>
-          <p className="morphline__intro">
-            Each process is a strip of linked moments. Open one to see the work beside what happened
-            behind it.
-          </p>
           {composer}
           {isPublic ? (
             <MorphlineTimeline
               moments={feedMoments}
               emptyTitle="Nothing here yet"
-              emptyBody="Photos, sketches, drawings, video — post them and they land in the feed."
+              emptyBody="When they post, it shows up here — like a feed."
               profileHandle={profile.handle}
               profileAvatarUrl={profile.avatarUrl}
               vaultLinkOverride={vaultLinkOverride}
