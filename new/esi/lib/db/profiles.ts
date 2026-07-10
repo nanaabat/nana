@@ -311,6 +311,11 @@ export function toProfileApiResponse(row: ProfileRow) {
 }
 
 function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
+  const packed =
+    raw.media_object_position != null ? String(raw.media_object_position) : "50% 50%";
+  const [pos, ratioRaw] = packed.split("|");
+  const viewRatio =
+    ratioRaw === "portrait" || ratioRaw === "landscape" ? ratioRaw : undefined;
   return {
     id: String(raw.id),
     kind: raw.kind as ProfileMoment["kind"],
@@ -320,8 +325,8 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     projectId: raw.project_id != null ? String(raw.project_id) : undefined,
     mediaUrl: raw.media_url != null ? String(raw.media_url) : undefined,
     mediaKind: raw.media_kind as ProfileMoment["mediaKind"] | undefined,
-    mediaObjectPosition:
-      raw.media_object_position != null ? String(raw.media_object_position) : "50% 50%",
+    mediaObjectPosition: (pos || "50% 50%").trim(),
+    viewRatio,
   };
 }
 
@@ -357,9 +362,16 @@ export async function createProfileMoment(input: {
   mediaUrl?: string;
   mediaKind?: ProfileMoment["mediaKind"];
   mediaObjectPosition?: string;
+  viewRatio?: ProfileMoment["viewRatio"];
 }): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const pos = input.mediaObjectPosition ?? "50% 50%";
+  const packed =
+    input.viewRatio === "portrait" || input.viewRatio === "landscape"
+      ? `${pos}|${input.viewRatio}`
+      : pos;
 
   const { data, error } = await admin
     .from("esi_profile_moments")
@@ -371,7 +383,7 @@ export async function createProfileMoment(input: {
       project_id: input.projectId ?? null,
       media_url: input.mediaUrl ?? null,
       media_kind: input.mediaKind ?? null,
-      media_object_position: input.mediaObjectPosition ?? "50% 50%",
+      media_object_position: packed,
     })
     .select("*")
     .single();

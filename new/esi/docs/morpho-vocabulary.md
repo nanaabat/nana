@@ -1,40 +1,29 @@
 # II.I vocabulary
 
-**II.I** is the public app: person + process — for everyone who makes anything.  
-Canonical definitions: [`lib/copy/morpho.ts`](../lib/copy/morpho.ts).
+**II.I** is the public app: person + process.  
+Canonical: [`lib/copy/morpho.ts`](../lib/copy/morpho.ts) · ratios: [`lib/copy/ii-i-ratios.ts`](../lib/copy/ii-i-ratios.ts).
 
-**Esi** remains the time machine (desk, vault, Chronicle).
+## Color rule
 
----
+**Only color:** images, files, and profile photos.  
+UI chrome (wires, tabs, text, spines) stays monochrome.
 
-## Brand
+## Locked ratios
 
-| | |
-|--|--|
-| App | **II.I** |
-| Tagline | Person. Process. Becoming. |
-| Lede | See the person, and travel the line of how it became. |
+Every process locks to one frame from the first big media:
 
-Everyday: *“Open their II.I.”* / *“I’m on II.I.”*
+| Ratio | CSS | Use |
+|-------|-----|-----|
+| **Portrait** | 4 / 5 | Default tall social |
+| **Landscape** | 16 / 9 | Wide social |
 
----
+Later updates to that process keep the same ratio — multiviews of one story.
 
-## The feed (new)
+## Feed
 
-The public page is a **feed of processes** — not a feed of single Instagram posts.
+1. Process cards in the feed (locked ratio frame)  
+2. **Swipe images** through the process — no link wires, no visible slider chrome  
+3. **Swipe / tap Process ↔ Behind** — switch work vs behind-the-scenes  
+4. **Trace timeline** — vertical spine so people can follow the story  
 
-Each feed card:
-1. Person (@handle) + process name + time  
-2. **Cover** — latest moment, full social media  
-3. **Linked strip** — horizontal beads on a colored line (the process chain)  
-4. **Open process** → Process | Behind side by side  
-
-Same day Process A and Process B = two cards. Later A continues the A card’s strip.
-
----
-
-## Activities inside II.I
-
-Morphron, Morphosis, Morphback, Morphreel, Morphline, Morphe, Timorph — see `lib/copy/morpho.ts`.
-
-Phone: [`apps/morpho-mobile`](../../apps/morpho-mobile) — Timorph → moments API.
+Phone Timorph picks Portrait/Landscape + Process/Behind when posting.

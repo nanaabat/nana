@@ -1,27 +1,19 @@
 import type { ProfileMoment } from "@/types/profile";
-import {
-  buildMorphlineThreads,
-  type MorphlineThread,
-} from "@/lib/portfolio/build-morphline-threads";
+import { buildMorphlineThreads, type MorphlineThread } from "@/lib/portfolio/build-morphline-threads";
+import type { IiiViewRatioId } from "@/lib/copy/ii-i-ratios";
 
-/** One card in the social Morphline feed (newest first). */
+/** One card in a flat newest-first list (used if needed elsewhere). */
 export type MorphlineFeedItem = {
   event: ProfileMoment;
   threadId: string;
   threadTitle: string;
-  accentIndex: number;
   projectId?: string;
-  /** Shares a process chain with the card above (newer) — show lightning up */
+  viewRatio: IiiViewRatioId;
   linksUp: boolean;
-  /** Shares a process chain with the card below (older) — show lightning down */
   linksDown: boolean;
   thread: MorphlineThread;
 };
 
-/**
- * Social feed order (newest → oldest) while preserving process chains.
- * Lightning only between neighbors that belong to the same process.
- */
 export function buildMorphlineFeed(moments: ProfileMoment[]): MorphlineFeedItem[] {
   const threads = buildMorphlineThreads(moments);
   const byId = new Map(threads.map((t) => [t.id, t]));
@@ -33,8 +25,8 @@ export function buildMorphlineFeed(moments: ProfileMoment[]): MorphlineFeedItem[
         event,
         threadId: thread.id,
         threadTitle: thread.title,
-        accentIndex: thread.accentIndex,
         projectId: thread.projectId,
+        viewRatio: thread.viewRatio,
         thread,
       });
     }

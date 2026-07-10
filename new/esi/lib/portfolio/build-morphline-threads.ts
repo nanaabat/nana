@@ -1,23 +1,24 @@
 import type { ProfileMoment } from "@/types/profile";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
+import {
+  resolveProcessRatio,
+  type IiiViewRatioId,
+} from "@/lib/copy/ii-i-ratios";
 
-/** Lane inside a process graph — finished/process work vs how they got there. */
+/** Lane inside a process — work vs how they got there. */
 export type MorphlineLane = "process" | "behind";
 
-/** One continuous chain — same project/process, even across days. */
+/** One continuous process — same project forever, even across days. */
 export type MorphlineThread = {
   id: string;
   title: string;
   projectId?: string;
-  /** Full chronological line (oldest → newest) */
   events: ProfileMoment[];
-  /** Work / finished / sketches / videos on the main process */
   processEvents: ProfileMoment[];
-  /** Getting there — behind the scenes */
   behindEvents: ProfileMoment[];
   latestAt: string;
-  /** Distinct hue index for parallel chains on the same day */
-  accentIndex: number;
+  /** Locked II.I frame for every view in this process */
+  viewRatio: IiiViewRatioId;
 };
 
 export function dayKey(iso: string): string {
@@ -28,7 +29,6 @@ export function laneForMoment(m: ProfileMoment): MorphlineLane {
   return m.kind === "behind" ? "behind" : "process";
 }
 
-/** Anything on the line: photo, video, drawing, vault, live, BTS. */
 export function mediaKindLabel(m: ProfileMoment): string {
   if (m.kind === "behind") return "Behind";
   if (m.kind === "live") return "Live";
@@ -39,10 +39,8 @@ export function mediaKindLabel(m: ProfileMoment): string {
 }
 
 /**
- * Group public moments into linked process chains.
- *
- * Same projectId = same chain forever (Project A today + Project A later = one list).
- * Project B the same day = a different chain. Never merge A into B by calendar day.
+ * Group public moments into process chains.
+ * Same projectId = same chain. Ratio locks from the first big media on that process.
  */
 export function buildMorphlineThreads(moments: ProfileMoment[]): MorphlineThread[] {
   const byKey = new Map<string, ProfileMoment[]>();
@@ -59,7 +57,6 @@ export function buildMorphlineThreads(moments: ProfileMoment[]): MorphlineThread
     byKey.set(key, list);
   }
 
-  // Several unattached moments → one soft "Along the way" chain (still not mixed into projects)
   const loneKeys = [...byKey.keys()].filter((k) => k.startsWith("moment:"));
   if (loneKeys.length > 1) {
     const along: ProfileMoment[] = [];
@@ -71,7 +68,6 @@ export function buildMorphlineThreads(moments: ProfileMoment[]): MorphlineThread
   }
 
   const threads: MorphlineThread[] = [];
-  let accent = 0;
   for (const [key, events] of byKey) {
     const sorted = [...events].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     const latest = sorted[sorted.length - 1]!;
@@ -85,6 +81,7 @@ export function buildMorphlineThreads(moments: ProfileMoment[]): MorphlineThread
 
     const processEvents = sorted.filter((e) => laneForMoment(e) === "process");
     const behindEvents = sorted.filter((e) => laneForMoment(e) === "behind");
+    const viewRatio = resolveProcessRatio(sorted.map((e) => e.viewRatio));
 
     threads.push({
       id: key,
@@ -94,14 +91,13 @@ export function buildMorphlineThreads(moments: ProfileMoment[]): MorphlineThread
       processEvents: processEvents.length > 0 ? processEvents : sorted,
       behindEvents,
       latestAt: latest.createdAt,
-      accentIndex: accent++ % 5,
+      viewRatio,
     });
   }
 
   return threads.sort((a, b) => b.latestAt.localeCompare(a.latestAt));
 }
 
-/** Same calendar day can host many chains — used only for labels, never for grouping. */
 export function threadsActiveOnDay(threads: MorphlineThread[], day: string): MorphlineThread[] {
   return threads.filter((t) => t.events.some((e) => dayKey(e.createdAt) === day));
 }

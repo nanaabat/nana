@@ -51,6 +51,8 @@ export type TimorphPayload = {
   uri: string;
   mimeType?: string | null;
   fileName?: string | null;
+  viewRatio?: "portrait" | "landscape";
+  kind?: "media" | "behind";
 };
 
 /** POST multipart to existing /api/moments (Bearer auth). Media must stay under 2 MB. */
@@ -58,7 +60,8 @@ export async function postTimorph(payload: TimorphPayload): Promise<unknown> {
   const form = new FormData();
   form.append("caption", payload.caption.trim());
   form.append("visibility", payload.visibility);
-  form.append("kind", "media");
+  form.append("kind", payload.kind ?? "media");
+  if (payload.viewRatio) form.append("viewRatio", payload.viewRatio);
 
   const name = payload.fileName || (payload.mimeType?.startsWith("video/") ? "timorph.mp4" : "timorph.jpg");
   form.append("file", {

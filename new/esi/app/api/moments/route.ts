@@ -37,6 +37,9 @@ export async function POST(request: Request) {
     const kind = String(form.get("kind") ?? "media");
     const projectId = form.get("projectId") ? String(form.get("projectId")) : undefined;
     const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
+    const viewRatioRaw = String(form.get("viewRatio") ?? "").trim();
+    const viewRatio =
+      viewRatioRaw === "portrait" || viewRatioRaw === "landscape" ? viewRatioRaw : undefined;
     const file = form.get("file");
 
     if (!caption) {
@@ -68,6 +71,7 @@ export async function POST(request: Request) {
       mediaUrl,
       mediaKind,
       mediaObjectPosition,
+      viewRatio,
     });
 
     return jsonOk(request, { moment }, { status: 201 });

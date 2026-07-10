@@ -27,6 +27,8 @@ export default function TimorphScreen() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [caption, setCaption] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [viewRatio, setViewRatio] = useState<"portrait" | "landscape">("portrait");
+  const [lane, setLane] = useState<"media" | "behind">("media");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -89,6 +91,8 @@ export default function TimorphScreen() {
         uri: picked.uri,
         mimeType: picked.mimeType,
         fileName: picked.fileName,
+        viewRatio,
+        kind: lane,
       });
       setDone(true);
       setCaption("");
@@ -117,9 +121,18 @@ export default function TimorphScreen() {
       </View>
 
       {picked ? (
-        <Image source={{ uri: picked.uri }} style={styles.preview} resizeMode="cover" />
+        <Image
+          source={{ uri: picked.uri }}
+          style={[styles.preview, viewRatio === "landscape" ? styles.previewLandscape : styles.previewPortrait]}
+          resizeMode="cover"
+        />
       ) : (
-        <View style={styles.placeholder}>
+        <View
+          style={[
+            styles.placeholder,
+            viewRatio === "landscape" ? styles.previewLandscape : styles.previewPortrait,
+          ]}
+        >
           <Text style={styles.placeholderText}>No media yet</Text>
         </View>
       )}
@@ -133,6 +146,36 @@ export default function TimorphScreen() {
         placeholder="Paris in July — still figuring the line…"
         placeholderTextColor="rgba(245,245,247,0.35)"
       />
+
+      <View style={styles.row}>
+        <Pressable
+          style={[styles.chip, viewRatio === "portrait" && styles.chipOn]}
+          onPress={() => setViewRatio("portrait")}
+        >
+          <Text style={[styles.chipText, viewRatio === "portrait" && styles.chipTextOn]}>Portrait 4:5</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.chip, viewRatio === "landscape" && styles.chipOn]}
+          onPress={() => setViewRatio("landscape")}
+        >
+          <Text style={[styles.chipText, viewRatio === "landscape" && styles.chipTextOn]}>Landscape 16:9</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.row}>
+        <Pressable
+          style={[styles.chip, lane === "media" && styles.chipOn]}
+          onPress={() => setLane("media")}
+        >
+          <Text style={[styles.chipText, lane === "media" && styles.chipTextOn]}>Process</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.chip, lane === "behind" && styles.chipOn]}
+          onPress={() => setLane("behind")}
+        >
+          <Text style={[styles.chipText, lane === "behind" && styles.chipTextOn]}>Behind</Text>
+        </Pressable>
+      </View>
 
       <View style={styles.row}>
         <Pressable
@@ -182,11 +225,12 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: "#f5f5f7", borderColor: "#f5f5f7" },
   chipText: { color: "#f5f5f7", fontWeight: "600" },
   chipTextOn: { color: "#0c0c0d" },
-  preview: { width: "100%", aspectRatio: 1, borderRadius: 16, marginVertical: 8 },
+  preview: { width: "100%", borderRadius: 8, marginVertical: 8 },
+  previewPortrait: { aspectRatio: 4 / 5 },
+  previewLandscape: { aspectRatio: 16 / 9 },
   placeholder: {
     width: "100%",
-    aspectRatio: 1,
-    borderRadius: 16,
+    borderRadius: 8,
     marginVertical: 8,
     backgroundColor: "#1a1a1c",
     alignItems: "center",
@@ -213,6 +257,6 @@ const styles = StyleSheet.create({
   primaryText: { color: "#0c0c0d", fontWeight: "700", fontSize: 16 },
   ghost: { marginTop: 10, alignItems: "center", padding: 8 },
   ghostText: { color: "rgba(245,245,247,0.5)" },
-  error: { color: "#ff8a80" },
-  ok: { color: "#9ccc65" },
+  error: { color: "rgba(245,245,247,0.75)" },
+  ok: { color: "rgba(245,245,247,0.75)" },
 });
