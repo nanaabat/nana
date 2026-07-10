@@ -23,9 +23,10 @@ create table if not exists public.ooo_orwd_training_blobs (
   storage_backend text not null default 'supabase_storage'
     check (storage_backend in ('inline_jsonb', 'supabase_storage', 'cas_objects', 'external')),
   -- Small payloads (v0 bigram JSON) may live inline; large ones use storage_path / cas_object_id.
+  -- cas_object_id is a soft reference (no FK) so this migration works when cas_objects is absent.
   inline_json jsonb null,
   storage_path text null,
-  cas_object_id uuid null references public.cas_objects(id) on delete set null,
+  cas_object_id uuid null,
   created_at timestamptz not null default now(),
   unique (content_hash)
 );
