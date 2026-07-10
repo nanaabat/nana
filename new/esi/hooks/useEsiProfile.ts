@@ -19,6 +19,7 @@ export type PostMomentInput = {
   projectId?: string;
   file?: File | null;
   previewUrl?: string | null;
+  viewRatio?: ProfileMoment["viewRatio"];
 };
 
 function projectMoments(projects: ProjectWithMeta[], visibility: "public" | "private"): ProfileMoment[] {
@@ -46,7 +47,7 @@ function projectMoments(projects: ProjectWithMeta[], visibility: "public" | "pri
           stateCount > 0
             ? m.caption
             : visibility === "private"
-              ? "Vault initialized — first commit coming soon"
+              ? "Vault initialized first commit coming soon"
               : m.caption,
       };
     });
@@ -179,6 +180,7 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
           form.set("visibility", input.visibility);
           form.set("kind", input.kind);
           if (input.projectId) form.set("projectId", input.projectId);
+          if (input.viewRatio) form.set("viewRatio", input.viewRatio);
           if (input.file) form.set("file", input.file);
 
           const res = await fetch("/api/moments", {
@@ -206,7 +208,14 @@ export function useEsiProfile(projects: ProjectWithMeta[]) {
         projectId: input.projectId,
         projectTitle: projects.find((p) => p.id === input.projectId)?.title,
         mediaUrl: input.previewUrl ?? undefined,
-        mediaKind: input.file?.type.startsWith("video/") ? "video" : input.file ? "photo" : undefined,
+        mediaKind: input.file
+          ? input.file.type === "application/pdf" || input.file.name.toLowerCase().endsWith(".pdf")
+            ? "pdf"
+            : input.file.type.startsWith("video/")
+              ? "video"
+              : "photo"
+          : undefined,
+        viewRatio: input.viewRatio,
       };
       setApiMoments((prev) => [localMoment, ...prev]);
     },

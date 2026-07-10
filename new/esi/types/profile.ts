@@ -4,7 +4,10 @@ export type MomentVisibility = "public" | "private";
 
 export type MomentKind = "media" | "project" | "live" | "behind";
 
-export type MomentMediaKind = "photo" | "video";
+export type MomentMediaKind = "photo" | "video" | "pdf";
+
+/** II.I locked frame for a process — set by the first big media posted. */
+export type IiiViewRatio = "portrait" | "landscape" | "story";
 
 export interface ProfileMoment {
   id: string;
@@ -19,6 +22,10 @@ export interface ProfileMoment {
   stateCount?: number;
   /** CSS object-position for feed media framing */
   mediaObjectPosition?: string;
+  /** Locked II.I frame for this moment / process */
+  viewRatio?: IiiViewRatio;
+  /** Raster page URLs for PDF booklet flip (optional; PDF url still in mediaUrl) */
+  bookletPages?: string[];
 }
 
 export interface PublicProfile {

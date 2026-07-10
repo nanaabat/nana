@@ -5,6 +5,8 @@ import {
   DEMO_PUBLIC_PROFILE,
   DEMO_PUBLIC_PROJECTS,
 } from "@/lib/demo/showcase-data";
+import "@/app/signup-chronicle.css";
+import "@/app/ii-i-public.css";
 
 export default function DemoProfilePage() {
   return (

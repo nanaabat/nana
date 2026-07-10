@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "II.I",
+    "slug": "ii-i",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "iii",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0c0c0d"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tryesi.iii",
+      "infoPlist": {
+        "NSCameraUsageDescription": "II.I uses the camera so you can Timorph your process.",
+        "NSPhotoLibraryUsageDescription": "II.I uses your library so you can Timorph moments into your Morphline."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0c0c0d"
+      },
+      "package": "com.tryesi.iii",
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow II.I to access your photos for Timorph.",
+          "cameraPermission": "Allow II.I to use your camera for Timorph."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ii-i-mobile"
+      }
+    }
+  }
+}

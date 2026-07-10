@@ -1,0 +1,138 @@
+/**
+ * II.I product language — person + process in public.
+ * Canonical definitions; see also docs/morpho-vocabulary.md.
+ *
+ * Esi = time machine (desk, vault, Chronicle).
+ * II.I = public world where anyone shares who they are and how things became.
+ * Activity words (Morphline, Morphreel, Timorph, …) live inside II.I.
+ */
+
+export const MORPHO_BRAND = {
+  app: "II.I",
+  tagline: "Person. Process. Becoming.",
+  lede: "See the person, and travel the line of how it became — day, style, dress, or anything you make.",
+} as const;
+
+export type MorphoActivityId =
+  | "morphron"
+  | "morphosis"
+  | "morphback"
+  | "morphreel"
+  | "morphline"
+  | "morphe"
+  | "timorph";
+
+export type MorphoActivity = {
+  id: MorphoActivityId;
+  name: string;
+  role: string;
+  action: string;
+  speech: readonly string[];
+};
+
+/** Activities inside II.I (not alternate product names). */
+export const MORPHO_ACTIVITIES: readonly MorphoActivity[] = [
+  {
+    id: "morphron",
+    name: "Morphron",
+    role: "Person + process as one scrubbable becoming-line.",
+    action: "Open someone’s Morphron; scrub through who they were while they made it.",
+    speech: ["Scrub their Morphron.", "Morphron that day."],
+  },
+  {
+    id: "morphosis",
+    name: "Morphosis",
+    role: "The becoming itself — start → now (good, bad, obvious).",
+    action: "Watch how something turned into what it is.",
+    speech: ["Watch the morphosis."],
+  },
+  {
+    id: "morphback",
+    name: "Morphback",
+    role: "Jump to an earlier moment in the process.",
+    action: "Travel back to a week, a save, a mood.",
+    speech: ["Morph back to week 2."],
+  },
+  {
+    id: "morphreel",
+    name: "Morphreel",
+    role: "A short process story — you + the work, in order.",
+    action: "Capture and drop a reel of the journey.",
+    speech: ["Drop a Morphreel."],
+  },
+  {
+    id: "morphline",
+    name: "Morphline",
+    role: "The feed of linked process strips on a public page.",
+    action: "Scroll processes; open one for Process | Behind.",
+    speech: ["Walk their Morphline."],
+  },
+  {
+    id: "morphe",
+    name: "Morphe",
+    role: "The form at a point in time — the design as it was then.",
+    action: "Land on a specific shape or version of the work.",
+    speech: ["That’s the morphe from Paris."],
+  },
+  {
+    id: "timorph",
+    name: "Timorph",
+    role: "The capture act — stamp you + this moment into II.I.",
+    action: "Phone action: take the pic or video as you go.",
+    speech: ["Timorph it."],
+  },
+] as const;
+
+export const MORPHO_ACTIVITY_BY_ID: Record<MorphoActivityId, MorphoActivity> =
+  Object.fromEntries(MORPHO_ACTIVITIES.map((a) => [a.id, a])) as Record<
+    MorphoActivityId,
+    MorphoActivity
+  >;
+
+export const MORPHO_NESTING = {
+  app: "II.I",
+  contains: "Morphron",
+  morphronContains: ["Morphline", "Morphreel"] as const,
+  morphlineContains: ["Morphosis", "Morphe", "Morphback"] as const,
+  capture: "Timorph",
+} as const;
+
+export const MORPHO_DISTINCTIONS = [
+  {
+    a: "Morphron",
+    b: "Morphline",
+    rule: "Morphron is the person through time; Morphline is the feed of process strips.",
+  },
+  {
+    a: "Morphreel",
+    b: "Morphosis",
+    rule: "Morphreel is a posted story; Morphosis is the experience of watching change.",
+  },
+  {
+    a: "Timorph",
+    b: "Morphback",
+    rule: "Timorph adds a moment; Morphback returns to one.",
+  },
+  {
+    a: "Morphe",
+    b: "Morphosis",
+    rule: "Morphe is the thing at a point; Morphosis is the whole becoming.",
+  },
+] as const;
+
+export const MORPHO_GRAMMAR = {
+  Timorph: "capture",
+  Morphreel: "share a slice",
+  Morphline: "scroll linked processes",
+  Morphron: "follow a person through their work",
+  Morphback: "time travel",
+  Morphe: "land on a form",
+  Morphosis: "feel the becoming",
+} as const;
+
+export const MORPHO_AND_ESI = {
+  esi: "Esi — time machine (desk, vault, Chronicle).",
+  morpho: "II.I — public person + process; for everyone who makes anything.",
+  bridge:
+    "Vault memory and Chronicle power the process; II.I is how the world meets the person behind it.",
+} as const;

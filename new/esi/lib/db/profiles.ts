@@ -311,6 +311,13 @@ export function toProfileApiResponse(row: ProfileRow) {
 }
 
 function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
+  const packed =
+    raw.media_object_position != null ? String(raw.media_object_position) : "50% 50%";
+  const [pos, ratioRaw] = packed.split("|");
+  const viewRatio =
+    ratioRaw === "portrait" || ratioRaw === "landscape" || ratioRaw === "story"
+      ? ratioRaw
+      : undefined;
   return {
     id: String(raw.id),
     kind: raw.kind as ProfileMoment["kind"],
@@ -320,8 +327,11 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     projectId: raw.project_id != null ? String(raw.project_id) : undefined,
     mediaUrl: raw.media_url != null ? String(raw.media_url) : undefined,
     mediaKind: raw.media_kind as ProfileMoment["mediaKind"] | undefined,
-    mediaObjectPosition:
-      raw.media_object_position != null ? String(raw.media_object_position) : "50% 50%",
+    mediaObjectPosition: (pos || "50% 50%").trim(),
+    viewRatio,
+    bookletPages: Array.isArray(raw.booklet_pages)
+      ? (raw.booklet_pages as unknown[]).map(String).filter(Boolean)
+      : undefined,
   };
 }
 
@@ -357,24 +367,35 @@ export async function createProfileMoment(input: {
   mediaUrl?: string;
   mediaKind?: ProfileMoment["mediaKind"];
   mediaObjectPosition?: string;
+  viewRatio?: ProfileMoment["viewRatio"];
+  bookletPages?: string[];
 }): Promise<ProfileMoment> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
-  const { data, error } = await admin
-    .from("esi_profile_moments")
-    .insert({
-      user_id: input.userId,
-      kind: input.kind,
-      visibility: input.visibility,
-      caption: input.caption.trim().slice(0, 500),
-      project_id: input.projectId ?? null,
-      media_url: input.mediaUrl ?? null,
-      media_kind: input.mediaKind ?? null,
-      media_object_position: input.mediaObjectPosition ?? "50% 50%",
-    })
-    .select("*")
-    .single();
+  const pos = input.mediaObjectPosition ?? "50% 50%";
+  const packed =
+    input.viewRatio === "portrait" ||
+    input.viewRatio === "landscape" ||
+    input.viewRatio === "story"
+      ? `${pos}|${input.viewRatio}`
+      : pos;
+
+  const row: Record<string, unknown> = {
+    user_id: input.userId,
+    kind: input.kind,
+    visibility: input.visibility,
+    caption: input.caption.trim().slice(0, 500),
+    project_id: input.projectId ?? null,
+    media_url: input.mediaUrl ?? null,
+    media_kind: input.mediaKind ?? null,
+    media_object_position: packed,
+  };
+  if (input.bookletPages?.length) {
+    row.booklet_pages = input.bookletPages;
+  }
+
+  const { data, error } = await admin.from("esi_profile_moments").insert(row).select("*").single();
 
   if (error) throw new Error(error.message);
   return mapMomentRow(data as Record<string, unknown>);
