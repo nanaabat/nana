@@ -14,13 +14,9 @@ type WelcomePageProps = {
   searchParams: Promise<{ next?: string; preview?: string }>;
 };
 
-const CHRONICLE_PHASES = ["SKETCH", "BUILD", "REFINE", "LAUNCH", "SHARE"] as const;
-
 const PREVIEW_SEED = {
   handle: "aba-aprewa",
   display_name: "Aba Aprewa",
-  tagline: "Live builds · real moments · public portfolio",
-  bio: "Design time machine. Every save, every moment — vaults, commits, and the real work behind them.",
 };
 
 export default async function WelcomePage({ searchParams }: WelcomePageProps) {
@@ -39,12 +35,17 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
       redirect(sanitizeLoginNext(params.next) ?? "/dashboard");
     }
 
-    seed = row ?? profileRowFromUser(user);
+    if (row) {
+      seed = { handle: row.handle, display_name: row.display_name };
+    } else {
+      const fallback = profileRowFromUser(user);
+      seed = { handle: fallback.handle, display_name: fallback.display_name };
+    }
   }
 
   return (
     <div className="esi-checkout-page esi-welcome-page">
-      <section className="esi-checkout-split__summary" aria-label="Chronicle">
+      <section className="esi-checkout-split__summary" aria-label="II.I">
         <div className="esi-checkout-split__summary-inner">
           <div className="esi-checkout-split__topbar">
             <EsiHomeLink className="esi-checkout-split__mark">
@@ -52,7 +53,7 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
             </EsiHomeLink>
           </div>
 
-          <p className="esi-checkout-split__kicker">{FREE_SIGNUP.eyebrow}</p>
+          <p className="esi-checkout-split__kicker">{FREE_SIGNUP.welcome.eyebrow}</p>
 
           <p className="esi-checkout-split__hero-total">
             <span className="esi-checkout-split__hero-amount esi-welcome-page__hook">
@@ -67,33 +68,18 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
 
           <p className="esi-welcome-page__sub">{FREE_SIGNUP.welcome.lede}</p>
 
-          <div className="esi-welcome-page__phases" aria-hidden>
-            {CHRONICLE_PHASES.map((phase, i) => (
-              <span
-                key={phase}
-                className={`esi-welcome-page__phase${i === 4 ? " is-now" : ""}`}
-              >
-                {phase}
-              </span>
-            ))}
-          </div>
-
           <div className="esi-welcome-page__stage" aria-hidden>
-            <div className="esi-welcome-page__frame esi-welcome-page__frame--back">
-              <span className="esi-welcome-page__frame-label">VAULT</span>
-              <span className="esi-welcome-page__frame-line" />
-              <span className="esi-welcome-page__frame-line esi-welcome-page__frame-line--short" />
+            <div className="esi-welcome-page__shot esi-welcome-page__shot--back">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/welcome/stage-3.png" alt="" />
             </div>
-            <div className="esi-welcome-page__frame esi-welcome-page__frame--mid">
-              <span className="esi-welcome-page__frame-label">MOMENT</span>
-              <span className="esi-welcome-page__frame-line" />
-              <span className="esi-welcome-page__frame-line esi-welcome-page__frame-line--short" />
+            <div className="esi-welcome-page__shot esi-welcome-page__shot--mid">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/welcome/stage-2.png" alt="" />
             </div>
-            <div className="esi-welcome-page__frame esi-welcome-page__frame--front">
-              <span className="esi-welcome-page__frame-label">@you</span>
-              <span className="esi-welcome-page__frame-line" />
-              <span className="esi-welcome-page__frame-line" />
-              <span className="esi-welcome-page__frame-line esi-welcome-page__frame-line--short" />
+            <div className="esi-welcome-page__shot esi-welcome-page__shot--front">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/welcome/stage-1.png" alt="" />
             </div>
           </div>
         </div>
@@ -107,8 +93,6 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
             <WelcomeOnboarding
               initialHandle={seed.handle}
               initialDisplayName={seed.display_name}
-              initialTagline={seed.tagline}
-              initialBio={seed.bio}
             />
           </Suspense>
 
