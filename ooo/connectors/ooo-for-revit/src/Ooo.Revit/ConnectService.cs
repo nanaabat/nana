@@ -11,22 +11,22 @@ namespace Ooo.Revit;
 /// <summary>Bind a Revit document to an OOO vault (connect + vault anchor).</summary>
 public static class ConnectService
 {
-    public static bool Connect(Document doc, bool quiet = false)
+    /// <param name="quiet">When true, no modal dialogs — status goes to the History panel only.</param>
+    public static bool Connect(Document doc, bool quiet = true)
     {
         var plugin = OooRevitApplication.Instance;
+        var docKey = DocumentSession.DocumentKey(doc.PathName, doc.Title);
+        var session = DocumentSession.ForDocument(docKey);
+
         if (plugin.Client is null)
         {
-            if (!quiet) plugin.Notify("OOO client not initialized.");
+            Fail(session, quiet, "OOO client not initialized.");
             return false;
         }
 
         if (!EsiPlatformClient.IsConfigured && !IsLocalDevBypass())
         {
-            if (!quiet)
-            {
-                plugin.Notify(
-                    "OOO beta: Sign in at Esi → Get OOO → Set up this PC (installs plugin + authorizes).");
-            }
+            Fail(session, quiet, "Sign in at Esi → Get OOO → Set up this PC.");
             return false;
         }
 
@@ -35,7 +35,7 @@ public static class ConnectService
             var gate = EsiPlatformClient.EnsureConnectAllowedAsync().GetAwaiter().GetResult();
             if (!gate.Ok)
             {
-                if (!quiet) plugin.Notify($"OOO: {gate.Message}");
+                Fail(session, quiet, gate.Message ?? "Connect not allowed.");
                 return false;
             }
 
@@ -46,14 +46,12 @@ public static class ConnectService
                     StringComparison.OrdinalIgnoreCase))
             {
                 plugin.ResetClient(gate.OooEndpoint);
-                if (!quiet) plugin.Notify($"OOO: using Esi Core endpoint → {gate.OooEndpoint}");
+                plugin.LogInfo($"OOO endpoint → {gate.OooEndpoint}");
             }
 
             plugin.Client.SetBearerToken(gate.CoreToken);
         }
 
-        var docKey = DocumentSession.DocumentKey(doc.PathName, doc.Title);
-        var session = DocumentSession.ForDocument(docKey);
         var envProject = Environment.GetEnvironmentVariable("OOO_PROJECT_ID");
 
         string? projectId = null;
@@ -62,7 +60,7 @@ public static class ConnectService
         else if (!string.IsNullOrWhiteSpace(doc.PathName) && VaultAnchor.TryLoad(doc.PathName, out var anchor))
         {
             projectId = anchor.VaultId;
-            if (!quiet) plugin.Notify($"OOO: vault anchor for this file → {projectId}");
+            plugin.LogInfo($"OOO vault anchor → {projectId}");
         }
         else if (!string.IsNullOrWhiteSpace(session.ProjectId)
                  && VaultAnchor.HostPathsEqual(session.ConnectedDocumentPath, doc.PathName))
@@ -77,11 +75,11 @@ public static class ConnectService
             {
                 var created = plugin.Client.CreateProjectAsync(name).GetAwaiter().GetResult();
                 projectId = created.ProjectId;
-                if (!quiet) plugin.Notify($"OOO: created project {projectId}");
+                plugin.LogInfo($"OOO created project {projectId}");
             }
             catch (Exception ex)
             {
-                if (!quiet) plugin.Notify($"OOO create project failed: {ex.Message}");
+                Fail(session, quiet, $"Create project failed: {ex.Message}");
                 return false;
             }
         }
@@ -93,25 +91,33 @@ public static class ConnectService
 
         try
         {
+            session.StatusHint = $"{OooRevitPluginInfo.StatusPrefix} - connecting…";
+            HistoryUiHost.RefreshAll();
+
             EnsureGenesisAsync(plugin.Client, session, projectId!).GetAwaiter().GetResult();
-            BaselineElements(doc, session, plugin.Client, projectId!);
             var history = plugin.Client.GetHistoryAsync(projectId!, session.TimelineId).GetAwaiter().GetResult();
             session.TimelineHead = history.TimelineHead;
 
-            WriteVaultAnchor(doc, plugin.Client, projectId!, session, quiet);
+            WriteVaultAnchor(doc, plugin.Client, projectId!, session);
             session.ConnectedDocumentPath = doc.PathName;
 
-            if (!quiet)
+            BaselineService.Start(doc, session, projectId!);
+            if (!BaselineService.IsRunning(DocumentSession.DocumentKey(doc.PathName, doc.Title)))
             {
                 var tracked = session.TrackedUniqueIds.Count();
-                plugin.Notify(
-                    $"OOO connected: {projectId} — {history.Entries.Length} record(s), head={history.TimelineHead}");
-                plugin.Notify($"OOO: tracking {tracked} model element(s). Edits to geometry, type, height, and parameters grow history.");
-                if (OooRevitFeature.LandEnabled)
-                    plugin.Notify("OOO: pick a history row and click Land here (or run OooLand).");
+                session.StatusHint =
+                    $"{OooRevitPluginInfo.StatusPrefix} - connected, tracking {tracked} element(s), {history.Entries.Length} record(s).";
+            }
+            else
+            {
+                session.StatusHint =
+                    $"{OooRevitPluginInfo.StatusPrefix} - connected ({history.Entries.Length} record(s)). Baselining existing geometry…";
             }
 
-            HistoryWindowHost.RefreshAll();
+            plugin.LogInfo(session.StatusHint);
+
+            CaptureService.TryFlushDocument(doc);
+            HistoryUiHost.RefreshAll();
             return true;
         }
         catch (Exception ex)
@@ -119,7 +125,7 @@ public static class ConnectService
             session.ProjectId = null;
             session.ConnectedDocumentPath = null;
             session.TimelineHead = null;
-            if (!quiet) plugin.Notify($"OOO connect failed: {ex.Message}");
+            Fail(session, quiet, $"Connect failed: {ex.Message}");
             return false;
         }
     }
@@ -134,11 +140,7 @@ public static class ConnectService
         if (!string.IsNullOrEmpty(session.ProjectId)) return;
         if (!VaultAnchor.TryLoad(doc.PathName, out _)) return;
 
-        if (Connect(doc, quiet: true))
-        {
-            OooRevitApplication.Instance.Notify(
-                $"OOO: reconnected on open — {session.ProjectId}, head={session.TimelineHead ?? "none"}");
-        }
+        Connect(doc, quiet: true);
     }
 
     internal static void BaselineElements(Document doc, DocumentSession session, OooHttpClient client, string projectId)
@@ -147,7 +149,7 @@ public static class ConnectService
         {
             try
             {
-                if (!RevitElementUtil.TryGetAnchorMatrix(element, out var matrix)) continue;
+                if (!RevitElementUtil.TryGetAnchorMatrix(element, doc, out var matrix)) continue;
                 var parameters = RevitParameterCapture.Snapshot(element);
                 var nativeRef = RecordBuilder.RevitNativeRef(element.UniqueId);
                 var resolved = client.ResolveNodeAsync(projectId, nativeRef).GetAwaiter().GetResult();
@@ -169,14 +171,12 @@ public static class ConnectService
         Document doc,
         OooHttpClient client,
         string projectId,
-        DocumentSession session,
-        bool quiet)
+        DocumentSession session)
     {
         if (string.IsNullOrWhiteSpace(doc.PathName))
         {
-            if (!quiet)
-                OooRevitApplication.Instance.Notify(
-                    "OOO: save the .rvt to write a per-file vault anchor (.ooo/<filename>.json).");
+            OooRevitApplication.Instance.LogInfo(
+                "OOO: unsaved .rvt — save to write per-file vault anchor (.ooo/<filename>.json).");
             return;
         }
 
@@ -195,16 +195,21 @@ public static class ConnectService
         try
         {
             anchor.Save(doc.PathName);
-            if (!quiet)
-            {
-                var path = VaultAnchor.ConfigPathForDocument(doc.PathName);
-                OooRevitApplication.Instance.Notify($"OOO: vault anchor written → {path}");
-            }
+            OooRevitApplication.Instance.LogInfo(
+                $"OOO vault anchor → {VaultAnchor.ConfigPathForDocument(doc.PathName)}");
         }
         catch (Exception ex)
         {
-            if (!quiet) OooRevitApplication.Instance.Notify($"OOO: could not write vault anchor: {ex.Message}");
+            OooRevitApplication.Instance.LogInfo($"OOO vault anchor write failed: {ex.Message}");
         }
+    }
+
+    private static void Fail(DocumentSession session, bool quiet, string message)
+    {
+        session.StatusHint = $"{OooRevitPluginInfo.StatusPrefix} - {message}";
+        if (!quiet)
+            OooRevitApplication.Instance.NotifyError(message);
+        HistoryUiHost.RefreshAll();
     }
 
     internal static async Task EnsureGenesisAsync(OooHttpClient client, DocumentSession session, string projectId)

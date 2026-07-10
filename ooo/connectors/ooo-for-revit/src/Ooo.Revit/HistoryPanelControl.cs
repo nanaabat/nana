@@ -104,11 +104,16 @@ public sealed class HistoryPanelControl : UserControl
     private void RunConnect()
     {
         if (_uiDoc is null) return;
-        var ok = ConnectService.Connect(_uiDoc.Document, quiet: false);
-        _status.Text = ok
-            ? $"{OooRevitPluginInfo.StatusPrefix} - connected."
-            : $"{OooRevitPluginInfo.StatusPrefix} - connect failed (see dialog).";
-        Refresh();
+        _connect.IsEnabled = false;
+        _status.Text = $"{OooRevitPluginInfo.StatusPrefix} - connecting…";
+        try
+        {
+            ConnectService.Connect(_uiDoc.Document);
+        }
+        finally
+        {
+            _connect.IsEnabled = true;
+        }
     }
 
     private void RunDisconnect()
@@ -256,8 +261,16 @@ public sealed class HistoryPanelControl : UserControl
                 SelectRowByRecordId(session.ViewingRecordId);
             _suppressPreview = false;
 
-            _status.Text =
-                $"{OooRevitPluginInfo.StatusPrefix} - {_rows.Count} record(s), head: {ShortId(history.TimelineHead)}, project: {ShortId(session.ProjectId)}";
+            if (!string.IsNullOrWhiteSpace(session.StatusHint))
+            {
+                _status.Text = session.StatusHint;
+                session.StatusHint = null;
+            }
+            else
+            {
+                _status.Text =
+                    $"{OooRevitPluginInfo.StatusPrefix} - {_rows.Count} record(s), head: {ShortId(history.TimelineHead)}, project: {ShortId(session.ProjectId)}";
+            }
         }
         catch (Exception ex)
         {

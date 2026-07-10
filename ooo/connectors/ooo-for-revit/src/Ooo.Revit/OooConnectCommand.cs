@@ -17,6 +17,6 @@ public sealed class OooConnectCommand : IExternalCommand
             return Result.Failed;
         }
 
-        return ConnectService.Connect(doc, quiet: false) ? Result.Succeeded : Result.Cancelled;
+        return ConnectService.Connect(doc) ? Result.Succeeded : Result.Cancelled;
     }
 }

@@ -62,8 +62,11 @@ public sealed class OooRevitApplication : IExternalApplication
         Client = new OooHttpClient(baseUrl);
     }
 
-    internal void Notify(string message) =>
+    internal void NotifyError(string message) =>
         TaskDialog.Show("OOO", message);
+
+    internal void LogInfo(string message) =>
+        System.Diagnostics.Debug.WriteLine(message);
 
     private static void CreateRibbon(UIControlledApplication app)
     {

@@ -20,6 +20,9 @@ public sealed class DocumentSession
     public string? LandedRecordId { get; set; }
     public bool SuppressCapture { get; set; }
 
+    /// <summary>One-line status for the History panel (no modal dialogs).</summary>
+    public string? StatusHint { get; set; }
+
     /// <summary>Element ids temporarily hidden during history preview (per active view).</summary>
     public HashSet<long> PreviewHiddenElementIds { get; } = new();
 
@@ -97,6 +100,12 @@ public sealed class DocumentSession
         state.Parameters.Clear();
         foreach (var kvp in parameters)
             state.Parameters[kvp.Key] = kvp.Value;
+    }
+
+    public void NoteElementId(string uniqueId, long elementId)
+    {
+        if (elementId == 0) return;
+        _elementIdToUniqueId[elementId] = uniqueId;
     }
 
     public sealed class ElementState

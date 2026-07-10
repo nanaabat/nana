@@ -35,10 +35,30 @@ Get-ChildItem $bin -Include "Ooo.Revit.dll", "Ooo.Client.dll" | ForEach-Object {
 
 if ($Install) {
     $addinsDir = Join-Path $env:APPDATA "Autodesk\Revit\Addins\$RevitVersion"
+    $stageDir = Join-Path $addinsDir ".ooo-staging"
+    $revitRunning = Get-Process -Name Revit -ErrorAction SilentlyContinue
+
     New-Item -ItemType Directory -Force -Path $addinsDir | Out-Null
-    Copy-Item "$bin\Ooo.Revit.dll" $addinsDir -Force
-    Copy-Item "$bin\Ooo.Client.dll" $addinsDir -Force -ErrorAction SilentlyContinue
-    Copy-Item $AddinTemplate (Join-Path $addinsDir "Ooo.Revit.addin") -Force
-    Write-Host "Installed to $addinsDir" -ForegroundColor Green
-    Write-Host "Restart Revit $RevitVersion to load the add-in." -ForegroundColor Yellow
+    try {
+        Copy-Item "$bin\Ooo.Revit.dll" $addinsDir -Force
+        Copy-Item "$bin\Ooo.Client.dll" $addinsDir -Force -ErrorAction SilentlyContinue
+        Copy-Item $AddinTemplate (Join-Path $addinsDir "Ooo.Revit.addin") -Force
+        Write-Host "Installed to $addinsDir" -ForegroundColor Green
+        Write-Host "Restart Revit $RevitVersion to load the add-in." -ForegroundColor Yellow
+    }
+    catch {
+        New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+        Copy-Item "$bin\Ooo.Revit.dll" $stageDir -Force
+        Copy-Item "$bin\Ooo.Client.dll" $stageDir -Force -ErrorAction SilentlyContinue
+        Copy-Item $AddinTemplate (Join-Path $stageDir "Ooo.Revit.addin") -Force
+        Write-Host 'Revit is running - could not overwrite Ooo.Revit.dll.' -ForegroundColor Yellow
+        Write-Host "Staged new build in $stageDir" -ForegroundColor Yellow
+        Write-Host 'Quit Revit, then run:' -ForegroundColor Cyan
+        Write-Host "  .\scripts\finish-install.ps1 -RevitVersion $RevitVersion" -ForegroundColor Cyan
+        if ($revitRunning) {
+            Write-Host 'Or wait automatically:' -ForegroundColor Cyan
+            Write-Host "  .\scripts\finish-install.ps1 -RevitVersion $RevitVersion -Wait" -ForegroundColor Cyan
+        }
+        exit 1
+    }
 }
