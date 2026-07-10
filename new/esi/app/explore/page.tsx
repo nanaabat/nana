@@ -39,8 +39,8 @@ export default async function ExplorePage() {
         <p className="esi-signup__eyebrow">{FREE_SIGNUP.eyebrow}</p>
         <h1 className="esi-signup__title">{FREE_SIGNUP.explore.title}</h1>
         <LandingAppleLead
-          strong="Designers on Esi."
-          soft="Browse public portfolios timelines, vaults, and moments shared with the world."
+          strong="Designers on II.I."
+          soft="Browse finished work — then walk the design process and behind the scenes on every post."
         />
         <p className="esi-signup__lede">{FREE_SIGNUP.explore.lede}</p>
 
@@ -51,7 +51,7 @@ export default async function ExplorePage() {
             Designers
           </h2>
           <p className="esi-explore-designers__lede">
-            Jump to a profile vaults, pulse, and full chronicle feed on each page.
+            Jump to a profile — pulse, feed, and process lanes on each page.
           </p>
           <ExploreDesignersGrid designers={designers} />
         </section>
