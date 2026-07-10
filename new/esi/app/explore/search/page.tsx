@@ -11,22 +11,29 @@ function aspectFor(item: { mediaKind?: string }): Ii1Aspect {
   return "portrait";
 }
 
-export default async function ExploreSearchPage() {
-  const feedItems = await listExploreFeedItems(64);
-
-  const pins: Ii1Pin[] = feedItems
+function toPins(
+  feedItems: Awaited<ReturnType<typeof listExploreFeedItems>>,
+): Ii1Pin[] {
+  return feedItems
     .filter((item) => Boolean(item.mediaUrl))
     .map((item) => ({
       id: item.id,
       title: (item.projectTitle || item.caption || "Process").slice(0, 96),
+      caption: item.caption || undefined,
       handle: item.author.handle,
+      displayName: item.author.displayName,
       src: item.mediaUrl as string,
       aspect: aspectFor(item),
+      createdAt: item.createdAt,
     }));
+}
+
+export default async function ExploreSearchPage() {
+  const feedItems = await listExploreFeedItems(64);
 
   return (
     <Ii1DesktopShell active="search">
-      <Ii1SearchMasonry pins={pins} />
+      <Ii1SearchMasonry pins={toPins(feedItems)} />
     </Ii1DesktopShell>
   );
 }
