@@ -23,6 +23,13 @@ public sealed class OooRevitApplication : IExternalApplication
         {
             Client = new OooHttpClient(baseUrl);
             CaptureService.Initialize(application);
+            HistoryUiHost.Register(application);
+            application.ViewActivated += (_, e) =>
+            {
+                var uiDoc = new UIDocument(e.Document);
+                HistoryUiHost.AttachUiApplication(uiDoc.Application);
+                HistoryUiHost.OnViewActivated(uiDoc);
+            };
             application.ControlledApplication.DocumentOpened += (_, e) =>
                 ConnectService.TryAutoConnectOnOpen(e.Document);
             application.ControlledApplication.DocumentClosed += (_, _) => { };
@@ -70,7 +77,7 @@ public sealed class OooRevitApplication : IExternalApplication
         AddButton(panel, "Connect", typeof(OooConnectCommand),
             $"Bind this .rvt to OOO memory ({OooRevitPluginInfo.StatusPrefix})");
         AddButton(panel, "History", typeof(OooShowHistoryCommand),
-            $"Open the history window ({OooRevitPluginInfo.PluginVersion})");
+            $"Dock OOO history inside Revit ({OooRevitPluginInfo.PluginVersion})");
         if (OooRevitFeature.LandEnabled)
             AddButton(panel, "Land", typeof(OooLandCommand), "Land on selected history record");
         AddButton(panel, "Disconnect", typeof(OooDisconnectCommand), "Unbind this document");

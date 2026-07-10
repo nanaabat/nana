@@ -103,9 +103,10 @@ public static class ConnectService
 
             if (!quiet)
             {
+                var tracked = session.TrackedUniqueIds.Count();
                 plugin.Notify(
                     $"OOO connected: {projectId} — {history.Entries.Length} record(s), head={history.TimelineHead}");
-                plugin.Notify("OOO: move elements to grow history.");
+                plugin.Notify($"OOO: tracking {tracked} locatable element(s). Move or draw walls/lines to grow history.");
                 if (OooRevitFeature.LandEnabled)
                     plugin.Notify("OOO: pick a history row and click Land here (or run OooLand).");
             }

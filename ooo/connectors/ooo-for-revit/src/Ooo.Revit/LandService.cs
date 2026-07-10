@@ -26,7 +26,11 @@ public static class LandService
         public static LandResult Fail(string error) => new(false, 0, null, error);
     }
 
-    public static LandResult ApplySpatial(Document doc, DocumentSession session, string atRecordId)
+    public static LandResult ApplySpatial(
+        Document doc,
+        DocumentSession session,
+        string atRecordId,
+        bool previewOnly = false)
     {
         if (string.IsNullOrEmpty(session.ProjectId))
             return LandResult.Fail("Not connected — run OooConnect.");
@@ -35,8 +39,15 @@ public static class LandService
         if (client is null)
             return LandResult.Fail("OOO client not initialized.");
 
-        if (string.Equals(session.LandedRecordId, atRecordId, StringComparison.Ordinal))
+        if (previewOnly)
+        {
+            if (string.Equals(session.ViewingRecordId, atRecordId, StringComparison.Ordinal))
+                return new LandResult(true, 0, atRecordId, null);
+        }
+        else if (string.Equals(session.LandedRecordId, atRecordId, StringComparison.Ordinal))
+        {
             return new LandResult(true, 0, atRecordId, null);
+        }
 
         session.SuppressCapture = true;
         try
@@ -49,7 +60,8 @@ public static class LandService
             session.TimelineHead = pull.Configuration.RecordId ?? session.TimelineHead;
 
             var applied = 0;
-            using var tx = new Transaction(doc, $"OOO Land @ {atRecordId}");
+            var txLabel = previewOnly ? $"OOO Preview @ {atRecordId}" : $"OOO Land @ {atRecordId}";
+            using var tx = new Transaction(doc, txLabel);
             tx.Start();
             try
             {
@@ -89,9 +101,10 @@ public static class LandService
                 session.UpdateMatrix(uid!, entity.Transform.Matrix);
             }
 
-            session.LandedRecordId = atRecordId;
             session.ViewingRecordId = atRecordId;
-            HistoryWindowHost.RefreshAll();
+            if (!previewOnly)
+                session.LandedRecordId = atRecordId;
+            HistoryUiHost.RefreshAll();
             return new LandResult(true, applied, atRecordId, null);
         }
         catch (Exception ex)

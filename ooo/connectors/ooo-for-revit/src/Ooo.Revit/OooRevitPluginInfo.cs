@@ -4,7 +4,7 @@ namespace Ooo.Revit;
 internal static class OooRevitPluginInfo
 {
     /// <summary>Bump when Revit add-in behavior changes (Connect, History, capture, land).</summary>
-    public const string PluginVersion = "0.2.1";
+    public const string PluginVersion = "0.2.2";
 
     /// <summary>Matches REVIT_ECHO_SETUP_VERSION on esi-test.</summary>
     public const string EchoSetupVersion = "1.1.2";

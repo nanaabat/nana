@@ -73,10 +73,10 @@ public static class CaptureService
             if (el is null || !HasLocatableGeometry(el)) continue;
             if (pending.AddedUniqueIds.Contains(el.UniqueId)) continue;
 
-            if (!pending.PreChangeMatrices.ContainsKey(el.UniqueId)
-                && session.TryGetElement(el.UniqueId, out var state))
+            if (!pending.PreChangeMatrices.ContainsKey(el.UniqueId))
             {
-                pending.PreChangeMatrices[el.UniqueId] = (double[])state.Matrix.Clone();
+                if (session.TryGetElement(el.UniqueId, out var state))
+                    pending.PreChangeMatrices[el.UniqueId] = (double[])state.Matrix.Clone();
             }
 
             pending.ModifiedUniqueIds.Add(el.UniqueId);
@@ -99,38 +99,35 @@ public static class CaptureService
         {
             var session = DocumentSession.ForDocument(docKey);
             if (string.IsNullOrEmpty(session.ProjectId) && !ConnectService.Connect(doc, quiet: true))
+            {
+                e.SetRaiseWithoutDelay();
                 return;
+            }
         }
 
-        pending.Dirty = false;
-        FlushPending(doc, docKey, pending);
+        if (!FlushPending(doc, docKey, pending))
+            e.SetRaiseWithoutDelay();
     }
 
-    private static void FlushPending(Document doc, string docKey, PendingChangeSet pending)
+    private static bool FlushPending(Document doc, string docKey, PendingChangeSet pending)
     {
         var session = DocumentSession.ForDocument(docKey);
         var client = OooRevitApplication.Instance.Client;
         if (client is null || string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(session.TimelineHead))
-        {
-            pending.AddedUniqueIds.Clear();
-            pending.ModifiedUniqueIds.Clear();
-            pending.DeletedUniqueIds.Clear();
-            pending.PreChangeMatrices.Clear();
-            return;
-        }
+            return false;
 
         var moves = new List<RecordBuilder.SpatialMovePayload>();
         var creates = new List<RecordBuilder.SpatialCreatePayload>();
         var removed = new List<string>();
 
-        foreach (var uid in pending.DeletedUniqueIds)
+        foreach (var uid in pending.DeletedUniqueIds.ToList())
         {
             if (!session.TryGetElement(uid, out var state)) continue;
             removed.Add(state.NodeId);
             session.RemoveElement(uid);
         }
 
-        foreach (var uid in pending.AddedUniqueIds)
+        foreach (var uid in pending.AddedUniqueIds.ToList())
         {
             var el = doc.GetElement(uid);
             if (el is null || !RevitLocationUtil.TryGetMatrix(el, out var matrix)) continue;
@@ -145,7 +142,7 @@ public static class CaptureService
                 matrix));
         }
 
-        foreach (var uid in pending.ModifiedUniqueIds)
+        foreach (var uid in pending.ModifiedUniqueIds.ToList())
         {
             if (pending.AddedUniqueIds.Contains(uid)) continue;
             var el = doc.GetElement(uid);
@@ -156,8 +153,12 @@ public static class CaptureService
                 var nativeRef = RecordBuilder.RevitNativeRef(uid);
                 var resolved = client.ResolveNodeAsync(session.ProjectId!, nativeRef).GetAwaiter().GetResult();
                 session.SetElement(uid, resolved.NodeId, newMatrix, el.Id.Value);
-                state = session.TryGetElement(uid, out var s) ? s : null!;
-                if (state is null) continue;
+                creates.Add(new RecordBuilder.SpatialCreatePayload(
+                    resolved.NodeId,
+                    el.Category?.Name ?? "element",
+                    "instance",
+                    newMatrix));
+                continue;
             }
 
             var oldMatrix = pending.PreChangeMatrices.TryGetValue(uid, out var pre)
@@ -170,12 +171,11 @@ public static class CaptureService
             session.UpdateMatrix(uid, newMatrix);
         }
 
-        pending.AddedUniqueIds.Clear();
-        pending.ModifiedUniqueIds.Clear();
-        pending.DeletedUniqueIds.Clear();
-        pending.PreChangeMatrices.Clear();
-
-        if (moves.Count == 0 && creates.Count == 0 && removed.Count == 0) return;
+        if (moves.Count == 0 && creates.Count == 0 && removed.Count == 0)
+        {
+            ClearPending(pending);
+            return true;
+        }
 
         var recordId = RecordBuilder.MintRecordId();
         var label = BuildLabel(moves, creates, removed);
@@ -195,12 +195,25 @@ public static class CaptureService
         {
             var resp = client.SubmitRecordAsync(session.ProjectId!, record).GetAwaiter().GetResult();
             session.TimelineHead = resp.TimelineHead;
-            HistoryWindowHost.RefreshAll();
+            ClearPending(pending);
+            HistoryUiHost.RefreshAll();
+            return true;
         }
         catch (Exception ex)
         {
             OooRevitApplication.Instance.Notify($"OOO capture failed: {ex.Message}");
+            pending.Dirty = true;
+            return false;
         }
+    }
+
+    private static void ClearPending(PendingChangeSet pending)
+    {
+        pending.AddedUniqueIds.Clear();
+        pending.ModifiedUniqueIds.Clear();
+        pending.DeletedUniqueIds.Clear();
+        pending.PreChangeMatrices.Clear();
+        pending.Dirty = false;
     }
 
     private static string BuildLabel(
@@ -229,5 +242,5 @@ public static class CaptureService
     }
 
     private static bool HasLocatableGeometry(Element element) =>
-        element.Location is LocationPoint || element.Location is LocationCurve;
+        element.Location is LocationPoint or LocationCurve;
 }
