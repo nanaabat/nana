@@ -108,9 +108,16 @@
   background: color-mix(in srgb, var(--ii1-text) 8%, transparent);
 }
 
+.ii1-nav__footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
 .ii1-nav__menu-wrap {
   position: relative;
-  margin-top: auto;
 }
 
 .ii1-nav__panel {
