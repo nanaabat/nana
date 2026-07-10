@@ -29,6 +29,10 @@ public sealed class OooRevitApplication : IExternalApplication
                 var uiDoc = new UIDocument(e.Document);
                 HistoryUiHost.AttachUiApplication(uiDoc.Application);
                 HistoryUiHost.OnViewActivated(uiDoc);
+
+                var docKey = DocumentSession.DocumentKey(e.Document.PathName, e.Document.Title);
+                var session = DocumentSession.ForDocument(docKey);
+                RevitPreviewVisibility.ReapplyIfPreviewing(e.Document, session);
             };
             application.ControlledApplication.DocumentOpened += (_, e) =>
                 ConnectService.TryAutoConnectOnOpen(e.Document);

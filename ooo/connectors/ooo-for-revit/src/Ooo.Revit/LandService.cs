@@ -39,12 +39,7 @@ public static class LandService
         if (client is null)
             return LandResult.Fail("OOO client not initialized.");
 
-        if (previewOnly)
-        {
-            if (string.Equals(session.ViewingRecordId, atRecordId, StringComparison.Ordinal))
-                return new LandResult(true, 0, atRecordId, null);
-        }
-        else if (string.Equals(session.LandedRecordId, atRecordId, StringComparison.Ordinal))
+        if (!previewOnly && string.Equals(session.LandedRecordId, atRecordId, StringComparison.Ordinal))
         {
             return new LandResult(true, 0, atRecordId, null);
         }
@@ -60,6 +55,7 @@ public static class LandService
             session.TimelineHead = pull.Configuration.RecordId ?? session.TimelineHead;
 
             var applied = 0;
+            var hidden = 0;
             var txLabel = previewOnly ? $"OOO Preview @ {atRecordId}" : $"OOO Land @ {atRecordId}";
             using var tx = new Transaction(doc, txLabel);
             tx.Start();
@@ -100,6 +96,11 @@ public static class LandService
                 throw;
             }
 
+            if (previewOnly)
+                hidden = RevitPreviewVisibility.ApplyExistenceFilter(doc, session, pull);
+            else
+                RevitPreviewVisibility.ClearPreview(doc, session);
+
             foreach (var entity in pull.Configuration.Entities)
             {
                 if (entity.Removed) continue;
@@ -121,7 +122,7 @@ public static class LandService
             if (!previewOnly)
                 session.LandedRecordId = atRecordId;
             HistoryUiHost.RefreshAll();
-            return new LandResult(true, applied, atRecordId, null);
+            return new LandResult(true, applied + hidden, atRecordId, null);
         }
         catch (Exception ex)
         {

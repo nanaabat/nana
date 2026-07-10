@@ -26,7 +26,7 @@ public sealed class HistoryPanelControl : UserControl
     };
     private readonly TextBlock _hint = new()
     {
-        Text = "Click a row or use ▲▼ to preview on canvas. Tracks geometry, type, height, and parameters.",
+        Text = "Click a row or ▲▼ to preview on canvas. Only elements that existed at that step are shown.",
         TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(0, 0, 0, 6),
         FontSize = 11,
@@ -119,6 +119,8 @@ public sealed class HistoryPanelControl : UserControl
         session.TimelineHead = null;
         session.LandedRecordId = null;
         session.ViewingRecordId = null;
+        if (_uiDoc is not null)
+            RevitPreviewVisibility.ClearPreview(_uiDoc.Document, session);
         _status.Text = $"{OooRevitPluginInfo.StatusPrefix} - disconnected.";
         Refresh();
     }

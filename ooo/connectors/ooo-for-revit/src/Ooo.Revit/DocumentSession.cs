@@ -20,6 +20,11 @@ public sealed class DocumentSession
     public string? LandedRecordId { get; set; }
     public bool SuppressCapture { get; set; }
 
+    /// <summary>Element ids temporarily hidden during history preview (per active view).</summary>
+    public HashSet<long> PreviewHiddenElementIds { get; } = new();
+
+    public void ClearPreviewHidden() => PreviewHiddenElementIds.Clear();
+
     private readonly Dictionary<string, ElementState> _byUniqueId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _nodeToUniqueId = new(StringComparer.Ordinal);
     private readonly Dictionary<long, string> _elementIdToUniqueId = new();
