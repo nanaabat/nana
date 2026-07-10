@@ -21,9 +21,11 @@ Later updates to that process keep the same ratio — multiviews of one story.
 
 ## Feed
 
-1. Process cards in the feed (locked ratio frame)  
-2. **Swipe images** through the process — no link wires, no visible slider chrome  
-3. **Swipe / tap Process ↔ Behind** — switch work vs behind-the-scenes  
-4. **Trace timeline** — vertical spine so people can follow the story  
+1. Person-first public page — II.I brand mark, avatar, Morphline  
+2. Process cards in locked ratio frames (4:5 or 16:9)  
+3. **Swipe images** through the process — no link wires, no visible slider chrome  
+4. **Swipe / tap Process ↔ Behind** — work vs behind-the-scenes  
+5. **Trace timeline** — vertical spine so people can follow the story  
 
+Preview: `/demo/profile`  
 Phone Timorph picks Portrait/Landscape + Process/Behind when posting.

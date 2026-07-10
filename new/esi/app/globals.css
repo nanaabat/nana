@@ -7191,8 +7191,8 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 .esi-public-profile {
   position: relative;
   min-height: 100svh;
-  background: #0c0c0d;
-  color: var(--esi-text);
+  background: #09090b;
+  color: #f4f4f5;
 }
 
 .esi-public-profile__ambient {
@@ -7200,8 +7200,9 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 50% 40% at 15% 20%, rgba(255, 255, 255, 0.05), transparent 70%),
-    radial-gradient(ellipse 45% 35% at 85% 30%, rgba(255, 255, 255, 0.04), transparent 68%);
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgba(255, 255, 255, 0.07), transparent 58%),
+    radial-gradient(ellipse 40% 30% at 100% 18%, rgba(255, 255, 255, 0.035), transparent 55%),
+    linear-gradient(180deg, #0c0c0f 0%, #09090b 28%, #070709 100%);
 }
 
 .esi-public-profile__header {
@@ -7216,18 +7217,18 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
 .esi-public-profile__brand {
   font-size: 1.05rem;
   font-weight: 600;
-  color: var(--esi-text);
+  color: #f4f4f5;
   text-decoration: none;
 }
 
 .esi-public-profile__owner-link {
   font-size: 0.82rem;
-  color: var(--esi-text-muted);
+  color: rgba(244, 244, 245, 0.62);
   text-decoration: none;
 }
 
 .esi-public-profile__owner-link:hover {
-  color: var(--esi-text);
+  color: #f4f4f5;
 }
 
 .esi-public-profile__main {
@@ -7256,14 +7257,14 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   margin: 0;
   font-size: 1.6rem;
   font-weight: 600;
-  color: var(--esi-text);
+  color: #f4f4f5;
 }
 
 .esi-public-profile__name {
   margin: 0.35rem 0 0;
   font-size: 0.95rem;
   font-weight: 500;
-  color: var(--esi-text);
+  color: #f4f4f5;
 }
 
 .esi-public-profile__tagline,
@@ -7271,7 +7272,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   margin: 0.45rem 0 0;
   font-size: 0.88rem;
   line-height: 1.55;
-  color: var(--esi-text-muted);
+  color: rgba(244, 244, 245, 0.62);
   max-width: 36rem;
 }
 
@@ -7280,11 +7281,11 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   font-size: 0.68rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(157, 157, 163, 0.9);
+  color: rgba(244, 244, 245, 0.38);
 }
 
 .esi-public-profile__powered span {
-  color: var(--esi-text);
+  color: #f4f4f5;
 }
 
 .esi-public-profile__morpho-lede {
@@ -7292,7 +7293,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   max-width: 34rem;
   font-size: 0.84rem;
   line-height: 1.5;
-  color: var(--esi-text-muted);
+  color: rgba(244, 244, 245, 0.38);
 }
 
 .esi-public-profile__feed-title {
@@ -7300,7 +7301,7 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   font-size: 0.72rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--esi-text-muted);
+  color: rgba(244, 244, 245, 0.38);
 }
 
 .esi-feed__mode-links {

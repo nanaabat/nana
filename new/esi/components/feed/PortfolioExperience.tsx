@@ -146,18 +146,20 @@ export function PortfolioExperience({
           <Link href="/" className="esi-public-profile__brand" aria-label={`${MORPHO_BRAND.app} home`}>
             {MORPHO_BRAND.app}
           </Link>
-          {isOwner ? (
-            <Link href="/studio" className="esi-public-profile__owner-link">
-              Time machine
+          <nav className="esi-public-profile__nav" aria-label="II.I">
+            {isOwner ? (
+              <Link href="/studio" className="esi-public-profile__owner-link">
+                Time machine
+              </Link>
+            ) : (
+              <Link href="/begin" className="esi-public-profile__owner-link">
+                Begin with Esi
+              </Link>
+            )}
+            <Link href="/explore" className="esi-public-profile__explore-link">
+              Explore
             </Link>
-          ) : (
-            <Link href="/begin" className="esi-public-profile__owner-link">
-              Begin with Esi
-            </Link>
-          )}
-          <Link href="/explore" className="esi-public-profile__explore-link">
-            Explore
-          </Link>
+          </nav>
         </header>
       ) : null}
 
@@ -209,14 +211,14 @@ export function PortfolioExperience({
 
         <section aria-labelledby="portfolio-feed-heading">
           <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
-            {isPublic ? "Feed" : "Feed"}
+            {isPublic ? "Morphline" : "Feed"}
           </h2>
           {composer}
           {isPublic ? (
             <MorphlineTimeline
               moments={feedMoments}
-              emptyTitle="Nothing on the feed yet"
-              emptyBody="Each process shows up as a linked strip — scroll them like a feed."
+              emptyTitle="Nothing on the Morphline yet"
+              emptyBody="Swipe through a process. Switch to Behind. Trace how it became."
               profileHandle={profile.handle}
               profileAvatarUrl={profile.avatarUrl}
               vaultLinkOverride={vaultLinkOverride}

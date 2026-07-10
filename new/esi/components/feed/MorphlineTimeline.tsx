@@ -72,7 +72,7 @@ function EventMedia({
 
 /**
  * Full-bleed snap carousel — images slide; no link wires, no visible slider chrome.
- * Color lives in the media only.
+ * Tiny mono marks show position without becoming a slider UI.
  */
 function ViewCarousel({
   events,
@@ -94,8 +94,7 @@ function ViewCarousel({
     if (!el || !activeId) return;
     const slide = el.querySelector<HTMLElement>(`[data-slide-id="${activeId}"]`);
     if (!slide) return;
-    const left = slide.offsetLeft - (el.clientWidth - slide.clientWidth) / 2;
-    el.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+    el.scrollTo({ left: slide.offsetLeft, behavior: "smooth" });
   }, [activeId, events]);
 
   function onScroll() {
@@ -126,35 +125,45 @@ function ViewCarousel({
   }
 
   return (
-    <div
-      ref={scrollerRef}
-      className="iii-feed__slider"
-      role="list"
-      aria-label={label}
-      onScroll={onScroll}
-    >
-      {events.map((event) => (
-        <div
-          key={event.id}
-          data-slide-id={event.id}
-          role="listitem"
-          className={`iii-feed__slide${activeId === event.id ? " is-on" : ""}`}
-          style={{ aspectRatio: ratioCss }}
-        >
-          <EventMedia event={event} className="iii-feed__slide-media" controls />
+    <>
+      <div
+        ref={scrollerRef}
+        className="iii-feed__slider"
+        role="list"
+        aria-label={label}
+        onScroll={onScroll}
+      >
+        {events.map((event) => (
+          <div
+            key={event.id}
+            data-slide-id={event.id}
+            role="listitem"
+            className={`iii-feed__slide${activeId === event.id ? " is-on" : ""}`}
+            style={{ aspectRatio: ratioCss }}
+          >
+            <EventMedia event={event} className="iii-feed__slide-media" controls />
+          </div>
+        ))}
+      </div>
+      {events.length > 1 ? (
+        <div className="iii-feed__marks" aria-hidden>
+          {events.map((event) => (
+            <button
+              key={event.id}
+              type="button"
+              className={`iii-feed__mark${activeId === event.id ? " is-on" : ""}`}
+              onClick={() => onActiveChange(event.id)}
+              tabIndex={-1}
+            />
+          ))}
         </div>
-      ))}
-    </div>
+      ) : (
+        <div className="iii-feed__marks" aria-hidden />
+      )}
+    </>
   );
 }
 
-/**
- * II.I feed card:
- * - Locked portrait (4:5) or landscape (16:9) — first big media locks the process
- * - Swipe images through the process (no link lines, no visible slider)
- * - Swipe Process ↔ Behind
- * - Mono chrome; color only in images + avatar
- */
 function ProcessCard({
   thread,
   profileHandle,
@@ -187,6 +196,15 @@ function ProcessCard({
     laneEvents.find((e) => e.id === focusId) ??
     laneEvents[laneEvents.length - 1] ??
     thread.events[thread.events.length - 1];
+
+  const viewCount =
+    lane === "process" ? thread.processEvents.length : thread.behindEvents.length;
+  const viewMeta =
+    viewCount > 1
+      ? `${viewCount} views · ${ratio.hint}`
+      : viewCount === 1
+        ? `1 view · ${ratio.hint}`
+        : ratio.hint;
 
   function onLanePagerScroll() {
     const el = lanePagerRef.current;
@@ -236,7 +254,6 @@ function ProcessCard({
         </time>
       </header>
 
-      {/* Process ↔ Behind — swipe pages; tabs are mono labels only */}
       <div className="iii-feed__lane-switch" role="tablist" aria-label="Process or behind">
         <button
           type="button"
@@ -258,11 +275,7 @@ function ProcessCard({
         </button>
       </div>
 
-      <div
-        ref={lanePagerRef}
-        className="iii-feed__lane-pager"
-        onScroll={onLanePagerScroll}
-      >
+      <div ref={lanePagerRef} className="iii-feed__lane-pager" onScroll={onLanePagerScroll}>
         <div className="iii-feed__lane-page">
           <ViewCarousel
             events={thread.processEvents}
@@ -282,6 +295,8 @@ function ProcessCard({
           />
         </div>
       </div>
+
+      <p className="iii-feed__meta">{viewMeta}</p>
 
       <div className="iii-feed__actions">
         <button type="button" className="iii-feed__action" onClick={() => setOpenDetail((v) => !v)}>
@@ -422,15 +437,15 @@ export function MorphlineTimeline({
 
   if (threads.length === 0) {
     return (
-      <div className="esi-feed__empty">
-        <p className="esi-feed__empty-title">{emptyTitle}</p>
-        <p className="esi-feed__empty-body">{emptyBody}</p>
+      <div className="iii-feed__empty">
+        <p className="iii-feed__empty-title">{emptyTitle}</p>
+        <p className="iii-feed__empty-body">{emptyBody}</p>
       </div>
     );
   }
 
   return (
-    <div className="iii-feed" aria-label={`${MORPHO_BRAND.app} feed`}>
+    <div className="iii-feed" aria-label={`${MORPHO_BRAND.app} Morphline`}>
       {threads.map((thread) => (
         <ProcessCard
           key={thread.id}

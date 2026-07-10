@@ -1,0 +1,391 @@
+/**
+ * II.I public surface — mono chrome.
+ * Color only in images, files, and profile photos.
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap");
+
+.esi-public-profile {
+  --iii-bg: #09090b;
+  --iii-bg-elevated: #111114;
+  --iii-ink: #f4f4f5;
+  --iii-ink-soft: rgba(244, 244, 245, 0.62);
+  --iii-ink-faint: rgba(244, 244, 245, 0.38);
+  --iii-line: rgba(244, 244, 245, 0.1);
+  --iii-line-strong: rgba(244, 244, 245, 0.22);
+  --iii-font-display: "Syne", "Avenir Next", "Segoe UI", sans-serif;
+  --iii-font-ui: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+  --iii-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --iii-max: 28rem;
+
+  position: relative;
+  min-height: 100svh;
+  background: var(--iii-bg);
+  color: var(--iii-ink);
+  font-family: var(--iii-font-ui);
+  overflow-x: clip;
+}
+
+.esi-public-profile__ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgba(255, 255, 255, 0.07), transparent 58%),
+    radial-gradient(ellipse 40% 30% at 100% 18%, rgba(255, 255, 255, 0.035), transparent 55%),
+    radial-gradient(ellipse 35% 28% at 0% 40%, rgba(255, 255, 255, 0.03), transparent 50%),
+    linear-gradient(180deg, #0c0c0f 0%, var(--iii-bg) 28%, #070709 100%);
+  animation: iii-ambient-drift 18s var(--iii-ease) infinite alternate;
+}
+
+.esi-public-profile__ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: soft-light;
+}
+
+@keyframes iii-ambient-drift {
+  from {
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  to {
+    filter: brightness(1.04);
+    transform: scale(1.02);
+  }
+}
+
+.esi-public-profile__header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 0.5rem;
+  max-width: calc(var(--iii-max) + 6rem);
+  margin-inline: auto;
+  width: 100%;
+}
+
+.esi-public-profile__brand {
+  font-family: var(--iii-font-display);
+  font-size: clamp(1.55rem, 4.5vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--iii-ink);
+  text-decoration: none;
+  line-height: 1;
+  animation: iii-brand-in 0.9s var(--iii-ease) both;
+}
+
+.esi-public-profile__nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.esi-public-profile__owner-link,
+.esi-public-profile__explore-link {
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--iii-ink-soft);
+  text-decoration: none;
+  transition: color 0.25s var(--iii-ease);
+}
+
+.esi-public-profile__owner-link:hover,
+.esi-public-profile__explore-link:hover {
+  color: var(--iii-ink);
+}
+
+.esi-public-profile__main {
+  position: relative;
+  z-index: 1;
+  max-width: calc(var(--iii-max) + 4rem);
+  margin-inline: auto;
+  padding: 0.75rem 1.15rem 5rem;
+}
+
+/* Person-first hero — one composition */
+.esi-public-profile__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
+  padding: 1.75rem 0 2rem;
+  margin-bottom: 1.75rem;
+  border-bottom: 1px solid var(--iii-line);
+  animation: iii-rise 0.85s var(--iii-ease) 0.08s both;
+}
+
+.esi-public-profile__avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.15rem;
+}
+
+.esi-public-profile__avatar,
+.esi-public-profile__hero .esi-feed__avatar {
+  width: 6.75rem;
+  height: 6.75rem;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--iii-line-strong);
+  background: var(--iii-bg-elevated);
+  padding: 0;
+  cursor: default;
+}
+
+.esi-public-profile__avatar.is-editable,
+.esi-public-profile__hero .esi-feed__avatar.is-editable {
+  cursor: pointer;
+}
+
+.esi-public-profile__avatar img,
+.esi-public-profile__hero .esi-feed__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.esi-public-profile__hero .esi-feed__avatar-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-family: var(--iii-font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--iii-ink);
+  background: #16161a;
+}
+
+.esi-public-profile__avatar-hint,
+.esi-public-profile__avatar-replace {
+  border: 0;
+  background: transparent;
+  color: var(--iii-ink-faint);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0;
+}
+
+.esi-public-profile__avatar-input {
+  display: none;
+}
+
+.esi-public-profile__identity {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.esi-public-profile__identity-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.esi-public-profile__handle {
+  margin: 0;
+  font-family: var(--iii-font-display);
+  font-size: clamp(1.85rem, 6vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--iii-ink);
+}
+
+.esi-public-profile__name {
+  margin: 0.55rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--iii-ink-soft);
+}
+
+.esi-public-profile__tagline {
+  margin: 0.85rem 0 0;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--iii-ink);
+}
+
+.esi-public-profile__bio {
+  margin: 0.55rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--iii-ink-soft);
+}
+
+.esi-public-profile__powered {
+  margin: 1.35rem 0 0;
+  font-family: var(--iii-font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--iii-ink-faint);
+}
+
+.esi-public-profile__powered span {
+  color: var(--iii-ink);
+}
+
+.esi-public-profile__morpho-lede {
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--iii-ink-faint);
+}
+
+.esi-public-profile__owner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.esi-public-profile__edit-btn,
+.esi-public-profile__edit-link {
+  border: 1px solid var(--iii-line-strong);
+  background: transparent;
+  color: var(--iii-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.esi-public-profile__edit-btn--ghost,
+.esi-public-profile__edit-link {
+  color: var(--iii-ink-soft);
+  border-color: var(--iii-line);
+}
+
+.esi-public-profile__saved {
+  font-size: 0.72rem;
+  color: var(--iii-ink-soft);
+}
+
+.esi-public-profile__error {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+  color: var(--iii-ink-soft);
+}
+
+.esi-public-profile__edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  text-align: left;
+}
+
+.esi-public-profile__edit-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--iii-ink-faint);
+}
+
+.esi-public-profile__edit-field input,
+.esi-public-profile__edit-field textarea,
+.esi-public-profile__handle-input {
+  width: 100%;
+  border: 1px solid var(--iii-line);
+  background: var(--iii-bg-elevated);
+  color: var(--iii-ink);
+  border-radius: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+}
+
+.esi-public-profile__handle-input {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.esi-public-profile__handle-input input {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  flex: 1;
+  color: inherit;
+  font: inherit;
+}
+
+.esi-public-profile__feed-title {
+  margin: 0 0 1.15rem;
+  font-family: var(--iii-font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--iii-ink-faint);
+  text-align: center;
+  animation: iii-rise 0.8s var(--iii-ease) 0.18s both;
+}
+
+@keyframes iii-brand-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.18em;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.02em;
+    transform: none;
+  }
+}
+
+@keyframes iii-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.85rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .esi-public-profile__hero {
+    flex-direction: row;
+    align-items: flex-start;
+    text-align: left;
+    gap: 1.75rem;
+  }
+
+  .esi-public-profile__avatar-wrap {
+    margin-bottom: 0;
+  }
+
+  .esi-public-profile__identity-head {
+    align-items: flex-start;
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .esi-public-profile__feed-title {
+    text-align: left;
+  }
+}

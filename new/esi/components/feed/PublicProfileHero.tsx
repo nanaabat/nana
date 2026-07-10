@@ -258,7 +258,7 @@ export function PublicProfileHero({ profile, isOwner = false, onProfileChange }:
           {error ? <p className="esi-public-profile__error">{error}</p> : null}
 
           <p className="esi-public-profile__powered">
-            {MORPHO_BRAND.tagline} · <span>{MORPHO_BRAND.app}</span>
+            <span>{MORPHO_BRAND.app}</span> · {MORPHO_BRAND.tagline}
           </p>
           <p className="esi-public-profile__morpho-lede">{MORPHO_BRAND.lede}</p>
         </div>

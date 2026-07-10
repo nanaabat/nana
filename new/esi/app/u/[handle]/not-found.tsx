@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MORPHO_BRAND } from "@/lib/copy/morpho";
 import "@/app/signup-chronicle.css";
+import "@/app/ii-i-public.css";
 
 export default function MorphoProfileNotFound() {
   return (

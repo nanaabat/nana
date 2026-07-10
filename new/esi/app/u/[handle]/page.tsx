@@ -9,6 +9,7 @@ import {
   listPublicProjectsForUser,
 } from "@/lib/db/profiles";
 import "@/app/signup-chronicle.css";
+import "@/app/ii-i-public.css";
 
 type PageProps = { params: Promise<{ handle: string }> };
 
