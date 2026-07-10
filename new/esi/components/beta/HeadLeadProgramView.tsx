@@ -1,31 +1,11 @@
 import Link from "next/link";
+import { HeadLeadApplyForm } from "@/components/beta/HeadLeadApplyForm";
 import {
   headLeadAccountLimits,
   headLeadCommitment,
   headLeadProgram,
   headLeadSchedule,
 } from "@/lib/beta/head-lead-program";
-
-function applyMailto(): string {
-  const subject = encodeURIComponent(headLeadProgram.applySubject);
-  const body = encodeURIComponent(
-    [
-      "Name:",
-      "Email:",
-      "City / timezone:",
-      "LinkedIn or portfolio:",
-      "",
-      "Why you (3–5 sentences):",
-      "",
-      "Networks you can reach (studios, schools, communities):",
-      "",
-      "Can you commit to the 6-month Head Lead program, including training week? (yes/no)",
-      "",
-      "I understand compensation is shared after commitment / contract. (yes/no)",
-    ].join("\n"),
-  );
-  return `mailto:${headLeadProgram.applyEmail}?subject=${subject}&body=${body}`;
-}
 
 export function HeadLeadProgramView() {
   const c = headLeadCommitment;
@@ -37,25 +17,25 @@ export function HeadLeadProgramView() {
       <div className="esi-careers-hero-grid">
         <div className="esi-careers-hero-grid__copy">
           <p className="esi-head-lead__eyebrow">
-            {p.duration} · {p.seats} seats · Head Beta Lead
+            Head Beta Lead · {p.seats} seats
           </p>
           <h1 className="esi-careers-hero-grid__line">{p.heroLine}</h1>
           <p className="esi-careers-hero-grid__body">{p.body}</p>
           <p className="esi-careers-hero-grid__body">{p.closing}</p>
           <p className="esi-careers-hero-grid__invite">{p.invite}</p>
-          <a href={applyMailto()} className="esi-careers-hero-grid__cta">
+          <a href="#apply" className="esi-careers-hero-grid__cta">
             Apply as Head Beta Lead
             <span aria-hidden> →</span>
           </a>
         </div>
         <aside className="esi-head-lead__stat-panel" aria-label="Program at a glance">
           <p className="esi-head-lead__stat-kicker">The role</p>
-          <p className="esi-head-lead__stat-big">{p.duration}</p>
-          <p className="esi-head-lead__stat-sub">contractor program · {p.seats} leads</p>
+          <p className="esi-head-lead__stat-big">Your pod</p>
+          <p className="esi-head-lead__stat-sub">up to {c.podSize} paying members</p>
           <ul className="esi-head-lead__stat-list">
             <li>
-              <span>Your pod</span>
-              <strong>up to {c.podSize}</strong>
+              <span>Seats open</span>
+              <strong>{p.seats}</strong>
             </li>
             <li>
               <span>Paid beta goal</span>
@@ -66,8 +46,8 @@ export function HeadLeadProgramView() {
               <strong>1M</strong>
             </li>
             <li>
-              <span>Compensation</span>
-              <strong>after commit</strong>
+              <span>You work with</span>
+              <strong>founder</strong>
             </li>
           </ul>
         </aside>
@@ -93,7 +73,7 @@ export function HeadLeadProgramView() {
 
       <section className="esi-head-lead__section" aria-labelledby="commitment-heading">
         <h2 id="commitment-heading" className="esi-careers-roles__title">
-          What you are committing to
+          What you get to do
         </h2>
         <div className="esi-head-lead__hours-grid">
           <div className="esi-head-lead__hours-card">
@@ -118,7 +98,7 @@ export function HeadLeadProgramView() {
 
       <section className="esi-head-lead__section" aria-labelledby="schedule-heading">
         <h2 id="schedule-heading" className="esi-careers-roles__title">
-          How the six months start
+          How it starts
         </h2>
         <ol className="esi-head-lead__phases">
           <li>
@@ -194,16 +174,12 @@ export function HeadLeadProgramView() {
 
       <section className="esi-head-lead__section esi-head-lead__close" aria-labelledby="apply-heading">
         <h2 id="apply-heading" className="esi-careers-roles__title">
-          Ready?
+          Apply
         </h2>
         <p className="esi-head-lead__lede">
-          Apply now. We train in the first week. Compensation and contract terms come after you
-          commit.
+          Tell us who you are and who you can reach. We will follow up with a short screening call.
         </p>
-        <a href={applyMailto()} className="esi-careers-hero-grid__cta">
-          Email your application
-          <span aria-hidden> →</span>
-        </a>
+        <HeadLeadApplyForm />
       </section>
     </>
   );

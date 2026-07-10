@@ -1,0 +1,18 @@
+Keep the EXACT same layout, framing, dark minimal aesthetic, typography, iPad bezel, and chapter pill navigation as the reference image. Only change the chapter content to REJOIN (merge).
+
+Top headline: "Rejoin."
+Body text under headline: "Peel off the trunk and work solo. Explore a window, a roof, a risky idea with no live tie. When you're ready, merge back. Nothing is lost on either path."
+
+Inside the iPad "ESI Time Machine" UI (LIVE badge top-right):
+- Title: "PEEL · SOLO · REJOIN"
+- CAD white line-art architectural house drawings on pure black showing a merge story:
+  LEFT bottom: house labeled "PARENT" / "ON THE TRUNK"
+  TOP middle: house with a new roof window labeled "SOLO BRANCH" / "ROOF · YOURS ALONE" with dashed path labeled "NO LIVE TIE"
+  RIGHT bottom: combined house labeled "REUNITED" / "BACK ON PARENT" with solid path labeled "REJOIN PARENT"
+- White merge node dot where the solo branch peels and rejoins
+- Bottom status: "parent TRUNK" · "solo BRANCH" · "rejoin MERGED"
+- Bottom timeline scrubber ending at "v12"
+
+Bottom chapter pills: Rejoin selected (filled white), Inherit and Fork unselected (outline). Label above: "FLIP THROUGH CHAPTERS"
+
+Style: ultra-clean CAD UI mockup, white wireframe architecture drawings, black background, no photorealism, no purple glow, product marketing still matching the reference exactly.

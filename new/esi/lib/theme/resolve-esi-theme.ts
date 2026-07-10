@@ -4,7 +4,12 @@ export type EsiTheme = "light" | "dark";
 
 /** Public marketing routes that stay light on production (not product chronicle). */
 export function isMarketingLightRoute(pathname: string): boolean {
-  return pathname === "/" || /^\/(join|careers|changelog|time-travel)(\/|$)/.test(pathname);
+  return (
+    pathname === "/" ||
+    /^\/(join|join-beta|careers|changelog|time-travel|legal|beta|beta-leads|lead)(\/|$)/.test(
+      pathname,
+    )
+  );
 }
 
 /** Product story pages ink field; always dark for contrast. */

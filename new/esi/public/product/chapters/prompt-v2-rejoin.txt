@@ -1,0 +1,11 @@
+Dark CAD software UI screen only, black background, white line art, ESI Time Machine style. No outer marketing page. Title: WINDOW BRANCH · REJOIN.
+
+Story:
+1) Left MAIN HOUSE on trunk: white wireframe house with door but NO window yet (empty wall where window will go)
+2) Top middle MY BRANCH: large detailed CAD sketch of ONLY a window (mullions, glass, frame) labeled WORKING ON WINDOW · SOLO
+3) Right REJOINED: the same house now with that window installed into the wall, labeled WINDOW MERGED IN
+
+Dashed path peels up to the window work, solid path rejoins into the house.
+Bottom labels: trunk HOUSE · branch WINDOW · rejoin MERGED
+Footer: WORK THE WINDOW ON YOUR BRANCH. REJOIN IT TO THE HOUSE.
+Ultra clean product UI mockup, readable English only, no gibberish, no purple glow.

@@ -1,0 +1,22 @@
+Portrait 3:4 vertical CAD software UI screen, black background, white line art, ESI Time Machine style. Fill the full tall frame — designed to sit inside an iPad portrait display. No outer marketing page chrome.
+
+VERTICAL STORY top to bottom with MORE DETAIL:
+
+TOP — MAIN HOUSE ON TRUNK:
+- Isometric white wireframe house with door, blank side wall (no window yet)
+- Label MAIN HOUSE · TRUNK
+- Small note: WINDOW SLOT EMPTY
+
+MIDDLE — MY BRANCH (solo window work):
+- Large detailed CAD of ONLY a window (frame, mullions, glass panes, dimensions)
+- Floating annotation callouts: WIDTH, GLASS, MULLION
+- Label MY BRANCH · WORKING ON WINDOW SOLO
+- Dashed peel path from the house above into this window detail
+
+BOTTOM — REJOINED:
+- Same house now with that window installed in the side wall
+- Solid merge arrow from window into house
+- Label REJOINED · WINDOW MERGED IN
+
+Footer strip: WORK THE WINDOW ON YOUR BRANCH. REJOIN IT TO THE HOUSE.
+Ultra clean product UI, readable English only, no gibberish, no purple glow, portrait composition.

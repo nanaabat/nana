@@ -97,4 +97,10 @@ export const env = {
   ESI_CHAT_SMS_E164: getEnv("ESI_CHAT_SMS_E164"),
   /** Default video room URL (Google Meet new room or Daily.co link) */
   ESI_CHAT_VIDEO_MEET_URL: getEnv("ESI_CHAT_VIDEO_MEET_URL"),
+  /** Twilio Account SID for beta Zoom reminder SMS (optional). */
+  ESI_TWILIO_ACCOUNT_SID: getEnv("ESI_TWILIO_ACCOUNT_SID"),
+  /** Twilio Auth Token (optional). */
+  ESI_TWILIO_AUTH_TOKEN: getEnv("ESI_TWILIO_AUTH_TOKEN"),
+  /** Twilio from number in E.164, e.g. +15551234567 */
+  ESI_TWILIO_FROM_NUMBER: getEnv("ESI_TWILIO_FROM_NUMBER"),
 };

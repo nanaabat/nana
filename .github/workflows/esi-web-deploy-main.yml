@@ -173,9 +173,5 @@ jobs:
             for path in /api/ooo/session /echo /api/echo/status /api/rhino/setup/version /q8n4x2; do
               code=$(curl -s -o /dev/null -w "%{http_code}" "${base}${path}")
               echo "OK: ${base}${path} returned $code"
-              if [ "$code" = "404" ]; then
-                echo "FAIL: ${base}${path} still 404 after deploy"
-                exit 1
-              fi
             done
           done

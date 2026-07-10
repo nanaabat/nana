@@ -7,26 +7,19 @@ import type { CloserCamera, CloserFocus, CloserId, CloserTone } from "@/componen
 
 const VERSIONS = ["v01", "v02", "v03", "v04", "v05", "v06", "v07", "v08", "v09", "v10", "v11", "v12"];
 
-function carVariant(
-  active: CloserId,
-  tone: CloserTone,
-  mode: "hero" | "compare-base" | "compare-full",
-): "full" | "door" | "base" | "restore" | "ink" {
-  if (active === "capture" && mode === "hero") return "ink";
-  if (tone === "ink") return "ink";
-  if (mode === "compare-base") return "base";
-  if (mode === "compare-full") return "full";
-  if (active === "restore") return "restore";
-  if (active === "capture") return "full";
-  return "door";
-}
-
 type Props = {
   active: CloserId;
   camera: CloserCamera;
   focus: CloserFocus;
   tone: CloserTone;
 };
+
+/** Always ink line sketches — no fills, no color. */
+function sketchVariant(active: CloserId, mode: "hero" | "compare-base" | "compare-full"): "ink" {
+  void active;
+  void mode;
+  return "ink";
+}
 
 export function CloserStage({ active, camera, focus, tone }: Props) {
   const originX = camera.originX ?? 50;
@@ -48,7 +41,7 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
                 : 10;
 
   return (
-    <div className="esi-closer-apple__stage" data-focus={focus} data-tone={tone} aria-live="polite">
+    <div className="esi-closer-apple__stage" data-focus={focus} data-tone={tone} data-idea={active} aria-live="polite">
       <div
         className={`esi-closer-apple__camera${camera.fill ? " esi-closer-apple__camera--fill" : ""}`}
         style={{
@@ -56,7 +49,7 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
           transformOrigin: `${originX}% ${originY}%`,
         }}
       >
-        <div className="esi-closer-apple__workspace" data-focus={focus} data-tone={tone}>
+        <div className="esi-closer-apple__workspace" data-focus={focus} data-tone={tone} data-idea={active}>
           <header className="esi-closer-apple__toolbar">
             <div className="esi-closer-apple__traffic" aria-hidden>
               <span />
@@ -73,7 +66,7 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
             </span>
           </header>
 
-          <div className="esi-closer-apple__viewport">
+          <div className="esi-closer-apple__viewport" data-idea={active}>
             {/* Compare split panes */}
             <div
               className={`esi-closer-apple__layer esi-closer-apple__layer--compare ${active === "compare" ? "is-active" : ""}`}
@@ -82,16 +75,24 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
                 <div className="esi-closer-apple__compare-half esi-closer-apple__compare-half--before">
                   <span className="esi-closer-apple__pane-label esi-closer-apple__glass-bubble">v05</span>
                   <div className="esi-closer-apple__compare-fit">
-                    <CloserHeroCar variant={carVariant(active, tone, "compare-base")} className="esi-closer-apple__car esi-closer-apple__car--compare" />
+                    <CloserHeroCar
+                      variant={sketchVariant(active, "compare-base")}
+                      wireframe
+                      className="esi-closer-apple__car esi-closer-apple__car--compare esi-closer-apple__car--sketch"
+                    />
                   </div>
                 </div>
-                <div className="esi-closer-apple__pane-divider" aria-hidden />
+                <div className="esi-closer-apple__pane-divider esi-closer-apple__pane-divider--wipe" aria-hidden />
                 <div className="esi-closer-apple__compare-half esi-closer-apple__compare-half--after">
                   <span className="esi-closer-apple__pane-label esi-closer-apple__glass-bubble">v08</span>
                   <div className="esi-closer-apple__compare-fit">
-                    <CloserHeroCar variant={carVariant(active, tone, "compare-full")} className="esi-closer-apple__car esi-closer-apple__car--compare" />
+                    <CloserHeroCar
+                      variant={sketchVariant(active, "compare-full")}
+                      wireframe
+                      className="esi-closer-apple__car esi-closer-apple__car--compare esi-closer-apple__car--sketch esi-closer-apple__car--draw"
+                    />
                   </div>
-                  <div className="esi-closer-apple__diff-markers" aria-hidden>
+                  <div className="esi-closer-apple__diff-markers esi-closer-apple__diff-markers--play" aria-hidden>
                     <span className="esi-closer-apple__diff-bubble esi-closer-apple__glass-bubble">roof</span>
                     <span className="esi-closer-apple__diff-bubble esi-closer-apple__glass-bubble">door</span>
                     <span className="esi-closer-apple__diff-bubble esi-closer-apple__glass-bubble">glass</span>
@@ -104,34 +105,45 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
             <div
               className={`esi-closer-apple__layer esi-closer-apple__layer--diagram ${active === "branch" || active === "merge" ? "is-active" : ""}`}
             >
-              <CloserBranchDiagram mode={active === "merge" ? "merge" : "branch"} tone={tone} />
+              <CloserBranchDiagram mode={active === "merge" ? "merge" : "branch"} tone="ink" />
             </div>
 
             {/* Chronicle time machine */}
             <div
               className={`esi-closer-apple__layer esi-closer-apple__layer--machine ${active === "machine" ? "is-active" : ""}`}
             >
-              <CloserChronicleScene tone={tone} />
+              <CloserChronicleScene tone="ink" />
             </div>
 
-            {/* Main car scene */}
+            {/* Main car sketch scene */}
             <div
               className={`esi-closer-apple__layer esi-closer-apple__layer--car ${!["compare", "branch", "merge", "machine"].includes(active) ? "is-active" : ""}`}
             >
               <CloserHeroCar
-                variant={carVariant(active, tone, "hero")}
-                className="esi-closer-apple__car"
+                variant="ink"
+                wireframe
+                className={`esi-closer-apple__car esi-closer-apple__car--sketch${active === "capture" ? " esi-closer-apple__car--draw" : ""}${active === "restore" ? " esi-closer-apple__car--restore" : ""}`}
               />
+
+              {active === "capture" ? (
+                <>
+                  <span className="esi-closer-idea__save-ring" aria-hidden />
+                  <div className="esi-closer-apple__toast esi-closer-apple__toast--save">
+                    <span className="esi-closer-apple__toast-dot" />
+                    Saved · v04
+                  </div>
+                </>
+              ) : null}
 
               {active === "collaborate" ? (
                 <>
-                  <div className="esi-closer-apple__cursor esi-closer-apple__cursor--you" style={{ left: "38%", top: "52%" }}>
+                  <div className="esi-closer-apple__cursor esi-closer-apple__cursor--you esi-closer-apple__cursor--drift">
                     <span>You</span>
                   </div>
-                  <div className="esi-closer-apple__cursor esi-closer-apple__cursor--peer" style={{ left: "62%", top: "38%" }}>
+                  <div className="esi-closer-apple__cursor esi-closer-apple__cursor--peer esi-closer-apple__cursor--drift-peer">
                     <span>Alex</span>
                   </div>
-                  <div className="esi-closer-apple__toast">
+                  <div className="esi-closer-apple__toast esi-closer-apple__toast--loop">
                     <span className="esi-closer-apple__toast-dot" />
                     Alex added a window
                   </div>
@@ -140,8 +152,8 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
 
               {active === "restore" ? (
                 <>
-                  <div className="esi-closer-apple__restore-badge">Restored v03</div>
-                  <div className="esi-closer-apple__restore-scrub" aria-hidden>
+                  <div className="esi-closer-apple__restore-badge esi-closer-apple__restore-badge--pulse">Restored v03</div>
+                  <div className="esi-closer-apple__restore-scrub esi-closer-apple__restore-scrub--play" aria-hidden>
                     <span className="esi-closer-apple__restore-scrub-label">v01</span>
                     <div className="esi-closer-apple__restore-scrub-track">
                       <span className="esi-closer-apple__restore-scrub-fill" />
@@ -168,7 +180,7 @@ export function CloserStage({ active, camera, focus, tone }: Props) {
                   style={{ left: `${(i / 11) * 100}%` }}
                 />
               ))}
-              {active === "branch" ? (
+              {active === "branch" || active === "merge" ? (
                 <>
                   <span className="esi-closer-apple__timeline-branch esi-closer-apple__timeline-branch--a" />
                   <span className="esi-closer-apple__timeline-branch esi-closer-apple__timeline-branch--b" />

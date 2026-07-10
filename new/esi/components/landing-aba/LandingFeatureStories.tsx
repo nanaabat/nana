@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ChapterCadMedia } from "@/components/landing-aba/ChapterCadMedia";
 import {
   ChapterBranchScene,
   chapterSceneProgress,
@@ -37,20 +38,28 @@ function chapterScrollTop(track: HTMLElement, chapterIndex: number, beatFrac = 0
   return window.scrollY + rect.top + progress * scrollable;
 }
 
-function renderChapterScreen(id: ChapterStory["id"], active: boolean, beat: number) {
-  const progress = active ? chapterSceneProgress(beat) : 0;
+function makeChapterScreenRenderer(preferMedia: boolean) {
+  return (id: ChapterStory["id"], active: boolean, beat: number) => {
+    const progress = active ? chapterSceneProgress(beat) : 0;
 
-  return (
-    <div className={`esi-stories__chapter-stage ${active ? "is-active" : ""}`}>
-      <ChapterBranchScene chapterId={id} drawProgress={progress} />
-    </div>
-  );
+    return (
+      <div className={`esi-stories__chapter-stage ${active ? "is-active" : ""}`}>
+        {preferMedia ? (
+          <ChapterCadMedia chapterId={id} active={active} />
+        ) : (
+          <ChapterBranchScene chapterId={id} drawProgress={progress} />
+        )}
+      </div>
+    );
+  };
 }
 
 function StoryPanelStacked({ story, chapterIndex }: { story: ChapterStory; chapterIndex: number }) {
   const ref = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
   const [beat, setBeat] = useState(0);
+  const theme = useEsiTheme();
+  const renderScreen = makeChapterScreenRenderer(theme === "dark");
 
   useEffect(() => {
     const el = ref.current;
@@ -86,7 +95,7 @@ function StoryPanelStacked({ story, chapterIndex }: { story: ChapterStory; chapt
           <ChapterLaptopStage
             activeIndex={chapterIndex}
             beat={visible ? beat : 0}
-            renderScreen={renderChapterScreen}
+            renderScreen={renderScreen}
           />
         </div>
       </div>
@@ -150,6 +159,7 @@ function StoriesStackStage() {
 function StoriesScrollStage() {
   const theme = useEsiTheme();
   const isDark = theme === "dark";
+  const renderScreen = makeChapterScreenRenderer(isDark);
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [beat, setBeat] = useState(0);
@@ -296,7 +306,7 @@ function StoriesScrollStage() {
                   activeIndex={active}
                   beat={beat}
                   flopDirection={flopDir}
-                  renderScreen={renderChapterScreen}
+                  renderScreen={renderScreen}
                 />
               </div>
 
@@ -328,7 +338,7 @@ function StoriesScrollStage() {
                   activeIndex={active}
                   beat={beat}
                   flopDirection={flopDir}
-                  renderScreen={renderChapterScreen}
+                  renderScreen={renderScreen}
                 />
               </div>
             </>

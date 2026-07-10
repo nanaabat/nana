@@ -1,0 +1,137 @@
+/** Warm join program: known contacts book a kickoff, pick a path, get a commitment. */
+
+export type JoinBetaRole = "beta" | "head_lead";
+
+export type TestWindow = {
+  /** 1=Mon … 5=Fri */
+  weekday: number;
+  /** Hour start in America/New_York, 0-23 */
+  hour: number;
+};
+
+export const WEEKDAY_LABELS: Record<number, string> = {
+  1: "Monday",
+  2: "Tuesday",
+  3: "Wednesday",
+  4: "Thursday",
+  5: "Friday",
+};
+
+export function formatTestWindow(window: TestWindow): string {
+  const day = WEEKDAY_LABELS[window.weekday] ?? `Day ${window.weekday}`;
+  const start = new Date(Date.UTC(2020, 0, 1, window.hour, 0));
+  const end = new Date(Date.UTC(2020, 0, 1, window.hour + 1, 0));
+  const fmt = (d: Date) =>
+    d.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
+  return `${day} ${fmt(start)}-${fmt(end)} ET`;
+}
+
+/** Build Mon-Fri 9am-8pm (1-hour starts) as test-time options. */
+export function buildTestWindowOptions(): TestWindow[] {
+  const out: TestWindow[] = [];
+  for (let weekday = 1; weekday <= 5; weekday++) {
+    for (let hour = 9; hour <= 20; hour++) {
+      out.push({ weekday, hour });
+    }
+  }
+  return out;
+}
+
+export const joinBetaProgram = {
+  kicker: "Personal invite",
+  title: "Join Esi with us",
+  lede: "You are on a short list. Book a one-hour kickoff next week (9am-9pm ET), choose your path, and we send your commitment.",
+  visualCaption: "Kickoff · path · commitment",
+  applyCta: "Book your hour",
+  emailLabel: "Your email",
+  nameLabel: "Your name",
+  phoneLabel: "Mobile number",
+  phoneHint: "Pick your country code, then enter the rest of your number. Used for Zoom reminders.",
+  kickoffTitle: "Pick your one-hour kickoff",
+  kickoffLede: "Next week, 9am-9pm ET. One hour with the Esi team to get you going.",
+  roleTitle: "How do you want in?",
+  roleLede: "Select a path. Hover for details on the right.",
+  betaRoleTitle: "Beta member",
+  betaRoleBody: "Use Esi on real work, give feedback, and help shape the product.",
+  headLeadRoleTitle: "Paid Head Beta Lead",
+  headLeadRoleBody: "Own a pod, bring people in, and get paid for results. Work with the founder.",
+  betaTestTitle: "When will you test?",
+  betaTestLede:
+    "Pick the weekly hours that work for you. Commit to at least one hour. More is better.",
+  betaApplyCodeCta: "Apply for a beta code",
+  confirmTitle: "Your commitment",
+  confirmCta: "Yes, send my commitment",
+  successTitle: "You are in",
+  successBodyBeta:
+    "Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. When we accept you, your invite code comes from admin@tryesi.com.",
+  successBodyHeadLead:
+    "Commitment and Zoom invite sent (calendar file attached). We will see you at the kickoff hour you booked.",
+  successBody:
+    "Check your email for your commitment and Zoom invite. We will see you at the kickoff hour you booked.",
+} as const;
+
+export const joinBetaRoleDetails: Record<
+  JoinBetaRole,
+  { title: string; points: string[]; note: string }
+> = {
+  beta: {
+    title: "Beta member",
+    points: [
+      "Book a one-hour kickoff, then commit to weekly test hours that fit you.",
+      "Use Esi on real design work and send clear feedback.",
+      "Apply for a beta code here. After we accept you, the code is emailed from admin@tryesi.com.",
+      "Activate with that code at checkout ($20/mo during beta).",
+      "As a beta member, you get a discount after product release.",
+    ],
+    note: "Best if you want to use the product and help us ship, without running a pod.",
+  },
+  head_lead: {
+    title: "Paid Head Beta Lead",
+    points: [
+      "This is the paid field role: you earn for people you bring and keep active.",
+      "Own a pod of up to 100 members and work directly with the founder.",
+      "Training week first, then you recruit, onboard, and coach.",
+      "You get paid for results. We cover the details when you are ready to start.",
+    ],
+    note: "Best if you can reach studios and schools and want ownership of a pod.",
+  },
+};
+
+/** Commitment for a normal paid beta person. */
+export const betaMemberCommitment = {
+  title: "Esi beta member commitment",
+  summary:
+    "You are joining Esi as a beta member. You help us ship a better product by using it on real work and telling us what breaks.",
+  pledges: [
+    "Show up for your booked one-hour kickoff.",
+    "Use Esi on real design work during the test hours you pick.",
+    "File clear feedback when something fails, confuses, or delights you.",
+    "Keep your invite personal. Do not resell or share account access.",
+    "Follow fair use and the product limits at /legal/usage-limits.",
+  ],
+  hoursNote: "Your test schedule is the weekly hours you choose below. Start with at least one focused hour.",
+  priceNote:
+    "After we accept you, your beta invite code is emailed from admin@tryesi.com. Activate at checkout ($20/mo during beta). As a beta member, you get a discount after product release.",
+  closing: "Reply to the commitment email if you need to change your kickoff or test hours.",
+} as const;
+
+/** Commitment for Head Lead path (sell first). */
+export const headLeadJoinCommitment = {
+  title: "Esi Paid Head Beta Lead commitment",
+  summary:
+    "You are joining as a Paid Head Beta Lead. You own a pod, bring designers and studios into Esi, get paid for results, and work directly with the founder.",
+  pledges: [
+    "Show up for your booked one-hour kickoff.",
+    "Complete training week so you can pitch, onboard, and run a pod.",
+    "Recruit and coach the members you bring in.",
+    "File weekly feedback from your pod.",
+    "Represent Esi honestly on product status, fair use, and support.",
+  ],
+  hoursNote: "Training week is intensive. After that you run your pod part-time at a pace we set together.",
+  payNote: "This is a paid role. You earn for the people you bring and keep active.",
+  closing: "Reply to the commitment email if you need to change your kickoff time.",
+} as const;

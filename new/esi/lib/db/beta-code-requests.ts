@@ -1,4 +1,5 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import type { BetaFutureCategory } from "@/lib/beta/future-pipeline";
 
 export type BetaRequestStatus = "pending" | "accepted" | "rejected";
 
@@ -16,9 +17,21 @@ export type BetaCodeRequestRow = {
   calendly_event_uri: string | null;
   intro_booking_id: string | null;
   intro_host_email: string | null;
+  phone?: string | null;
+  cad_softwares: string[];
+  versioning_tools: string[];
+  tools_other: string | null;
+  rejection_reason: string | null;
+  future_category: string | null;
+  rejection_email_sent_at: string | null;
   created_at: string;
   invite_code?: string | null;
 };
+
+function asStringArray(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((v) => String(v)).filter(Boolean);
+}
 
 function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
   const invite = raw.invite_codes as { code?: string } | null | undefined;
@@ -36,6 +49,13 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
     calendly_event_uri: (raw.calendly_event_uri as string | null) ?? null,
     intro_booking_id: (raw.intro_booking_id as string | null) ?? null,
     intro_host_email: (raw.intro_host_email as string | null) ?? null,
+    phone: (raw.phone as string | null) ?? null,
+    cad_softwares: asStringArray(raw.cad_softwares),
+    versioning_tools: asStringArray(raw.versioning_tools),
+    tools_other: (raw.tools_other as string | null) ?? null,
+    rejection_reason: (raw.rejection_reason as string | null) ?? null,
+    future_category: (raw.future_category as string | null) ?? null,
+    rejection_email_sent_at: (raw.rejection_email_sent_at as string | null) ?? null,
     created_at: String(raw.created_at),
     invite_code: invite?.code ?? null,
   };
@@ -44,9 +64,13 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
 export async function insertBetaCodeRequest(params: {
   email: string;
   userId?: string | null;
+  phone?: string | null;
   introCallBookedAt?: string | null;
   introBookingId?: string | null;
   introHostEmail?: string | null;
+  cadSoftwares?: string[];
+  versioningTools?: string[];
+  toolsOther?: string | null;
 }): Promise<{ ok: true } | { ok: false; reason: "duplicate" | "not_configured" }> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false, reason: "not_configured" };
@@ -57,10 +81,14 @@ export async function insertBetaCodeRequest(params: {
   const { error } = await admin.from("beta_code_requests").insert({
     email,
     user_id: params.userId ?? null,
+    phone: params.phone?.trim() || null,
     status: "pending",
     intro_call_booked_at: params.introCallBookedAt ?? null,
     intro_booking_id: params.introBookingId ?? null,
     intro_host_email: params.introHostEmail?.trim().toLowerCase() || null,
+    cad_softwares: params.cadSoftwares ?? [],
+    versioning_tools: params.versioningTools ?? [],
+    tools_other: params.toolsOther?.trim() || null,
   });
 
   if (error) {
@@ -71,6 +99,23 @@ export async function insertBetaCodeRequest(params: {
   }
 
   return { ok: true };
+}
+
+export async function markBetaCodeRequestComms(
+  email: string,
+  opts: { zoomInviteSent?: boolean; smsReminderSent?: boolean },
+) {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+  const patch: Record<string, string> = {};
+  if (opts.zoomInviteSent) patch.zoom_invite_sent_at = new Date().toISOString();
+  if (opts.smsReminderSent) patch.sms_reminder_sent_at = new Date().toISOString();
+  if (!Object.keys(patch).length) return;
+  await admin
+    .from("beta_code_requests")
+    .update(patch)
+    .eq("email", email.trim().toLowerCase())
+    .eq("status", "pending");
 }
 
 export async function listBetaCodeRequests(limit = 200): Promise<BetaCodeRequestRow[] | null> {
@@ -131,6 +176,9 @@ export async function markBetaRequestRejected(params: {
   requestId: string;
   adminUserId: string;
   notes?: string;
+  rejectionReason?: string | null;
+  futureCategory?: BetaFutureCategory | string | null;
+  rejectionEmailSentAt?: string | null;
 }): Promise<void> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
@@ -142,6 +190,9 @@ export async function markBetaRequestRejected(params: {
       processed_at: new Date().toISOString(),
       processed_by: params.adminUserId,
       admin_notes: params.notes?.trim() || null,
+      rejection_reason: params.rejectionReason?.trim() || null,
+      future_category: params.futureCategory?.trim() || null,
+      rejection_email_sent_at: params.rejectionEmailSentAt ?? null,
     })
     .eq("id", params.requestId)
     .eq("status", "pending");

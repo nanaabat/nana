@@ -1,10 +1,8 @@
 "use client";
 
-import { FashionShoesSketch } from "@/components/landing-aba/fashion-collab/FashionShoesSketch";
-import { FashionEditorialSketchDark } from "@/components/landing-aba/fashion-collab/FashionEditorialSketchDark";
+import { FashionHfStill } from "@/components/landing-aba/fashion-collab/FashionHfStill";
 import { FashionGridDesktop } from "@/components/landing-aba/fashion-collab/FashionGridDesktop";
 import { FashionJamesDesktop } from "@/components/landing-aba/fashion-collab/FashionJamesDesktop";
-import { FashionMergedSketchDark } from "@/components/landing-aba/fashion-collab/FashionMergedSketchDark";
 import type { CSSProperties } from "react";
 
 function clamp01(v: number) {
@@ -23,9 +21,8 @@ const ACT1_END = 0.32;
 const ACT2_END = 0.82;
 
 /**
- * Act 1 dresses dock on your desktop.
- * Act 2 James's desktop; shoes scroll-draw then hold.
- * Act 3 devices meet → transfer → full looks on both screens.
+ * Higgsfield couture stills + site scroll choreography.
+ * Dresses sketch-reveal, then James shoes sketch-reveal, then merge on BOTH screens.
  */
 export function FashionCollabStageDark({ progress }: Props) {
   const p = progress;
@@ -38,6 +35,7 @@ export function FashionCollabStageDark({ progress }: Props) {
   const desktopForm = seg(act1, 0.32, 0.68);
   const dock = seg(act1, 0.42, 0.86);
 
+  const dressesDraw = seg(act1, 0.5, 1);
   const jamesEnter = seg(act2, 0.04, 0.26);
   const shoesDraw = seg(act2, 0.2, 0.58);
   const shoesHold = seg(act2, 0.58, 1);
@@ -53,13 +51,14 @@ export function FashionCollabStageDark({ progress }: Props) {
   const captionMerge = allShoesOnJames ? seg(act3, 0.56, 0.92) : 0;
 
   const jamesVisible = jamesEnter > 0.04;
-  const jamesFullLook = mergeDone > 0.35;
-  const desktopFullLook = transfer > 0.12;
+  const showComplete = transfer > 0.12;
   const transferActive = transfer > 0.06;
   const inShoesHold =
     allShoesOnJames && (shoesHold > 0.06 || (act3 > 0.02 && transfer < 0.06)) && !transferActive;
 
   const jamesShoesProgress = act3 > 0.02 && !transferActive ? 1 : shoesDraw;
+  const completeProgress = Math.max(transfer, mergeDone);
+  const dressesProgress = Math.max(dressesDraw, dock > 0.9 ? 1 : 0);
 
   const style = {
     "--fc-dock": dock,
@@ -112,10 +111,10 @@ export function FashionCollabStageDark({ progress }: Props) {
         title={mergeDone > 0.5 ? "timeline.unified" : "collection.sketch"}
       >
         <div className="esi-fc-sketch-dock">
-          {desktopFullLook ? (
-            <FashionMergedSketchDark merge={transfer} fit />
+          {showComplete ? (
+            <FashionHfStill variant="complete" progress={completeProgress} fit />
           ) : (
-            <FashionEditorialSketchDark />
+            <FashionHfStill variant="dresses" progress={dressesProgress} fit />
           )}
         </div>
       </FashionGridDesktop>
@@ -125,24 +124,31 @@ export function FashionCollabStageDark({ progress }: Props) {
           enter={jamesEnter}
           join={devicesJoin}
           hold={shoesHold}
-          title={mergeDone > 0.4 ? "timeline.branch" : "james.sketch"}
+          title={mergeDone > 0.4 ? "timeline.unified" : "james.sketch"}
         >
           <div className="esi-fc-james-sketch-stack">
-            {jamesFullLook ? (
-              <FashionMergedSketchDark merge={mergeDone} fit className="esi-fc-james-merged" />
+            {showComplete ? (
+              <FashionHfStill
+                variant="complete"
+                progress={completeProgress}
+                fit
+                className="esi-fc-james-merged"
+              />
             ) : (
               <>
-                <FashionShoesSketch
-                  scrollProgress={jamesShoesProgress}
+                <FashionHfStill
+                  variant="shoes"
+                  progress={jamesShoesProgress}
                   fit
-                  className="esi-fc-james-shoes"
+                  className="esi-fc-james-bottoms"
                   style={{ opacity: transferActive ? Math.max(0, 1 - transfer * 2.2) : 1 }}
                 />
                 {transferActive && transfer > 0.08 && transfer < 0.75 ? (
-                  <FashionShoesSketch
-                    scrollProgress={1}
+                  <FashionHfStill
+                    variant="shoes"
+                    progress={1}
                     fit
-                    className="esi-fc-shoes-transfer"
+                    className="esi-fc-bottoms-transfer"
                     style={{ opacity: Math.min(1, transfer) }}
                   />
                 ) : null}

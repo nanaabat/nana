@@ -1,35 +1,68 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { BetaToolsFields } from "@/components/beta/BetaToolsFields";
+import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
 import {
   BetaIntroScheduler,
   type IntroBooking,
 } from "@/components/pricing/BetaIntroScheduler";
+import type { BetaCadSoftwareId, BetaVersioningToolId } from "@/lib/beta/design-tools";
+import { composeE164, isValidPhoneParts } from "@/lib/phone/country-codes";
 import { betaProgramCopy } from "@/lib/pricing/beta-program";
+import { buildCheckoutPath } from "@/lib/pricing/tiers";
 
 type Props = {
   userEmail?: string | null;
   schedulerConfigured?: boolean;
-  /** Where to send users who want to skip beta apply (e.g. after free signup). */
   skipHref?: string | null;
 };
+
+type InviteChoice = "yes" | "no" | null;
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
 export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHref }: Props) {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState(userEmail ?? "");
+  const [phoneCountry, setPhoneCountry] = useState("US");
+  const [phoneNational, setPhoneNational] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [booking, setBooking] = useState<IntroBooking | null>(null);
+  const [cadSoftwares, setCadSoftwares] = useState<BetaCadSoftwareId[]>([]);
+  const [versioningTools, setVersioningTools] = useState<BetaVersioningToolId[]>([]);
+  const [toolsOther, setToolsOther] = useState("");
+  const [inviteChoice, setInviteChoice] = useState<InviteChoice>(null);
+  const [inviteCode, setInviteCode] = useState("");
 
+  const nameValid = name.trim().length > 0;
   const emailValid = isValidEmail(email);
+  const phoneValid = isValidPhoneParts(phoneCountry, phoneNational);
+  const phoneE164 = composeE164(phoneCountry, phoneNational);
+  const contactReady = nameValid && emailValid && phoneValid;
   const callBooked = Boolean(booking);
-  const canSubmit =
-    emailValid && callBooked && schedulerConfigured && !loading && !submitted;
+  const toolsReady = cadSoftwares.length > 0 && versioningTools.length > 0;
+  const inviteCodeReady = inviteCode.trim().length >= 4;
+  const canRequestCode =
+    contactReady &&
+    callBooked &&
+    toolsReady &&
+    inviteChoice === "no" &&
+    schedulerConfigured &&
+    !loading &&
+    !submitted;
+  const canCheckoutWithCode =
+    inviteChoice === "yes" && inviteCodeReady && !loading && !submitted;
+
+  const checkoutHref = useMemo(
+    () => buildCheckoutPath({ invite: inviteCode.trim() || undefined }),
+    [inviteCode],
+  );
 
   const onBooked = useCallback((next: IntroBooking) => {
     setBooking(next);
@@ -55,7 +88,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSubmit || !booking) return;
+    if (!canRequestCode || !booking || !phoneE164) return;
 
     setError(null);
     setLoading(true);
@@ -64,8 +97,13 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          name: name.trim(),
           email: email.trim(),
+          phone: phoneE164,
           bookingId: booking.id,
+          cadSoftwares,
+          versioningTools,
+          toolsOther: toolsOther.trim() || undefined,
         }),
       });
       const data = await res.json();
@@ -88,6 +126,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
           <p className="esi-beta-program__kicker">{betaProgramCopy.kicker}</p>
           <h1 className="esi-careers-hero-grid__line">{betaProgramCopy.title}</h1>
           <p className="esi-careers-hero-grid__body">{betaProgramCopy.lede}</p>
+          <p className="esi-careers-hero-grid__body">{betaProgramCopy.betaDiscountNote}</p>
           {!submitted ? (
             <a href="#apply" className="esi-careers-hero-grid__cta">
               {betaProgramCopy.applyCta}
@@ -119,20 +158,33 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
           <form onSubmit={submit} className="esi-beta-program__form">
             <section
-              className={`esi-beta-program__step${emailValid ? " is-complete" : " is-active"}`}
+              className={`esi-beta-program__step${contactReady ? " is-complete" : " is-active"}`}
               aria-labelledby="beta-email-heading"
             >
               <div className="esi-beta-program__step-head">
                 <span className="esi-beta-program__step-num" aria-hidden>
-                  {emailValid ? "✓" : "1"}
+                  {contactReady ? "✓" : "1"}
                 </span>
                 <h3 id="beta-email-heading" className="esi-beta-program__step-title">
-                  Your email
+                  Your contact
                 </h3>
               </div>
               <div className="esi-beta-program__step-body">
                 <label className="esi-careers-field">
-                  <span className="sr-only">{betaProgramCopy.emailLabel}</span>
+                  <span className="esi-careers-field__label">{betaProgramCopy.nameLabel}</span>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ada Lovelace"
+                    className="esi-careers-field__input"
+                    autoComplete="name"
+                    required
+                  />
+                </label>
+                <p className="esi-beta-program__hint">{betaProgramCopy.nameHint}</p>
+                <label className="esi-careers-field">
+                  <span className="esi-careers-field__label">{betaProgramCopy.emailLabel}</span>
                   <input
                     type="email"
                     value={email}
@@ -144,12 +196,21 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
                   />
                 </label>
                 <p className="esi-beta-program__hint">{betaProgramCopy.emailHint}</p>
+                <PhoneCountryInput
+                  countryCode={phoneCountry}
+                  nationalNumber={phoneNational}
+                  onCountryChange={setPhoneCountry}
+                  onNationalChange={setPhoneNational}
+                  label={betaProgramCopy.phoneLabel}
+                  hint={betaProgramCopy.phoneHint}
+                  id="beta-phone"
+                />
               </div>
             </section>
 
             <section
               className={`esi-beta-program__step${
-                callBooked ? " is-complete" : emailValid ? " is-active" : " is-pending"
+                callBooked ? " is-complete" : contactReady ? " is-active" : " is-pending"
               }`}
               aria-labelledby="beta-calendar-heading"
             >
@@ -166,8 +227,14 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
                 {!schedulerConfigured ? (
                   <p className="esi-beta-program__alert">{betaProgramCopy.calendarMissing}</p>
-                ) : !emailValid ? (
-                  <p className="esi-beta-program__hint">{betaProgramCopy.calendarNeedEmail}</p>
+                ) : !contactReady ? (
+                  <p className="esi-beta-program__hint">
+                    {!nameValid
+                      ? "Enter your name above."
+                      : !emailValid
+                        ? betaProgramCopy.calendarNeedEmail
+                        : betaProgramCopy.contactNeedPhone}
+                  </p>
                 ) : (
                   <BetaIntroScheduler
                     email={email.trim().toLowerCase()}
@@ -179,24 +246,151 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
               </div>
             </section>
 
-            <div className="esi-beta-program__submit-wrap">
-              <button
-                type="submit"
-                className="esi-careers-submit"
-                disabled={!canSubmit}
-                aria-describedby="beta-submit-hint"
-              >
-                {loading ? "Sending…" : betaProgramCopy.emailCta}
-              </button>
-              <p id="beta-submit-hint" className="esi-beta-program__hint esi-beta-program__submit-hint">
-                {!emailValid
-                  ? betaProgramCopy.submitNeedEmail
-                  : !callBooked
-                    ? betaProgramCopy.submitNeedCall
-                    : "Both steps complete. Send when ready."}
+            <section
+              className={`esi-beta-program__step${
+                toolsReady ? " is-complete" : callBooked ? " is-active" : " is-pending"
+              }`}
+              aria-labelledby="beta-tools-heading"
+            >
+              <div className="esi-beta-program__step-head">
+                <span className="esi-beta-program__step-num" aria-hidden>
+                  {toolsReady ? "✓" : "3"}
+                </span>
+                <h3 id="beta-tools-heading" className="esi-beta-program__step-title">
+                  {betaProgramCopy.toolsTitle}
+                </h3>
+              </div>
+              <div className="esi-beta-program__step-body">
+                <BetaToolsFields
+                  cadSoftwares={cadSoftwares}
+                  versioningTools={versioningTools}
+                  toolsOther={toolsOther}
+                  onCadChange={setCadSoftwares}
+                  onVersioningChange={setVersioningTools}
+                  onToolsOtherChange={setToolsOther}
+                  disabled={!callBooked}
+                />
+              </div>
+            </section>
+
+            <section
+              className={`esi-beta-program__step${
+                inviteChoice ? " is-complete" : toolsReady ? " is-active" : " is-pending"
+              }`}
+              aria-labelledby="beta-invite-heading"
+            >
+              <div className="esi-beta-program__step-head">
+                <span className="esi-beta-program__step-num" aria-hidden>
+                  {inviteChoice ? "✓" : "4"}
+                </span>
+                <h3 id="beta-invite-heading" className="esi-beta-program__step-title">
+                  {betaProgramCopy.inviteTitle}
+                </h3>
+              </div>
+              <div className="esi-beta-program__step-body">
+                <p className="esi-beta-program__step-lede">{betaProgramCopy.inviteLede}</p>
+                <div
+                  className="esi-beta-program__choice-row"
+                  role="group"
+                  aria-label={betaProgramCopy.inviteTitle}
+                >
+                  <button
+                    type="button"
+                    className={`esi-beta-program__choice${
+                      inviteChoice === "yes" ? " is-selected" : ""
+                    }`}
+                    aria-pressed={inviteChoice === "yes"}
+                    disabled={!toolsReady}
+                    onClick={() => setInviteChoice("yes")}
+                  >
+                    {betaProgramCopy.inviteHaveYes}
+                  </button>
+                  <button
+                    type="button"
+                    className={`esi-beta-program__choice${
+                      inviteChoice === "no" ? " is-selected" : ""
+                    }`}
+                    aria-pressed={inviteChoice === "no"}
+                    disabled={!toolsReady}
+                    onClick={() => setInviteChoice("no")}
+                  >
+                    {betaProgramCopy.inviteHaveNo}
+                  </button>
+                </div>
+
+                {inviteChoice === "yes" ? (
+                  <div className="esi-beta-program__invite-code">
+                    <label className="esi-careers-field">
+                      <span className="esi-careers-field__label">
+                        {betaProgramCopy.inviteCodeLabel}
+                      </span>
+                      <input
+                        type="text"
+                        value={inviteCode}
+                        onChange={(e) => setInviteCode(e.target.value)}
+                        placeholder={betaProgramCopy.inviteCodePlaceholder}
+                        className="esi-careers-field__input"
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                    </label>
+                    <Link
+                      href={checkoutHref}
+                      className={`esi-careers-submit esi-beta-program__checkout-link${
+                        canCheckoutWithCode ? "" : " is-disabled"
+                      }`}
+                      aria-disabled={!canCheckoutWithCode}
+                      onClick={(e) => {
+                        if (!canCheckoutWithCode) e.preventDefault();
+                      }}
+                    >
+                      {betaProgramCopy.inviteCheckoutCta}
+                      <span aria-hidden> →</span>
+                    </Link>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+
+            {inviteChoice === "no" ? (
+              <div className="esi-beta-program__submit-wrap">
+                <button
+                  type="submit"
+                  className="esi-careers-submit"
+                  disabled={!canRequestCode}
+                  aria-describedby="beta-submit-hint"
+                >
+                  {loading ? "Sending…" : betaProgramCopy.emailCta}
+                </button>
+                <p
+                  id="beta-submit-hint"
+                  className="esi-beta-program__hint esi-beta-program__submit-hint"
+                >
+                  {!nameValid
+                    ? "Enter your name."
+                    : !emailValid
+                      ? betaProgramCopy.submitNeedEmail
+                      : !phoneValid
+                        ? betaProgramCopy.contactNeedPhone
+                        : !callBooked
+                          ? betaProgramCopy.submitNeedCall
+                          : !cadSoftwares.length
+                            ? betaProgramCopy.toolsNeedCad
+                            : !versioningTools.length
+                              ? betaProgramCopy.toolsNeedVersioning
+                              : "Application ready. Send to request your invite code."}
+                </p>
+                {error ? <p className="esi-careers-apply__error">{error}</p> : null}
+              </div>
+            ) : inviteChoice === "yes" && !inviteCodeReady ? (
+              <p className="esi-beta-program__hint esi-beta-program__submit-hint">
+                {betaProgramCopy.inviteNeedCode}
               </p>
-              {error ? <p className="esi-careers-apply__error">{error}</p> : null}
-            </div>
+            ) : !inviteChoice && toolsReady ? (
+              <p className="esi-beta-program__hint esi-beta-program__submit-hint">
+                {betaProgramCopy.inviteNeedChoice}
+              </p>
+            ) : null}
           </form>
         </section>
       )}
@@ -211,9 +405,9 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
       {skipHref ? (
         <p className="esi-beta-program__skip">
-          Free account ready?{" "}
+          Prefer Free for now?{" "}
           <Link href={skipHref} className="esi-beta-program__footer-link">
-            Continue to your portfolio
+            Continue to your dashboard
             <span aria-hidden> →</span>
           </Link>
         </p>

@@ -1,21 +1,12 @@
 import type { RoughCanvas } from "roughjs/bin/canvas";
 import {
-  buildGroundSwirls,
   buildSpillScribbles,
-  buildTulleGhostLayer,
   buildTulleScribbles,
-  drawBeret,
-  drawChalkHighlights,
-  drawDenseHatch,
-  drawEditorialFace,
-  drawFlowingHair,
-  drawScribbleVolume,
   pencilAtScribbles,
   pencilPathsFromArcs,
 } from "@/lib/landing/fashion-sketch-scribble";
 import {
   croquisFromFigure,
-  drawFabricFlicks,
   drawFashionCroquis,
   drawFashionHead,
   drawHumanContour,
@@ -24,15 +15,11 @@ import {
   drawPencilGround,
   outlineInk,
   pencilAlongStrokes,
-  softFillInk,
 } from "@/lib/landing/fashion-sketch-human";
 import {
   clearFashionSketchCanvas,
   fashionSketchLabelFont,
   fashionSketchPalette,
-  fashionSketchWashes,
-  isFashionSketchDark,
-  roughFillStyle,
   roughLightStyle,
 } from "@/lib/landing/fashion-sketch-theme";
 
@@ -57,17 +44,7 @@ const LOOK1_TULLE = buildTulleScribbles({
   seed: 42,
   sweepRight: 0.42,
 });
-const LOOK1_TULLE_GHOST = buildTulleGhostLayer({
-  cx: HERO.cx,
-  waistY: 200,
-  hemY: HERO.hem,
-  spread: 124,
-  arcCount: 128,
-  seed: 42,
-  sweepRight: 0.38,
-});
 const LOOK1_SPILL = buildSpillScribbles(HERO.cx, HERO.hem, 108, 32, 99);
-const LOOK1_GROUND = buildGroundSwirls(HERO.cx, 412, 88, 14, 131);
 
 const LOOK1_STROKES: [number, number][][] = [
   [[HERO.cx, 56], [HERO.cx + 4, 118], [HERO.cx + 6, 198]],
@@ -100,288 +77,236 @@ const LOOK3_STROKES: [number, number][][] = [
   [[732, 346], [688, 328], [658, 358], [628, 372]],
 ];
 
-function pencilWash(fill: string) {
-  return softFillInk(fill);
-}
-
-/** Look I hero: beret, hatched bodice, animated charcoal tulle cloud. */
+/** Look I - haute couture ballgown: deep V wrap + structured radiating pleats. */
 function dressHeroTulle(rc: RoughCanvas, ctx: CanvasRenderingContext2D, progress: number) {
   const { cx, hem, footY } = FIGURE_ANCHORS[0];
   const t = Math.min(1, progress);
   const ink = outlineInk();
-  const dark = isFashionSketchDark();
+  const light = { ...roughLightStyle(), strokeWidth: 0.75 };
   const croquis = croquisFromFigure(cx, hem, footY, 4);
   const waistY = 198;
   if (t <= 0) return;
 
   drawFashionCroquis(rc, croquis, Math.min(1, t * 3.5));
+  drawFashionHead(rc, cx + 2, 62, 0, Math.min(1, (t - 0.04) * 4));
 
-  if (t > 0.04) {
-    drawCanvasLeg(ctx, cx + 6, hem - 20, footY - 28, Math.min(1, (t - 0.04) * 3), dark);
-  }
-
-  if (t > 0.06) drawFlowingHair(rc, ctx, cx + 6, 66, Math.min(1, (t - 0.06) * 3));
-
-  if (t > 0.1) {
-    drawEditorialFace(rc, ctx, cx + 8, 68, Math.min(1, (t - 0.1) * 3));
-    drawBeret(rc, ctx, cx + 4, 58, Math.min(1, (t - 0.12) * 3));
-  }
-
-  const neck: [number, number][] = [[cx - 4, 108], [cx + 2, 86], [cx + 10, 108], [cx + 12, 128]];
-  const bodiceL: [number, number][] = [
-    [cx - 16, 128],
-    [cx - 20, 168],
-    [cx - 18, 198],
-    [cx - 14, waistY],
-    [cx - 6, waistY + 4],
+  const vNeck: [number, number][] = [
+    [cx - 26, 116],
+    [cx, 172],
+    [cx + 26, 116],
   ];
-  const bodiceR: [number, number][] = [
-    [cx + 14, 128],
-    [cx + 18, 168],
-    [cx + 16, 198],
-    [cx + 12, waistY],
-    [cx + 4, waistY + 4],
+  const bodice: [number, number][] = [
+    [cx - 26, 116],
+    [cx - 32, 150],
+    [cx - 30, waistY],
+    [cx - 10, waistY + 8],
+    [cx + 10, waistY + 8],
+    [cx + 30, waistY],
+    [cx + 32, 150],
+    [cx + 26, 116],
   ];
 
-  drawHumanStroke(rc, neck, Math.min(1, (t - 0.14) * 2.8), ink, 12);
-  drawHumanContour(rc, bodiceL, Math.min(1, (t - 0.16) * 2.6), ink, 20, 4);
-  drawHumanContour(rc, bodiceR, Math.min(1, (t - 0.18) * 2.6), ink, 30, 4);
-  drawHumanStroke(
-    rc,
-    [[cx - 20, 228], [cx - 52, 202], [cx - 82, 192], [cx - 102, 212]],
-    Math.min(1, (t - 0.2) * 2.6),
-    ink,
-    40,
-  );
+  drawHumanStroke(rc, vNeck, Math.min(1, (t - 0.08) * 3), ink, 10);
+  drawHumanContour(rc, bodice, Math.min(1, (t - 0.12) * 2.4), ink, 20, 4);
+  drawHumanStroke(rc, [[cx - 20, 116], [cx - 12, 96], [cx - 2, 108]], Math.min(1, (t - 0.16) * 3), light, 30);
+  drawHumanStroke(rc, [[cx + 20, 116], [cx + 12, 96], [cx + 2, 108]], Math.min(1, (t - 0.18) * 3), light, 40);
+  drawHumanStroke(rc, [[cx - 30, waistY], [cx + 30, waistY]], Math.min(1, (t - 0.22) * 3), { ...ink, strokeWidth: 1.7 }, 50);
 
-  if (t > 0.24) {
-    drawDenseHatch(ctx, cx - 14, 132, 26, 64, Math.min(1, (t - 0.24) * 2.2), dark);
-    drawDenseHatch(ctx, cx + 2, 132, 22, 64, Math.min(1, (t - 0.26) * 2.2), dark);
-    drawChalkHighlights(
-      ctx,
+  // Structured couture skirt: radiating pleat strokes (not scribble cloud)
+  if (t > 0.28) {
+    const skirtT = Math.min(1, (t - 0.28) / 0.55);
+    const pleats = 18;
+    for (let i = 0; i < pleats; i++) {
+      const u = i / (pleats - 1);
+      const reveal = Math.min(1, Math.max(0, (skirtT - u * 0.55) / 0.45));
+      if (reveal <= 0) continue;
+      const x0 = cx - 28 + u * 56;
+      const x1 = cx - 118 + u * 236;
+      drawHumanStroke(
+        rc,
+        [
+          [x0, waistY + 6],
+          [cx - 40 + u * 80, waistY + 70],
+          [x1, hem + (u < 0.5 ? 4 : -2)],
+        ],
+        reveal,
+        i % 3 === 0 ? ink : light,
+        60 + i,
+      );
+    }
+    // Outer silhouette
+    drawHumanContour(
+      rc,
       [
-        [[cx - 8, 142], [cx - 4, 198]],
-        [[cx + 2, 138], [cx + 6, 192]],
-        [[cx - 2, 152], [cx + 2, 208]],
-        [[cx + 8, 148], [cx + 10, 186]],
-        [[cx - 4, 168], [cx + 4, 172]],
+        [cx - 30, waistY],
+        [cx - 95, waistY + 90],
+        [cx - 120, hem],
+        [cx, hem + 14],
+        [cx + 120, hem],
+        [cx + 95, waistY + 90],
+        [cx + 30, waistY],
       ],
-      Math.min(1, (t - 0.28) * 2.2),
+      Math.min(1, (skirtT - 0.35) * 2),
+      ink,
+      90,
+      3,
     );
   }
 
-  if (t > 0.3) {
-    const skirtReveal = Math.min(1, (t - 0.3) / 0.48);
-    drawScribbleVolume(rc, ctx, LOOK1_TULLE, skirtReveal);
-  }
-
-  if (t > 0.62) {
-    const ghostReveal = Math.min(1, (t - 0.62) / 0.2);
-    drawScribbleVolume(rc, ctx, LOOK1_TULLE_GHOST, ghostReveal);
-  }
-
-  if (t > 0.74) {
-    const spillReveal = Math.min(1, (t - 0.74) / 0.16);
-    drawScribbleVolume(rc, ctx, LOOK1_SPILL, spillReveal);
-  }
-
-  if (t > 0.84) {
-    drawScribbleVolume(rc, ctx, LOOK1_GROUND, Math.min(1, (t - 0.84) / 0.12));
-  }
+  if (t > 0.88) drawPencilGround(rc, cx, 412, Math.min(1, (t - 0.88) * 4));
 }
 
-function drawCanvasLeg(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y0: number,
-  y1: number,
-  reveal: number,
-  dark: boolean,
-) {
-  if (reveal <= 0) return;
-  ctx.save();
-  ctx.strokeStyle = dark ? "rgba(210,165,130,0.35)" : "rgba(180,130,100,0.42)";
-  ctx.lineWidth = 1.1;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(x, y0);
-  ctx.lineTo(x + 2, y0 + (y1 - y0) * reveal);
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** Look II fit-and-flare cocktail dress, pencil waist emphasis. */
+/** Look II - architectural column gown with geometric paneling. */
 function dressCocktailFlare(rc: RoughCanvas, ctx: CanvasRenderingContext2D, progress: number) {
   const { cx, hem, footY } = FIGURE_ANCHORS[1];
   const t = Math.min(1, progress);
   const ink = outlineInk();
-  const w = fashionSketchWashes();
+  const light = { ...roughLightStyle(), strokeWidth: 0.75 };
   const croquis = croquisFromFigure(cx, hem, footY);
   if (t <= 0) return;
 
   drawFashionCroquis(rc, croquis, Math.min(1, t * 5));
   drawFashionHead(rc, cx, 64, 0, Math.min(1, (t - 0.04) * 4));
 
+  // High round neck + structured column
+  const neck: [number, number][] = [
+    [cx - 16, 112],
+    [cx - 10, 96],
+    [cx + 10, 96],
+    [cx + 16, 112],
+  ];
   const bodice: [number, number][] = [
-    [cx - 28, 128],
-    [cx - 32, 188],
-    [cx - 38, 208],
-    [cx - 22, 218],
-    [cx - 14, hem],
-    [cx + 14, hem],
-    [cx + 22, 218],
-    [cx + 38, 208],
-    [cx + 32, 188],
-    [cx + 28, 128],
-    [cx + 8, 112],
-    [cx - 8, 112],
-  ];
-  const skirtL: [number, number][] = [
-    [cx - 14, hem],
-    [cx - 48, 318],
-    [cx - 62, 348],
-    [cx - 48, 368],
-    [cx - 12, hem + 6],
-  ];
-  const skirtR: [number, number][] = [
-    [cx + 14, hem],
-    [cx + 48, 318],
-    [cx + 62, 348],
-    [cx + 48, 368],
-    [cx + 12, hem + 6],
+    [cx - 24, 112],
+    [cx - 28, 158],
+    [cx - 32, 208],
+    [cx - 26, 248],
+    [cx - 18, hem],
+    [cx + 18, hem],
+    [cx + 26, 248],
+    [cx + 32, 208],
+    [cx + 28, 158],
+    [cx + 24, 112],
   ];
 
-  drawHumanStroke(rc, [[cx - 10, 98], [cx, 82], [cx + 10, 98]], Math.min(1, (t - 0.08) * 3), ink, 110);
-  drawHumanContour(rc, bodice, Math.min(1, (t - 0.12) * 2.4), ink, 120, 4);
-  drawHumanStroke(rc, [[cx - 38, 208], [cx + 38, 208]], Math.min(1, (t - 0.22) * 3), { ...ink, strokeWidth: 1.75 }, 130);
-  drawHumanContour(rc, skirtL, Math.min(1, (t - 0.26) * 2.5), ink, 140, 3);
-  drawHumanContour(rc, skirtR, Math.min(1, (t - 0.3) * 2.5), ink, 150, 3);
+  drawHumanContour(rc, neck, Math.min(1, (t - 0.08) * 3), ink, 110, 3);
+  drawHumanContour(rc, bodice, Math.min(1, (t - 0.12) * 2.2), ink, 120, 4);
 
-  if (t > 0.38) {
-    const tulle = buildTulleScribbles({
-      cx,
-      waistY: 208,
-      hemY: hem,
-      spread: 58,
-      arcCount: 32,
-      seed: 201,
-    });
-    drawScribbleVolume(rc, ctx, tulle, Math.min(1, (t - 0.38) * 2.2));
+  // Geometric panel seams
+  drawHumanStroke(rc, [[cx - 32, 208], [cx + 32, 208]], Math.min(1, (t - 0.26) * 3), { ...ink, strokeWidth: 1.55 }, 130);
+  drawHumanStroke(rc, [[cx - 24, 138], [cx - 28, 208]], Math.min(1, (t - 0.3) * 2.8), light, 140);
+  drawHumanStroke(rc, [[cx + 24, 138], [cx + 28, 208]], Math.min(1, (t - 0.32) * 2.8), light, 150);
+  drawHumanStroke(rc, [[cx - 14, 112], [cx - 18, 208], [cx - 14, 288]], Math.min(1, (t - 0.36) * 2.4), light, 160);
+  drawHumanStroke(rc, [[cx + 14, 112], [cx + 18, 208], [cx + 14, 288]], Math.min(1, (t - 0.38) * 2.4), light, 170);
+  drawHumanStroke(rc, [[cx - 20, 248], [cx + 20, 248]], Math.min(1, (t - 0.44) * 3), ink, 180);
+  drawHumanStroke(rc, [[cx - 12, 298], [cx + 12, 298]], Math.min(1, (t - 0.5) * 3), light, 190);
+
+  // Hip cutout / panel accent (Look II signature)
+  if (t > 0.52) {
+    const cutL: [number, number][] = [
+      [cx - 28, 218],
+      [cx - 42, 238],
+      [cx - 30, 258],
+      [cx - 22, 248],
+    ];
+    const cutR: [number, number][] = [
+      [cx + 28, 218],
+      [cx + 42, 238],
+      [cx + 30, 258],
+      [cx + 22, 248],
+    ];
+    drawHumanContour(rc, cutL, Math.min(1, (t - 0.52) * 2.6), ink, 200, 3);
+    drawHumanContour(rc, cutR, Math.min(1, (t - 0.56) * 2.6), ink, 210, 3);
   }
 
-  if (t > 0.5) {
-    rc.path(
-      `M ${cx - 28} 128 L ${cx - 14} ${hem} Q ${cx} ${hem + 8} ${cx + 14} ${hem} L ${cx + 28} 128 Z`,
-      pencilWash(isFashionSketchDark() ? w.darkFabric : "rgba(28,28,28,0.14)"),
-    );
-    rc.circle(cx, 208, 4, {
-      ...roughFillStyle(w.goldFill),
-      strokeWidth: 0.75,
-      roughness: 0.85,
-    });
+  if (t > 0.62) {
+    drawHumanHatch(rc, cx - 20, 120, 18, 80, Math.min(1, (t - 0.62) * 2.5));
+    drawHumanHatch(rc, cx + 2, 120, 18, 80, Math.min(1, (t - 0.65) * 2.5));
   }
 
-  if (t > 0.66) drawPencilGround(rc, cx, 398, Math.min(1, (t - 0.66) * 3));
+  if (t > 0.72) drawPencilGround(rc, cx, 398, Math.min(1, (t - 0.72) * 3));
 }
 
-/** Look III ball gown, off-shoulder bodice, full tulle skirt in pencil. */
+/** Look III - winged-shoulder sculptural mermaid gown. */
 function dressBallGown(rc: RoughCanvas, ctx: CanvasRenderingContext2D, progress: number) {
   const { cx, hem, footY } = FIGURE_ANCHORS[2];
   const t = Math.min(1, progress);
   const ink = outlineInk();
-  const w = fashionSketchWashes();
+  const light = { ...roughLightStyle(), strokeWidth: 0.7 };
   const croquis = croquisFromFigure(cx, hem, footY, -8);
   if (t <= 0) return;
 
   drawFashionCroquis(rc, croquis, Math.min(1, t * 5));
-  drawFashionHead(rc, cx - 4, 66, -8, Math.min(1, (t - 0.04) * 4));
+  drawFashionHead(rc, cx - 2, 64, -4, Math.min(1, (t - 0.04) * 4));
 
-  const shoulderL: [number, number][] = [
-    [cx - 22, 138],
-    [cx - 58, 118],
-    [cx - 72, 158],
-    [cx - 48, 198],
-    [cx - 32, 218],
+  // Dramatic wing / bow shoulders
+  const wingL: [number, number][] = [
+    [cx - 14, 122],
+    [cx - 48, 88],
+    [cx - 88, 108],
+    [cx - 92, 148],
+    [cx - 68, 178],
+    [cx - 38, 168],
+    [cx - 20, 148],
   ];
-  const shoulderR: [number, number][] = [
-    [cx + 22, 138],
-    [cx + 58, 118],
-    [cx + 72, 158],
-    [cx + 48, 198],
-    [cx + 32, 218],
+  const wingR: [number, number][] = [
+    [cx + 14, 122],
+    [cx + 48, 88],
+    [cx + 88, 108],
+    [cx + 92, 148],
+    [cx + 68, 178],
+    [cx + 38, 168],
+    [cx + 20, 148],
   ];
+  // Fitted mermaid body
   const bodice: [number, number][] = [
-    [cx - 26, 148],
-    [cx - 20, 218],
-    [cx - 10, 278],
-    [cx + 2, hem],
-    [cx + 20, hem - 4],
-    [cx + 38, 258],
-    [cx + 48, 178],
-    [cx + 24, 142],
-    [cx - 2, 134],
-  ];
-  const skirt: [number, number][] = [
-    [cx + 2, hem],
-    [cx - 38, 308],
-    [cx - 62, 338],
-    [cx - 52, 368],
-    [cx - 18, hem + 8],
-    [cx + 18, hem + 8],
-    [cx + 52, 368],
-    [cx + 62, 338],
-    [cx + 38, 308],
-    [cx + 2, hem],
+    [cx - 18, 128],
+    [cx - 22, 168],
+    [cx - 18, 218],
+    [cx - 14, 268],
+    [cx - 10, hem - 20],
+    [cx - 22, hem + 4],
+    [cx + 22, hem + 4],
+    [cx + 10, hem - 20],
+    [cx + 14, 268],
+    [cx + 18, 218],
+    [cx + 22, 168],
+    [cx + 18, 128],
+    [cx + 4, 118],
+    [cx - 4, 118],
   ];
 
-  drawHumanContour(rc, shoulderL, Math.min(1, (t - 0.08) * 2.5), ink, 210, 3);
-  drawHumanContour(rc, shoulderR, Math.min(1, (t - 0.12) * 2.5), ink, 220, 3);
-  drawHumanContour(rc, bodice, Math.min(1, (t - 0.16) * 2.3), ink, 230, 4);
-  drawHumanContour(rc, skirt, Math.min(1, (t - 0.26) * 2.2), ink, 240, 4);
+  drawHumanContour(rc, wingL, Math.min(1, (t - 0.08) * 2.1), ink, 210, 5);
+  drawHumanContour(rc, wingR, Math.min(1, (t - 0.12) * 2.1), ink, 220, 5);
+  drawHumanContour(rc, bodice, Math.min(1, (t - 0.2) * 2.1), ink, 230, 4);
 
+  // Wing fold detail
   if (t > 0.36) {
-    const tulle = buildTulleScribbles({
-      cx,
-      waistY: 228,
-      hemY: hem + 8,
-      spread: 62,
-      arcCount: 36,
-      seed: 301,
-    });
-    drawScribbleVolume(rc, ctx, tulle, Math.min(1, (t - 0.36) * 2));
-    for (let tier = 0; tier < 2; tier++) {
-      const y = 228 + tier * 38;
-      drawHumanStroke(
-        rc,
-        [
-          [cx - 40 + tier * 4, y],
-          [cx, y + 16],
-          [cx + 40 - tier * 4, y],
-        ],
-        Math.min(1, (t - 0.36 - tier * 0.06) * 2.8),
-        { ...roughLightStyle(), strokeWidth: 0.72 },
-        250 + tier,
-      );
-    }
-    drawHumanHatch(rc, cx - 28, 248, 54, 72, Math.min(1, (t - 0.44) * 2.5));
-    drawHumanHatch(rc, cx + 2, 248, 54, 72, Math.min(1, (t - 0.46) * 2.5));
+    drawHumanStroke(rc, [[cx - 48, 108], [cx - 62, 138], [cx - 42, 158]], Math.min(1, (t - 0.36) * 2.6), light, 240);
+    drawHumanStroke(rc, [[cx + 48, 108], [cx + 62, 138], [cx + 42, 158]], Math.min(1, (t - 0.4) * 2.6), light, 250);
+    drawHumanStroke(rc, [[cx - 70, 128], [cx - 78, 148]], Math.min(1, (t - 0.44) * 3), light, 260);
+    drawHumanStroke(rc, [[cx + 70, 128], [cx + 78, 148]], Math.min(1, (t - 0.46) * 3), light, 270);
   }
 
-  if (t > 0.52) {
-    rc.path(
-      `M ${cx - 26} 148 Q ${cx - 6} 248 ${cx + 2} ${hem} L ${cx + 20} ${hem - 4} Q ${cx + 38} 228 ${cx + 24} 142 Z`,
-      pencilWash(isFashionSketchDark() ? w.whiteStrong : "rgba(255,255,255,0.55)"),
-    );
-    drawHumanStroke(
-      rc,
-      [[cx - 28, 218], [cx - 18, 228], [cx - 8, 218]],
-      Math.min(1, (t - 0.54) * 3),
-      { ...ink, strokeWidth: 1.2 },
-      280,
-    );
+  // Hip drape + trumpet flare
+  if (t > 0.5) {
+    const drapeL: [number, number][] = [
+      [cx - 16, 248],
+      [cx - 38, 268],
+      [cx - 28, 288],
+      [cx - 12, 278],
+    ];
+    const drapeR: [number, number][] = [
+      [cx + 16, 248],
+      [cx + 38, 268],
+      [cx + 28, 288],
+      [cx + 12, 278],
+    ];
+    drawHumanContour(rc, drapeL, Math.min(1, (t - 0.5) * 2.4), ink, 280, 3);
+    drawHumanContour(rc, drapeR, Math.min(1, (t - 0.54) * 2.4), ink, 290, 3);
+    drawHumanHatch(rc, cx - 12, 148, 24, 100, Math.min(1, (t - 0.58) * 2.2));
   }
 
-  if (t > 0.66) drawPencilGround(rc, cx, 398, Math.min(1, (t - 0.66) * 3));
+  if (t > 0.7) drawPencilGround(rc, cx, 398, Math.min(1, (t - 0.7) * 3));
 }
 
 function layerProgress(elapsed: number, at: number, duration = 600): number {
@@ -442,8 +367,8 @@ export function renderEditorialSketch(
   if (!skipLabels && (e > 9400 || showAll)) {
     ctx.font = fashionSketchLabelFont();
     ctx.fillStyle = fashionSketchPalette().label;
-    ctx.fillText("Look I · dress", 98, 420);
-    ctx.fillText("Look II · dress", 398, 420);
-    ctx.fillText("Look III · dress", 698, 420);
+    ctx.fillText("Look I", 118, 420);
+    ctx.fillText("Look II", 428, 420);
+    ctx.fillText("Look III", 728, 420);
   }
 }

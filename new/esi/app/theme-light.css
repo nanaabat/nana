@@ -4,7 +4,8 @@ html[data-esi-theme="light"] {
 
 /* ─── Checkout / waitlist split panels ─── */
 &:has(.esi-checkout-page),
-&:has(.esi-waitlist-page) {
+&:has(.esi-waitlist-page),
+&:has(.esi-welcome-page) {
   --co-page-bg: #ffffff;
   --co-sum-bg: #f4f4f5;
   --co-sum-fg: #141414;

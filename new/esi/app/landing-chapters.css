@@ -1243,8 +1243,27 @@
   width: 100%;
   height: 100%;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
+}
+
+.esi-chapter-cad-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+}
+
+.esi-chapter-cad-media__img,
+.esi-chapter-cad-media__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
 }
 
 .esi-chapters__tm-canvas .esi-chapter-arch {
