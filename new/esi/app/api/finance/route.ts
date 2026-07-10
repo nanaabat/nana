@@ -2,9 +2,12 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
 import {
   createCompanyExpense,
+  createCompanyRevenue,
   createFundraisingMilestone,
   fetchFinanceDashboard,
+  refreshMonthlyExpenses,
   seedStarterFinance,
+  type CompanyRevenueInput,
   type ExpenseInput,
   type FundraisingMilestoneInput,
 } from "@/lib/db/company-finance";
@@ -33,9 +36,10 @@ export async function POST(request: Request) {
   }
 
   let body: {
-    kind?: "expense" | "milestone" | "seed";
+    kind?: "expense" | "milestone" | "seed" | "refresh_month" | "revenue";
     expense?: ExpenseInput;
     milestone?: FundraisingMilestoneInput;
+    revenue?: CompanyRevenueInput;
     refreshDefaults?: boolean;
   };
   try {
@@ -51,6 +55,26 @@ export async function POST(request: Request) {
       });
       const dashboard = await fetchFinanceDashboard();
       return jsonOk(request, { ...dashboard, seed: result }, { status: 201 });
+    }
+
+    if (body.kind === "refresh_month") {
+      const result = await refreshMonthlyExpenses(admin.id);
+      const dashboard = await fetchFinanceDashboard();
+      return jsonOk(request, { ...dashboard, refresh_month: result }, { status: 201 });
+    }
+
+    if (body.kind === "revenue") {
+      if (!body.revenue) {
+        return jsonError(request, 400, {
+          code: "validation_error",
+          message: "revenue payload required",
+        });
+      }
+      const { item } = await createCompanyRevenue({
+        ...body.revenue,
+        source: body.revenue.source ?? "manual",
+      });
+      return jsonOk(request, { item }, { status: 201 });
     }
 
     if (body.kind === "milestone") {

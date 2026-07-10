@@ -438,6 +438,8 @@ export async function markPayoutPaid(
   opts: {
     payment_method?: string;
     payment_reference?: string;
+    /** Receipt / proof-of-payment URL stored on the payroll expense. */
+    invoice_url?: string;
     notes?: string;
     force?: boolean;
   } = {},
@@ -484,9 +486,12 @@ export async function markPayoutPaid(
       billing_cycle: "monthly",
       status: "paid",
       payment_method: opts.payment_method ?? "manual",
+      invoice_url: opts.invoice_url ?? null,
       notes:
         opts.notes ??
-        `Auto-posted from head_lead_payouts ${payout.id}. Cohort ${lead.cohort_id}. Funded from beta MRR.`,
+        `Auto-posted from head_lead_payouts ${payout.id}. Cohort ${lead.cohort_id}. Funded from beta MRR.${
+          opts.payment_reference ? ` Ref: ${opts.payment_reference}` : ""
+        }`,
     },
     actorId,
   );
