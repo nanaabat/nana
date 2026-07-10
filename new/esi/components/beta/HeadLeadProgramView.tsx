@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   headLeadAccountLimits,
   headLeadCommitment,
-  headLeadPayTable,
   headLeadProgram,
   headLeadSchedule,
 } from "@/lib/beta/head-lead-program";
@@ -18,11 +17,11 @@ function applyMailto(): string {
       "",
       "Why you (3–5 sentences):",
       "",
-      "Networks you can reach in July (studios, schools, communities):",
+      "Networks you can reach (studios, schools, communities):",
       "",
-      "Can you commit to training week (4–6 hrs/day) then 6–8 hrs/day recruit sprint? (yes/no)",
+      "Can you commit to the 6-month Head Lead program, including training week? (yes/no)",
       "",
-      "I have read the pay ($2.50 / active recruit) and one-level rules. (yes/no)",
+      "I understand compensation is shared after commitment / contract. (yes/no)",
     ].join("\n"),
   );
   return `mailto:${headLeadProgram.applyEmail}?subject=${subject}&body=${body}`;
@@ -31,47 +30,66 @@ function applyMailto(): string {
 export function HeadLeadProgramView() {
   const c = headLeadCommitment;
   const s = headLeadSchedule;
+  const p = headLeadProgram;
 
   return (
     <>
       <div className="esi-careers-hero-grid">
         <div className="esi-careers-hero-grid__copy">
           <p className="esi-head-lead__eyebrow">
-            {headLeadProgram.season} · {headLeadProgram.seats} seats · Contractor sprint
+            {p.duration} · {p.seats} seats · Head Beta Lead
           </p>
-          <h1 className="esi-careers-hero-grid__line">{headLeadProgram.heroLine}</h1>
-          <p className="esi-careers-hero-grid__body">{headLeadProgram.body}</p>
-          <p className="esi-careers-hero-grid__body">{headLeadProgram.closing}</p>
-          <p className="esi-careers-hero-grid__invite">{headLeadProgram.invite}</p>
+          <h1 className="esi-careers-hero-grid__line">{p.heroLine}</h1>
+          <p className="esi-careers-hero-grid__body">{p.body}</p>
+          <p className="esi-careers-hero-grid__body">{p.closing}</p>
+          <p className="esi-careers-hero-grid__invite">{p.invite}</p>
           <a href={applyMailto()} className="esi-careers-hero-grid__cta">
             Apply as Head Beta Lead
             <span aria-hidden> →</span>
           </a>
         </div>
-        <aside className="esi-head-lead__stat-panel" aria-label="Pay at a glance">
-          <p className="esi-head-lead__stat-kicker">Pay from the $20</p>
-          <p className="esi-head-lead__stat-big">${c.payPerRecruit.toFixed(2)}</p>
-          <p className="esi-head-lead__stat-sub">per active recruit / month</p>
+        <aside className="esi-head-lead__stat-panel" aria-label="Program at a glance">
+          <p className="esi-head-lead__stat-kicker">The role</p>
+          <p className="esi-head-lead__stat-big">{p.duration}</p>
+          <p className="esi-head-lead__stat-sub">contractor program · {p.seats} leads</p>
           <ul className="esi-head-lead__stat-list">
             <li>
-              <span>Member pays</span>
-              <strong>${c.memberPrice}</strong>
+              <span>Your pod</span>
+              <strong>up to {c.podSize}</strong>
             </li>
             <li>
-              <span>Your cut</span>
-              <strong>${c.payPerRecruit.toFixed(2)}</strong>
+              <span>Paid beta goal</span>
+              <strong>1,000</strong>
             </li>
             <li>
-              <span>Esi keeps</span>
-              <strong>${c.esiShare.toFixed(2)}</strong>
+              <span>Waitlist goal</span>
+              <strong>1M</strong>
             </li>
             <li>
-              <span>Full pod ({c.podSize})</span>
-              <strong>${c.fullPodPay.toFixed(0)}/mo</strong>
+              <span>Compensation</span>
+              <strong>after commit</strong>
             </li>
           </ul>
         </aside>
       </div>
+
+      <section className="esi-head-lead__section" aria-labelledby="why-heading">
+        <h2 id="why-heading" className="esi-careers-roles__title">
+          Why this role
+        </h2>
+        <ul className="esi-careers-roles__list">
+          {p.sellPoints.map((point) => (
+            <li key={point.title}>
+              <div className="esi-careers-role-row">
+                <span className="esi-careers-role-row__copy">
+                  <span className="esi-careers-role-row__title">{point.title}</span>
+                  <span className="esi-careers-role-row__meta">{point.body}</span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="esi-head-lead__section" aria-labelledby="commitment-heading">
         <h2 id="commitment-heading" className="esi-careers-roles__title">
@@ -85,10 +103,10 @@ export function HeadLeadProgramView() {
             <p>{c.hours.trainingWeek.note}</p>
           </div>
           <div className="esi-head-lead__hours-card">
-            <h3>{c.hours.recruitSprint.label}</h3>
-            <p className="esi-head-lead__hours-range">{c.hours.recruitSprint.range}</p>
-            <p className="esi-head-lead__hours-total">{c.hours.recruitSprint.total}</p>
-            <p>{c.hours.recruitSprint.note}</p>
+            <h3>{c.hours.ongoing.label}</h3>
+            <p className="esi-head-lead__hours-range">{c.hours.ongoing.range}</p>
+            <p className="esi-head-lead__hours-total">{c.hours.ongoing.total}</p>
+            <p>{c.hours.ongoing.note}</p>
           </div>
         </div>
         <ul className="esi-head-lead__rules">
@@ -98,32 +116,9 @@ export function HeadLeadProgramView() {
         </ul>
       </section>
 
-      <section className="esi-head-lead__section" aria-labelledby="pay-heading">
-        <h2 id="pay-heading" className="esi-careers-roles__title">
-          Pay scale
-        </h2>
-        <p className="esi-head-lead__lede">
-          Formula: <strong>active recruits × ${c.payPerRecruit.toFixed(2)}</strong>. Stops if they
-          cancel. No stipend. No multi-level.
-        </p>
-        <ul className="esi-careers-roles__list">
-          {headLeadPayTable.map((row) => (
-            <li key={row.recruits}>
-              <div className="esi-careers-role-row">
-                <span className="esi-careers-role-row__copy">
-                  <span className="esi-careers-role-row__title">{row.recruits} active recruits</span>
-                  <span className="esi-careers-role-row__meta">Attributed to your invite code</span>
-                </span>
-                <span className="esi-careers-role-row__apply">${row.pay.toFixed(0)} / mo</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section className="esi-head-lead__section" aria-labelledby="schedule-heading">
         <h2 id="schedule-heading" className="esi-careers-roles__title">
-          Hire → train → recruit
+          How the six months start
         </h2>
         <ol className="esi-head-lead__phases">
           <li>
@@ -174,7 +169,7 @@ export function HeadLeadProgramView() {
 
       <section className="esi-head-lead__section" aria-labelledby="limits-heading">
         <h2 id="limits-heading" className="esi-careers-roles__title">
-          Account limits (what you tell members)
+          What you tell members
         </h2>
         <ul className="esi-enterprise-pillars__list esi-head-lead__limits">
           {headLeadAccountLimits.map((item) => (
@@ -202,7 +197,8 @@ export function HeadLeadProgramView() {
           Ready?
         </h2>
         <p className="esi-head-lead__lede">
-          Reply in the next 48 hours. We train next week. You recruit the week after.
+          Apply now. We train in the first week. Compensation and contract terms come after you
+          commit.
         </p>
         <a href={applyMailto()} className="esi-careers-hero-grid__cta">
           Email your application
