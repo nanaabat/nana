@@ -1,6 +1,6 @@
 "use client";
 
-import { FloatingIsle2DScene } from "@/components/landing-aba/fashion-collab/FloatingIsle2DScene";
+import { GAME_WORLD_MEDIA } from "@/lib/product/game-world-media";
 import type { CSSProperties } from "react";
 
 type Props = {
@@ -17,10 +17,6 @@ function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
 }
 
-function versionAt(scrub: number) {
-  return Math.round(40 + scrub * 40);
-}
-
 function resolvePhase(scrub: number, compare: number): Phase {
   if (compare > 0.12) return "compare";
   if (scrub > 0.88) return "v80";
@@ -28,9 +24,21 @@ function resolvePhase(scrub: number, compare: number): Phase {
   return "v40";
 }
 
+const BEATS = GAME_WORLD_MEDIA.progression;
+
+/** Map scrub 0..1 onto progression beat index + local blend. */
+function beatAt(scrub: number) {
+  const s = clamp01(scrub);
+  const max = BEATS.length - 1;
+  const f = s * max;
+  const i = Math.min(max, Math.floor(f));
+  const t = f - i;
+  return { i, t, next: Math.min(max, i + 1) };
+}
+
 /**
- * Full-bleed game worlds inside the violet laptop screen.
- * HUD floats on top; violet wash merges worlds into the lid aesthetic.
+ * Same camera shot evolving: storyboard → CAD → scene → improved → final.
+ * Original neo timing (scrub → CSS split wipe → options) preserved.
  */
 export function GameWorldCompareScreen({
   screenOn,
@@ -45,12 +53,27 @@ export function GameWorldCompareScreen({
   const opt = clamp01(options);
   const z = clamp01(zoom);
   const phase = resolvePhase(s, cmp);
-  const ver = versionAt(s);
   const splitWipe = 18 + cmp * 64;
+
+  const { i, t, next } = beatAt(phase === "v40" ? 0 : phase === "v80" ? 1 : s);
+  const beat = BEATS[i];
+  const beatNext = BEATS[next];
+  const verLabel =
+    phase === "compare"
+      ? `${GAME_WORLD_MEDIA.finals[0].label} · ${GAME_WORLD_MEDIA.finals[1].label}`
+      : t > 0.55 && next !== i
+        ? beatNext.label
+        : beat.label;
+  const stageLabel =
+    phase === "compare"
+      ? "Two finals"
+      : t > 0.55 && next !== i
+        ? beatNext.stage
+        : beat.stage;
 
   return (
     <div
-      className={`esi-neo-screen esi-neo-screen--filled esi-neo-screen--phase-${phase}${z > 0.25 ? " is-zoomed" : ""}`}
+      className={`esi-neo-screen esi-neo-screen--filled esi-neo-screen--media esi-neo-screen--phase-${phase}${z > 0.25 ? " is-zoomed" : ""}`}
       style={
         {
           "--neo-screen": on,
@@ -63,16 +86,26 @@ export function GameWorldCompareScreen({
       }
       aria-hidden
     >
-      {/* Game worlds fill the entire display */}
       <div className="esi-neo-fill__stage">
+        {/* Same-shot progression crossfade */}
         <div className="esi-neo-fill__view esi-neo-fill__view--single">
-          <div className="esi-neo-fill__world esi-neo-fill__world--v40">
-            <FloatingIsle2DScene variant="v40" />
-            <span className="esi-neo-fill__scanlines" />
-          </div>
-          <div className="esi-neo-fill__world esi-neo-fill__world--v80">
-            <FloatingIsle2DScene variant="v80" />
-          </div>
+          {BEATS.map((b, idx) => {
+            let opacity = 0;
+            if (phase === "v40") opacity = idx === 0 ? 1 : 0;
+            else if (phase === "v80") opacity = idx === BEATS.length - 1 ? 1 : 0;
+            else if (idx === i) opacity = 1 - t;
+            else if (idx === next) opacity = t;
+            return (
+              <img
+                key={b.id}
+                className="esi-neo-fill__media esi-neo-fill__media--3d"
+                src={b.src}
+                alt=""
+                draggable={false}
+                style={{ opacity }}
+              />
+            );
+          })}
           <div className="esi-neo-fill__violet-wash" />
           {phase === "scrub" ? (
             <div className="esi-neo-fill__scrub-fx" aria-hidden>
@@ -81,32 +114,43 @@ export function GameWorldCompareScreen({
           ) : null}
         </div>
 
+        {/* Split: two polished finals of the SAME shot — golden hour vs snow */}
         <div className="esi-neo-fill__view esi-neo-fill__view--split">
           <div className="esi-neo-fill__pane">
-            <FloatingIsle2DScene variant="v40" />
-            <span className="esi-neo-fill__scanlines" />
+            <img
+              className="esi-neo-fill__media esi-neo-fill__media--3d"
+              src={GAME_WORLD_MEDIA.finals[0].src}
+              alt=""
+              draggable={false}
+            />
+            <span className="esi-neo-fill__pane-tag">Golden hour</span>
             <div className="esi-neo-fill__violet-wash esi-neo-fill__violet-wash--pane" />
           </div>
           <div className="esi-neo-fill__pane esi-neo-fill__pane--new">
-            <FloatingIsle2DScene variant="v80" />
+            <img
+              className="esi-neo-fill__media esi-neo-fill__media--3d"
+              src={GAME_WORLD_MEDIA.finals[1].src}
+              alt=""
+              draggable={false}
+            />
+            <span className="esi-neo-fill__pane-tag esi-neo-fill__pane-tag--right">Snow</span>
             <div className="esi-neo-fill__violet-wash esi-neo-fill__violet-wash--pane esi-neo-fill__violet-wash--light" />
           </div>
           <div className="esi-neo-fill__split-wipe" />
         </div>
       </div>
 
-      {/* Minimal HUD does not steal screen space */}
       <div className="esi-neo-fill__hud">
         <div className="esi-neo-fill__hud-top">
-          <span className="esi-neo-fill__pill esi-neo-fill__pill--ver">
-            {phase === "compare" ? "v40 · v80" : phase === "scrub" ? `v${ver}` : phase === "v80" ? "v80" : "v40"}
-          </span>
-          <span className="esi-neo-fill__pill">Sky Harbor</span>
+          <span className="esi-neo-fill__pill esi-neo-fill__pill--ver">{verLabel}</span>
+          <span className="esi-neo-fill__pill">{stageLabel}</span>
         </div>
 
         {phase === "scrub" ? (
           <div className="esi-neo-fill__hud-mid">
-            <span className="esi-neo-fill__ff">fast forward → v80</span>
+            <span className="esi-neo-fill__ff">
+              storyboard → CAD → scene → polish
+            </span>
           </div>
         ) : null}
 
@@ -116,21 +160,22 @@ export function GameWorldCompareScreen({
         </div>
 
         <div className="esi-neo-fill__hud-bottom">
-          <span className={`esi-neo-fill__tag${phase === "v40" ? " is-on" : ""}`}>v40</span>
-          <span className={`esi-neo-fill__tag${phase === "scrub" ? " is-on" : ""}`}>···</span>
-          <span className={`esi-neo-fill__tag${phase === "v80" || phase === "compare" ? " is-on" : ""}`}>v80</span>
-        </div>
-
-        <div className="esi-neo-fill__hud-compare">
-          <p className="esi-neo-fill__compare-label">Compare options</p>
-          <div className="esi-neo-fill__compare-btns">
-            <span>Keep v40</span>
-            <span className="is-merge">Merge</span>
-            <span>Ship v80</span>
-          </div>
+          {phase === "compare" ? (
+            <>
+              <span className="esi-neo-fill__tag is-on">golden</span>
+              <span className="esi-neo-fill__tag">···</span>
+              <span className="esi-neo-fill__tag is-on">snow</span>
+            </>
+          ) : (
+            <>
+              <span className={`esi-neo-fill__tag${i === 0 ? " is-on" : ""}`}>board</span>
+              <span className={`esi-neo-fill__tag${i === 1 ? " is-on" : ""}`}>CAD</span>
+              <span className={`esi-neo-fill__tag${i === 2 ? " is-on" : ""}`}>scene</span>
+              <span className={`esi-neo-fill__tag${i >= 3 ? " is-on" : ""}`}>final</span>
+            </>
+          )}
         </div>
       </div>
     </div>
   );
 }
-

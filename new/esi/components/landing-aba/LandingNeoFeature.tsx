@@ -84,7 +84,7 @@ export function LandingNeoFeature() {
       <div ref={trackRef} className="esi-landing__neo-feature-track">
         <div className="esi-landing__neo-feature-sticky">
           <h2 id="neo-compare-title" className="sr-only">
-            Your time machine. Rewind to v40, fast forward to v80, then compare options on the same game world.
+            Your time machine. Same shot from storyboard through CAD to final cinematic, then compare golden hour and snow.
           </h2>
           <NeoFeatureStage progress={ready ? progress : 0.12} />
         </div>
