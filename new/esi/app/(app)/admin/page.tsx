@@ -12,7 +12,18 @@ function configuredAdminCount(): number {
   return raw.split(",").map((e) => e.trim()).filter(Boolean).length;
 }
 
-export default async function AdminPage() {
+type AdminPageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function AdminPage({ searchParams }: AdminPageProps) {
+  const params = (await searchParams) ?? {};
+  const tabRaw = params.tab;
+  const tab = Array.isArray(tabRaw) ? tabRaw[0] : tabRaw;
+  if (tab === "finance") {
+    redirect("/finance");
+  }
+
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login?next=/admin");
@@ -36,7 +47,7 @@ export default async function AdminPage() {
             </li>
             <li>Restart <code>npm run dev</code> after changing env vars</li>
             <li>
-              Use <strong>http://localhost:3000</strong> only — not <code>127.0.0.1</code> (cookies
+              Use <strong>http://localhost:3000</strong> only not <code>127.0.0.1</code> (cookies
               differ)
             </li>
           </ul>

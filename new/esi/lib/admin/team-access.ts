@@ -1,4 +1,4 @@
-/** Canonical admin access levels — shared by UI and API responses. */
+/** Canonical admin access levels shared by UI and API responses. */
 
 export type AdminSource = "env" | "db";
 
@@ -6,6 +6,8 @@ export type AdminCapability =
   | "admin_console"
   | "landing_analytics"
   | "app_analytics"
+  | "company_finance"
+  | "beta_program"
   | "beta_invites"
   | "changelog_publish"
   | "team_blog_publish"
@@ -26,9 +28,11 @@ const CAPABILITY_LABELS: Record<AdminCapability, string> = {
   admin_console: "Admin console (/admin)",
   landing_analytics: "Landing analytics (aggregate, no PII)",
   app_analytics: "App & pricing analytics (surfaces, features)",
-  beta_invites: "Beta invites — accept/reject & email codes",
-  changelog_publish: "Changelog — publish to landing & /changelog",
-  team_blog_publish: "Team blog — publish to landing & /time-travel",
+  company_finance: "Company finance (/finance) — expenses & fundraising",
+  beta_program: "July Beta program hub (leads, payouts, miniapps, access)",
+  beta_invites: "Beta invites accept/reject & email codes",
+  changelog_publish: "Changelog publish to landing & /changelog",
+  team_blog_publish: "Team blog publish to landing & /time-travel",
   view_team_roster: "View team access roster",
   manage_team_roster: "Add/remove team admin emails (OG only)",
 };
@@ -41,6 +45,8 @@ const OG_CAPABILITIES: AdminCapability[] = [
   "admin_console",
   "landing_analytics",
   "app_analytics",
+  "company_finance",
+  "beta_program",
   "beta_invites",
   "changelog_publish",
   "team_blog_publish",
@@ -52,6 +58,8 @@ const TEAM_CAPABILITIES: AdminCapability[] = [
   "admin_console",
   "landing_analytics",
   "app_analytics",
+  "company_finance",
+  "beta_program",
   "beta_invites",
   "changelog_publish",
   "team_blog_publish",
@@ -94,7 +102,7 @@ export const SECURITY_BEFORE_ADD: SecurityChecklistItem[] = [
     id: "identity",
     title: "Confirm identity",
     detail:
-      "Use a work email you recognize. Admin access is tied to the exact address they sign in with — not a nickname or alias.",
+      "Use a work email you recognize. Admin access is tied to the exact address they sign in with not a nickname or alias.",
   },
   {
     id: "account",
@@ -106,7 +114,7 @@ export const SECURITY_BEFORE_ADD: SecurityChecklistItem[] = [
     id: "need",
     title: "Least privilege",
     detail:
-      "Only add people who need the console: analytics, changelog, team blog, or beta invites. They do not get Stripe, Supabase, or server secrets.",
+      "Only add people who need the console or /finance: analytics, company finance, changelog, team blog, or beta invites. They do not get Stripe, Supabase, or server secrets.",
   },
   {
     id: "mfa",
@@ -124,7 +132,7 @@ export const SECURITY_BEFORE_ADD: SecurityChecklistItem[] = [
     id: "migration",
     title: "Database ready",
     detail:
-      "Supabase migrations 20260618120000, 20260618130000, and 20260630140000 must be applied, with SUPABASE_SERVICE_ROLE_KEY set on the deployment.",
+      "Supabase migrations through 20260709160000 (company finance) must be applied, with SUPABASE_SERVICE_ROLE_KEY set on the deployment.",
   },
 ];
 
@@ -134,7 +142,7 @@ export const SECURITY_DURING_ADD: SecurityChecklistItem[] = [
     id: "store",
     title: "Email stored in Supabase",
     detail:
-      "The address is saved lowercase in esi_team_admins. No password is set — access is granted when they authenticate with that email.",
+      "The address is saved lowercase in esi_team_admins. No password is set access is granted when they authenticate with that email.",
   },
   {
     id: "audit",
@@ -151,7 +159,7 @@ export const SECURITY_DURING_ADD: SecurityChecklistItem[] = [
     id: "no-secrets",
     title: "No secrets are shared",
     detail:
-      "They never receive ESI_ADMIN_EMAILS, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, or webhook secrets — only console UI access.",
+      "They never receive ESI_ADMIN_EMAILS, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, or webhook secrets only console UI access.",
   },
 ];
 
@@ -161,7 +169,13 @@ export const SECURITY_AFTER_ADD: SecurityChecklistItem[] = [
     id: "signin",
     title: "They sign in and verify",
     detail:
-      "Ask them to sign in, open /admin, and confirm they see Analytics, Changelog, Team blog, and Beta invites tabs.",
+      "Ask them to sign in, open /admin (and /finance), and confirm they see Analytics, Changelog, Team blog, Beta invites, and the finance platform.",
+  },
+  {
+    id: "finance",
+    title: "Finance is company-confidential",
+    detail:
+      "Expenses and fundraising milestones live at /finance. Only grant admin access to people who should see burn and raise targets.",
   },
   {
     id: "publish",
@@ -203,7 +217,7 @@ export function addConfirmMessage(email: string): string {
   return [
     `Grant admin access to ${email}?`,
     "",
-    `Level: ${profile.label} — ${profile.short}`,
+    `Level: ${profile.label} ${profile.short}`,
     "",
     "They will be able to:",
     `• ${caps}`,
@@ -222,10 +236,10 @@ export function removeConfirmMessage(email: string): string {
     `Remove ${email} from the admin team?`,
     "",
     "They will immediately lose access to:",
-    "• /admin console",
+    "• /admin console and /finance",
     "• Analytics, Changelog, Team blog, and Beta invites",
     "",
-    "Their Esi user account is not deleted — only admin access is revoked.",
+    "Their Esi user account is not deleted only admin access is revoked.",
     "",
     "Proceed?",
   ].join("\n");
