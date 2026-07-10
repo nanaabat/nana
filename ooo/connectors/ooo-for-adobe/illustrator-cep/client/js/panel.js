@@ -1,6 +1,6 @@
 /* global CSInterface */
 (function () {
-  var ECHO_PANEL_VERSION = "1.2.5";
+  var ECHO_PANEL_VERSION = "1.2.6";
   var cs = new CSInterface();
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
@@ -368,6 +368,32 @@
     }
   }
 
+  function normalizeDocName(name) {
+    return String(name || "")
+      .replace(/\.aic$/i, "")
+      .replace(/\.ai$/i, "")
+      .replace(/\s*\(\d+\)\s*$/g, "")
+      .trim()
+      .toLowerCase();
+  }
+
+  function documentKeysMatch(currentKey, expectedKey, currentName, expectedName) {
+    if (currentKey === expectedKey) return true;
+    if (
+      currentKey &&
+      expectedKey &&
+      currentKey.indexOf("unsaved:") === 0 &&
+      expectedKey.indexOf("unsaved:") === 0 &&
+      normalizeDocName(currentName) === normalizeDocName(expectedName)
+    ) {
+      return true;
+    }
+    if (currentName && expectedName && normalizeDocName(currentName) === normalizeDocName(expectedName)) {
+      return true;
+    }
+    return false;
+  }
+
   function documentKeyFromDoc(doc) {
     if (!doc) return "";
     if (doc.key) return normalizeDocumentKey(doc.key);
@@ -609,10 +635,18 @@
       return maybeMigrateSavedDocument(doc).then(function () {
         if (!state.connectedDocumentKey) return doc;
         var current = documentKeyFromDoc(doc);
-        if (current !== state.connectedDocumentKey) {
+        if (
+          !documentKeysMatch(
+            current,
+            state.connectedDocumentKey,
+            doc.name,
+            state.connectedDocumentName,
+          )
+        ) {
           stopCapture();
           throw new Error("Switched document - click Connect on this file.");
         }
+        state.connectedDocumentKey = current;
         return doc;
       });
     });
@@ -963,8 +997,9 @@
     if (btn) btn.disabled = true;
     connectDocument()
       .then(function (projectId) {
-        statusConnected("vault " + projectId);
-        return refreshHistory();
+        return refreshHistory().then(function () {
+          statusConnected("vault " + projectId);
+        });
       })
       .catch(function (err) {
         setStatus(err.message || String(err));

@@ -264,21 +264,85 @@ function echoItemUuid(item) {
 
 
 
-function echoReadMatrix(item) {
+function echoSyntheticUuid(item, indexHint) {
+
+  var parts = [item.typename, String(indexHint)];
 
   try {
 
-    var m = item.matrix;
+    var bb = item.geometricBounds;
 
-    if (!m) return null;
+    if (bb && bb.length >= 4) {
 
-    return [m.mValueA, m.mValueB, m.mValueC, m.mValueD, m.mValueTX, m.mValueTY];
+      parts.push(String(Math.round(bb[0])) + "," + String(Math.round(bb[1])));
+
+      parts.push(String(Math.round(bb[2])) + "," + String(Math.round(bb[3])));
+
+    }
+
+  } catch (e) {}
+
+  return "syn:" + parts.join(":");
+
+}
+
+
+
+function echoMatrixFromBounds(item) {
+
+  try {
+
+    var b = item.geometricBounds;
+
+    if (!b || b.length < 4) return null;
+
+    return [1, 0, 0, 1, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 
   } catch (e) {
 
     return null;
 
   }
+
+}
+
+
+
+function echoReadMatrix(item) {
+
+  try {
+
+    var m = item.matrix;
+
+    if (m) {
+
+      if (typeof m.length === "number" && m.length >= 6) {
+
+        return [
+
+          Number(m[0]),
+
+          Number(m[1]),
+
+          Number(m[2]),
+
+          Number(m[3]),
+
+          Number(m[4]),
+
+          Number(m[5]),
+
+        ];
+
+      }
+
+      return [m.mValueA, m.mValueB, m.mValueC, m.mValueD, m.mValueTX, m.mValueTY];
+
+    }
+
+  } catch (e) {}
+
+  return echoMatrixFromBounds(item);
 
 }
 
@@ -438,6 +502,112 @@ function echoGeometrySig(item) {
 
 
 
+function echoPushTrackable(item, out, seen, indexHint) {
+
+  if (!item) return;
+
+  var type = item.typename;
+
+  if (!echoIsTrackableType(type)) return;
+
+  var uuid = echoItemUuid(item);
+
+  if (!uuid) uuid = echoSyntheticUuid(item, indexHint);
+
+  var matrix = echoReadMatrix(item);
+
+  if (!matrix) return;
+
+  if (seen[uuid]) return;
+
+  seen[uuid] = true;
+
+  out.push({
+
+    uuid: uuid,
+
+    label: echoItemLabel(item),
+
+    kind: type,
+
+    geometricClass: echoGeometricClass(item),
+
+    shape: echoPathShapeKind(item),
+
+    matrix: matrix,
+
+    geometrySig: echoGeometrySig(item),
+
+  });
+
+}
+
+
+
+function echoScanCollection(coll, out, seen, startIndex) {
+
+  if (!coll) return startIndex;
+
+  var idx = startIndex;
+
+  for (var i = 0; i < coll.length; i++) {
+
+    echoPushTrackable(coll[i], out, seen, idx);
+
+    idx++;
+
+  }
+
+  return idx;
+
+}
+
+
+
+function echoScanDocumentTree(doc, out, seen) {
+
+  var idx = 0;
+
+  idx = echoScanCollection(doc.pathItems, out, seen, idx);
+
+  idx = echoScanCollection(doc.compoundPathItems, out, seen, idx);
+
+  idx = echoScanCollection(doc.textFrames, out, seen, idx);
+
+  idx = echoScanCollection(doc.placedItems, out, seen, idx);
+
+  idx = echoScanCollection(doc.rasterItems, out, seen, idx);
+
+  idx = echoScanCollection(doc.symbolItems, out, seen, idx);
+
+  idx = echoScanCollection(doc.meshItems, out, seen, idx);
+
+  idx = echoScanCollection(doc.pluginItems, out, seen, idx);
+
+  echoWalkContainer(doc, out, seen);
+
+  for (var li = 0; li < doc.layers.length; li++) {
+
+    var layer = doc.layers[li];
+
+    idx = echoScanCollection(layer.pathItems, out, seen, idx);
+
+    idx = echoScanCollection(layer.compoundPathItems, out, seen, idx);
+
+    idx = echoScanCollection(layer.textFrames, out, seen, idx);
+
+    idx = echoScanCollection(layer.placedItems, out, seen, idx);
+
+    idx = echoScanCollection(layer.rasterItems, out, seen, idx);
+
+    echoWalkContainer(layer, out, seen);
+
+  }
+
+}
+
+
+
 function echoWalkItem(item, out, seen) {
 
   if (!item) return;
@@ -446,33 +616,7 @@ function echoWalkItem(item, out, seen) {
 
   if (echoIsTrackableType(type)) {
 
-    var uuid = echoItemUuid(item);
-
-    var matrix = echoReadMatrix(item);
-
-    if (!uuid || !matrix) return;
-
-    if (seen[uuid]) return;
-
-    seen[uuid] = true;
-
-    out.push({
-
-      uuid: uuid,
-
-      label: echoItemLabel(item),
-
-      kind: type,
-
-      geometricClass: echoGeometricClass(item),
-
-      shape: echoPathShapeKind(item),
-
-      matrix: matrix,
-
-      geometrySig: echoGeometrySig(item),
-
-    });
+    echoPushTrackable(item, out, seen, out.length);
 
     return;
 
@@ -518,13 +662,7 @@ function echoListPaths() {
 
     var seen = {};
 
-    echoWalkContainer(doc, out, seen);
-
-    for (var li = 0; li < doc.layers.length; li++) {
-
-      echoWalkContainer(doc.layers[li], out, seen);
-
-    }
+    echoScanDocumentTree(doc, out, seen);
 
     return echoJson(out);
 
