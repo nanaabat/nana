@@ -2,70 +2,45 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { II1_SEARCH_PINS, type Ii1Pin } from "@/lib/morpho/ii1-pins";
-import { II1_DEMO_PROFILES, II1_PORTFOLIO_PAGES } from "@/lib/morpho/ii1-profiles";
+import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO } from "@/lib/morpho/post-formats";
 
-const EXTRA_PINS: Ii1Pin[] = [
-  {
-    id: "pdf1",
-    title: "MArch FDA portfolio — flip the book",
-    handle: "nanaabat",
-    src: II1_PORTFOLIO_PAGES[0],
-    aspect: "landscape",
-  },
-  {
-    id: "pdf2",
-    title: "Studio board spread",
-    handle: "nanaabat",
-    src: II1_PORTFOLIO_PAGES[2],
-    aspect: "landscape",
-  },
-  {
-    id: "pav1",
-    title: "Pavilion at dusk",
-    handle: "archivist",
-    src: "/ii1/demo/hero-pavilion.png",
-    aspect: "landscape",
-  },
-  {
-    id: "at1",
-    title: "Couture finish",
-    handle: "ateliermora",
-    src: "/ii1/demo/hero-atelier.png",
-    aspect: "portrait",
-  },
-];
+export type Ii1SearchPerson = {
+  handle: string;
+  displayName: string;
+  tagline: string;
+  avatarUrl?: string;
+};
 
 type Props = {
   pins?: Ii1Pin[];
+  people?: Ii1SearchPerson[];
 };
 
-export function Ii1SearchMasonry({ pins }: Props) {
+export function Ii1SearchMasonry({ pins = [], people = [] }: Props) {
   const [query, setQuery] = useState("");
-  const allPins = useMemo(() => [...EXTRA_PINS, ...(pins ?? II1_SEARCH_PINS)], [pins]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return allPins;
-    return allPins.filter(
+    if (!q) return pins;
+    return pins.filter(
       (p) =>
         p.title.toLowerCase().includes(q) ||
         p.handle.toLowerCase().includes(q) ||
         p.aspect.includes(q),
     );
-  }, [allPins, query]);
+  }, [pins, query]);
 
-  const people = useMemo(() => {
+  const filteredPeople = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return II1_DEMO_PROFILES;
-    return II1_DEMO_PROFILES.filter(
+    if (!q) return people;
+    return people.filter(
       (p) =>
-        p.handle.includes(q) ||
+        p.handle.toLowerCase().includes(q) ||
         p.displayName.toLowerCase().includes(q) ||
         p.tagline.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [people, query]);
 
   return (
     <section className="ii1-search" aria-label="Search">
@@ -84,15 +59,21 @@ export function Ii1SearchMasonry({ pins }: Props) {
         />
       </div>
 
-      {people.length > 0 ? (
+      {filteredPeople.length > 0 ? (
         <div className="ii1-search__people" aria-label="People">
-          {people.map((p) => (
-            <Link key={p.handle} href={`/explore/profile`} className="ii1-search__person">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.avatarUrl} alt="" />
+          {filteredPeople.map((p) => (
+            <Link key={p.handle} href={`/u/${p.handle}`} className="ii1-search__person">
+              {p.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.avatarUrl} alt="" />
+              ) : (
+                <span className="ii1-search__person-initials" aria-hidden>
+                  {(p.displayName || p.handle).slice(0, 2).toUpperCase()}
+                </span>
+              )}
               <span>
                 <strong>@{p.handle}</strong>
-                <small>{p.tagline}</small>
+                <small>{p.tagline || p.displayName}</small>
               </span>
             </Link>
           ))}
@@ -102,7 +83,7 @@ export function Ii1SearchMasonry({ pins }: Props) {
       <p className="ii1-search__meta">
         {filtered.length} pin{filtered.length === 1 ? "" : "s"}
         <span aria-hidden> · </span>
-        portrait + landscape + story
+        real public process
       </p>
 
       <div className="ii1-masonry">
@@ -121,16 +102,17 @@ export function Ii1SearchMasonry({ pins }: Props) {
                 <p className="ii1-pin__title">{pin.title}</p>
                 <p className="ii1-pin__handle">@{pin.handle}</p>
               </div>
-              <button type="button" className="ii1-pin__more" aria-label="More">
-                ···
-              </button>
             </div>
           </article>
         ))}
       </div>
 
       {filtered.length === 0 ? (
-        <p className="ii1-search__empty">No pins match that search.</p>
+        <p className="ii1-search__empty">
+          {pins.length === 0
+            ? "No public pins yet — publish a moment to appear here."
+            : "No pins match that search."}
+        </p>
       ) : null}
     </section>
   );
