@@ -18,6 +18,12 @@ export type PublicChronicleFrame = {
   actorLabel?: string;
   oooEventId?: string;
   branchName?: string;
+  /** CAD host ToolRef (rhino, illustrator, …) — from ooo_events.source_tool */
+  tool?: string;
+  /** Echo change_summary classes — for ORWD v1 CAD tokens */
+  changeClasses?: string[];
+  /** Echo change_summary channels — spatial | geometry | material | relation */
+  channels?: string[];
 };
 
 export type ProjectChronicleResult = {
