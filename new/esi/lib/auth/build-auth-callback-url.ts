@@ -1,4 +1,11 @@
-/** OAuth/magic-link callback without query params (Supabase allow-list friendly). */
-export function buildAuthCallbackUrl(origin: string): string {
-  return `${origin.replace(/\/+$/, "")}/auth/callback`;
+/** OAuth/magic-link callback. Optional intent survives Google → auth.tryesi.com → app. */
+export function buildAuthCallbackUrl(
+  origin: string,
+  intent?: "signup" | "login" | null,
+): string {
+  const base = `${origin.replace(/\/+$/, "")}/auth/callback`;
+  if (intent === "signup" || intent === "login") {
+    return `${base}?intent=${intent}`;
+  }
+  return base;
 }

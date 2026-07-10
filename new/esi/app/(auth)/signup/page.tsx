@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LoginShell } from "@/components/auth/LoginShell";
-import { LandingPricing } from "@/components/landing/LandingPricing";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
@@ -14,14 +13,14 @@ import { ensureProfileForUser, profileNeedsOnboarding } from "@/lib/db/profiles"
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 
 type SignupPageProps = {
-  searchParams: Promise<{ next?: string; redirect?: string }>;
+  searchParams: Promise<{ next?: string; redirect?: string; error?: string }>;
 };
 
 export default async function SignupPage({ searchParams }: SignupPageProps) {
   const params = await searchParams;
   const user = await getCurrentUser();
 
-  const next = resolveLoginDestination(params.next, params.redirect, "/welcome");
+  const next = resolveLoginDestination(params.next, params.redirect, "/choose-plan");
 
   if (user) {
     try {
@@ -30,13 +29,17 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
         "signup.onboarding",
         profileNeedsOnboarding(user.id),
       );
-      redirect(needsWelcome ? "/welcome" : next === "/welcome" ? "/dashboard" : next);
+      // Signed-in visitors still pick a plan before welcome/dashboard.
+      if (next === "/choose-plan" || next === "/welcome") {
+        redirect("/choose-plan");
+      }
+      redirect(needsWelcome ? "/choose-plan" : next);
     } catch {
-      redirect(next === "/welcome" ? "/dashboard" : next);
+      redirect("/choose-plan");
     }
   }
 
-  const safeNext = sanitizeLoginNext(params.next ?? params.redirect) ?? "/welcome";
+  const safeNext = sanitizeLoginNext(params.next ?? params.redirect) ?? "/choose-plan";
 
   return (
     <div className="esi-auth-page">
@@ -67,10 +70,6 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           Already on Esi? <Link href="/login">Sign in</Link>
         </p>
       </LoginShell>
-
-      <section className="esi-auth__pricing-band esi-auth__pricing-rise" aria-label="Plans and pricing">
-        <LandingPricing isLoggedIn={false} variant="auth" />
-      </section>
 
       <EsiSiteFooter className="esi-auth__site-footer" variant="login" />
     </div>

@@ -153,6 +153,7 @@ export async function proxy(request: NextRequest) {
     const isLoginPage = pathname === "/login";
     const isSignupPage = pathname === "/signup";
     const isWelcomePage = pathname === "/welcome";
+    const isChoosePlanPage = pathname === "/choose-plan";
     const isAuthCallback = pathname.startsWith("/auth/");
 
     if (isAuthCallback) return response;
@@ -160,9 +161,9 @@ export async function proxy(request: NextRequest) {
     const mightHaveSession = hasSupabaseAuthCookies(request.cookies.getAll());
 
     if (!mightHaveSession) {
-      if (isWelcomePage) {
+      if (isWelcomePage || isChoosePlanPage) {
         const signupUrl = new URL("/signup", request.url);
-        signupUrl.searchParams.set("next", "/welcome");
+        signupUrl.searchParams.set("next", isChoosePlanPage ? "/choose-plan" : "/welcome");
         return NextResponse.redirect(signupUrl);
       }
 
@@ -183,9 +184,9 @@ export async function proxy(request: NextRequest) {
 
     const isLoggedIn = Boolean(user);
 
-    if (isWelcomePage && !isLoggedIn) {
+    if ((isWelcomePage || isChoosePlanPage) && !isLoggedIn) {
       const signupUrl = new URL("/signup", request.url);
-      signupUrl.searchParams.set("next", "/welcome");
+      signupUrl.searchParams.set("next", isChoosePlanPage ? "/choose-plan" : "/welcome");
       return NextResponse.redirect(signupUrl);
     }
 
@@ -247,6 +248,7 @@ export const config = {
     "/signup",
     "/begin",
     "/welcome",
+    "/choose-plan",
     "/explore",
     "/u/:path*",
     "/auth/:path*",

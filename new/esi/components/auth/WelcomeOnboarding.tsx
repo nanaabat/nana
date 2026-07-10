@@ -1,11 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
-import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { apiErrorMessage, readJsonResponse } from "@/lib/api/read-json-response";
+
+function sanitizeNext(path: string | null | undefined): string | null {
+  const value = path?.trim();
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
+  return value;
+}
 
 type Props = {
   initialHandle: string;
@@ -21,6 +26,7 @@ export function WelcomeOnboarding({
   initialBio,
 }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [handle, setHandle] = useState(initialHandle);
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [tagline, setTagline] = useState(initialTagline);
@@ -49,9 +55,9 @@ export function WelcomeOnboarding({
       });
       const data = await readJsonResponse(res);
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not save profile"));
-      const publicUrl = typeof data.publicUrl === "string" ? data.publicUrl : "/dashboard";
       const destination =
-        data.hasBeta === true ? publicUrl : buildBetaProgramPath(publicUrl);
+        sanitizeNext(searchParams.get("next")) ??
+        (typeof data.publicUrl === "string" ? "/dashboard" : "/dashboard");
       router.push(destination);
       router.refresh();
     } catch (err) {
@@ -134,8 +140,8 @@ export function WelcomeOnboarding({
       </button>
 
       <p className="esi-signup__hint">
-        You can edit this anytime in <Link href="/account/profile">Settings</Link>. Pro features like the private time
-        machine stay on the paid plan.
+        You can edit this anytime in <Link href="/account/profile">Settings</Link>. Next up: your
+        dashboard — Free and Pro both include it.
       </p>
     </form>
   );
