@@ -107,7 +107,7 @@ export function MorphlineTimeline({
         return (
           <article
             key={thread.id}
-            className={`iii-feed__card iii-feed__card--a${thread.accentIndex}${isOpen ? " is-open" : ""}`}
+            className={`iii-feed__card${isOpen ? " is-open" : ""}`}
           >
             <header className="iii-feed__head">
               <div className="iii-feed__who">
