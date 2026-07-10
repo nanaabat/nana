@@ -18,6 +18,7 @@ export async function POST(request: Request, ctx: Ctx) {
   let body: {
     payment_method?: string;
     payment_reference?: string;
+    invoice_url?: string;
     notes?: string;
     force?: boolean;
   } = {};
