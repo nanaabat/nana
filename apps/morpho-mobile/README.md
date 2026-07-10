@@ -12,7 +12,7 @@ Phone capture app for **Morpho** — Timorph moments that land on the public cre
 
 ```bash
 cd apps/morpho-mobile
-cp .env.example .env
+cp env.example .env
 # fill EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY (staging)
 # optional: EXPO_PUBLIC_ESI_API_URL=https://m7k9n2.tryesi.com
 pnpm install
