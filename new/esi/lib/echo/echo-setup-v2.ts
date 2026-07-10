@@ -40,13 +40,13 @@ function Install-EchoRhinoIfDetected {
     }
   }
   if (-not $found) {
-    Write-Host "  [Rhino] not detected — skip" -ForegroundColor DarkGray
+    Write-Host "  [Rhino] not detected - skip" -ForegroundColor DarkGray
   }
   return $false
 }
 
 function Install-EchoRevitIfDetected {
-  $years = @("2025", "2024")
+  $years = @("2027", "2026", "2025", "2024")
   $installed = $false
   foreach ($year in $years) {
     $addinsRoot = Join-Path $env:APPDATA "Autodesk\\Revit\\Addins\\$year"
@@ -77,7 +77,7 @@ function Install-EchoRevitIfDetected {
     foreach ($year in $years) {
       if (Test-Path (Join-Path $env:APPDATA "Autodesk\\Revit\\Addins\\$year")) { $anyRevit = $true; break }
     }
-    if (-not $anyRevit) { Write-Host "  [Revit] not detected — skip" -ForegroundColor DarkGray }
+    if (-not $anyRevit) { Write-Host "  [Revit] not detected - skip" -ForegroundColor DarkGray }
   }
   return $installed
 }
@@ -88,7 +88,7 @@ function Install-EchoIllustratorIfLive {
   param([bool]$LaneLive)
   # Bump ILLUSTRATOR_ECHO_SETUP_VERSION + ECHO_SETUP_V2_VERSION together (echo-setup-bump-policy.ts).
   if (-not $LaneLive) {
-    Write-Host "  [Illustrator] lane not live on server — skip" -ForegroundColor DarkGray
+    Write-Host "  [Illustrator] lane not live on server - skip" -ForegroundColor DarkGray
     return $false
   }
   return Install-EchoIllustratorPlugin
@@ -210,7 +210,7 @@ echo.
 echo   Echo Setup v${ECHO_SETUP_V2_VERSION} - all live CAD hosts
 echo   Authorize + install detected apps - please wait...
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); $p = Join-Path $env:TEMP ('EchoSetup-v2-' + [guid]::NewGuid().ToString('n') + '.ps1'); [IO.File]::WriteAllText($p, [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload))); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); $p = Join-Path $env:TEMP ('EchoSetup-v2-' + [guid]::NewGuid().ToString('n') + '.ps1'); $bytes = [Convert]::FromBase64String($payload); $bom = [Text.Encoding]::UTF8.GetPreamble(); [IO.File]::WriteAllBytes($p, ($bom + $bytes)); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
   echo   Setup finished with errors. Try per-host tabs at ${appUrl}/echo

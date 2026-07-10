@@ -3,9 +3,14 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { env } from "@/config/env";
+import {
+  parseRevitVersionParam,
+  revitPluginFallbackChain,
+  SUPPORTED_REVIT_VERSIONS,
+  type SupportedRevitVersion,
+} from "@/lib/revit/revit-versions";
 
-export const SUPPORTED_REVIT_VERSIONS = ["2024"] as const;
-export type SupportedRevitVersion = (typeof SUPPORTED_REVIT_VERSIONS)[number];
+export { parseRevitVersionParam, SUPPORTED_REVIT_VERSIONS, type SupportedRevitVersion };
 
 const DATA_DIR = join(process.cwd(), "data", "revit-beta");
 
@@ -30,7 +35,7 @@ export function revitPluginDownloadUrl(version: SupportedRevitVersion): string |
 }
 
 async function fetchRevitPluginZipFromGitHub(
-  version: SupportedRevitVersion
+  version: SupportedRevitVersion,
 ): Promise<Response | null> {
   const url = revitPluginDownloadUrl(version);
   if (!url) return null;
@@ -59,7 +64,7 @@ async function readBundledZip(version: SupportedRevitVersion): Promise<Buffer | 
 }
 
 async function fetchRevitPluginZipFromBundle(
-  version: SupportedRevitVersion
+  version: SupportedRevitVersion,
 ): Promise<Response | null> {
   const body = await readBundledZip(version);
   if (!body) return null;
@@ -70,21 +75,31 @@ async function fetchRevitPluginZipFromBundle(
 }
 
 export async function fetchRevitPluginZip(
-  version: SupportedRevitVersion
+  version: SupportedRevitVersion,
 ): Promise<Response | null> {
-  const fromBundle = await fetchRevitPluginZipFromBundle(version);
-  if (fromBundle) return fromBundle;
-  return fetchRevitPluginZipFromGitHub(version);
+  for (const candidate of revitPluginFallbackChain(version)) {
+    const fromBundle = await fetchRevitPluginZipFromBundle(candidate);
+    if (fromBundle) return fromBundle;
+    const fromGitHub = await fetchRevitPluginZipFromGitHub(candidate);
+    if (fromGitHub) return fromGitHub;
+  }
+  return null;
 }
 
 export function openRevitPluginZipStream(version: SupportedRevitVersion): Readable | null {
-  const zipPath = bundledZipPath(version);
-  if (!existsSync(zipPath)) return null;
-  return createReadStream(zipPath);
+  for (const candidate of revitPluginFallbackChain(version)) {
+    const zipPath = bundledZipPath(candidate);
+    if (existsSync(zipPath)) return createReadStream(zipPath);
+  }
+  return null;
 }
 
-export function parseRevitVersionParam(raw: string | null): SupportedRevitVersion | null {
-  const v = raw?.trim();
-  if (v === "2024") return v;
+/** Resolved zip year when an exact build is missing (same runtime lane only). */
+export function resolveRevitPluginZipVersion(
+  requested: SupportedRevitVersion,
+): SupportedRevitVersion | null {
+  for (const candidate of revitPluginFallbackChain(requested)) {
+    if (existsSync(bundledZipPath(candidate))) return candidate;
+  }
   return null;
 }

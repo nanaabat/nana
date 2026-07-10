@@ -1,11 +1,15 @@
 /** One-click Echo setup for Revit on Windows (authorize + install add-in). */
 
-import { REVIT_ECHO_SETUP_VERSION } from "@/lib/revit/echo-setup-version";
+import {
+  REVIT_ECHO_SETUP_VERSION,
+  REVIT_INSTALL_PROBE_ORDER,
+  type SupportedRevitVersion,
+} from "@/lib/revit/revit-versions";
 
 export function buildRevitFullInstallScript(
   appUrl: string,
   accessToken: string,
-  preferredYear: "2024" | "2025" = "2025",
+  preferredYear: SupportedRevitVersion = "2027",
   refreshToken?: string | null,
 ): string {
   const safeUrl = appUrl.replace(/'/g, "''");
@@ -15,6 +19,10 @@ export function buildRevitFullInstallScript(
     safeRefresh.length > 0
       ? `$RefreshToken = '${safeRefresh}'`
       : `$RefreshToken = $null`;
+
+  const yearRows = REVIT_INSTALL_PROBE_ORDER.map(
+    (year) => `  @{ Year = "${year}"; Label = "Revit ${year}" }`,
+  ).join(",\n");
 
   return `# Echo Setup - Revit - Esi
 $ErrorActionPreference = "Stop"
@@ -116,8 +124,7 @@ function Install-EchoForRevit {
 }
 
 $years = @(
-  @{ Year = "2025"; Label = "Revit 2025" },
-  @{ Year = "2024"; Label = "Revit 2024" }
+${yearRows}
 )
 $ordered = @($years | Where-Object { $_.Year -eq $PreferredYear }) + @($years | Where-Object { $_.Year -ne $PreferredYear })
 $installed = $false
@@ -142,7 +149,7 @@ Write-Host ""
 export function buildRevitEchoSetupCmd(
   appUrl: string,
   accessToken: string,
-  preferredYear: "2024" | "2025" = "2025",
+  preferredYear: SupportedRevitVersion = "2027",
   refreshToken?: string | null,
 ): string {
   const ps1 = buildRevitFullInstallScript(appUrl, accessToken, preferredYear, refreshToken);

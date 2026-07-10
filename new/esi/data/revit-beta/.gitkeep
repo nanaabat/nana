@@ -1,2 +1,2 @@
-# Bundled Revit beta zips (fallback when GitHub release is private or pending).
-# CI workflow `ooo-revit-plugin-release.yml` syncs revit2024.zip and revit2025.zip here.
+# Bundled fallback zips for esi-test when GitHub release is unavailable.
+# CI workflow `ooo-revit-plugin-release.yml` syncs revit2024.zip … revit2027.zip here.

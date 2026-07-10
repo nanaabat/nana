@@ -50,7 +50,7 @@ export const ECHO_HOST_LANES: EchoHostLane[] = [
     setupApiBase: "/api/revit/setup",
     downloadApi: "/api/revit/download",
     releaseTag: "revit-beta",
-    platformHint: "Revit 2024 · Windows (2025 soon)",
+    platformHint: "Revit 2024–2027 · Windows",
     connectHint: "OOO tab → Connect on a saved .rvt",
     docPath: "ooo/docs/adapters/revit.md",
     adapterProfile: "echo-adapter-revit-a0",

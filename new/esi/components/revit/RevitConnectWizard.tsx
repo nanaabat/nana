@@ -3,12 +3,19 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { REVIT_ECHO_SETUP_VERSION } from "@/lib/revit/echo-setup-version";
+import {
+  REVIT_ECHO_SETUP_VERSION,
+  revitEchoSetupFilename,
+  revitSetupVersionKey,
+  SUPPORTED_REVIT_VERSIONS,
+  type SupportedRevitVersion,
+} from "@/lib/revit/revit-versions";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type RevitSetupVersionInfo = {
   version: string;
-  filenames: { revit2025: string; revit2024: string };
+  filenames: Partial<Record<`revit${SupportedRevitVersion}`, string>>;
+  supported_revit_versions?: SupportedRevitVersion[];
 };
 
 function parseDownloadError(data: Record<string, unknown>, fallback: string): string {
@@ -40,7 +47,7 @@ export function RevitConnectWizard({ session }: Props) {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [revitYear, setRevitYear] = useState<"2025" | "2024">("2024");
+  const [revitYear, setRevitYear] = useState<SupportedRevitVersion>("2027");
   const [liveSetup, setLiveSetup] = useState<RevitSetupVersionInfo | null>(null);
 
   useEffect(() => {
@@ -55,9 +62,8 @@ export function RevitConnectWizard({ session }: Props) {
   }, []);
 
   const setupFilename =
-    revitYear === "2025"
-      ? liveSetup?.filenames.revit2025 ?? `EchoSetup-Revit-v${REVIT_ECHO_SETUP_VERSION}-rv2025.cmd`
-      : liveSetup?.filenames.revit2024 ?? `EchoSetup-Revit-v${REVIT_ECHO_SETUP_VERSION}-rv2024.cmd`;
+    liveSetup?.filenames?.[revitSetupVersionKey(revitYear)] ??
+    revitEchoSetupFilename(revitYear);
 
   async function downloadEchoSetup() {
     setError(null);
@@ -99,13 +105,16 @@ export function RevitConnectWizard({ session }: Props) {
         <select
           className="ml-2 rounded border border-[var(--esi-border)] bg-[var(--esi-surface)] px-2 py-1.5 text-sm"
           value={revitYear}
-          onChange={(e) => setRevitYear(e.target.value as "2025" | "2024")}
+          onChange={(e) => setRevitYear(e.target.value as SupportedRevitVersion)}
           disabled={loading}
         >
-          <option value="2024">Revit 2024</option>
-          <option value="2025" disabled>
-            Revit 2025 (coming soon)
-          </option>
+          {[...(liveSetup?.supported_revit_versions ?? SUPPORTED_REVIT_VERSIONS)]
+            .reverse()
+            .map((year) => (
+              <option key={year} value={year}>
+                Revit {year}
+              </option>
+            ))}
         </select>
       </label>
 

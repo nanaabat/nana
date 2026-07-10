@@ -5,10 +5,12 @@ import { ECHO_ENGINE_PROFILE_ID } from "@/lib/echo/host-lanes";
 import { env } from "@/config/env";
 import { buildRevitEchoSetupCmd, buildRevitFullInstallScript } from "@/lib/revit/install-script";
 import {
+  parseRevitVersionParam,
   REVIT_ECHO_SETUP_VERSION,
   revitEchoSetupFilename,
   revitEchoSetupVersionPayload,
-} from "@/lib/revit/echo-setup-version";
+  SUPPORTED_REVIT_VERSIONS,
+} from "@/lib/revit/revit-versions";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 export const runtime = "nodejs";
@@ -50,8 +52,8 @@ export async function GET(request: Request) {
     const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
     const url = new URL(request.url);
     const download = url.searchParams.get("download");
-    const versionParam = url.searchParams.get("version")?.trim();
-    const revitYear: "2024" | "2025" = versionParam === "2024" ? "2024" : "2025";
+    const versionParam = url.searchParams.get("version")?.trim() ?? null;
+    const revitYear = parseRevitVersionParam(versionParam) ?? "2027";
     const oooEndpoint = resolveOooCoreEndpoint();
 
     if (download === "config") {
@@ -102,8 +104,8 @@ export async function GET(request: Request) {
       download_auto_url: "/api/revit/setup?download=auto",
       download_config_url: "/api/revit/setup?download=config",
       download_install_url: "/api/revit/setup?download=install",
-      revit_download_url: "/api/revit/download?version=2025&format=zip",
-      supported_revit_versions: ["2025", "2024"],
+      revit_download_url: "/api/revit/download?version=2027&format=zip",
+      supported_revit_versions: [...SUPPORTED_REVIT_VERSIONS],
     });
   } catch (err) {
     console.error("[revit/setup]", err);

@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+using Ooo.Client;
+
+namespace Ooo.Revit;
+
+/// <summary>MVP 1A history list with MVP 1B land controls.</summary>
+public sealed class HistoryWindow : Window
+{
+    private readonly string _docKey;
+    private readonly UIDocument _uiDoc;
+    private readonly ListView _list = new();
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
+    private readonly Button _refresh = new() { Content = "Refresh", Margin = new Thickness(0, 0, 8, 0) };
+    private readonly Button _land = new() { Content = "Land here", Margin = new Thickness(0, 0, 8, 0) };
+    private readonly Button _landHead = new() { Content = "Latest", Margin = new Thickness(0, 0, 8, 0) };
+
+    private List<HistoryRow> _rows = new();
+
+    public HistoryWindow(UIDocument uiDoc)
+    {
+        _uiDoc = uiDoc;
+        _docKey = DocumentSession.DocumentKey(uiDoc.Document.PathName, uiDoc.Document.Title);
+
+        Title = "OOO History — Revit";
+        Width = 420;
+        Height = 520;
+        Background = System.Windows.Media.Brushes.WhiteSmoke;
+
+        _land.Visibility = OooRevitFeature.LandEnabled ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        _landHead.Visibility = OooRevitFeature.LandEnabled ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+
+        _refresh.Click += (_, _) => Refresh();
+        _land.Click += (_, _) => LandSelected();
+        _landHead.Click += (_, _) => LandHead();
+        _list.SelectionChanged += (_, _) => UpdateStatusSelection();
+
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8) };
+        buttons.Children.Add(_refresh);
+        buttons.Children.Add(_land);
+        buttons.Children.Add(_landHead);
+
+        var grid = new GridView();
+        grid.Columns.Add(new GridViewColumn { Header = "Time", DisplayMemberBinding = new System.Windows.Data.Binding("Time"), Width = 130 });
+        grid.Columns.Add(new GridViewColumn { Header = "Label", DisplayMemberBinding = new System.Windows.Data.Binding("Label"), Width = 180 });
+        grid.Columns.Add(new GridViewColumn { Header = "Actor", DisplayMemberBinding = new System.Windows.Data.Binding("Actor"), Width = 80 });
+        _list.View = grid;
+
+        var root = new DockPanel { Margin = new Thickness(8) };
+        DockPanel.SetDock(buttons, Dock.Top);
+        DockPanel.SetDock(_status, Dock.Bottom);
+        root.Children.Add(buttons);
+        root.Children.Add(_status);
+        root.Children.Add(_list);
+
+        Content = root;
+        Loaded += (_, _) => Refresh();
+    }
+
+    public void RefreshFromHost() => Refresh();
+
+    private void Refresh()
+    {
+        var session = DocumentSession.ForDocument(_docKey);
+        var client = OooRevitApplication.Instance.Client;
+        if (client is null || string.IsNullOrEmpty(session.ProjectId))
+        {
+            _rows = new List<HistoryRow>();
+            _list.ItemsSource = null;
+            _status.Text = "Not connected — run OooConnect.";
+            return;
+        }
+
+        try
+        {
+            var history = client.GetHistoryAsync(session.ProjectId!, session.TimelineId).GetAwaiter().GetResult();
+            session.TimelineHead = history.TimelineHead;
+            _rows = history.Entries.Select(e => new HistoryRow
+            {
+                RecordId = e.RecordId,
+                Time = FormatTimestamp(e.Timestamp),
+                Label = string.IsNullOrWhiteSpace(e.Label) ? e.RecordId : e.Label!,
+                Actor = e.Actor,
+                IsHead = e.RecordId == history.TimelineHead,
+            }).Reverse().ToList();
+
+            _list.ItemsSource = _rows;
+            _status.Text = $"{_rows.Count} record(s) — head: {ShortId(history.TimelineHead)}";
+        }
+        catch (Exception ex)
+        {
+            _status.Text = $"Refresh failed: {ex.Message}";
+        }
+    }
+
+    private void LandSelected()
+    {
+        if (_list.SelectedItem is not HistoryRow row)
+        {
+            _status.Text = "Select a history row first.";
+            return;
+        }
+
+        LandAt(row.RecordId);
+    }
+
+    private void LandHead()
+    {
+        var session = DocumentSession.ForDocument(_docKey);
+        if (string.IsNullOrEmpty(session.TimelineHead))
+        {
+            _status.Text = "No timeline head.";
+            return;
+        }
+
+        LandAt(session.TimelineHead);
+    }
+
+    private void LandAt(string recordId)
+    {
+        if (!OooRevitFeature.LandEnabled)
+        {
+            _status.Text = "Land is off — set OOO_MVP1B=1.";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docKey);
+        var result = LandService.ApplySpatial(_uiDoc.Document, session, recordId);
+        _status.Text = result.Ok
+            ? $"Landed @ {ShortId(recordId)} — {result.Applied} element(s) updated."
+            : $"Land failed: {result.Error}";
+        Refresh();
+    }
+
+    private void UpdateStatusSelection()
+    {
+        if (_list.SelectedItem is HistoryRow row)
+        {
+            var session = DocumentSession.ForDocument(_docKey);
+            session.ViewingRecordId = row.RecordId;
+            _status.Text = $"Selected {ShortId(row.RecordId)} — {row.Label}";
+        }
+    }
+
+    private static string ShortId(string? id) =>
+        string.IsNullOrEmpty(id) ? "—" : id.Length > 12 ? id.Substring(id.Length - 12) : id;
+
+    private static string FormatTimestamp(string ts)
+    {
+        if (DateTime.TryParse(ts, out var dt))
+            return dt.ToLocalTime().ToString("HH:mm:ss");
+        return ts;
+    }
+
+    private sealed class HistoryRow
+    {
+        public string RecordId { get; set; } = "";
+        public string Time { get; set; } = "";
+        public string Label { get; set; } = "";
+        public string Actor { get; set; } = "";
+        public bool IsHead { get; set; }
+    }
+}
+
+/// <summary>One modeless history window per open document.</summary>
+public static class HistoryWindowHost
+{
+    private static readonly Dictionary<string, HistoryWindow> Windows = new(StringComparer.OrdinalIgnoreCase);
+
+    public static void Show(UIDocument uiDoc)
+    {
+        var key = DocumentSession.DocumentKey(uiDoc.Document.PathName, uiDoc.Document.Title);
+        if (!Windows.TryGetValue(key, out var window) || !window.IsLoaded)
+        {
+            window = new HistoryWindow(uiDoc);
+            Windows[key] = window;
+            window.Closed += (_, _) => Windows.Remove(key);
+        }
+
+        window.Show();
+        window.Activate();
+        window.RefreshFromHost();
+    }
+
+    public static void RefreshAll()
+    {
+        foreach (var window in Windows.Values.ToList())
+            window.RefreshFromHost();
+    }
+}

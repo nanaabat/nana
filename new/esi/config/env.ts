@@ -38,7 +38,7 @@ export const env = {
   /** Base URL for OOO for Rhino plugin zips (rhino7.zip, rhino8.zip). */
   ESI_RHINO_PLUGIN_RELEASE_BASE_URL: getEnv("ESI_RHINO_PLUGIN_RELEASE_BASE_URL"),
   ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN: getEnv("ESI_RHINO_PLUGIN_RELEASE_AUTH_TOKEN"),
-  /** Base URL for OOO for Revit plugin zips (revit2024.zip, revit2025.zip). */
+  /** Base URL for OOO for Revit plugin zips (revit2024.zip … revit2027.zip). */
   ESI_REVIT_PLUGIN_RELEASE_BASE_URL: getEnv("ESI_REVIT_PLUGIN_RELEASE_BASE_URL"),
   ESI_REVIT_PLUGIN_RELEASE_AUTH_TOKEN: getEnv("ESI_REVIT_PLUGIN_RELEASE_AUTH_TOKEN"),
   /** Base URL for OOO for Illustrator plugin zip (echo-illustrator.zip). */

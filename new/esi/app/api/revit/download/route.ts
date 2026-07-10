@@ -6,6 +6,7 @@ import {
   openRevitPluginZipStream,
   parseRevitVersionParam,
   revitPluginZipName,
+  SUPPORTED_REVIT_VERSIONS,
   type SupportedRevitVersion,
 } from "@/lib/revit/plugin-release";
 import { Readable } from "node:stream";
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
     if (!version) {
       return jsonError(request, 400, {
         code: "invalid_version",
-        message: "version query required (2024 or 2025)",
+        message: `version query required (${SUPPORTED_REVIT_VERSIONS.join(" | ")})`,
       });
     }
 
