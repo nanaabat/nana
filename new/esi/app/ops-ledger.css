@@ -1,0 +1,394 @@
+/* Ops ledger — careers dark surface + ledger-specific layout */
+
+.esi-ops-ledger__whoami {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(245, 245, 247, 0.45);
+  font-size: 0.75rem;
+}
+
+.esi-ops-ledger__hero {
+  margin-bottom: clamp(2.5rem, 6vw, 4rem);
+  max-width: 40rem;
+}
+
+.esi-ops-ledger__eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.esi-ops-ledger__title {
+  margin: 0;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: #f5f5f7;
+}
+
+.esi-ops-ledger__lede {
+  margin: 1rem 0 0;
+  font-size: clamp(0.95rem, 1.6vw, 1.05rem);
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.72);
+}
+
+.esi-ops-ledger__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.esi-ops-ledger__btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: #f5f5f7;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.esi-ops-ledger__btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.esi-ops-ledger__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.esi-ops-ledger__btn--accent {
+  border-color: transparent;
+  background: var(--esi-signature, #ff5722);
+  color: #fff;
+}
+
+.esi-ops-ledger__btn--accent:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.esi-ops-ledger__msg {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+
+.esi-ops-ledger__msg--error {
+  color: #ff8a80;
+}
+
+.esi-ops-ledger__msg--ok {
+  color: #a5d6a7;
+}
+
+.esi-ops-ledger__stats {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: clamp(2rem, 5vw, 3rem);
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.esi-ops-ledger__stat {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 0.85rem;
+}
+
+.esi-ops-ledger__stat-label {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.esi-ops-ledger__stat-value {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  color: #f5f5f7;
+}
+
+.esi-ops-ledger__stat-hint {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: rgba(245, 245, 247, 0.5);
+}
+
+.esi-ops-ledger__section {
+  margin-bottom: clamp(2.5rem, 6vw, 3.5rem);
+}
+
+.esi-ops-ledger__section-title {
+  margin: 0 0 0.85rem;
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #f5f5f7;
+}
+
+.esi-ops-ledger__thesis {
+  margin: 0 0 1.5rem;
+  max-width: 40rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: rgba(245, 245, 247, 0.72);
+}
+
+.esi-ops-ledger__grid {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 900px) {
+  .esi-ops-ledger__grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+  }
+}
+
+.esi-ops-ledger__subhead {
+  margin: 0 0 0.75rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.esi-ops-ledger__ladder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.esi-ops-ledger__ladder li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.95rem;
+  color: rgba(245, 245, 247, 0.78);
+}
+
+.esi-ops-ledger__ladder strong {
+  color: #f5f5f7;
+  font-weight: 600;
+}
+
+.esi-ops-ledger__bars {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.esi-ops-ledger__bar-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.85rem;
+  color: rgba(245, 245, 247, 0.78);
+}
+
+.esi-ops-ledger__bar-track {
+  margin-top: 0.35rem;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.esi-ops-ledger__bar-fill {
+  height: 100%;
+  background: var(--esi-signature, #ff5722);
+  border-radius: inherit;
+}
+
+.esi-ops-ledger__bar-detail {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.esi-ops-ledger__proof {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.esi-ops-ledger__proof li {
+  display: grid;
+  gap: 0.15rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.esi-ops-ledger__proof strong {
+  color: #f5f5f7;
+}
+
+.esi-ops-ledger__proof span {
+  color: rgba(245, 245, 247, 0.72);
+  font-size: 0.9rem;
+}
+
+.esi-ops-ledger__proof em {
+  color: rgba(245, 245, 247, 0.45);
+  font-style: normal;
+  font-size: 0.8rem;
+}
+
+.esi-ops-ledger__tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.esi-ops-ledger__tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(245, 245, 247, 0.5);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.esi-ops-ledger__tab.is-active {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+}
+
+.esi-ops-ledger__layout {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 960px) {
+  .esi-ops-ledger__layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+}
+
+.esi-ops-ledger__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.esi-ops-ledger__row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.esi-ops-ledger__row:hover .esi-ops-ledger__row-cta {
+  color: var(--esi-signature, #ff5722);
+}
+
+.esi-ops-ledger__row-title {
+  display: block;
+  font-size: 1rem;
+  font-weight: 550;
+  color: #f5f5f7;
+}
+
+.esi-ops-ledger__row-meta {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: rgba(245, 245, 247, 0.5);
+}
+
+.esi-ops-ledger__row-cta {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-ops-ledger__row-side {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.esi-ops-ledger__form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.esi-ops-ledger__form label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.5);
+}
+
+.esi-ops-ledger__form input,
+.esi-ops-ledger__form select,
+.esi-ops-ledger__form textarea {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f5f5f7;
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.95rem;
+}
+
+.esi-ops-ledger__form input:focus,
+.esi-ops-ledger__form select:focus,
+.esi-ops-ledger__form textarea:focus {
+  outline: none;
+  border-color: var(--esi-signature, #ff5722);
+}
+
+.esi-ops-ledger__row2 {
+  display: grid;
+  gap: 0.85rem;
+}
+
+@media (min-width: 640px) {
+  .esi-ops-ledger__row2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.esi-ops-ledger__empty {
+  color: rgba(245, 245, 247, 0.5);
+  font-size: 0.95rem;
+}
+
+.esi-ops-ledger__meta {
+  margin: 0.85rem 0 0;
+  font-size: 0.85rem;
+  color: rgba(245, 245, 247, 0.5);
+  line-height: 1.5;
+}
