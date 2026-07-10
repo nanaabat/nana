@@ -20,6 +20,7 @@ export type ProfileRow = {
   pulse_public: boolean;
   pulse_note: string;
   avatar_object_position: string;
+  pinned_project_ids: string[];
   created_at: string;
   updated_at: string;
 };
@@ -118,6 +119,7 @@ export function profileRowFromUser(user: User): Omit<ProfileRow, "created_at" | 
     pulse_public: false,
     pulse_note: "",
     avatar_object_position: "50% 50%",
+    pinned_project_ids: [],
   };
 }
 
@@ -139,6 +141,9 @@ function mapRow(raw: Record<string, unknown>): ProfileRow {
     pulse_note: raw.pulse_note != null ? String(raw.pulse_note) : "",
     avatar_object_position:
       raw.avatar_object_position != null ? String(raw.avatar_object_position) : "50% 50%",
+    pinned_project_ids: Array.isArray(raw.pinned_project_ids)
+      ? raw.pinned_project_ids.map(String)
+      : [],
     created_at: String(raw.created_at),
     updated_at: String(raw.updated_at),
   };
@@ -230,6 +235,7 @@ export async function updateProfileForUser(
     pulse_public: boolean;
     pulse_note: string;
     avatar_object_position: string;
+    pinned_project_ids: string[];
   }>
 ): Promise<ProfileRow> {
   const admin = createSupabaseServiceRoleClient();
@@ -248,6 +254,9 @@ export async function updateProfileForUser(
   if (patch.pulse_note != null) updates.pulse_note = patch.pulse_note.trim().slice(0, 200);
   if (patch.avatar_object_position != null) {
     updates.avatar_object_position = patch.avatar_object_position.trim().slice(0, 32);
+  }
+  if (patch.pinned_project_ids != null) {
+    updates.pinned_project_ids = patch.pinned_project_ids.slice(0, 12);
   }
 
   const { data, error } = await admin

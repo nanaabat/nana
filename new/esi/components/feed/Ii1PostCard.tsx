@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import {
@@ -17,6 +17,10 @@ type Props = {
   profileHandle?: string;
   showAuthor?: boolean;
   onDelete?: (id: string) => void;
+  liked?: boolean;
+  saved?: boolean;
+  onLike?: (on: boolean) => void;
+  onSave?: (on: boolean) => void;
 };
 
 function relativeWhen(iso: string): string {
@@ -116,12 +120,24 @@ export function Ii1PostCard({
   profileHandle,
   showAuthor,
   onDelete,
+  liked: likedProp,
+  saved: savedProp,
+  onLike,
+  onSave,
 }: Props) {
   const stamps = post.process;
   const [stepIndex, setStepIndex] = useState(() => Math.max(0, stamps.length - 1));
   const [optionIndex, setOptionIndex] = useState(0);
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [liked, setLiked] = useState(Boolean(likedProp));
+  const [saved, setSaved] = useState(Boolean(savedProp));
+
+  useEffect(() => {
+    if (likedProp != null) setLiked(likedProp);
+  }, [likedProp]);
+
+  useEffect(() => {
+    if (savedProp != null) setSaved(savedProp);
+  }, [savedProp]);
 
   const safeStep = Math.min(stepIndex, Math.max(0, stamps.length - 1));
   const activeStamp = stamps[safeStep];
@@ -150,9 +166,40 @@ export function Ii1PostCard({
   async function copyShare() {
     if (!handle || typeof window === "undefined") return;
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/u/${handle}`);
+      await navigator.clipboard.writeText(`${window.location.origin}/u/${handle}#ii1-post-${post.id}`);
     } catch {
       // ignore
+    }
+  }
+
+  async function leaveComment() {
+    const text =
+      typeof window !== "undefined"
+        ? window.prompt("Comment on this process")
+        : null;
+    if (!text?.trim()) return;
+    try {
+      const form = new FormData();
+      form.set("caption", `Re: ${post.caption.slice(0, 80)}\n\n${text.trim()}`);
+      form.set("visibility", "public");
+      form.set("kind", "behind");
+      const res = await fetch("/api/moments", {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      if (res.status === 401) {
+        window.location.href = `/login?next=/u/${handle ?? ""}`;
+        return;
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        window.alert(data?.message || "Could not post comment");
+        return;
+      }
+      window.alert("Comment published to your process feed");
+    } catch {
+      window.alert("Could not post comment");
     }
   }
 
@@ -258,11 +305,20 @@ export function Ii1PostCard({
             className={`ii1-post__action${liked ? " is-on" : ""}`}
             aria-pressed={liked}
             aria-label="Like"
-            onClick={() => setLiked((v) => !v)}
+            onClick={() => {
+              const next = !liked;
+              setLiked(next);
+              onLike?.(next);
+            }}
           >
             <HeartIcon />
           </button>
-          <button type="button" className="ii1-post__action" aria-label="Comment">
+          <button
+            type="button"
+            className="ii1-post__action"
+            aria-label="Comment"
+            onClick={() => void leaveComment()}
+          >
             <CommentIcon />
           </button>
           <button
@@ -279,7 +335,11 @@ export function Ii1PostCard({
           className={`ii1-post__action${saved ? " is-on" : ""}`}
           aria-pressed={saved}
           aria-label="Save"
-          onClick={() => setSaved((v) => !v)}
+          onClick={() => {
+            const next = !saved;
+            setSaved(next);
+            onSave?.(next);
+          }}
         >
           <SaveIcon />
         </button>

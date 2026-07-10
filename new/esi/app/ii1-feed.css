@@ -8,6 +8,7 @@
   --ii1-text: #f5f5f5;
   --ii1-muted: #8a8a8a;
   --ii1-pill: #1a1a1a;
+  --ii1-accent: #f5f5f5;
   min-height: 100vh;
   display: grid;
   grid-template-columns: 4.75rem minmax(0, 1fr);
@@ -926,11 +927,18 @@
 .ii1-pins__customize {
   border: none;
   background: none;
-  color: #58a6ff;
+  color: var(--ii1-text);
   font: inherit;
   font-size: 0.78rem;
   cursor: pointer;
   padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  opacity: 0.75;
+}
+
+.ii1-pins__customize:hover {
+  opacity: 1;
 }
 
 .ii1-pins__grid {
@@ -963,7 +971,7 @@
   margin: 0;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #58a6ff;
+  color: var(--ii1-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1076,24 +1084,24 @@
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  background: #161b22;
+  background: #161616;
   display: inline-block;
 }
 
 .ii1-heat__cell--0 {
-  background: #161b22;
+  background: #161616;
 }
 .ii1-heat__cell--1 {
-  background: #0e4429;
+  background: #2a2a2a;
 }
 .ii1-heat__cell--2 {
-  background: #006d32;
+  background: #4a4a4a;
 }
 .ii1-heat__cell--3 {
-  background: #26a641;
+  background: #8a8a8a;
 }
 .ii1-heat__cell--4 {
-  background: #39d353;
+  background: #f5f5f5;
 }
 
 .ii1-heat__legend {
@@ -1137,14 +1145,14 @@
   display: grid;
   gap: 0.35rem;
   font-size: 0.72rem;
-  color: #58a6ff;
+  color: var(--ii1-muted);
 }
 
 .ii1-chron-act__bar {
   display: block;
   height: 6px;
   border-radius: 999px;
-  background: #3fb950;
+  background: #f5f5f5;
   max-width: 100%;
 }
 
@@ -1172,7 +1180,7 @@
   display: inline-block;
   margin-top: 0.55rem;
   font-size: 0.72rem;
-  color: #3fb950;
+  color: var(--ii1-text);
   font-weight: 600;
 }
 
@@ -1230,8 +1238,8 @@
 }
 
 .ii1-years__btn.is-active {
-  background: #1f6feb;
-  color: #fff;
+  background: #f5f5f5;
+  color: #0a0a0a;
 }
 
 @media (max-width: 1100px) {
@@ -1762,3 +1770,68 @@
   color: var(--ii1-muted);
   font-size: 0.75rem;
 }
+
+.ii1-profile__edit {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 28rem;
+}
+
+.ii1-profile__edit label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ii1-muted);
+}
+
+.ii1-profile__edit input,
+.ii1-profile__edit textarea {
+  font: inherit;
+  font-size: 0.9rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ii1-text);
+  background: #121212;
+  border: 1px solid var(--ii1-border);
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.65rem;
+}
+
+.ii1-profile__error {
+  margin: 0.35rem 0 0;
+  color: #ffb4b4;
+  font-size: 0.8rem;
+}
+
+.ii1-profile__status {
+  margin: 0.55rem 0 0;
+  color: var(--ii1-muted);
+  font-size: 0.78rem;
+}
+
+.ii1-pins__picker {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+  padding: 0.75rem;
+  border: 1px solid var(--ii1-border);
+  border-radius: 0.55rem;
+  background: #0c0c0c;
+}
+
+.ii1-pins__pick {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.ii1-heat__settings-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.45rem;
+}
+
