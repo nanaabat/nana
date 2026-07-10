@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BetaToolsFields } from "@/components/beta/BetaToolsFields";
+import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
 import {
   BetaIntroScheduler,
   type IntroBooking,
 } from "@/components/pricing/BetaIntroScheduler";
-import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
+import type { BetaCadSoftwareId, BetaVersioningToolId } from "@/lib/beta/design-tools";
 import {
   betaMemberCommitment,
   buildTestWindowOptions,
@@ -19,11 +22,15 @@ import {
 } from "@/lib/beta/join-beta-program";
 import { joinBetaSlotsUrl } from "@/lib/beta/join-beta-slots";
 import { composeE164, isValidPhoneParts } from "@/lib/phone/country-codes";
+import { betaProgramCopy } from "@/lib/pricing/beta-program";
+import { buildCheckoutPath } from "@/lib/pricing/tiers";
 
 type Props = {
   userEmail?: string | null;
   schedulerConfigured?: boolean;
 };
+
+type InviteChoice = "yes" | "no" | null;
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -40,11 +47,17 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
   const [phoneNational, setPhoneNational] = useState("");
   const [booking, setBooking] = useState<IntroBooking | null>(null);
   const [role, setRole] = useState<JoinBetaRole | null>(null);
-  const [hoveredRole, setHoveredRole] = useState<JoinBetaRole | null>(null);
+  const [previewRole, setPreviewRole] = useState<JoinBetaRole | null>(null);
+  const [cadSoftwares, setCadSoftwares] = useState<BetaCadSoftwareId[]>([]);
+  const [versioningTools, setVersioningTools] = useState<BetaVersioningToolId[]>([]);
+  const [toolsOther, setToolsOther] = useState("");
+  const [inviteChoice, setInviteChoice] = useState<InviteChoice>(null);
+  const [inviteCode, setInviteCode] = useState("");
   const [testWindows, setTestWindows] = useState<TestWindow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const hoverClearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const slotsUrl = useMemo(() => joinBetaSlotsUrl(), []);
   const testOptions = useMemo(() => buildTestWindowOptions(), []);
@@ -53,6 +66,12 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
     [testWindows],
   );
 
+  useEffect(() => {
+    return () => {
+      if (hoverClearTimer.current) clearTimeout(hoverClearTimer.current);
+    };
+  }, []);
+
   const emailValid = isValidEmail(email);
   const nameValid = name.trim().length > 0;
   const phoneValid = isValidPhoneParts(phoneCountry, phoneNational);
@@ -60,14 +79,45 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
   const contactReady = nameValid && emailValid && phoneValid;
   const kickoffReady = contactReady && Boolean(booking);
   const roleReady = kickoffReady && role != null;
-  const betaScheduleReady =
-    role !== "beta" || testWindows.length >= 1;
+  const toolsReady = cadSoftwares.length > 0 && versioningTools.length > 0;
+  const inviteReady =
+    role === "head_lead" || inviteChoice === "no" || (inviteChoice === "yes" && inviteCode.trim().length >= 4);
+  const betaScheduleReady = role !== "beta" || testWindows.length >= 1;
   const canConfirm =
     roleReady &&
+    toolsReady &&
+    inviteChoice !== "yes" &&
+    (role === "head_lead" || inviteChoice === "no") &&
     betaScheduleReady &&
     schedulerConfigured &&
     !loading &&
     !submitted;
+
+  const checkoutHref = useMemo(
+    () => buildCheckoutPath({ invite: inviteCode.trim() || undefined }),
+    [inviteCode],
+  );
+  const canCheckoutWithCode =
+    inviteChoice === "yes" && inviteCode.trim().length >= 4 && !loading && !submitted;
+
+  const detailRole = previewRole ?? role;
+  const detail = detailRole ? joinBetaRoleDetails[detailRole] : null;
+
+  function showRolePreview(next: JoinBetaRole) {
+    if (hoverClearTimer.current) {
+      clearTimeout(hoverClearTimer.current);
+      hoverClearTimer.current = null;
+    }
+    setPreviewRole(next);
+  }
+
+  function scheduleClearPreview() {
+    if (hoverClearTimer.current) clearTimeout(hoverClearTimer.current);
+    hoverClearTimer.current = setTimeout(() => {
+      setPreviewRole(null);
+      hoverClearTimer.current = null;
+    }, 160);
+  }
 
   const onBooked = useCallback((next: IntroBooking) => {
     setBooking(next);
@@ -101,6 +151,16 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
     });
   }
 
+  function selectRole(next: JoinBetaRole) {
+    setRole(next);
+    setPreviewRole(next);
+    if (next === "head_lead") {
+      setTestWindows([]);
+      setInviteChoice(null);
+      setInviteCode("");
+    }
+  }
+
   async function confirm(e: React.FormEvent) {
     e.preventDefault();
     if (!canConfirm || !booking || !role || !phoneE164) return;
@@ -117,6 +177,9 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
           role,
           bookingId: booking.id,
           testWindows: role === "beta" ? testWindows : [],
+          cadSoftwares,
+          versioningTools,
+          toolsOther: toolsOther.trim() || undefined,
         }),
       });
       const data = (await res.json()) as { error?: string };
@@ -133,8 +196,10 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
   }
 
   const commitment = role === "head_lead" ? headLeadJoinCommitment : betaMemberCommitment;
-  const detailRole = hoveredRole ?? role;
-  const detail = detailRole ? joinBetaRoleDetails[detailRole] : null;
+
+  function stepNum(n: number, done: boolean) {
+    return done ? "✓" : String(n);
+  }
 
   return (
     <div className="esi-beta-program esi-join-beta">
@@ -175,14 +240,10 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
           </h2>
 
           <form onSubmit={confirm} className="esi-beta-program__form">
-            <div
-              className={`esi-beta-program__step ${contactReady ? "is-complete" : "is-active"}`}
-            >
+            <div className={`esi-beta-program__step ${contactReady ? "is-complete" : "is-active"}`}>
               <div className="esi-beta-program__step-head">
-                <span className="esi-beta-program__step-num">1</span>
-                <div>
-                  <p className="esi-beta-program__step-title">Who you are</p>
-                </div>
+                <span className="esi-beta-program__step-num">{stepNum(1, contactReady)}</span>
+                <p className="esi-beta-program__step-title">Who you are</p>
               </div>
               <div className="esi-beta-program__step-body">
                 <label className="esi-careers-field">
@@ -224,7 +285,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
               }`}
             >
               <div className="esi-beta-program__step-head">
-                <span className="esi-beta-program__step-num">2</span>
+                <span className="esi-beta-program__step-num">{stepNum(2, kickoffReady)}</span>
                 <div>
                   <p className="esi-beta-program__step-title">{copy.kickoffTitle}</p>
                   <p className="esi-beta-program__step-lede">{copy.kickoffLede}</p>
@@ -257,7 +318,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
               }`}
             >
               <div className="esi-beta-program__step-head">
-                <span className="esi-beta-program__step-num">3</span>
+                <span className="esi-beta-program__step-num">{stepNum(3, roleReady)}</span>
                 <div>
                   <p className="esi-beta-program__step-title">{copy.roleTitle}</p>
                   <p className="esi-beta-program__step-lede">{copy.roleLede}</p>
@@ -265,14 +326,19 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
               </div>
               <div className="esi-beta-program__step-body">
                 {kickoffReady ? (
-                  <div className="esi-join-beta__role-layout" onMouseLeave={() => setHoveredRole(null)}>
+                  <div
+                    className="esi-join-beta__role-layout"
+                    onMouseLeave={scheduleClearPreview}
+                  >
                     <div className="esi-join-beta__roles" role="radiogroup" aria-label="Path">
                       <button
                         type="button"
-                        className={`esi-join-beta__role ${role === "beta" ? "is-selected" : ""}`}
-                        onClick={() => setRole("beta")}
-                        onMouseEnter={() => setHoveredRole("beta")}
-                        onFocus={() => setHoveredRole("beta")}
+                        className={`esi-join-beta__role ${role === "beta" ? "is-selected" : ""} ${
+                          detailRole === "beta" ? "is-preview" : ""
+                        }`}
+                        onClick={() => selectRole("beta")}
+                        onMouseEnter={() => showRolePreview("beta")}
+                        onFocus={() => showRolePreview("beta")}
                         aria-pressed={role === "beta"}
                       >
                         <strong>{copy.betaRoleTitle}</strong>
@@ -280,13 +346,12 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                       </button>
                       <button
                         type="button"
-                        className={`esi-join-beta__role ${role === "head_lead" ? "is-selected" : ""}`}
-                        onClick={() => {
-                          setRole("head_lead");
-                          setTestWindows([]);
-                        }}
-                        onMouseEnter={() => setHoveredRole("head_lead")}
-                        onFocus={() => setHoveredRole("head_lead")}
+                        className={`esi-join-beta__role ${
+                          role === "head_lead" ? "is-selected" : ""
+                        } ${detailRole === "head_lead" ? "is-preview" : ""}`}
+                        onClick={() => selectRole("head_lead")}
+                        onMouseEnter={() => showRolePreview("head_lead")}
+                        onFocus={() => showRolePreview("head_lead")}
                         aria-pressed={role === "head_lead"}
                       >
                         <strong>{copy.headLeadRoleTitle}</strong>
@@ -294,8 +359,11 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                       </button>
                     </div>
                     <aside
-                      className={`esi-join-beta__role-detail ${detail ? "is-visible" : ""}`}
+                      className="esi-join-beta__role-detail is-visible"
                       aria-live="polite"
+                      onMouseEnter={() => {
+                        if (detailRole) showRolePreview(detailRole);
+                      }}
                     >
                       {detail ? (
                         <>
@@ -321,14 +389,118 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
               </div>
             </div>
 
+            <div
+              className={`esi-beta-program__step ${
+                !roleReady ? "is-pending" : toolsReady ? "is-complete" : "is-active"
+              }`}
+            >
+              <div className="esi-beta-program__step-head">
+                <span className="esi-beta-program__step-num">{stepNum(4, toolsReady)}</span>
+                <p className="esi-beta-program__step-title">{betaProgramCopy.toolsTitle}</p>
+              </div>
+              <div className="esi-beta-program__step-body">
+                {roleReady ? (
+                  <BetaToolsFields
+                    cadSoftwares={cadSoftwares}
+                    versioningTools={versioningTools}
+                    toolsOther={toolsOther}
+                    onCadChange={setCadSoftwares}
+                    onVersioningChange={setVersioningTools}
+                    onToolsOtherChange={setToolsOther}
+                  />
+                ) : (
+                  <p className="esi-beta-program__hint">Choose a path first.</p>
+                )}
+              </div>
+            </div>
+
             {role === "beta" ? (
               <div
                 className={`esi-beta-program__step ${
-                  !roleReady ? "is-pending" : betaScheduleReady ? "is-complete" : "is-active"
+                  !toolsReady ? "is-pending" : inviteChoice ? "is-complete" : "is-active"
                 }`}
               >
                 <div className="esi-beta-program__step-head">
-                  <span className="esi-beta-program__step-num">4</span>
+                  <span className="esi-beta-program__step-num">
+                    {stepNum(5, Boolean(inviteChoice))}
+                  </span>
+                  <p className="esi-beta-program__step-title">{betaProgramCopy.inviteTitle}</p>
+                </div>
+                <div className="esi-beta-program__step-body">
+                  <p className="esi-beta-program__step-lede">{betaProgramCopy.inviteLede}</p>
+                  <div
+                    className="esi-beta-program__choice-row"
+                    role="group"
+                    aria-label={betaProgramCopy.inviteTitle}
+                  >
+                    <button
+                      type="button"
+                      className={`esi-beta-program__choice${
+                        inviteChoice === "yes" ? " is-selected" : ""
+                      }`}
+                      aria-pressed={inviteChoice === "yes"}
+                      disabled={!toolsReady}
+                      onClick={() => setInviteChoice("yes")}
+                    >
+                      {betaProgramCopy.inviteHaveYes}
+                    </button>
+                    <button
+                      type="button"
+                      className={`esi-beta-program__choice${
+                        inviteChoice === "no" ? " is-selected" : ""
+                      }`}
+                      aria-pressed={inviteChoice === "no"}
+                      disabled={!toolsReady}
+                      onClick={() => setInviteChoice("no")}
+                    >
+                      {betaProgramCopy.inviteHaveNo}
+                    </button>
+                  </div>
+                  {inviteChoice === "yes" ? (
+                    <div className="esi-beta-program__invite-code">
+                      <label className="esi-careers-field">
+                        <span className="esi-careers-field__label">
+                          {betaProgramCopy.inviteCodeLabel}
+                        </span>
+                        <input
+                          type="text"
+                          value={inviteCode}
+                          onChange={(e) => setInviteCode(e.target.value)}
+                          placeholder={betaProgramCopy.inviteCodePlaceholder}
+                          className="esi-careers-field__input"
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
+                      </label>
+                      <Link
+                        href={checkoutHref}
+                        className={`esi-careers-submit esi-beta-program__checkout-link${
+                          canCheckoutWithCode ? "" : " is-disabled"
+                        }`}
+                        aria-disabled={!canCheckoutWithCode}
+                        onClick={(e) => {
+                          if (!canCheckoutWithCode) e.preventDefault();
+                        }}
+                      >
+                        {betaProgramCopy.inviteCheckoutCta}
+                        <span aria-hidden> →</span>
+                      </Link>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
+            {role === "beta" && inviteChoice === "no" ? (
+              <div
+                className={`esi-beta-program__step ${
+                  betaScheduleReady ? "is-complete" : "is-active"
+                }`}
+              >
+                <div className="esi-beta-program__step-head">
+                  <span className="esi-beta-program__step-num">
+                    {stepNum(6, betaScheduleReady)}
+                  </span>
                   <div>
                     <p className="esi-beta-program__step-title">{copy.betaTestTitle}</p>
                     <p className="esi-beta-program__step-lede">{copy.betaTestLede}</p>
@@ -377,15 +549,13 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
               </div>
             ) : null}
 
-            {roleReady && betaScheduleReady ? (
+            {roleReady && toolsReady && inviteReady && inviteChoice !== "yes" && betaScheduleReady ? (
               <div className="esi-beta-program__step is-active">
                 <div className="esi-beta-program__step-head">
                   <span className="esi-beta-program__step-num">
-                    {role === "beta" ? "5" : "4"}
+                    {role === "beta" ? "7" : "5"}
                   </span>
-                  <div>
-                    <p className="esi-beta-program__step-title">{copy.confirmTitle}</p>
-                  </div>
+                  <p className="esi-beta-program__step-title">{copy.confirmTitle}</p>
                 </div>
                 <div className="esi-beta-program__step-body">
                   <div className="esi-join-beta__commitment">

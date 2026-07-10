@@ -54,7 +54,7 @@ export const joinBetaProgram = {
   kickoffTitle: "Pick your one-hour kickoff",
   kickoffLede: "Next week, 9am-9pm ET. One hour with the Esi team to get you going.",
   roleTitle: "How do you want in?",
-  roleLede: "Hover a path for details. Confirm to lock it in.",
+  roleLede: "Select a path. Hover for details on the right.",
   betaRoleTitle: "Beta member",
   betaRoleBody: "Use Esi on real work, give feedback, and help shape the product.",
   headLeadRoleTitle: "Paid Head Beta Lead",

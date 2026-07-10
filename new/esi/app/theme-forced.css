@@ -77,7 +77,8 @@ html[data-esi-theme="dark"] {
 }
 
 html[data-esi-theme="light"]:has(.esi-checkout-page),
-html[data-esi-theme="light"]:has(.esi-waitlist-page) {
+html[data-esi-theme="light"]:has(.esi-waitlist-page),
+html[data-esi-theme="light"]:has(.esi-welcome-page) {
   --co-page-bg: #ffffff;
   --co-sum-bg: #f4f4f5;
   --co-sum-fg: #141414;
@@ -98,7 +99,8 @@ html[data-esi-theme="light"]:has(.esi-waitlist-page) {
 }
 
 html[data-esi-theme="dark"]:has(.esi-checkout-page),
-html[data-esi-theme="dark"]:has(.esi-waitlist-page) {
+html[data-esi-theme="dark"]:has(.esi-waitlist-page),
+html[data-esi-theme="dark"]:has(.esi-welcome-page) {
   --co-page-bg: #000000;
   --co-sum-bg: #000000;
   --co-sum-fg: #ffffff;

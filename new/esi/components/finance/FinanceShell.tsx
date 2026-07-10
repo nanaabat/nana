@@ -27,6 +27,7 @@ export function FinanceShell({ children, adminEmail }: Props) {
             <Link href="/finance" aria-current="page">
               Ledger
             </Link>
+            <Link href="/admin?tab=beta_program&panel=payouts">Payouts</Link>
             <Link href="/admin">Admin</Link>
             <Link href="/studio">Studio</Link>
             {adminEmail ? (

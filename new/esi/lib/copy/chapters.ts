@@ -15,7 +15,7 @@ export type ChapterStory = {
 
 export const LANDING_CHAPTERS_INTRO = {
   strong: "Three chapters.",
-  soft: "Inherit from parent. Rejoin the trunk. Fork with license.",
+  soft: "Inherit their CAD files. Rejoin your window. Fork their vault.",
 } as const;
 
 export const LANDING_CHAPTERS: ChapterStory[] = [
@@ -24,20 +24,20 @@ export const LANDING_CHAPTERS: ChapterStory[] = [
     tone: "green",
     railLabel: "Inherit",
     headline: "Inherit.",
-    body: "Branch from any save on the parent line. Geometry, materials, and intent carry forward. Child to grandchild, nothing starts from zero.",
+    body: "Branch from the parent and you inherit their CAD files — geometry, materials, intent. Your branch opens with their work already loaded, not a blank page.",
   },
   {
     id: "rejoin",
     tone: "rose",
     railLabel: "Rejoin",
     headline: "Rejoin.",
-    body: "Peel off the trunk and work solo. Explore a window, a roof, a risky idea with no live tie. When you're ready, merge back. Nothing is lost on either path.",
+    body: "On your branch, work the window alone. When it is ready, rejoin it to the main house. The trunk stays intact until you merge the part back in.",
   },
   {
     id: "fork",
     tone: "violet",
     railLabel: "Fork",
     headline: "Fork.",
-    body: "Build on their design. Start from a published project on Esi with a clear license. Your work stays protected. Theirs stays cited. Attribution baked into the branch.",
+    body: "Fork someone else's vault — contents and all — then build on top. License stays clear. Attribution travels with the branch.",
   },
 ];

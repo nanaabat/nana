@@ -1,0 +1,10 @@
+Dark CAD software UI screen only, black background, white line art, ESI Time Machine style. No outer marketing page. Title: BRANCH INHERITS FILES.
+
+Story left to right:
+1) PARENT vault: white wireframe house CAD drawing plus a stack of CAD file icons labeled house.3dm materials.3dm intent.json
+2) Center: BRANCH node with arrow labeled INHERIT CAD FILES showing the file icons copying across
+3) YOUR BRANCH: same house.3dm files now open in your workspace (not a blank page) with the inherited house wireframe already loaded
+
+Bottom labels: parent FILES · branch COPY · yours INHERITED
+Footer: BRANCH FROM PARENT. YOU INHERIT THEIR CAD FILES.
+Ultra clean product UI mockup, readable English only, no gibberish, no purple glow.

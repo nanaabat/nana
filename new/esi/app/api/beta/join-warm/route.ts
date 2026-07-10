@@ -1,5 +1,12 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import type { JoinBetaRole, TestWindow } from "@/lib/beta/join-beta-program";
+import {
+  formatToolLabels,
+  labelForCadId,
+  labelForVersioningId,
+  sanitizeCadSoftwares,
+  sanitizeVersioningTools,
+} from "@/lib/beta/design-tools";
 import { insertBetaCodeRequest } from "@/lib/db/beta-code-requests";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import { insertBetaWarmJoin, markWarmJoinEmailsSent } from "@/lib/db/beta-warm-joins";
@@ -49,6 +56,9 @@ export async function POST(request: Request) {
     role?: string;
     bookingId?: string;
     testWindows?: unknown;
+    cadSoftwares?: unknown;
+    versioningTools?: unknown;
+    toolsOther?: string;
   };
 
   try {
@@ -63,6 +73,9 @@ export async function POST(request: Request) {
   const role = body.role?.trim() as JoinBetaRole | undefined;
   const bookingId = body.bookingId?.trim() ?? "";
   const testWindows = parseTestWindows(body.testWindows);
+  const cadSoftwares = sanitizeCadSoftwares(body.cadSoftwares);
+  const versioningTools = sanitizeVersioningTools(body.versioningTools);
+  const toolsOther = body.toolsOther?.trim().slice(0, 500) || null;
 
   if (!name || !isValidEmail(email)) {
     return jsonError(request, 400, {
@@ -86,6 +99,18 @@ export async function POST(request: Request) {
     return jsonError(request, 400, {
       code: "kickoff_required",
       message: "Book your one-hour kickoff first",
+    });
+  }
+  if (!cadSoftwares.length) {
+    return jsonError(request, 400, {
+      code: "cad_required",
+      message: "Select at least one CAD or design app you use",
+    });
+  }
+  if (!versioningTools.length) {
+    return jsonError(request, 400, {
+      code: "versioning_required",
+      message: "Select how you version or sync files today",
     });
   }
   if (role === "beta" && testWindows.length < 1) {
@@ -118,6 +143,9 @@ export async function POST(request: Request) {
     kickoffStartsAt: booking.starts_at,
     kickoffEndsAt: booking.ends_at,
     testWindows: role === "beta" ? testWindows : [],
+    cadSoftwares,
+    versioningTools,
+    toolsOther,
   });
 
   if (!inserted.ok) {
@@ -146,6 +174,9 @@ export async function POST(request: Request) {
       introCallBookedAt: booking.starts_at,
       introBookingId: booking.id,
       introHostEmail: booking.host_email,
+      cadSoftwares,
+      versioningTools,
+      toolsOther,
     });
     codeRequestQueued = codeReq.ok || codeReq.reason === "duplicate";
     if (isResendConfigured() && codeReq.ok) {
@@ -155,6 +186,9 @@ export async function POST(request: Request) {
         introHostEmail: booking.host_email,
         introHostName: hostDisplayName(booking.host_email),
         phone,
+        cadSoftwares: formatToolLabels(cadSoftwares, labelForCadId),
+        versioningTools: formatToolLabels(versioningTools, labelForVersioningId),
+        toolsOther,
       });
     }
   }

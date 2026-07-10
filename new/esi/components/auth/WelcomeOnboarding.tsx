@@ -67,21 +67,21 @@ export function WelcomeOnboarding({
     }
   }
 
+  const cleanHandle = handle.replace(/^@/, "");
+
   return (
-    <form className="esi-signup__welcome-form" onSubmit={submit}>
-      <p className="esi-signup__welcome-preview">
-        Your public URL:{" "}
-        <strong>
-          esi.design/@{handle.replace(/^@/, "") || "your-handle"}
-        </strong>
+    <form className="esi-welcome-page__form" onSubmit={submit}>
+      <p className="esi-welcome-page__url">
+        Your public URL: <strong>esi.design/@{cleanHandle || "your-handle"}</strong>
       </p>
 
-      <label className="esi-signup__field">
-        <span>Handle</span>
-        <div className="esi-signup__handle-input">
+      <label className="esi-checkout-split__field esi-checkout-split__field--plain">
+        <span className="esi-welcome-page__label">Handle</span>
+        <div className="esi-welcome-page__handle">
           <span aria-hidden>@</span>
           <input
-            value={handle.replace(/^@/, "")}
+            className="esi-checkout-split__input"
+            value={cleanHandle}
             onChange={(e) => setHandle(e.target.value.replace(/^@/, ""))}
             required
             minLength={3}
@@ -92,35 +92,51 @@ export function WelcomeOnboarding({
         </div>
       </label>
 
-      <label className="esi-signup__field">
-        <span>Display name</span>
-        <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required maxLength={80} />
-      </label>
-
-      <label className="esi-signup__field">
-        <span>Profile photo</span>
+      <label className="esi-checkout-split__field esi-checkout-split__field--plain">
+        <span className="esi-welcome-page__label">Display name</span>
         <input
-          type="file"
-          accept="image/*"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-              if (typeof reader.result === "string") setAvatarPreview(reader.result);
-            };
-            reader.readAsDataURL(file);
-          }}
+          className="esi-checkout-split__input"
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+          required
+          maxLength={80}
         />
-        {avatarPreview ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={avatarPreview} alt="" className="esi-signup__avatar-preview" />
-        ) : null}
       </label>
 
-      <label className="esi-signup__field">
-        <span>Tagline</span>
+      <div className="esi-checkout-split__field esi-checkout-split__field--plain">
+        <span className="esi-welcome-page__label">Profile photo</span>
+        <div className="esi-welcome-page__photo">
+          <div className="esi-welcome-page__photo-preview" aria-hidden>
+            {avatarPreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarPreview} alt="" />
+            ) : (
+              <span>{(displayName.trim()[0] || cleanHandle[0] || "?").toUpperCase()}</span>
+            )}
+          </div>
+          <label className="esi-welcome-page__photo-pick">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  if (typeof reader.result === "string") setAvatarPreview(reader.result);
+                };
+                reader.readAsDataURL(file);
+              }}
+            />
+            <span>{avatarPreview ? "Change photo" : "Upload photo"}</span>
+          </label>
+        </div>
+      </div>
+
+      <label className="esi-checkout-split__field esi-checkout-split__field--plain">
+        <span className="esi-welcome-page__label">Tagline</span>
         <input
+          className="esi-checkout-split__input"
           value={tagline}
           onChange={(e) => setTagline(e.target.value)}
           placeholder="Live builds · real moments · public portfolio"
@@ -128,18 +144,24 @@ export function WelcomeOnboarding({
         />
       </label>
 
-      <label className="esi-signup__field">
-        <span>Bio</span>
-        <textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={500} />
+      <label className="esi-checkout-split__field esi-checkout-split__field--plain">
+        <span className="esi-welcome-page__label">Bio</span>
+        <textarea
+          className="esi-checkout-split__input esi-welcome-page__bio"
+          rows={3}
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          maxLength={500}
+        />
       </label>
 
-      {error ? <p className="esi-signup__error">{error}</p> : null}
+      {error ? <p className="esi-checkout-split__error">{error}</p> : null}
 
-      <button type="submit" className="esi-signup__submit" disabled={saving}>
+      <button type="submit" className="esi-checkout-split__submit" disabled={saving}>
         {saving ? "Saving…" : FREE_SIGNUP.welcome.submit}
       </button>
 
-      <p className="esi-signup__hint">
+      <p className="esi-welcome-page__hint">
         You can edit this anytime in <Link href="/account/profile">Settings</Link>. Next up: your
         dashboard — Free and Pro both include it.
       </p>

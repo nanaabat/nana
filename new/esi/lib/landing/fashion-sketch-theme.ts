@@ -20,17 +20,19 @@ export function fashionSketchPalette(): FashionSketchPalette {
       ink: "rgba(245, 245, 247, 0.92)",
       inkLight: "rgba(245, 245, 247, 0.38)",
       label: "rgba(161, 161, 166, 0.92)",
-      fillPaper: "rgba(255, 255, 255, 0.08)",
-      paper: "#1c1c1e",
-      gridLine: "rgba(255, 255, 255, 0.065)",
+      fillPaper: "transparent",
+      /* Transparent — only ink strokes; site monitor is the background */
+      paper: null,
+      gridLine: "transparent",
     };
   }
   return {
     ink: "#2c2c2c",
     inkLight: "rgba(44,44,44,0.32)",
     label: "rgba(44,44,44,0.5)",
-    fillPaper: "#f6f2ea",
-    paper: "#f6f2ea",
+    fillPaper: "transparent",
+    /* Transparent on light too — no paper fill behind strokes */
+    paper: null,
     gridLine: "transparent",
   };
 }

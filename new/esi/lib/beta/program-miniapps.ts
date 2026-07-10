@@ -146,6 +146,15 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
     audience: "admins",
   },
   {
+    id: "company-finance",
+    title: "Company finance",
+    blurb: "Standalone expenses, burn/runway, seed prep, and fundraising milestones.",
+    href: "/finance",
+    visibility: "private",
+    audience: "admins",
+    external: true,
+  },
+  {
     id: "lead-payouts",
     title: "Lead payouts",
     blurb: "Accrue and mark paid; posts payroll to Finance.",

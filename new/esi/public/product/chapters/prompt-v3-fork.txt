@@ -1,0 +1,24 @@
+Portrait 3:4 vertical CAD software UI screen, black background, white line art, ESI Time Machine style. Fill the full tall frame — designed to sit inside an iPad portrait display. No outer marketing page chrome.
+
+VERTICAL STORY top to bottom with MORE DETAIL:
+
+TOP — THEIR PUBLISHED VAULT:
+- Large vault folder icon packed with contents
+- File tree: house.3dm, drawings/, materials/, schedule.pdf, layers/
+- Small isometric house wireframe of their published design
+- Labels: THEIR VAULT · PUBLISHED ON ESI · FULL CONTENTS
+
+MIDDLE — FORK WITH LICENSE:
+- FORK node with LICENSE seal / badge
+- Arrows showing vault contents transferring downward
+- Caption: FORK VAULT · KEEP CONTENTS · CITE SOURCE
+
+BOTTOM — YOUR VAULT BUILD ON TOP:
+- Your vault folder receiving their files plus new work
+- House wireframe with a clear new extension / second volume added on the side
+- File chips: house.3dm (inherited) + extension.3dm (yours)
+- Red accent banner: ATTRIBUTION BY BRANCH
+- Label: YOUR VAULT · BUILD ON TOP · CITED
+
+Footer strip: FORK ANOTHER PERSONS VAULT. KEEP CONTENTS. BUILD ON TOP.
+Ultra clean product UI, readable English only, no gibberish, no purple glow, portrait composition.

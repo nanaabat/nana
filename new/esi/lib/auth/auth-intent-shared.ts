@@ -1,4 +1,5 @@
-/** Whether the auth attempt was started from signup or login. */
+/** Client-safe auth intent helpers (no next/headers). */
+
 export const AUTH_INTENT_COOKIE = "esi_auth_intent";
 export type AuthIntent = "signup" | "login";
 
@@ -10,7 +11,7 @@ export function parseAuthIntent(raw: string | null | undefined): AuthIntent | nu
   return null;
 }
 
-/** Cookie attributes for browser-set intent (LoginForm) and server set. */
+/** Cookie attributes for document.cookie fallback in the browser. */
 export function authIntentCookieOptions(secure: boolean) {
   return {
     path: "/",
