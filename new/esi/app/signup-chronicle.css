@@ -2324,10 +2324,10 @@
 }
 
 .iii-feed__card {
-  background: var(--iii-card);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 1.05rem;
-  padding: 0.9rem 0.9rem 1rem;
+  background: #121214;
+  border: 0;
+  border-radius: 1.15rem;
+  padding: 0.95rem 0.95rem 1.05rem;
   animation: iii-card-in 0.7s var(--iii-ease) both;
 }
 
@@ -2378,20 +2378,21 @@
 
 .iii-feed__who-text {
   display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
   min-width: 0;
-  flex-wrap: wrap;
 }
 
 .iii-feed__handle {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 650;
   color: var(--iii-ink);
+  line-height: 1.15;
 }
 
 .iii-feed__time-inline {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--iii-ink-faint);
 }
 
@@ -2458,19 +2459,19 @@
   background: transparent;
   color: var(--iii-ink);
   font-family: var(--iii-font-ui);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   padding: 0;
-  margin: 0 0 0.65rem 1.55rem;
+  margin: 0 0 0.7rem 1.55rem;
   cursor: pointer;
 }
 
 .iii-feed__process-row {
   display: grid;
-  grid-template-columns: 1.1rem minmax(0, 1fr);
-  gap: 0.7rem;
+  grid-template-columns: 0.95rem minmax(0, 1fr);
+  gap: 0.75rem;
   align-items: center;
 }
 
@@ -2479,8 +2480,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 4.5rem;
-  padding: 0.15rem 0;
+  min-height: 3.6rem;
+  padding: 0.1rem 0;
 }
 
 .iii-feed__vrail-step {
@@ -2490,34 +2491,34 @@
 }
 
 .iii-feed__vdot {
-  width: 0.38rem;
-  height: 0.38rem;
+  width: 0.42rem;
+  height: 0.42rem;
   border-radius: 999px;
-  border: 0;
+  border: 1.5px solid rgba(244, 244, 245, 0.55);
   padding: 0;
-  background: rgba(244, 244, 245, 0.28);
+  background: transparent;
   cursor: pointer;
   flex: 0 0 auto;
-  transition: background 0.2s var(--iii-ease), transform 0.2s var(--iii-ease);
+  transition: background 0.2s var(--iii-ease), border-color 0.2s var(--iii-ease), transform 0.2s var(--iii-ease);
 }
 
 .iii-feed__vdot.is-on {
   background: #fff;
-  transform: scale(1.2);
+  border-color: #fff;
+  transform: scale(1.05);
 }
 
 .iii-feed__vline {
   width: 1px;
-  height: 0.55rem;
-  background: rgba(244, 244, 245, 0.28);
+  height: 0.48rem;
+  background: rgba(244, 244, 245, 0.35);
 }
 
-.iii-feed__vline--long {
-  height: 1.1rem;
-}
-
-.iii-feed__vdot--soft {
-  opacity: 0.7;
+.iii-feed__link {
+  width: 0.75rem;
+  height: 1px;
+  background: rgba(244, 244, 245, 0.65);
+  flex: 0 0 auto;
 }
 
 .iii-feed__strip {

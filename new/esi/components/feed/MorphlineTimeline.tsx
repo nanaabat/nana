@@ -245,7 +245,12 @@ function ProcessCard({
             <span className="iii-feed__time-inline">{relativeWhen(thread.latestAt)}</span>
           </div>
         </div>
-        <button type="button" className="iii-feed__menu" aria-label="More" onClick={() => setOpenDetail((v) => !v)}>
+        <button
+          type="button"
+          className="iii-feed__menu"
+          aria-label="More"
+          onClick={() => setOpenDetail((v) => !v)}
+        >
           ···
         </button>
       </header>
@@ -355,35 +360,33 @@ function ProcessCard({
         </button>
       </div>
 
-      {cover?.caption ? (
+      {cover?.caption && openDetail ? (
         <p className="iii-feed__caption">
           {profileHandle ? <strong>@{profileHandle} </strong> : null}
           {cover.caption}
         </p>
       ) : null}
 
-      <div className="iii-feed__actions">
-        <button type="button" className="iii-feed__action" onClick={() => setOpenDetail((v) => !v)}>
-          {openDetail ? "Close timeline" : "Trace timeline"}
-        </button>
-        {vaultHref ? (
-          <Link href={vaultHref} className="iii-feed__action iii-feed__action--ghost">
-            Full line
-          </Link>
-        ) : null}
-      </div>
-
       {openDetail ? (
-        <TimelineRail
-          events={laneEvents}
-          focusId={focusId}
-          onFocus={setFocusId}
-          laneLabel={lane === "process" ? "Process" : "Behind"}
-          isOwner={isOwner}
-          onDelete={onDelete}
-          onMediaPositionChange={onMediaPositionChange}
-          ratioCss={ratio.css}
-        />
+        <>
+          <div className="iii-feed__actions">
+            {vaultHref ? (
+              <Link href={vaultHref} className="iii-feed__action iii-feed__action--ghost">
+                Full line
+              </Link>
+            ) : null}
+          </div>
+          <TimelineRail
+            events={laneEvents}
+            focusId={focusId}
+            onFocus={setFocusId}
+            laneLabel={lane === "process" ? "Process" : "Behind"}
+            isOwner={isOwner}
+            onDelete={onDelete}
+            onMediaPositionChange={onMediaPositionChange}
+            ratioCss={ratio.css}
+          />
+        </>
       ) : null}
     </article>
   );

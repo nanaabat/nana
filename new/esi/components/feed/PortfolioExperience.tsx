@@ -142,7 +142,7 @@ export function PortfolioExperience({
       {isPublic ? <div className="esi-public-profile__ambient" aria-hidden /> : null}
 
       {isPublic ? (
-        <header className="esi-public-profile__header">
+        <header className="esi-public-profile__header esi-public-profile__header--iii">
           <Link href="/" className="esi-public-profile__brand" aria-label={`${MORPHO_BRAND.app} home`}>
             {MORPHO_BRAND.app}
           </Link>
@@ -210,7 +210,7 @@ export function PortfolioExperience({
         ) : null}
 
         <section aria-labelledby="portfolio-feed-heading">
-          <h2 id="portfolio-feed-heading" className="esi-public-profile__feed-title">
+          <h2 id="portfolio-feed-heading" className="sr-only">
             {isPublic ? "II.I" : "Feed"}
           </h2>
           {composer}
