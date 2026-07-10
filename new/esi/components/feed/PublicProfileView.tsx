@@ -1,4 +1,5 @@
-import { PortfolioExperience } from "@/components/feed/PortfolioExperience";
+import { Ii1DesktopShell } from "@/components/feed/Ii1DesktopShell";
+import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
@@ -11,8 +12,12 @@ type PublicProfileViewProps = {
   pulsePublic?: boolean;
   pulse?: PublicPulseSummary | null;
   vaultLinkOverride?: string;
+  initialSavedIds?: string[];
+  initialLikedIds?: string[];
+  pinnedProjectIds?: string[];
 };
 
+/** Every account (free or paid) gets the GitHub × Instagram hybrid profile. */
 export function PublicProfileView({
   profile,
   privateProfile,
@@ -21,19 +26,24 @@ export function PublicProfileView({
   isOwner = false,
   pulsePublic = false,
   pulse = null,
-  vaultLinkOverride,
+  initialSavedIds,
+  initialLikedIds,
+  pinnedProjectIds,
 }: PublicProfileViewProps) {
   return (
-    <PortfolioExperience
-      profile={profile}
-      privateProfile={privateProfile}
-      moments={moments}
-      publicProjects={publicProjects}
-      isOwner={isOwner}
-      pulsePublic={pulsePublic}
-      pulse={pulse}
-      vaultLinkOverride={vaultLinkOverride}
-      variant="public"
-    />
+    <Ii1DesktopShell active={isOwner ? "profile" : "explore"}>
+      <Ii1ProfileView
+        profile={profile}
+        privateProfile={privateProfile}
+        moments={moments}
+        publicProjects={publicProjects}
+        isOwner={isOwner}
+        pulse={pulse}
+        pulsePublic={pulsePublic}
+        initialSavedIds={initialSavedIds}
+        initialLikedIds={initialLikedIds}
+        pinnedProjectIds={pinnedProjectIds}
+      />
+    </Ii1DesktopShell>
   );
 }
