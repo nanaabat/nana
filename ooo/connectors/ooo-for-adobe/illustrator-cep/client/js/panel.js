@@ -1,5 +1,6 @@
 /* global CSInterface */
 (function () {
+  var ECHO_PANEL_VERSION = "1.2.5";
   var cs = new CSInterface();
   var ENGINE_PROFILE = "OOO-ECHO-r1";
   var PROTOCOL = "1.0.0-mvp";
@@ -16,6 +17,8 @@
     timelineHead: null,
     genesisRecordId: null,
     connectedDocumentPath: null,
+    connectedDocumentName: null,
+    connectedDocumentKey: null,
     landEnabled: true,
     suppressCapture: false,
   };
@@ -159,11 +162,48 @@
   var oooClient = null;
   var esiConfig = null;
 
+  function readConfigFromNode() {
+    try {
+      var fs = require("fs");
+      var path = require("path");
+      var home = process.env.USERPROFILE || process.env.HOME || "";
+      var candidates = [];
+      if (home) candidates.push(path.join(home, ".esi", "config.json"));
+      try {
+        if (window.__adobe_cep__ && window.__adobe_cep__.getSystemPath) {
+          var extPath = window.__adobe_cep__.getSystemPath("extension");
+          candidates.push(path.join(extPath, "esi-config.json"));
+        }
+      } catch (e) {}
+      for (var i = 0; i < candidates.length; i++) {
+        var p = candidates[i];
+        if (!fs.existsSync(p)) continue;
+        var raw = fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "").trim();
+        if (!raw || raw.charAt(0) !== "{") continue;
+        var cfg = JSON.parse(raw);
+        if (cfg.appUrl && cfg.accessToken) return cfg;
+      }
+    } catch (e) {}
+    return null;
+  }
+
   function loadEsiConfig() {
+    var fromNode = readConfigFromNode();
+    if (fromNode) {
+      esiConfig = fromNode;
+      return Promise.resolve(fromNode);
+    }
     return evalHostNoArgs("echoReadEsiConfig").then(function (raw) {
-      if (!raw || raw.indexOf("{") !== 0) throw new Error("Run Echo Setup first (/echo).");
-      esiConfig = JSON.parse(raw);
-      return esiConfig;
+      if (!raw) throw new Error("Run Echo Setup first (/echo).");
+      var trimmed = String(raw).replace(/^\uFEFF/, "").trim();
+      if (trimmed.charAt(0) !== "{") throw new Error("Run Echo Setup first (/echo).");
+      var parsed = JSON.parse(trimmed);
+      if (parsed.error) throw new Error("Run Echo Setup first (/echo).");
+      if (!parsed.appUrl || !parsed.accessToken) {
+        throw new Error("Echo Setup incomplete - re-download from /echo");
+      }
+      esiConfig = parsed;
+      return parsed;
     });
   }
 
@@ -256,19 +296,47 @@
     };
   }
 
-  function buildLabel(moves, creates, removed) {
-    if (moves.length === 1 && creates.length === 0 && removed.length === 0) {
+  function buildLabel(moves, creates, removed, reshapes) {
+    reshapes = reshapes || [];
+    if (reshapes.length === 1 && moves.length === 0 && creates.length === 0 && removed.length === 0) {
+      return "Reshape: " + reshapes[0].label;
+    }
+    if (moves.length === 1 && creates.length === 0 && removed.length === 0 && reshapes.length === 0) {
       return "Move: " + moves[0].label;
     }
-    if (creates.length === 1 && moves.length === 0 && removed.length === 0) {
+    if (creates.length === 1 && moves.length === 0 && removed.length === 0 && reshapes.length === 0) {
       return "Create: " + creates[0].label;
     }
-    if (removed.length === 1 && moves.length === 0 && creates.length === 0) return "Delete path";
+    if (removed.length === 1 && moves.length === 0 && creates.length === 0 && reshapes.length === 0) {
+      return "Delete: " + (removed[0].label || "object");
+    }
     var parts = [];
-    if (moves.length) parts.push("move " + moves.length);
     if (creates.length) parts.push("create " + creates.length);
-    if (removed.length) parts.push("remove " + removed.length);
+    if (moves.length) parts.push("move " + moves.length);
+    if (reshapes.length) parts.push("reshape " + reshapes.length);
+    if (removed.length) parts.push("delete " + removed.length);
     return "Edit (" + parts.join(", ") + ")";
+  }
+
+  function actionRecord(projectId, recordId, predecessor, label) {
+    return {
+      id: recordId,
+      project_id: projectId,
+      timeline_id: timelineId,
+      predecessors: [predecessor],
+      timestamp: isoNow(),
+      transaction: { kind: "atomic", label: label },
+      provenance: { actor: "illustrator-user", tool: "illustrator" },
+      status: "confirmed",
+    };
+  }
+
+  var lastHistoryRefresh = 0;
+  function maybeRefreshHistory(force) {
+    var now = Date.now();
+    if (!force && now - lastHistoryRefresh < 400) return Promise.resolve();
+    lastHistoryRefresh = now;
+    return refreshHistory();
   }
 
   function linkVault(vaultId, title) {
@@ -298,6 +366,124 @@
     } catch (e) {
       return null;
     }
+  }
+
+  function documentKeyFromDoc(doc) {
+    if (!doc) return "";
+    if (doc.key) return normalizeDocumentKey(doc.key);
+    if (doc.path) return normalizeDocumentKey(doc.path);
+    return "unsaved:" + (doc.name || "document");
+  }
+
+  function normalizeDocumentKey(key) {
+    if (!key) return "";
+    if (String(key).indexOf("unsaved:") === 0) return String(key);
+    return normalizeDocPath(key);
+  }
+
+  function echoAnchorStoreDir() {
+    var path = require("path");
+    var home = process.env.USERPROFILE || process.env.HOME || "";
+    return path.join(home, ".esi", "echo-illustrator");
+  }
+
+  function echoAnchorFileName(key) {
+    var crypto = require("crypto");
+    var normalized = normalizeDocumentKey(key);
+    if (normalized.indexOf("unsaved:") === 0) {
+      return normalized.replace(/[^a-zA-Z0-9._-]/g, "_") + ".json";
+    }
+    return "file-" + crypto.createHash("sha1").update(normalized).digest("hex").slice(0, 20) + ".json";
+  }
+
+  function readLocalAnchor(key) {
+    try {
+      var fs = require("fs");
+      var path = require("path");
+      var file = path.join(echoAnchorStoreDir(), "anchors", echoAnchorFileName(key));
+      if (!fs.existsSync(file)) return null;
+      var raw = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").trim();
+      return parseAnchor(raw);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeLocalAnchor(key, anchor) {
+    var fs = require("fs");
+    var path = require("path");
+    var dir = path.join(echoAnchorStoreDir(), "anchors");
+    fs.mkdirSync(dir, { recursive: true });
+    var file = path.join(dir, echoAnchorFileName(key));
+    fs.writeFileSync(file, JSON.stringify(anchor, null, 2), "utf8");
+  }
+
+  function writeActiveSession(doc, anchor) {
+    try {
+      var fs = require("fs");
+      var path = require("path");
+      var dir = echoAnchorStoreDir();
+      fs.mkdirSync(dir, { recursive: true });
+      var payload = {
+        document_key: documentKeyFromDoc(doc),
+        document_name: doc.name || "document",
+        host_path: doc.path || null,
+        unsaved: !doc.path,
+        vault_id: anchor.vault_id,
+        ooo_endpoint: anchor.ooo_endpoint,
+        last_synced_record_id: anchor.last_synced_record_id || null,
+        updated_at: isoNow(),
+      };
+      fs.writeFileSync(path.join(dir, "active-session.json"), JSON.stringify(payload, null, 2), "utf8");
+    } catch (e) {}
+  }
+
+  function readAnchorForDocument(doc) {
+    var key = documentKeyFromDoc(doc);
+    var local = readLocalAnchor(key);
+    if (local) return Promise.resolve(local);
+    if (!doc.path) return Promise.resolve(null);
+    return evalHost("echoReadAnchor", doc.path).then(function (anchorJson) {
+      if (!anchorJson) return null;
+      return parseAnchor(anchorJson);
+    });
+  }
+
+  function writeAnchorForDocument(doc, anchor) {
+    var key = documentKeyFromDoc(doc);
+    anchor.document_key = key;
+    anchor.host_name = doc.name || "document";
+    anchor.host_path = doc.path || null;
+    anchor.unsaved = !doc.path;
+    writeLocalAnchor(key, anchor);
+    writeActiveSession(doc, anchor);
+    if (!doc.path) return Promise.resolve({ ok: true, storage: "local" });
+    return evalHost("echoWriteAnchor", [doc.path, JSON.stringify(anchor, null, 2)]).then(function (raw) {
+      var result = JSON.parse(raw);
+      if (result.error) throw new Error(result.error);
+      return result;
+    });
+  }
+
+  function maybeMigrateSavedDocument(doc) {
+    var currentKey = documentKeyFromDoc(doc);
+    if (!state.connectedDocumentKey || currentKey === state.connectedDocumentKey) return Promise.resolve();
+    if (state.connectedDocumentKey.indexOf("unsaved:") !== 0 || !doc.path) return Promise.resolve();
+    state.connectedDocumentKey = currentKey;
+    state.connectedDocumentPath = doc.path;
+    if (!state.projectId || !oooClient) return Promise.resolve();
+    var anchor = {
+      vault_id: state.projectId,
+      ooo_endpoint: oooClient.baseUrl,
+      protocol: PROTOCOL,
+      engine_profile_id: ENGINE_PROFILE,
+      host_path: doc.path,
+      host_name: doc.name,
+      document_key: currentKey,
+      unsaved: false,
+      last_synced_record_id: state.timelineHead,
+    };
+    return writeAnchorForDocument(doc, anchor);
   }
 
   function formatTime(iso) {
@@ -343,10 +529,101 @@
     if (latestBtn) latestBtn.disabled = !connected || !state.timelineHead || !state.landEnabled;
   }
 
+  function trackedCount() {
+    return Object.keys(tracked).length;
+  }
+
+  function statusConnected(extra) {
+    var bits = [
+      "Connected",
+      trackedCount() + " object(s) tracked",
+      state.connectedDocumentKey && state.connectedDocumentKey.indexOf("unsaved:") === 0
+        ? "unsaved doc"
+        : "capturing edits",
+    ];
+    if (extra) bits.push(extra);
+    setStatus(bits.join(" · "));
+  }
+
+  function historyIsGenesisOnly(history) {
+    if (!history || !history.entries || history.entries.length === 0) return true;
+    if (history.entries.length === 1) {
+      var label = (history.entries[0].label || "").toLowerCase();
+      return label.indexOf("genesis") >= 0;
+    }
+    return false;
+  }
+
+  function submitInitialSnapshot() {
+    if (!oooClient || !state.projectId || !state.timelineHead) return Promise.resolve(false);
+    var items = [];
+    Object.keys(tracked).forEach(function (uuid) {
+      items.push(tracked[uuid]);
+    });
+    if (items.length === 0) return Promise.resolve(false);
+    captureSubmitting = true;
+    var creates = items.map(function (t) {
+      return {
+        nodeId: t.nodeId,
+        uuid: t.uuid,
+        label: t.label,
+        kind: t.kind || "PathItem",
+        geometricClass: t.geometricClass || "curve",
+        matrix: t.matrix,
+      };
+    });
+    var recordId = mintRecordId();
+    var label =
+      creates.length === 1
+        ? "Create: " + creates[0].label
+        : "Open: " + creates.length + " objects";
+    var record = spatialBatch(
+      state.projectId,
+      recordId,
+      state.timelineHead,
+      [],
+      creates,
+      [],
+      label,
+    );
+    return oooClient
+      .submitRecord(state.projectId, record)
+      .then(function (submitted) {
+        state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
+        return true;
+      })
+      .finally(function () {
+        captureSubmitting = false;
+      });
+  }
+
+  function normalizeDocPath(path) {
+    if (!path) return "";
+    return String(path).replace(/\\/g, "/").toLowerCase();
+  }
+
+  function verifyActiveDocument() {
+    return evalHostNoArgs("echoGetDocInfo").then(function (raw) {
+      var doc = JSON.parse(raw);
+      if (doc.error === "no_doc") throw new Error("No open document.");
+      return maybeMigrateSavedDocument(doc).then(function () {
+        if (!state.connectedDocumentKey) return doc;
+        var current = documentKeyFromDoc(doc);
+        if (current !== state.connectedDocumentKey) {
+          stopCapture();
+          throw new Error("Switched document - click Connect on this file.");
+        }
+        return doc;
+      });
+    });
+  }
+
   function startCapture() {
     stopCapture();
     captureTimer = setInterval(function () {
-      pollOnce().catch(function () {});
+      pollOnce().catch(function (err) {
+        setStatus("Capture: " + (err.message || String(err)));
+      });
     }, POLL_MS);
   }
 
@@ -360,7 +637,8 @@
   function baselinePaths() {
     return evalHostNoArgs("echoListPaths").then(function (raw) {
       var paths = JSON.parse(raw);
-      if (paths.error) return;
+      if (paths.error) throw new Error("Could not read artwork: " + paths.error);
+      if (!(paths instanceof Array)) throw new Error("Could not read artwork from document.");
       var chain = Promise.resolve();
       paths.forEach(function (p) {
         chain = chain.then(function () {
@@ -369,13 +647,18 @@
             tracked[p.uuid] = {
               uuid: p.uuid,
               label: p.label,
+              kind: p.kind || "PathItem",
+              geometricClass: p.geometricClass || "curve",
               matrix: oooMatrix,
+              geometrySig: p.geometrySig || "",
               nodeId: resolved.node_id,
             };
           });
         });
       });
-      return chain;
+      return chain.then(function () {
+        return paths.length;
+      });
     });
   }
 
@@ -384,14 +667,19 @@
       return Promise.resolve();
     }
     if (!state.timelineHead) return Promise.resolve();
-    return evalHostNoArgs("echoListPaths")
+    return verifyActiveDocument()
+      .then(function () {
+        return evalHostNoArgs("echoListPaths");
+      })
       .then(function (raw) {
         var paths = JSON.parse(raw);
-        if (paths.error) return;
+        if (paths.error) throw new Error("Artwork scan failed: " + paths.error);
+        if (!(paths instanceof Array)) return;
         var seen = {};
         var moves = [];
         var creates = [];
         var removed = [];
+        var reshapes = [];
         var removedUuids = [];
         paths.forEach(function (p) {
           seen[p.uuid] = true;
@@ -402,12 +690,15 @@
               uuid: p.uuid,
               label: p.label,
               matrix: oooMatrix,
-              kind: "PathItem",
-              geometricClass: "curve",
+              kind: p.kind || "PathItem",
+              geometricClass: p.geometricClass || "curve",
+              geometrySig: p.geometrySig || "",
             });
             return;
           }
-          if (!matricesEqual(t.matrix, oooMatrix)) {
+          var matrixChanged = !matricesEqual(t.matrix, oooMatrix);
+          var geometryChanged = (p.geometrySig || "") !== (t.geometrySig || "");
+          if (matrixChanged) {
             moves.push({
               nodeId: t.nodeId,
               oldMatrix: t.matrix,
@@ -416,14 +707,25 @@
             });
             t.matrix = oooMatrix;
           }
+          if (geometryChanged && !matrixChanged) {
+            reshapes.push({ label: t.label, nodeId: t.nodeId });
+          }
+          if (geometryChanged) t.geometrySig = p.geometrySig;
         });
         Object.keys(tracked).forEach(function (uuid) {
           if (!seen[uuid]) {
-            removed.push(tracked[uuid].nodeId);
+            removed.push({ nodeId: tracked[uuid].nodeId, label: tracked[uuid].label });
             removedUuids.push(uuid);
           }
         });
-        if (moves.length === 0 && creates.length === 0 && removed.length === 0) return;
+        if (
+          moves.length === 0 &&
+          creates.length === 0 &&
+          removed.length === 0 &&
+          reshapes.length === 0
+        ) {
+          return;
+        }
         captureSubmitting = true;
         var createChain = Promise.resolve();
         creates.forEach(function (c) {
@@ -433,7 +735,9 @@
               tracked[c.uuid] = {
                 uuid: c.uuid,
                 label: c.label,
+                kind: c.kind || "PathItem",
                 matrix: c.matrix,
+                geometrySig: c.geometrySig || "",
                 nodeId: resolved.node_id,
               };
             });
@@ -441,21 +745,35 @@
         });
         return createChain.then(function () {
           var recordId = mintRecordId();
-          var label = buildLabel(moves, creates, removed);
-          var record = spatialBatch(
-            state.projectId,
-            recordId,
-            state.timelineHead,
-            moves,
-            creates,
-            removed,
-            label,
-          );
+          var label = buildLabel(moves, creates, removed, reshapes);
+          var removedIds = removed.map(function (r) {
+            return r.nodeId;
+          });
+          var record;
+          if (
+            reshapes.length > 0 &&
+            moves.length === 0 &&
+            creates.length === 0 &&
+            removed.length === 0
+          ) {
+            record = actionRecord(state.projectId, recordId, state.timelineHead, label);
+          } else {
+            record = spatialBatch(
+              state.projectId,
+              recordId,
+              state.timelineHead,
+              moves,
+              creates,
+              removedIds,
+              label,
+            );
+          }
           return oooClient.submitRecord(state.projectId, record).then(function (submitted) {
             state.timelineHead = submitted.timeline_head || submitted.record_id || recordId;
             removedUuids.forEach(function (uuid) {
               delete tracked[uuid];
             });
+            return maybeRefreshHistory(true);
           });
         });
       })
@@ -466,7 +784,7 @@
 
   function refreshHistory() {
     if (!oooClient || !state.projectId) {
-      setStatus("Not connected - save your .ai file, then click Connect.");
+      setStatus("Not connected - open a document and click Connect.");
       renderHistory([]);
       updateButtons();
       return Promise.resolve();
@@ -475,12 +793,7 @@
       .getHistory(state.projectId, timelineId)
       .then(function (history) {
         state.timelineHead = history.timeline_head || state.timelineHead;
-        setStatus(
-          "Connected - " +
-            history.entries.length +
-            " moment(s), head " +
-            (state.timelineHead || "-"),
-        );
+        statusConnected(history.entries.length + " moment(s)");
         renderHistory(history.entries || []);
         updateButtons();
       })
@@ -555,17 +868,15 @@
       .then(function (raw) {
         var doc = JSON.parse(raw);
         if (doc.error === "no_doc") throw new Error("Open a document first.");
-        if (!doc.saved || !doc.path) throw new Error("Save the document first (.ai file required).");
-        state.connectedDocumentPath = doc.path;
+        state.connectedDocumentPath = doc.path || null;
+        state.connectedDocumentName = doc.name || "";
+        state.connectedDocumentKey = documentKeyFromDoc(doc);
         var projectId = null;
         var anchorEndpoint = null;
-        return evalHost("echoReadAnchor", doc.path).then(function (anchorJson) {
-          if (anchorJson) {
-            var anchor = parseAnchor(anchorJson);
-            if (anchor && anchor.vault_id) {
-              projectId = anchor.vault_id;
-              anchorEndpoint = anchor.ooo_endpoint;
-            }
+        return readAnchorForDocument(doc).then(function (anchor) {
+          if (anchor && anchor.vault_id) {
+            projectId = anchor.vault_id;
+            anchorEndpoint = anchor.ooo_endpoint;
           }
           if (anchorEndpoint) {
             oooClient.setBaseAddress(anchorEndpoint);
@@ -589,7 +900,10 @@
         return chain.then(function (pid) {
           state.projectId = pid;
           tracked = {};
+          var historyRef = { entries: [], genesisOnly: true };
           return oooClient.getHistory(pid, timelineId).then(function (history) {
+            historyRef.entries = history.entries || [];
+            historyRef.genesisOnly = historyIsGenesisOnly(history);
             var head =
               history.timeline_head ||
               (history.entries.length > 0
@@ -601,37 +915,46 @@
                 head = submitted.timeline_head || genesisId;
                 state.genesisRecordId = genesisId;
                 state.timelineHead = head;
-                return { pid: pid, doc: doc, head: head };
+                historyRef.genesisOnly = true;
+                return { pid: pid, doc: doc, head: head, genesisOnly: true };
               });
             }
             state.timelineHead = head;
             state.genesisRecordId = history.entries.length > 0 ? history.entries[0].record_id : head;
-            return { pid: pid, doc: doc, head: head };
+            return { pid: pid, doc: doc, head: head, genesisOnly: historyRef.genesisOnly };
           });
         });
       })
       .then(function (ctx) {
-        return baselinePaths().then(function () {
-          return linkVault(ctx.pid, ctx.doc.name).then(function (link) {
-            var anchor = {
-              vault_id: ctx.pid,
-              ooo_endpoint: oooClient.baseUrl,
-              protocol: PROTOCOL,
-              engine_profile_id: ENGINE_PROFILE,
-              esi_project_url: link && link.esi_project_url ? link.esi_project_url : null,
-              host_path: state.connectedDocumentPath,
-              last_synced_record_id: ctx.head,
-            };
-            return evalHost("echoWriteAnchor", [
-              state.connectedDocumentPath,
-              JSON.stringify(anchor, null, 2),
-            ]);
+        return baselinePaths().then(function (pathCount) {
+          var afterBaseline = Promise.resolve();
+          if (ctx.genesisOnly && pathCount > 0) {
+            afterBaseline = submitInitialSnapshot();
+          }
+          return afterBaseline.then(function () {
+            return linkVault(ctx.pid, ctx.doc.name).then(function (link) {
+              var anchor = {
+                vault_id: ctx.pid,
+                ooo_endpoint: oooClient.baseUrl,
+                protocol: PROTOCOL,
+                engine_profile_id: ENGINE_PROFILE,
+                esi_project_url: link && link.esi_project_url ? link.esi_project_url : null,
+                host_path: state.connectedDocumentPath,
+                host_name: ctx.doc.name,
+                document_key: state.connectedDocumentKey,
+                unsaved: !ctx.doc.path,
+                last_synced_record_id: state.timelineHead,
+              };
+              return writeAnchorForDocument(ctx.doc, anchor);
+            });
           });
         });
       })
       .then(function () {
         startCapture();
-        return state.projectId;
+        return pollOnce().then(function () {
+          return state.projectId;
+        });
       });
   }
 
@@ -640,7 +963,7 @@
     if (btn) btn.disabled = true;
     connectDocument()
       .then(function (projectId) {
-        setStatus("Connected to " + projectId);
+        statusConnected("vault " + projectId);
         return refreshHistory();
       })
       .catch(function (err) {
@@ -659,14 +982,15 @@
       })
       .then(function (raw) {
         var doc = JSON.parse(raw);
-        if (!doc.saved || !doc.path) return false;
-        return evalHost("echoReadAnchor", doc.path).then(function (anchorJson) {
-          if (!anchorJson) return false;
-          var anchor = parseAnchor(anchorJson);
+        if (doc.error === "no_doc") return false;
+        var docKey = documentKeyFromDoc(doc);
+        return readAnchorForDocument(doc).then(function (anchor) {
           if (!anchor || !anchor.vault_id) return false;
           if (anchor.ooo_endpoint) oooClient.setBaseAddress(anchor.ooo_endpoint);
           state.projectId = anchor.vault_id;
-          state.connectedDocumentPath = doc.path;
+          state.connectedDocumentPath = doc.path || null;
+          state.connectedDocumentName = doc.name || "";
+          state.connectedDocumentKey = docKey;
           return ensureEsiSession()
             .then(function () {
               return oooClient.getHistory(anchor.vault_id, timelineId);
@@ -675,11 +999,18 @@
               state.timelineHead = history.timeline_head || null;
               state.genesisRecordId =
                 history.entries.length > 0 ? history.entries[0].record_id : state.timelineHead;
-              return baselinePaths();
+              var genesisOnly = historyIsGenesisOnly(history);
+              return baselinePaths().then(function (pathCount) {
+                if (genesisOnly && pathCount > 0) {
+                  return submitInitialSnapshot();
+                }
+              });
             })
             .then(function () {
               startCapture();
-              return true;
+              return pollOnce().then(function () {
+                return true;
+              });
             });
         });
       })
@@ -721,12 +1052,34 @@
       });
   });
 
+  function scrollHistory(delta) {
+    var list = $("history");
+    if (!list) return;
+    list.scrollTop = Math.max(0, Math.min(list.scrollHeight - list.clientHeight, list.scrollTop + delta));
+  }
+
+  var scrollUp = $("btn-scroll-up");
+  var scrollDown = $("btn-scroll-down");
+  if (scrollUp) {
+    scrollUp.addEventListener("click", function () {
+      scrollHistory(-72);
+    });
+  }
+  if (scrollDown) {
+    scrollDown.addEventListener("click", function () {
+      scrollHistory(72);
+    });
+  }
+
+  var verEl = $("panel-version");
+  if (verEl) verEl.textContent = "v" + ECHO_PANEL_VERSION;
+
   tryAutoConnect().then(function (ok) {
     if (ok) {
       setStatus("Auto-connected from vault anchor.");
       refreshHistory();
     } else {
-      setStatus("Save your .ai file, then click Connect. Window > Extensions > OOO History");
+      setStatus("Open a document, then click Connect. Unsaved files are OK.");
       updateButtons();
     }
   });
