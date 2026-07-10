@@ -315,7 +315,9 @@ function mapMomentRow(raw: Record<string, unknown>): ProfileMoment {
     raw.media_object_position != null ? String(raw.media_object_position) : "50% 50%";
   const [pos, ratioRaw] = packed.split("|");
   const viewRatio =
-    ratioRaw === "portrait" || ratioRaw === "landscape" ? ratioRaw : undefined;
+    ratioRaw === "portrait" || ratioRaw === "landscape" || ratioRaw === "story"
+      ? ratioRaw
+      : undefined;
   return {
     id: String(raw.id),
     kind: raw.kind as ProfileMoment["kind"],
@@ -369,7 +371,9 @@ export async function createProfileMoment(input: {
 
   const pos = input.mediaObjectPosition ?? "50% 50%";
   const packed =
-    input.viewRatio === "portrait" || input.viewRatio === "landscape"
+    input.viewRatio === "portrait" ||
+    input.viewRatio === "landscape" ||
+    input.viewRatio === "story"
       ? `${pos}|${input.viewRatio}`
       : pos;
 

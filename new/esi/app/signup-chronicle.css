@@ -2413,7 +2413,7 @@
   overflow: hidden;
   background: #0a0a0b;
   cursor: pointer;
-  /* Ratio set inline from III_VIEW_RATIOS — Instagram 4:5 or 1.91:1 */
+  /* Ratio set inline from III_VIEW_RATIOS — 4:5 / 1.91:1 / 9:16 */
   max-height: none;
 }
 
@@ -2529,12 +2529,9 @@
 }
 
 .iii-feed__thumb {
-  width: 3.35rem;
-  height: 3.35rem;
-  aspect-ratio: 1 / 1;
   border: 0;
   padding: 0;
-  border-radius: 0.35rem;
+  border-radius: 0.28rem;
   overflow: hidden;
   background: #0e0e10;
   cursor: pointer;
@@ -2542,6 +2539,7 @@
   opacity: 0.78;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
   transition: opacity 0.2s var(--iii-ease), box-shadow 0.2s var(--iii-ease);
+  /* size + aspect-ratio set inline — mini of locked II.I post ratio */
 }
 
 .iii-feed__thumb.is-on {

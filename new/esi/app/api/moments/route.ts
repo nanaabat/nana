@@ -39,7 +39,11 @@ export async function POST(request: Request) {
     const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
     const viewRatioRaw = String(form.get("viewRatio") ?? "").trim();
     const viewRatio =
-      viewRatioRaw === "portrait" || viewRatioRaw === "landscape" ? viewRatioRaw : undefined;
+      viewRatioRaw === "portrait" ||
+      viewRatioRaw === "landscape" ||
+      viewRatioRaw === "story"
+        ? viewRatioRaw
+        : undefined;
     const file = form.get("file");
 
     if (!caption) {

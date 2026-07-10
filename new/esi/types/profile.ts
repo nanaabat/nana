@@ -7,7 +7,7 @@ export type MomentKind = "media" | "project" | "live" | "behind";
 export type MomentMediaKind = "photo" | "video";
 
 /** II.I locked frame for a process — set by the first big media posted. */
-export type IiiViewRatio = "portrait" | "landscape";
+export type IiiViewRatio = "portrait" | "landscape" | "story";
 
 export interface ProfileMoment {
   id: string;

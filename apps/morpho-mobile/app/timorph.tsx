@@ -27,7 +27,7 @@ export default function TimorphScreen() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [caption, setCaption] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
-  const [viewRatio, setViewRatio] = useState<"portrait" | "landscape">("landscape");
+  const [viewRatio, setViewRatio] = useState<"portrait" | "landscape" | "story">("landscape");
   const [lane, setLane] = useState<"media" | "behind">("media");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,14 +123,25 @@ export default function TimorphScreen() {
       {picked ? (
         <Image
           source={{ uri: picked.uri }}
-          style={[styles.preview, viewRatio === "landscape" ? styles.previewLandscape : styles.previewPortrait]}
+          style={[
+            styles.preview,
+            viewRatio === "landscape"
+              ? styles.previewLandscape
+              : viewRatio === "story"
+                ? styles.previewStory
+                : styles.previewPortrait,
+          ]}
           resizeMode="cover"
         />
       ) : (
         <View
           style={[
             styles.placeholder,
-            viewRatio === "landscape" ? styles.previewLandscape : styles.previewPortrait,
+            viewRatio === "landscape"
+              ? styles.previewLandscape
+              : viewRatio === "story"
+                ? styles.previewStory
+                : styles.previewPortrait,
           ]}
         >
           <Text style={styles.placeholderText}>No media yet</Text>
@@ -152,13 +163,19 @@ export default function TimorphScreen() {
           style={[styles.chip, viewRatio === "portrait" && styles.chipOn]}
           onPress={() => setViewRatio("portrait")}
         >
-          <Text style={[styles.chipText, viewRatio === "portrait" && styles.chipTextOn]}>Portrait 4:5</Text>
+          <Text style={[styles.chipText, viewRatio === "portrait" && styles.chipTextOn]}>4:5</Text>
         </Pressable>
         <Pressable
           style={[styles.chip, viewRatio === "landscape" && styles.chipOn]}
           onPress={() => setViewRatio("landscape")}
         >
-          <Text style={[styles.chipText, viewRatio === "landscape" && styles.chipTextOn]}>Landscape 1.91:1</Text>
+          <Text style={[styles.chipText, viewRatio === "landscape" && styles.chipTextOn]}>1.91:1</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.chip, viewRatio === "story" && styles.chipOn]}
+          onPress={() => setViewRatio("story")}
+        >
+          <Text style={[styles.chipText, viewRatio === "story" && styles.chipTextOn]}>9:16</Text>
         </Pressable>
       </View>
 
@@ -228,6 +245,7 @@ const styles = StyleSheet.create({
   preview: { width: "100%", borderRadius: 8, marginVertical: 8 },
   previewPortrait: { aspectRatio: 4 / 5 },
   previewLandscape: { aspectRatio: 1.91 },
+  previewStory: { aspectRatio: 9 / 16, maxHeight: 360, alignSelf: "center", width: "55%" },
   placeholder: {
     width: "100%",
     borderRadius: 8,

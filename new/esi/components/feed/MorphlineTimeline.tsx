@@ -8,7 +8,7 @@ import {
   mediaKindLabel,
   type MorphlineThread,
 } from "@/lib/portfolio/build-morphline-threads";
-import { III_VIEW_RATIOS } from "@/lib/copy/ii-i-ratios";
+import { III_VIEW_RATIOS, processThumbBox } from "@/lib/copy/ii-i-ratios";
 import { isSyntheticProjectMoment } from "@/lib/portfolio/build-public-feed";
 import { ChronicleTimelapse } from "@/components/feed/ChronicleTimelapse";
 import { FramedImage } from "@/components/ui/ImageFrameEditor";
@@ -103,6 +103,7 @@ function ProcessCard({
   onMediaPositionChange?: (momentId: string, position: string) => void;
 }) {
   const ratio = III_VIEW_RATIOS[thread.viewRatio];
+  const thumb = processThumbBox(thread.viewRatio);
   const [lane, setLane] = useState<LaneMode>("process");
   const [focusId, setFocusId] = useState<string | null>(
     thread.processEvents[thread.processEvents.length - 1]?.id ??
@@ -165,7 +166,7 @@ function ProcessCard({
         </button>
       </header>
 
-      {/* Big view — Instagram locked ratio (4:5 or 1.91:1); tap edges to step views */}
+      {/* Big view — locked IG ratio (4:5 / 1.91:1 / 9:16); tap edges to step views */}
       <div
         className="iii-feed__hero"
         style={{ aspectRatio: ratio.css }}
@@ -226,6 +227,11 @@ function ProcessCard({
                     <button
                       type="button"
                       className={`iii-feed__thumb${on ? " is-on" : ""}`}
+                      style={{
+                        width: `${thumb.widthRem}rem`,
+                        height: `${thumb.heightRem}rem`,
+                        aspectRatio: thumb.css,
+                      }}
                       onClick={() => setFocusId(event.id)}
                     >
                       <EventMedia event={event} className="iii-feed__thumb-media" />

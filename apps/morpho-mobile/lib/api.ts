@@ -51,7 +51,7 @@ export type TimorphPayload = {
   uri: string;
   mimeType?: string | null;
   fileName?: string | null;
-  viewRatio?: "portrait" | "landscape";
+  viewRatio?: "portrait" | "landscape" | "story";
   kind?: "media" | "behind";
 };
 

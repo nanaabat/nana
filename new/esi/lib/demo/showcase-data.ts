@@ -173,9 +173,9 @@ export const DEMO_PROJECTS: ProjectWithMeta[] = VAULT_SPECS.map((spec, i) => ({
   fork_count: i % 2,
 }));
 
-/** Process chains — landscape hero + linked process strip (liked @ateliermora card). */
+/** Process chains — locked IG ratios; thumbs are minis of the chosen size. */
 export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
-  // Chair lineage — landscape hero, square process thumbs via crop
+  // Chair lineage — landscape hero; thumbs are mini 1.91:1
   {
     id: "demo-chair-1",
     kind: "media",
@@ -296,6 +296,55 @@ export const DEMO_PUBLIC_MOMENTS: ProfileMoment[] = [
     mediaUrl: demoImage("pavilion-site", 1600, 900),
     mediaKind: "photo",
     viewRatio: "landscape",
+  },
+  // Brand system — 9:16 story process (thumbs are mini 9:16)
+  {
+    id: "demo-story-1",
+    kind: "media",
+    visibility: "public",
+    caption: "Type lockup — first vertical frame.",
+    createdAt: daysAgo(7, 11),
+    projectId: "demo-v5",
+    projectTitle: "Brand system",
+    mediaUrl: demoImage("brand-type", 1080, 1920),
+    mediaKind: "photo",
+    viewRatio: "story",
+  },
+  {
+    id: "demo-story-2",
+    kind: "media",
+    visibility: "public",
+    caption: "Color pass on the mark.",
+    createdAt: daysAgo(4, 18),
+    projectId: "demo-v5",
+    projectTitle: "Brand system",
+    mediaUrl: demoImage("brand-mark", 1080, 1920),
+    mediaKind: "photo",
+    viewRatio: "story",
+  },
+  {
+    id: "demo-story-3",
+    kind: "media",
+    visibility: "public",
+    caption: "Motion still from the reel.",
+    createdAt: daysAgo(0, 21),
+    projectId: "demo-v5",
+    projectTitle: "Brand system",
+    mediaUrl: demoImage("brand-reel", 1080, 1920),
+    mediaKind: "photo",
+    viewRatio: "story",
+  },
+  {
+    id: "demo-story-behind",
+    kind: "behind",
+    visibility: "public",
+    caption: "Desk — printouts taped to the wall.",
+    createdAt: daysAgo(3, 13),
+    projectId: "demo-v5",
+    projectTitle: "Brand system",
+    mediaUrl: demoImage("brand-desk", 1080, 1920),
+    mediaKind: "photo",
+    viewRatio: "story",
   },
 ];
 
