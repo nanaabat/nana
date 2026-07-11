@@ -10,6 +10,8 @@ export type Ii1Pin = {
   caption?: string;
   displayName?: string;
   createdAt?: string;
+  /** Public vault / Time Machine project — enables Fork */
+  projectId?: string;
 };
 
 /** Mixed portrait + landscape pins for the II.I search masonry. */
