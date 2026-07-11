@@ -76,17 +76,19 @@ export const joinBetaProgram = {
   inviteCodePlaceholder: "Paste your invite code",
   inviteCheckoutCta: "Continue to checkout",
   inviteRequestNote:
-    "Next: pick your test hours, send the request, and we email your beta code when you are accepted.",
-  betaApplyCodeCta: "Request beta code",
+    "Next: pick your test hours, submit your application, and we email your beta code when you are accepted.",
   confirmTitle: "Your commitment",
-  confirmCta: "Send application",
+  confirmCta: "Submit application",
+  submitHintBeta:
+    "This submits your application and beta code request. After we accept you, the code is emailed to you.",
+  submitHintHeadLead: "This submits your Head Lead application and commitment.",
   successTitle: "You are in",
   successBodyBeta:
-    "Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. When we accept you, your invite code comes by email.",
+    "Application received. Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. When we accept you, your invite code comes by email.",
   successBodyHeadLead:
-    "Commitment and Zoom invite sent (calendar file attached). We will see you at the kickoff hour you booked.",
+    "Application received. Commitment and Zoom invite sent (calendar file attached). We will see you at the kickoff hour you booked.",
   successBody:
-    "Check your email for your commitment and Zoom invite. We will see you at the kickoff hour you booked.",
+    "Application received. Check your email for your commitment and Zoom invite. We will see you at the kickoff hour you booked.",
 } as const;
 
 export const joinBetaRoleDetails: Record<
@@ -130,7 +132,8 @@ export const betaMemberCommitment = {
     "Keep your invite personal. Do not resell or share account access.",
     "Follow fair use and the product limits at /legal/usage-limits.",
   ],
-  hoursNote: "Your test schedule is the weekly hours you choose below. Start with at least one focused hour.",
+  hoursNote:
+    "Your test schedule is the weekly hours you chose above. Start with at least one focused hour.",
   priceNote:
     "After we accept you, your beta invite code is emailed to you. Activate at checkout ($20/mo during beta). As a beta member, you get a discount after product release.",
   closing: "Reply to the commitment email if you need to change your kickoff or test hours.",
