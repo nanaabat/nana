@@ -215,18 +215,10 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
             </a>
           ) : null}
         </div>
-        <aside className="esi-story-card" aria-label="What this invite is about">
+        <aside className="esi-story-card esi-story-card--quote" aria-label="Founder on the pain">
           <p className="esi-story-card__kicker">{copy.storyCard.kicker}</p>
-          <p className="esi-story-card__title">{copy.storyCard.title}</p>
-          <p className="esi-story-card__sub">{copy.storyCard.sub}</p>
-          <ul className="esi-story-card__list">
-            {copy.storyCard.lines.map((line) => (
-              <li key={line.label}>
-                <span>{line.label}</span>
-                <strong>{line.value}</strong>
-              </li>
-            ))}
-          </ul>
+          <blockquote className="esi-story-card__quote">{copy.storyCard.quote}</blockquote>
+          <p className="esi-story-card__attr">{copy.storyCard.attr}</p>
         </aside>
       </div>
 
@@ -432,14 +424,14 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                   <span className="esi-beta-program__step-num">
                     {stepNum(5, Boolean(inviteChoice))}
                   </span>
-                  <p className="esi-beta-program__step-title">{betaProgramCopy.inviteTitle}</p>
+                  <p className="esi-beta-program__step-title">{copy.inviteTitle}</p>
                 </div>
                 <div className="esi-beta-program__step-body">
-                  <p className="esi-beta-program__step-lede">{betaProgramCopy.inviteLede}</p>
+                  <p className="esi-beta-program__step-lede">{copy.inviteLede}</p>
                   <div
                     className="esi-beta-program__choice-row"
                     role="group"
-                    aria-label={betaProgramCopy.inviteTitle}
+                    aria-label={copy.inviteTitle}
                   >
                     <button
                       type="button"
@@ -450,7 +442,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                       disabled={!toolsReady}
                       onClick={() => setInviteChoice("yes")}
                     >
-                      {betaProgramCopy.inviteHaveYes}
+                      {copy.inviteHaveYes}
                     </button>
                     <button
                       type="button"
@@ -461,20 +453,20 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                       disabled={!toolsReady}
                       onClick={() => setInviteChoice("no")}
                     >
-                      {betaProgramCopy.inviteHaveNo}
+                      {copy.inviteHaveNo}
                     </button>
                   </div>
                   {inviteChoice === "yes" ? (
                     <div className="esi-beta-program__invite-code">
                       <label className="esi-careers-field">
                         <span className="esi-careers-field__label">
-                          {betaProgramCopy.inviteCodeLabel}
+                          {copy.inviteCodeLabel}
                         </span>
                         <input
                           type="text"
                           value={inviteCode}
                           onChange={(e) => setInviteCode(e.target.value)}
-                          placeholder={betaProgramCopy.inviteCodePlaceholder}
+                          placeholder={copy.inviteCodePlaceholder}
                           className="esi-careers-field__input"
                           autoComplete="off"
                           spellCheck={false}
@@ -490,10 +482,13 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                           if (!canCheckoutWithCode) e.preventDefault();
                         }}
                       >
-                        {betaProgramCopy.inviteCheckoutCta}
+                        {copy.inviteCheckoutCta}
                         <span aria-hidden> →</span>
                       </Link>
                     </div>
+                  ) : null}
+                  {inviteChoice === "no" ? (
+                    <p className="esi-beta-program__hint">{copy.inviteRequestNote}</p>
                   ) : null}
                 </div>
               </div>
@@ -598,7 +593,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                     </button>
                     {role === "beta" ? (
                       <p className="esi-beta-program__submit-hint">
-                        This sends your commitment and application. After we accept you, the beta
+                        This sends your commitment and beta code request. After we accept you, the
                         code is emailed to you.
                       </p>
                     ) : null}
