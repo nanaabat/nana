@@ -43,18 +43,42 @@ async function listEnv(projectId) {
 }
 
 async function readEnvValue(projectId, envId) {
-  const url = `https://api.vercel.com/v1/env/${envId}?teamId=${TEAM_ID}&decrypt=true`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` } });
-  if (!res.ok) {
-    // Fallback older decrypt path
-    const url2 = `https://api.vercel.com/v9/projects/${projectId}/env/${envId}?teamId=${TEAM_ID}`;
-    const res2 = await fetch(url2, { headers: { Authorization: `Bearer ${TOKEN}` } });
-    if (!res2.ok) throw new Error(`read env failed: ${res.status}/${res2.status}`);
-    const j2 = await res2.json();
-    return j2.value ?? j2.decryptedValue ?? "";
+  const headers = { Authorization: `Bearer ${TOKEN}` };
+  // Project env decrypt: GET /v1/projects/{id}/env/{envId}
+  const urls = [
+    `https://api.vercel.com/v1/projects/${projectId}/env/${envId}?teamId=${TEAM_ID}`,
+    `https://api.vercel.com/v9/projects/${projectId}/env/${envId}?teamId=${TEAM_ID}&decrypt=true`,
+    `https://api.vercel.com/v10/projects/${projectId}/env/${envId}?teamId=${TEAM_ID}&decrypt=true`,
+  ];
+  let lastStatus = 0;
+  for (const url of urls) {
+    const res = await fetch(url, { headers });
+    lastStatus = res.status;
+    if (!res.ok) continue;
+    const j = await res.json();
+    const value = j.value ?? j.decryptedValue ?? "";
+    if (typeof value === "string" && value.trim()) return value;
+    // Log metadata only — never the secret
+    console.log(
+      `decrypt empty via ${url.split("/v")[1]?.slice(0, 12) ?? "?"} type=${j.type ?? "?"} decrypted=${j.decrypted ?? "?"}`,
+    );
   }
-  const j = await res.json();
-  return j.value ?? j.decryptedValue ?? "";
+  // Last resort: list with decrypt=true and find by id
+  const listUrl = `https://api.vercel.com/v10/projects/${projectId}/env?teamId=${TEAM_ID}&decrypt=true`;
+  const listRes = await fetch(listUrl, { headers });
+  if (listRes.ok) {
+    const list = (await listRes.json()).envs ?? [];
+    const row = list.find((e) => e.id === envId);
+    const value = row?.value ?? "";
+    if (typeof value === "string" && value.trim()) return value;
+    console.log(
+      `list-decrypt empty id=${envId} type=${row?.type ?? "?"} hasValue=${Boolean(row?.value)}`,
+    );
+  }
+  if (lastStatus && lastStatus !== 200) {
+    throw new Error(`read env failed: lastStatus=${lastStatus}`);
+  }
+  return "";
 }
 
 async function upsertEnv(projectId, key, value) {
