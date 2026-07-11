@@ -9,6 +9,25 @@ const nextConfig: NextConfig = {
     "/api/rhino/setup/route": ["./data/rhino-beta/**/*"],
   },
   async headers() {
+    const stripeCsp = [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "form-action 'self' https://checkout.stripe.com https://hooks.stripe.com",
+      "img-src 'self' data: blob: https://*.stripe.com https://*.stripe.network",
+      "font-src 'self' data: https://js.stripe.com https://*.stripe.com",
+      "style-src 'self' 'unsafe-inline' https://js.stripe.com https://*.stripe.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://*.stripe.com",
+      "connect-src 'self' https://api.stripe.com https://*.stripe.com https://*.stripe.network https://*.supabase.co wss://*.supabase.co https://*.tryesi.com",
+      "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com https://*.stripe.network",
+      "worker-src 'self' blob:",
+    ].join("; ");
+
+    const stripeCheckoutHeaders = [
+      { key: "Content-Security-Policy", value: stripeCsp },
+    ];
+
     return [
       {
         source: "/:path*",
@@ -16,8 +35,20 @@ const nextConfig: NextConfig = {
           { key: "Accept-CH", value: "Sec-CH-Prefers-Color-Scheme" },
           { key: "Critical-CH", value: "Sec-CH-Prefers-Color-Scheme" },
           { key: "Vary", value: "Sec-CH-Prefers-Color-Scheme" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=(self \"https://js.stripe.com\")",
+          },
         ],
       },
+      { source: "/checkout", headers: stripeCheckoutHeaders },
+      { source: "/checkout/:path*", headers: stripeCheckoutHeaders },
+      { source: "/billing", headers: stripeCheckoutHeaders },
+      { source: "/billing/:path*", headers: stripeCheckoutHeaders },
+      { source: "/account/plan", headers: stripeCheckoutHeaders },
     ];
   },
   async redirects() {

@@ -1,9 +1,12 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import {
+  assertBillingEnvForCheckout,
+  assertCheckoutRateLimit,
+} from "@/lib/billing/checkout-guards";
+import {
   createBetaCheckoutSession,
   createBetaSubscriptionIntent,
-  isStripeConfigured,
 } from "@/lib/billing/stripe";
 
 export async function POST(request: Request) {
@@ -12,10 +15,20 @@ export async function POST(request: Request) {
     return jsonError(request, 401, { code: "unauthorized", message: "Sign in first" });
   }
 
-  if (!isStripeConfigured()) {
+  const billingEnv = assertBillingEnvForCheckout();
+  if (!billingEnv.ok) {
     return jsonError(request, 503, {
-      code: "stripe_not_configured",
-      message: "Billing is not configured yet",
+      code: billingEnv.code,
+      message: billingEnv.message,
+    });
+  }
+
+  try {
+    assertCheckoutRateLimit({ request, userId: user.id });
+  } catch {
+    return jsonError(request, 429, {
+      code: "checkout_rate_limited",
+      message: "Too many checkout attempts. Wait a minute and try again.",
     });
   }
 
@@ -100,6 +113,12 @@ export async function POST(request: Request) {
       return jsonError(request, 503, {
         code: "yearly_not_configured",
         message: "Annual billing is not configured yet choose Monthly or contact support",
+      });
+    }
+    if (msg === "checkout_rate_limited") {
+      return jsonError(request, 429, {
+        code: "checkout_rate_limited",
+        message: "Too many checkout attempts. Wait a minute and try again.",
       });
     }
     return jsonError(request, 500, { code: "checkout_failed", message: "Could not start checkout" });

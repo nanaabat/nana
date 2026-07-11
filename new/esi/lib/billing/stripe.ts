@@ -7,6 +7,7 @@ import {
   resolveCheckoutInvite,
   trackCheckoutStarted,
 } from "@/lib/billing/checkout-invite";
+import { isMissingStripeCustomerError } from "@/lib/billing/checkout-guards";
 import { buildCheckoutPath } from "@/lib/pricing/tiers";
 import {
   applyPriceBuffer,
@@ -53,18 +54,6 @@ type StripeCustomerAddress = {
   line2?: string;
   city?: string;
 };
-
-function isMissingStripeCustomerError(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
-  const e = err as { code?: string; message?: string };
-  if (e.code === "resource_missing") return true;
-  const msg = (e.message ?? "").toLowerCase();
-  return (
-    msg.includes("no such customer") ||
-    (msg.includes("test mode") && msg.includes("live mode")) ||
-    (msg.includes("live mode") && msg.includes("test mode"))
-  );
-}
 
 /**
  * Reuse a stored Stripe customer when it exists in the current key mode
@@ -378,10 +367,11 @@ export async function createBetaSubscriptionIntent(params: {
     ],
     automatic_tax: { enabled: false },
     payment_behavior: "default_incomplete",
+    // Card-only keeps Payment Element simple and avoids wallet iframes
+    // (Cash App / Amazon Pay) covering card inputs in the narrow checkout column.
     payment_settings: {
       save_default_payment_method: "on_subscription",
-      // No payment_method_types restriction → uses the account's default
-      // methods (card, Link, and US bank/ACH with its cash-back incentive).
+      payment_method_types: ["card"],
     },
     expand: ["latest_invoice.payment_intent"],
     metadata: {
