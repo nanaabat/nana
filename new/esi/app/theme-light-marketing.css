@@ -1,6 +1,7 @@
 /**
  * Light theme for dark-first marketing surfaces:
- * careers, join-beta, beta-leads, enterprise, contact-sales, head-lead.
+ * careers, join-beta, beta-leads, enterprise, contact-sales, head-lead,
+ * and company ledger (/q8n4x2 — careers shell + ops-ledger chrome).
  * Dark mode CSS stays as-is; these overrides only apply under data-esi-theme="light".
  */
 
@@ -452,5 +453,105 @@ html[data-esi-theme="light"] {
   .esi-careers-page__sidebar-link.is-active,
   .esi-careers-page__sidebar-link[aria-current="page"] {
     color: var(--esi-signature, #ff5722);
+  }
+
+  /* ─── Company ledger (/q8n4x2) — careers shell is light; ink was still dark-only ─── */
+  .esi-ops-ledger__whoami,
+  .esi-ops-ledger__eyebrow,
+  .esi-ops-ledger__stat-label,
+  .esi-ops-ledger__stat-hint,
+  .esi-ops-ledger__subhead,
+  .esi-ops-ledger__bar-detail,
+  .esi-ops-ledger__proof em,
+  .esi-ops-ledger__row-meta,
+  .esi-ops-ledger__empty,
+  .esi-ops-ledger__meta,
+  .esi-ops-ledger__form label {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  .esi-ops-ledger__title,
+  .esi-ops-ledger__stat-value,
+  .esi-ops-ledger__section-title,
+  .esi-ops-ledger__ladder strong,
+  .esi-ops-ledger__proof strong,
+  .esi-ops-ledger__row-title {
+    color: #1d1d1f;
+  }
+
+  .esi-ops-ledger__lede,
+  .esi-ops-ledger__thesis,
+  .esi-ops-ledger__ladder li,
+  .esi-ops-ledger__bar-meta,
+  .esi-ops-ledger__proof span,
+  .esi-ops-ledger__file input[type="file"] {
+    color: rgba(29, 29, 31, 0.72);
+  }
+
+  .esi-ops-ledger__btn {
+    border-color: rgba(0, 0, 0, 0.14);
+    color: #1d1d1f;
+  }
+
+  .esi-ops-ledger__btn:hover:not(:disabled) {
+    border-color: rgba(0, 0, 0, 0.32);
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  .esi-ops-ledger__btn--accent {
+    border-color: transparent;
+    background: var(--esi-signature, #ff5722);
+    color: #fff;
+  }
+
+  .esi-ops-ledger__msg--error {
+    color: #c62828;
+  }
+
+  .esi-ops-ledger__msg--ok {
+    color: #2e7d32;
+  }
+
+  .esi-ops-ledger__stat,
+  .esi-ops-ledger__ladder li,
+  .esi-ops-ledger__proof li,
+  .esi-ops-ledger__row,
+  .esi-ops-ledger__item {
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-ops-ledger__bar-track {
+    background: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-ops-ledger__tab {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  .esi-ops-ledger__tab.is-active {
+    background: rgba(0, 0, 0, 0.06);
+    color: #1d1d1f;
+  }
+
+  .esi-ops-ledger__row-cta {
+    color: rgba(29, 29, 31, 0.55);
+  }
+
+  .esi-ops-ledger__form input,
+  .esi-ops-ledger__form select,
+  .esi-ops-ledger__form textarea {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+    color: #1d1d1f;
+  }
+
+  .esi-ops-ledger__receipt-thumb {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  .esi-ops-ledger__receipt-preview img {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: rgba(0, 0, 0, 0.04);
   }
 }
