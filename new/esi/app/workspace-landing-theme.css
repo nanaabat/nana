@@ -18,9 +18,10 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
   --esi-surface: #ffffff;
   --esi-surface-elevated: #ffffff;
   --esi-border: transparent;
-  --esi-border-subtle: rgba(0, 0, 0, 0.06);
+  --esi-border-subtle: rgba(0, 0, 0, 0.1);
   --esi-text: #1d1d1f;
-  --esi-text-muted: #6e6e73;
+  /* Stronger than Apple grey #6e6e73 — small Pulse labels need ~7:1 on #f5f5f7 */
+  --esi-text-muted: #48484a;
   --esi-accent: #1d1d1f;
   --esi-accent-hover: #000000;
   --esi-on-accent: #ffffff;
@@ -29,7 +30,15 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
   --esi-pricing-cycle-bg: #ffffff;
   --esi-pricing-cycle-border: transparent;
   --esi-pricing-cycle-active: #ffffff;
-  --esi-pricing-muted: #6e6e73;
+  --esi-pricing-muted: #48484a;
+  /* Pulse heatmap: dark ink on light needs a higher floor than dark theme */
+  --esi-heat-empty: color-mix(in srgb, var(--esi-text) 9%, var(--esi-bg));
+  --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 16%, transparent);
+  --esi-heat-1: color-mix(in srgb, var(--esi-text) 32%, transparent);
+  --esi-heat-2: color-mix(in srgb, var(--esi-text) 48%, transparent);
+  --esi-heat-3: color-mix(in srgb, var(--esi-text) 64%, transparent);
+  --esi-heat-4: color-mix(in srgb, var(--esi-text) 80%, transparent);
+  --esi-heat-5: var(--esi-text);
   --esi-tm-ink-r: 29;
   --esi-tm-ink-g: 29;
   --esi-tm-ink-b: 31;
@@ -59,6 +68,13 @@ html[data-esi-theme="dark"]:has(.esi-workspace) {
   --esi-pricing-cycle-border: transparent;
   --esi-pricing-cycle-active: #222224;
   --esi-pricing-muted: rgba(245, 245, 247, 0.55);
+  --esi-heat-empty: color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg));
+  --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 14%, transparent);
+  --esi-heat-1: color-mix(in srgb, var(--esi-text) 22%, transparent);
+  --esi-heat-2: color-mix(in srgb, var(--esi-text) 40%, transparent);
+  --esi-heat-3: color-mix(in srgb, var(--esi-text) 58%, transparent);
+  --esi-heat-4: color-mix(in srgb, var(--esi-text) 78%, transparent);
+  --esi-heat-5: var(--esi-text);
   --esi-tm-ink-r: 245;
   --esi-tm-ink-g: 245;
   --esi-tm-ink-b: 247;
@@ -110,9 +126,13 @@ html[data-esi-theme="dark"] .esi-workspace__header {
   backdrop-filter: none;
 }
 
-/* No-boundary chrome shade, not hairlines */
+/* No-boundary chrome shade, not hairlines — light needs a stronger tint than dark */
 html:has(.esi-workspace) .esi-workspace__rail {
   border-right: 0;
+  background: color-mix(in srgb, var(--esi-text) 7%, var(--esi-bg));
+}
+
+html[data-esi-theme="dark"]:has(.esi-workspace) .esi-workspace__rail {
   background: color-mix(in srgb, var(--esi-text) 3.5%, var(--esi-bg));
 }
 
@@ -544,9 +564,23 @@ html:has(.esi-workspace) .esi-activity-heatmap__legend {
   color: var(--esi-text-muted);
 }
 
+html:has(.esi-workspace) .esi-activity-cell--none {
+  background: var(--esi-heat-empty);
+  box-shadow: inset 0 0 0 1px var(--esi-heat-empty-ring);
+}
+
+html:has(.esi-workspace) .esi-activity-cell--filled {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
 html:has(.esi-workspace) .esi-pulse__copied {
   font-size: 0.76rem;
   color: var(--esi-text-muted);
+}
+
+/* Stats divider visible when --esi-border is transparent */
+html:has(.esi-workspace) .esi-activity-stats {
+  border-top-color: var(--esi-border-subtle);
 }
 
 /* ─── Profile / settings dual cards ─── */

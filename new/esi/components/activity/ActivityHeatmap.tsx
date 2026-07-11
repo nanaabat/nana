@@ -28,16 +28,16 @@ interface ActivityHeatmapProps {
   fitContainer?: boolean;
 }
 
-/** Monochrome pulse fill scales with --esi-text (works in light + dark workspace). */
+/** Monochrome pulse fill via --esi-heat-* (theme-tuned for light + dark). */
 function heatFill(events: number, maxEvents: number, variant: "default" | "esi"): string {
   if (events <= 0 || maxEvents <= 0) return "";
   if (variant === "esi") {
     if (maxEvents <= 1) {
-      return "color-mix(in srgb, var(--esi-text) 24%, transparent)";
+      return "var(--esi-heat-1)";
     }
     const t = Math.min(1, Math.max(0, (events - 1) / (maxEvents - 1)));
-    const pct = Math.round(20 + t * 80);
-    return `color-mix(in srgb, var(--esi-text) ${pct}%, transparent)`;
+    const level = Math.min(5, Math.max(1, Math.round(1 + t * 4)));
+    return `var(--esi-heat-${level})`;
   }
   const minL = 20;
   const maxL = 58;
@@ -54,6 +54,9 @@ function heatFill(events: number, maxEvents: number, variant: "default" | "esi")
 }
 
 function legendStops(variant: "default" | "esi"): string[] {
+  if (variant === "esi") {
+    return [1, 2, 3, 4, 5].map((level) => `var(--esi-heat-${level})`);
+  }
   const maxE = 6;
   return [1, 2, 3, 4, 5, 6].map((e) => heatFill(e, maxE, variant));
 }
@@ -104,8 +107,8 @@ export function ActivityHeatmap({
   const max = maxCount ?? Math.max(1, ...days.map((d) => d.count));
   const byDate = new Map(days.map((d) => [d.date, d.count]));
 
-  const noneClass =
-    "esi-activity-cell--none bg-transparent ring-1 ring-[var(--esi-border)]";
+  const noneClass = "esi-activity-cell esi-activity-cell--none";
+  const filledClass = "esi-activity-cell esi-activity-cell--filled";
 
   // Expect `days` to already be a contiguous range (from API or deterministic mock).
   // Render as GitHub-style weekly columns (weeks x 7 rows).
@@ -253,8 +256,8 @@ export function ActivityHeatmap({
                 return (
                   <div key={cell.date} className="group relative">
                     <div
-                      className={`esi-activity-cell h-3 w-3 rounded-sm ring-1 transition group-hover:ring-2 group-hover:ring-[color-mix(in_srgb,var(--esi-text)_35%,transparent)] group-hover:ring-offset-2 group-hover:ring-offset-[var(--esi-bg)] ${
-                        fill ? "ring-[var(--esi-border)]" : noneClass
+                      className={`h-3 w-3 rounded-sm transition group-hover:ring-2 group-hover:ring-[color-mix(in_srgb,var(--esi-text)_35%,transparent)] group-hover:ring-offset-2 group-hover:ring-offset-[var(--esi-bg)] ${
+                        fill ? filledClass : noneClass
                       }`}
                       style={fill ? { backgroundColor: fill } : undefined}
                       title={`${cell.date}`}
@@ -283,7 +286,7 @@ export function ActivityHeatmap({
           {stops.map((bg, i) => (
             <span
               key={i}
-              className="h-3 w-3 rounded-sm ring-1 ring-[var(--esi-border)]"
+              className="esi-activity-cell esi-activity-cell--filled h-3 w-3 rounded-sm"
               style={{ backgroundColor: bg }}
             />
           ))}
