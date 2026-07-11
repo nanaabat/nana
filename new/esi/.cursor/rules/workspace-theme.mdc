@@ -30,7 +30,7 @@ Signed-in pages use `.esi-workspace` + `html[data-esi-theme="light|dark"]` (OS-s
 | `--esi-border-subtle` | `rgba(0,0,0,0.1)` | `rgba(255,255,255,0.06)` |
 | `--esi-accent` | `#1d1d1f` | `#f5f5f7` |
 | `--esi-on-accent` | `#ffffff` | `#1a1a1c` |
-| `--esi-heat-empty` … `--esi-heat-5` | Darker ink ramp (32%→100%) | Lighter ink ramp (22%→100%) |
+| `--esi-heat-empty` … `--esi-heat-5` | Darker ink ramp (38%→100%), empty 14% | Lighter ink ramp (22%→100%) |
 | `--esi-workspace-radius-sm` | `0.55rem` | `0.55rem` |
 | `--esi-workspace-radius-lg` | `0.9rem` | `0.9rem` |
 

@@ -7859,3 +7859,14 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   white-space: nowrap;
 }
 
+/* Pulse cells — visible empty/low fills in light (tokens from theme-forced / workspace). */
+.esi-activity-cell--none {
+  background: var(--esi-heat-empty, color-mix(in srgb, var(--esi-text) 12%, var(--esi-bg)));
+  box-shadow: inset 0 0 0 1px
+    var(--esi-heat-empty-ring, color-mix(in srgb, var(--esi-text) 18%, transparent));
+}
+
+.esi-activity-cell--filled {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--esi-text) 10%, transparent);
+}
+
