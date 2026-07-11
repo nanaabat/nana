@@ -2081,7 +2081,10 @@ html[data-esi-theme="light"] .esi-product-shell {
   color-scheme: light;
 }
 
-html[data-esi-theme="light"] .esi-ps[data-product="echo"] {
+html[data-esi-theme="light"] .esi-ps[data-product="echo"],
+html[data-esi-theme="light"] .esi-ps[data-product="orwrd"],
+html[data-esi-theme="light"] .esi-ps[data-product="inum"],
+html[data-esi-theme="light"] .esi-ps[data-product="mist"] {
   --esi-ps-accent: #1d1d1f;
   --esi-ps-accent-soft: rgba(0, 0, 0, 0.06);
   --esi-ps-glow: rgba(0, 0, 0, 0.05);
@@ -2146,11 +2149,141 @@ html[data-esi-theme="light"] .esi-ps__frame,
 html[data-esi-theme="light"] .esi-ps__next-card {
   background: #f5f5f7;
   border-color: rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
 html[data-esi-theme="light"] .esi-ps__next-card:hover {
   border-color: rgba(0, 0, 0, 0.16);
   background: rgba(0, 0, 0, 0.03);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* Scene glyphs were painted white-for-dark; remap to ink on light */
+html[data-esi-theme="light"] .esi-ps__lines span {
+  background: rgba(29, 29, 31, 0.12);
+}
+
+html[data-esi-theme="light"] .esi-ps__lines-now {
+  background: rgba(29, 29, 31, 0.22);
+}
+
+html[data-esi-theme="light"] .esi-ps__trunk,
+html[data-esi-theme="light"] .esi-ps__arm,
+html[data-esi-theme="light"] .esi-ps__rail-track,
+html[data-esi-theme="light"] .esi-ps__cad-arrow,
+html[data-esi-theme="light"] .esi-ps__suggest-dot,
+html[data-esi-theme="light"] .esi-ps__suggest-bar {
+  background: rgba(29, 29, 31, 0.28);
+}
+
+html[data-esi-theme="light"] .esi-ps__arm--b,
+html[data-esi-theme="light"] .esi-ps__rail-fill,
+html[data-esi-theme="light"] .esi-ps__rail-node,
+html[data-esi-theme="light"] .esi-ps__rail-node--mid,
+html[data-esi-theme="light"] .esi-ps__rail-node--now,
+html[data-esi-theme="light"] .esi-ps__dial-hub,
+html[data-esi-theme="light"] .esi-ps__dial-arm,
+html[data-esi-theme="light"] .esi-ps__mist-moment i,
+html[data-esi-theme="light"] .esi-ps__mist-moment span {
+  background: #1d1d1f;
+}
+
+html[data-esi-theme="light"] .esi-ps__rail-node,
+html[data-esi-theme="light"] .esi-ps__rail-node--mid,
+html[data-esi-theme="light"] .esi-ps__rail-node--now,
+html[data-esi-theme="light"] .esi-ps__collab-avatar {
+  border-color: #f5f5f7;
+}
+
+html[data-esi-theme="light"] .esi-ps__rail-node--now {
+  box-shadow: 0 0 0 3px rgba(29, 29, 31, 0.12);
+}
+
+html[data-esi-theme="light"] .esi-ps__tag {
+  border-color: rgba(0, 0, 0, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(29, 29, 31, 0.72);
+}
+
+html[data-esi-theme="light"] .esi-ps__tag--alt {
+  color: #1d1d1f;
+  border-color: rgba(29, 29, 31, 0.35);
+}
+
+html[data-esi-theme="light"] .esi-ps__dial-ring {
+  border-color: rgba(0, 0, 0, 0.16);
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #e8e8ed 72%);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.06);
+}
+
+html[data-esi-theme="light"] .esi-ps__dial-tick {
+  background: rgba(29, 29, 31, 0.35);
+}
+
+html[data-esi-theme="light"] .esi-ps__dial-land {
+  border-color: rgba(0, 0, 0, 0.16);
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d1d1f;
+}
+
+html[data-esi-theme="light"] .esi-ps__cad-app,
+html[data-esi-theme="light"] .esi-ps__model-chip,
+html[data-esi-theme="light"] .esi-ps__ooo-terms li {
+  border-color: rgba(0, 0, 0, 0.14);
+  background: rgba(255, 255, 255, 0.85);
+  color: #1d1d1f;
+}
+
+html[data-esi-theme="light"] .esi-ps__cad-arrow::after {
+  border-left-color: rgba(29, 29, 31, 0.35);
+}
+
+html[data-esi-theme="light"] .esi-ps__collab-avatar {
+  background: #1d1d1f;
+  color: #f5f5f7;
+}
+
+html[data-esi-theme="light"] .esi-ps__collab-avatar--b {
+  background: #86868b;
+  color: #ffffff;
+}
+
+html[data-esi-theme="light"] .esi-ps__mist-pulse {
+  background: radial-gradient(ellipse at 50% 50%, rgba(29, 29, 31, 0.14), transparent 70%);
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+html[data-esi-theme="light"] .esi-ps__ooo-mark,
+html[data-esi-theme="light"] .esi-ps__model-chip {
+  color: #1d1d1f;
+}
+
+html[data-esi-theme="light"] .esi-ps__model-chip--orwrd {
+  border-color: rgba(0, 0, 0, 0.18);
+  background: rgba(0, 0, 0, 0.04);
+  color: #1d1d1f;
+}
+
+html[data-esi-theme="light"] .esi-ps__model-plus::before,
+html[data-esi-theme="light"] .esi-ps__model-plus::after {
+  background: rgba(29, 29, 31, 0.45);
+}
+
+html[data-esi-theme="light"] .esi-ps__suggest-bar--c {
+  background: linear-gradient(90deg, rgba(29, 29, 31, 0.4), rgba(29, 29, 31, 0.18));
+}
+
+html[data-esi-theme="light"] .esi-ps__pillar-link {
+  border-bottom-color: rgba(29, 29, 31, 0.3);
+}
+
+html[data-esi-theme="light"] .esi-ps__pillar-link:hover {
+  border-bottom-color: #1d1d1f;
+}
+
+html[data-esi-theme="light"] .esi-ps__cta-ghost {
+  border-bottom-color: rgba(29, 29, 31, 0.35);
 }
 
