@@ -45,6 +45,17 @@ export const joinBetaProgram = {
   kicker: "Personal invite",
   title: "Join Esi with us",
   lede: "You are on a short list to help end the frustration of losing a design and having to restart. We are building collaboration across design so work stays, teams stay in sync, and design gets closer to everyone. Book a one-hour kickoff next week (9am-9pm ET), choose your path, and we send your commitment.",
+  storyCard: {
+    kicker: "The invite",
+    title: "Never lose work again",
+    sub: "Experiment. Experiment. Experiment.",
+    lines: [
+      { label: "Your kickoff", value: "one focused hour" },
+      { label: "Your path", value: "beta or head lead" },
+      { label: "When it crashes", value: "the line stays" },
+      { label: "What you shape", value: "the product" },
+    ],
+  },
   applyCta: "Book your hour",
   emailLabel: "Your email",
   nameLabel: "Your name",
@@ -68,7 +79,7 @@ export const joinBetaProgram = {
   confirmCta: "Send application",
   successTitle: "You are in",
   successBodyBeta:
-    "Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. When we accept you, your invite code comes from admin@tryesi.com.",
+    "Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. When we accept you, your invite code comes by email.",
   successBodyHeadLead:
     "Commitment and Zoom invite sent (calendar file attached). We will see you at the kickoff hour you booked.",
   successBody:
@@ -85,7 +96,7 @@ export const joinBetaRoleDetails: Record<
       "Book a one-hour kickoff, then commit to weekly test hours that fit you.",
       "Use Esi on real design work: keep every save, collaborate without restarting from zero, and send clear feedback.",
       "Help prove that design memory can be accessible for everyone — this community is the first step.",
-      "Apply for a beta code here. After we accept you, the code is emailed from admin@tryesi.com.",
+      "Apply for a beta code here. After we accept you, the code is emailed to you.",
       "Activate with that code at checkout ($20/mo during beta).",
       "As a beta member, you get a discount after product release.",
     ],
@@ -118,7 +129,7 @@ export const betaMemberCommitment = {
   ],
   hoursNote: "Your test schedule is the weekly hours you choose below. Start with at least one focused hour.",
   priceNote:
-    "After we accept you, your beta invite code is emailed from admin@tryesi.com. Activate at checkout ($20/mo during beta). As a beta member, you get a discount after product release.",
+    "After we accept you, your beta invite code is emailed to you. Activate at checkout ($20/mo during beta). As a beta member, you get a discount after product release.",
   closing: "Reply to the commitment email if you need to change your kickoff or test hours.",
 } as const;
 
