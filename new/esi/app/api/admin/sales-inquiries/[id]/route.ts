@@ -2,6 +2,14 @@ import { env } from "@/config/env";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
 import { isContactSalesTopicId } from "@/lib/contact-sales/contact-sales-content";
+import {
+  getSalesInquiryById,
+  markSalesSlotsSent,
+  updateSalesInquiryAdmin,
+  type SalesInquiryPriority,
+} from "@/lib/db/sales-inquiries";
+import { sendContactSalesSlotsEmail } from "@/lib/email/send-contact-sales-received";
+import { isResendConfigured } from "@/lib/email/resend";
 import { listAvailableIntroSlots } from "@/lib/scheduling/beta-intro-slots";
 import { loadBlockingBookings } from "@/lib/scheduling/slot-service";
 
