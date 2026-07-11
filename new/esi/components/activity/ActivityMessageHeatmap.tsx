@@ -40,10 +40,16 @@ export function ActivityMessageHeatmap({
 
 function messageCellStyle(level: Level): CSSProperties {
   if (level === 0) {
-    return { boxShadow: "inset 0 0 0 1px var(--esi-border)" };
+    return {
+      backgroundColor: "var(--esi-heat-empty)",
+      boxShadow: "inset 0 0 0 1px var(--esi-heat-empty-ring)",
+    };
   }
-  const pct = level === 1 ? 24 : level === 2 ? 52 : 82;
-  return { backgroundColor: `color-mix(in srgb, var(--esi-text) ${pct}%, transparent)` };
+  const heat = level === 1 ? "var(--esi-heat-1)" : level === 2 ? "var(--esi-heat-3)" : "var(--esi-heat-5)";
+  return {
+    backgroundColor: heat,
+    boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--esi-text) 8%, transparent)",
+  };
 }
 
   useEffect(() => {
