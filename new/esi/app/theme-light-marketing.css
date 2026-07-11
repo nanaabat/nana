@@ -370,6 +370,27 @@ html[data-esi-theme="light"] {
   }
 
   /* ─── Legal (careers-shell articles) ─── */
+  .esi-legal-article__intro {
+    background: #f5f5f7;
+    border-color: rgba(0, 0, 0, 0.12);
+    color: #1d1d1f;
+  }
+
+  .esi-legal-article__intro p,
+  .esi-legal-article__intro p + p {
+    color: rgba(29, 29, 31, 0.82);
+  }
+
+  .esi-legal-article .esi-beta-program__booked a {
+    color: var(--esi-signature, #ff5722);
+  }
+
+  .esi-legal-article .esi-careers-role__prose code,
+  .esi-legal-article .esi-beta-program__booked code {
+    background: rgba(0, 0, 0, 0.06);
+    color: #1d1d1f;
+  }
+
   .esi-legal-article__callout {
     border-color: rgba(255, 87, 34, 0.35);
     background: rgba(255, 87, 34, 0.06);
@@ -380,13 +401,19 @@ html[data-esi-theme="light"] {
   }
 
   .esi-legal-article__callout p {
-    color: rgba(29, 29, 31, 0.72);
+    color: rgba(29, 29, 31, 0.82);
   }
 
   .esi-legal-index__eyebrow,
   .esi-changelog-hero__eyebrow,
+  .esi-legal-article__copyright,
+  .esi-legal-index__foot,
+  .esi-legal-index__nav-hint {
+    color: rgba(29, 29, 31, 0.55);
+  }
+
   .esi-legal-article__copyright {
-    color: rgba(29, 29, 31, 0.5);
+    border-top-color: rgba(0, 0, 0, 0.1);
   }
 
   .esi-changelog-index__link,
