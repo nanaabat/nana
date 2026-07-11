@@ -39,6 +39,7 @@ html[data-esi-theme="light"] {
   .esi-careers-hero-grid__invite,
   .esi-careers-hero__invite,
   .esi-enterprise-hero-grid__line,
+  .esi-enterprise-hero-grid__invite,
   .esi-contact-sales-split__line,
   .esi-careers-roles__title,
   .esi-careers-role__title,
@@ -60,7 +61,7 @@ html[data-esi-theme="light"] {
   .esi-beta-program__step-lede,
   .esi-beta-program__hint,
   .esi-head-lead__body {
-    color: rgba(29, 29, 31, 0.72);
+    color: rgba(29, 29, 31, 0.82);
   }
 
   .esi-beta-program__kicker,
@@ -393,26 +394,97 @@ html[data-esi-theme="light"] {
     color: var(--esi-signature, #ff5722);
   }
 
+  /* ─── Enterprise story + close (were still near-white from dark CSS) ─── */
+  .esi-enterprise-story__title,
+  .esi-enterprise-story__item-title,
+  .esi-enterprise-close__title {
+    color: #1d1d1f;
+  }
+
+  .esi-enterprise-story__item-body,
+  .esi-enterprise-close__body {
+    color: rgba(29, 29, 31, 0.82);
+  }
+
+  .esi-enterprise-story__index {
+    color: rgba(29, 29, 31, 0.45);
+  }
+
+  .esi-enterprise-pillars__list {
+    border-top-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-enterprise-close__cta {
+    background: #1d1d1f;
+    color: #ffffff;
+    border-color: #1d1d1f;
+  }
+
+  .esi-enterprise-close__cta:hover {
+    background: #000000;
+    color: #ffffff;
+  }
+
+  .esi-enterprise-close__cta-ghost {
+    color: #1d1d1f;
+    border-bottom-color: rgba(29, 29, 31, 0.35);
+  }
+
+  .esi-enterprise-close__cta-ghost:hover {
+    border-bottom-color: #1d1d1f;
+  }
+
   /* ─── Enterprise / careers visual frames ─── */
   .esi-enterprise-hero-grid__visual-frame {
-    background: #f5f5f7;
-    border-color: rgba(0, 0, 0, 0.1);
+    background:
+      linear-gradient(145deg, rgba(0, 0, 0, 0.03) 0%, transparent 45%),
+      #ebebec;
+    border-color: rgba(0, 0, 0, 0.14);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.06);
+    animation: none;
+  }
+
+  .esi-enterprise-hero-grid__visual-frame.is-live {
+    animation: none;
+    border-color: rgba(0, 0, 0, 0.16);
+  }
+
+  .esi-enterprise-hero-grid__visual-frame.is-live::after {
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      rgba(0, 0, 0, 0.04) 48%,
+      transparent 62%
+    );
   }
 
   .esi-enterprise-hero-grid__visual-tabs span {
-    color: rgba(29, 29, 31, 0.55);
-    background: rgba(0, 0, 0, 0.04);
+    color: rgba(29, 29, 31, 0.62);
+    background: rgba(0, 0, 0, 0.06);
+    border-color: transparent;
   }
 
   .esi-enterprise-hero-grid__visual-tabs span.is-active {
     color: #1d1d1f;
     background: #ffffff;
-    border-color: rgba(0, 0, 0, 0.14);
+    border-color: rgba(0, 0, 0, 0.16);
+  }
+
+  .esi-enterprise-hero-grid__visual-lines span {
+    background: rgba(29, 29, 31, 0.18);
+  }
+
+  .esi-enterprise-hero-grid__visual-frame.is-live .esi-enterprise-hero-grid__visual-lines span {
+    background: linear-gradient(90deg, rgba(29, 29, 31, 0.28), rgba(29, 29, 31, 0.12));
+  }
+
+  .esi-enterprise-hero-grid__visual-caption {
+    color: rgba(29, 29, 31, 0.62);
   }
 
   .esi-enterprise-hero-grid__cta {
     color: #1d1d1f;
-    border-bottom-color: rgba(29, 29, 31, 0.35);
+    border-bottom-color: rgba(29, 29, 31, 0.4);
   }
 
   .esi-enterprise-hero-grid__cta:hover {
@@ -425,16 +497,16 @@ html[data-esi-theme="light"] {
   }
 
   .esi-enterprise-pillar-row__body {
-    color: rgba(29, 29, 31, 0.68);
+    color: rgba(29, 29, 31, 0.78);
   }
 
   .esi-enterprise-pillar-row {
-    border-color: rgba(0, 0, 0, 0.08);
+    border-color: rgba(0, 0, 0, 0.1);
   }
 
   .esi-enterprise-pillar-row__link {
     color: #1d1d1f;
-    border-bottom-color: rgba(29, 29, 31, 0.3);
+    border-bottom-color: rgba(29, 29, 31, 0.35);
   }
 
   .esi-enterprise-pillar-row__link:hover {
