@@ -1,3 +1,5 @@
+**Live agreement:** published at [/legal/head-lead-agreement](/legal/head-lead-agreement). Admins email it from **Beta program → Legal** or automatically when creating a Head Lead on the roster.
+
 # Head Beta Lead — contract brief (paste into legal AI / e-sign)
 
 **Not legal advice.** Use this as a term sheet for counsel or an AI drafting tool, then have a lawyer review before anyone signs.

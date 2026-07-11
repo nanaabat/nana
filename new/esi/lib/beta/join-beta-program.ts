@@ -44,8 +44,7 @@ export function buildTestWindowOptions(): TestWindow[] {
 export const joinBetaProgram = {
   kicker: "Personal invite",
   title: "Join Esi with us",
-  lede: "You are on a short list. Book a one-hour kickoff next week (9am-9pm ET), choose your path, and we send your commitment.",
-  visualCaption: "Kickoff · path · commitment",
+  lede: "You are on a short list to help end the frustration of losing a design and having to restart. We are building collaboration across design so work stays, teams stay in sync, and design gets closer to everyone. Book a one-hour kickoff next week (9am-9pm ET), choose your path, and we send your commitment.",
   applyCta: "Book your hour",
   emailLabel: "Your email",
   nameLabel: "Your name",
@@ -56,9 +55,11 @@ export const joinBetaProgram = {
   roleTitle: "How do you want in?",
   roleLede: "Select a path. Hover for details on the right.",
   betaRoleTitle: "Beta member",
-  betaRoleBody: "Use Esi on real work, give feedback, and help shape the product.",
+  betaRoleBody:
+    "Use Esi on real work so you never lose the line. Give feedback, collaborate easily, and help grow the community that makes design memory accessible for all.",
   headLeadRoleTitle: "Paid Head Beta Lead",
-  headLeadRoleBody: "Own a pod, bring people in, and get paid for results. Work with the founder.",
+  headLeadRoleBody:
+    "Own a pod, bring designers in, and get paid for results. Grow the community that takes us one step closer to design for everyone.",
   betaTestTitle: "When will you test?",
   betaTestLede:
     "Pick the weekly hours that work for you. Commit to at least one hour. More is better.",
@@ -82,7 +83,8 @@ export const joinBetaRoleDetails: Record<
     title: "Beta member",
     points: [
       "Book a one-hour kickoff, then commit to weekly test hours that fit you.",
-      "Use Esi on real design work and send clear feedback.",
+      "Use Esi on real design work: keep every save, collaborate without restarting from zero, and send clear feedback.",
+      "Help prove that design memory can be accessible for everyone — this community is the first step.",
       "Apply for a beta code here. After we accept you, the code is emailed from admin@tryesi.com.",
       "Activate with that code at checkout ($20/mo during beta).",
       "As a beta member, you get a discount after product release.",
@@ -94,6 +96,7 @@ export const joinBetaRoleDetails: Record<
     points: [
       "This is the paid field role: you earn for people you bring and keep active.",
       "Own a pod of up to 100 members and work directly with the founder.",
+      "Grow a community that collaborates across design — so people stop losing work and starting over.",
       "Training week first, then you recruit, onboard, and coach.",
       "You get paid for results. We cover the details when you are ready to start.",
     ],
@@ -105,7 +108,7 @@ export const joinBetaRoleDetails: Record<
 export const betaMemberCommitment = {
   title: "Esi beta member commitment",
   summary:
-    "You are joining Esi as a beta member. You help us ship a better product by using it on real work and telling us what breaks.",
+    "You are joining Esi as a beta member. You help us end the cycle of lost designs and restarts by using the product on real work, collaborating across design, and telling us what breaks — so design memory can become accessible for everyone.",
   pledges: [
     "Show up for your booked one-hour kickoff.",
     "Use Esi on real design work during the test hours you pick.",
@@ -123,7 +126,7 @@ export const betaMemberCommitment = {
 export const headLeadJoinCommitment = {
   title: "Esi Paid Head Beta Lead commitment",
   summary:
-    "You are joining as a Paid Head Beta Lead. You own a pod, bring designers and studios into Esi, get paid for results, and work directly with the founder.",
+    "You are joining as a Paid Head Beta Lead. You own a pod, bring designers and studios into Esi, grow the community that makes collaboration and durable design memory possible, get paid for results, and work directly with the founder.",
   pledges: [
     "Show up for your booked one-hour kickoff.",
     "Complete training week so you can pitch, onboard, and run a pod.",

@@ -9,6 +9,8 @@ import {
   type HeadLeadPayoutPolicy,
   type HeadLeadStatus,
 } from "@/lib/db/head-lead-payouts";
+import { sendHeadLeadAgreementEmail } from "@/lib/email/send-head-lead-agreement-email";
+import { isResendConfigured } from "@/lib/email/resend";
 
 export async function GET(request: Request) {
   const admin = await getAdminUserOrNull();
@@ -39,6 +41,8 @@ export async function POST(request: Request) {
     id?: string;
     patch?: Partial<CreateHeadLeadInput> & { status?: HeadLeadStatus };
     period_month?: string;
+    /** When creating a lead, email the Head Lead contract (default true). */
+    send_agreement?: boolean;
   };
   try {
     body = await request.json();
@@ -78,7 +82,38 @@ export async function POST(request: Request) {
       }
     }
     const item = await createHeadLead(body.lead, admin.id);
-    return jsonOk(request, { item }, { status: 201 });
+    const shouldSend = body.send_agreement !== false;
+    let agreement_email_id: string | null = null;
+    let agreement_email_error: string | null = null;
+
+    if (shouldSend) {
+      if (!isResendConfigured()) {
+        agreement_email_error = "email_not_configured";
+      } else {
+        const emailResult = await sendHeadLeadAgreementEmail({
+          to: item.email,
+          name: item.display_name,
+          cohortId: item.cohort_id,
+          payoutPolicy: item.payout_policy,
+        });
+        if (emailResult.ok) {
+          agreement_email_id = emailResult.id;
+        } else {
+          agreement_email_error = emailResult.detail ?? emailResult.reason;
+        }
+      }
+    }
+
+    return jsonOk(
+      request,
+      {
+        item,
+        agreement_email_id,
+        agreement_email_error,
+        agreement_sent: Boolean(agreement_email_id),
+      },
+      { status: 201 },
+    );
   } catch (e) {
     return jsonError(request, 400, {
       code: "head_leads_action_failed",

@@ -19,6 +19,7 @@ function checkoutUrl(inviteCode: string): string {
 
 function buildHtml(input: BetaInviteEmailInput): string {
   const checkout = checkoutUrl(input.inviteCode);
+  const agreement = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/legal/beta-agreement`;
   return `<!DOCTYPE html>
 <html>
 <body style="font-family: Georgia, 'Times New Roman', serif; color: #1a1a1a; line-height: 1.6; max-width: 560px; margin: 0 auto; padding: 32px 24px;">
@@ -28,6 +29,7 @@ function buildHtml(input: BetaInviteEmailInput): string {
   <p style="font-size: 22px; font-weight: 600; letter-spacing: 0.06em; margin: 24px 0;">${input.inviteCode}</p>
   <p><a href="${checkout}" style="display: inline-block; background: #1a1a1a; color: #fff; text-decoration: none; padding: 12px 20px; border-radius: 999px;">Begin checkout →</a></p>
   <p style="font-size: 14px; color: #555;">Or paste the code at checkout: <a href="${checkout}">${checkout}</a></p>
+  <p style="font-size: 14px; color: #555;">Please also read the <a href="${agreement}">Beta Program Agreement</a> (confidentiality &amp; trade secrets). A copy is emailed separately.</p>
   <p style="font-size: 13px; color: #888; margin-top: 32px;"> Esi</p>
 </body>
 </html>`;
@@ -35,6 +37,7 @@ function buildHtml(input: BetaInviteEmailInput): string {
 
 function buildText(input: BetaInviteEmailInput): string {
   const checkout = checkoutUrl(input.inviteCode);
+  const agreement = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/legal/beta-agreement`;
   return `You're in Esi Beta
 
 You've been accepted into the Esi Beta program.
@@ -42,6 +45,8 @@ You've been accepted into the Esi Beta program.
 Your invite code: ${input.inviteCode}
 
 Begin checkout: ${checkout}
+
+Beta Program Agreement (confidentiality): ${agreement}
 
  Esi`;
 }

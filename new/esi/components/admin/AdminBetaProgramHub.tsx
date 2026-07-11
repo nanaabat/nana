@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AdminBetaLegal } from "@/components/admin/AdminBetaLegal";
 import { AdminBetaRequests } from "@/components/admin/AdminBetaRequests";
 import { AdminHeadLeadPayouts } from "@/components/admin/AdminHeadLeadPayouts";
 import { BetaHostCalendarPanel } from "@/components/beta/BetaHostCalendarPanel";
@@ -43,6 +44,10 @@ export function AdminBetaProgramHub({
   const [grantEmail, setGrantEmail] = useState("");
   const [grantMiniapp, setGrantMiniapp] = useState("lead-portal");
   const [grantNote, setGrantNote] = useState("");
+
+  useEffect(() => {
+    setPanel(initialPanel);
+  }, [initialPanel]);
 
   function goPanel(next: ProgramHubPanelId) {
     setPanel(next);
@@ -160,9 +165,9 @@ export function AdminBetaProgramHub({
             July Beta program
           </h2>
           <p className="esi-admin__panel-note">
-            One hub for Head Leads, paid seats, waitlist marketing, invites, calendar, and
-            payouts. Miniapps are <strong>public</strong>, <strong>private</strong> (admins), or{" "}
-            <strong>restricted</strong> (specific people).
+            One hub for Head Leads, paid seats, waitlist marketing, invites, legal contracts,
+            calendar, and payouts. Miniapps are <strong>public</strong>, <strong>private</strong>{" "}
+            (admins), or <strong>restricted</strong> (specific people).
           </p>
 
           <div className="esi-admin-finance__seed-grid" style={{ marginTop: "1.25rem" }}>
@@ -291,6 +296,8 @@ export function AdminBetaProgramHub({
       {panel === "invites" ? (
         <AdminBetaRequests adminEmail={adminEmail} embedded />
       ) : null}
+
+      {panel === "legal" ? <AdminBetaLegal adminEmail={adminEmail} /> : null}
 
       {panel === "calendar" ? (
         isHost ? (
