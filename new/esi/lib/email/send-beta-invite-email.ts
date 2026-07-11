@@ -50,7 +50,7 @@ Begin checkout: ${checkout}
 export async function sendBetaInviteEmail(input: BetaInviteEmailInput): Promise<BetaInviteEmailResult> {
   return sendResendEmail({
     to: [input.to],
-    subject: "You're in your Esi Beta invite code",
+    subject: "You're in — your Esi beta invite code",
     html: buildHtml(input),
     text: buildText(input),
   });

@@ -166,6 +166,9 @@ export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProp
             <p className="esi-admin__lede">{active.blurb}</p>
           </div>
           <div className="esi-admin__hero-actions">
+            <Link href="/admin/application" className="esi-admin__refresh">
+              Applications inbox →
+            </Link>
             <Link href={OPS_LEDGER_PATH} className="esi-admin__refresh">
               Open ledger →
             </Link>
