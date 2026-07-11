@@ -51,6 +51,7 @@ export function FounderQuoteCard({
         >
           {quote}
         </blockquote>
+        <p className="esi-founder-quote-card__attr">Founder, T</p>
       </div>
     </div>
   );
