@@ -9,10 +9,21 @@ type Props = {
   enter: number;
   screenOn: number;
   zoom: number;
+  /** Light-mode silver chassis + black screen for game story */
+  light?: boolean;
   children: ReactNode;
 };
 
-export function NeoLaptopShell({ lidOpen, cameraYaw, cameraTilt, enter, screenOn, zoom, children }: Props) {
+export function NeoLaptopShell({
+  lidOpen,
+  cameraYaw,
+  cameraTilt,
+  enter,
+  screenOn,
+  zoom,
+  light = false,
+  children,
+}: Props) {
   const style = {
     "--neo-lid-open": lidOpen,
     "--neo-yaw": cameraYaw,
@@ -27,7 +38,16 @@ export function NeoLaptopShell({ lidOpen, cameraYaw, cameraTilt, enter, screenOn
 
   return (
     <div
-      className={`esi-neo-laptop${closed ? " is-closed" : ""}${screenOn > 0.1 ? " is-screen-on" : ""}${facingUser ? " is-facing-user" : ""}${zoom > 0.35 ? " is-zooming" : ""}`}
+      className={[
+        "esi-neo-laptop",
+        light ? "esi-neo-laptop--light" : "",
+        closed ? "is-closed" : "",
+        screenOn > 0.1 ? "is-screen-on" : "",
+        facingUser ? "is-facing-user" : "",
+        zoom > 0.35 ? "is-zooming" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={style}
       aria-hidden
     >
@@ -92,4 +112,3 @@ export function NeoLaptopShell({ lidOpen, cameraYaw, cameraTilt, enter, screenOn
     </div>
   );
 }
-

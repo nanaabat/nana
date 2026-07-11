@@ -55,6 +55,10 @@ export function NeoFeatureStage({ progress }: Props) {
   const capV80 = clamp01(seg(p, 0.48, 0.56) * (1 - seg(p, 0.58, 0.66)));
   const capCompare = clamp01(seg(p, 0.6, 0.7) * (1 - seg(p, 0.9, 0.98)));
 
+  /* Light laptop: keep lid open + screen lit so purple-screen story never blanks */
+  const deviceScreenOn = isDark ? screenOn : Math.max(screenOn, 0.85);
+  const deviceLidOpen = isDark ? lidOpen : Math.max(lidOpen, 0.92);
+
   const stageStyle = isDark
     ? ({
         "--neo-enter": enter,
@@ -67,10 +71,10 @@ export function NeoFeatureStage({ progress }: Props) {
       } as CSSProperties)
     : ({
         "--neo-enter": enter,
-        "--neo-lid-open": lidOpen,
-        "--neo-yaw": cameraYaw,
+        "--neo-lid-open": deviceLidOpen,
+        "--neo-yaw": Math.max(cameraYaw, 0.9),
         "--neo-tilt": cameraTilt,
-        "--neo-screen": screenOn,
+        "--neo-screen": deviceScreenOn,
         "--neo-scrub": scrub,
         "--neo-compare": compare,
         "--neo-options": options,
@@ -79,7 +83,7 @@ export function NeoFeatureStage({ progress }: Props) {
 
   const screen = (
     <GameWorldCompareScreen
-      screenOn={screenOn}
+      screenOn={deviceScreenOn}
       scrub={scrub}
       compare={compare}
       options={options}
@@ -113,7 +117,9 @@ export function NeoFeatureStage({ progress }: Props) {
         </div>
 
         <p className="esi-neo-feature__zoom-line" style={{ opacity: capCompare }}>
-          <span className="esi-neo-feature__accent">Golden hour or snow.</span>{" "}
+          <span className="esi-neo-feature__accent">
+            {isDark ? "Golden hour or snow." : "Purple hour or snow."}
+          </span>{" "}
           <span className="esi-neo-feature__soft">Both are finished — choose the world you ship.</span>
         </p>
       </div>
@@ -135,11 +141,12 @@ export function NeoFeatureStage({ progress }: Props) {
         ) : (
           <NeoLaptopShell
             enter={enter}
-            lidOpen={lidOpen}
-            cameraYaw={cameraYaw}
+            lidOpen={deviceLidOpen}
+            cameraYaw={Math.max(cameraYaw, 0.9)}
             cameraTilt={cameraTilt}
-            screenOn={screenOn}
+            screenOn={deviceScreenOn}
             zoom={zoom}
+            light
           >
             {screen}
             <CompareOptionsCarousel slide={carouselSlide} visible={options} />

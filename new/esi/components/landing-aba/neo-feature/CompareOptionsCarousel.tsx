@@ -1,32 +1,8 @@
 "use client";
 
-import { GAME_WORLD_MEDIA } from "@/lib/product/game-world-media";
+import { getGameWorldMedia } from "@/lib/product/game-world-media";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import type { CSSProperties } from "react";
-
-const OPTIONS = [
-  {
-    id: "keep",
-    label: "Ship golden hour",
-    sub: "Warm final look",
-    kind: "single" as const,
-    src: GAME_WORLD_MEDIA.posters.final,
-  },
-  {
-    id: "merge",
-    label: "Compare looks",
-    sub: "Same shot · two finals",
-    kind: "split" as const,
-    left: GAME_WORLD_MEDIA.posters.final,
-    right: GAME_WORLD_MEDIA.posters.finalSnow,
-  },
-  {
-    id: "ship",
-    label: "Ship snow pass",
-    sub: "Cold final look",
-    kind: "single" as const,
-    src: GAME_WORLD_MEDIA.posters.finalSnow,
-  },
-] as const;
 
 type Props = {
   slide: number;
@@ -38,6 +14,34 @@ function clamp01(v: number) {
 }
 
 export function CompareOptionsCarousel({ slide, visible }: Props) {
+  const theme = useEsiTheme();
+  const media = getGameWorldMedia(theme);
+  const warmName = theme === "light" ? "purple hour" : "golden hour";
+  const options = [
+    {
+      id: "keep",
+      label: `Ship ${warmName}`,
+      sub: theme === "light" ? "Violet final look" : "Warm final look",
+      kind: "single" as const,
+      src: media.posters.final,
+    },
+    {
+      id: "merge",
+      label: "Compare looks",
+      sub: "Same shot · two finals",
+      kind: "split" as const,
+      left: media.posters.final,
+      right: media.posters.finalSnow,
+    },
+    {
+      id: "ship",
+      label: "Ship snow pass",
+      sub: "Cold final look",
+      kind: "single" as const,
+      src: media.posters.finalSnow,
+    },
+  ] as const;
+
   const v = clamp01(visible);
 
   return (
@@ -48,7 +52,7 @@ export function CompareOptionsCarousel({ slide, visible }: Props) {
     >
       <p className="esi-neo-carousel__label">Compare options</p>
       <div className="esi-neo-carousel__track">
-        {OPTIONS.map((opt, i) => {
+        {options.map((opt, i) => {
           const offset = i - slide;
           const abs = Math.abs(offset);
           return (
@@ -87,7 +91,7 @@ export function CompareOptionsCarousel({ slide, visible }: Props) {
         })}
       </div>
       <div className="esi-neo-carousel__dots" aria-hidden>
-        {OPTIONS.map((opt, i) => (
+        {options.map((opt, i) => (
           <span
             key={opt.id}
             className={Math.abs(i - slide) < 0.45 ? "is-active" : ""}
