@@ -601,11 +601,12 @@ html[data-esi-theme="light"] {
 
   .esi-enterprise-story__item-body,
   .esi-enterprise-close__body {
-    color: rgba(29, 29, 31, 0.82);
+    color: rgba(29, 29, 31, 0.88);
   }
 
   .esi-enterprise-story__index {
-    color: rgba(29, 29, 31, 0.45);
+    color: rgba(29, 29, 31, 0.62);
+    font-weight: 600;
   }
 
   .esi-enterprise-pillars__list {
@@ -657,27 +658,29 @@ html[data-esi-theme="light"] {
   }
 
   .esi-enterprise-hero-grid__visual-tabs span {
-    color: rgba(29, 29, 31, 0.62);
-    background: rgba(0, 0, 0, 0.06);
+    color: rgba(29, 29, 31, 0.72);
+    background: rgba(0, 0, 0, 0.08);
     border-color: transparent;
   }
 
   .esi-enterprise-hero-grid__visual-tabs span.is-active {
     color: #1d1d1f;
     background: #ffffff;
-    border-color: rgba(0, 0, 0, 0.16);
+    border-color: rgba(0, 0, 0, 0.2);
+    font-weight: 600;
   }
 
   .esi-enterprise-hero-grid__visual-lines span {
-    background: rgba(29, 29, 31, 0.18);
+    background: rgba(29, 29, 31, 0.28);
   }
 
   .esi-enterprise-hero-grid__visual-frame.is-live .esi-enterprise-hero-grid__visual-lines span {
-    background: linear-gradient(90deg, rgba(29, 29, 31, 0.28), rgba(29, 29, 31, 0.12));
+    background: linear-gradient(90deg, rgba(29, 29, 31, 0.4), rgba(29, 29, 31, 0.18));
   }
 
   .esi-enterprise-hero-grid__visual-caption {
-    color: rgba(29, 29, 31, 0.62);
+    color: rgba(29, 29, 31, 0.72);
+    font-weight: 600;
   }
 
   .esi-enterprise-hero-grid__cta {
@@ -695,7 +698,7 @@ html[data-esi-theme="light"] {
   }
 
   .esi-enterprise-pillar-row__body {
-    color: rgba(29, 29, 31, 0.78);
+    color: rgba(29, 29, 31, 0.86);
   }
 
   .esi-enterprise-pillar-row {
