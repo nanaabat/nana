@@ -12,26 +12,27 @@ export const headLeadProgram = {
   season: "2026",
   duration: "6 months",
   seats: 10,
-  tagline: "Lead the Esi beta from the inside. Build a pod. Shape the product.",
+  tagline:
+    "Grow the community that ends lost designs and restarts — collaboration across design, for everyone.",
   heroLine: "Be one of ten people who build Esi's first thousand users.",
-  body: "Head Beta Leads are the field team for Esi. You bring designers and studios into the product, coach a pod of up to 100 paying members, and work directly with the founder as we turn early users into a real community.",
+  body: "Head Beta Leads are the field team for Esi. The pain is familiar: you lose a design, restart from scratch, and collaboration across tools and people stays hard. The goal is the opposite — durable memory, easy collaboration, and design that gets closer to everyone. You bring designers and studios into the product, coach a pod of up to 100 paying members, and work directly with the founder as we turn early users into a real community that takes that first step.",
   closing:
-    "You get a pod to own, a seat next to the founder, and a paid role for the people you bring in. Training week gets you ready. Then you run.",
+    "You get a pod to own, a seat next to the founder, and a paid role for the people you bring in. Every member you onboard is another step toward design memory that does not disappear. Training week gets you ready. Then you run.",
   invite: "Only 10 seats. Apply while the cohort is open.",
   applyEmail: "admin@tryesi.com",
   applySubject: "Head Beta Lead application: Esi",
   sellPoints: [
     {
       title: "Own a pod",
-      body: "You are the face of Esi for up to 100 paying members: onboarding, office hours, and the feedback that ships into the product.",
+      body: "You are the face of Esi for up to 100 paying members: onboarding, office hours, and the feedback that ships into the product — so people stop losing work and starting over.",
     },
     {
       title: "Work with the founder",
-      body: "Daily standups, cohort calls, and AMAs. You help run the program, not wait in a support queue.",
+      body: "Daily standups, cohort calls, and AMAs. You help run the program that makes collaboration across design real, not wait in a support queue.",
     },
     {
       title: "Grow something that matters",
-      body: "Paid members mint invites. Your pod becomes the engine that pushes the public waitlist toward one million.",
+      body: "Paid members mint invites. Your pod becomes the engine that pushes the public waitlist toward one million — and takes design accessibility one step further.",
     },
     {
       title: "Get paid for results",
@@ -144,12 +145,13 @@ export const headLeadSchedule = {
     id: "run",
     title: "Run your pod",
     who: "10 leads",
-    goal: "Grow and coach toward 1,000 paid seats + waitlist momentum",
+    goal: "Grow the community toward 1,000 paid seats — one step closer to design memory for everyone",
     items: [
       "Daily standup with the founder (short)",
       "Recruit and onboard toward ~100 active members per lead",
       "Host pod office hours; file weekly feedback",
       "Help paid members grow the public waitlist",
+      "Coach members so they collaborate easily and never lose the design",
     ],
   },
 } as const;
