@@ -133,7 +133,6 @@ export function CareersIndexClient() {
           >
             <FounderQuoteCard
               quotes={careersFounderStory.careersQuotes}
-              caption={teaser.visualCaption}
               variant="careers"
             />
           </Link>

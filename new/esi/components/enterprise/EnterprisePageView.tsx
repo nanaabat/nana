@@ -29,7 +29,6 @@ export function EnterprisePageView() {
         >
           <FounderQuoteCard
             quotes={[careersFounderStory.enterpriseQuote]}
-            caption="Founder · collaborate across tools"
             variant="enterprise"
           />
         </Link>
