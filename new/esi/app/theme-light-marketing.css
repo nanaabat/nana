@@ -495,7 +495,7 @@ html[data-esi-theme="light"] {
   .esi-legal-article__copyright,
   .esi-legal-index__foot,
   .esi-legal-index__nav-hint {
-    color: rgba(29, 29, 31, 0.55);
+    color: rgba(29, 29, 31, 0.68);
   }
 
   .esi-legal-article__copyright {
@@ -510,7 +510,7 @@ html[data-esi-theme="light"] {
   .esi-changelog-index__foot,
   .esi-legal-index__foot {
     border-top-color: rgba(0, 0, 0, 0.08);
-    color: rgba(29, 29, 31, 0.5);
+    color: rgba(29, 29, 31, 0.68);
   }
 
   .esi-changelog-article__era,
@@ -585,7 +585,7 @@ html[data-esi-theme="light"] {
   }
 
   .esi-careers-page__sidebar-link:not(.esi-careers-page__sidebar-link--active) {
-    color: rgba(29, 29, 31, 0.55);
+    color: rgba(29, 29, 31, 0.78);
   }
 
   .esi-careers-page__sidebar-link:not(.esi-careers-page__sidebar-link--active):hover {
