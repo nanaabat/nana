@@ -8,10 +8,13 @@ import {
 } from "@/lib/beta/future-pipeline";
 import {
   getBetaCodeRequestById,
+  markBetaCodeRequestComms,
   markBetaRequestAccepted,
   markBetaRequestRejected,
 } from "@/lib/db/beta-code-requests";
+import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import { allocateUnusedInviteCode } from "@/lib/db/invite-codes";
+import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { sendBetaInviteEmail } from "@/lib/email/send-beta-invite-email";
 import { sendBetaRejectionEmail } from "@/lib/email/send-beta-rejection-email";
 import { isResendConfigured } from "@/lib/email/resend";
@@ -25,7 +28,7 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const { id } = await context.params;
-  let body: { action?: string; notes?: string; rejectionReason?: string };
+  let body: { action?: string; notes?: string; rejectionReason?: string; name?: string };
   try {
     body = await request.json();
   } catch {
@@ -33,10 +36,10 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const action = body.action?.trim();
-  if (action !== "accept" && action !== "reject") {
+  if (action !== "accept" && action !== "reject" && action !== "resend_onboarding") {
     return jsonError(request, 400, {
       code: "invalid_action",
-      message: 'action must be "accept" or "reject"',
+      message: 'action must be "accept", "reject", or "resend_onboarding"',
     });
   }
 
@@ -44,6 +47,68 @@ export async function POST(request: Request, context: RouteContext) {
   if (!betaRequest) {
     return jsonError(request, 404, { code: "not_found", message: "Request not found" });
   }
+
+  if (action === "resend_onboarding") {
+    if (!isResendConfigured()) {
+      return jsonError(request, 503, {
+        code: "email_not_configured",
+        message: "Set ESI_RESEND_API_KEY and ESI_EMAIL_FROM in Vercel env (e.g. Esi <admin@tryesi.com>)",
+      });
+    }
+
+    let kickoffStartsAt = betaRequest.intro_call_booked_at;
+    let kickoffEndsAt: string | null = null;
+    let bookingId = betaRequest.intro_booking_id;
+
+    if (bookingId) {
+      const booking = await getIntroBookingById(bookingId);
+      if (booking && booking.status === "confirmed") {
+        kickoffStartsAt = booking.starts_at;
+        kickoffEndsAt = booking.ends_at;
+        bookingId = booking.id;
+      }
+    }
+
+    // If we only have a start time, assume a 1-hour slot for the calendar invite.
+    if (kickoffStartsAt && !kickoffEndsAt) {
+      kickoffEndsAt = new Date(new Date(kickoffStartsAt).getTime() + 60 * 60 * 1000).toISOString();
+    }
+
+    const name =
+      body.name?.trim() ||
+      betaRequest.email.split("@")[0]?.replace(/[._]/g, " ") ||
+      "there";
+
+    const onboarding = await sendApplicantOnboardingEmails({
+      name,
+      email: betaRequest.email,
+      phone: betaRequest.phone,
+      kickoffStartsAt,
+      kickoffEndsAt,
+      bookingId: bookingId ?? (kickoffStartsAt ? betaRequest.id : null),
+    });
+
+    await markBetaCodeRequestComms(betaRequest.email, {
+      zoomInviteSent: onboarding.zoomInviteSent,
+    });
+
+    if (!onboarding.receivedSent && !onboarding.zoomInviteSent) {
+      return jsonError(request, 502, {
+        code: "email_send_failed",
+        message:
+          "Could not send thank-you or Zoom email. Check Resend domain (tryesi.com) and ESI_EMAIL_FROM.",
+        details: { reason: onboarding.reason },
+      });
+    }
+
+    return jsonOk(request, {
+      ok: true,
+      received_email_sent: onboarding.receivedSent,
+      zoom_invite_sent: onboarding.zoomInviteSent,
+      to: betaRequest.email,
+    });
+  }
+
   if (betaRequest.status !== "pending") {
     return jsonError(request, 409, {
       code: "already_processed",

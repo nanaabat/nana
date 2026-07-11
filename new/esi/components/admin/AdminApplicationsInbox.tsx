@@ -104,6 +104,37 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     }
   }
 
+  async function resendOnboarding() {
+    if (!selected?.betaRequestId) return;
+    if (!confirm(`Resend thank-you + Zoom emails to ${selected.fromEmail}?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/beta-requests/${selected.betaRequestId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "resend_onboarding",
+          name: selected.fromName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not resend applicant emails");
+        return;
+      }
+      const parts = [
+        data.received_email_sent ? "thank-you sent" : "thank-you failed",
+        data.zoom_invite_sent ? "Zoom invite sent" : "Zoom invite failed/skipped",
+      ];
+      alert(`Emails to ${data.to}: ${parts.join("; ")}`);
+    } catch {
+      setError("Network error resending emails");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function rejectSelected() {
     if (!selected?.betaRequestId || !rejectReason) return;
     setBusy(true);
@@ -236,24 +267,36 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                   className="esi-admin-mail__body"
                   dangerouslySetInnerHTML={{ __html: selected.bodyHtml }}
                 />
-                {selected.kind === "beta_code" && selected.status === "pending" ? (
+                {selected.kind === "beta_code" ? (
                   <div className="esi-admin-mail__actions">
-                    <button
-                      type="button"
-                      className="esi-careers-hero-grid__cta"
-                      disabled={busy}
-                      onClick={() => void acceptSelected()}
-                    >
-                      {busy ? "Sending…" : "Approve & email beta code"}
-                    </button>
                     <button
                       type="button"
                       className="esi-admin__refresh"
                       disabled={busy}
-                      onClick={() => setRejectOpen((v) => !v)}
+                      onClick={() => void resendOnboarding()}
                     >
-                      Decline
+                      {busy ? "Sending…" : "Resend thank-you + Zoom"}
                     </button>
+                    {selected.status === "pending" ? (
+                      <>
+                        <button
+                          type="button"
+                          className="esi-careers-hero-grid__cta"
+                          disabled={busy}
+                          onClick={() => void acceptSelected()}
+                        >
+                          {busy ? "Sending…" : "Approve & email beta code"}
+                        </button>
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy}
+                          onClick={() => setRejectOpen((v) => !v)}
+                        >
+                          Decline
+                        </button>
+                      </>
+                    ) : null}
                   </div>
                 ) : null}
                 {rejectOpen && selected.kind === "beta_code" ? (
