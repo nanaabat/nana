@@ -69,7 +69,7 @@ export const env = {
   ESI_BETA_COMPLIMENTARY_CODES: getEnv("ESI_BETA_COMPLIMENTARY_CODES"),
   /** Resend API key for transactional email (beta invites). */
   ESI_RESEND_API_KEY: getEnv("ESI_RESEND_API_KEY"),
-  /** From address for Resend, e.g. Esi <beta@yourdomain.com> */
+  /** From address for Resend, e.g. Esi <admin@tryesi.com> */
   ESI_EMAIL_FROM: getEnv("ESI_EMAIL_FROM"),
   /** Optional cohort filter when allocating invite codes from the pool. */
   ESI_BETA_INVITE_COHORT: getEnv("ESI_BETA_INVITE_COHORT"),

@@ -116,7 +116,7 @@ export async function sendJoinBetaAdminNotify(input: JoinBetaCommitmentInput & {
   const admins = parseAdminEmails();
   if (!admins.length) return { ok: false as const, reason: "no_admins" as const };
 
-  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin`;
+  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin/application`;
   const roleLabel = input.role === "head_lead" ? "Paid Head Beta Lead" : "Beta member";
   const kickoff = formatKickoff(input.kickoffStartsAt);
   const tests =

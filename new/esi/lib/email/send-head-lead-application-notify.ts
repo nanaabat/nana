@@ -22,7 +22,7 @@ export async function sendHeadLeadApplicationNotify(input: HeadLeadApplicationNo
     return { ok: false as const, reason: "no_admins" as const };
   }
 
-  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin`;
+  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin/application`;
   const subject = `Head Beta Lead application: ${input.name}`;
 
   const text = `New Head Beta Lead application
