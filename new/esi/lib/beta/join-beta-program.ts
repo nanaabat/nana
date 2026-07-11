@@ -62,9 +62,9 @@ export const joinBetaProgram = {
   betaTestTitle: "When will you test?",
   betaTestLede:
     "Pick the weekly hours that work for you. Commit to at least one hour. More is better.",
-  betaApplyCodeCta: "Apply for a beta code",
+  betaApplyCodeCta: "Send application",
   confirmTitle: "Your commitment",
-  confirmCta: "Yes, send my commitment",
+  confirmCta: "Send application",
   successTitle: "You are in",
   successBodyBeta:
     "Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. When we accept you, your invite code comes from admin@tryesi.com.",
