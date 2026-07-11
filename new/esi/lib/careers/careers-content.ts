@@ -14,8 +14,29 @@ export const careersHero = {
   visualCaption: "Studio · timeline · disk + web",
 } as const;
 
+export const FOUNDER_STORY_HREF = "/careers/founder-story" as const;
+
 export const careersFounderStory = {
   title: "Founder story",
+  href: FOUNDER_STORY_HREF,
+  /** Careers index teaser (after open roles). */
+  teaser: {
+    line: "Design should be easier.",
+    body: "Bringing an idea into the world should not feel like fighting the software at every step. That frustration is why ESI exists.",
+    invite: "Read how it started.",
+    cta: "Founder story",
+    visualCaption: "Founder · imagination → form",
+  },
+  /** Quotes shown inside the careers teaser card. */
+  careersQuotes: [
+    "Design should be easier.",
+    "I was learning how much friction exists between imagination and form.",
+    "I want to be challenged by the quality of what I am making, not by the tools I need to make it.",
+    "Because ESI has got you.",
+  ],
+  /** Quote shown on the enterprise hero card (different beat). */
+  enterpriseQuote:
+    "When you need to collaborate across tools and platforms, we make that easier.",
   paragraphs: [
     "Design should be easier.",
     "Bringing an idea into the world should not feel like fighting the software at every step.",
