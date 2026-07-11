@@ -139,6 +139,21 @@ export async function POST(request: Request) {
   }
   const booking = booked.booking;
 
+  // Applicant emails first so a DB write failure never blocks Zoom/thank-you.
+  const onboarding = await sendApplicantOnboardingEmails({
+    name,
+    email,
+    phone,
+    kickoffStartsAt: booking.starts_at,
+    kickoffEndsAt: booking.ends_at,
+    bookingId: booking.id,
+  });
+
+  const sms = await sendBetaZoomReminderSms({
+    to: phone,
+    kickoffLabel: formatKickoff(booking.starts_at),
+  });
+
   if (booked.created) {
     void sendBetaIntroBookingNotify({
       applicantEmail: booking.applicant_email,
@@ -164,11 +179,11 @@ export async function POST(request: Request) {
   });
 
   const isDuplicate = !result.ok && result.reason === "duplicate";
-  if (!result.ok && !isDuplicate) {
-    return jsonError(request, 503, {
-      code: "not_configured",
-      message: "Beta requests are not configured yet add SUPABASE_SERVICE_ROLE_KEY on the server",
-    });
+  if (!result.ok && !isDuplicate && result.reason === "not_configured") {
+    // Emails already attempted — still surface config issue.
+    console.error("[request-code] beta requests not configured after emails");
+  } else if (!result.ok && !isDuplicate) {
+    console.error("[request-code] beta code request insert failed after emails", result.detail);
   }
 
   let adminNotified = false;
@@ -187,19 +202,6 @@ export async function POST(request: Request) {
     adminNotified = notify.ok;
   }
 
-  const onboarding = await sendApplicantOnboardingEmails({
-    name,
-    email,
-    phone,
-    kickoffStartsAt: booking.starts_at,
-    kickoffEndsAt: booking.ends_at,
-    bookingId: booking.id,
-  });
-
-  const sms = await sendBetaZoomReminderSms({
-    to: phone,
-    kickoffLabel: formatKickoff(booking.starts_at),
-  });
   await markBetaCodeRequestComms(email, {
     zoomInviteSent: onboarding.zoomInviteSent,
     smsReminderSent: sms.ok,
@@ -212,5 +214,6 @@ export async function POST(request: Request) {
     received_email_sent: onboarding.receivedSent,
     zoom_invite_sent: onboarding.zoomInviteSent,
     sms_sent: sms.ok,
+    code_request_queued: result.ok || isDuplicate,
   });
 }

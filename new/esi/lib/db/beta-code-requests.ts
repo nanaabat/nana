@@ -74,7 +74,9 @@ export async function insertBetaCodeRequest(params: {
   cadSoftwares?: string[];
   versioningTools?: string[];
   toolsOther?: string | null;
-}): Promise<{ ok: true } | { ok: false; reason: "duplicate" | "not_configured" }> {
+}): Promise<
+  { ok: true } | { ok: false; reason: "duplicate" | "not_configured" | "db_error"; detail?: string }
+> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false, reason: "not_configured" };
 
@@ -110,7 +112,8 @@ export async function insertBetaCodeRequest(params: {
     if (/duplicate|unique/i.test(error.message)) {
       return { ok: false, reason: "duplicate" };
     }
-    throw new Error(error.message);
+    console.error("[beta_code_requests] insert", error.message, error.code, error.details);
+    return { ok: false, reason: "db_error", detail: error.message };
   }
 
   return { ok: true };

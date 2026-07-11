@@ -15,7 +15,9 @@ export type BetaIntroBookingNotifyInput = {
 };
 
 export async function sendBetaIntroBookingNotify(input: BetaIntroBookingNotifyInput) {
-  const to = getApplicationNotifyRecipients();
+  const to = getApplicationNotifyRecipients().filter(
+    (addr) => addr !== input.applicantEmail.trim().toLowerCase(),
+  );
   if (!to.length) {
     return { ok: false as const, reason: "no_admins" as const };
   }
