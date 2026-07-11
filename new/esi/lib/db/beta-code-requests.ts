@@ -75,7 +75,8 @@ export async function insertBetaCodeRequest(params: {
   versioningTools?: string[];
   toolsOther?: string | null;
 }): Promise<
-  { ok: true } | { ok: false; reason: "duplicate" | "not_configured" | "db_error"; detail?: string }
+  | { ok: true; updated?: boolean }
+  | { ok: false; reason: "duplicate" | "not_configured" | "db_error"; detail?: string }
 > {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false, reason: "not_configured" };
@@ -83,40 +84,127 @@ export async function insertBetaCodeRequest(params: {
   const email = params.email.trim().toLowerCase();
   if (!email) return { ok: false, reason: "not_configured" };
 
-  const baseRow = {
+  const name = params.name?.trim().slice(0, 120) || null;
+  const phone = params.phone?.trim() || null;
+  const introCallBookedAt = params.introCallBookedAt ?? null;
+  const introBookingId = params.introBookingId ?? null;
+  const introHostEmail = params.introHostEmail?.trim().toLowerCase() || null;
+  const cadSoftwares = params.cadSoftwares ?? [];
+  const versioningTools = params.versioningTools ?? [];
+  const toolsOther = params.toolsOther?.trim() || null;
+
+  const fullRow = {
     email,
     user_id: params.userId ?? null,
-    phone: params.phone?.trim() || null,
-    status: "pending",
-    intro_call_booked_at: params.introCallBookedAt ?? null,
-    intro_booking_id: params.introBookingId ?? null,
-    intro_host_email: params.introHostEmail?.trim().toLowerCase() || null,
-    cad_softwares: params.cadSoftwares ?? [],
-    versioning_tools: params.versioningTools ?? [],
-    tools_other: params.toolsOther?.trim() || null,
-  };
-  const name = params.name?.trim().slice(0, 120) || null;
-
-  let { error } = await admin.from("beta_code_requests").insert({
-    ...baseRow,
+    phone,
+    status: "pending" as const,
+    intro_call_booked_at: introCallBookedAt,
+    intro_booking_id: introBookingId,
+    intro_host_email: introHostEmail,
+    cad_softwares: cadSoftwares,
+    versioning_tools: versioningTools,
+    tools_other: toolsOther,
     name,
+  };
+
+  // Progressive payloads for prod DBs that may lag migrations.
+  const payloads: Record<string, unknown>[] = [
+    fullRow,
+    { ...fullRow, name: undefined }, // drop name
+    {
+      email,
+      user_id: params.userId ?? null,
+      phone,
+      status: "pending",
+      intro_call_booked_at: introCallBookedAt,
+      intro_booking_id: introBookingId,
+      intro_host_email: introHostEmail,
+      cad_softwares: cadSoftwares,
+      versioning_tools: versioningTools,
+      tools_other: toolsOther,
+    },
+    {
+      email,
+      user_id: params.userId ?? null,
+      status: "pending",
+      intro_call_booked_at: introCallBookedAt,
+      intro_booking_id: introBookingId,
+      intro_host_email: introHostEmail,
+    },
+    {
+      email,
+      status: "pending",
+    },
+  ].map((row) => {
+    const cleaned: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(row)) {
+      if (v !== undefined) cleaned[k] = v;
+    }
+    return cleaned;
   });
 
-  // Migration 20260711130000 may not be applied yet — retry without name.
-  if (error && /column .*name|name.*does not exist/i.test(error.message)) {
-    console.warn("[beta_code_requests] name column missing; insert without name");
-    ({ error } = await admin.from("beta_code_requests").insert(baseRow));
-  }
+  let lastError: string | undefined;
+  for (const payload of payloads) {
+    const { error } = await admin.from("beta_code_requests").insert(payload);
+    if (!error) return { ok: true };
 
-  if (error) {
     if (/duplicate|unique/i.test(error.message)) {
-      return { ok: false, reason: "duplicate" };
+      // Refresh pending application with latest CAD / kickoff so admin inbox stays current.
+      const patch: Record<string, unknown> = {
+        phone,
+        intro_call_booked_at: introCallBookedAt,
+        intro_booking_id: introBookingId,
+        intro_host_email: introHostEmail,
+        cad_softwares: cadSoftwares,
+        versioning_tools: versioningTools,
+        tools_other: toolsOther,
+      };
+      if (name) patch.name = name;
+
+      let { error: updErr } = await admin
+        .from("beta_code_requests")
+        .update(patch)
+        .eq("email", email)
+        .eq("status", "pending");
+
+      if (updErr && /column .*name|name.*does not exist/i.test(updErr.message)) {
+        delete patch.name;
+        ({ error: updErr } = await admin
+          .from("beta_code_requests")
+          .update(patch)
+          .eq("email", email)
+          .eq("status", "pending"));
+      }
+      if (updErr && /cad_softwares|versioning_tools|tools_other/i.test(updErr.message)) {
+        delete patch.cad_softwares;
+        delete patch.versioning_tools;
+        delete patch.tools_other;
+        ({ error: updErr } = await admin
+          .from("beta_code_requests")
+          .update(patch)
+          .eq("email", email)
+          .eq("status", "pending"));
+      }
+
+      if (updErr) {
+        console.error("[beta_code_requests] duplicate update", updErr.message);
+        return { ok: false, reason: "duplicate" };
+      }
+      return { ok: true, updated: true };
     }
+
+    // Missing column — try a leaner payload.
+    if (/column|does not exist/i.test(error.message)) {
+      lastError = error.message;
+      console.warn("[beta_code_requests] retry without missing column", error.message);
+      continue;
+    }
+
     console.error("[beta_code_requests] insert", error.message, error.code, error.details);
     return { ok: false, reason: "db_error", detail: error.message };
   }
 
-  return { ok: true };
+  return { ok: false, reason: "db_error", detail: lastError };
 }
 
 export async function markBetaCodeRequestComms(

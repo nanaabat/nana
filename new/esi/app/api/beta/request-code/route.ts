@@ -178,11 +178,10 @@ export async function POST(request: Request) {
     toolsOther,
   });
 
-  const isDuplicate = !result.ok && result.reason === "duplicate";
-  if (!result.ok && !isDuplicate && result.reason === "not_configured") {
-    // Emails already attempted — still surface config issue.
+  const isDuplicate = Boolean(result.ok && "updated" in result && result.updated);
+  if (!result.ok && result.reason === "not_configured") {
     console.error("[request-code] beta requests not configured after emails");
-  } else if (!result.ok && !isDuplicate) {
+  } else if (!result.ok) {
     console.error("[request-code] beta code request insert failed after emails", result.detail);
   }
 
@@ -214,6 +213,6 @@ export async function POST(request: Request) {
     received_email_sent: onboarding.receivedSent,
     zoom_invite_sent: onboarding.zoomInviteSent,
     sms_sent: sms.ok,
-    code_request_queued: result.ok || isDuplicate,
+    code_request_queued: result.ok,
   });
 }

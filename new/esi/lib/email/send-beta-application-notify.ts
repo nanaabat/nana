@@ -66,7 +66,7 @@ Review in admin: ${adminUrl}
   <p style="margin:0 0 12px;"><strong>CAD / design:</strong> ${escHtml(cad)}</p>
   <p style="margin:0 0 12px;"><strong>Versioning / sync:</strong> ${escHtml(versioning)}</p>
   ${other ? `<p style="margin:0 0 12px;"><strong>Other tools:</strong> ${escHtml(other)}</p>` : ""}
-  <p style="margin:16px 0 0;">${emailCta(adminUrl, "Open admin")}</p>`;
+  <p style="margin:16px 0 0;">${emailCta(adminUrl, "Open applications")}</p>`;
 
   const html = renderEsiEmail({
     eyebrow: `Esi · Beta · ${lanePrefix}`,
