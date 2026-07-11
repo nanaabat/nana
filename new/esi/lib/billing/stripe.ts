@@ -45,6 +45,58 @@ function appUrl(path: string): string {
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+type StripeCustomerAddress = {
+  country: string;
+  state?: string;
+  postal_code?: string;
+  line1?: string;
+  line2?: string;
+  city?: string;
+};
+
+function isMissingStripeCustomerError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { code?: string; message?: string };
+  if (e.code === "resource_missing") return true;
+  const msg = (e.message ?? "").toLowerCase();
+  return (
+    msg.includes("no such customer") ||
+    (msg.includes("test mode") && msg.includes("live mode")) ||
+    (msg.includes("live mode") && msg.includes("test mode"))
+  );
+}
+
+/**
+ * Reuse a stored Stripe customer when it exists in the current key mode
+ * (live vs test). If the ID is missing or from the other mode (common after
+ * promoting test checkouts to tryesi.com), create a fresh customer instead.
+ */
+async function ensureStripeCustomer(params: {
+  stripe: Stripe;
+  userId: string;
+  email: string;
+  address: StripeCustomerAddress;
+  existingCustomerId: string | null;
+}): Promise<string> {
+  const { stripe, userId, email, address, existingCustomerId } = params;
+
+  if (existingCustomerId) {
+    try {
+      await stripe.customers.update(existingCustomerId, { address, email });
+      return existingCustomerId;
+    } catch (err) {
+      if (!isMissingStripeCustomerError(err)) throw err;
+    }
+  }
+
+  const customer = await stripe.customers.create({
+    email,
+    address,
+    metadata: { user_id: userId },
+  });
+  return customer.id;
+}
+
 /** Stripe tax code for "Software as a service (SaaS) - business use". */
 const SAAS_TAX_CODE = "txcd_10103001";
 
@@ -302,17 +354,13 @@ export async function createBetaSubscriptionIntent(params: {
 
   // Beta checkout is all-in at chargeableUsd do not add Stripe Tax on top.
   const existing = await fetchUserSubscription(params.userId);
-  let customerId = existing?.stripe_customer_id ?? null;
-  if (!customerId) {
-    const customer = await stripe.customers.create({
-      email: params.email,
-      address: stripeAddress,
-      metadata: { user_id: params.userId },
-    });
-    customerId = customer.id;
-  } else {
-    await stripe.customers.update(customerId, { address: stripeAddress });
-  }
+  const customerId = await ensureStripeCustomer({
+    stripe,
+    userId: params.userId,
+    email: params.email,
+    address: stripeAddress,
+    existingCustomerId: existing?.stripe_customer_id ?? null,
+  });
 
   const subscription = await stripe.subscriptions.create({
     customer: customerId,
