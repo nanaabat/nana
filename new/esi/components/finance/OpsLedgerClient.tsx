@@ -29,6 +29,7 @@ import {
 import {
   getAmbitionRaisePlan,
   type AmbitionRaisePlan,
+  type AmbitionScenario,
 } from "@/lib/finance/ambition-raise";
 import { isReceiptImageUrl } from "@/lib/finance/receipt-url";
 
@@ -246,6 +247,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [panel, setPanel] = useState<"expenses" | "milestones" | "revenue">("expenses");
   const [raiseTab, setRaiseTab] = useState<"working" | "ambition">("working");
+  const [ambitionScenarioId, setAmbitionScenarioId] = useState<string>("seed-20m-200m");
   const [expenseForm, setExpenseForm] = useState<ExpenseForm>(emptyExpense);
   const [milestoneForm, setMilestoneForm] = useState<MilestoneForm>(emptyMilestone);
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
@@ -291,6 +293,10 @@ export function OpsLedgerClient({ adminEmail }: Props) {
     () => Math.max(1, ...(summary?.by_category.map((c) => c.amount_cents) ?? [1])),
     [summary]
   );
+
+  const ambitionScenario: AmbitionScenario =
+    ambitionRaise.scenarios.find((s) => s.id === ambitionScenarioId) ??
+    ambitionRaise.scenarios[0];
 
   async function seedStarters() {
     setBusy(true);
@@ -770,58 +776,157 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                   <p className="esi-ops-ledger__thesis">{ambitionRaise.thesis}</p>
                   <p className="esi-ops-ledger__meta">{ambitionRaise.disclaimer}</p>
 
-                  <div className="esi-ops-ledger__ambition">
+                  <div
+                    className="esi-ops-ledger__tabs esi-ops-ledger__tabs--ambition"
+                    role="tablist"
+                    aria-label="Ambition scenarios"
+                  >
                     {ambitionRaise.scenarios.map((scenario) => (
-                      <article
+                      <button
                         key={scenario.id}
-                        className="esi-ops-ledger__ambition-card"
-                        aria-labelledby={`ambition-${scenario.id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={ambitionScenario.id === scenario.id}
+                        className={`esi-ops-ledger__tab${
+                          ambitionScenario.id === scenario.id ? " is-active" : ""
+                        }`}
+                        onClick={() => setAmbitionScenarioId(scenario.id)}
                       >
-                        <p className="esi-ops-ledger__subhead">
-                          {AMBITION_ROUND_LABELS[scenario.round]} · {scenario.label}
-                        </p>
-                        <h3
-                          id={`ambition-${scenario.id}`}
-                          className="esi-ops-ledger__ambition-ask"
-                        >
-                          {scenario.tagline}
-                        </h3>
-                        <ul className="esi-ops-ledger__ladder">
-                          <li>
-                            <strong>Ask</strong> {formatUsdFromCents(scenario.ask_cents)}
-                          </li>
-                          <li>
-                            <strong>Post-money</strong>{" "}
-                            {formatUsdFromCents(scenario.post_money_valuation_cents)}
-                          </li>
-                          <li>
-                            <strong>Equity</strong> ~{scenario.equity_pct}% given up
-                          </li>
-                        </ul>
-
-                        <p className="esi-ops-ledger__subhead">Case for this valuation</p>
-                        <ol className="esi-ops-ledger__ladder">
-                          {scenario.case_for_valuation.map((line) => (
-                            <li key={line.slice(0, 56)}>{line}</li>
-                          ))}
-                        </ol>
-
-                        <p className="esi-ops-ledger__subhead">What the capital buys</p>
-                        <ul className="esi-ops-ledger__ladder">
-                          {scenario.what_capital_buys.map((line) => (
-                            <li key={line.slice(0, 48)}>{line}</li>
-                          ))}
-                        </ul>
-
-                        <p className="esi-ops-ledger__meta">
-                          <strong>Proof bar:</strong> {scenario.proof_bar}
-                        </p>
-                        <p className="esi-ops-ledger__meta">
-                          <strong>Comps frame:</strong> {scenario.comps_note}
-                        </p>
-                      </article>
+                        {scenario.short_tab}
+                      </button>
                     ))}
                   </div>
+
+                  <p className="esi-ops-ledger__subhead">
+                    {AMBITION_ROUND_LABELS[ambitionScenario.round]} · {ambitionScenario.label}
+                  </p>
+                  <p className="esi-ops-ledger__thesis">{ambitionScenario.thesis}</p>
+
+                  <div className="esi-ops-ledger__grid">
+                    <div>
+                      <p className="esi-ops-ledger__subhead">Raise ladder</p>
+                      <ul className="esi-ops-ledger__ladder">
+                        {ambitionScenario.raise_ladder.map((step) => (
+                          <li key={step.id}>
+                            <strong>{step.label}</strong> {step.detail}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="esi-ops-ledger__meta">
+                        Planning burn if spent evenly ≈{" "}
+                        {formatUsdFromCents(ambitionScenario.target_monthly_burn_cents)}
+                        /mo over {ambitionScenario.runway_months} months. Ownership sold in-round ≈
+                        {ambitionScenario.equity_pct}%.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="esi-ops-ledger__subhead">Round terms</p>
+                      <ul className="esi-ops-ledger__ladder">
+                        <li>
+                          <strong>Instrument</strong> {ambitionScenario.instrument_label}
+                        </li>
+                        <li>
+                          <strong>Ask</strong> {formatUsdFromCents(ambitionScenario.ask_cents)} ·{" "}
+                          <strong>Valuation</strong>{" "}
+                          {formatUsdFromCents(ambitionScenario.post_money_valuation_cents)} ·{" "}
+                          <strong>~{ambitionScenario.equity_pct}%</strong> given up
+                        </li>
+                        <li>
+                          <strong>Label</strong> {ambitionScenario.ask_label}
+                        </li>
+                      </ul>
+                      <p className="esi-ops-ledger__meta">{ambitionScenario.instrument_notes}</p>
+                    </div>
+                  </div>
+
+                  <div className="esi-ops-ledger__grid">
+                    <div>
+                      <p className="esi-ops-ledger__subhead">
+                        Use of funds ({ambitionScenario.ask_label})
+                      </p>
+                      <div className="esi-ops-ledger__bars">
+                        {ambitionScenario.use_of_funds.map((line) => (
+                          <div key={line.id} className="esi-ops-ledger__bar">
+                            <div className="esi-ops-ledger__bar-meta">
+                              <span className="esi-ops-ledger__bar-label">
+                                {line.label} · {line.pct}%
+                              </span>
+                              <span className="esi-ops-ledger__bar-value">
+                                {formatUsdFromCents(line.amount_cents)}
+                              </span>
+                            </div>
+                            <div className="esi-ops-ledger__bar-track" aria-hidden>
+                              <div
+                                className="esi-ops-ledger__bar-fill"
+                                style={{ width: `${line.pct}%` }}
+                              />
+                            </div>
+                            <p className="esi-ops-ledger__bar-detail">{line.detail}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="esi-ops-ledger__subhead">Investor return math (constant 10%)</p>
+                      <ul className="esi-ops-ledger__ladder">
+                        {ambitionScenario.return_paths.map((rp) => (
+                          <li key={rp.multiple}>
+                            <strong>{rp.multiple}× on check</strong> → company ≈{" "}
+                            {formatUsdFromCents(rp.exit_valuation_cents)} · investor proceeds ≈{" "}
+                            {formatUsdFromCents(rp.investor_proceeds_cents)}
+                            <span className="esi-ops-ledger__bar-detail">
+                              {rp.path} {rp.comps_anchor}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="esi-ops-ledger__meta">
+                        At ~10% ownership, {ambitionScenario.return_paths[0]?.multiple}× on the
+                        check needs a company mark ≈{" "}
+                        {ambitionScenario.return_paths[0]?.multiple}× post-money;{" "}
+                        {ambitionScenario.return_paths[1]?.multiple}× needs ≈
+                        {ambitionScenario.return_paths[1]?.multiple}× post-money. Further dilution
+                        is not modeled.
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="esi-ops-ledger__subhead">Comps</p>
+                  <ul className="esi-ops-ledger__proof">
+                    {ambitionScenario.comps.map((c) => (
+                      <li key={c.id}>
+                        <strong>{c.name}</strong>
+                        <span>{c.outcome}</span>
+                        <em>{c.relevance}</em>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <p className="esi-ops-ledger__subhead">Case for this valuation</p>
+                  <ol className="esi-ops-ledger__ladder">
+                    {ambitionScenario.case_for_valuation.map((line) => (
+                      <li key={line.slice(0, 56)}>{line}</li>
+                    ))}
+                  </ol>
+
+                  <p className="esi-ops-ledger__subhead">Proof points before opening</p>
+                  <ul className="esi-ops-ledger__proof">
+                    {ambitionScenario.proof_points.map((p) => (
+                      <li key={p.id}>
+                        <strong>{p.label}</strong>
+                        <span>{p.target}</span>
+                        <em>{p.why}</em>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <ol className="esi-ops-ledger__ladder">
+                    {ambitionScenario.narrative.map((line) => (
+                      <li key={line.slice(0, 48)}>{line}</li>
+                    ))}
+                  </ol>
                 </>
               )}
             </section>

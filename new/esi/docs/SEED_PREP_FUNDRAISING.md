@@ -102,15 +102,17 @@ Implied average burn if spent evenly: **~$111k/mo** over 18 months (hires ramp; 
 
 ## Ambition cases (deck / debate only)
 
-Ledger tab **Ambition cases** (`lib/finance/ambition-raise.ts`) — does **not** replace the working plan above.
+Ledger tab **Ambition cases** (`lib/finance/ambition-raise.ts`, model `2026-07-ambition-v2`) — each scenario is detailed like the working plan (ladder, terms, use of funds, proof, comps, 5×/10× math). Does **not** replace the working plan above.
 
-| Stage | Ask | Post-money | Equity | Role |
-|-------|-----|------------|--------|------|
-| **Pre-seed** | **$1B** | **$10B** | **≈10%** | Conviction pre-seed — fund proof→scale in one shot |
-| **Seed** | **$500M** | **$5B** | **≈10%** | Unicorn-path seed — multi-year category build |
-| **Seed** | **$10B** | **$100B** | **≈10%** | Category-owner seed — decade balance sheet |
+| Stage | Ask | Post-money | Equity | 5× company | 10× company |
+|-------|-----|------------|--------|------------|-------------|
+| **Seed** | **$20M** | **$200M** | **≈10%** | ~$1B | ~$2B |
+| **Seed** | **$200M** | **$2B** | **≈10%** | ~$10B | ~$20B (Figma/Adobe-deal class) |
+| **Seed** | **$500M** | **$5B** | **≈10%** | ~$25B | ~$50B |
+| **Pre-seed** | **$1B** | **$10B** | **≈10%** | ~$50B | ~$100B |
+| **Seed** | **$10B** | **$100B** | **≈10%** | ~$500B | ~$1T |
 
-Each scenario includes a written case for the valuation, what capital buys, proof bar, and comps frame. Do not apply these as milestone defaults unless you intentionally re-trade the raise.
+Return math assumes constant ~10% ownership (no further dilution). Comps (Figma ~$20B Adobe deal, Canva private marks, Autodesk/Adobe public caps) are cited per scenario.
 
 ---
 
