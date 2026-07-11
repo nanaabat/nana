@@ -99,6 +99,7 @@ Esi
     subject,
     html,
     text,
+    replyTo: "admin@tryesi.com",
     attachments: [
       {
         filename: "esi-beta-kickoff.ics",

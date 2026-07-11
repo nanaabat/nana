@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CareersRole } from "@/lib/careers/careers-content";
 import { formatRoleMeta } from "@/lib/careers/careers";
 
@@ -9,8 +9,19 @@ type Props = {
   role: CareersRole;
 };
 
+type InterviewSlot = {
+  startsAt: string;
+  endsAt: string;
+  label: string;
+};
+
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+function readQueryParam(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get(key);
 }
 
 export function CareersApplyForm({ role }: Props) {
@@ -27,6 +38,11 @@ export function CareersApplyForm({ role }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [applicationId, setApplicationId] = useState<string | null>(null);
+  const [slots, setSlots] = useState<InterviewSlot[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [bookedLabel, setBookedLabel] = useState<string | null>(null);
 
   const canSubmit =
     name.trim().length > 0 &&
@@ -35,6 +51,34 @@ export function CareersApplyForm({ role }: Props) {
     (visa === "yes" || visa === "no") &&
     !loading &&
     !submitted;
+
+  const loadSlots = useCallback(async () => {
+    setSlotsLoading(true);
+    try {
+      const res = await fetch("/api/careers/interview-slots");
+      const data = await res.json();
+      if (res.ok) setSlots((data.slots as InterviewSlot[]) ?? []);
+    } catch {
+      /* best-effort */
+    } finally {
+      setSlotsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const qId = readQueryParam("applicationId");
+    const qEmail = readQueryParam("email");
+    if (qId && qEmail) {
+      setApplicationId(qId);
+      setEmail(qEmail);
+      setSubmitted(true);
+      void loadSlots();
+    }
+  }, [loadSlots]);
+
+  useEffect(() => {
+    if (submitted && applicationId) void loadSlots();
+  }, [submitted, applicationId, loadSlots]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,11 +103,18 @@ export function CareersApplyForm({ role }: Props) {
       if (resume) body.set("resume", resume);
 
       const res = await fetch("/api/careers/apply", { method: "POST", body });
-      const data = (await res.json()) as { error?: string; message?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        message?: string;
+        applicationId?: string;
+        earliestSlots?: InterviewSlot[];
+      };
       if (!res.ok) {
         setError(data.error ?? data.message ?? "Could not submit application");
         return;
       }
+      setApplicationId(data.applicationId ?? null);
+      if (data.earliestSlots?.length) setSlots(data.earliestSlots);
       setSubmitted(true);
     } catch {
       setError("Network error. Try again.");
@@ -72,15 +123,85 @@ export function CareersApplyForm({ role }: Props) {
     }
   }
 
+  async function bookSlot(slot: InterviewSlot) {
+    if (!applicationId || !email.trim()) return;
+    setBookingBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/careers/interview-book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          applicationId,
+          email: email.trim().toLowerCase(),
+          startsAt: slot.startsAt,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not book that time. Try another.");
+        void loadSlots();
+        return;
+      }
+      setBookedLabel(slot.label);
+    } catch {
+      setError("Network error booking interview.");
+    } finally {
+      setBookingBusy(false);
+    }
+  }
+
+  const earliestHint = useMemo(() => slots.slice(0, 5), [slots]);
+
   if (submitted) {
     return (
       <div className="esi-careers-apply__success" role="status">
-        <h1 className="esi-careers-apply__title">Application received</h1>
+        <h1 className="esi-careers-apply__title">Thank you for your application</h1>
         <p>
-          Thanks, {name.trim()}. We received your application for {role.title}. The Esi team will
-          review and reply from {role.team === "Design" ? "design" : "engineering"} hiring at{" "}
+          Thanks, {name.trim() || "there"}. We received your application for {role.title}. Check
+          your email for a thank-you note with the earliest interview times. Replies come from{" "}
           <a href="mailto:admin@tryesi.com">admin@tryesi.com</a>.
         </p>
+
+        <section id="schedule" className="esi-careers-apply__schedule" aria-labelledby="schedule-heading">
+          <h2 id="schedule-heading" className="esi-careers-voluntary__title">
+            Book your unofficial first interview
+          </h2>
+          {bookedLabel ? (
+            <p>
+              Booked for <strong>{bookedLabel} ET</strong>. A calendar invite with the Zoom link is
+              on its way to your inbox.
+            </p>
+          ) : (
+            <>
+              <p>Pick the earliest time that works. We will email a calendar invite with Zoom.</p>
+              {slotsLoading ? <p>Loading open times…</p> : null}
+              {!slotsLoading && !earliestHint.length ? (
+                <p>No open slots right now. Reply to the thank-you email and we will find a time.</p>
+              ) : null}
+              <ul className="esi-careers-apply__slot-list">
+                {earliestHint.map((slot) => (
+                  <li key={slot.startsAt}>
+                    <button
+                      type="button"
+                      className="esi-careers-submit"
+                      disabled={bookingBusy}
+                      onClick={() => void bookSlot(slot)}
+                    >
+                      {slot.label} ET
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {error ? (
+            <p className="esi-careers-apply__error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </section>
+
         <Link href="/careers" className="esi-careers-role__apply-btn">
           Back to careers
         </Link>
@@ -272,8 +393,8 @@ export function CareersApplyForm({ role }: Props) {
         ) : null}
 
         <button type="submit" className="esi-careers-submit" disabled={!canSubmit}>
-          Submit application
-          <span aria-hidden> →</span>
+          {loading ? "Sending…" : "Send application"}
+          {!loading ? <span aria-hidden> →</span> : null}
         </button>
       </form>
     </div>
