@@ -27,7 +27,7 @@ type Props = {
   /** Optional slots endpoint override, e.g. /api/beta/intro-slots?startOffsetDays=7 */
   slotsUrl?: string;
   /** booking_kind for the soft-hold (default intro). */
-  bookingKind?: "intro" | "head_lead_screen";
+  bookingKind?: "intro" | "head_lead_screen" | "sales_demo";
 };
 
 function formatSlotLabel(iso: string, timeZone = "America/New_York"): string {
