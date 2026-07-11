@@ -1,0 +1,456 @@
+/**
+ * Light theme for dark-first marketing surfaces:
+ * careers, join-beta, beta-leads, enterprise, contact-sales, head-lead.
+ * Dark mode CSS stays as-is; these overrides only apply under data-esi-theme="light".
+ */
+
+html[data-esi-theme="light"] {
+  /* ─── Shared page shells ─── */
+  .esi-careers-page,
+  .esi-enterprise-page,
+  .esi-contact-sales-page {
+    background: #ffffff;
+    color: #1d1d1f;
+  }
+
+  .esi-careers-page__header,
+  .esi-enterprise-page__header {
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  .esi-careers-page__nav,
+  .esi-enterprise-page__nav {
+    color: rgba(29, 29, 31, 0.62);
+  }
+
+  .esi-careers-page__nav a:hover,
+  .esi-enterprise-page__nav a:hover {
+    color: #1d1d1f;
+  }
+
+  .esi-careers-page__sidebar-link {
+    color: #1d1d1f;
+  }
+
+  /* ─── Hero copy ─── */
+  .esi-careers-hero-grid__line,
+  .esi-careers-hero-grid__invite,
+  .esi-careers-hero__invite,
+  .esi-enterprise-hero-grid__line,
+  .esi-contact-sales-split__line,
+  .esi-careers-roles__title,
+  .esi-careers-role__title,
+  .esi-careers-role__prose h2,
+  .esi-careers-role__prose h3,
+  .esi-head-lead__title,
+  .esi-beta-program__title,
+  .esi-beta-program__step-title,
+  .esi-contact-sales-form__title {
+    color: #1d1d1f;
+  }
+
+  .esi-careers-hero-grid__body,
+  .esi-careers-hero__body,
+  .esi-enterprise-hero-grid__body,
+  .esi-contact-sales-split__body,
+  .esi-careers-role__prose,
+  .esi-beta-program__lede,
+  .esi-beta-program__step-lede,
+  .esi-beta-program__hint,
+  .esi-head-lead__body {
+    color: rgba(29, 29, 31, 0.72);
+  }
+
+  .esi-beta-program__kicker,
+  .esi-head-lead__eyebrow,
+  .esi-careers-filter__label,
+  .esi-careers-role-row__meta,
+  .esi-careers-role__meta,
+  .esi-careers-roles__empty,
+  .esi-careers-roles__count,
+  .esi-careers-apply__kicker,
+  .esi-careers-apply__meta,
+  .esi-contact-sales-proof__attr {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  /* Keep signature orange CTAs */
+  .esi-careers-hero-grid__cta,
+  .esi-careers-role-row__apply,
+  .esi-enterprise-hero-grid__cta,
+  .esi-contact-sales-split__story {
+    color: var(--esi-signature, #ff5722);
+  }
+
+  .esi-contact-sales-split__story:hover {
+    color: #1d1d1f;
+  }
+
+  /* ─── Hero / proof cards ─── */
+  .esi-careers-hero-grid__visual-frame,
+  .esi-enterprise-hero-grid__visual-frame {
+    border-color: rgba(0, 0, 0, 0.1);
+    background:
+      linear-gradient(145deg, rgba(255, 87, 34, 0.08) 0%, rgba(255, 255, 255, 0) 45%),
+      linear-gradient(220deg, rgba(0, 0, 0, 0.03) 0%, #f5f5f7 100%);
+  }
+
+  .esi-careers-hero-grid__visual-caption,
+  .esi-enterprise-hero-grid__visual-caption {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  .esi-careers-hero-grid__visual-tabs span {
+    color: rgba(29, 29, 31, 0.45);
+  }
+
+  .esi-careers-hero-grid__visual-tabs span.is-active {
+    color: #1d1d1f;
+    background: rgba(255, 87, 34, 0.12);
+    border-color: rgba(255, 87, 34, 0.35);
+  }
+
+  .esi-careers-hero-grid__visual-lines span {
+    background: rgba(29, 29, 31, 0.12);
+  }
+
+  .esi-careers-hero-grid__visual-frame.is-live .esi-careers-hero-grid__visual-lines span {
+    background: linear-gradient(90deg, rgba(255, 87, 34, 0.4), rgba(29, 29, 31, 0.1));
+  }
+
+  .esi-contact-sales-proof {
+    background: #f5f5f7;
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-contact-sales-proof__quote {
+    color: rgba(29, 29, 31, 0.88);
+  }
+
+  /* ─── Lists / filters / role rows ─── */
+  .esi-careers-roles__list,
+  .esi-careers-role-row,
+  .esi-careers-role__footer {
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-careers-filter__select {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: #ffffff;
+    color: #1d1d1f;
+  }
+
+  .esi-careers-role__apply-btn {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: #1d1d1f;
+    color: #ffffff;
+  }
+
+  .esi-careers-role__apply-btn:hover {
+    background: #000000;
+    color: #ffffff;
+  }
+
+  /* ─── Forms (careers apply, join-beta, contact sales) ─── */
+  .esi-careers-field__label,
+  .esi-contact-sales-field__label,
+  .esi-beta-program__field label {
+    color: rgba(29, 29, 31, 0.85);
+  }
+
+  .esi-careers-field__input,
+  .esi-contact-sales-field__input,
+  .esi-contact-sales-field__textarea,
+  .esi-contact-sales-field__select,
+  .esi-beta-program__input,
+  .esi-phone-field__select,
+  .esi-phone-field__input {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: #ffffff;
+    color: #1d1d1f;
+  }
+
+  .esi-careers-field__input::placeholder,
+  .esi-contact-sales-field__input::placeholder,
+  .esi-contact-sales-field__textarea::placeholder,
+  .esi-beta-program__input::placeholder {
+    color: rgba(29, 29, 31, 0.4);
+  }
+
+  .esi-careers-field__input:focus,
+  .esi-contact-sales-field__input:focus,
+  .esi-contact-sales-field__textarea:focus,
+  .esi-beta-program__input:focus {
+    border-color: rgba(0, 0, 0, 0.28);
+  }
+
+  .esi-contact-sales-split__panel,
+  .esi-beta-program__form {
+    background: #f5f5f7;
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-beta-program__step-num {
+    border-color: rgba(0, 0, 0, 0.18);
+    color: rgba(29, 29, 31, 0.55);
+    background: #ffffff;
+  }
+
+  .esi-beta-program__step.is-active .esi-beta-program__step-num {
+    border-color: var(--esi-signature, #ff5722);
+    background: var(--esi-signature, #ff5722);
+    color: #ffffff;
+  }
+
+  .esi-beta-program__step.is-complete .esi-beta-program__step-num {
+    border-color: rgba(0, 0, 0, 0.35);
+    background: #1d1d1f;
+    color: #ffffff;
+  }
+
+  .esi-contact-sales-form__submit,
+  .esi-beta-program__submit,
+  .esi-careers-apply__submit {
+    background: #1d1d1f;
+    color: #ffffff;
+  }
+
+  .esi-contact-sales-form__submit:hover,
+  .esi-beta-program__submit:hover:not(:disabled),
+  .esi-careers-apply__submit:hover:not(:disabled) {
+    background: #000000;
+  }
+
+  /* ─── Join-beta path cards (production class set) ─── */
+  .esi-join-beta__role {
+    color: rgba(29, 29, 31, 0.88);
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.14);
+  }
+
+  .esi-join-beta__role strong,
+  .esi-join-beta__role-detail h3,
+  .esi-join-beta__commitment h3 {
+    color: #1d1d1f;
+  }
+
+  .esi-join-beta__role span,
+  .esi-join-beta__role-detail,
+  .esi-join-beta__commitment p,
+  .esi-join-beta__commitment li {
+    color: rgba(29, 29, 31, 0.72);
+  }
+
+  .esi-join-beta__role.is-selected,
+  .esi-join-beta__role.is-preview,
+  .esi-join-beta__role:focus-visible {
+    background: rgba(255, 87, 34, 0.08);
+    border-color: rgba(255, 87, 34, 0.55);
+  }
+
+  .esi-join-beta__role-detail {
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .esi-join-beta__role-detail-kicker,
+  .esi-join-beta__role-detail-empty,
+  .esi-join-beta__role-detail-note {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  /* ─── Head lead / beta-leads extras ─── */
+  .esi-head-lead__eyebrow,
+  .esi-head-lead__stat-kicker,
+  .esi-head-lead__stat-sub,
+  .esi-head-lead__phase-meta,
+  .esi-head-lead__train-hours {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  .esi-head-lead__stat-panel,
+  .esi-head-lead__hours-card,
+  .esi-head-lead__train-day {
+    background: #f5f5f7;
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .esi-head-lead__train-day {
+    border-left-color: rgba(0, 0, 0, 0.18);
+  }
+
+  .esi-head-lead__stat-big,
+  .esi-head-lead__stat-list strong,
+  .esi-head-lead__hours-card h3,
+  .esi-head-lead__phases > li h3,
+  .esi-head-lead__train-day h4 {
+    color: #1d1d1f;
+  }
+
+  .esi-head-lead__hours-range {
+    color: #1d1d1f !important;
+  }
+
+  .esi-head-lead__hours-total {
+    color: rgba(29, 29, 31, 0.5) !important;
+  }
+
+  .esi-head-lead__stat-list li,
+  .esi-head-lead__lede,
+  .esi-head-lead__hours-card p,
+  .esi-head-lead__rules,
+  .esi-head-lead__phases ul,
+  .esi-head-lead__phases li,
+  .esi-head-lead__train-day li {
+    color: rgba(29, 29, 31, 0.72);
+  }
+
+  .esi-head-lead__legal-links {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  .esi-head-lead__legal-links a {
+    color: var(--esi-signature, #ff5722);
+  }
+
+  .esi-head-lead__legal-links a:hover {
+    color: #c2410c;
+  }
+
+  .esi-head-lead__limits .esi-enterprise-pillar-row {
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-logo,
+  .esi-logo__wordmark {
+    color: #1d1d1f;
+  }
+
+  /* ─── Beta program extras (borders, booked, alert) ─── */
+  .esi-beta-program__step,
+  .esi-beta-program__submit-wrap {
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-beta-program__booked {
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.12);
+    color: #1d1d1f;
+  }
+
+  .esi-beta-program__booked strong {
+    color: #1d1d1f;
+  }
+
+  .esi-beta-program__booked span {
+    color: rgba(29, 29, 31, 0.55);
+  }
+
+  .esi-beta-program__alert {
+    border-color: rgba(255, 87, 34, 0.4);
+    background: rgba(255, 87, 34, 0.08);
+    color: #c2410c;
+  }
+
+  .esi-beta-program__footer {
+    color: rgba(29, 29, 31, 0.55);
+  }
+
+  .esi-beta-program-page {
+    --beta-hint: rgba(29, 29, 31, 0.55);
+    --beta-lede: rgba(29, 29, 31, 0.72);
+    --beta-border: rgba(0, 0, 0, 0.12);
+    --beta-surface: #f5f5f7;
+    --beta-input-bg: #ffffff;
+    --beta-slot-bg: #ffffff;
+    --beta-slot-hover: rgba(0, 0, 0, 0.04);
+  }
+
+  /* ─── Legal (careers-shell articles) ─── */
+  .esi-legal-article__callout {
+    border-color: rgba(255, 87, 34, 0.35);
+    background: rgba(255, 87, 34, 0.06);
+  }
+
+  .esi-legal-article__callout h2 {
+    color: #1d1d1f;
+  }
+
+  .esi-legal-article__callout p {
+    color: rgba(29, 29, 31, 0.72);
+  }
+
+  .esi-legal-index__eyebrow,
+  .esi-changelog-hero__eyebrow,
+  .esi-legal-article__copyright {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  .esi-changelog-index__link,
+  .esi-legal-article .esi-careers-role__prose a {
+    color: var(--esi-signature, #ff5722);
+  }
+
+  /* ─── Enterprise / careers visual frames ─── */
+  .esi-enterprise-hero-grid__visual-frame {
+    background: #f5f5f7;
+    border-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .esi-enterprise-hero-grid__visual-tabs span {
+    color: rgba(29, 29, 31, 0.55);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-enterprise-hero-grid__visual-tabs span.is-active {
+    color: #1d1d1f;
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.14);
+  }
+
+  .esi-enterprise-hero-grid__cta {
+    color: #1d1d1f;
+    border-bottom-color: rgba(29, 29, 31, 0.35);
+  }
+
+  .esi-enterprise-hero-grid__cta:hover {
+    border-bottom-color: #1d1d1f;
+  }
+
+  .esi-enterprise-pillars__title,
+  .esi-enterprise-pillar-row__title {
+    color: #1d1d1f;
+  }
+
+  .esi-enterprise-pillar-row__body {
+    color: rgba(29, 29, 31, 0.68);
+  }
+
+  .esi-enterprise-pillar-row {
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-enterprise-pillar-row__link {
+    color: #1d1d1f;
+    border-bottom-color: rgba(29, 29, 31, 0.3);
+  }
+
+  .esi-enterprise-pillar-row__link:hover {
+    border-bottom-color: #1d1d1f;
+  }
+
+  .esi-careers-role-row__title,
+  .esi-careers-apply__title {
+    color: #1d1d1f;
+  }
+
+  .esi-careers-role-row {
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+
+  .esi-careers-page__sidebar-link.is-active,
+  .esi-careers-page__sidebar-link[aria-current="page"] {
+    color: var(--esi-signature, #ff5722);
+  }
+}

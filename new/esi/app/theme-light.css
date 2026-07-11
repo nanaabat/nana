@@ -1,11 +1,10 @@
-/** Light theme overrides html[data-esi-theme="light"] (synced from OS). */
+/** Light theme overrides — html[data-esi-theme="light"] (synced from OS). */
 
 html[data-esi-theme="light"] {
 
 /* ─── Checkout / waitlist split panels ─── */
 &:has(.esi-checkout-page),
-&:has(.esi-waitlist-page),
-&:has(.esi-welcome-page) {
+&:has(.esi-waitlist-page) {
   --co-page-bg: #ffffff;
   --co-sum-bg: #f4f4f5;
   --co-sum-fg: #141414;
@@ -113,6 +112,29 @@ html[data-esi-theme="light"] {
   color: color-mix(in srgb, var(--esi-text) 88%, transparent);
 }
 
+.esi-auth__sub a,
+.esi-auth__signup-note a,
+.esi-auth__legal a,
+.esi-auth__signin-link a {
+  color: color-mix(in srgb, var(--esi-text) 82%, transparent);
+}
+
+.esi-auth__sub a:hover,
+.esi-auth__signup-note a:hover,
+.esi-auth__legal a:hover,
+.esi-auth__signin-link a:hover {
+  color: var(--esi-text);
+}
+
+.esi-auth__visual-caption-explain {
+  color: color-mix(in srgb, var(--esi-text) 68%, transparent);
+}
+
+.esi-auth__scroll-hint,
+.esi-auth__powered {
+  color: var(--esi-text-muted);
+}
+
 .esi-auth__card {
   border-color: rgba(0, 0, 0, 0.08);
   background: rgba(255, 255, 255, 0.95);
@@ -205,7 +227,7 @@ html[data-esi-theme="light"] {
     rgba(244, 244, 245, 0.95);
 }
 
-/* ─── Workspace (OS light) flat field; see workspace-landing-theme.css ─── */
+/* ─── Workspace (OS light) — flat field; see workspace-landing-theme.css ─── */
 &:has(.esi-workspace) {
   --esi-bg: #ffffff;
   --esi-surface: #ffffff;

@@ -77,8 +77,7 @@ html[data-esi-theme="dark"] {
 }
 
 html[data-esi-theme="light"]:has(.esi-checkout-page),
-html[data-esi-theme="light"]:has(.esi-waitlist-page),
-html[data-esi-theme="light"]:has(.esi-welcome-page) {
+html[data-esi-theme="light"]:has(.esi-waitlist-page) {
   --co-page-bg: #ffffff;
   --co-sum-bg: #f4f4f5;
   --co-sum-fg: #141414;
@@ -99,8 +98,7 @@ html[data-esi-theme="light"]:has(.esi-welcome-page) {
 }
 
 html[data-esi-theme="dark"]:has(.esi-checkout-page),
-html[data-esi-theme="dark"]:has(.esi-waitlist-page),
-html[data-esi-theme="dark"]:has(.esi-welcome-page) {
+html[data-esi-theme="dark"]:has(.esi-waitlist-page) {
   --co-page-bg: #000000;
   --co-sum-bg: #000000;
   --co-sum-fg: #ffffff;
@@ -175,6 +173,21 @@ html[data-esi-theme="light"] .esi-pricing__cta--primary {
 
 html[data-esi-theme="light"] .esi-auth__display {
   color: var(--esi-text);
+}
+
+html[data-esi-theme="light"] .esi-auth__lede {
+  color: color-mix(in srgb, var(--esi-text) 88%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-auth__sub a,
+html[data-esi-theme="light"] .esi-auth__signup-note a,
+html[data-esi-theme="light"] .esi-auth__legal a,
+html[data-esi-theme="light"] .esi-auth__signin-link a {
+  color: color-mix(in srgb, var(--esi-text) 82%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-auth__visual-caption-explain {
+  color: color-mix(in srgb, var(--esi-text) 68%, transparent);
 }
 
 html[data-esi-theme="light"] .esi-auth__card {
@@ -269,7 +282,7 @@ html[data-esi-theme="dark"] .esi-pricing-page__header {
   border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
-/* Embed mode trim chrome inside preview iframes */
+/* Embed mode — trim chrome inside preview iframes */
 html.esi-embed-root body.esi-embed .esi-landing__header,
 html.esi-embed-root body.esi-embed .esi-auth__header,
 html.esi-embed-root body.esi-embed .esi-pricing-page__header {

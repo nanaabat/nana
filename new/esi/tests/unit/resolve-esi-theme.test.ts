@@ -38,8 +38,8 @@ describe("landing theme (esi-test + esi-main + tryesi.com)", () => {
     expect(hostFollowsOs("esi-main-git-main-turksonnanaabaa-3361s-projects.vercel.app")).toBe(true);
   });
 
-  it("locks product chronicle routes to dark", () => {
-    expect(resolveEsiTheme(null, "/product/echo", true, mainHost)).toBe("dark");
+  it("lets product pages follow OS preference on tryesi.com", () => {
+    expect(resolveEsiTheme(null, "/product/echo", true, mainHost)).toBe("light");
     expect(resolveEsiTheme(null, "/product/mist", false, "esi-test.vercel.app")).toBe("dark");
   });
 });
