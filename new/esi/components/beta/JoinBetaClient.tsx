@@ -215,8 +215,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
             </a>
           ) : null}
         </div>
-        <aside className="esi-story-card esi-story-card--quote" aria-label="Founder on the pain">
-          <p className="esi-story-card__kicker">{copy.storyCard.kicker}</p>
+        <aside className="esi-story-card esi-story-card--quote" aria-label="Founder quote">
           <blockquote className="esi-story-card__quote">{copy.storyCard.quote}</blockquote>
           <p className="esi-story-card__attr">{copy.storyCard.attr}</p>
         </aside>
