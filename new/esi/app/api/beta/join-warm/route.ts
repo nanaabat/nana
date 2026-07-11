@@ -256,12 +256,13 @@ export async function POST(request: Request) {
       versioningTools,
       toolsOther,
     });
-    codeRequestQueued = codeReq.ok || codeReq.reason === "duplicate";
-    if (!codeRequestQueued) {
+    codeRequestQueued =
+      codeReq.ok || (!codeReq.ok && codeReq.reason === "duplicate");
+    if (!codeRequestQueued && !codeReq.ok) {
       console.error(
         "[join-warm] beta code request failed after emails",
         codeReq.reason,
-        "detail" in codeReq ? codeReq.detail : undefined,
+        codeReq.detail,
       );
     } else if (isResendConfigured() && codeReq.ok) {
       // Notify admin inbox path (CAD lane) on new + refreshed applications.
