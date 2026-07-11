@@ -13,7 +13,10 @@ import {
   markBetaRequestRejected,
 } from "@/lib/db/beta-code-requests";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
-import { allocateUnusedInviteCode } from "@/lib/db/invite-codes";
+import {
+  allocateUnusedInviteCode,
+  DEFAULT_BETA_INVITE_COHORT,
+} from "@/lib/db/invite-codes";
 import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { sendBetaInviteEmail } from "@/lib/email/send-beta-invite-email";
 import { sendBetaAgreementEmail } from "@/lib/email/send-beta-agreement-email";
@@ -165,13 +168,25 @@ export async function POST(request: Request, context: RouteContext) {
     });
   }
 
-  const invite = await allocateUnusedInviteCode(env.ESI_BETA_INVITE_COHORT || null);
+  const invite = await allocateUnusedInviteCode(
+    env.ESI_BETA_INVITE_COHORT || DEFAULT_BETA_INVITE_COHORT,
+  );
   if (!invite) {
     return jsonError(request, 503, {
       code: "no_codes_available",
-      message: "No unused invite codes in the pool. Import more codes in Supabase.",
+      message:
+        "No unused single-use invite codes in the beta-2026-06-27 pool. Import more codes in Supabase.",
     });
   }
+
+  // Reserve the pool code on this request before emailing so it cannot be given to anyone else.
+  const reservedAt = new Date().toISOString();
+  await markBetaRequestAccepted({
+    requestId: id,
+    inviteCodeId: invite.id,
+    adminUserId: admin.id,
+    emailSentAt: reservedAt,
+  });
 
   const emailResult = await sendBetaInviteEmail({
     to: betaRequest.email,
@@ -182,13 +197,14 @@ export async function POST(request: Request, context: RouteContext) {
     if (emailResult.reason === "not_configured") {
       return jsonError(request, 503, {
         code: "email_not_configured",
-        message: "Set ESI_RESEND_API_KEY and ESI_EMAIL_FROM in Vercel env",
+        message: `Invite ${invite.code} was reserved but email is not configured. Set ESI_RESEND_API_KEY and ESI_EMAIL_FROM.`,
+        details: { invite_code: invite.code },
       });
     }
     return jsonError(request, 502, {
       code: "email_send_failed",
-      message: "Could not send invite email",
-      details: emailResult.detail,
+      message: `Invite ${invite.code} was reserved for this applicant but the email failed to send. Do not approve again — resend from Resend or contact them with this code.`,
+      details: { ...emailResult, invite_code: invite.code },
     });
   }
 
@@ -198,20 +214,13 @@ export async function POST(request: Request, context: RouteContext) {
     inviteCode: invite.code,
   });
 
-  const sentAt = new Date().toISOString();
-  await markBetaRequestAccepted({
-    requestId: id,
-    inviteCodeId: invite.id,
-    adminUserId: admin.id,
-    emailSentAt: sentAt,
-  });
-
   const updated = await getBetaCodeRequestById(id);
   return jsonOk(request, {
     ok: true,
     request: updated,
     email_id: emailResult.id,
     invite_code: invite.code,
+    checkout_url: `https://tryesi.com/checkout?invite=${encodeURIComponent(invite.code)}`,
     agreement_email_id: agreementResult.ok ? agreementResult.id : null,
     agreement_sent: agreementResult.ok,
   });
