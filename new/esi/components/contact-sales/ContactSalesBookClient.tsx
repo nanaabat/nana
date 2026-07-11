@@ -102,7 +102,23 @@ export function ContactSalesBookClient() {
           bookingId: selection.id || undefined,
         }),
       });
-      const data = await res.json();
+      let data: {
+        message?: string;
+        error?: string;
+        bookingId?: string;
+        startsAt?: string;
+        endsAt?: string;
+      } = {};
+      try {
+        data = (await res.json()) as typeof data;
+      } catch {
+        setError(
+          res.ok
+            ? "Booked, but the response was unclear. Check your email."
+            : `Could not book that time (HTTP ${res.status}). Try again or pick another slot.`,
+        );
+        return;
+      }
       if (!res.ok) {
         setError(
           data.message ??
@@ -111,18 +127,21 @@ export function ContactSalesBookClient() {
               ? "That time was just taken. Pick another open slot."
               : "Could not book that time"),
         );
-        setSelection(null);
+        // Hold may have expired — clear so they can re-pick.
+        if (res.status === 409 || res.status === 410) {
+          setSelection(null);
+        }
         return;
       }
       setConfirmed({
-        id: data.bookingId,
-        startsAt: data.startsAt,
-        endsAt: data.endsAt,
-        hostEmail: "",
+        id: data.bookingId ?? selection.id,
+        startsAt: data.startsAt ?? selection.startsAt,
+        endsAt: data.endsAt ?? selection.endsAt,
+        hostEmail: selection.hostEmail,
       });
       setSelection(null);
     } catch {
-      setError("Network error booking time");
+      setError("Network error booking time. Check connection and try Confirm again.");
     } finally {
       setBusy(false);
     }

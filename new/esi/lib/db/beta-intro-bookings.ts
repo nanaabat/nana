@@ -227,7 +227,13 @@ export async function upsertIntroHold(params: {
       .eq("status", "hold")
       .select("*")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      console.error("[upsertIntroHold] refresh", error.message);
+      if (/hold|hold_expires_at|status|check/i.test(error.message)) {
+        return { ok: false, reason: "not_configured" };
+      }
+      return { ok: false, reason: "slot_unavailable" };
+    }
     // Drop any other holds for this applicant.
     await admin
       .from("beta_intro_bookings")
@@ -280,7 +286,8 @@ export async function upsertIntroHold(params: {
     if (/hold|hold_expires_at|status|check/i.test(error.message)) {
       return { ok: false, reason: "not_configured" };
     }
-    throw new Error(error.message);
+    console.error("[upsertIntroHold] insert", error.message);
+    return { ok: false, reason: "slot_unavailable" };
   }
 
   return { ok: true, booking: data as BetaIntroBookingRow };
@@ -313,7 +320,14 @@ export async function promoteHoldToConfirmed(
     .select("*")
     .maybeSingle();
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (/hold_expires_at|hold|status|check|booking_kind/i.test(error.message)) {
+      console.error("[promoteHoldToConfirmed]", error.message);
+      return { ok: false, reason: "not_configured" };
+    }
+    console.error("[promoteHoldToConfirmed]", error.message);
+    return { ok: false, reason: "slot_unavailable" };
+  }
   if (!data) return { ok: false, reason: "slot_unavailable" };
   return { ok: true, booking: data as BetaIntroBookingRow };
 }
