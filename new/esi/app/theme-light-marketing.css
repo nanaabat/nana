@@ -312,13 +312,15 @@ html[data-esi-theme="light"] {
   .esi-head-lead__stat-kicker,
   .esi-story-card__kicker,
   .esi-head-lead__stat-sub,
-  .esi-story-card__sub {
+  .esi-story-card__sub,
+  .esi-head-lead__stat-label {
     color: rgba(245, 245, 247, 0.5);
   }
 
   .esi-head-lead__stat-big,
   .esi-story-card__title,
   .esi-head-lead__stat-list strong,
+  .esi-head-lead__stat-value,
   .esi-story-card__list strong {
     color: #f5f5f7;
   }
@@ -327,8 +329,15 @@ html[data-esi-theme="light"] {
     color: rgba(245, 245, 247, 0.5);
   }
 
+  .esi-head-lead__stat-list,
+  .esi-story-card__list {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
   .esi-head-lead__stat-list li,
   .esi-story-card__list li {
+    background: #0a0a0a;
     color: rgba(245, 245, 247, 0.55);
   }
 
