@@ -2,16 +2,13 @@
 
 import { useEffect } from "react";
 
-/** Force dark theme on public product / enterprise pages. */
+/**
+ * Keep product pages on the active site theme.
+ * Previously forced dark; light mode now has its own product tokens.
+ */
 export function ProductThemeForce() {
   useEffect(() => {
-    const root = document.documentElement;
-    const prev = root.dataset.esiTheme;
-    root.dataset.esiTheme = "dark";
-    return () => {
-      if (prev === undefined) delete root.dataset.esiTheme;
-      else root.dataset.esiTheme = prev;
-    };
+    /* no-op: product shell follows html[data-esi-theme] */
   }, []);
 
   return null;

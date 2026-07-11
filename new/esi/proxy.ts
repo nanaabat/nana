@@ -81,15 +81,11 @@ function applyEsiTheme(
 
   requestHeaders.set("x-esi-theme", theme);
 
-  // Product chronicle is always dark for contrast, but don't overwrite the
-  // visitor's marketing theme cookie returning home should feel continuous.
-  if (!/^\/product(\/|$)/.test(pathname)) {
-    response.cookies.set(THEME_COOKIE, theme, {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 365,
-      sameSite: "lax",
-    });
-  }
+  response.cookies.set(THEME_COOKIE, theme, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
 }
 
 export async function proxy(request: NextRequest) {

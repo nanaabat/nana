@@ -57,12 +57,12 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     cost: "Pro beta",
     intelligence: "Moment timeline",
     intro: echo.subhead,
-    strengths: echo.features.map((f) => `${f.title}: ${f.body}`),
+    strengths: echo.chapters.map((c) => `${c.strong} ${c.soft}: ${c.body}`),
     limitations: [
       "Echo for Rhino is a beta connector — keep your usual local saves.",
       "Rhino live capture requires Windows and Rhino 7 or 8; Studio works in the browser.",
     ],
-    tools: echo.surfaces.map((s) => s.title),
+    tools: echo.pillars.map((s) => s.title),
     pricing: {
       name: "Echo (Pro beta)",
       input: "—",
@@ -95,12 +95,12 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     cost: "Pro",
     intelligence: "Lineage",
     intro: orwrd.subhead,
-    strengths: orwrd.features.map((f) => `${f.title}: ${f.body}`),
+    strengths: orwrd.chapters.map((c) => `${c.strong} ${c.soft}: ${c.body}`),
     limitations: [
       "Branch and merge availability follows your plan and workspace.",
       "Review license terms before publishing forks.",
     ],
-    tools: orwrd.surfaces.map((s) => s.title),
+    tools: orwrd.pillars.map((s) => s.title),
     pricing: {
       name: "Orwrd (plan feature)",
       input: "—",
@@ -131,12 +131,12 @@ export const MODEL_DETAIL_REGISTRY: Record<string, ModelDetailDoc> = {
     cost: "Pro",
     intelligence: "Chronicle dial",
     intro: inum.subhead,
-    strengths: inum.features.map((f) => `${f.title}: ${f.body}`),
+    strengths: inum.chapters.map((c) => `${c.strong} ${c.soft}: ${c.body}`),
     limitations: [
       "Dial density depends on how often you save or commit.",
       "Large vaults may take a moment before the first scrub feels instant.",
     ],
-    tools: inum.surfaces.map((s) => s.title),
+    tools: inum.pillars.map((s) => s.title),
     pricing: {
       name: "Inum (plan feature)",
       input: "—",
