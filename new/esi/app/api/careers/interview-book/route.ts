@@ -5,6 +5,7 @@ import {
   getCareersApplicationById,
 } from "@/lib/db/careers-applications";
 import { sendCareersInterviewInvite } from "@/lib/email/send-careers-application-received";
+import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { isResendConfigured } from "@/lib/email/resend";
 
 export async function POST(request: Request) {
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
   });
 
   let inviteSent = false;
+  let adminNotified = false;
   if (isResendConfigured()) {
     const invite = await sendCareersInterviewInvite({
       name: application.name,
@@ -76,6 +78,19 @@ export async function POST(request: Request) {
     if (!invite.ok) {
       console.error("[careers-interview-book] invite failed", invite.reason, invite.detail);
     }
+
+    const admin = await sendBetaIntroBookingNotify({
+      applicantEmail: application.email,
+      startsAt: booked.booking.starts_at,
+      endsAt: booked.booking.ends_at,
+      hostEmail: booked.booking.host_email,
+      bookingId: booked.booking.id,
+      kindLabel: "Careers interview",
+    });
+    adminNotified = admin.ok;
+    if (!admin.ok) {
+      console.error("[careers-interview-book] admin notify failed", admin.reason);
+    }
   }
 
   return jsonOk(request, {
@@ -84,5 +99,6 @@ export async function POST(request: Request) {
     startsAt: booked.booking.starts_at,
     endsAt: booked.booking.ends_at,
     invite_sent: inviteSent,
+    admin_notified: adminNotified,
   });
 }

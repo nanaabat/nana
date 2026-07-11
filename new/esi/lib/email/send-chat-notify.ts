@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type ChatEmailNotifyInput = {
@@ -22,11 +23,17 @@ ${input.body.slice(0, 500)}
 
 ${openLabel}: ${input.open_url}`;
 
-  const html = `<!DOCTYPE html><html><body style="font-family: system-ui, sans-serif; line-height:1.5; max-width:520px;">
-<p><strong>${input.sender_name}</strong> ${input.context_label}</p>
-<p style="white-space:pre-wrap">${input.body.slice(0, 500).replace(/</g, "&lt;")}</p>
-<p><a href="${input.open_url}">${openLabel} →</a></p>
-</body></html>`;
+  const bodyHtml = `
+  <p style="margin:0 0 16px;"><strong>${escHtml(input.sender_name)}</strong> ${escHtml(input.context_label)}</p>
+  <p style="margin:0 0 16px;white-space:pre-wrap;">${escHtml(input.body.slice(0, 500))}</p>
+  <p style="margin:0;">${emailCta(input.open_url, `${openLabel} →`)}</p>`;
+
+  const html = renderEsiEmail({
+    eyebrow: "Esi · Chat",
+    title: input.subject.slice(0, 80),
+    bodyHtml,
+    includeSocial: false,
+  });
 
   await sendResendEmail({
     to: [to],

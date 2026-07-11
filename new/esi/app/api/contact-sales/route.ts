@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
   if (!isResendConfigured()) {
     return NextResponse.json(
-      { error: "Sales email is not configured yet. Email support@esi.design directly." },
+      { error: "Sales email is not configured yet. Please try again later." },
       { status: 503 },
     );
   }
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const result = await sendContactSalesNotify({ email, company, topic, message });
   if (!result.ok) {
     return NextResponse.json(
-      { error: "Could not send message. Try again or email support@esi.design." },
+      { error: "Could not send message. Please try again." },
       { status: 502 },
     );
   }

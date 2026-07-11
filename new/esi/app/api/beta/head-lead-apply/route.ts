@@ -79,12 +79,12 @@ export async function POST(request: Request) {
     if (inserted.reason === "not_configured") {
       return jsonError(request, 503, {
         code: "not_configured",
-        message: "Applications are not configured yet. Email admin@tryesi.com.",
+        message: "Applications are not configured yet. Please try again later.",
       });
     }
     return jsonError(request, 502, {
       code: "db_error",
-      message: "Could not save application. Try again or email admin@tryesi.com.",
+      message: "Could not save application. Please try again.",
     });
   }
 
