@@ -81,9 +81,8 @@ export async function insertBetaCodeRequest(params: {
   const email = params.email.trim().toLowerCase();
   if (!email) return { ok: false, reason: "not_configured" };
 
-  const { error } = await admin.from("beta_code_requests").insert({
+  const baseRow = {
     email,
-    name: params.name?.trim().slice(0, 120) || null,
     user_id: params.userId ?? null,
     phone: params.phone?.trim() || null,
     status: "pending",
@@ -93,7 +92,19 @@ export async function insertBetaCodeRequest(params: {
     cad_softwares: params.cadSoftwares ?? [],
     versioning_tools: params.versioningTools ?? [],
     tools_other: params.toolsOther?.trim() || null,
+  };
+  const name = params.name?.trim().slice(0, 120) || null;
+
+  let { error } = await admin.from("beta_code_requests").insert({
+    ...baseRow,
+    name,
   });
+
+  // Migration 20260711130000 may not be applied yet — retry without name.
+  if (error && /column .*name|name.*does not exist/i.test(error.message)) {
+    console.warn("[beta_code_requests] name column missing; insert without name");
+    ({ error } = await admin.from("beta_code_requests").insert(baseRow));
+  }
 
   if (error) {
     if (/duplicate|unique/i.test(error.message)) {
