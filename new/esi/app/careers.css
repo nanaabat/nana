@@ -1448,21 +1448,14 @@
   padding: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  overflow: hidden;
-  border-radius: 12px;
-  background: rgba(29, 29, 31, 0.1);
-  border: 1px solid rgba(29, 29, 31, 0.1);
+  gap: 1.15rem 1.35rem;
 }
 
 .esi-head-lead__stat-list li,
 .esi-story-card__list li {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.3rem;
   align-content: start;
-  min-height: 5.25rem;
-  padding: 0.95rem 1rem;
-  background: #ffffff;
   font-size: 0.875rem;
   color: rgba(29, 29, 31, 0.5);
 }
@@ -1490,11 +1483,6 @@
   .esi-head-lead__stat-list,
   .esi-story-card__list {
     grid-template-columns: 1fr;
-  }
-
-  .esi-head-lead__stat-list li,
-  .esi-story-card__list li {
-    min-height: 0;
   }
 }
 
