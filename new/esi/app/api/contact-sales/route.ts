@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { env } from "@/config/env";
 import { isContactSalesTopicId } from "@/lib/contact-sales/contact-sales-content";
-import { listConfirmedIntroBookings } from "@/lib/db/beta-intro-bookings";
+import { loadBlockingBookings } from "@/lib/scheduling/slot-service";
 import {
   insertSalesInquiry,
   markSalesReceivedEmailSent,
@@ -93,16 +93,14 @@ export async function POST(request: Request) {
 
   let earliestSlots: { startsAt: string; label: string }[] = [];
   try {
-    const existing = await listConfirmedIntroBookings(new Date().toISOString());
-    if (existing) {
-      earliestSlots = listAvailableIntroSlots(
-        existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
-        new Date(),
-        { startOffsetDays: 0, horizonDays: 14 },
-      )
-        .slice(0, 5)
-        .map((s) => ({ startsAt: s.startsAt, label: formatSlot(s.startsAt) }));
-    }
+    const existing = await loadBlockingBookings();
+    earliestSlots = listAvailableIntroSlots(
+      existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
+      new Date(),
+      { startOffsetDays: 0, horizonDays: 14 },
+    )
+      .slice(0, 5)
+      .map((s) => ({ startsAt: s.startsAt, label: formatSlot(s.startsAt) }));
   } catch (e) {
     console.error("[contact-sales] slots", e instanceof Error ? e.message : e);
   }
