@@ -445,11 +445,23 @@ function createCommitHudWindow() {
   commitHudWindow.on("moved", () => saveHudBounds());
 }
 
-/** 1×1 gray PNG Windows tray requires some image */
-const TRAY_ICON_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z/B/DwAF/wJ/lV8+hwAAAABJRU5ErkJggg==",
-  "base64"
-);
+/** Branded dial icon for window + tray (falls back to empty native image). */
+function loadAppIcon() {
+  const candidates = [
+    path.join(__dirname, "../../build/icon.png"),
+    path.join(__dirname, "../../build/icon.ico"),
+  ];
+  for (const p of candidates) {
+    try {
+      if (!fs.existsSync(p)) continue;
+      const img = nativeImage.createFromPath(p);
+      if (!img.isEmpty()) return img;
+    } catch {
+      /* try next */
+    }
+  }
+  return nativeImage.createEmpty();
+}
 
 function createMainWindow() {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -463,6 +475,7 @@ function createMainWindow() {
     minWidth: 720,
     minHeight: 480,
     title: "Esi Desktop",
+    icon: loadAppIcon(),
     backgroundColor: "#0c0c0c",
     frame: false,
     show: true,
@@ -534,7 +547,18 @@ function createMainWindow() {
 
 function createTray() {
   try {
-    const icon = nativeImage.createFromBuffer(TRAY_ICON_PNG);
+    let icon = loadAppIcon();
+    if (icon.isEmpty()) {
+      // Windows tray requires some image; 1×1 gray fallback
+      icon = nativeImage.createFromBuffer(
+        Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z/B/DwAF/wJ/lV8+hwAAAABJRU5ErkJggg==",
+          "base64"
+        )
+      );
+    } else if (process.platform === "win32") {
+      icon = icon.resize({ width: 16, height: 16 });
+    }
     tray = new Tray(icon);
     tray.setToolTip("Esi Desktop");
     tray.setContextMenu(

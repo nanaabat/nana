@@ -33,6 +33,14 @@ export const metadata: Metadata = {
   title: "Esi · The design time machine",
   description:
     "Every world deserves memory. Track, manage, and restore every version of your creative work.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      { url: "/brand/esi-e-iso-bw-icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
+  },
 };
 
 export const viewport: Viewport = {

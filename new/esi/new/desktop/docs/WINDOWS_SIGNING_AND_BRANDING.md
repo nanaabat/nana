@@ -2,11 +2,12 @@
 
 ## Branded icon (not the default NSIS globe)
 
-- **Source:** `build/icon.svg` (Esi “e” monogram on a rounded tile).
+- **Source (preferred):** `build/icon-source.png` — 3D chronograph dial on a dark squircle (matches web brand).
+- **Fallback source:** `build/icon.svg` — flat dial vector on the same dark tile.
 - **Generated:** run `npm run icons:win` writes `build/icon.png` and **`build/icon.ico`** (multi-size for Explorer + UAC).
-- **`npm run build:win`** runs `icons:win` first so every build picks up the latest SVG.
+- **`npm run build:win`** runs `icons:win` first so every build picks up the latest source.
 
-Commit `build/icon.svg` **and** the generated `icon.ico` / `icon.png` so CI machines don’t need extra tooling to package (optional but recommended).
+Commit `icon-source.png` (or `icon.svg`) **and** the generated `icon.ico` / `icon.png` so CI machines don’t need extra tooling to package (optional but recommended).
 
 ## Filename: OS + architecture + version
 

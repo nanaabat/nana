@@ -46,7 +46,7 @@ Electron / Windows need **two separate NSIS builds** (different PE architectures
 - **Staged manual testing** (dual): `ESI_MANUAL_TEST_GATES=1 npm run release:win:dual` see script header.
 
 - **License page** in the NSIS wizard states which architecture each build targets (`scripts/prep-license.cjs` runs before each arch build).
-- **Icon:** edit `build/icon.svg`, then `npm run icons:win` (runs automatically before builds).
+- **Icon:** prefer `build/icon-source.png` (3D dial), fallback `build/icon.svg`; then `npm run icons:win` (runs automatically before builds).
 - **“Verified publisher: Aba, Inc”** in UAC requires **Authenticode signing** see **[docs/WINDOWS_SIGNING_AND_BRANDING.md](./docs/WINDOWS_SIGNING_AND_BRANDING.md)** and **[docs/WINDOWS_ARCHITECTURE.md](./docs/WINDOWS_ARCHITECTURE.md)** (x64 vs ia32).
 
 ## Version
