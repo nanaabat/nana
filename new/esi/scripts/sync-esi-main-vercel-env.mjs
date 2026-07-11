@@ -78,6 +78,8 @@ const KEYS = [
   "ESI_BETA_REQUIRE_SUBSCRIPTION",
   "ESI_PRICE_BUFFER_PERCENT",
   "ESI_ADMIN_EMAILS",
+  "ESI_RESEND_API_KEY",
+  "ESI_EMAIL_FROM",
   "ESI_OOO_CORE_URL",
   "NEXT_PUBLIC_ESI_OOO_CORE_URL",
   "ESI_RHINO_PLUGIN_RELEASE_BASE_URL",
@@ -90,6 +92,7 @@ const DEFAULTS = {
   ESI_BETA_REQUIRE_SUBSCRIPTION: "1",
   /** Match esi-test when unset keeps checkout totals aligned across stages. */
   ESI_PRICE_BUFFER_PERCENT: "10.1",
+  ESI_EMAIL_FROM: "Esi <admin@tryesi.com>",
 };
 
 function resolveValue(key) {
