@@ -10,10 +10,10 @@ export const ENTERPRISE_CONTACT = {
 export const ENTERPRISE_WAITLIST_HREF = buildWaitlistPath("enterprise");
 
 export const enterpriseHero = {
-  line: "When a studio becomes an organization, memory should travel with it.",
-  body: "Design doesn’t live in one folder anymore. It moves across offices, campuses, and years of decisions, and most of that history still disappears into siloed drives.",
+  line: "When a studio becomes an organization, no one should lose the design — or restart alone.",
+  body: "Design doesn’t live in one folder anymore. It moves across offices, campuses, and years of decisions. Collaboration across design still breaks into siloed drives, emailed finals, and the frustration of starting over when memory disappears.",
   closing:
-    "Enterprise is one Chronicle for the whole organization: restore any campus, any moment, without asking people to change how they create.",
+    "Enterprise is one Chronicle for the whole organization: restore any campus, any moment, collaborate on the same line, and keep design memory accessible across the org — without asking people to change how they create. Growing that shared timeline is how we take the next step toward design for everyone.",
   invite: "If your org can’t afford to lose studio memory, we’d love to talk.",
   visualCaption: "Org · Chronicle · every campus",
 } as const;
@@ -29,17 +29,17 @@ export const enterpriseChapters: EnterpriseChapter[] = [
   {
     id: "silos",
     title: "Memory trapped in folders",
-    body: "Every office keeps its own archive. The best version of a project is whoever remembered where it lived. When someone leaves, the timeline leaves with them.",
+    body: "Every office keeps its own archive. The best version of a project is whoever remembered where it lived. When someone leaves — or a file vanishes — the team loses the design and restarts. Collaboration across design never gets a fair chance.",
   },
   {
     id: "one-chronicle",
     title: "One timeline for the organization",
-    body: "Enterprise puts every studio on a shared Chronicle. Campuses stay distinct; history stays connected. Restore a moment from another office the same way you’d restore your own.",
+    body: "Enterprise puts every studio on a shared Chronicle. Campuses stay distinct; history stays connected. Restore a moment from another office the same way you’d restore your own — so no one starts from zero.",
   },
   {
     id: "without-friction",
     title: "Governance without changing the craft",
-    body: "SSO, roles, and audit sit under the work, not on top of it. Designers keep Echo, ORWRD, and INUM. Admins get the controls orgs actually need.",
+    body: "SSO, roles, and audit sit under the work, not on top of it. Designers keep Echo, ORWRD, and INUM. Admins get the controls orgs actually need. Shared memory is how design stays accessible across the whole organization.",
   },
 ];
 
@@ -77,7 +77,7 @@ export const enterprisePillars: EnterprisePillar[] = [
 
 export const enterpriseClosing = {
   title: "Ready when the org is.",
-  body: "Start with a studio pilot. Expand when the Chronicle proves itself, with custom deployment options, security review, and a real conversation.",
+  body: "Start with a studio pilot. Expand when the Chronicle proves itself — durable memory, easier collaboration, and a path toward design that does not disappear. Custom deployment options, security review, and a real conversation.",
   primaryCta: { label: "Contact sales", href: ENTERPRISE_CONTACT.href },
   secondaryCta: { label: "Join waitlist", href: ENTERPRISE_WAITLIST_HREF },
 } as const;

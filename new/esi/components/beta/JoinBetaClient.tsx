@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BetaToolsFields } from "@/components/beta/BetaToolsFields";
-import { JoinBetaHeroVisual } from "@/components/beta/JoinBetaHeroVisual";
 import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
 import {
   BetaIntroScheduler,
@@ -216,7 +215,6 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
             </a>
           ) : null}
         </div>
-        <JoinBetaHeroVisual />
       </div>
 
       {submitted ? (

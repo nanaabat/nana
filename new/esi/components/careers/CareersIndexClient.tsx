@@ -24,6 +24,7 @@ export function CareersIndexClient() {
       <div className="esi-careers-hero-grid">
         <div className="esi-careers-hero-grid__copy">
           <h1 className="esi-careers-hero-grid__line">{careersHero.line}</h1>
+          <p className="esi-careers-hero-grid__body">{careersHero.headline}</p>
           <p className="esi-careers-hero-grid__body">{careersHero.body}</p>
           <p className="esi-careers-hero-grid__body">{careersHero.closing}</p>
           <p className="esi-careers-hero-grid__invite">{careersHero.invite}</p>
