@@ -15,9 +15,8 @@ import {
   sendJoinBetaAdminNotify,
   sendJoinBetaCommitmentEmail,
 } from "@/lib/email/send-join-beta-commitment";
-import { sendJoinBetaZoomInvite } from "@/lib/email/send-join-beta-zoom-invite";
+import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
-import { sendBetaApplicationReceivedEmail } from "@/lib/email/send-beta-application-received";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
 import { env } from "@/config/env";
@@ -173,9 +172,6 @@ export async function POST(request: Request) {
 
   let commitmentSent = false;
   let adminNotified = false;
-  let receivedSent = false;
-  let zoomInviteSent = false;
-  let smsSent = false;
   let codeRequestQueued = false;
 
   if (role === "beta") {
@@ -213,6 +209,7 @@ export async function POST(request: Request) {
         introHostName: hostDisplayName(booking.host_email),
         phone,
         cadSoftwares: formatToolLabels(cadSoftwares, labelForCadId),
+        cadSoftwareIds: cadSoftwares,
         versioningTools: formatToolLabels(versioningTools, labelForVersioningId),
         toolsOther,
       });
@@ -231,23 +228,6 @@ export async function POST(request: Request) {
     const commitment = await sendJoinBetaCommitmentEmail(payload);
     commitmentSent = commitment.ok;
 
-    const received = await sendBetaApplicationReceivedEmail({
-      name,
-      email,
-      kickoffStartsAt: booking.starts_at,
-    });
-    receivedSent = received.ok;
-
-    const zoom = await sendJoinBetaZoomInvite({
-      name,
-      email,
-      phone,
-      kickoffStartsAt: booking.starts_at,
-      kickoffEndsAt: booking.ends_at,
-      bookingId: booking.id,
-    });
-    zoomInviteSent = zoom.ok;
-
     if (inserted.ok) {
       const admin = await sendJoinBetaAdminNotify({ ...payload, joinId: inserted.id });
       adminNotified = admin.ok;
@@ -255,6 +235,17 @@ export async function POST(request: Request) {
       adminNotified = true;
     }
   }
+
+  const onboarding = await sendApplicantOnboardingEmails({
+    name,
+    email,
+    phone,
+    kickoffStartsAt: booking.starts_at,
+    kickoffEndsAt: booking.ends_at,
+    bookingId: booking.id,
+  });
+  const receivedSent = onboarding.receivedSent;
+  const zoomInviteSent = onboarding.zoomInviteSent;
 
   const kickoffLabel = new Date(booking.starts_at).toLocaleString("en-US", {
     weekday: "short",
@@ -268,7 +259,7 @@ export async function POST(request: Request) {
     to: phone,
     kickoffLabel,
   });
-  smsSent = sms.ok;
+  const smsSent = sms.ok;
 
   if (inserted.ok) {
     await markWarmJoinEmailsSent(inserted.id, {

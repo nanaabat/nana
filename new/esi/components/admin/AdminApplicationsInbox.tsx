@@ -13,7 +13,7 @@ type Props = {
   adminEmail: string;
 };
 
-type Filter = "all" | "pending" | "beta_code" | "head_lead";
+type Filter = "all" | "pending" | "beta_code" | "head_lead" | "rhino" | "illustrator" | "revit" | "other_tools";
 
 function formatListTime(iso: string) {
   return new Date(iso).toLocaleString("en-US", {
@@ -67,6 +67,10 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
       if (filter === "all") return true;
       if (filter === "beta_code") return item.kind === "beta_code";
       if (filter === "head_lead") return item.kind === "head_lead" || item.kind === "warm_join";
+      if (filter === "rhino") return item.cadLane === "rhino";
+      if (filter === "illustrator") return item.cadLane === "illustrator";
+      if (filter === "revit") return item.cadLane === "revit";
+      if (filter === "other_tools") return item.kind === "beta_code" && item.cadLane === "other";
       return item.status === "pending" || item.status === "committed";
     });
   }, [filter, items]);
@@ -158,6 +162,10 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
           [
             ["pending", "Unread / pending"],
             ["all", "All"],
+            ["rhino", "Rhino"],
+            ["illustrator", "Illustrator"],
+            ["revit", "Revit"],
+            ["other_tools", "Other tools"],
             ["beta_code", "Beta codes"],
             ["head_lead", "Head Leads"],
           ] as const

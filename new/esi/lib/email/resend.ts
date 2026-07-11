@@ -5,6 +5,7 @@ export type ResendSendInput = {
   subject: string;
   html: string;
   text: string;
+  replyTo?: string;
   attachments?: { filename: string; content: string }[];
 };
 
@@ -20,6 +21,7 @@ export async function sendResendEmail(input: ResendSendInput): Promise<ResendSen
   const apiKey = env.ESI_RESEND_API_KEY?.trim();
   const from = env.ESI_EMAIL_FROM?.trim();
   if (!apiKey || !from) {
+    console.error("[resend] not configured: missing ESI_RESEND_API_KEY or ESI_EMAIL_FROM");
     return { ok: false, reason: "not_configured" };
   }
 
@@ -40,12 +42,14 @@ export async function sendResendEmail(input: ResendSendInput): Promise<ResendSen
       subject: input.subject,
       html: input.html,
       text: input.text,
+      ...(input.replyTo?.trim() ? { reply_to: input.replyTo.trim() } : {}),
       ...(input.attachments?.length ? { attachments: input.attachments } : {}),
     }),
   });
 
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
+    console.error("[resend] send_failed", res.status, input.subject, to.join(","), detail.slice(0, 300));
     return { ok: false, reason: "send_failed", detail: detail.slice(0, 500) };
   }
 
