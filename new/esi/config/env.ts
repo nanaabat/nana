@@ -89,6 +89,12 @@ export const env = {
   ESI_BETA_SCHEDULER_HORIZON_DAYS: getEnv("ESI_BETA_SCHEDULER_HORIZON_DAYS"),
   /** Max slots returned per request (default 48). */
   ESI_BETA_SCHEDULER_MAX_SLOTS: getEnv("ESI_BETA_SCHEDULER_MAX_SLOTS"),
+  /** Soft-hold TTL in minutes when an applicant picks a slot (default 8). */
+  ESI_BETA_SLOT_HOLD_MINUTES: getEnv("ESI_BETA_SLOT_HOLD_MINUTES"),
+  /** Careers first-interview length in minutes (default 120). */
+  ESI_CAREERS_INTERVIEW_1_MINUTES: getEnv("ESI_CAREERS_INTERVIEW_1_MINUTES"),
+  /** Careers later-round interview length in minutes (default 60). */
+  ESI_CAREERS_INTERVIEW_LATER_MINUTES: getEnv("ESI_CAREERS_INTERVIEW_LATER_MINUTES"),
   /** Secret for signing host calendar ICS tokens (optional; falls back to service role prefix). */
   ESI_BETA_CALENDAR_SECRET: getEnv("ESI_BETA_CALENDAR_SECRET"),
   /** E.164 digits for WhatsApp / SMS team shortcuts in chat, e.g. 15551234567 */

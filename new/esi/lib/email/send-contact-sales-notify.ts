@@ -3,7 +3,7 @@ import {
   contactSalesTopicLabel,
   type ContactSalesTopicId,
 } from "@/lib/contact-sales/contact-sales-content";
-import { escHtml, renderEsiEmail } from "@/lib/email/layout";
+import { emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type ContactSalesInput = {
@@ -11,6 +11,10 @@ export type ContactSalesInput = {
   company: string;
   topic: ContactSalesTopicId;
   message: string;
+  /** Deep link into Sales lane of applications inbox. */
+  adminInboxUrl?: string;
+  inquiryId?: string;
+  priority?: "normal" | "high";
 };
 
 export async function sendContactSalesNotify(input: ContactSalesInput) {
@@ -21,14 +25,18 @@ export async function sendContactSalesNotify(input: ContactSalesInput) {
 
   const topicLabel = contactSalesTopicLabel(input.topic);
   const subject = `Esi sales inquiry: ${topicLabel} (${input.email})`;
+  const inboxUrl =
+    input.adminInboxUrl?.trim() || "https://tryesi.com/admin/application?lane=sales";
 
   const text = `New contact sales inquiry
 
 Email: ${input.email}
 Company: ${input.company || "(not provided)"}
 Topic: ${topicLabel}
-Message:
+${input.inquiryId ? `Inquiry: ${input.inquiryId}\n` : ""}Message:
 ${input.message || "(none)"}
+
+Review in Applications (Sales): ${inboxUrl}
 `;
 
   const bodyHtml = `
@@ -39,7 +47,9 @@ ${input.message || "(none)"}
     input.message
       ? `<p style="margin:16px 0 8px;"><strong>Message</strong></p><p style="margin:0;white-space:pre-wrap;">${escHtml(input.message)}</p>`
       : ""
-  }`;
+  }
+  <p style="margin:20px 0 0;">${emailCta(inboxUrl, "Open Sales inbox →")}</p>
+  <p style="margin:12px 0 0;font-size:13px;color:#9a9a9a;">Review importance and prep before the call. Prospect also received open slots to book.</p>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Contact sales",

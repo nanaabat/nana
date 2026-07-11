@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PrepChecklistItem } from "@/lib/beta/host-prep-templates";
+import type { PrepChecklistItem, PrepBookingKind } from "@/lib/beta/host-prep-templates";
+import { bookingKindLabel } from "@/lib/beta/host-prep-templates";
 
 type HostEvent = {
   id: string;
-  kind: "intro" | "office";
+  kind: PrepBookingKind;
   starts_at: string;
   ends_at: string;
   member_email: string;
@@ -116,8 +117,8 @@ export function BetaHostCalendarPanel({ hostEmail }: Props) {
         <div>
           <h2>Team lead calendar</h2>
           <p className="esi-beta-host-cal__lede">
-            Upcoming intro calls & office hours for <strong>{hostEmail}</strong> prep to-dos sync
-            to your calendar.
+            Upcoming meetings for <strong>{hostEmail}</strong> (intros, sales, office, careers). Prep
+            to-dos sync here; full month/week/day lives under Admin → Calendar.
           </p>
         </div>
         <button type="button" className="esi-beta-lounge__btn" onClick={() => void load()} disabled={loading}>
@@ -152,7 +153,7 @@ export function BetaHostCalendarPanel({ hostEmail }: Props) {
                   className={`esi-beta-host-cal__item${selected?.id === ev.id ? " is-active" : ""}`}
                   onClick={() => setSelectedId(ev.id)}
                 >
-                  <span className="esi-beta-host-cal__kind">{ev.kind === "intro" ? "Intro" : "Office"}</span>
+                  <span className="esi-beta-host-cal__kind">{bookingKindLabel(ev.kind)}</span>
                   <span className="esi-beta-host-cal__when">{formatWhen(ev.starts_at)}</span>
                   <span className="esi-beta-host-cal__who">{ev.member_email}</span>
                   <span className="esi-beta-host-cal__progress">
@@ -167,7 +168,7 @@ export function BetaHostCalendarPanel({ hostEmail }: Props) {
             <div className="esi-beta-host-cal__prep">
               <h3>Prep for {formatWhen(selected.starts_at)}</h3>
               <p className="esi-beta-host-cal__hint">
-                {selected.kind === "intro" ? "Intro call" : "Office hours"} with {selected.member_email}
+                {bookingKindLabel(selected.kind)} with {selected.member_email}
               </p>
 
               {(selected.prep.member_context.open_threads as { title: string; kind: string }[] | undefined)

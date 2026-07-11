@@ -5,13 +5,18 @@ import {
   insertCareersApplication,
   markCareersThankYouSent,
 } from "@/lib/db/careers-applications";
+import {
+  CAREERS_RESUME_MAX_BYTES,
+  uploadCareersResume,
+} from "@/lib/db/careers-resumes";
 import { listConfirmedIntroBookings } from "@/lib/db/beta-intro-bookings";
 import { sendCareersApplicationNotify } from "@/lib/email/send-careers-application-notify";
 import { sendCareersApplicationReceivedEmail } from "@/lib/email/send-careers-application-received";
 import { isResendConfigured } from "@/lib/email/resend";
-import { listAvailableIntroSlots } from "@/lib/scheduling/beta-intro-slots";
-
-const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+import {
+  getCareersInterviewDurationMinutes,
+  listAvailableCareersInterviewSlots,
+} from "@/lib/scheduling/careers-interview";
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -48,23 +53,45 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown role" }, { status: 400 });
   }
   if (!name || !isValidEmail(email) || !projectNote) {
-    return NextResponse.json({ error: "Name, email, and project note are required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Name, email, and project note are required" },
+      { status: 400 },
+    );
   }
   if (visa !== "yes" && visa !== "no") {
     return NextResponse.json({ error: "Visa sponsorship answer is required" }, { status: 400 });
   }
 
-  let resume: { filename: string; content: string } | null = null;
   const resumeFile = form.get("resume");
-  if (resumeFile instanceof File && resumeFile.size > 0) {
-    if (resumeFile.size > MAX_RESUME_BYTES) {
-      return NextResponse.json({ error: "Resume must be 5 MB or smaller" }, { status: 400 });
-    }
+  if (!(resumeFile instanceof File) || resumeFile.size <= 0) {
+    return NextResponse.json({ error: "Resume is required (PDF, DOC, or DOCX)" }, { status: 400 });
+  }
+  if (resumeFile.size > CAREERS_RESUME_MAX_BYTES) {
+    return NextResponse.json({ error: "Resume must be 5 MB or smaller" }, { status: 400 });
+  }
+
+  let resumeUpload: {
+    storage_path: string;
+    content_type: string;
+    bytes: number;
+    filename: string;
+    contentBase64: string;
+  };
+  try {
     const buffer = Buffer.from(await resumeFile.arrayBuffer());
-    resume = {
+    const uploaded = await uploadCareersResume({
+      bytes: buffer,
+      contentType: resumeFile.type || "application/octet-stream",
       filename: resumeFile.name || "resume.pdf",
-      content: buffer.toString("base64"),
+    });
+    resumeUpload = {
+      ...uploaded,
+      filename: resumeFile.name || "resume.pdf",
+      contentBase64: buffer.toString("base64"),
     };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Could not upload resume";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 
   if (!isResendConfigured()) {
@@ -82,11 +109,14 @@ export async function POST(request: Request) {
     linkedin,
     github,
     projectNote,
-    visa,
+    visa: visa as "yes" | "no",
     referral,
     gender,
     veteran,
-    resumeFilename: resume?.filename ?? null,
+    resumeFilename: resumeUpload.filename,
+    resumeStoragePath: resumeUpload.storage_path,
+    resumeContentType: resumeUpload.content_type,
+    resumeBytes: resumeUpload.bytes,
   });
 
   if (!inserted.ok) {
@@ -113,27 +143,35 @@ export async function POST(request: Request) {
     referral,
     gender,
     veteran,
-    resume,
+    resume: {
+      filename: resumeUpload.filename,
+      content: resumeUpload.contentBase64,
+    },
   });
 
   if (!notify.ok) {
-    return NextResponse.json(
-      { error: "Could not send application. Please try again." },
-      { status: 502 },
-    );
+    console.error("[careers/apply] admin notify failed", notify.reason);
+    // Application + resume are saved — continue so applicant still gets thank-you.
   }
 
   let earliestSlots: { startsAt: string; label: string }[] = [];
   try {
     const existing = await listConfirmedIntroBookings(new Date().toISOString());
     if (existing) {
-      earliestSlots = listAvailableIntroSlots(
-        existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
+      earliestSlots = listAvailableCareersInterviewSlots(
+        existing.map((b) => ({
+          host_email: b.host_email,
+          starts_at: b.starts_at,
+          ends_at: b.ends_at,
+        })),
         new Date(),
-        { startOffsetDays: 0, horizonDays: 14 },
-      )
-        .slice(0, 5)
-        .map((s) => ({ startsAt: s.startsAt, label: formatSlot(s.startsAt) }));
+        {
+          startOffsetDays: 0,
+          horizonDays: 14,
+          durationMinutes: getCareersInterviewDurationMinutes(1),
+          maxSlots: 5,
+        },
+      ).map((s) => ({ startsAt: s.startsAt, label: formatSlot(s.startsAt) }));
     }
   } catch (e) {
     console.error("[careers/apply] slots", e instanceof Error ? e.message : e);
@@ -160,6 +198,7 @@ export async function POST(request: Request) {
     ok: true,
     applicationId: inserted.id,
     thank_you_sent: thankYou.ok,
+    admin_notified: notify.ok,
     earliestSlots,
   });
 }

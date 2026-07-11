@@ -49,6 +49,7 @@ export function CareersApplyForm({ role }: Props) {
     isValidEmail(email) &&
     projectNote.trim().length > 0 &&
     (visa === "yes" || visa === "no") &&
+    resume !== null &&
     !loading &&
     !submitted;
 
@@ -164,7 +165,7 @@ export function CareersApplyForm({ role }: Props) {
 
         <section id="schedule" className="esi-careers-apply__schedule" aria-labelledby="schedule-heading">
           <h2 id="schedule-heading" className="esi-careers-voluntary__title">
-            Book your unofficial first interview
+            Book your first interview (2 hours)
           </h2>
           {bookedLabel ? (
             <p>
@@ -246,17 +247,21 @@ export function CareersApplyForm({ role }: Props) {
         </label>
 
         <div className="esi-careers-field">
-          <span className="esi-careers-field__label">Resume</span>
+          <span className="esi-careers-field__label">
+            Resume <span className="esi-careers-field__req">*</span>
+          </span>
           <label className="esi-careers-upload">
             <input
               type="file"
-              accept=".pdf,.doc,.docx"
+              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               className="esi-careers-upload__input"
+              required
               onChange={(e) => setResume(e.target.files?.[0] ?? null)}
             />
             <span className="esi-careers-upload__btn">Upload file</span>
             {resume ? <span className="esi-careers-upload__name">{resume.name}</span> : null}
           </label>
+          <p className="esi-careers-voluntary__note">PDF, DOC, or DOCX · max 5 MB</p>
         </div>
 
         <label className="esi-careers-field">
@@ -392,7 +397,7 @@ export function CareersApplyForm({ role }: Props) {
         ) : null}
 
         <button type="submit" className="esi-careers-submit" disabled={!canSubmit}>
-          {loading ? "Sending…" : "Send application"}
+          {loading ? "Submitting…" : "Submit application"}
           {!loading ? <span aria-hidden> →</span> : null}
         </button>
       </form>

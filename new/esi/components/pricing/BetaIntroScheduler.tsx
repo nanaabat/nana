@@ -5,7 +5,7 @@ import { betaProgramCopy } from "@/lib/pricing/beta-program";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 
 export type IntroBooking = {
-  /** Server id after submit confirms the slot; empty while only selected in the UI. */
+  /** Server hold/confirmed id after pick; empty only while a request is in flight. */
   id: string;
   startsAt: string;
   endsAt: string;
@@ -26,6 +26,8 @@ type Props = {
   onClear: () => void;
   /** Optional slots endpoint override, e.g. /api/beta/intro-slots?startOffsetDays=7 */
   slotsUrl?: string;
+  /** booking_kind for the soft-hold (default intro). */
+  bookingKind?: "intro" | "head_lead_screen";
 };
 
 function formatSlotLabel(iso: string, timeZone = "America/New_York"): string {
@@ -61,9 +63,11 @@ export function BetaIntroScheduler({
   onBooked,
   onClear,
   slotsUrl = "/api/beta/intro-slots",
+  bookingKind = "intro",
 }: Props) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
+  const [holding, setHolding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadSlots = useCallback(async () => {
@@ -92,19 +96,61 @@ export function BetaIntroScheduler({
 
   const grouped = useMemo(() => groupSlotsByDay(slots), [slots]);
 
-  function pickSlot(slot: Slot) {
+  async function pickSlot(slot: Slot) {
     setError(null);
-    // Soft select only — slot stays open for others until Submit application.
-    onBooked({
-      id: "",
-      startsAt: slot.startsAt,
-      endsAt: slot.endsAt,
-      hostEmail: slot.hostEmail,
-    });
+    setHolding(true);
+    try {
+      const res = await fetch("/api/beta/intro-book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          startsAt: slot.startsAt,
+          previousHoldId: booking?.id || undefined,
+          bookingKind,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(
+          data.message ??
+            data.error ??
+            (res.status === 409
+              ? "That time was just taken. Pick another open slot."
+              : "Could not reserve that time. Try another slot."),
+        );
+        if (res.status === 409) {
+          onClear();
+          await loadSlots();
+        }
+        // Pre-migration / misconfig: allow soft-select so apply can still confirm at submit.
+        if (res.status === 503 && data.code === "not_configured") {
+          onBooked({
+            id: "",
+            startsAt: slot.startsAt,
+            endsAt: slot.endsAt,
+            hostEmail: slot.hostEmail,
+          });
+          setError(null);
+        }
+        return;
+      }
+      onBooked({
+        id: data.booking?.id ?? "",
+        startsAt: data.booking?.startsAt ?? slot.startsAt,
+        endsAt: data.booking?.endsAt ?? slot.endsAt,
+        hostEmail: data.booking?.hostEmail ?? slot.hostEmail,
+      });
+      // Drop the reserved time from the local list immediately.
+      setSlots((prev) => prev.filter((s) => s.startsAt !== slot.startsAt));
+    } catch {
+      setError("Network error. Try another slot.");
+    } finally {
+      setHolding(false);
+    }
   }
 
   async function changeTime() {
-    // Only release a server hold if one was already confirmed (legacy / re-entry).
     if (booking?.id) {
       await fetch("/api/beta/intro-book", {
         method: "DELETE",
@@ -131,10 +177,12 @@ export function BetaIntroScheduler({
     );
   }
 
-  if (loading) {
+  if (loading || holding) {
     return (
       <div className="esi-beta-scheduler esi-beta-scheduler--loading" aria-busy="true">
-        <p className="esi-beta-program__hint">{betaProgramCopy.calendarLoading}</p>
+        <p className="esi-beta-program__hint">
+          {holding ? "Reserving that time…" : betaProgramCopy.calendarLoading}
+        </p>
       </div>
     );
   }
@@ -173,7 +221,8 @@ export function BetaIntroScheduler({
                   <button
                     type="button"
                     className="esi-beta-scheduler__slot esi-beta-scheduler__slot--time-only"
-                    onClick={() => pickSlot(slot)}
+                    onClick={() => void pickSlot(slot)}
+                    disabled={holding}
                   >
                     {timeLabel}
                   </button>

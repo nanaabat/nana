@@ -11,12 +11,30 @@ export type BetaIntroBookingRow = {
   starts_at: string;
   ends_at: string;
   applicant_email: string;
-  status: "confirmed" | "cancelled";
-  booking_kind: "intro" | "office" | "careers_interview" | "head_lead_screen";
+  status: "hold" | "confirmed" | "cancelled";
+  hold_expires_at: string | null;
+  booking_kind:
+    | "intro"
+    | "office"
+    | "careers_interview"
+    | "head_lead_screen"
+    | "sales_demo";
   member_user_id: string | null;
   created_at: string;
 };
 
+type BlockingRow = Pick<
+  BetaIntroBookingRow,
+  "id" | "host_email" | "starts_at" | "ends_at" | "applicant_email" | "status" | "hold_expires_at"
+>;
+
+function isActiveHold(row: { status: string; hold_expires_at?: string | null }, nowMs = Date.now()) {
+  if (row.status !== "hold") return false;
+  if (!row.hold_expires_at) return true;
+  return new Date(row.hold_expires_at).getTime() > nowMs;
+}
+
+/** Confirmed bookings only (admin calendar, legacy callers). */
 export async function listConfirmedIntroBookings(
   from?: string
 ): Promise<BetaIntroBookingRow[] | null> {
@@ -38,6 +56,41 @@ export async function listConfirmedIntroBookings(
   return (data ?? []) as BetaIntroBookingRow[];
 }
 
+/**
+ * Bookings that remove a time from every public picker: confirmed + non-expired holds.
+ * Lazily ignores expired holds (caller should also run releaseExpiredHolds).
+ */
+export async function listBlockingIntroBookings(
+  from?: string
+): Promise<BetaIntroBookingRow[] | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  let query = admin
+    .from("beta_intro_bookings")
+    .select("*")
+    .in("status", ["confirmed", "hold"])
+    .order("starts_at", { ascending: true });
+
+  if (from) {
+    query = query.gte("starts_at", from);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    // Pre-migration: status check may not allow 'hold' yet — fall back to confirmed.
+    if (/hold|status|check/i.test(error.message)) {
+      return listConfirmedIntroBookings(from);
+    }
+    throw new Error(error.message);
+  }
+
+  const nowMs = Date.now();
+  return ((data ?? []) as BetaIntroBookingRow[]).filter(
+    (row) => row.status === "confirmed" || isActiveHold(row, nowMs),
+  );
+}
+
 export async function getIntroBookingById(id: string): Promise<BetaIntroBookingRow | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
@@ -52,14 +105,83 @@ export async function getIntroBookingById(id: string): Promise<BetaIntroBookingR
   return (data as BetaIntroBookingRow | null) ?? null;
 }
 
+/** Mark expired holds as cancelled so the slot reappears. */
+export async function releaseExpiredHolds(): Promise<number> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return 0;
+
+  const nowIso = new Date().toISOString();
+  const { data, error } = await admin
+    .from("beta_intro_bookings")
+    .update({ status: "cancelled", hold_expires_at: null })
+    .eq("status", "hold")
+    .lt("hold_expires_at", nowIso)
+    .select("id");
+
+  if (error) {
+    if (/hold|hold_expires_at|status|check/i.test(error.message)) return 0;
+    throw new Error(error.message);
+  }
+  return data?.length ?? 0;
+}
+
+async function resolveOpenHost(params: {
+  startsIso: string;
+  endMs: number;
+  startMs: number;
+  bookingKind: BetaIntroBookingRow["booking_kind"];
+  durationMinutes: number;
+  existing: BlockingRow[];
+}): Promise<string | null> {
+  const { startsIso, endMs, startMs, bookingKind, durationMinutes, existing } = params;
+
+  const overlapsExisting = existing.some((b) => {
+    const bStart = new Date(b.starts_at).getTime();
+    const bEnd = new Date(b.ends_at).getTime();
+    return startMs < bEnd && endMs > bStart;
+  });
+  if (overlapsExisting) return null;
+
+  if (bookingKind === "careers_interview" && durationMinutes !== getBetaIntroSchedulerConfig().slotMinutes) {
+    const { listAvailableCareersInterviewSlots } = await import(
+      "@/lib/scheduling/careers-interview"
+    );
+    const open = listAvailableCareersInterviewSlots(
+      existing.map((b) => ({
+        host_email: b.host_email,
+        starts_at: b.starts_at,
+        ends_at: b.ends_at,
+      })),
+      new Date(),
+      {
+        startOffsetDays: 0,
+        horizonDays: Math.max(21, getBetaIntroSchedulerConfig().horizonDays + 14),
+        durationMinutes,
+      },
+    );
+    return open.find((s) => s.startsAt === startsIso)?.hostEmail ?? null;
+  }
+
+  const config = getBetaIntroSchedulerConfig();
+  const open = listAvailableIntroSlots(
+    existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
+    new Date(),
+    { startOffsetDays: 0, horizonDays: Math.max(21, config.horizonDays + 14) },
+  );
+  if (!open.some((s) => s.startsAt === startsIso)) return null;
+  return resolveHostForSlot(startsIso, existing);
+}
+
 /**
- * Shared booking path for /beta and /join-beta.
- * Uses the same confirmed pool + unique (host, starts_at) so slots cannot double-book.
+ * Soft-hold a slot so every surface's picker drops it until TTL expires or confirm/release.
+ * Replaces any prior active hold for the same applicant email.
  */
-export async function createIntroBooking(params: {
+export async function upsertIntroHold(params: {
   applicantEmail: string;
   startsAt: string;
   bookingKind?: BetaIntroBookingRow["booking_kind"];
+  durationMinutes?: number;
+  ttlMs: number;
 }): Promise<
   | { ok: true; booking: BetaIntroBookingRow }
   | { ok: false; reason: "not_configured" | "slot_unavailable" | "invalid_slot" }
@@ -70,36 +192,195 @@ export async function createIntroBooking(params: {
   const config = getBetaIntroSchedulerConfig();
   if (!config.hosts.length) return { ok: false, reason: "not_configured" };
 
+  await releaseExpiredHolds().catch(() => undefined);
+
   const startsAt = new Date(params.startsAt);
   if (Number.isNaN(startsAt.getTime())) {
     return { ok: false, reason: "invalid_slot" };
   }
 
+  const durationMinutes = Math.max(
+    15,
+    Math.min(480, params.durationMinutes ?? config.slotMinutes),
+  );
   const startsIso = startsAt.toISOString();
-  const endsAt = new Date(startsAt.getTime() + config.slotMinutes * 60 * 1000);
+  const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
+  const applicantEmail = params.applicantEmail.trim().toLowerCase();
+  const bookingKind = params.bookingKind ?? "intro";
+  const holdExpiresAt = new Date(Date.now() + Math.max(60_000, params.ttlMs)).toISOString();
+
+  const existing = await listBlockingIntroBookings(new Date().toISOString());
+  if (!existing) return { ok: false, reason: "not_configured" };
+
+  // Same applicant re-holding the same start: refresh TTL.
+  const mine = existing.find(
+    (b) =>
+      b.starts_at === startsIso &&
+      b.applicant_email.toLowerCase() === applicantEmail &&
+      b.status === "hold",
+  );
+  if (mine) {
+    const { data, error } = await admin
+      .from("beta_intro_bookings")
+      .update({ hold_expires_at: holdExpiresAt, booking_kind: bookingKind })
+      .eq("id", mine.id)
+      .eq("status", "hold")
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message);
+    // Drop any other holds for this applicant.
+    await admin
+      .from("beta_intro_bookings")
+      .update({ status: "cancelled", hold_expires_at: null })
+      .eq("applicant_email", applicantEmail)
+      .eq("status", "hold")
+      .neq("id", mine.id);
+    return { ok: true, booking: data as BetaIntroBookingRow };
+  }
+
+  // Change-time: release prior holds for this applicant before claiming a new slot.
+  await admin
+    .from("beta_intro_bookings")
+    .update({ status: "cancelled", hold_expires_at: null })
+    .eq("applicant_email", applicantEmail)
+    .eq("status", "hold");
+
+  const blocking = (await listBlockingIntroBookings(new Date().toISOString())) ?? existing;
+  const hostEmail = await resolveOpenHost({
+    startsIso,
+    startMs: startsAt.getTime(),
+    endMs: endsAt.getTime(),
+    bookingKind,
+    durationMinutes,
+    existing: blocking,
+  });
+  if (!hostEmail) return { ok: false, reason: "slot_unavailable" };
+
+  const insertPayload: Record<string, unknown> = {
+    host_email: hostEmail,
+    starts_at: startsIso,
+    ends_at: endsAt.toISOString(),
+    applicant_email: applicantEmail,
+    status: "hold",
+    booking_kind: bookingKind,
+    hold_expires_at: holdExpiresAt,
+  };
+
+  const { data, error } = await admin
+    .from("beta_intro_bookings")
+    .insert(insertPayload)
+    .select("*")
+    .single();
+
+  if (error) {
+    if (/duplicate|unique/i.test(error.message)) {
+      return { ok: false, reason: "slot_unavailable" };
+    }
+    // Pre-migration fallback: hold column/status missing — soft-select only (no server hold).
+    if (/hold|hold_expires_at|status|check/i.test(error.message)) {
+      return { ok: false, reason: "not_configured" };
+    }
+    throw new Error(error.message);
+  }
+
+  return { ok: true, booking: data as BetaIntroBookingRow };
+}
+
+export async function promoteHoldToConfirmed(
+  bookingId: string,
+  applicantEmail: string,
+): Promise<
+  | { ok: true; booking: BetaIntroBookingRow }
+  | { ok: false; reason: "slot_unavailable" | "invalid_booking" | "not_configured" }
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "not_configured" };
+
+  const email = applicantEmail.trim().toLowerCase();
+  const { data, error } = await admin
+    .from("beta_intro_bookings")
+    .update({ status: "confirmed", hold_expires_at: null })
+    .eq("id", bookingId)
+    .eq("applicant_email", email)
+    .eq("status", "hold")
+    .select("*")
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!data) return { ok: false, reason: "slot_unavailable" };
+  return { ok: true, booking: data as BetaIntroBookingRow };
+}
+
+/**
+ * Shared booking path for all surfaces.
+ * Uses the same blocking pool (hold + confirmed) + unique active (host, starts_at).
+ */
+export async function createIntroBooking(params: {
+  applicantEmail: string;
+  startsAt: string;
+  bookingKind?: BetaIntroBookingRow["booking_kind"];
+  /** Override slot length (e.g. careers first interview = 120). */
+  durationMinutes?: number;
+}): Promise<
+  | { ok: true; booking: BetaIntroBookingRow }
+  | { ok: false; reason: "not_configured" | "slot_unavailable" | "invalid_slot" }
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "not_configured" };
+
+  const config = getBetaIntroSchedulerConfig();
+  if (!config.hosts.length) return { ok: false, reason: "not_configured" };
+
+  await releaseExpiredHolds().catch(() => undefined);
+
+  const startsAt = new Date(params.startsAt);
+  if (Number.isNaN(startsAt.getTime())) {
+    return { ok: false, reason: "invalid_slot" };
+  }
+
+  const durationMinutes = Math.max(
+    15,
+    Math.min(480, params.durationMinutes ?? config.slotMinutes),
+  );
+  const startsIso = startsAt.toISOString();
+  const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
+  const endMs = endsAt.getTime();
+  const startMs = startsAt.getTime();
   const applicantEmail = params.applicantEmail.trim().toLowerCase();
   const bookingKind = params.bookingKind ?? "intro";
 
-  const existing = await listConfirmedIntroBookings(new Date().toISOString());
+  const existing = await listBlockingIntroBookings(new Date().toISOString());
   if (!existing) return { ok: false, reason: "not_configured" };
 
-  // Reject if this exact start is already taken by any host (shared calendar).
-  if (existing.some((b) => b.starts_at === startsIso)) {
-    return { ok: false, reason: "slot_unavailable" };
-  }
-
-  // Also require the slot to still appear in the open list (business hours + lead time).
-  // Wide horizon so /beta (this week) and /join-beta (next week) share one conflict pool.
-  const open = listAvailableIntroSlots(
-    existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
-    new Date(),
-    { startOffsetDays: 0, horizonDays: Math.max(21, config.horizonDays + 14) },
+  // Same applicant already confirmed this slot on a prior submit attempt.
+  const mineConfirmed = existing.find(
+    (b) =>
+      b.starts_at === startsIso &&
+      b.applicant_email.toLowerCase() === applicantEmail &&
+      b.status === "confirmed",
   );
-  if (!open.some((s) => s.startsAt === startsIso)) {
-    return { ok: false, reason: "slot_unavailable" };
+  if (mineConfirmed) return { ok: true, booking: mineConfirmed };
+
+  // Promote own active hold at this time.
+  const mineHold = existing.find(
+    (b) =>
+      b.starts_at === startsIso &&
+      b.applicant_email.toLowerCase() === applicantEmail &&
+      b.status === "hold",
+  );
+  if (mineHold) {
+    const promoted = await promoteHoldToConfirmed(mineHold.id, applicantEmail);
+    if (promoted.ok) return promoted;
   }
 
-  const hostEmail = resolveHostForSlot(startsIso, existing);
+  const hostEmail = await resolveOpenHost({
+    startsIso,
+    startMs,
+    endMs,
+    bookingKind,
+    durationMinutes,
+    existing,
+  });
   if (!hostEmail) return { ok: false, reason: "slot_unavailable" };
 
   const { data, error } = await admin
@@ -111,6 +392,7 @@ export async function createIntroBooking(params: {
       applicant_email: applicantEmail,
       status: "confirmed",
       booking_kind: bookingKind,
+      hold_expires_at: null,
     })
     .select("*")
     .single();
@@ -127,9 +409,7 @@ export async function createIntroBooking(params: {
 
 /**
  * Resolve a kickoff for application submit.
- * Prefers an existing confirmed booking id; otherwise creates one from startsAt
- * (slot is held/removed only at submit — not when the applicant first picks a time).
- * Retries reuse an existing booking for the same email + start time.
+ * Prefers promoting an existing hold id; otherwise creates a confirmed booking.
  */
 export async function confirmIntroBookingOnSubmit(params: {
   applicantEmail: string;
@@ -148,43 +428,12 @@ export async function confirmIntroBookingOnSubmit(params: {
         | "not_configured";
     }
 > {
-  const email = params.applicantEmail.trim().toLowerCase();
-  const bookingId = params.bookingId?.trim() || "";
-  const startsAtRaw = params.startsAt?.trim() || "";
-  const startsIso = startsAtRaw ? new Date(startsAtRaw).toISOString() : "";
-
-  if (bookingId) {
-    const existing = await getIntroBookingById(bookingId);
-    if (existing?.status === "confirmed") {
-      if (existing.applicant_email.toLowerCase() !== email) {
-        return { ok: false, reason: "booking_email_mismatch" };
-      }
-      return { ok: true, booking: existing, created: false };
-    }
-  }
-
-  if (!startsAtRaw || Number.isNaN(new Date(startsAtRaw).getTime())) {
-    return { ok: false, reason: bookingId ? "invalid_booking" : "kickoff_required" };
-  }
-
-  // Same applicant already confirmed this slot on a prior submit attempt.
-  const existingForSlot = await listConfirmedIntroBookings(startsIso);
-  if (existingForSlot) {
-    const mine = existingForSlot.find(
-      (b) =>
-        b.starts_at === startsIso &&
-        b.applicant_email.toLowerCase() === email &&
-        b.status === "confirmed",
-    );
-    if (mine) return { ok: true, booking: mine, created: false };
-  }
-
-  const created = await createIntroBooking({
-    applicantEmail: email,
-    startsAt: startsAtRaw,
-  });
-  if (!created.ok) return { ok: false, reason: created.reason };
-  return { ok: true, booking: created.booking, created: true };
+  const { confirmSlotOnSubmit } = await import("@/lib/scheduling/slot-service");
+  const result = await confirmSlotOnSubmit(params);
+  if (!result.ok) return result;
+  const full = await getIntroBookingById(result.booking.id);
+  if (!full) return { ok: false, reason: "invalid_booking" };
+  return { ok: true, booking: full, created: result.created };
 }
 
 export async function cancelIntroBooking(params: {
@@ -197,10 +446,10 @@ export async function cancelIntroBooking(params: {
   const email = params.applicantEmail.trim().toLowerCase();
   const { data, error } = await admin
     .from("beta_intro_bookings")
-    .update({ status: "cancelled" })
+    .update({ status: "cancelled", hold_expires_at: null })
     .eq("id", params.bookingId)
     .eq("applicant_email", email)
-    .eq("status", "confirmed")
+    .in("status", ["confirmed", "hold"])
     .select("id");
 
   if (error) throw new Error(error.message);
@@ -222,6 +471,8 @@ export async function createOfficeBooking(params: {
   const config = getBetaIntroSchedulerConfig();
   if (!config.hosts.length) return { ok: false, reason: "not_configured" };
 
+  await releaseExpiredHolds().catch(() => undefined);
+
   const startsAt = new Date(params.startsAt);
   if (Number.isNaN(startsAt.getTime())) {
     return { ok: false, reason: "invalid_slot" };
@@ -230,7 +481,7 @@ export async function createOfficeBooking(params: {
   const endsAt = new Date(startsAt.getTime() + config.slotMinutes * 60 * 1000);
   const memberEmail = params.memberEmail.trim().toLowerCase();
 
-  const existing = await listConfirmedIntroBookings(new Date().toISOString());
+  const existing = await listBlockingIntroBookings(new Date().toISOString());
   if (!existing) return { ok: false, reason: "not_configured" };
 
   const startsIso = startsAt.toISOString();
@@ -251,6 +502,7 @@ export async function createOfficeBooking(params: {
       member_user_id: params.memberUserId,
       status: "confirmed",
       booking_kind: "office",
+      hold_expires_at: null,
     })
     .select("*")
     .single();
@@ -276,7 +528,7 @@ export async function cancelOfficeBooking(params: {
   const email = params.memberEmail.trim().toLowerCase();
   const { data, error } = await admin
     .from("beta_intro_bookings")
-    .update({ status: "cancelled" })
+    .update({ status: "cancelled", hold_expires_at: null })
     .eq("id", params.bookingId)
     .eq("booking_kind", "office")
     .eq("status", "confirmed")

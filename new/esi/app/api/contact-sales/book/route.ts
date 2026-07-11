@@ -1,0 +1,109 @@
+import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { createIntroBooking } from "@/lib/db/beta-intro-bookings";
+import {
+  attachSalesDemoBooking,
+  getSalesInquiryByToken,
+} from "@/lib/db/sales-inquiries";
+import { sendContactSalesDemoInvite } from "@/lib/email/send-contact-sales-received";
+import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
+import { isResendConfigured } from "@/lib/email/resend";
+import { isContactSalesTopicId } from "@/lib/contact-sales/contact-sales-content";
+
+export async function POST(request: Request) {
+  let body: { token?: string; startsAt?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
+  }
+
+  const token = body.token?.trim() ?? "";
+  const startsAt = body.startsAt?.trim() ?? "";
+
+  if (!token || !startsAt) {
+    return jsonError(request, 400, {
+      code: "missing_fields",
+      message: "token and startsAt are required",
+    });
+  }
+
+  const inquiry = await getSalesInquiryByToken(token);
+  if (!inquiry) {
+    return jsonError(request, 404, { code: "not_found", message: "Inquiry not found" });
+  }
+
+  if (inquiry.status === "declined" || inquiry.status === "closed") {
+    return jsonError(request, 410, {
+      code: "inquiry_closed",
+      message: "This inquiry is no longer open for booking",
+    });
+  }
+
+  if (inquiry.booking_id || inquiry.status === "booked") {
+    return jsonError(request, 409, {
+      code: "already_booked",
+      message: "A demo is already booked for this inquiry",
+    });
+  }
+
+  const booked = await createIntroBooking({
+    applicantEmail: inquiry.email,
+    startsAt,
+    bookingKind: "sales_demo",
+  });
+
+  if (!booked.ok) {
+    return jsonError(request, booked.reason === "not_configured" ? 503 : 409, {
+      code: booked.reason,
+      message:
+        booked.reason === "slot_unavailable"
+          ? "That time was just taken. Pick another slot."
+          : "Scheduling is not configured yet",
+    });
+  }
+
+  await attachSalesDemoBooking({
+    inquiryId: inquiry.id,
+    bookingId: booked.booking.id,
+  });
+
+  let inviteSent = false;
+  let adminNotified = false;
+  if (isResendConfigured()) {
+    const topic = isContactSalesTopicId(inquiry.topic) ? inquiry.topic : "other";
+    const invite = await sendContactSalesDemoInvite({
+      email: inquiry.email,
+      company: inquiry.company,
+      topic,
+      startsAt: booked.booking.starts_at,
+      endsAt: booked.booking.ends_at,
+      bookingId: booked.booking.id,
+    });
+    inviteSent = invite.ok;
+    if (!invite.ok) {
+      console.error("[contact-sales/book] invite failed", invite.reason, invite.detail);
+    }
+
+    const admin = await sendBetaIntroBookingNotify({
+      applicantEmail: inquiry.email,
+      startsAt: booked.booking.starts_at,
+      endsAt: booked.booking.ends_at,
+      hostEmail: booked.booking.host_email,
+      bookingId: booked.booking.id,
+      kindLabel: "Sales demo",
+    });
+    adminNotified = admin.ok;
+    if (!admin.ok) {
+      console.error("[contact-sales/book] admin notify failed", admin.reason);
+    }
+  }
+
+  return jsonOk(request, {
+    ok: true,
+    bookingId: booked.booking.id,
+    startsAt: booked.booking.starts_at,
+    endsAt: booked.booking.ends_at,
+    invite_sent: inviteSent,
+    admin_notified: adminNotified,
+  });
+}
