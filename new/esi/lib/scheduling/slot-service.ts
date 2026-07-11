@@ -176,7 +176,11 @@ export async function confirmSlotOnSubmit(params: {
         await cancelIntroBooking({ bookingId, applicantEmail: email }).catch(() => undefined);
         return { ok: false, reason: "slot_unavailable" };
       }
-      const promoted = await promoteHoldToConfirmed(bookingId, email);
+      const promoted = await promoteHoldToConfirmed(
+        bookingId,
+        email,
+        params.bookingKind,
+      );
       if (!promoted.ok) return { ok: false, reason: promoted.reason };
       return { ok: true, booking: toPublic(promoted.booking), created: false };
     }

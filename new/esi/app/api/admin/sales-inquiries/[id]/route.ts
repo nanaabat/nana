@@ -2,16 +2,8 @@ import { env } from "@/config/env";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
 import { isContactSalesTopicId } from "@/lib/contact-sales/contact-sales-content";
-import { listConfirmedIntroBookings } from "@/lib/db/beta-intro-bookings";
-import {
-  getSalesInquiryById,
-  markSalesSlotsSent,
-  updateSalesInquiryAdmin,
-  type SalesInquiryPriority,
-} from "@/lib/db/sales-inquiries";
-import { sendContactSalesSlotsEmail } from "@/lib/email/send-contact-sales-received";
-import { isResendConfigured } from "@/lib/email/resend";
 import { listAvailableIntroSlots } from "@/lib/scheduling/beta-intro-slots";
+import { loadBlockingBookings } from "@/lib/scheduling/slot-service";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -85,16 +77,14 @@ export async function POST(request: Request, context: RouteContext) {
 
     let earliestSlots: { startsAt: string; label: string }[] = [];
     try {
-      const existing = await listConfirmedIntroBookings(new Date().toISOString());
-      if (existing) {
-        earliestSlots = listAvailableIntroSlots(
-          existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
-          new Date(),
-          { startOffsetDays: 0, horizonDays: 14 },
-        )
-          .slice(0, 8)
-          .map((s) => ({ startsAt: s.startsAt, label: formatSlot(s.startsAt) }));
-      }
+      const existing = await loadBlockingBookings();
+      earliestSlots = listAvailableIntroSlots(
+        existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
+        new Date(),
+        { startOffsetDays: 0, horizonDays: 14 },
+      )
+        .slice(0, 8)
+        .map((s) => ({ startsAt: s.startsAt, label: formatSlot(s.startsAt) }));
     } catch (e) {
       console.error("[admin/sales] slots", e instanceof Error ? e.message : e);
     }

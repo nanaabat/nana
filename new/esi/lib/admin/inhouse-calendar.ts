@@ -38,7 +38,7 @@ function parseKind(raw: unknown): InHouseBookingKind {
 }
 
 /**
- * Shared in-house calendar: all confirmed bookings across scheduler hosts
+ * Shared in-house calendar: confirmed + active holds across scheduler hosts
  * in [from, to], with prep + sales inquiry context when applicable.
  */
 export async function listInHouseCalendarEvents(params: {
@@ -51,8 +51,8 @@ export async function listInHouseCalendarEvents(params: {
 
   const { data, error } = await admin
     .from("beta_intro_bookings")
-    .select("id, booking_kind, starts_at, ends_at, host_email, applicant_email, status")
-    .eq("status", "confirmed")
+    .select("id, booking_kind, starts_at, ends_at, host_email, applicant_email, status, hold_expires_at")
+    .in("status", ["confirmed", "hold"])
     .gte("starts_at", params.from)
     .lte("starts_at", params.to)
     .order("starts_at", { ascending: true })
@@ -60,17 +60,48 @@ export async function listInHouseCalendarEvents(params: {
 
   if (error) {
     if (/beta_intro_bookings|relation|does not exist/i.test(error.message)) return [];
+    // Pre-migration: hold not in status check — fall back to confirmed only.
+    if (/hold|status|check|hold_expires_at/i.test(error.message)) {
+      const fallback = await admin
+        .from("beta_intro_bookings")
+        .select("id, booking_kind, starts_at, ends_at, host_email, applicant_email, status")
+        .eq("status", "confirmed")
+        .gte("starts_at", params.from)
+        .lte("starts_at", params.to)
+        .order("starts_at", { ascending: true })
+        .limit(500);
+      if (fallback.error) {
+        if (/beta_intro_bookings|relation|does not exist/i.test(fallback.error.message)) return [];
+        throw new Error(fallback.error.message);
+      }
+      return buildInHouseEvents(fallback.data ?? [], params.kinds);
+    }
     throw new Error(error.message);
   }
 
-  const kindFilter = params.kinds?.length ? new Set(params.kinds) : null;
-  const rows = (data ?? []).filter((row) => {
+  const nowMs = Date.now();
+  const active = (data ?? []).filter((row) => {
+    if (row.status === "confirmed") return true;
+    if (row.status !== "hold") return false;
+    const exp = row.hold_expires_at ? new Date(String(row.hold_expires_at)).getTime() : 0;
+    return !exp || exp > nowMs;
+  });
+
+  return buildInHouseEvents(active, params.kinds);
+}
+
+async function buildInHouseEvents(
+  rows: Array<Record<string, unknown>>,
+  kinds?: InHouseBookingKind[],
+): Promise<InHouseCalendarEvent[]> {
+  const kindFilter = kinds?.length ? new Set(kinds) : null;
+  const filtered = rows.filter((row) => {
     const kind = parseKind(row.booking_kind);
     return !kindFilter || kindFilter.has(kind);
   });
 
   const events: InHouseCalendarEvent[] = [];
-  for (const row of rows) {
+  for (const row of filtered) {
     const kind = parseKind(row.booking_kind);
     const booking = {
       id: String(row.id),
@@ -85,7 +116,10 @@ export async function listInHouseCalendarEvents(params: {
     const prep = await getOrCreateInHousePrep(booking);
     events.push({
       ...booking,
-      kindLabel: bookingKindLabel(kind),
+      kindLabel:
+        booking.status === "hold"
+          ? `${bookingKindLabel(kind)} (hold)`
+          : bookingKindLabel(kind),
       prep,
     });
   }

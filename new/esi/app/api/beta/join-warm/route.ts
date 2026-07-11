@@ -17,7 +17,6 @@ import {
 } from "@/lib/email/send-join-beta-commitment";
 import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
-import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
 import { env } from "@/config/env";
@@ -127,6 +126,7 @@ export async function POST(request: Request) {
     applicantEmail: email,
     bookingId: bookingId || null,
     startsAt: startsAt || null,
+    bookingKind: role === "head_lead" ? "head_lead_screen" : "intro",
   });
   if (!booked.ok) {
     if (booked.reason === "slot_unavailable") {
@@ -193,16 +193,6 @@ export async function POST(request: Request) {
   });
   const smsSent = sms.ok;
 
-  // Admin: meeting scheduled (image 1) — always on successful submit.
-  void sendBetaIntroBookingNotify({
-    applicantEmail: booking.applicant_email,
-    startsAt: booking.starts_at,
-    endsAt: booking.ends_at,
-    hostEmail: booking.host_email,
-    bookingId: booking.id,
-    kindLabel: role === "beta" ? "Beta kickoff" : "Warm join kickoff",
-  }).catch(() => undefined);
-
   const inserted = await insertBetaWarmJoin({
     name,
     email,
@@ -266,8 +256,8 @@ export async function POST(request: Request) {
         codeReq.detail,
       );
     } else if (isResendConfigured() && codeReq.ok) {
-      // Notify admin inbox path (CAD lane) on new + refreshed applications.
-      await sendBetaApplicationNotify({
+      // One admin email → /admin/application?lane=… (CAD lane).
+      const notify = await sendBetaApplicationNotify({
         applicantEmail: email,
         introCallBookedAt: booking.starts_at,
         introHostEmail: booking.host_email,
@@ -278,17 +268,19 @@ export async function POST(request: Request) {
         versioningTools: formatToolLabels(versioningTools, labelForVersioningId),
         toolsOther,
       });
+      adminNotified = notify.ok;
     }
   }
 
-  if (inserted.ok && isResendConfigured()) {
+  // Head Lead / warm-only path: dedicated admin notify (not the beta code lane).
+  if (role !== "beta" && inserted.ok && isResendConfigured()) {
     const admin = await sendJoinBetaAdminNotify({
       name,
       email,
       phone,
       role,
       kickoffStartsAt: booking.starts_at,
-      testWindows: role === "beta" ? testWindows : [],
+      testWindows: [],
       joinId: inserted.id,
     });
     adminNotified = admin.ok;

@@ -289,6 +289,7 @@ export async function upsertIntroHold(params: {
 export async function promoteHoldToConfirmed(
   bookingId: string,
   applicantEmail: string,
+  bookingKind?: BetaIntroBookingRow["booking_kind"],
 ): Promise<
   | { ok: true; booking: BetaIntroBookingRow }
   | { ok: false; reason: "slot_unavailable" | "invalid_booking" | "not_configured" }
@@ -297,9 +298,15 @@ export async function promoteHoldToConfirmed(
   if (!admin) return { ok: false, reason: "not_configured" };
 
   const email = applicantEmail.trim().toLowerCase();
+  const patch: Record<string, unknown> = {
+    status: "confirmed",
+    hold_expires_at: null,
+  };
+  if (bookingKind) patch.booking_kind = bookingKind;
+
   const { data, error } = await admin
     .from("beta_intro_bookings")
-    .update({ status: "confirmed", hold_expires_at: null })
+    .update(patch)
     .eq("id", bookingId)
     .eq("applicant_email", email)
     .eq("status", "hold")
@@ -369,7 +376,11 @@ export async function createIntroBooking(params: {
       b.status === "hold",
   );
   if (mineHold) {
-    const promoted = await promoteHoldToConfirmed(mineHold.id, applicantEmail);
+    const promoted = await promoteHoldToConfirmed(
+      mineHold.id,
+      applicantEmail,
+      bookingKind,
+    );
     if (promoted.ok) return promoted;
   }
 
@@ -415,6 +426,7 @@ export async function confirmIntroBookingOnSubmit(params: {
   applicantEmail: string;
   bookingId?: string | null;
   startsAt?: string | null;
+  bookingKind?: BetaIntroBookingRow["booking_kind"];
 }): Promise<
   | { ok: true; booking: BetaIntroBookingRow; created: boolean }
   | {
