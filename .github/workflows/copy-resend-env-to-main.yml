@@ -20,4 +20,7 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID_ESI_MAIN: ${{ secrets.VERCEL_PROJECT_ID_ESI_MAIN }}
           VERCEL_PROJECT_ID_ESI_TEST: ${{ secrets.VERCEL_PROJECT_ID_ESI_TEST }}
+          # Sensitive Vercel vars cannot be decrypted via API — provide via GitHub secret.
+          ESI_MAIN_ESI_RESEND_API_KEY: ${{ secrets.ESI_MAIN_ESI_RESEND_API_KEY }}
+          ESI_MAIN_ESI_EMAIL_FROM: ${{ secrets.ESI_MAIN_ESI_EMAIL_FROM }}
         run: node scripts/copy-resend-env-test-to-main.mjs

@@ -154,7 +154,7 @@ export async function POST(request: Request) {
     if (inserted.reason === "not_configured") {
       return jsonError(request, 503, {
         code: "not_configured",
-        message: "Join is not configured yet. Email admin@tryesi.com.",
+        message: "Join is not configured yet. Please try again later.",
       });
     }
     if (role !== "beta") {
@@ -179,6 +179,7 @@ export async function POST(request: Request) {
     try {
       codeReq = await insertBetaCodeRequest({
         email,
+        name,
         phone,
         introCallBookedAt: booking.starts_at,
         introBookingId: booking.id,
@@ -198,7 +199,7 @@ export async function POST(request: Request) {
     if (!codeRequestQueued) {
       return jsonError(request, 503, {
         code: "not_configured",
-        message: "Join is not configured yet. Email admin@tryesi.com.",
+        message: "Join is not configured yet. Please try again later.",
       });
     }
     if (isResendConfigured() && codeReq.ok) {
@@ -231,8 +232,6 @@ export async function POST(request: Request) {
     if (inserted.ok) {
       const admin = await sendJoinBetaAdminNotify({ ...payload, joinId: inserted.id });
       adminNotified = admin.ok;
-    } else if (role === "beta") {
-      adminNotified = true;
     }
   }
 

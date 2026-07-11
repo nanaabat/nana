@@ -1,5 +1,4 @@
 export const CAREERS_CONTACT = {
-  email: "admin@tryesi.com",
   displayName: "Esi",
 } as const;
 

@@ -1,10 +1,11 @@
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
 import { sendBetaApplicationReceivedEmail } from "@/lib/email/send-beta-application-received";
 import { sendJoinBetaZoomInvite } from "@/lib/email/send-join-beta-zoom-invite";
+import { resolveGreetingFirstName } from "@/lib/email/resolve-greeting-name";
 import { isResendConfigured } from "@/lib/email/resend";
 
 export type ApplicantOnboardingEmailInput = {
-  name: string;
+  name?: string | null;
   email: string;
   phone?: string | null;
   kickoffStartsAt?: string | null;
@@ -26,10 +27,17 @@ export async function sendApplicantOnboardingEmails(input: ApplicantOnboardingEm
     };
   }
 
+  const firstName = await resolveGreetingFirstName({
+    name: input.name,
+    email: input.email,
+  });
+  // Prefer full form/account name on the calendar invite; greeting still uses first name.
+  const calendarName = input.name?.trim() || firstName;
+
   const hasSlot = Boolean(input.kickoffStartsAt && input.kickoffEndsAt && input.bookingId);
 
   const received = await sendBetaApplicationReceivedEmail({
-    name: input.name,
+    name: firstName,
     email: input.email,
     kickoffStartsAt: input.kickoffStartsAt,
     includeZoomLink: true,
@@ -41,7 +49,7 @@ export async function sendApplicantOnboardingEmails(input: ApplicantOnboardingEm
   let zoomInviteSent = false;
   if (hasSlot) {
     const zoom = await sendJoinBetaZoomInvite({
-      name: input.name,
+      name: calendarName,
       email: input.email,
       phone: input.phone,
       kickoffStartsAt: input.kickoffStartsAt!,

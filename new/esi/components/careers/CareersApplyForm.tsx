@@ -159,8 +159,7 @@ export function CareersApplyForm({ role }: Props) {
         <h1 className="esi-careers-apply__title">Thank you for your application</h1>
         <p>
           Thanks, {name.trim() || "there"}. We received your application for {role.title}. Check
-          your email for a thank-you note with the earliest interview times. Replies come from{" "}
-          <a href="mailto:admin@tryesi.com">admin@tryesi.com</a>.
+          your email for a thank-you note with the earliest interview times.
         </p>
 
         <section id="schedule" className="esi-careers-apply__schedule" aria-labelledby="schedule-heading">
