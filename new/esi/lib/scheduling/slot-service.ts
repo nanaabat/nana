@@ -37,8 +37,9 @@ export type SlotServiceBooking = {
 
 function holdMinutes(): number {
   const n = Number.parseInt(env.ESI_BETA_SLOT_HOLD_MINUTES ?? "", 10);
+  // Default 20m so applicants can finish the multi-step join form without losing the slot.
   if (Number.isFinite(n) && n >= 2 && n <= 60) return n;
-  return 8;
+  return 20;
 }
 
 export function getSlotHoldTtlMs(): number {
@@ -131,7 +132,7 @@ export async function releaseSlot(params: {
 
 /**
  * Confirm a held (or already confirmed) slot for application submit.
- * If the hold expired or was taken, returns slot_unavailable so UI forces re-pick.
+ * Expired holds fall back to creating/confirming via startsAt when provided.
  */
 export async function confirmSlotOnSubmit(params: {
   applicantEmail: string;
@@ -160,35 +161,36 @@ export async function confirmSlotOnSubmit(params: {
   if (bookingId) {
     const existing = await getIntroBookingById(bookingId);
     if (!existing) {
-      return { ok: false, reason: "invalid_booking" };
-    }
-    if (existing.applicant_email.toLowerCase() !== email) {
+      // Stale id — try startsAt below.
+    } else if (existing.applicant_email.toLowerCase() !== email) {
       return { ok: false, reason: "booking_email_mismatch" };
-    }
-    if (existing.status === "confirmed") {
+    } else if (existing.status === "confirmed") {
       return { ok: true, booking: toPublic(existing), created: false };
-    }
-    if (existing.status === "hold") {
+    } else if (existing.status === "hold") {
       const expires = existing.hold_expires_at
         ? new Date(existing.hold_expires_at).getTime()
-        : 0;
-      if (expires > 0 && expires <= Date.now()) {
+        : Number.POSITIVE_INFINITY;
+      if (expires > Date.now()) {
+        const promoted = await promoteHoldToConfirmed(
+          bookingId,
+          email,
+          params.bookingKind,
+        );
+        if (promoted.ok) {
+          return { ok: true, booking: toPublic(promoted.booking), created: false };
+        }
+        if (promoted.reason !== "slot_unavailable" && promoted.reason !== "invalid_booking") {
+          return { ok: false, reason: promoted.reason };
+        }
+        // Fall through to startsAt recreate.
+      } else {
         await cancelIntroBooking({ bookingId, applicantEmail: email }).catch(() => undefined);
-        return { ok: false, reason: "slot_unavailable" };
       }
-      const promoted = await promoteHoldToConfirmed(
-        bookingId,
-        email,
-        params.bookingKind,
-      );
-      if (!promoted.ok) return { ok: false, reason: promoted.reason };
-      return { ok: true, booking: toPublic(promoted.booking), created: false };
     }
-    return { ok: false, reason: "invalid_booking" };
   }
 
   if (!startsAtRaw || Number.isNaN(new Date(startsAtRaw).getTime())) {
-    return { ok: false, reason: "kickoff_required" };
+    return { ok: false, reason: bookingId ? "slot_unavailable" : "kickoff_required" };
   }
 
   const created = await createIntroBooking({

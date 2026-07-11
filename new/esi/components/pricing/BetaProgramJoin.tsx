@@ -9,6 +9,7 @@ import {
   type IntroBooking,
 } from "@/components/pricing/BetaIntroScheduler";
 import type { BetaCadSoftwareId, BetaVersioningToolId } from "@/lib/beta/design-tools";
+import { readApiJson } from "@/lib/api/read-api-json";
 import { composeE164, isValidPhoneParts } from "@/lib/phone/country-codes";
 import { betaProgramCopy } from "@/lib/pricing/beta-program";
 import { buildCheckoutPath } from "@/lib/pricing/tiers";
@@ -92,37 +93,69 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
     setError(null);
     setLoading(true);
-    try {
-      const res = await fetch("/api/beta/request-code", {
+
+    const payload = {
+      name: name.trim(),
+      email: email.trim(),
+      phone: phoneE164,
+      bookingId: booking.id || undefined,
+      startsAt: booking.startsAt,
+      cadSoftwares,
+      versioningTools,
+      toolsOther: toolsOther.trim() || undefined,
+    };
+
+    async function postOnce(): Promise<Response> {
+      return fetch("/api/beta/request-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          phone: phoneE164,
-          bookingId: booking.id || undefined,
-          startsAt: booking.startsAt,
-          cadSoftwares,
-          versioningTools,
-          toolsOther: toolsOther.trim() || undefined,
-        }),
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        if (res.status === 409 || data.code === "slot_unavailable") {
+    }
+
+    try {
+      if (booking.startsAt && email.trim()) {
+        await fetch("/api/beta/intro-book", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: email.trim().toLowerCase(),
+            startsAt: booking.startsAt,
+            previousHoldId: booking.id || undefined,
+          }),
+        }).catch(() => undefined);
+      }
+
+      let res: Response;
+      try {
+        res = await postOnce();
+      } catch {
+        await new Promise((r) => setTimeout(r, 600));
+        res = await postOnce();
+      }
+
+      const parsed = await readApiJson<{
+        error?: string;
+        message?: string;
+        code?: string;
+      }>(res);
+      if (!parsed.ok) {
+        if (parsed.status === 409 || parsed.code === "slot_unavailable") {
           setError(
-            data.message ??
+            parsed.error ||
               "That intro time was just taken. Pick another open slot and submit again.",
           );
           setBooking(null);
           return;
         }
-        setError(data.error ?? data.message ?? "Could not submit application");
+        setError(parsed.error || "Could not submit application");
         return;
       }
       setSubmitted(true);
     } catch {
-      setError("Network error. Try again");
+      setError(
+        "Could not reach the server. Check your connection and try again — your application may already be saved.",
+      );
     } finally {
       setLoading(false);
     }
