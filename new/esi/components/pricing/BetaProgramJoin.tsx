@@ -74,7 +74,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
   }, []);
 
   async function handleEmailChange(next: string) {
-    if (booking && isValidEmail(email)) {
+    if (booking?.id && isValidEmail(email)) {
       await fetch("/api/beta/intro-book", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
@@ -100,7 +100,8 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
           name: name.trim(),
           email: email.trim(),
           phone: phoneE164,
-          bookingId: booking.id,
+          bookingId: booking.id || undefined,
+          startsAt: booking.startsAt,
           cadSoftwares,
           versioningTools,
           toolsOther: toolsOther.trim() || undefined,

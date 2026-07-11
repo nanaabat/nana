@@ -8,7 +8,7 @@ import {
   sanitizeVersioningTools,
 } from "@/lib/beta/design-tools";
 import { insertBetaCodeRequest } from "@/lib/db/beta-code-requests";
-import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
+import { confirmIntroBookingOnSubmit } from "@/lib/db/beta-intro-bookings";
 import { insertBetaWarmJoin, markWarmJoinEmailsSent } from "@/lib/db/beta-warm-joins";
 import { isResendConfigured } from "@/lib/email/resend";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/lib/email/send-join-beta-commitment";
 import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
+import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
 import { env } from "@/config/env";
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
     phone?: string;
     role?: string;
     bookingId?: string;
+    startsAt?: string;
     testWindows?: unknown;
     cadSoftwares?: unknown;
     versioningTools?: unknown;
@@ -72,6 +74,7 @@ export async function POST(request: Request) {
   const phone = normalizePhone(body.phone ?? "");
   const role = body.role?.trim() as JoinBetaRole | undefined;
   const bookingId = body.bookingId?.trim() ?? "";
+  const startsAt = body.startsAt?.trim() ?? "";
   const testWindows = parseTestWindows(body.testWindows);
   const cadSoftwares = sanitizeCadSoftwares(body.cadSoftwares);
   const versioningTools = sanitizeVersioningTools(body.versioningTools);
@@ -95,10 +98,10 @@ export async function POST(request: Request) {
       message: "Choose beta member or Paid Head Beta Lead",
     });
   }
-  if (!bookingId) {
+  if (!bookingId && !startsAt) {
     return jsonError(request, 400, {
       code: "kickoff_required",
-      message: "Book your one-hour kickoff first",
+      message: "Pick your one-hour kickoff first",
     });
   }
   if (!cadSoftwares.length) {
@@ -120,18 +123,46 @@ export async function POST(request: Request) {
     });
   }
 
-  const booking = await getIntroBookingById(bookingId);
-  if (!booking || booking.status !== "confirmed") {
+  const booked = await confirmIntroBookingOnSubmit({
+    applicantEmail: email,
+    bookingId: bookingId || null,
+    startsAt: startsAt || null,
+  });
+  if (!booked.ok) {
+    if (booked.reason === "slot_unavailable") {
+      return jsonError(request, 409, {
+        code: "slot_unavailable",
+        message: "That kickoff time was just taken. Pick another slot and submit again.",
+      });
+    }
+    if (booked.reason === "booking_email_mismatch") {
+      return jsonError(request, 400, {
+        code: "booking_email_mismatch",
+        message: "This kickoff booking does not match your email",
+      });
+    }
+    if (booked.reason === "not_configured") {
+      return jsonError(request, 503, {
+        code: "not_configured",
+        message: "Join is not configured yet. Please try again later.",
+      });
+    }
     return jsonError(request, 400, {
       code: "invalid_booking",
       message: "Kickoff booking not found. Pick a time again.",
     });
   }
-  if (booking.applicant_email.toLowerCase() !== email) {
-    return jsonError(request, 400, {
-      code: "booking_email_mismatch",
-      message: "This kickoff booking does not match your email",
-    });
+  const booking = booked.booking;
+
+  if (booked.created) {
+    void sendBetaIntroBookingNotify({
+      applicantEmail: booking.applicant_email,
+      startsAt: booking.starts_at,
+      endsAt: booking.ends_at,
+      hostEmail: booking.host_email,
+      bookingId: booking.id,
+      kindLabel: "Warm join kickoff",
+    }).catch(() => undefined);
   }
 
   const inserted = await insertBetaWarmJoin({

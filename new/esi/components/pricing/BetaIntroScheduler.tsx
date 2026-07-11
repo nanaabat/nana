@@ -5,6 +5,7 @@ import { betaProgramCopy } from "@/lib/pricing/beta-program";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 
 export type IntroBooking = {
+  /** Server id after submit confirms the slot; empty while only selected in the UI. */
   id: string;
   startsAt: string;
   endsAt: string;
@@ -63,7 +64,6 @@ export function BetaIntroScheduler({
 }: Props) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(true);
-  const [bookingSlot, setBookingSlot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadSlots = useCallback(async () => {
@@ -92,36 +92,20 @@ export function BetaIntroScheduler({
 
   const grouped = useMemo(() => groupSlotsByDay(slots), [slots]);
 
-  async function pickSlot(startsAt: string) {
-    setBookingSlot(startsAt);
+  function pickSlot(slot: Slot) {
     setError(null);
-    try {
-      const res = await fetch("/api/beta/intro-book", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, startsAt }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.message ?? betaProgramCopy.calendarBookError);
-        await loadSlots();
-        return;
-      }
-      onBooked({
-        id: data.booking.id,
-        startsAt: data.booking.startsAt,
-        endsAt: data.booking.endsAt,
-        hostEmail: data.booking.hostEmail,
-      });
-    } catch {
-      setError(betaProgramCopy.calendarLoadError);
-    } finally {
-      setBookingSlot(null);
-    }
+    // Soft select only — slot stays open for others until Submit application.
+    onBooked({
+      id: "",
+      startsAt: slot.startsAt,
+      endsAt: slot.endsAt,
+      hostEmail: slot.hostEmail,
+    });
   }
 
   async function changeTime() {
-    if (booking) {
+    // Only release a server hold if one was already confirmed (legacy / re-entry).
+    if (booking?.id) {
       await fetch("/api/beta/intro-book", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
@@ -139,6 +123,7 @@ export function BetaIntroScheduler({
           <strong>{formatSlotLabel(booking.startsAt)}</strong>
           <span>with {hostDisplayName(booking.hostEmail)}</span>
         </p>
+        <p className="esi-beta-program__hint">{betaProgramCopy.calendarSelectedHint}</p>
         <button type="button" className="esi-beta-scheduler__change" onClick={() => void changeTime()}>
           {betaProgramCopy.calendarChange}
         </button>
@@ -183,16 +168,14 @@ export function BetaIntroScheduler({
                 minute: "2-digit",
                 timeZone: "America/New_York",
               });
-              const busy = bookingSlot === slot.startsAt;
               return (
                 <li key={slot.startsAt}>
                   <button
                     type="button"
                     className="esi-beta-scheduler__slot esi-beta-scheduler__slot--time-only"
-                    disabled={Boolean(bookingSlot)}
-                    onClick={() => void pickSlot(slot.startsAt)}
+                    onClick={() => pickSlot(slot)}
                   >
-                    {busy ? betaProgramCopy.calendarConfirming : timeLabel}
+                    {timeLabel}
                   </button>
                 </li>
               );

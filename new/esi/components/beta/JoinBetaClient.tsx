@@ -129,7 +129,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
   }, []);
 
   async function handleEmailChange(next: string) {
-    if (booking && isValidEmail(email)) {
+    if (booking?.id && isValidEmail(email)) {
       await fetch("/api/beta/intro-book", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
@@ -175,7 +175,8 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
           email: email.trim().toLowerCase(),
           phone: phoneE164,
           role,
-          bookingId: booking.id,
+          bookingId: booking.id || undefined,
+          startsAt: booking.startsAt,
           testWindows: role === "beta" ? testWindows : [],
           cadSoftwares,
           versioningTools,

@@ -12,9 +12,10 @@ import {
   insertBetaCodeRequest,
   markBetaCodeRequestComms,
 } from "@/lib/db/beta-code-requests";
-import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
+import { confirmIntroBookingOnSubmit } from "@/lib/db/beta-intro-bookings";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
 import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
+import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { isResendConfigured } from "@/lib/email/resend";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
     email?: string;
     phone?: string;
     bookingId?: string;
+    startsAt?: string;
     name?: string;
     cadSoftwares?: unknown;
     versioningTools?: unknown;
@@ -79,11 +81,12 @@ export async function POST(request: Request) {
     });
   }
 
-  const bookingId = body.bookingId?.trim();
-  if (!bookingId) {
+  const bookingId = body.bookingId?.trim() ?? "";
+  const startsAt = body.startsAt?.trim() ?? "";
+  if (!bookingId && !startsAt) {
     return jsonError(request, 400, {
       code: "intro_call_required",
-      message: "Book your intro call before sending your application",
+      message: "Pick your intro call before sending your application",
     });
   }
 
@@ -105,19 +108,46 @@ export async function POST(request: Request) {
 
   const toolsOther = body.toolsOther?.trim().slice(0, 500) || null;
 
-  const booking = await getIntroBookingById(bookingId);
-  if (!booking || booking.status !== "confirmed") {
+  const booked = await confirmIntroBookingOnSubmit({
+    applicantEmail: email,
+    bookingId: bookingId || null,
+    startsAt: startsAt || null,
+  });
+  if (!booked.ok) {
+    if (booked.reason === "slot_unavailable") {
+      return jsonError(request, 409, {
+        code: "slot_unavailable",
+        message: "That intro time was just taken. Pick another slot and submit again.",
+      });
+    }
+    if (booked.reason === "booking_email_mismatch") {
+      return jsonError(request, 400, {
+        code: "booking_email_mismatch",
+        message: "This intro call booking does not match your email",
+      });
+    }
+    if (booked.reason === "not_configured") {
+      return jsonError(request, 503, {
+        code: "not_configured",
+        message: "Beta requests are not configured yet add SUPABASE_SERVICE_ROLE_KEY on the server",
+      });
+    }
     return jsonError(request, 400, {
       code: "invalid_booking",
       message: "Intro call booking not found pick a time again",
     });
   }
+  const booking = booked.booking;
 
-  if (booking.applicant_email.toLowerCase() !== email) {
-    return jsonError(request, 400, {
-      code: "booking_email_mismatch",
-      message: "This intro call booking does not match your email",
-    });
+  if (booked.created) {
+    void sendBetaIntroBookingNotify({
+      applicantEmail: booking.applicant_email,
+      startsAt: booking.starts_at,
+      endsAt: booking.ends_at,
+      hostEmail: booking.host_email,
+      bookingId: booking.id,
+      kindLabel: "Beta intro",
+    }).catch(() => undefined);
   }
 
   const result = await insertBetaCodeRequest({
