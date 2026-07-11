@@ -96,11 +96,21 @@ export function ContactSalesBookClient() {
       const res = await fetch("/api/contact-sales/book", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, startsAt: selection.startsAt }),
+        body: JSON.stringify({
+          token,
+          startsAt: selection.startsAt,
+          bookingId: selection.id || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.message ?? data.error ?? "Could not book that time");
+        setError(
+          data.message ??
+            data.error ??
+            (res.status === 409
+              ? "That time was just taken. Pick another open slot."
+              : "Could not book that time"),
+        );
         setSelection(null);
         return;
       }
@@ -179,6 +189,7 @@ export function ContactSalesBookClient() {
         onBooked={setSelection}
         onClear={() => setSelection(null)}
         slotsUrl={slotsUrl}
+        bookingKind="sales_demo"
       />
       {selection ? (
         <button

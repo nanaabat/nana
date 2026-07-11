@@ -12,6 +12,7 @@ export async function POST(request: Request) {
     startsAt?: string;
     previousHoldId?: string;
     bookingKind?: string;
+    durationMinutes?: number;
   };
   try {
     body = await request.json();
@@ -44,11 +45,17 @@ export async function POST(request: Request) {
       ? body.bookingKind
       : "intro";
 
+  const durationMinutes =
+    typeof body.durationMinutes === "number" && Number.isFinite(body.durationMinutes)
+      ? Math.max(15, Math.min(480, Math.round(body.durationMinutes)))
+      : undefined;
+
   const result = await holdSlot({
     applicantEmail: email,
     startsAt,
     previousHoldId: body.previousHoldId,
     bookingKind: kind,
+    durationMinutes,
   });
   if (!result.ok) {
     if (result.reason === "slot_unavailable") {
