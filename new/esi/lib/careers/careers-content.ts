@@ -4,14 +4,47 @@ export const CAREERS_CONTACT = {
 } as const;
 
 export const careersHero = {
-  line: "Design should not be something you lose — then restart from zero.",
+  line: "Design should not be something you lose, then restart from zero.",
   headline:
     "We are building collaboration across design so memory stays, teams stay in sync, and design gets closer to everyone.",
-  body: "The tools we use should not be the problem we are frustrated with. Losing a design, hunting folders, or starting over drains the energy that belongs in the work. That energy deserves to go into the designs — so we can obsess over our dreams over and over again, without fear that the line disappears.",
+  body: "The tools we use should not be the problem we are frustrated with. Losing a design, hunting folders, or starting over drains the energy that belongs in the work. That energy deserves to go into the designs, so we can obsess over our dreams over and over again, without fear that the line disappears.",
   closing:
     "Esi is committed to making design accessible for all: durable timelines, easy collaboration, and a community that takes the first step with us. If you love creating and cannot imagine existing without making what is in our minds come to life from digital to physical, we want to meet you.",
   invite: "If this sounds exciting, we'd love to hear from you.",
   visualCaption: "Studio · timeline · disk + web",
+} as const;
+
+export const careersFounderStory = {
+  title: "Founder story",
+  paragraphs: [
+    "Design should be easier.",
+    "Bringing an idea into the world should not feel like fighting the software at every step.",
+    "That frustration has followed me for years.",
+    "After I lost my brother, I felt a deep need to contribute to a field that, at the time, still had no cure for the disease that took him from me. So almost every summer in college, and any free time I could find during the semester, I poured myself into robotics. Soft robotics.",
+    "At first, I was scared. Biology was never my strongest subject, yet suddenly I was studying the disease, reading research papers, and trying to apply biology to build a soft robotic actuator I could test.",
+    "In my mind, maybe one day it could work inside the body, almost like a white blood cell.",
+    "I thought biology would be the hardest part.",
+    "But then I realized the idea in my head still had to become a physical thing. I had to design the actuator. I had to figure out its form. I had to create the mold. I had to learn how to 3D-print it. And to do that, I had to learn SolidWorks from scratch.",
+    "That was the first time I felt the gap so clearly.",
+    "The science was difficult, yes. But the process of turning the idea into something I could actually test was just as hard. Every small change required another fight with the software. Every adjustment felt slower than it needed to be. I was not just learning biology anymore. I was learning how much friction exists between imagination and form.",
+    "I am still proud of that first proof of concept.",
+    "But I also remember how frustrating it was to get there.",
+    "Later, I ran into that same feeling again.",
+    "This time, it was another engineering project, more of a passion project. I wanted to design a camera. The idea felt simple at first: a camera box, a form, an object I could hold and build.",
+    "But once again, the idea was not enough.",
+    "To make it real, I needed to design the box. To design the box, I needed software. I searched the internet and found SketchUp, because it was the closest thing I could access and understand at the time.",
+    "And there it was again.",
+    "The idea was clear in my head. The tool made it hard to reach.",
+    "That second encounter made the frustration impossible to ignore. It was not just one project. It was not just SolidWorks. It was not just biology or robotics. It was the whole process of design itself.",
+    "Somewhere along the way, I realized this industry needed a lot of work. So I chose to study design and commit to the craft. But the deeper I got into design, the more intense my frustration with the tools became.",
+    "I love design. I want to be challenged by the quality of what I am making, not by the tools I need to make it.",
+    "That is why ESI exists.",
+    "The process of design is a great high. It is joyful, intense, and alive. ESI exists to protect that feeling. When you are deep in the work and your software crashes, we are there. When you need to recover an earlier version, we are there. When you need to collaborate across tools and platforms, we make that easier.",
+    "The end goal is simple: to help people bring their imagination to life faster, with less friction, and with more joy.",
+    "Not just a little faster.",
+    "10x faster.",
+    "Because ESI has got you.",
+  ],
 } as const;
 
 export type CareersTeam = "Engineering" | "Design";

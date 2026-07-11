@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CareersHeroVisual } from "@/components/careers/CareersHeroVisual";
 import {
+  careersFounderStory,
   careersHero,
   careersLocations,
   careersRoles,
@@ -35,6 +36,21 @@ export function CareersIndexClient() {
         </div>
         <CareersHeroVisual />
       </div>
+
+      <section
+        id="founder-story"
+        className="esi-careers-founder"
+        aria-labelledby="careers-founder-heading"
+      >
+        <h2 id="careers-founder-heading" className="esi-careers-founder__title">
+          {careersFounderStory.title}
+        </h2>
+        <div className="esi-careers-founder__prose">
+          {careersFounderStory.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
+      </section>
 
       <section
         id="open-roles"

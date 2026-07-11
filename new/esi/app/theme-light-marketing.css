@@ -42,6 +42,8 @@ html[data-esi-theme="light"] {
   .esi-enterprise-hero-grid__invite,
   .esi-contact-sales-split__line,
   .esi-careers-roles__title,
+  .esi-careers-founder__title,
+  .esi-careers-founder__prose p:last-child,
   .esi-careers-role__title,
   .esi-careers-role__prose h2,
   .esi-careers-role__prose h3,
@@ -56,12 +58,17 @@ html[data-esi-theme="light"] {
   .esi-careers-hero__body,
   .esi-enterprise-hero-grid__body,
   .esi-contact-sales-split__body,
+  .esi-careers-founder__prose,
   .esi-careers-role__prose,
   .esi-beta-program__lede,
   .esi-beta-program__step-lede,
   .esi-beta-program__hint,
   .esi-head-lead__body {
     color: rgba(29, 29, 31, 0.88);
+  }
+
+  .esi-careers-founder {
+    border-top-color: rgba(0, 0, 0, 0.08);
   }
 
   .esi-beta-program__kicker,

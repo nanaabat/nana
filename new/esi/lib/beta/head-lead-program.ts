@@ -14,25 +14,36 @@ export const headLeadProgram = {
   seats: 10,
   tagline:
     "Grow the community that ends lost designs and restarts — collaboration across design, for everyone.",
-  heroLine: "Be one of ten people who build Esi's first thousand users.",
-  body: "Head Beta Leads are the field team for Esi. The pain is familiar: you lose a design, restart from scratch, and collaboration across tools and people stays hard. The goal is the opposite — durable memory, easy collaboration, and design that gets closer to everyone. You bring designers and studios into the product, coach a pod of up to 100 paying members, and work directly with the founder as we turn early users into a real community that takes that first step.",
+  heroLine: "Help end the cycle of lost designs, restarts, and broken collaboration.",
+  body: "Head Beta Leads are the field team for Esi. The pain is familiar: you lose a design when software crashes, restart from scratch, overwrite the good version, and collaboration across tools and people stays manual and hard. The goal is the opposite — never lose your work again, experiment experiment experiment, and build the best collaborative software for design. You bring designers and studios with different experiences into the product, coach a pod of up to 100 paying members, and help turn early users into a real community that takes that first step.",
   closing:
-    "You get a pod to own, a seat next to the founder, and a paid role for the people you bring in. Every member you onboard is another step toward design memory that does not disappear. Training week gets you ready. Then you run.",
+    "You get a pod to own, a paid role for the people you bring in, and a seat in shaping software that saves people 10× the grind of manual collaboration. Every member you onboard is another experience on board — another step toward design memory that does not disappear. Training week gets you ready. Then you run.",
   invite: "Only 10 seats. Apply while the cohort is open.",
   applyEmail: "admin@tryesi.com",
   applySubject: "Head Beta Lead application: Esi",
+  rolePanel: {
+    kicker: "The role",
+    title: "Never lose work again",
+    sub: "Experiment. Experiment. Experiment.",
+    lines: [
+      { label: "What you bring", value: "different studios" },
+      { label: "What we build", value: "best collab software" },
+      { label: "Vs manual handoff", value: "10× less grind" },
+      { label: "When it crashes", value: "the line stays" },
+    ],
+  },
   sellPoints: [
     {
       title: "Own a pod",
       body: "You are the face of Esi for up to 100 paying members: onboarding, office hours, and the feedback that ships into the product — so people stop losing work and starting over.",
     },
     {
-      title: "Work with the founder",
-      body: "Daily standups, cohort calls, and AMAs. You help run the program that makes collaboration across design real, not wait in a support queue.",
+      title: "Bring different experiences aboard",
+      body: "Studios, schools, and solo designers each break collaboration differently. You recruit that range so we can make software that actually holds under real work.",
     },
     {
-      title: "Grow something that matters",
-      body: "Paid members mint invites. Your pod becomes the engine that pushes the public waitlist toward one million — and takes design accessibility one step further.",
+      title: "Ship memory people can trust",
+      body: "No overwrite panic. No crash restart. Scrub back to any version and keep experimenting — that is the story we are proving with this community.",
     },
     {
       title: "Get paid for results",
