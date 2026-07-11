@@ -587,8 +587,8 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                     </button>
                     {role === "beta" ? (
                       <p className="esi-beta-program__submit-hint">
-                        This sends your commitment and applies for a beta code. After we accept you,
-                        the code is emailed from admin@tryesi.com.
+                        This sends your commitment and application. After we accept you, the beta
+                        code is emailed from admin@tryesi.com.
                       </p>
                     ) : null}
                   </div>

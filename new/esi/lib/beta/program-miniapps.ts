@@ -137,6 +137,14 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
     audience: "head_leads",
   },
   {
+    id: "applications-inbox",
+    title: "Applications inbox",
+    blurb: "Read beta and Head Lead applications as emails; approve codes.",
+    href: "/admin/application",
+    visibility: "private",
+    audience: "admins",
+  },
+  {
     id: "program-overview",
     title: "Program overview",
     blurb: "Internal scoreboard: seats, waitlist path, company pilots.",

@@ -1,0 +1,225 @@
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import {
+  labelForCadId,
+  labelForVersioningId,
+  formatToolLabels,
+} from "@/lib/beta/design-tools";
+
+export type AdminApplicationKind = "beta_code" | "head_lead" | "warm_join";
+
+export type AdminApplicationEmail = {
+  id: string;
+  kind: AdminApplicationKind;
+  /** Stable key for UI selection across kinds. */
+  key: string;
+  fromEmail: string;
+  fromName: string;
+  subject: string;
+  preview: string;
+  bodyText: string;
+  bodyHtml: string;
+  status: string;
+  createdAt: string;
+  /** Present for beta_code rows so admin can accept/reject. */
+  betaRequestId?: string;
+  kickoffStartsAt?: string | null;
+  phone?: string | null;
+};
+
+function esc(value: string): string {
+  return value.replace(/</g, "&lt;").replace(/\n/g, "<br/>");
+}
+
+function asStringArray(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((v) => String(v)).filter(Boolean);
+}
+
+function formatWhen(iso: string | null | undefined): string {
+  if (!iso) return "(none)";
+  return new Date(iso).toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "America/New_York",
+  });
+}
+
+export async function listAdminApplicationEmails(
+  limit = 150,
+): Promise<AdminApplicationEmail[] | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const [betaRes, headRes, warmRes] = await Promise.all([
+    admin
+      .from("beta_code_requests")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    admin
+      .from("head_lead_applications")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    admin
+      .from("beta_warm_joins")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit),
+  ]);
+
+  if (betaRes.error) {
+    console.error("[admin-applications] beta_code_requests", betaRes.error.message);
+  }
+  if (headRes.error) {
+    console.error("[admin-applications] head_lead_applications", headRes.error.message);
+  }
+  if (warmRes.error) {
+    console.error("[admin-applications] beta_warm_joins", warmRes.error.message);
+  }
+
+  const out: AdminApplicationEmail[] = [];
+
+  for (const row of betaRes.error ? [] : (betaRes.data ?? [])) {
+    const email = String(row.email ?? "");
+    const phone = (row.phone as string | null) ?? null;
+    const cad = formatToolLabels(asStringArray(row.cad_softwares), labelForCadId);
+    const versioning = formatToolLabels(
+      asStringArray(row.versioning_tools),
+      labelForVersioningId,
+    );
+    const other = (row.tools_other as string | null)?.trim() || "";
+    const kickoff = (row.intro_call_booked_at as string | null) ?? null;
+    const status = String(row.status ?? "pending");
+    const createdAt = String(row.created_at);
+    const subject = `Beta code application · ${email}`;
+    const bodyText = `New beta code application
+
+From: ${email}
+Phone: ${phone || "(none)"}
+Kickoff: ${formatWhen(kickoff)}
+Host: ${(row.intro_host_email as string | null) || "(none)"}
+Status: ${status}
+
+CAD / design: ${cad || "(none)"}
+Versioning / sync: ${versioning || "(none)"}
+${other ? `Other tools: ${other}\n` : ""}
+Submitted: ${formatWhen(createdAt)}
+`;
+    out.push({
+      id: String(row.id),
+      kind: "beta_code",
+      key: `beta_code:${row.id}`,
+      fromEmail: email,
+      fromName: email.split("@")[0] || email,
+      subject,
+      preview: kickoff
+        ? `Kickoff ${formatWhen(kickoff)} · ${status}`
+        : `Beta code request · ${status}`,
+      bodyText,
+      bodyHtml: `<p><strong>From:</strong> ${esc(email)}</p>
+<p><strong>Phone:</strong> ${esc(phone || "(none)")}</p>
+<p><strong>Kickoff:</strong> ${esc(formatWhen(kickoff))}</p>
+<p><strong>Host:</strong> ${esc((row.intro_host_email as string | null) || "(none)")}</p>
+<p><strong>Status:</strong> ${esc(status)}</p>
+<p><strong>CAD / design:</strong> ${esc(cad || "(none)")}</p>
+<p><strong>Versioning / sync:</strong> ${esc(versioning || "(none)")}</p>
+${other ? `<p><strong>Other tools:</strong> ${esc(other)}</p>` : ""}
+<p style="color:#888;margin-top:24px;">Submitted ${esc(formatWhen(createdAt))}</p>`,
+      status,
+      createdAt,
+      betaRequestId: String(row.id),
+      kickoffStartsAt: kickoff,
+      phone,
+    });
+  }
+
+  for (const row of headRes.error ? [] : (headRes.data ?? [])) {
+    const name = String(row.name ?? "");
+    const email = String(row.email ?? "");
+    const status = String(row.status ?? "pending");
+    const createdAt = String(row.created_at);
+    const why = String(row.why_you ?? "");
+    const networks = String(row.networks ?? "");
+    const subject = `Head Beta Lead application · ${name}`;
+    const bodyText = `New Head Beta Lead application
+
+Name: ${name}
+Email: ${email}
+City / timezone: ${(row.city_timezone as string | null) || "(none)"}
+Portfolio: ${(row.portfolio_url as string | null) || "(none)"}
+Status: ${status}
+
+Why you:
+${why}
+
+Networks:
+${networks}
+
+Submitted: ${formatWhen(createdAt)}
+`;
+    out.push({
+      id: String(row.id),
+      kind: "head_lead",
+      key: `head_lead:${row.id}`,
+      fromEmail: email,
+      fromName: name || email,
+      subject,
+      preview: why.slice(0, 100) || `Head Lead · ${status}`,
+      bodyText,
+      bodyHtml: `<p><strong>Name:</strong> ${esc(name)}</p>
+<p><strong>Email:</strong> <a href="mailto:${esc(email)}">${esc(email)}</a></p>
+<p><strong>City / timezone:</strong> ${esc((row.city_timezone as string | null) || "(none)")}</p>
+<p><strong>Portfolio:</strong> ${esc((row.portfolio_url as string | null) || "(none)")}</p>
+<p><strong>Status:</strong> ${esc(status)}</p>
+<p><strong>Why you</strong></p>
+<p style="white-space:pre-wrap;">${esc(why)}</p>
+<p><strong>Networks</strong></p>
+<p style="white-space:pre-wrap;">${esc(networks)}</p>
+<p style="color:#888;margin-top:24px;">Submitted ${esc(formatWhen(createdAt))}</p>`,
+      status,
+      createdAt,
+    });
+  }
+
+  // Warm joins that are head_lead-only (beta path already covered by beta_code_requests).
+  for (const row of warmRes.error ? [] : (warmRes.data ?? [])) {
+    if (String(row.role) === "beta") continue;
+    const name = String(row.name ?? "");
+    const email = String(row.email ?? "");
+    const createdAt = String(row.created_at);
+    const kickoff = (row.kickoff_starts_at as string | null) ?? null;
+    const subject = `Warm join · Paid Head Beta Lead · ${name}`;
+    const bodyText = `Warm join commitment (Head Lead)
+
+Name: ${name}
+Email: ${email}
+Phone: ${(row.phone as string | null) || "(none)"}
+Kickoff: ${formatWhen(kickoff)}
+
+Submitted: ${formatWhen(createdAt)}
+`;
+    out.push({
+      id: String(row.id),
+      kind: "warm_join",
+      key: `warm_join:${row.id}`,
+      fromEmail: email,
+      fromName: name || email,
+      subject,
+      preview: `Kickoff ${formatWhen(kickoff)}`,
+      bodyText,
+      bodyHtml: `<p><strong>Name:</strong> ${esc(name)}</p>
+<p><strong>Email:</strong> ${esc(email)}</p>
+<p><strong>Phone:</strong> ${esc((row.phone as string | null) || "(none)")}</p>
+<p><strong>Kickoff:</strong> ${esc(formatWhen(kickoff))}</p>
+<p style="color:#888;margin-top:24px;">Submitted ${esc(formatWhen(createdAt))}</p>`,
+      status: "committed",
+      createdAt,
+      kickoffStartsAt: kickoff,
+      phone: (row.phone as string | null) ?? null,
+    });
+  }
+
+  out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  return out.slice(0, limit);
+}

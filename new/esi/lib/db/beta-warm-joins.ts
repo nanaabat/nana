@@ -17,7 +17,7 @@ export type BetaWarmJoinInsert = {
 
 export async function insertBetaWarmJoin(input: BetaWarmJoinInsert) {
   const admin = createSupabaseServiceRoleClient();
-  if (!admin) return { ok: false as const, reason: "not_configured" as const };
+  if (!admin) return { ok: false as const, reason: "not_configured" as const, detail: undefined };
 
   const { data, error } = await admin
     .from("beta_warm_joins")
@@ -39,8 +39,12 @@ export async function insertBetaWarmJoin(input: BetaWarmJoinInsert) {
     .single();
 
   if (error) {
-    console.error("[beta-warm-joins] insert", error.message);
-    return { ok: false as const, reason: "db_error" as const };
+    console.error("[beta-warm-joins] insert", error.message, error.code, error.details);
+    return {
+      ok: false as const,
+      reason: "db_error" as const,
+      detail: error.message,
+    };
   }
 
   return { ok: true as const, id: data.id as string };

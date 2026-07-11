@@ -14,6 +14,7 @@ import {
 } from "@/lib/db/beta-code-requests";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
+import { sendBetaApplicationReceivedEmail } from "@/lib/email/send-beta-application-received";
 import { sendJoinBetaZoomInvite } from "@/lib/email/send-join-beta-zoom-invite";
 import { isResendConfigured } from "@/lib/email/resend";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
@@ -169,20 +170,31 @@ export async function POST(request: Request) {
     });
   }
 
-  const notify = await sendBetaApplicationNotify({
-    applicantEmail: email,
-    introCallBookedAt: booking.starts_at,
-    introHostEmail: booking.host_email,
-    introHostName: hostDisplayName(booking.host_email),
-    phone,
-    cadSoftwares: formatToolLabels(cadSoftwares, labelForCadId),
-    versioningTools: formatToolLabels(versioningTools, labelForVersioningId),
-    toolsOther,
-  });
-
+  let adminNotified = false;
+  let receivedSent = false;
   let zoomInviteSent = false;
   let smsSent = false;
+
   if (isResendConfigured()) {
+    const notify = await sendBetaApplicationNotify({
+      applicantEmail: email,
+      introCallBookedAt: booking.starts_at,
+      introHostEmail: booking.host_email,
+      introHostName: hostDisplayName(booking.host_email),
+      phone,
+      cadSoftwares: formatToolLabels(cadSoftwares, labelForCadId),
+      versioningTools: formatToolLabels(versioningTools, labelForVersioningId),
+      toolsOther,
+    });
+    adminNotified = notify.ok;
+
+    const received = await sendBetaApplicationReceivedEmail({
+      name,
+      email,
+      kickoffStartsAt: booking.starts_at,
+    });
+    receivedSent = received.ok;
+
     const zoom = await sendJoinBetaZoomInvite({
       name,
       email,
@@ -193,6 +205,7 @@ export async function POST(request: Request) {
     });
     zoomInviteSent = zoom.ok;
   }
+
   const sms = await sendBetaZoomReminderSms({
     to: phone,
     kickoffLabel: formatKickoff(booking.starts_at),
@@ -205,7 +218,8 @@ export async function POST(request: Request) {
 
   return jsonOk(request, {
     ok: true,
-    admin_notified: notify.ok,
+    admin_notified: adminNotified,
+    received_email_sent: receivedSent,
     zoom_invite_sent: zoomInviteSent,
     sms_sent: smsSent,
   });

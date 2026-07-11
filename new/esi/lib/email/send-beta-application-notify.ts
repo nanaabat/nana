@@ -19,7 +19,7 @@ export async function sendBetaApplicationNotify(input: BetaApplicationNotifyInpu
     return { ok: false as const, reason: "no_admins" as const };
   }
 
-  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin?tab=beta_program&panel=invites`;
+  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin/application`;
   const when = new Date(input.introCallBookedAt).toLocaleString("en-US", {
     dateStyle: "medium",
     timeStyle: "short",

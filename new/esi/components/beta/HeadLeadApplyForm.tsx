@@ -153,7 +153,7 @@ export function HeadLeadApplyForm() {
       ) : null}
 
       <button type="submit" className="esi-careers-hero-grid__cta" disabled={!canSubmit}>
-        {loading ? "Sending…" : "Submit application"}
+        {loading ? "Sending…" : "Send application"}
         {!loading ? <span aria-hidden> →</span> : null}
       </button>
     </form>

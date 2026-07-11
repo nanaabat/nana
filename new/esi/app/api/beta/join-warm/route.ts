@@ -17,6 +17,7 @@ import {
 } from "@/lib/email/send-join-beta-commitment";
 import { sendJoinBetaZoomInvite } from "@/lib/email/send-join-beta-zoom-invite";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
+import { sendBetaApplicationReceivedEmail } from "@/lib/email/send-beta-application-received";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
 import { env } from "@/config/env";
@@ -148,6 +149,8 @@ export async function POST(request: Request) {
     toolsOther,
   });
 
+  // Beta applications must still queue even if warm-join table is behind on prod.
+  // Head Lead path still requires the warm join row.
   if (!inserted.ok) {
     if (inserted.reason === "not_configured") {
       return jsonError(request, 503, {
@@ -155,30 +158,53 @@ export async function POST(request: Request) {
         message: "Join is not configured yet. Email admin@tryesi.com.",
       });
     }
-    return jsonError(request, 502, {
-      code: "db_error",
-      message: "Could not save your commitment. Try again.",
-    });
+    if (role !== "beta") {
+      return jsonError(request, 502, {
+        code: "db_error",
+        message: "Could not save your commitment. Try again.",
+        details: inserted.detail,
+      });
+    }
+    console.error(
+      "[join-warm] warm join insert failed; continuing with beta code request",
+      inserted.detail,
+    );
   }
 
   let commitmentSent = false;
   let adminNotified = false;
+  let receivedSent = false;
   let zoomInviteSent = false;
   let smsSent = false;
   let codeRequestQueued = false;
 
   if (role === "beta") {
-    const codeReq = await insertBetaCodeRequest({
-      email,
-      phone,
-      introCallBookedAt: booking.starts_at,
-      introBookingId: booking.id,
-      introHostEmail: booking.host_email,
-      cadSoftwares,
-      versioningTools,
-      toolsOther,
-    });
+    let codeReq: Awaited<ReturnType<typeof insertBetaCodeRequest>>;
+    try {
+      codeReq = await insertBetaCodeRequest({
+        email,
+        phone,
+        introCallBookedAt: booking.starts_at,
+        introBookingId: booking.id,
+        introHostEmail: booking.host_email,
+        cadSoftwares,
+        versioningTools,
+        toolsOther,
+      });
+    } catch (e) {
+      console.error("[join-warm] beta code request", e instanceof Error ? e.message : e);
+      return jsonError(request, 502, {
+        code: "db_error",
+        message: "Could not save your commitment. Try again.",
+      });
+    }
     codeRequestQueued = codeReq.ok || codeReq.reason === "duplicate";
+    if (!codeRequestQueued) {
+      return jsonError(request, 503, {
+        code: "not_configured",
+        message: "Join is not configured yet. Email admin@tryesi.com.",
+      });
+    }
     if (isResendConfigured() && codeReq.ok) {
       await sendBetaApplicationNotify({
         applicantEmail: email,
@@ -205,6 +231,13 @@ export async function POST(request: Request) {
     const commitment = await sendJoinBetaCommitmentEmail(payload);
     commitmentSent = commitment.ok;
 
+    const received = await sendBetaApplicationReceivedEmail({
+      name,
+      email,
+      kickoffStartsAt: booking.starts_at,
+    });
+    receivedSent = received.ok;
+
     const zoom = await sendJoinBetaZoomInvite({
       name,
       email,
@@ -215,8 +248,12 @@ export async function POST(request: Request) {
     });
     zoomInviteSent = zoom.ok;
 
-    const admin = await sendJoinBetaAdminNotify({ ...payload, joinId: inserted.id });
-    adminNotified = admin.ok;
+    if (inserted.ok) {
+      const admin = await sendJoinBetaAdminNotify({ ...payload, joinId: inserted.id });
+      adminNotified = admin.ok;
+    } else if (role === "beta") {
+      adminNotified = true;
+    }
   }
 
   const kickoffLabel = new Date(booking.starts_at).toLocaleString("en-US", {
@@ -233,17 +270,20 @@ export async function POST(request: Request) {
   });
   smsSent = sms.ok;
 
-  await markWarmJoinEmailsSent(inserted.id, {
-    commitmentSent,
-    adminNotified,
-    zoomInviteSent,
-    smsReminderSent: smsSent,
-  });
+  if (inserted.ok) {
+    await markWarmJoinEmailsSent(inserted.id, {
+      commitmentSent,
+      adminNotified,
+      zoomInviteSent,
+      smsReminderSent: smsSent,
+    });
+  }
 
   return jsonOk(request, {
     ok: true,
-    id: inserted.id,
+    id: inserted.ok ? inserted.id : null,
     commitment_sent: commitmentSent,
+    received_email_sent: receivedSent,
     zoom_invite_sent: zoomInviteSent,
     sms_sent: smsSent,
     admin_notified: adminNotified,
