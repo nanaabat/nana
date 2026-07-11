@@ -2,7 +2,7 @@
 export const betaProgramCopy = {
   kicker: "Paid beta",
   title: "Join the Esi beta",
-  lede: "Book a one-hour intro this week (9am-9pm ET), tell us which CAD and versioning tools you use, then request an invite code or check out if you already have one.",
+  lede: "Design should not vanish into a bad save, a lost folder, or a restart from zero. Esi keeps your work on one timeline so you can collaborate across design without starting over. This beta community is the first step toward making that memory accessible for everyone. Book a one-hour intro this week (9am-9pm ET), tell us which CAD and versioning tools you use, then request an invite code or check out if you already have one.",
   visualCaption: "Beta · intro call · invite",
   applyCta: "Book a time and apply",
   emailLabel: "Your email",

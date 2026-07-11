@@ -27,6 +27,8 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
   const [email, setEmail] = useState("");
   const [cohort, setCohort] = useState("HBL-01");
   const [policy, setPolicy] = useState<HeadLeadPayoutPolicy>("as_you_go");
+  const [sendAgreement, setSendAgreement] = useState(true);
+  const [lastAgreementNote, setLastAgreementNote] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -52,6 +54,7 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setLastAgreementNote(null);
     try {
       const res = await fetch("/api/admin/head-leads", {
         method: "POST",
@@ -64,10 +67,20 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
             cohort_id: cohort.trim(),
             payout_policy: policy,
           },
+          send_agreement: sendAgreement,
         }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? json.message ?? "Create failed");
+      if (sendAgreement) {
+        if (json.agreement_sent) {
+          setLastAgreementNote("Head Lead contract emailed.");
+        } else if (json.agreement_email_error) {
+          setLastAgreementNote(
+            `Lead created, but contract email failed: ${json.agreement_email_error}. Resend from Legal panel.`,
+          );
+        }
+      }
       setName("");
       setEmail("");
       await load();
@@ -231,13 +244,27 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
               <option value="pod_complete">Pod complete — hold until 100 recruits</option>
             </select>
           </label>
+          <label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <input
+              type="checkbox"
+              checked={sendAgreement}
+              onChange={(e) => setSendAgreement(e.target.checked)}
+            />
+            Email Head Lead contract on create
+          </label>
           <button type="submit" className="esi-admin__btn" disabled={busy}>
             Create lead
           </button>
         </form>
+        {lastAgreementNote ? (
+          <p className="esi-admin__panel-note" role="status">
+            {lastAgreementNote}
+          </p>
+        ) : null}
         <p className="esi-admin__panel-note">
           Seed invite codes with matching <code>cohort_id</code> (e.g. HBL-01-001). Attribution
-          flows from checkout → <code>user_subscriptions.invite_code_id</code>.
+          flows from checkout → <code>user_subscriptions.invite_code_id</code>. Resend contracts
+          from <strong>Beta program → Legal</strong>.
         </p>
       </section>
 

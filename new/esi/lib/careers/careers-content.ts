@@ -4,12 +4,12 @@ export const CAREERS_CONTACT = {
 } as const;
 
 export const careersHero = {
-  line: "Esi is building the future of the physical-digital world, one timeline from studio to screen.",
+  line: "Design should not be something you lose — then restart from zero.",
   headline:
-    "Esi is transforming the way we build, create, and make our imagination possible in the digital-physical space.",
-  body: "The tools we use should not be the problem and what we should be frustrated with. That energy deserves to be directed to the designs, so we can obsess over our designs and dreams over and over again.",
+    "We are building collaboration across design so memory stays, teams stay in sync, and design gets closer to everyone.",
+  body: "The tools we use should not be the problem we are frustrated with. Losing a design, hunting folders, or starting over drains the energy that belongs in the work. That energy deserves to go into the designs — so we can obsess over our dreams over and over again, without fear that the line disappears.",
   closing:
-    "If you love creating and cannot imagine yourself existing without making the dreams of what is in our minds come to life from digital to physical, we want to meet you.",
+    "Esi is committed to making design accessible for all: durable timelines, easy collaboration, and a community that takes the first step with us. If you love creating and cannot imagine existing without making what is in our minds come to life from digital to physical, we want to meet you.",
   invite: "If this sounds exciting, we'd love to hear from you.",
   visualCaption: "Studio · timeline · disk + web",
 } as const;
@@ -51,9 +51,9 @@ export const careersRoles: CareersRole[] = [
     employmentType: "Full-time",
     locations: ["Remote", "Boston"],
     mission:
-      "Our mission is to give every design file a memory. Esi is a time machine for creative work: vaults, timeline commits, branch and merge, and a web studio where designers move through their history without fighting their tools.",
+      "Our mission is to give every design file a memory — so no one loses the work and restarts from zero. Esi is a time machine for creative work: vaults, timeline commits, branch and merge, and a web studio where designers collaborate across design without fighting their tools. Making that memory accessible for everyone starts here.",
     aboutRole:
-      "You will own the heart of Esi: the web studio, the data layer, and the versioning engine that turns saves into moments and moments into branches. We are a small, talent-dense team that ships quickly and cares deeply about memory that designers can trust.",
+      "You will own the heart of Esi: the web studio, the data layer, and the versioning engine that turns saves into moments and moments into branches. We are a small, talent-dense team that ships quickly and cares deeply about memory that designers can trust — and a community that takes the first step toward design for all.",
     responsibilities: [
       {
         heading: "Studio & memory",

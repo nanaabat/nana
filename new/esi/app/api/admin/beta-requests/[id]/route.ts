@@ -16,6 +16,7 @@ import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import { allocateUnusedInviteCode } from "@/lib/db/invite-codes";
 import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { sendBetaInviteEmail } from "@/lib/email/send-beta-invite-email";
+import { sendBetaAgreementEmail } from "@/lib/email/send-beta-agreement-email";
 import { sendBetaRejectionEmail } from "@/lib/email/send-beta-rejection-email";
 import { isResendConfigured } from "@/lib/email/resend";
 
@@ -194,6 +195,12 @@ export async function POST(request: Request, context: RouteContext) {
     });
   }
 
+  // Best-effort: confidentiality / trade-secret agreement after invite.
+  const agreementResult = await sendBetaAgreementEmail({
+    to: betaRequest.email,
+    inviteCode: invite.code,
+  });
+
   const sentAt = new Date().toISOString();
   await markBetaRequestAccepted({
     requestId: id,
@@ -208,5 +215,7 @@ export async function POST(request: Request, context: RouteContext) {
     request: updated,
     email_id: emailResult.id,
     invite_code: invite.code,
+    agreement_email_id: agreementResult.ok ? agreementResult.id : null,
+    agreement_sent: agreementResult.ok,
   });
 }

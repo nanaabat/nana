@@ -35,6 +35,7 @@ export type ProgramHubPanelId =
   | "leads"
   | "payouts"
   | "invites"
+  | "legal"
   | "calendar"
   | "access";
 
@@ -67,6 +68,11 @@ export const PROGRAM_HUB_PANELS: {
     id: "invites",
     label: "Invites",
     blurb: "Accept beta applicants and email codes",
+  },
+  {
+    id: "legal",
+    label: "Legal",
+    blurb: "Beta agreement & Head Lead contract — email on onboard",
   },
   {
     id: "calendar",
@@ -177,6 +183,15 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
     blurb: "Accept / reject applicants and email invite codes.",
     href: "/admin?tab=beta_program&panel=invites",
     adminPanel: "invites",
+    visibility: "private",
+    audience: "admins",
+  },
+  {
+    id: "beta-legal",
+    title: "Beta legal",
+    blurb: "Beta agreement & Head Lead contract; email when onboarding.",
+    href: "/admin?tab=beta_program&panel=legal",
+    adminPanel: "legal",
     visibility: "private",
     audience: "admins",
   },
