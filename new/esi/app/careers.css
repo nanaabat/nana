@@ -129,34 +129,12 @@
   overflow: hidden;
   min-height: clamp(220px, 36vw, 360px);
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background:
-    linear-gradient(145deg, rgba(255, 87, 34, 0.12) 0%, transparent 45%),
-    linear-gradient(220deg, rgba(255, 255, 255, 0.06) 0%, transparent 50%),
-    #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #ffffff;
   display: flex;
   flex-direction: column;
   padding: 1rem 1.15rem 1.25rem;
   gap: 0.85rem;
-}
-
-.esi-careers-hero-grid__visual-frame.is-live {
-  animation: esi-careers-frame-breathe 5.6s ease-in-out infinite;
-}
-
-.esi-careers-hero-grid__visual-frame.is-live::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 35%,
-    rgba(255, 87, 34, 0.08) 48%,
-    transparent 62%
-  );
-  transform: translateX(-120%);
-  animation: esi-careers-frame-sweep 5.6s ease-in-out infinite;
 }
 
 .esi-careers-hero-grid__visual-chrome {
@@ -168,19 +146,7 @@
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 999px;
-  background: rgba(245, 245, 247, 0.22);
-}
-
-.esi-careers-hero-grid__visual-chrome span:nth-child(1) {
-  background: #ff5f57;
-}
-
-.esi-careers-hero-grid__visual-chrome span:nth-child(2) {
-  background: #febc2e;
-}
-
-.esi-careers-hero-grid__visual-chrome span:nth-child(3) {
-  background: #28c840;
+  background: rgba(29, 29, 31, 0.22);
 }
 
 .esi-careers-hero-grid__visual-tabs {
@@ -196,18 +162,14 @@
   font-size: 0.65rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(245, 245, 247, 0.45);
+  color: rgba(29, 29, 31, 0.45);
   border: 1px solid transparent;
-  transition:
-    color 0.35s ease,
-    background-color 0.35s ease,
-    border-color 0.35s ease;
 }
 
 .esi-careers-hero-grid__visual-tabs span.is-active {
-  color: #f5f5f7;
-  background: rgba(255, 87, 34, 0.18);
-  border-color: rgba(255, 87, 34, 0.35);
+  color: #1d1d1f;
+  background: rgba(29, 29, 31, 0.08);
+  border-color: rgba(29, 29, 31, 0.18);
 }
 
 .esi-careers-hero-grid__visual-lines {
@@ -223,17 +185,7 @@
   display: block;
   height: 0.45rem;
   border-radius: 999px;
-  background: rgba(245, 245, 247, 0.14);
-  transform-origin: left center;
-  animation: esi-careers-line-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.esi-careers-hero-grid__visual-frame.is-live .esi-careers-hero-grid__visual-lines span {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 87, 34, 0.35),
-    rgba(245, 245, 247, 0.12)
-  );
+  background: rgba(29, 29, 31, 0.14);
 }
 
 .esi-careers-hero-grid__visual-caption {
@@ -242,66 +194,7 @@
   font-size: 0.72rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(245, 245, 247, 0.55);
-  animation: esi-careers-caption-in 0.55s ease both;
-}
-
-@keyframes esi-careers-frame-breathe {
-  0%,
-  100% {
-    border-color: rgba(255, 255, 255, 0.08);
-    box-shadow: 0 0 0 0 rgba(255, 87, 34, 0);
-  }
-  50% {
-    border-color: rgba(255, 87, 34, 0.28);
-    box-shadow: 0 0 28px rgba(255, 87, 34, 0.08);
-  }
-}
-
-@keyframes esi-careers-frame-sweep {
-  0%,
-  35% {
-    transform: translateX(-120%);
-  }
-  65%,
-  100% {
-    transform: translateX(120%);
-  }
-}
-
-@keyframes esi-careers-line-in {
-  from {
-    opacity: 0;
-    transform: scaleX(0.18);
-  }
-  to {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes esi-careers-caption-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.35rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .esi-careers-hero-grid__visual-frame.is-live,
-  .esi-careers-hero-grid__visual-frame.is-live::after,
-  .esi-careers-hero-grid__visual-lines span,
-  .esi-careers-hero-grid__visual-caption {
-    animation: none !important;
-  }
-
-  .esi-careers-hero-grid__visual-tabs span {
-    transition: none;
-  }
+  color: rgba(29, 29, 31, 0.55);
 }
 
 /* Legacy hero block (unused on index) */
@@ -379,11 +272,11 @@
 .esi-founder-quote-card__link:hover .esi-enterprise-hero-grid__visual-frame,
 .esi-founder-quote-card__link:focus-visible .esi-careers-hero-grid__visual-frame,
 .esi-founder-quote-card__link:focus-visible .esi-enterprise-hero-grid__visual-frame {
-  border-color: rgba(255, 87, 34, 0.45);
+  border-color: rgba(29, 29, 31, 0.28);
 }
 
 .esi-founder-quote-card__link:focus-visible {
-  box-shadow: 0 0 0 2px rgba(255, 87, 34, 0.45);
+  box-shadow: 0 0 0 2px rgba(29, 29, 31, 0.28);
 }
 
 .esi-founder-quote-card__quote {
@@ -395,33 +288,12 @@
   font-weight: 500;
   line-height: 1.45;
   letter-spacing: -0.02em;
-  color: #f5f5f7;
-}
-
-.esi-founder-quote-card.is-live .esi-founder-quote-card__quote {
-  animation: esi-founder-quote-in 0.55s ease both;
-}
-
-@keyframes esi-founder-quote-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  color: #1d1d1f;
 }
 
 .esi-founder-story-page__prose p:last-child {
   font-weight: 500;
   color: #f5f5f7;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .esi-founder-quote-card.is-live .esi-founder-quote-card__quote {
-    animation: none;
-  }
 }
 
 /* Role list */
