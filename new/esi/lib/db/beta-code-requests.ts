@@ -71,11 +71,12 @@ export async function insertBetaCodeRequest(params: {
   introCallBookedAt?: string | null;
   introBookingId?: string | null;
   introHostEmail?: string | null;
+  warmJoinId?: string | null;
   cadSoftwares?: string[];
   versioningTools?: string[];
   toolsOther?: string | null;
 }): Promise<
-  | { ok: true; updated?: boolean }
+  | { ok: true; id?: string; updated?: boolean }
   | { ok: false; reason: "duplicate" | "not_configured" | "db_error"; detail?: string }
 > {
   const admin = createSupabaseServiceRoleClient();
@@ -89,6 +90,7 @@ export async function insertBetaCodeRequest(params: {
   const introCallBookedAt = params.introCallBookedAt ?? null;
   const introBookingId = params.introBookingId ?? null;
   const introHostEmail = params.introHostEmail?.trim().toLowerCase() || null;
+  const warmJoinId = params.warmJoinId ?? null;
   const cadSoftwares = params.cadSoftwares ?? [];
   const versioningTools = params.versioningTools ?? [];
   const toolsOther = params.toolsOther?.trim() || null;
@@ -101,6 +103,7 @@ export async function insertBetaCodeRequest(params: {
     intro_call_booked_at: introCallBookedAt,
     intro_booking_id: introBookingId,
     intro_host_email: introHostEmail,
+    warm_join_id: warmJoinId,
     cad_softwares: cadSoftwares,
     versioning_tools: versioningTools,
     tools_other: toolsOther,
@@ -110,7 +113,8 @@ export async function insertBetaCodeRequest(params: {
   // Progressive payloads for prod DBs that may lag migrations.
   const payloads: Record<string, unknown>[] = [
     fullRow,
-    { ...fullRow, name: undefined }, // drop name
+    { ...fullRow, warm_join_id: undefined },
+    { ...fullRow, warm_join_id: undefined, name: undefined },
     {
       email,
       user_id: params.userId ?? null,
@@ -145,8 +149,12 @@ export async function insertBetaCodeRequest(params: {
 
   let lastError: string | undefined;
   for (const payload of payloads) {
-    const { error } = await admin.from("beta_code_requests").insert(payload);
-    if (!error) return { ok: true };
+    const { data, error } = await admin
+      .from("beta_code_requests")
+      .insert(payload)
+      .select("id")
+      .maybeSingle();
+    if (!error) return { ok: true, id: data?.id ? String(data.id) : undefined };
 
     if (/duplicate|unique/i.test(error.message)) {
       // Refresh pending application with latest CAD / kickoff so admin inbox stays current.
@@ -160,37 +168,49 @@ export async function insertBetaCodeRequest(params: {
         tools_other: toolsOther,
       };
       if (name) patch.name = name;
+      if (warmJoinId) patch.warm_join_id = warmJoinId;
 
-      let { error: updErr } = await admin
+      let { data: updated, error: updErr } = await admin
         .from("beta_code_requests")
         .update(patch)
         .eq("email", email)
-        .eq("status", "pending");
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
 
-      if (updErr && /column .*name|name.*does not exist/i.test(updErr.message)) {
+      if (updErr && /column .*name|name.*does not exist|warm_join_id/i.test(updErr.message)) {
         delete patch.name;
-        ({ error: updErr } = await admin
+        delete patch.warm_join_id;
+        ({ data: updated, error: updErr } = await admin
           .from("beta_code_requests")
           .update(patch)
           .eq("email", email)
-          .eq("status", "pending"));
+          .eq("status", "pending")
+          .select("id")
+          .maybeSingle());
       }
       if (updErr && /cad_softwares|versioning_tools|tools_other/i.test(updErr.message)) {
         delete patch.cad_softwares;
         delete patch.versioning_tools;
         delete patch.tools_other;
-        ({ error: updErr } = await admin
+        ({ data: updated, error: updErr } = await admin
           .from("beta_code_requests")
           .update(patch)
           .eq("email", email)
-          .eq("status", "pending"));
+          .eq("status", "pending")
+          .select("id")
+          .maybeSingle());
       }
 
       if (updErr) {
         console.error("[beta_code_requests] duplicate update", updErr.message);
         return { ok: false, reason: "duplicate" };
       }
-      return { ok: true, updated: true };
+      return {
+        ok: true,
+        updated: true,
+        id: updated?.id ? String(updated.id) : undefined,
+      };
     }
 
     // Missing column — try a leaner payload.
@@ -274,6 +294,20 @@ export async function markBetaRequestAccepted(params: {
     })
     .eq("id", params.requestId)
     .eq("status", "pending");
+
+  if (error) throw new Error(error.message);
+}
+
+/** Refresh email_sent_at on resend so the 30-day TTL restarts. */
+export async function touchBetaRequestInviteEmailSent(requestId: string): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { error } = await admin
+    .from("beta_code_requests")
+    .update({ email_sent_at: new Date().toISOString() })
+    .eq("id", requestId)
+    .eq("status", "accepted");
 
   if (error) throw new Error(error.message);
 }

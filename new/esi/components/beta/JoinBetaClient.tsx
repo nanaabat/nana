@@ -183,8 +183,14 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
           toolsOther: toolsOther.trim() || undefined,
         }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; code?: string };
       if (!res.ok) {
+        if (res.status === 409 || data.code === "slot_unavailable") {
+          setError(
+            "That kickoff time was just taken. Pick another open slot and submit again.",
+          );
+          return;
+        }
         setError(data.error ?? "Could not submit your application");
         return;
       }

@@ -9,13 +9,14 @@ import {
 import {
   getBetaCodeRequestById,
   markBetaCodeRequestComms,
-  markBetaRequestAccepted,
   markBetaRequestRejected,
+  touchBetaRequestInviteEmailSent,
 } from "@/lib/db/beta-code-requests";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import {
-  allocateUnusedInviteCode,
+  acceptRequestWithInviteCode,
   DEFAULT_BETA_INVITE_COHORT,
+  getInviteCodeById,
 } from "@/lib/db/invite-codes";
 import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { sendBetaInviteEmail } from "@/lib/email/send-beta-invite-email";
@@ -40,10 +41,16 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const action = body.action?.trim();
-  if (action !== "accept" && action !== "reject" && action !== "resend_onboarding") {
+  if (
+    action !== "accept" &&
+    action !== "reject" &&
+    action !== "resend_onboarding" &&
+    action !== "resend_invite"
+  ) {
     return jsonError(request, 400, {
       code: "invalid_action",
-      message: 'action must be "accept", "reject", or "resend_onboarding"',
+      message:
+        'action must be "accept", "reject", "resend_onboarding", or "resend_invite"',
     });
   }
 
@@ -110,6 +117,63 @@ export async function POST(request: Request, context: RouteContext) {
     });
   }
 
+  if (action === "resend_invite") {
+    if (betaRequest.status !== "accepted" || !betaRequest.invite_code_id) {
+      return jsonError(request, 409, {
+        code: "not_accepted",
+        message: "Resend invite only works after a request has been accepted with a code.",
+      });
+    }
+
+    if (!isResendConfigured()) {
+      return jsonError(request, 503, {
+        code: "email_not_configured",
+        message: "Set ESI_RESEND_API_KEY and ESI_EMAIL_FROM in Vercel env",
+      });
+    }
+
+    const invite =
+      (betaRequest.invite_code
+        ? { id: betaRequest.invite_code_id, code: betaRequest.invite_code }
+        : null) ?? (await getInviteCodeById(betaRequest.invite_code_id));
+
+    if (!invite?.code) {
+      return jsonError(request, 404, {
+        code: "invite_missing",
+        message: "Assigned invite code could not be loaded.",
+      });
+    }
+
+    const emailResult = await sendBetaInviteEmail({
+      to: betaRequest.email,
+      inviteCode: invite.code,
+    });
+    if (!emailResult.ok) {
+      return jsonError(request, 502, {
+        code: "email_send_failed",
+        message: "Could not resend invite email",
+        details: emailResult.detail,
+      });
+    }
+
+    await sendBetaAgreementEmail({
+      to: betaRequest.email,
+      name: betaRequest.name,
+      inviteCode: invite.code,
+    });
+    await touchBetaRequestInviteEmailSent(id);
+
+    const updated = await getBetaCodeRequestById(id);
+    return jsonOk(request, {
+      ok: true,
+      request: updated,
+      email_id: emailResult.id,
+      invite_code: invite.code,
+      checkout_url: `https://tryesi.com/checkout?invite=${encodeURIComponent(invite.code)}`,
+      resent: true,
+    });
+  }
+
   if (betaRequest.status !== "pending") {
     return jsonError(request, 409, {
       code: "already_processed",
@@ -168,25 +232,33 @@ export async function POST(request: Request, context: RouteContext) {
     });
   }
 
-  const invite = await allocateUnusedInviteCode(
-    env.ESI_BETA_INVITE_COHORT || DEFAULT_BETA_INVITE_COHORT,
-  );
-  if (!invite) {
+  const claimed = await acceptRequestWithInviteCode({
+    requestId: id,
+    adminUserId: admin.id,
+    cohortId: env.ESI_BETA_INVITE_COHORT || DEFAULT_BETA_INVITE_COHORT,
+  });
+
+  if (!claimed.ok) {
+    if (claimed.reason === "no_codes") {
+      return jsonError(request, 503, {
+        code: "no_codes_available",
+        message:
+          "No unused single-use invite codes in the beta-2026-06-27 pool. Import more codes in Supabase.",
+      });
+    }
+    if (claimed.reason === "not_pending") {
+      return jsonError(request, 409, {
+        code: "already_processed",
+        message: "Request is no longer pending",
+      });
+    }
     return jsonError(request, 503, {
-      code: "no_codes_available",
-      message:
-        "No unused single-use invite codes in the beta-2026-06-27 pool. Import more codes in Supabase.",
+      code: claimed.reason,
+      message: claimed.detail ?? "Could not reserve an invite code",
     });
   }
 
-  // Reserve the pool code on this request before emailing so it cannot be given to anyone else.
-  const reservedAt = new Date().toISOString();
-  await markBetaRequestAccepted({
-    requestId: id,
-    inviteCodeId: invite.id,
-    adminUserId: admin.id,
-    emailSentAt: reservedAt,
-  });
+  const invite = claimed.invite;
 
   const emailResult = await sendBetaInviteEmail({
     to: betaRequest.email,
@@ -197,18 +269,17 @@ export async function POST(request: Request, context: RouteContext) {
     if (emailResult.reason === "not_configured") {
       return jsonError(request, 503, {
         code: "email_not_configured",
-        message: `Invite ${invite.code} was reserved but email is not configured. Set ESI_RESEND_API_KEY and ESI_EMAIL_FROM.`,
+        message: `Invite ${invite.code} was reserved but email is not configured. Use Resend invite from admin.`,
         details: { invite_code: invite.code },
       });
     }
     return jsonError(request, 502, {
       code: "email_send_failed",
-      message: `Invite ${invite.code} was reserved for this applicant but the email failed to send. Do not approve again — resend from Resend or contact them with this code.`,
+      message: `Invite ${invite.code} was reserved but the email failed. Use Resend invite — do not Approve again.`,
       details: { ...emailResult, invite_code: invite.code },
     });
   }
 
-  // Best-effort: confidentiality / trade-secret agreement after invite.
   const agreementResult = await sendBetaAgreementEmail({
     to: betaRequest.email,
     inviteCode: invite.code,

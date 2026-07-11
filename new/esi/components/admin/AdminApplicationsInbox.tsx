@@ -159,6 +159,31 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     }
   }
 
+  async function resendInvite() {
+    if (!selected?.betaRequestId) return;
+    if (!confirm(`Resend beta invite code + agreement to ${selected.fromEmail}?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/beta-requests/${selected.betaRequestId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resend_invite" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not resend invite");
+        return;
+      }
+      alert(`Invite resent: ${data.invite_code}\n${data.checkout_url ?? ""}`);
+      await load();
+    } catch {
+      setError("Network error resending invite");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function rejectSelected() {
     if (!selected?.betaRequestId || !rejectReason) return;
     setBusy(true);
@@ -309,6 +334,16 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                           onClick={() => void resendOnboarding()}
                         >
                           {busy ? "Sending…" : "Resend thank-you + Zoom"}
+                        </button>
+                      ) : null}
+                      {selected.status === "accepted" && selected.betaRequestId ? (
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy}
+                          onClick={() => void resendInvite()}
+                        >
+                          {busy ? "Sending…" : "Resend invite code"}
                         </button>
                       ) : null}
                       {selected.status === "pending" && selected.betaRequestId ? (

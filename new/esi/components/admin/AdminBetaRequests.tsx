@@ -127,6 +127,29 @@ export function AdminBetaRequests({ adminEmail, embedded = false }: Props) {
     }
   }
 
+  async function actResendInvite(id: string) {
+    if (!confirm("Resend the reserved invite code + agreement email?")) return;
+    setBusyId(id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/beta-requests/${id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resend_invite" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not resend invite");
+        return;
+      }
+      await load();
+    } catch {
+      setError("Network error resending invite");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function actReject() {
     if (!rejectId || !rejectReason) {
       setError("Pick a reason why they are not a fit right now");
@@ -379,6 +402,16 @@ export function AdminBetaRequests({ adminEmail, embedded = false }: Props) {
                             Decline…
                           </button>
                         </>
+                      ) : null}
+                      {row.status === "accepted" ? (
+                        <button
+                          type="button"
+                          className="esi-admin-beta-btn is-accept"
+                          disabled={busyId === row.id || !stats?.email_configured}
+                          onClick={() => void actResendInvite(row.id)}
+                        >
+                          Resend invite
+                        </button>
                       ) : null}
                     </td>
                   </tr>
