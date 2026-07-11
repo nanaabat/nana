@@ -15,7 +15,6 @@ import {
 import { confirmIntroBookingOnSubmit } from "@/lib/db/beta-intro-bookings";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
 import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
-import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { isResendConfigured } from "@/lib/email/resend";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
@@ -139,31 +138,7 @@ export async function POST(request: Request) {
   }
   const booking = booked.booking;
 
-  // Applicant emails first so a DB write failure never blocks Zoom/thank-you.
-  const onboarding = await sendApplicantOnboardingEmails({
-    name,
-    email,
-    phone,
-    kickoffStartsAt: booking.starts_at,
-    kickoffEndsAt: booking.ends_at,
-    bookingId: booking.id,
-  });
-
-  const sms = await sendBetaZoomReminderSms({
-    to: phone,
-    kickoffLabel: formatKickoff(booking.starts_at),
-  });
-
-  // Admin: meeting scheduled — always on successful submit.
-  void sendBetaIntroBookingNotify({
-    applicantEmail: booking.applicant_email,
-    startsAt: booking.starts_at,
-    endsAt: booking.ends_at,
-    hostEmail: booking.host_email,
-    bookingId: booking.id,
-    kindLabel: "Beta intro",
-  }).catch(() => undefined);
-
+  // Persist application before outbound mail so admin inbox cannot miss the row.
   const result = await insertBetaCodeRequest({
     email,
     name,
@@ -179,13 +154,37 @@ export async function POST(request: Request) {
 
   const isDuplicate = Boolean(result.ok && "updated" in result && result.updated);
   if (!result.ok && result.reason === "not_configured") {
-    console.error("[request-code] beta requests not configured after emails");
-  } else if (!result.ok) {
-    console.error("[request-code] beta code request insert failed after emails", result.detail);
+    return jsonError(request, 503, {
+      code: "not_configured",
+      message: "Beta requests are not configured yet add SUPABASE_SERVICE_ROLE_KEY on the server",
+    });
+  }
+  if (!result.ok) {
+    console.error("[request-code] beta code request insert failed", result.detail);
+    return jsonError(request, 502, {
+      code: "db_error",
+      message: "Could not save your application. Pick your time again if needed, then retry.",
+      details: result.detail,
+    });
   }
 
+  const onboarding = await sendApplicantOnboardingEmails({
+    name,
+    email,
+    phone,
+    kickoffStartsAt: booking.starts_at,
+    kickoffEndsAt: booking.ends_at,
+    bookingId: booking.id,
+  });
+
+  const sms = await sendBetaZoomReminderSms({
+    to: phone,
+    kickoffLabel: formatKickoff(booking.starts_at),
+  });
+
+  // One admin email → /admin/application?lane=… (includes intro time).
   let adminNotified = false;
-  if (isResendConfigured() && result.ok) {
+  if (isResendConfigured()) {
     const notify = await sendBetaApplicationNotify({
       applicantEmail: email,
       introCallBookedAt: booking.starts_at,
@@ -212,6 +211,6 @@ export async function POST(request: Request) {
     received_email_sent: onboarding.receivedSent,
     zoom_invite_sent: onboarding.zoomInviteSent,
     sms_sent: sms.ok,
-    code_request_queued: result.ok,
+    code_request_queued: true,
   });
 }

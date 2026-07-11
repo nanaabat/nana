@@ -154,7 +154,74 @@ export async function POST(request: Request) {
   }
   const booking = booked.booking;
 
-  // Applicant emails first — never lose Zoom/thank-you because a later DB write fails.
+  // Persist first so admin inbox cannot miss the row if mail fails.
+  const inserted = await insertBetaWarmJoin({
+    name,
+    email,
+    phone,
+    role,
+    introBookingId: booking.id,
+    kickoffStartsAt: booking.starts_at,
+    kickoffEndsAt: booking.ends_at,
+    testWindows: role === "beta" ? testWindows : [],
+    cadSoftwares,
+    versioningTools,
+    toolsOther,
+  });
+
+  if (!inserted.ok) {
+    if (inserted.reason === "not_configured") {
+      return jsonError(request, 503, {
+        code: "not_configured",
+        message: "Join is not configured yet. Please try again later.",
+      });
+    }
+    if (role !== "beta") {
+      console.error("[join-warm] warm join insert failed", inserted.detail);
+      return jsonError(request, 502, {
+        code: "db_error",
+        message: "Could not save your application. Pick your time again if needed, then retry.",
+        details: inserted.detail,
+      });
+    }
+    console.error(
+      "[join-warm] warm join insert failed; continuing with beta code request",
+      inserted.detail,
+    );
+  }
+
+  let adminNotified = false;
+  let codeRequestQueued = false;
+
+  if (role === "beta") {
+    const codeReq = await insertBetaCodeRequest({
+      email,
+      name,
+      phone,
+      introCallBookedAt: booking.starts_at,
+      introBookingId: booking.id,
+      introHostEmail: booking.host_email,
+      warmJoinId: inserted.ok ? inserted.id : null,
+      cadSoftwares,
+      versioningTools,
+      toolsOther,
+    });
+    codeRequestQueued =
+      codeReq.ok || (!codeReq.ok && codeReq.reason === "duplicate");
+    if (!codeRequestQueued && !codeReq.ok) {
+      console.error(
+        "[join-warm] beta code request failed",
+        codeReq.reason,
+        codeReq.detail,
+      );
+      return jsonError(request, 502, {
+        code: "db_error",
+        message: "Could not save your application. Pick your time again if needed, then retry.",
+        details: codeReq.detail,
+      });
+    }
+  }
+
   let commitmentSent = false;
   const onboarding = await sendApplicantOnboardingEmails({
     name,
@@ -193,86 +260,21 @@ export async function POST(request: Request) {
   });
   const smsSent = sms.ok;
 
-  const inserted = await insertBetaWarmJoin({
-    name,
-    email,
-    phone,
-    role,
-    introBookingId: booking.id,
-    kickoffStartsAt: booking.starts_at,
-    kickoffEndsAt: booking.ends_at,
-    testWindows: role === "beta" ? testWindows : [],
-    cadSoftwares,
-    versioningTools,
-    toolsOther,
-  });
-
-  // Beta applications must still succeed for the applicant even if warm-join table is behind.
-  // Head Lead path still requires the warm join row.
-  if (!inserted.ok) {
-    if (inserted.reason === "not_configured") {
-      return jsonError(request, 503, {
-        code: "not_configured",
-        message: "Join is not configured yet. Please try again later.",
-      });
-    }
-    if (role !== "beta") {
-      // Emails already went out; still report failure so they can contact us if needed.
-      console.error("[join-warm] warm join insert failed after emails", inserted.detail);
-      return jsonError(request, 502, {
-        code: "db_error",
-        message: "Could not save your application. Check your email for the Zoom invite, then try again.",
-        details: inserted.detail,
-      });
-    }
-    console.error(
-      "[join-warm] warm join insert failed; continuing with beta code request",
-      inserted.detail,
-    );
-  }
-
-  let adminNotified = false;
-  let codeRequestQueued = false;
-
-  if (role === "beta") {
-    const codeReq = await insertBetaCodeRequest({
-      email,
-      name,
-      phone,
+  if (role === "beta" && isResendConfigured() && codeRequestQueued) {
+    const notify = await sendBetaApplicationNotify({
+      applicantEmail: email,
       introCallBookedAt: booking.starts_at,
-      introBookingId: booking.id,
       introHostEmail: booking.host_email,
-      warmJoinId: inserted.ok ? inserted.id : null,
-      cadSoftwares,
-      versioningTools,
+      introHostName: hostDisplayName(booking.host_email),
+      phone,
+      cadSoftwares: formatToolLabels(cadSoftwares, labelForCadId),
+      cadSoftwareIds: cadSoftwares,
+      versioningTools: formatToolLabels(versioningTools, labelForVersioningId),
       toolsOther,
     });
-    codeRequestQueued =
-      codeReq.ok || (!codeReq.ok && codeReq.reason === "duplicate");
-    if (!codeRequestQueued && !codeReq.ok) {
-      console.error(
-        "[join-warm] beta code request failed after emails",
-        codeReq.reason,
-        codeReq.detail,
-      );
-    } else if (isResendConfigured() && codeReq.ok) {
-      // One admin email → /admin/application?lane=… (CAD lane).
-      const notify = await sendBetaApplicationNotify({
-        applicantEmail: email,
-        introCallBookedAt: booking.starts_at,
-        introHostEmail: booking.host_email,
-        introHostName: hostDisplayName(booking.host_email),
-        phone,
-        cadSoftwares: formatToolLabels(cadSoftwares, labelForCadId),
-        cadSoftwareIds: cadSoftwares,
-        versioningTools: formatToolLabels(versioningTools, labelForVersioningId),
-        toolsOther,
-      });
-      adminNotified = notify.ok;
-    }
+    adminNotified = notify.ok;
   }
 
-  // Head Lead / warm-only path: dedicated admin notify (not the beta code lane).
   if (role !== "beta" && inserted.ok && isResendConfigured()) {
     const admin = await sendJoinBetaAdminNotify({
       name,
@@ -295,7 +297,6 @@ export async function POST(request: Request) {
     });
   }
 
-  // Applicant got (or we attempted) their emails — treat as success even if inbox queue lagged.
   return jsonOk(request, {
     ok: true,
     id: inserted.ok ? inserted.id : null,

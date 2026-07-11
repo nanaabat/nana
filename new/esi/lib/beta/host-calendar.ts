@@ -88,19 +88,51 @@ async function fetchUpcomingBookings(hostEmail: string): Promise<HostBookingEven
 
   const { data, error } = await admin
     .from("beta_intro_bookings")
-    .select("id, booking_kind, starts_at, ends_at, host_email, applicant_email, member_user_id, status")
+    .select(
+      "id, booking_kind, starts_at, ends_at, host_email, applicant_email, member_user_id, status, hold_expires_at",
+    )
     .eq("host_email", email)
-    .eq("status", "confirmed")
+    .in("status", ["confirmed", "hold"])
     .gte("starts_at", now)
     .order("starts_at", { ascending: true })
     .limit(60);
 
   if (error) {
     if (/beta_intro_bookings|relation|does not exist/i.test(error.message)) return [];
+    if (/hold|hold_expires_at|status|check/i.test(error.message)) {
+      const fallback = await admin
+        .from("beta_intro_bookings")
+        .select(
+          "id, booking_kind, starts_at, ends_at, host_email, applicant_email, member_user_id, status",
+        )
+        .eq("host_email", email)
+        .eq("status", "confirmed")
+        .gte("starts_at", now)
+        .order("starts_at", { ascending: true })
+        .limit(60);
+      if (fallback.error) {
+        if (/beta_intro_bookings|relation|does not exist/i.test(fallback.error.message)) return [];
+        throw new Error(fallback.error.message);
+      }
+      return (fallback.data ?? []).map((row) => mapHostBookingRow(row));
+    }
     throw new Error(error.message);
   }
 
-  return (data ?? []).map((row) => ({
+  const nowMs = Date.now();
+  return ((data ?? []) as Array<Record<string, unknown>>)
+    .filter((row) => {
+      if (row.status === "confirmed") return true;
+      if (row.status !== "hold") return false;
+      const exp = row.hold_expires_at ? new Date(String(row.hold_expires_at)).getTime() : 0;
+      return !exp || exp > nowMs;
+    })
+    .map((row) => mapHostBookingRow(row));
+}
+
+function mapHostBookingRow(row: Record<string, unknown>): HostBookingEvent {
+  const status = String(row.status ?? "confirmed");
+  return {
     id: String(row.id),
     kind: prepKindFromBookingKind(String(row.booking_kind ?? "intro")),
     starts_at: String(row.starts_at),
@@ -108,8 +140,8 @@ async function fetchUpcomingBookings(hostEmail: string): Promise<HostBookingEven
     host_email: String(row.host_email),
     member_email: String(row.applicant_email),
     member_user_id: row.member_user_id ? String(row.member_user_id) : null,
-    status: String(row.status),
-  }));
+    status,
+  };
 }
 
 async function buildMemberContext(
@@ -285,12 +317,14 @@ export function buildHostIcsFeed(events: HostCalendarEvent[], hostEmail: string)
       typeof ev.prep.member_context.sales_company === "string"
         ? ev.prep.member_context.sales_company
         : null;
-    const title = company
+    const titleBase = company
       ? `${bookingKindLabel(ev.kind)} · ${company}`
       : `${bookingKindLabel(ev.kind)} · ${ev.member_email}`;
+    const title = ev.status === "hold" ? `[Hold] ${titleBase}` : titleBase;
     const undone = ev.prep.checklist.filter((c) => !c.done).length;
     const desc = [
       `Type: ${bookingKindLabel(ev.kind)}`,
+      `Status: ${ev.status}`,
       `Member: ${ev.member_email}`,
       `Prep items left: ${undone}`,
       ...ev.prep.checklist.map((c) => `${c.done ? "[x]" : "[ ]"} ${c.label}`),
@@ -307,6 +341,7 @@ export function buildHostIcsFeed(events: HostCalendarEvent[], hostEmail: string)
       `DTEND:${icsDate(ev.ends_at)}`,
       `SUMMARY:${title.replace(/,/g, "\\,")}`,
       `DESCRIPTION:${desc.replace(/\n/g, "\\n")}`,
+      `STATUS:${ev.status === "hold" ? "TENTATIVE" : "CONFIRMED"}`,
       `ORGANIZER;CN=Esi:mailto:${hostEmail}`,
       "END:VEVENT"
     );

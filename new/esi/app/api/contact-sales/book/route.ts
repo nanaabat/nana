@@ -1,5 +1,4 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { createIntroBooking } from "@/lib/db/beta-intro-bookings";
 import {
   attachSalesDemoBooking,
   getSalesInquiryByToken,
@@ -10,7 +9,7 @@ import { isResendConfigured } from "@/lib/email/resend";
 import { isContactSalesTopicId } from "@/lib/contact-sales/contact-sales-content";
 
 export async function POST(request: Request) {
-  let body: { token?: string; startsAt?: string };
+  let body: { token?: string; startsAt?: string; bookingId?: string };
   try {
     body = await request.json();
   } catch {
@@ -19,8 +18,9 @@ export async function POST(request: Request) {
 
   const token = body.token?.trim() ?? "";
   const startsAt = body.startsAt?.trim() ?? "";
+  const bookingId = body.bookingId?.trim() ?? "";
 
-  if (!token || !startsAt) {
+  if (!token || (!startsAt && !bookingId)) {
     return jsonError(request, 400, {
       code: "missing_fields",
       message: "token and startsAt are required",
@@ -46,9 +46,11 @@ export async function POST(request: Request) {
     });
   }
 
-  const booked = await createIntroBooking({
+  const { confirmSlotOnSubmit } = await import("@/lib/scheduling/slot-service");
+  const booked = await confirmSlotOnSubmit({
     applicantEmail: inquiry.email,
-    startsAt,
+    bookingId: bookingId || null,
+    startsAt: startsAt || null,
     bookingKind: "sales_demo",
   });
 
@@ -75,8 +77,8 @@ export async function POST(request: Request) {
       email: inquiry.email,
       company: inquiry.company,
       topic,
-      startsAt: booked.booking.starts_at,
-      endsAt: booked.booking.ends_at,
+      startsAt: booked.booking.startsAt,
+      endsAt: booked.booking.endsAt,
       bookingId: booked.booking.id,
     });
     inviteSent = invite.ok;
@@ -86,9 +88,9 @@ export async function POST(request: Request) {
 
     const admin = await sendBetaIntroBookingNotify({
       applicantEmail: inquiry.email,
-      startsAt: booked.booking.starts_at,
-      endsAt: booked.booking.ends_at,
-      hostEmail: booked.booking.host_email,
+      startsAt: booked.booking.startsAt,
+      endsAt: booked.booking.endsAt,
+      hostEmail: booked.booking.hostEmail,
       bookingId: booked.booking.id,
       kindLabel: "Sales demo",
     });
@@ -101,8 +103,8 @@ export async function POST(request: Request) {
   return jsonOk(request, {
     ok: true,
     bookingId: booked.booking.id,
-    startsAt: booked.booking.starts_at,
-    endsAt: booked.booking.ends_at,
+    startsAt: booked.booking.startsAt,
+    endsAt: booked.booking.endsAt,
     invite_sent: inviteSent,
     admin_notified: adminNotified,
   });

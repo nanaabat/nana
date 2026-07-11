@@ -15,6 +15,8 @@ type InterviewSlot = {
   label: string;
 };
 
+type HeldSlot = InterviewSlot & { id: string };
+
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
@@ -42,7 +44,9 @@ export function CareersApplyForm({ role }: Props) {
   const [slots, setSlots] = useState<InterviewSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [bookingBusy, setBookingBusy] = useState(false);
+  const [held, setHeld] = useState<HeldSlot | null>(null);
   const [bookedLabel, setBookedLabel] = useState<string | null>(null);
+  const [durationMinutes, setDurationMinutes] = useState(120);
 
   const canSubmit =
     name.trim().length > 0 &&
@@ -58,7 +62,12 @@ export function CareersApplyForm({ role }: Props) {
     try {
       const res = await fetch("/api/careers/interview-slots");
       const data = await res.json();
-      if (res.ok) setSlots((data.slots as InterviewSlot[]) ?? []);
+      if (res.ok) {
+        setSlots((data.slots as InterviewSlot[]) ?? []);
+        if (typeof data.durationMinutes === "number") {
+          setDurationMinutes(data.durationMinutes);
+        }
+      }
     } catch {
       /* best-effort */
     } finally {
@@ -124,8 +133,66 @@ export function CareersApplyForm({ role }: Props) {
     }
   }
 
-  async function bookSlot(slot: InterviewSlot) {
-    if (!applicationId || !email.trim()) return;
+  async function holdSlot(slot: InterviewSlot) {
+    if (!email.trim()) return;
+    setBookingBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/beta/intro-book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          startsAt: slot.startsAt,
+          previousHoldId: held?.id || undefined,
+          bookingKind: "careers_interview",
+          durationMinutes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(
+          data.message ??
+            data.error ??
+            (res.status === 409
+              ? "That time was just taken. Pick another slot."
+              : "Could not reserve that time."),
+        );
+        setHeld(null);
+        void loadSlots();
+        return;
+      }
+      setHeld({
+        id: data.booking?.id ?? "",
+        startsAt: data.booking?.startsAt ?? slot.startsAt,
+        endsAt: data.booking?.endsAt ?? slot.endsAt,
+        label: slot.label,
+      });
+      setSlots((prev) => prev.filter((s) => s.startsAt !== slot.startsAt));
+    } catch {
+      setError("Network error reserving interview.");
+    } finally {
+      setBookingBusy(false);
+    }
+  }
+
+  async function clearHold() {
+    if (held?.id && email.trim()) {
+      await fetch("/api/beta/intro-book", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingId: held.id,
+          email: email.trim().toLowerCase(),
+        }),
+      }).catch(() => undefined);
+    }
+    setHeld(null);
+    void loadSlots();
+  }
+
+  async function confirmHeldSlot() {
+    if (!applicationId || !email.trim() || !held) return;
     setBookingBusy(true);
     setError(null);
     try {
@@ -135,16 +202,25 @@ export function CareersApplyForm({ role }: Props) {
         body: JSON.stringify({
           applicationId,
           email: email.trim().toLowerCase(),
-          startsAt: slot.startsAt,
+          startsAt: held.startsAt,
+          bookingId: held.id || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Could not book that time. Try another.");
+        setError(
+          data.message ??
+            data.error ??
+            (res.status === 409
+              ? "That time was just taken. Pick another slot."
+              : "Could not book that time. Try another."),
+        );
+        setHeld(null);
         void loadSlots();
         return;
       }
-      setBookedLabel(slot.label);
+      setBookedLabel(held.label);
+      setHeld(null);
     } catch {
       setError("Network error booking interview.");
     } finally {
@@ -172,9 +248,37 @@ export function CareersApplyForm({ role }: Props) {
               Booked for <strong>{bookedLabel} ET</strong>. A calendar invite with the Zoom link is
               on its way to your inbox.
             </p>
+          ) : held ? (
+            <>
+              <p>
+                Held for <strong>{held.label} ET</strong>. Confirm to lock it on our calendar, or
+                choose a different time.
+              </p>
+              <div className="esi-careers-apply__slot-list">
+                <button
+                  type="button"
+                  className="esi-careers-submit"
+                  disabled={bookingBusy}
+                  onClick={() => void confirmHeldSlot()}
+                >
+                  {bookingBusy ? "Confirming…" : "Confirm interview"}
+                </button>
+                <button
+                  type="button"
+                  className="esi-careers-role__apply-btn"
+                  disabled={bookingBusy}
+                  onClick={() => void clearHold()}
+                >
+                  Choose a different time
+                </button>
+              </div>
+            </>
           ) : (
             <>
-              <p>Pick the earliest time that works. We will email a calendar invite with Zoom.</p>
+              <p>
+                Pick a time to reserve it across our calendar, then confirm. If it expires or is
+                taken, you will choose another.
+              </p>
               {slotsLoading ? <p>Loading open times…</p> : null}
               {!slotsLoading && !earliestHint.length ? (
                 <p>No open slots right now. Reply to the thank-you email and we will find a time.</p>
@@ -186,7 +290,7 @@ export function CareersApplyForm({ role }: Props) {
                       type="button"
                       className="esi-careers-submit"
                       disabled={bookingBusy}
-                      onClick={() => void bookSlot(slot)}
+                      onClick={() => void holdSlot(slot)}
                     >
                       {slot.label} ET
                     </button>

@@ -94,16 +94,24 @@ create table if not exists public.beta_intro_bookings (
   ends_at timestamptz not null,
   applicant_email text not null,
   status text not null default 'confirmed',
+  hold_expires_at timestamptz,
   created_at timestamptz not null default now(),
-  constraint beta_intro_bookings_status_check check (status in ('confirmed', 'cancelled')),
-  constraint beta_intro_bookings_host_starts_unique unique (host_email, starts_at)
+  constraint beta_intro_bookings_status_check check (status in ('hold', 'confirmed', 'cancelled'))
 );
+
+create unique index if not exists idx_beta_intro_bookings_active_host_starts
+  on public.beta_intro_bookings (host_email, starts_at)
+  where status in ('hold', 'confirmed');
 
 create index if not exists idx_beta_intro_bookings_starts
   on public.beta_intro_bookings (starts_at);
 
 create index if not exists idx_beta_intro_bookings_applicant
   on public.beta_intro_bookings (applicant_email);
+
+create index if not exists idx_beta_intro_bookings_hold_expires
+  on public.beta_intro_bookings (hold_expires_at)
+  where status = 'hold';
 
 alter table public.beta_intro_bookings enable row level security;
 

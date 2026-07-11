@@ -1,5 +1,4 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { createIntroBooking } from "@/lib/db/beta-intro-bookings";
 import {
   attachCareersInterviewBooking,
   createCareersInterviewRound,
@@ -11,9 +10,11 @@ import { sendCareersInterviewInvite } from "@/lib/email/send-careers-application
 import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { isResendConfigured } from "@/lib/email/resend";
 import { getCareersInterviewDurationMinutes } from "@/lib/scheduling/careers-interview";
+import { confirmSlotOnSubmit } from "@/lib/scheduling/slot-service";
+import { createIntroBooking } from "@/lib/db/beta-intro-bookings";
 
 export async function POST(request: Request) {
-  let body: { applicationId?: string; startsAt?: string; email?: string };
+  let body: { applicationId?: string; startsAt?: string; email?: string; bookingId?: string };
   try {
     body = await request.json();
   } catch {
@@ -22,9 +23,10 @@ export async function POST(request: Request) {
 
   const applicationId = body.applicationId?.trim() ?? "";
   const startsAt = body.startsAt?.trim() ?? "";
+  const bookingId = body.bookingId?.trim() ?? "";
   const email = (body.email?.trim() ?? "").toLowerCase();
 
-  if (!applicationId || !startsAt || !email) {
+  if (!applicationId || !email || (!startsAt && !bookingId)) {
     return jsonError(request, 400, {
       code: "missing_fields",
       message: "applicationId, email, and startsAt are required",
@@ -85,7 +87,6 @@ export async function POST(request: Request) {
       roundNumber = created.round.round_number;
       durationMinutes = created.round.duration_minutes;
     } else {
-      // Migration may not be applied yet — still allow legacy single booking.
       roundNumber = 1;
       durationMinutes = getCareersInterviewDurationMinutes(1);
       if (application.interview_booking_id) {
@@ -104,26 +105,62 @@ export async function POST(request: Request) {
     });
   }
 
-  const booked = await createIntroBooking({
-    applicantEmail: email,
-    startsAt,
-    bookingKind: "careers_interview",
-    durationMinutes,
-  });
+  let booking: {
+    id: string;
+    startsAt: string;
+    endsAt: string;
+    hostEmail: string;
+  };
 
-  if (!booked.ok) {
-    return jsonError(request, booked.reason === "not_configured" ? 503 : 409, {
-      code: booked.reason,
-      message:
-        booked.reason === "slot_unavailable"
-          ? "That time was just taken. Pick another slot."
-          : "Interview scheduling is not configured yet",
+  if (bookingId) {
+    const confirmed = await confirmSlotOnSubmit({
+      applicantEmail: email,
+      bookingId,
+      startsAt: startsAt || null,
+      bookingKind: "careers_interview",
     });
+    if (!confirmed.ok) {
+      return jsonError(request, confirmed.reason === "not_configured" ? 503 : 409, {
+        code: confirmed.reason,
+        message:
+          confirmed.reason === "slot_unavailable"
+            ? "That time was just taken. Pick another slot."
+            : "Interview scheduling is not configured yet",
+      });
+    }
+    booking = {
+      id: confirmed.booking.id,
+      startsAt: confirmed.booking.startsAt,
+      endsAt: confirmed.booking.endsAt,
+      hostEmail: confirmed.booking.hostEmail,
+    };
+  } else {
+    const created = await createIntroBooking({
+      applicantEmail: email,
+      startsAt,
+      bookingKind: "careers_interview",
+      durationMinutes,
+    });
+    if (!created.ok) {
+      return jsonError(request, created.reason === "not_configured" ? 503 : 409, {
+        code: created.reason,
+        message:
+          created.reason === "slot_unavailable"
+            ? "That time was just taken. Pick another slot."
+            : "Interview scheduling is not configured yet",
+      });
+    }
+    booking = {
+      id: created.booking.id,
+      startsAt: created.booking.starts_at,
+      endsAt: created.booking.ends_at,
+      hostEmail: created.booking.host_email,
+    };
   }
 
   await attachCareersInterviewBooking({
     applicationId,
-    bookingId: booked.booking.id,
+    bookingId: booking.id,
     roundId,
     roundNumber,
   });
@@ -135,9 +172,9 @@ export async function POST(request: Request) {
       name: application.name,
       email: application.email,
       roleTitle: application.role_title,
-      startsAt: booked.booking.starts_at,
-      endsAt: booked.booking.ends_at,
-      bookingId: booked.booking.id,
+      startsAt: booking.startsAt,
+      endsAt: booking.endsAt,
+      bookingId: booking.id,
     });
     inviteSent = invite.ok;
     if (!invite.ok) {
@@ -146,10 +183,10 @@ export async function POST(request: Request) {
 
     const adminNotify = await sendBetaIntroBookingNotify({
       applicantEmail: application.email,
-      startsAt: booked.booking.starts_at,
-      endsAt: booked.booking.ends_at,
-      hostEmail: booked.booking.host_email,
-      bookingId: booked.booking.id,
+      startsAt: booking.startsAt,
+      endsAt: booking.endsAt,
+      hostEmail: booking.hostEmail,
+      bookingId: booking.id,
       kindLabel: `Careers interview · round ${roundNumber}`,
     });
     adminNotified = adminNotify.ok;
@@ -160,12 +197,12 @@ export async function POST(request: Request) {
 
   return jsonOk(request, {
     ok: true,
-    bookingId: booked.booking.id,
+    bookingId: booking.id,
     roundId,
     roundNumber,
     durationMinutes,
-    startsAt: booked.booking.starts_at,
-    endsAt: booked.booking.ends_at,
+    startsAt: booking.startsAt,
+    endsAt: booking.endsAt,
     inviteSent,
     adminNotified,
   });

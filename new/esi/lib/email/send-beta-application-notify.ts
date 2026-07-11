@@ -5,7 +5,7 @@ import {
   resolveCadApplicationLane,
   type CadApplicationLane,
 } from "@/lib/beta/cad-application-lane";
-import { emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
+import { ESI_EMAIL, emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type BetaApplicationNotifyInput = {
@@ -29,7 +29,7 @@ export async function sendBetaApplicationNotify(input: BetaApplicationNotifyInpu
 
   const lane: CadApplicationLane = resolveCadApplicationLane(input.cadSoftwareIds);
   const lanePrefix = cadLaneSubjectPrefix(lane);
-  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin/application?lane=${lane}`;
+  const adminUrl = `${ESI_EMAIL.siteUrl.replace(/\/$/, "")}/admin/application?lane=${lane}`;
   const when = new Date(input.introCallBookedAt).toLocaleString("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
