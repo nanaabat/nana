@@ -184,7 +184,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Could not save your commitment");
+        setError(data.error ?? "Could not submit your application");
         return;
       }
       setSubmitted(true);
@@ -565,7 +565,16 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                     <p>{commitment.summary}</p>
                     <ul>
                       {commitment.pledges.map((p) => (
-                        <li key={p}>{p}</li>
+                        <li key={p}>
+                          {p.includes("/legal/usage-limits") ? (
+                            <>
+                              Follow fair use and the product limits at{" "}
+                              <Link href="/legal/usage-limits">/legal/usage-limits</Link>.
+                            </>
+                          ) : (
+                            p
+                          )}
+                        </li>
                       ))}
                     </ul>
                     {"hoursNote" in commitment ? <p>{commitment.hoursNote}</p> : null}
@@ -580,22 +589,18 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                   <div className="esi-beta-program__submit-wrap">
                     <button
                       type="submit"
-                      className="esi-careers-hero-grid__cta"
+                      className="esi-careers-submit"
                       disabled={!canConfirm}
+                      aria-describedby="join-beta-submit-hint"
                     >
-                      {loading
-                        ? "Sending…"
-                        : role === "beta"
-                          ? copy.betaApplyCodeCta
-                          : copy.confirmCta}
-                      {!loading ? <span aria-hidden> →</span> : null}
+                      {loading ? "Submitting…" : copy.confirmCta}
                     </button>
-                    {role === "beta" ? (
-                      <p className="esi-beta-program__submit-hint">
-                        This sends your commitment and beta code request. After we accept you, the
-                        code is emailed to you.
-                      </p>
-                    ) : null}
+                    <p
+                      id="join-beta-submit-hint"
+                      className="esi-beta-program__hint esi-beta-program__submit-hint"
+                    >
+                      {role === "beta" ? copy.submitHintBeta : copy.submitHintHeadLead}
+                    </p>
                   </div>
                 </div>
               </div>
