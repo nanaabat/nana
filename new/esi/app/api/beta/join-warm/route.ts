@@ -154,6 +154,45 @@ export async function POST(request: Request) {
   }
   const booking = booked.booking;
 
+  // Applicant emails first — never lose Zoom/thank-you because a later DB write fails.
+  let commitmentSent = false;
+  const onboarding = await sendApplicantOnboardingEmails({
+    name,
+    email,
+    phone,
+    kickoffStartsAt: booking.starts_at,
+    kickoffEndsAt: booking.ends_at,
+    bookingId: booking.id,
+  });
+  const receivedSent = onboarding.receivedSent;
+  const zoomInviteSent = onboarding.zoomInviteSent;
+
+  if (isResendConfigured()) {
+    const commitment = await sendJoinBetaCommitmentEmail({
+      name,
+      email,
+      phone,
+      role,
+      kickoffStartsAt: booking.starts_at,
+      testWindows: role === "beta" ? testWindows : [],
+    });
+    commitmentSent = commitment.ok;
+  }
+
+  const kickoffLabel = new Date(booking.starts_at).toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: env.ESI_BETA_SCHEDULER_TIMEZONE?.trim() || "America/New_York",
+  });
+  const sms = await sendBetaZoomReminderSms({
+    to: phone,
+    kickoffLabel,
+  });
+  const smsSent = sms.ok;
+
   if (booked.created) {
     void sendBetaIntroBookingNotify({
       applicantEmail: booking.applicant_email,
@@ -179,7 +218,7 @@ export async function POST(request: Request) {
     toolsOther,
   });
 
-  // Beta applications must still queue even if warm-join table is behind on prod.
+  // Beta applications must still succeed for the applicant even if warm-join table is behind.
   // Head Lead path still requires the warm join row.
   if (!inserted.ok) {
     if (inserted.reason === "not_configured") {
@@ -189,9 +228,11 @@ export async function POST(request: Request) {
       });
     }
     if (role !== "beta") {
+      // Emails already went out; still report failure so they can contact us if needed.
+      console.error("[join-warm] warm join insert failed after emails", inserted.detail);
       return jsonError(request, 502, {
         code: "db_error",
-        message: "Could not save your commitment. Try again.",
+        message: "Could not save your application. Check your email for the Zoom invite, then try again.",
         details: inserted.detail,
       });
     }
@@ -201,39 +242,29 @@ export async function POST(request: Request) {
     );
   }
 
-  let commitmentSent = false;
   let adminNotified = false;
   let codeRequestQueued = false;
 
   if (role === "beta") {
-    let codeReq: Awaited<ReturnType<typeof insertBetaCodeRequest>>;
-    try {
-      codeReq = await insertBetaCodeRequest({
-        email,
-        name,
-        phone,
-        introCallBookedAt: booking.starts_at,
-        introBookingId: booking.id,
-        introHostEmail: booking.host_email,
-        cadSoftwares,
-        versioningTools,
-        toolsOther,
-      });
-    } catch (e) {
-      console.error("[join-warm] beta code request", e instanceof Error ? e.message : e);
-      return jsonError(request, 502, {
-        code: "db_error",
-        message: "Could not save your commitment. Try again.",
-      });
-    }
+    const codeReq = await insertBetaCodeRequest({
+      email,
+      name,
+      phone,
+      introCallBookedAt: booking.starts_at,
+      introBookingId: booking.id,
+      introHostEmail: booking.host_email,
+      cadSoftwares,
+      versioningTools,
+      toolsOther,
+    });
     codeRequestQueued = codeReq.ok || codeReq.reason === "duplicate";
     if (!codeRequestQueued) {
-      return jsonError(request, 503, {
-        code: "not_configured",
-        message: "Join is not configured yet. Please try again later.",
-      });
-    }
-    if (isResendConfigured() && codeReq.ok) {
+      console.error(
+        "[join-warm] beta code request failed after emails",
+        codeReq.reason,
+        "detail" in codeReq ? codeReq.detail : undefined,
+      );
+    } else if (isResendConfigured() && codeReq.ok) {
       await sendBetaApplicationNotify({
         applicantEmail: email,
         introCallBookedAt: booking.starts_at,
@@ -248,48 +279,18 @@ export async function POST(request: Request) {
     }
   }
 
-  if (isResendConfigured()) {
-    const payload = {
+  if (inserted.ok && isResendConfigured()) {
+    const admin = await sendJoinBetaAdminNotify({
       name,
       email,
       phone,
       role,
       kickoffStartsAt: booking.starts_at,
       testWindows: role === "beta" ? testWindows : [],
-    };
-    const commitment = await sendJoinBetaCommitmentEmail(payload);
-    commitmentSent = commitment.ok;
-
-    if (inserted.ok) {
-      const admin = await sendJoinBetaAdminNotify({ ...payload, joinId: inserted.id });
-      adminNotified = admin.ok;
-    }
+      joinId: inserted.id,
+    });
+    adminNotified = admin.ok;
   }
-
-  const onboarding = await sendApplicantOnboardingEmails({
-    name,
-    email,
-    phone,
-    kickoffStartsAt: booking.starts_at,
-    kickoffEndsAt: booking.ends_at,
-    bookingId: booking.id,
-  });
-  const receivedSent = onboarding.receivedSent;
-  const zoomInviteSent = onboarding.zoomInviteSent;
-
-  const kickoffLabel = new Date(booking.starts_at).toLocaleString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: env.ESI_BETA_SCHEDULER_TIMEZONE?.trim() || "America/New_York",
-  });
-  const sms = await sendBetaZoomReminderSms({
-    to: phone,
-    kickoffLabel,
-  });
-  const smsSent = sms.ok;
 
   if (inserted.ok) {
     await markWarmJoinEmailsSent(inserted.id, {
@@ -300,6 +301,7 @@ export async function POST(request: Request) {
     });
   }
 
+  // Applicant got (or we attempted) their emails — treat as success even if inbox queue lagged.
   return jsonOk(request, {
     ok: true,
     id: inserted.ok ? inserted.id : null,

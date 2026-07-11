@@ -129,6 +129,7 @@ export async function createIntroBooking(params: {
  * Resolve a kickoff for application submit.
  * Prefers an existing confirmed booking id; otherwise creates one from startsAt
  * (slot is held/removed only at submit — not when the applicant first picks a time).
+ * Retries reuse an existing booking for the same email + start time.
  */
 export async function confirmIntroBookingOnSubmit(params: {
   applicantEmail: string;
@@ -149,7 +150,8 @@ export async function confirmIntroBookingOnSubmit(params: {
 > {
   const email = params.applicantEmail.trim().toLowerCase();
   const bookingId = params.bookingId?.trim() || "";
-  const startsAt = params.startsAt?.trim() || "";
+  const startsAtRaw = params.startsAt?.trim() || "";
+  const startsIso = startsAtRaw ? new Date(startsAtRaw).toISOString() : "";
 
   if (bookingId) {
     const existing = await getIntroBookingById(bookingId);
@@ -161,13 +163,25 @@ export async function confirmIntroBookingOnSubmit(params: {
     }
   }
 
-  if (!startsAt) {
+  if (!startsAtRaw || Number.isNaN(new Date(startsAtRaw).getTime())) {
     return { ok: false, reason: bookingId ? "invalid_booking" : "kickoff_required" };
+  }
+
+  // Same applicant already confirmed this slot on a prior submit attempt.
+  const existingForSlot = await listConfirmedIntroBookings(startsIso);
+  if (existingForSlot) {
+    const mine = existingForSlot.find(
+      (b) =>
+        b.starts_at === startsIso &&
+        b.applicant_email.toLowerCase() === email &&
+        b.status === "confirmed",
+    );
+    if (mine) return { ok: true, booking: mine, created: false };
   }
 
   const created = await createIntroBooking({
     applicantEmail: email,
-    startsAt,
+    startsAt: startsAtRaw,
   });
   if (!created.ok) return { ok: false, reason: created.reason };
   return { ok: true, booking: created.booking, created: true };
