@@ -857,11 +857,26 @@
 .esi-public-pulse {
   margin: 0 0 1.75rem;
   padding: 1rem 1.1rem;
-  border: 1px solid var(--esi-border);
+  border: 1px solid var(--esi-border-subtle, var(--esi-border));
   border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--esi-text) 3%, transparent);
+  background: color-mix(in srgb, var(--esi-text) 5%, transparent);
   overflow: hidden;
   max-width: 100%;
+}
+
+html[data-esi-theme="light"] .esi-public-pulse {
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-bg));
+  border-color: color-mix(in srgb, var(--esi-text) 12%, transparent);
+}
+
+html[data-esi-theme="light"] .esi-public-pulse__lede,
+html[data-esi-theme="light"] .esi-public-pulse__stats dt,
+html[data-esi-theme="light"] .esi-public-pulse__toggle {
+  color: #48484a;
+}
+
+html[data-esi-theme="light"] .esi-public-pulse__stats dd {
+  color: var(--esi-text);
 }
 
 .esi-activity-heatmap {

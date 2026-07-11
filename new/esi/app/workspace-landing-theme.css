@@ -31,13 +31,13 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
   --esi-pricing-cycle-border: transparent;
   --esi-pricing-cycle-active: #ffffff;
   --esi-pricing-muted: #48484a;
-  /* Pulse heatmap: dark ink on light needs a higher floor than dark theme */
-  --esi-heat-empty: color-mix(in srgb, var(--esi-text) 9%, var(--esi-bg));
-  --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 16%, transparent);
-  --esi-heat-1: color-mix(in srgb, var(--esi-text) 32%, transparent);
-  --esi-heat-2: color-mix(in srgb, var(--esi-text) 48%, transparent);
-  --esi-heat-3: color-mix(in srgb, var(--esi-text) 64%, transparent);
-  --esi-heat-4: color-mix(in srgb, var(--esi-text) 80%, transparent);
+  /* Pulse heatmap: dark ink on light needs a high floor so the year grid reads */
+  --esi-heat-empty: color-mix(in srgb, var(--esi-text) 14%, var(--esi-bg));
+  --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 24%, transparent);
+  --esi-heat-1: color-mix(in srgb, var(--esi-text) 38%, transparent);
+  --esi-heat-2: color-mix(in srgb, var(--esi-text) 54%, transparent);
+  --esi-heat-3: color-mix(in srgb, var(--esi-text) 70%, transparent);
+  --esi-heat-4: color-mix(in srgb, var(--esi-text) 86%, transparent);
   --esi-heat-5: var(--esi-text);
   --esi-tm-ink-r: 29;
   --esi-tm-ink-g: 29;
