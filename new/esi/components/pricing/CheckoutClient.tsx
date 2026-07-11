@@ -391,7 +391,9 @@ export function CheckoutClient({
                     billingCycle={billingCycle}
                     country="US"
                     region=""
+                    userEmail={userEmail}
                     onError={setError}
+                    onRequestHostedCheckout={() => void pay()}
                   />
                 </>
               ) : null}

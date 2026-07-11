@@ -17,10 +17,20 @@ type CheckoutPaymentFormProps = {
   billingCycle: BillingCycle;
   country: string;
   region: string;
+  userEmail?: string | null;
   onError: (message: string) => void;
+  onRequestHostedCheckout?: () => void;
 };
 
-function PaymentFormInner({ onError }: { onError: (message: string) => void }) {
+function PaymentFormInner({
+  userEmail,
+  onError,
+  onRequestHostedCheckout,
+}: {
+  userEmail?: string | null;
+  onError: (message: string) => void;
+  onRequestHostedCheckout?: () => void;
+}) {
   const stripe = useStripe();
   const elements = useElements();
   const [submitting, setSubmitting] = useState(false);
@@ -33,7 +43,16 @@ function PaymentFormInner({ onError }: { onError: (message: string) => void }) {
     const returnUrl = `${window.location.origin}/billing?checkout=success`;
     const { error } = await stripe.confirmPayment({
       elements,
-      confirmParams: { return_url: returnUrl },
+      confirmParams: {
+        return_url: returnUrl,
+        ...(userEmail
+          ? {
+              payment_method_data: {
+                billing_details: { email: userEmail },
+              },
+            }
+          : {}),
+      },
     });
 
     if (error) {
@@ -44,7 +63,18 @@ function PaymentFormInner({ onError }: { onError: (message: string) => void }) {
 
   return (
     <form onSubmit={handleSubmit} className="esi-payment-element">
-      <PaymentElement options={{ layout: "tabs" }} />
+      <PaymentElement
+        options={{
+          layout: { type: "tabs", defaultCollapsed: false },
+          wallets: { applePay: "never", googlePay: "never" },
+          paymentMethodOrder: ["card"],
+          fields: {
+            billingDetails: {
+              email: "never",
+            },
+          },
+        }}
+      />
       <button
         type="submit"
         className="esi-checkout-split__submit"
@@ -52,6 +82,16 @@ function PaymentFormInner({ onError }: { onError: (message: string) => void }) {
       >
         {submitting ? "Processing…" : "Subscribe"}
       </button>
+      {onRequestHostedCheckout ? (
+        <button
+          type="button"
+          className="esi-checkout-split__submit esi-checkout-split__submit--outline"
+          disabled={submitting}
+          onClick={onRequestHostedCheckout}
+        >
+          Pay securely on Stripe instead
+        </button>
+      ) : null}
     </form>
   );
 }
@@ -61,7 +101,9 @@ export function CheckoutPaymentForm({
   billingCycle,
   country,
   region,
+  userEmail,
   onError,
+  onRequestHostedCheckout,
 }: CheckoutPaymentFormProps) {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,6 +115,17 @@ export function CheckoutPaymentForm({
   useEffect(() => {
     if (!publishableKey) {
       onError("Stripe is not configured on this server");
+      setLoading(false);
+      return;
+    }
+
+    // Live publishable key must be used for tryesi.com real-card checkout.
+    if (
+      typeof window !== "undefined" &&
+      /\.tryesi\.com$|^tryesi\.com$/i.test(window.location.hostname) &&
+      !publishableKey.startsWith("pk_live")
+    ) {
+      onError("Production checkout requires live Stripe keys");
       setLoading(false);
       return;
     }
@@ -131,7 +184,20 @@ export function CheckoutPaymentForm({
   }
 
   if (!clientSecret || !stripePromise) {
-    return null;
+    return onRequestHostedCheckout ? (
+      <div className="esi-payment-element esi-payment-element--fallback">
+        <p className="esi-checkout-split__hint">
+          Inline card form unavailable. Continue on Stripe&apos;s secure checkout.
+        </p>
+        <button
+          type="button"
+          className="esi-checkout-split__submit"
+          onClick={onRequestHostedCheckout}
+        >
+          Continue to Stripe
+        </button>
+      </div>
+    ) : null;
   }
 
   const options: StripeElementsOptions = {
@@ -147,7 +213,11 @@ export function CheckoutPaymentForm({
 
   return (
     <Elements stripe={stripePromise} options={options}>
-      <PaymentFormInner onError={onError} />
+      <PaymentFormInner
+        userEmail={userEmail}
+        onError={onError}
+        onRequestHostedCheckout={onRequestHostedCheckout}
+      />
     </Elements>
   );
 }
