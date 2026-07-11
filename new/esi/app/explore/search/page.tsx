@@ -25,6 +25,7 @@ function toPins(
       src: item.mediaUrl as string,
       aspect: aspectFor(item),
       createdAt: item.createdAt,
+      projectId: item.projectId,
     }));
 }
 
