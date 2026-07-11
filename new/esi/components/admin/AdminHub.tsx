@@ -103,6 +103,7 @@ const PANEL_IDS = new Set<ProgramHubPanelId>([
   "leads",
   "payouts",
   "invites",
+  "legal",
   "calendar",
   "access",
 ]);
