@@ -386,6 +386,20 @@ html[data-esi-theme="light"] {
     color: #1d1d1f;
   }
 
+  /* Pending steps + disabled chips both used opacity:0.45 — stacked washout. */
+  .esi-beta-program__chip:disabled,
+  .esi-beta-program__choice:disabled,
+  .esi-beta-scheduler__slot:disabled {
+    opacity: 1;
+    color: rgba(29, 29, 31, 0.58);
+    border-color: rgba(0, 0, 0, 0.16);
+    background: #f7f7f8;
+  }
+
+  .esi-beta-program__step.is-pending .esi-beta-program__step-body {
+    opacity: 0.82;
+  }
+
   .esi-beta-program__chip:hover,
   .esi-beta-scheduler__slot:hover:not(:disabled) {
     border-color: rgba(255, 87, 34, 0.55);
