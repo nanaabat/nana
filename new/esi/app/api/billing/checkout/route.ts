@@ -84,6 +84,7 @@ export async function POST(request: Request) {
     return jsonOk(request, { url, client_secret: clientSecret });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "checkout_failed";
+    console.error("[billing/checkout]", msg, err);
     if (msg.startsWith("invite_")) {
       return jsonError(request, 400, {
         code: msg,
