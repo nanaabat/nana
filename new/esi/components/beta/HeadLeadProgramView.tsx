@@ -29,14 +29,16 @@ export function HeadLeadProgramView() {
           </a>
         </div>
         <aside className="esi-head-lead__stat-panel" aria-label="The story of this role">
-          <p className="esi-head-lead__stat-kicker">{p.rolePanel.kicker}</p>
-          <p className="esi-head-lead__stat-big">{p.rolePanel.title}</p>
-          <p className="esi-head-lead__stat-sub">{p.rolePanel.sub}</p>
+          <header className="esi-head-lead__stat-head">
+            <p className="esi-head-lead__stat-kicker">{p.rolePanel.kicker}</p>
+            <p className="esi-head-lead__stat-big">{p.rolePanel.title}</p>
+            <p className="esi-head-lead__stat-sub">{p.rolePanel.sub}</p>
+          </header>
           <ul className="esi-head-lead__stat-list">
             {p.rolePanel.lines.map((line) => (
               <li key={line.label}>
-                <span>{line.label}</span>
-                <strong>{line.value}</strong>
+                <span className="esi-head-lead__stat-label">{line.label}</span>
+                <strong className="esi-head-lead__stat-value">{line.value}</strong>
               </li>
             ))}
           </ul>
