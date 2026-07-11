@@ -1392,38 +1392,45 @@
   color: rgba(245, 245, 247, 0.55);
 }
 
-.esi-head-lead__stat-panel {
+/* Inverted story card: white on dark page, black on light page */
+.esi-head-lead__stat-panel,
+.esi-story-card {
   align-self: start;
   padding: 1.5rem 1.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
+  background: #ffffff;
+  color: #1d1d1f;
 }
 
-.esi-head-lead__stat-kicker {
+.esi-head-lead__stat-kicker,
+.esi-story-card__kicker {
   margin: 0;
   font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(245, 245, 247, 0.5);
+  color: rgba(29, 29, 31, 0.45);
 }
 
-.esi-head-lead__stat-big {
+.esi-head-lead__stat-big,
+.esi-story-card__title {
   margin: 0.35rem 0 0;
   font-size: clamp(2.5rem, 6vw, 3.25rem);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
-  color: #f5f5f7;
+  color: #1d1d1f;
 }
 
-.esi-head-lead__stat-sub {
+.esi-head-lead__stat-sub,
+.esi-story-card__sub {
   margin: 0.4rem 0 1.25rem;
   font-size: 0.875rem;
-  color: rgba(245, 245, 247, 0.55);
+  color: rgba(29, 29, 31, 0.55);
 }
 
-.esi-head-lead__stat-list {
+.esi-head-lead__stat-list,
+.esi-story-card__list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1431,17 +1438,20 @@
   gap: 0.65rem;
 }
 
-.esi-head-lead__stat-list li {
+.esi-head-lead__stat-list li,
+.esi-story-card__list li {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
   font-size: 0.875rem;
-  color: rgba(245, 245, 247, 0.65);
+  color: rgba(29, 29, 31, 0.55);
 }
 
-.esi-head-lead__stat-list strong {
-  color: #f5f5f7;
+.esi-head-lead__stat-list strong,
+.esi-story-card__list strong {
+  color: #1d1d1f;
   font-weight: 600;
+  text-align: right;
 }
 
 .esi-head-lead__section {
