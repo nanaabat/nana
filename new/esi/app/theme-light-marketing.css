@@ -296,14 +296,38 @@ html[data-esi-theme="light"] {
 
   /* ─── Head lead / beta-leads extras ─── */
   .esi-head-lead__eyebrow,
-  .esi-head-lead__stat-kicker,
-  .esi-head-lead__stat-sub,
   .esi-head-lead__phase-meta,
   .esi-head-lead__train-hours {
     color: rgba(29, 29, 31, 0.5);
   }
 
+  /* Inverted story card on light page: black + white text */
   .esi-head-lead__stat-panel,
+  .esi-story-card {
+    background: #0a0a0a;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #f5f5f7;
+  }
+
+  .esi-head-lead__stat-kicker,
+  .esi-story-card__kicker,
+  .esi-head-lead__stat-sub,
+  .esi-story-card__sub {
+    color: rgba(245, 245, 247, 0.5);
+  }
+
+  .esi-head-lead__stat-big,
+  .esi-story-card__title,
+  .esi-head-lead__stat-list strong,
+  .esi-story-card__list strong {
+    color: #f5f5f7;
+  }
+
+  .esi-head-lead__stat-list li,
+  .esi-story-card__list li {
+    color: rgba(245, 245, 247, 0.55);
+  }
+
   .esi-head-lead__hours-card,
   .esi-head-lead__train-day {
     background: #f5f5f7;
@@ -314,8 +338,6 @@ html[data-esi-theme="light"] {
     border-left-color: rgba(0, 0, 0, 0.18);
   }
 
-  .esi-head-lead__stat-big,
-  .esi-head-lead__stat-list strong,
   .esi-head-lead__hours-card h3,
   .esi-head-lead__phases > li h3,
   .esi-head-lead__train-day h4 {
@@ -330,7 +352,6 @@ html[data-esi-theme="light"] {
     color: rgba(29, 29, 31, 0.5) !important;
   }
 
-  .esi-head-lead__stat-list li,
   .esi-head-lead__lede,
   .esi-head-lead__hours-card p,
   .esi-head-lead__rules,
