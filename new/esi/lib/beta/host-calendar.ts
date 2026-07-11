@@ -1,9 +1,12 @@
 import { randomBytes } from "crypto";
 import { env } from "@/config/env";
 import {
+  bookingKindLabel,
   defaultChecklist,
   mergeChecklist,
+  prepKindFromBookingKind,
   type PrepChecklistItem,
+  type PrepBookingKind,
 } from "@/lib/beta/host-prep-templates";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { listBetaCodeRequests } from "@/lib/db/beta-code-requests";
@@ -11,10 +14,11 @@ import { listBetaLoungeThreads } from "@/lib/db/beta-lounge";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { subscriptionSummaryFromRow } from "@/lib/billing/require-subscription";
 import { getBetaIntroSchedulerConfig } from "@/lib/scheduling/beta-intro-config";
+import { getSalesInquiryByBookingId } from "@/lib/db/sales-inquiries";
 
 export type HostBookingEvent = {
   id: string;
-  kind: "intro" | "office";
+  kind: PrepBookingKind;
   starts_at: string;
   ends_at: string;
   host_email: string;
@@ -98,7 +102,7 @@ async function fetchUpcomingBookings(hostEmail: string): Promise<HostBookingEven
 
   return (data ?? []).map((row) => ({
     id: String(row.id),
-    kind: row.booking_kind === "office" ? "office" : "intro",
+    kind: prepKindFromBookingKind(String(row.booking_kind ?? "intro")),
     starts_at: String(row.starts_at),
     ends_at: String(row.ends_at),
     host_email: String(row.host_email),
@@ -108,8 +112,29 @@ async function fetchUpcomingBookings(hostEmail: string): Promise<HostBookingEven
   }));
 }
 
-async function buildMemberContext(memberEmail: string, memberUserId: string | null) {
+async function buildMemberContext(
+  memberEmail: string,
+  memberUserId: string | null,
+  bookingId: string,
+  kind: PrepBookingKind,
+) {
   const email = memberEmail.trim().toLowerCase();
+
+  if (kind === "sales_demo") {
+    const inquiry = await getSalesInquiryByBookingId(bookingId);
+    return {
+      email,
+      sales_company: inquiry?.company ?? null,
+      sales_topic: inquiry?.topic ?? null,
+      sales_message: inquiry?.message ?? null,
+      sales_priority: inquiry?.priority ?? null,
+      open_thread_count: 0,
+      open_threads: [],
+      beta_application_status: null,
+      subscription_active: false,
+    };
+  }
+
   const threads = await listBetaLoungeThreads({ limit: 100 });
   const theirs = threads.filter((t) => t.author_email.toLowerCase() === email && t.status === "open");
 
@@ -136,12 +161,21 @@ async function buildMemberContext(memberEmail: string, memberUserId: string | nu
   };
 }
 
-async function autoDoneIds(context: Record<string, unknown>, kind: "intro" | "office"): Promise<string[]> {
+async function autoDoneIds(
+  context: Record<string, unknown>,
+  kind: PrepBookingKind,
+): Promise<string[]> {
   const done: string[] = [];
   if (kind === "intro" && context.beta_application_status) done.push("review-app");
+  if (kind === "sales_demo") {
+    if (context.sales_topic || context.sales_message) done.push("review-inquiry");
+    if (context.sales_priority === "high") done.push("priority");
+  }
   if ((context.open_thread_count as number) > 0) done.push("open-threads");
   if (context.subscription_active) done.push("subscription");
-  const accessThreads = ((context.open_threads as { kind: string }[]) ?? []).some((t) => t.kind === "access");
+  const accessThreads = ((context.open_threads as { kind: string }[]) ?? []).some(
+    (t) => t.kind === "access",
+  );
   if (accessThreads) done.push("access-issues");
   return done;
 }
@@ -164,7 +198,12 @@ async function getOrCreatePrep(
     throw new Error(selectError.message);
   }
 
-  const member_context = await buildMemberContext(booking.member_email, booking.member_user_id);
+  const member_context = await buildMemberContext(
+    booking.member_email,
+    booking.member_user_id,
+    booking.id,
+    booking.kind,
+  );
   const autoDone = await autoDoneIds(member_context, booking.kind);
 
   if (existing) {
@@ -237,18 +276,21 @@ export function buildHostIcsFeed(events: HostCalendarEvent[], hostEmail: string)
     "PRODID:-//Esi//Beta Host Calendar//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "X-WR-CALNAME:Esi Beta Host prep",
+    "X-WR-CALNAME:Esi in-house calendar",
     `X-WR-TIMEZONE:${config.timezone}`,
   ];
 
   for (const ev of events) {
-    const title =
-      ev.kind === "intro"
-        ? `Beta intro ${ev.member_email}`
-        : `Beta office hours ${ev.member_email}`;
+    const company =
+      typeof ev.prep.member_context.sales_company === "string"
+        ? ev.prep.member_context.sales_company
+        : null;
+    const title = company
+      ? `${bookingKindLabel(ev.kind)} · ${company}`
+      : `${bookingKindLabel(ev.kind)} · ${ev.member_email}`;
     const undone = ev.prep.checklist.filter((c) => !c.done).length;
     const desc = [
-      `Type: ${ev.kind}`,
+      `Type: ${bookingKindLabel(ev.kind)}`,
       `Member: ${ev.member_email}`,
       `Prep items left: ${undone}`,
       ...ev.prep.checklist.map((c) => `${c.done ? "[x]" : "[ ]"} ${c.label}`),
@@ -263,7 +305,7 @@ export function buildHostIcsFeed(events: HostCalendarEvent[], hostEmail: string)
       `DTSTAMP:${icsDate(new Date().toISOString())}`,
       `DTSTART:${icsDate(ev.starts_at)}`,
       `DTEND:${icsDate(ev.ends_at)}`,
-      `SUMMARY:${title}`,
+      `SUMMARY:${title.replace(/,/g, "\\,")}`,
       `DESCRIPTION:${desc.replace(/\n/g, "\\n")}`,
       `ORGANIZER;CN=Esi:mailto:${hostEmail}`,
       "END:VEVENT"

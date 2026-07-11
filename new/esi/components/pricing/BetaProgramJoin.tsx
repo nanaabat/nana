@@ -109,6 +109,14 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
       });
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 409 || data.code === "slot_unavailable") {
+          setError(
+            data.message ??
+              "That intro time was just taken. Pick another open slot and submit again.",
+          );
+          setBooking(null);
+          return;
+        }
         setError(data.error ?? data.message ?? "Could not submit application");
         return;
       }

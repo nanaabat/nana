@@ -20,10 +20,19 @@ type Filter =
   | "pending"
   | "beta_code"
   | "head_lead"
+  | "sales"
+  | "careers"
   | "rhino"
   | "illustrator"
   | "revit"
   | "other_tools";
+
+type CareersCalendarSlot = {
+  startsAt: string;
+  endsAt: string;
+  label: string;
+  hostName?: string;
+};
 
 function formatListTime(iso: string) {
   return new Date(iso).toLocaleString("en-US", {
@@ -39,6 +48,8 @@ function filterFromLaneParam(raw: string | null): Filter | null {
   const lane = raw.trim().toLowerCase();
   if (lane === "rhino" || lane === "illustrator" || lane === "revit") return lane;
   if (lane === "other" || lane === "other_tools") return "other_tools";
+  if (lane === "sales") return "sales";
+  if (lane === "careers") return "careers";
   return null;
 }
 
@@ -54,10 +65,20 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState<BetaRejectionReasonId | "">("");
   const [rejectNotes, setRejectNotes] = useState("");
+  const [slotPickerOpen, setSlotPickerOpen] = useState(false);
+  const [calendarSlots, setCalendarSlots] = useState<CareersCalendarSlot[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotDurationMinutes, setSlotDurationMinutes] = useState<number | null>(null);
 
   useEffect(() => {
     if (laneFromUrl) setFilter(laneFromUrl);
   }, [laneFromUrl]);
+
+  useEffect(() => {
+    setSlotPickerOpen(false);
+    setCalendarSlots([]);
+    setSlotDurationMinutes(null);
+  }, [selectedKey]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,15 +108,34 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
   }, [load]);
 
   const filtered = useMemo(() => {
-    return items.filter((item) => {
+    const base = items.filter((item) => {
       if (filter === "all") return true;
       if (filter === "beta_code") return item.kind === "beta_code";
       if (filter === "head_lead") return item.kind === "head_lead" || item.kind === "warm_join";
+      if (filter === "sales") return item.kind === "sales";
+      if (filter === "careers") return item.kind === "careers";
       if (filter === "rhino") return item.cadLane === "rhino";
       if (filter === "illustrator") return item.cadLane === "illustrator";
       if (filter === "revit") return item.cadLane === "revit";
       if (filter === "other_tools") return item.kind === "beta_code" && item.cadLane === "other";
-      return item.status === "pending" || item.status === "committed";
+      return (
+        item.status === "pending" ||
+        item.status === "committed" ||
+        item.status === "new" ||
+        item.status === "slots_sent" ||
+        item.status === "interview_booked" ||
+        item.status === "interview_completed" ||
+        item.status === "offer"
+      );
+    });
+
+    if (filter !== "careers") return base;
+
+    // Group careers by role: sort role title then createdAt.
+    return [...base].sort((a, b) => {
+      const roleCmp = (a.careersRoleTitle ?? "").localeCompare(b.careersRoleTitle ?? "");
+      if (roleCmp !== 0) return roleCmp;
+      return a.createdAt < b.createdAt ? 1 : -1;
     });
   }, [filter, items]);
 
@@ -214,6 +254,165 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     }
   }
 
+  async function salesAction(
+    action: "send_slots" | "decline" | "close" | "priority",
+    extra?: { priority?: string },
+  ) {
+    if (!selected?.salesInquiryId) return;
+    if (action === "send_slots" && !confirm(`Send open times to ${selected.fromEmail}?`)) return;
+    if (action === "decline" && !confirm("Decline this sales inquiry?")) return;
+    if (action === "close" && !confirm("Close this sales inquiry?")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/sales-inquiries/${selected.salesInquiryId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...extra }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? data.message ?? "Could not update sales inquiry");
+        return;
+      }
+      if (action === "send_slots") {
+        alert(`Slots emailed to ${data.to} (${data.slots_count ?? 0} open times)`);
+      }
+      await load();
+    } catch {
+      setError("Network error updating sales inquiry");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function careersAction(
+    action:
+      | "send_interview_slots"
+      | "book_interview"
+      | "mark_completed"
+      | "decide"
+      | "hire"
+      | "decline"
+      | "issue_beta"
+      | "resend_interview",
+    extra?: { decision?: string; notes?: string; startsAt?: string },
+  ) {
+    if (!selected?.careersApplicationId) return;
+    const labels: Record<string, string> = {
+      send_interview_slots: `Email interview schedule link to ${selected.fromEmail}?`,
+      mark_completed: "Mark the latest interview as completed?",
+      hire: "Mark this candidate as hired? (Only after Move forward / offer.)",
+      decline: "Decline this careers application?",
+      issue_beta: "Issue a beta invite code and email checkout link?",
+      resend_interview: "Resend the calendar invite?",
+    };
+    if (action !== "decide" && action !== "book_interview" && labels[action] && !confirm(labels[action])) {
+      return;
+    }
+    if (action === "decide" && extra?.decision === "reject" && !confirm("Reject after interview?")) {
+      return;
+    }
+    if (
+      action === "decide" &&
+      extra?.decision === "next_interview" &&
+      !confirm("Open the next interview round and keep this candidate in pipeline?")
+    ) {
+      return;
+    }
+    if (
+      action === "decide" &&
+      (extra?.decision === "advance" || extra?.decision === "hire") &&
+      !confirm("Move forward to offer stage?")
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/careers-applications/${selected.careersApplicationId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action, ...extra }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? data.message ?? "Could not update careers application");
+        return;
+      }
+      if (action === "send_interview_slots") {
+        alert(
+          `Interview slots emailed to ${data.to} (round ${data.roundNumber}, ${data.durationMinutes} min, ${data.slots_count ?? 0} times)`,
+        );
+      }
+      if (action === "book_interview") {
+        alert(
+          `Interview booked for ${formatListTime(String(data.startsAt))} (${data.durationMinutes ?? slotDurationMinutes ?? "?"} min). Calendar invite sent.`,
+        );
+        setSlotPickerOpen(false);
+        setCalendarSlots([]);
+      }
+      if (action === "issue_beta") {
+        alert(
+          `Beta invite${data.already ? " already" : ""}: ${data.invite_code ?? ""}\n${data.checkout_url ?? ""}`,
+        );
+      }
+      await load();
+      if (action === "decide" && extra?.decision === "next_interview") {
+        const nextRound =
+          typeof data.nextRoundNumber === "number"
+            ? data.nextRoundNumber
+            : Math.max(1, (selected.careersCurrentRound || 0) + 1);
+        void openCareersSlotPicker(nextRound);
+      }
+    } catch {
+      setError("Network error updating careers application");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openCareersSlotPicker(roundOverride?: number) {
+    if (!selected?.careersApplicationId) return;
+    const round = Math.max(1, roundOverride ?? selected.careersCurrentRound || 1);
+    setSlotPickerOpen(true);
+    setSlotsLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/careers/interview-slots?round=${round}`, {
+        credentials: "include",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? data.message ?? "Could not load calendar slots");
+        setCalendarSlots([]);
+        return;
+      }
+      setSlotDurationMinutes(
+        typeof data.durationMinutes === "number" ? data.durationMinutes : null,
+      );
+      setCalendarSlots((data.slots as CareersCalendarSlot[]) ?? []);
+    } catch {
+      setError("Network error loading calendar slots");
+      setCalendarSlots([]);
+    } finally {
+      setSlotsLoading(false);
+    }
+  }
+
+  async function bookCareersSlot(slot: CareersCalendarSlot) {
+    if (
+      !confirm(
+        `Book ${slot.label} ET${slotDurationMinutes ? ` (${slotDurationMinutes} min)` : ""} for ${selected?.fromName ?? "candidate"}? They will get a calendar invite.`,
+      )
+    ) {
+      return;
+    }
+    await careersAction("book_interview", { startsAt: slot.startsAt });
+  }
+
   return (
     <div className="esi-admin">
       <div className="esi-admin-mail">
@@ -222,8 +421,9 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
             <p className="esi-admin__eyebrow">Inbox · Applications</p>
             <h1 className="esi-admin__title">Applications</h1>
             <p className="esi-admin__lede">
-              Beta code requests and Head Lead applications. CAD lane filters show who works in
-              Rhino, Illustrator, Revit, or other tools. Approvals email invite codes via Resend.
+              Beta code requests, Head Lead applications, Sales inquiries, and Careers hiring.
+              Careers is grouped by role — send interview invites, decide after each round, then
+              hire and optionally issue a beta code.
             </p>
           </div>
           <div className="esi-admin-mail__header-actions">
@@ -242,6 +442,8 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
             [
               ["pending", "Unread / pending"],
               ["all", "All"],
+              ["careers", "Careers"],
+              ["sales", "Sales"],
               ["rhino", "Rhino"],
               ["illustrator", "Illustrator"],
               ["revit", "Revit"],
@@ -283,7 +485,16 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                       type="button"
                       className={`esi-admin-mail__row${
                         selected?.key === item.key ? " is-selected" : ""
-                      }${item.status === "pending" ? " is-unread" : ""}`}
+                      }${
+                        item.status === "pending" ||
+                        item.status === "new" ||
+                        item.status === "slots_sent" ||
+                        item.status === "interview_booked" ||
+                        item.status === "interview_completed" ||
+                        item.status === "offer"
+                          ? " is-unread"
+                          : ""
+                      }`}
                       onClick={() => setSelectedKey(item.key)}
                     >
                       <span className="esi-admin-mail__from">{item.fromName}</span>
@@ -366,6 +577,230 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                           </button>
                         </>
                       ) : null}
+                    </div>
+                  ) : null}
+                  {selected.kind === "sales" && selected.salesInquiryId ? (
+                    <div className="esi-admin-mail__actions">
+                      {selected.status !== "booked" &&
+                      selected.status !== "declined" &&
+                      selected.status !== "closed" ? (
+                        <button
+                          type="button"
+                          className="esi-careers-hero-grid__cta"
+                          disabled={busy}
+                          onClick={() => void salesAction("send_slots")}
+                        >
+                          {busy ? "Sending…" : "Send / refresh slots"}
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="esi-admin__refresh"
+                        disabled={busy}
+                        onClick={() =>
+                          void salesAction("priority", {
+                            priority: selected.salesPriority === "high" ? "normal" : "high",
+                          })
+                        }
+                      >
+                        {selected.salesPriority === "high"
+                          ? "Clear high priority"
+                          : "Mark high priority"}
+                      </button>
+                      {selected.status !== "declined" && selected.status !== "closed" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => void salesAction("decline")}
+                          >
+                            Decline
+                          </button>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => void salesAction("close")}
+                          >
+                            Close
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {selected.kind === "careers" && selected.careersApplicationId ? (
+                    <div className="esi-admin-mail__actions">
+                      {selected.status !== "declined" &&
+                      selected.status !== "hired" &&
+                      selected.status !== "interview_booked" &&
+                      selected.careersPipelineStage !== "rejected" &&
+                      selected.careersPipelineStage !== "hired" &&
+                      selected.careersPipelineStage !== "offer" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="esi-careers-hero-grid__cta"
+                            disabled={busy}
+                            onClick={() => void openCareersSlotPicker()}
+                          >
+                            {slotPickerOpen ? "Refresh calendar slots" : "Book from calendar"}
+                          </button>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => void careersAction("send_interview_slots")}
+                          >
+                            {busy ? "Sending…" : "Email candidate self-book link"}
+                          </button>
+                        </>
+                      ) : null}
+                      {selected.status === "interview_booked" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => void careersAction("mark_completed")}
+                          >
+                            Mark interview completed
+                          </button>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => void careersAction("resend_interview")}
+                          >
+                            Resend calendar invite
+                          </button>
+                        </>
+                      ) : null}
+                      {(selected.careersNeedsDecision ||
+                        selected.status === "interview_completed" ||
+                        selected.status === "interview_booked") &&
+                      selected.status !== "declined" &&
+                      selected.status !== "hired" &&
+                      selected.careersPipelineStage !== "offer" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() =>
+                              void careersAction("decide", { decision: "next_interview" })
+                            }
+                          >
+                            Next interview
+                          </button>
+                          <button
+                            type="button"
+                            className="esi-careers-hero-grid__cta"
+                            disabled={busy}
+                            onClick={() =>
+                              void careersAction("decide", { decision: "advance" })
+                            }
+                          >
+                            Move forward
+                          </button>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() =>
+                              void careersAction("decide", { decision: "reject" })
+                            }
+                          >
+                            Reject
+                          </button>
+                        </>
+                      ) : null}
+                      {selected.careersCanHire ? (
+                        <button
+                          type="button"
+                          className="esi-careers-hero-grid__cta"
+                          disabled={busy}
+                          onClick={() => void careersAction("hire")}
+                        >
+                          Mark hired
+                        </button>
+                      ) : null}
+                      {selected.careersCanIssueBeta ? (
+                        <button
+                          type="button"
+                          className="esi-careers-hero-grid__cta"
+                          disabled={busy}
+                          onClick={() => void careersAction("issue_beta")}
+                        >
+                          Issue beta invite code
+                        </button>
+                      ) : null}
+                      {selected.status !== "declined" &&
+                      selected.status !== "hired" &&
+                      selected.careersPipelineStage !== "rejected" ? (
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy}
+                          onClick={() => void careersAction("decline")}
+                        >
+                          Decline
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {selected.kind === "careers" &&
+                  selected.careersApplicationId &&
+                  slotPickerOpen ? (
+                    <div className="esi-admin-mail__slot-picker" aria-live="polite">
+                      <div className="esi-admin-mail__slot-picker-head">
+                        <p className="esi-admin-mail__slot-picker-title">
+                          In-house calendar
+                          {slotDurationMinutes ? ` · ${slotDurationMinutes} min` : ""}
+                          {selected.careersCurrentRound
+                            ? ` · round ${Math.max(1, selected.careersCurrentRound)}`
+                            : " · round 1"}
+                        </p>
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy || slotsLoading}
+                          onClick={() => {
+                            setSlotPickerOpen(false);
+                            setCalendarSlots([]);
+                          }}
+                        >
+                          Close
+                        </button>
+                      </div>
+                      <p className="esi-admin__lede">
+                        Pick an open host time. Booking creates the interview and emails the
+                        candidate a calendar invite with Zoom.
+                      </p>
+                      {slotsLoading ? <p className="esi-admin__lede">Loading open times…</p> : null}
+                      {!slotsLoading && !calendarSlots.length ? (
+                        <p className="esi-admin__lede">
+                          No open slots in the next two weeks. Free host time on the shared
+                          calendar, then refresh.
+                        </p>
+                      ) : null}
+                      <ul className="esi-admin-mail__slot-list">
+                        {calendarSlots.map((slot) => (
+                          <li key={slot.startsAt}>
+                            <button
+                              type="button"
+                              className="esi-admin-mail__slot-btn"
+                              disabled={busy}
+                              onClick={() => void bookCareersSlot(slot)}
+                            >
+                              <span>{slot.label} ET</span>
+                              {slot.hostName ? (
+                                <span className="esi-admin-mail__slot-host">{slot.hostName}</span>
+                              ) : null}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   ) : null}
                   {rejectOpen && selected.kind === "beta_code" && selected.betaRequestId ? (

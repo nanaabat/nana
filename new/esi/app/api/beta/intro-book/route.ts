@@ -1,13 +1,18 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { cancelIntroBooking, createIntroBooking } from "@/lib/db/beta-intro-bookings";
 import { isBetaIntroSchedulerConfigured } from "@/lib/scheduling/beta-intro-config";
+import { holdSlot, releaseSlot } from "@/lib/scheduling/slot-service";
 
 /**
- * Legacy hold endpoint. Beta / join-beta soft-select in the UI and confirm on submit.
- * Kept for cancel (DELETE) and any callers that still need an immediate hold.
+ * Soft-hold (POST) / release (DELETE) for shared Slot Service.
+ * /beta and /join-beta call this on pick so the slot disappears from every surface.
  */
 export async function POST(request: Request) {
-  let body: { email?: string; startsAt?: string };
+  let body: {
+    email?: string;
+    startsAt?: string;
+    previousHoldId?: string;
+    bookingKind?: string;
+  };
   try {
     body = await request.json();
   } catch {
@@ -30,12 +35,26 @@ export async function POST(request: Request) {
     });
   }
 
-  const result = await createIntroBooking({ applicantEmail: email, startsAt });
+  const kind =
+    body.bookingKind === "head_lead_screen" ||
+    body.bookingKind === "sales_demo" ||
+    body.bookingKind === "careers_interview" ||
+    body.bookingKind === "office" ||
+    body.bookingKind === "intro"
+      ? body.bookingKind
+      : "intro";
+
+  const result = await holdSlot({
+    applicantEmail: email,
+    startsAt,
+    previousHoldId: body.previousHoldId,
+    bookingKind: kind,
+  });
   if (!result.ok) {
     if (result.reason === "slot_unavailable") {
       return jsonError(request, 409, {
         code: "slot_unavailable",
-        message: "That time was just taken pick another slot",
+        message: "That time was just taken. Pick another open slot.",
       });
     }
     if (result.reason === "invalid_slot") {
@@ -50,9 +69,11 @@ export async function POST(request: Request) {
   return jsonOk(request, {
     booking: {
       id: result.booking.id,
-      startsAt: result.booking.starts_at,
-      endsAt: result.booking.ends_at,
-      hostEmail: result.booking.host_email,
+      startsAt: result.booking.startsAt,
+      endsAt: result.booking.endsAt,
+      hostEmail: result.booking.hostEmail,
+      status: result.booking.status,
+      holdExpiresAt: result.booking.holdExpiresAt,
     },
   });
 }
@@ -71,7 +92,7 @@ export async function DELETE(request: Request) {
     return jsonError(request, 400, { code: "invalid_request", message: "bookingId and email required" });
   }
 
-  const result = await cancelIntroBooking({ bookingId, applicantEmail: email });
+  const result = await releaseSlot({ bookingId, applicantEmail: email });
   if (!result.ok) {
     if (result.reason === "not_found") {
       return jsonError(request, 404, { code: "not_found", message: "Booking not found" });

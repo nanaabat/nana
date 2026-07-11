@@ -7,6 +7,7 @@ import { AdminContentPublisher } from "@/components/admin/AdminContentPublisher"
 import { AdminTeamMembers } from "@/components/admin/AdminTeamMembers";
 import { AdminTeamChat } from "@/components/admin/AdminTeamChat";
 import { AdminBetaProgramHub } from "@/components/admin/AdminBetaProgramHub";
+import { AdminInHouseCalendar } from "@/components/admin/AdminInHouseCalendar";
 import type { ProgramHubPanelId } from "@/lib/beta/program-miniapps";
 import { OPS_LEDGER_PATH } from "@/lib/finance/ops-ledger-path";
 import "@/app/admin-analytics.css";
@@ -14,6 +15,7 @@ import "@/app/beta-lounge.css";
 
 type AdminTab =
   | "analytics"
+  | "calendar"
   | "beta_program"
   | "team_chat"
   | "changelog"
@@ -33,6 +35,17 @@ const TABS: {
     icon: (
       <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
         <path d="M2 12.5V9M6 12.5V5M10 12.5V8M14 12.5V3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    id: "calendar",
+    label: "Calendar",
+    blurb: "In-house month / week / day: intros, sales demos, office hours, todos",
+    icon: (
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
+        <rect x="2.5" y="3" width="11" height="10.5" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M2.5 6.5h11M5.5 2.5v2M10.5 2.5v2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -113,6 +126,7 @@ function readQueryTab(): AdminTab | null {
   const t = new URLSearchParams(window.location.search).get("tab");
   if (t === "lead_pay" || t === "beta" || t === "host_calendar") return "beta_program";
   if (t === "finance") return null;
+  if (t === "calendar") return "calendar";
   if (TABS.some((x) => x.id === t)) return t as AdminTab;
   return null;
 }
@@ -199,6 +213,8 @@ export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProp
 
       {tab === "analytics" ? (
         <LandingAnalyticsDashboard adminEmail={adminEmail} embedded />
+      ) : tab === "calendar" ? (
+        <AdminInHouseCalendar adminEmail={adminEmail} />
       ) : tab === "beta_program" ? (
         <AdminBetaProgramHub
           adminEmail={adminEmail}

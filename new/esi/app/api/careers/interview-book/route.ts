@@ -2,11 +2,15 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { createIntroBooking } from "@/lib/db/beta-intro-bookings";
 import {
   attachCareersInterviewBooking,
+  createCareersInterviewRound,
   getCareersApplicationById,
+  getOpenCareersRound,
+  listCareersRoundsForApplication,
 } from "@/lib/db/careers-applications";
 import { sendCareersInterviewInvite } from "@/lib/email/send-careers-application-received";
 import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { isResendConfigured } from "@/lib/email/resend";
+import { getCareersInterviewDurationMinutes } from "@/lib/scheduling/careers-interview";
 
 export async function POST(request: Request) {
   let body: { applicationId?: string; startsAt?: string; email?: string };
@@ -35,10 +39,68 @@ export async function POST(request: Request) {
     });
   }
 
-  if (application.interview_booking_id) {
+  if (application.status === "declined" || application.pipeline_stage === "rejected") {
+    return jsonError(request, 410, {
+      code: "application_closed",
+      message: "This application is no longer open",
+    });
+  }
+
+  if (application.status === "hired" || application.pipeline_stage === "hired") {
+    return jsonError(request, 410, {
+      code: "already_hired",
+      message: "This application is already hired",
+    });
+  }
+
+  let openRound = await getOpenCareersRound(applicationId);
+  let roundId: string | null = openRound?.id ?? null;
+  let roundNumber = openRound?.round_number ?? 1;
+  let durationMinutes =
+    openRound?.duration_minutes || getCareersInterviewDurationMinutes(roundNumber);
+
+  if (!openRound) {
+    const rounds = await listCareersRoundsForApplication(applicationId);
+    if (rounds.some((r) => r.status === "booked")) {
+      return jsonError(request, 409, {
+        code: "already_booked",
+        message: "An interview is already booked for this application",
+      });
+    }
+    if (application.interview_booking_id && rounds.length === 0) {
+      return jsonError(request, 409, {
+        code: "already_booked",
+        message: "An interview is already booked for this application",
+      });
+    }
+    const nextNumber = (rounds[rounds.length - 1]?.round_number ?? 0) + 1 || 1;
+    const created = await createCareersInterviewRound({
+      applicationId,
+      roundNumber: nextNumber,
+      durationMinutes: getCareersInterviewDurationMinutes(nextNumber),
+    });
+    if (created.ok) {
+      openRound = created.round;
+      roundId = created.round.id;
+      roundNumber = created.round.round_number;
+      durationMinutes = created.round.duration_minutes;
+    } else {
+      // Migration may not be applied yet — still allow legacy single booking.
+      roundNumber = 1;
+      durationMinutes = getCareersInterviewDurationMinutes(1);
+      if (application.interview_booking_id) {
+        return jsonError(request, 409, {
+          code: "already_booked",
+          message: "An interview is already booked for this application",
+        });
+      }
+    }
+  }
+
+  if (openRound?.status === "booked" && openRound.booking_id) {
     return jsonError(request, 409, {
       code: "already_booked",
-      message: "An interview is already booked for this application",
+      message: "An interview is already booked for this round",
     });
   }
 
@@ -46,6 +108,7 @@ export async function POST(request: Request) {
     applicantEmail: email,
     startsAt,
     bookingKind: "careers_interview",
+    durationMinutes,
   });
 
   if (!booked.ok) {
@@ -61,6 +124,8 @@ export async function POST(request: Request) {
   await attachCareersInterviewBooking({
     applicationId,
     bookingId: booked.booking.id,
+    roundId,
+    roundNumber,
   });
 
   let inviteSent = false;
@@ -79,26 +144,29 @@ export async function POST(request: Request) {
       console.error("[careers-interview-book] invite failed", invite.reason, invite.detail);
     }
 
-    const admin = await sendBetaIntroBookingNotify({
+    const adminNotify = await sendBetaIntroBookingNotify({
       applicantEmail: application.email,
       startsAt: booked.booking.starts_at,
       endsAt: booked.booking.ends_at,
       hostEmail: booked.booking.host_email,
       bookingId: booked.booking.id,
-      kindLabel: "Careers interview",
+      kindLabel: `Careers interview · round ${roundNumber}`,
     });
-    adminNotified = admin.ok;
-    if (!admin.ok) {
-      console.error("[careers-interview-book] admin notify failed", admin.reason);
+    adminNotified = adminNotify.ok;
+    if (!adminNotify.ok) {
+      console.error("[careers-interview-book] admin notify failed", adminNotify.reason);
     }
   }
 
   return jsonOk(request, {
     ok: true,
     bookingId: booked.booking.id,
+    roundId,
+    roundNumber,
+    durationMinutes,
     startsAt: booked.booking.starts_at,
     endsAt: booked.booking.ends_at,
-    invite_sent: inviteSent,
-    admin_notified: adminNotified,
+    inviteSent,
+    adminNotified,
   });
 }

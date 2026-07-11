@@ -1,0 +1,256 @@
+import { env } from "@/config/env";
+import {
+  bookingKindLabel,
+  defaultChecklist,
+  mergeChecklist,
+  prepKindFromBookingKind,
+  type PrepChecklistItem,
+  type PrepBookingKind,
+} from "@/lib/beta/host-prep-templates";
+import {
+  getOrCreateHostCalendarToken,
+  isSchedulerHost,
+} from "@/lib/beta/host-calendar";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { getSalesInquiryByBookingId } from "@/lib/db/sales-inquiries";
+import { getBetaIntroSchedulerConfig } from "@/lib/scheduling/beta-intro-config";
+
+export type InHouseBookingKind = PrepBookingKind;
+
+export type InHouseCalendarEvent = {
+  id: string;
+  kind: InHouseBookingKind;
+  kindLabel: string;
+  starts_at: string;
+  ends_at: string;
+  host_email: string;
+  member_email: string;
+  status: string;
+  prep: {
+    checklist: PrepChecklistItem[];
+    host_notes: string;
+    member_context: Record<string, unknown>;
+  };
+};
+
+function parseKind(raw: unknown): InHouseBookingKind {
+  return prepKindFromBookingKind(String(raw ?? "intro"));
+}
+
+/**
+ * Shared in-house calendar: all confirmed bookings across scheduler hosts
+ * in [from, to], with prep + sales inquiry context when applicable.
+ */
+export async function listInHouseCalendarEvents(params: {
+  from: string;
+  to: string;
+  kinds?: InHouseBookingKind[];
+}): Promise<InHouseCalendarEvent[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data, error } = await admin
+    .from("beta_intro_bookings")
+    .select("id, booking_kind, starts_at, ends_at, host_email, applicant_email, status")
+    .eq("status", "confirmed")
+    .gte("starts_at", params.from)
+    .lte("starts_at", params.to)
+    .order("starts_at", { ascending: true })
+    .limit(500);
+
+  if (error) {
+    if (/beta_intro_bookings|relation|does not exist/i.test(error.message)) return [];
+    throw new Error(error.message);
+  }
+
+  const kindFilter = params.kinds?.length ? new Set(params.kinds) : null;
+  const rows = (data ?? []).filter((row) => {
+    const kind = parseKind(row.booking_kind);
+    return !kindFilter || kindFilter.has(kind);
+  });
+
+  const events: InHouseCalendarEvent[] = [];
+  for (const row of rows) {
+    const kind = parseKind(row.booking_kind);
+    const booking = {
+      id: String(row.id),
+      kind,
+      starts_at: String(row.starts_at),
+      ends_at: String(row.ends_at),
+      host_email: String(row.host_email),
+      member_email: String(row.applicant_email),
+      status: String(row.status),
+    };
+
+    const prep = await getOrCreateInHousePrep(booking);
+    events.push({
+      ...booking,
+      kindLabel: bookingKindLabel(kind),
+      prep,
+    });
+  }
+
+  return events;
+}
+
+async function getOrCreateInHousePrep(booking: {
+  id: string;
+  kind: InHouseBookingKind;
+  host_email: string;
+  member_email: string;
+}): Promise<{
+  checklist: PrepChecklistItem[];
+  host_notes: string;
+  member_context: Record<string, unknown>;
+}> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) {
+    return { checklist: defaultChecklist(booking.kind), host_notes: "", member_context: {} };
+  }
+
+  const { data: existing, error: selectError } = await admin
+    .from("beta_booking_prep")
+    .select("*")
+    .eq("booking_id", booking.id)
+    .maybeSingle();
+
+  if (selectError && !/beta_booking_prep|relation|does not exist/i.test(selectError.message)) {
+    throw new Error(selectError.message);
+  }
+
+  const member_context = await buildContextForKind(booking);
+
+  const autoDone: string[] = [];
+  if (booking.kind === "sales_demo") {
+    if (member_context.sales_topic || member_context.sales_message) {
+      autoDone.push("review-inquiry");
+    }
+    if (member_context.sales_priority === "high") autoDone.push("priority");
+  }
+  if (
+    (booking.kind === "intro" ||
+      booking.kind === "careers_interview" ||
+      booking.kind === "head_lead_screen") &&
+    member_context.has_application
+  ) {
+    autoDone.push("review-app");
+  }
+
+  if (existing) {
+    return {
+      checklist: mergeChecklist(
+        existing.checklist as PrepChecklistItem[],
+        booking.kind,
+        autoDone,
+      ),
+      host_notes: String(existing.host_notes ?? ""),
+      member_context: (existing.member_context as Record<string, unknown>) ?? member_context,
+    };
+  }
+
+  const checklist = defaultChecklist(booking.kind, autoDone);
+  const { error: insertError } = await admin.from("beta_booking_prep").insert({
+    booking_id: booking.id,
+    host_email: booking.host_email,
+    checklist,
+    host_notes: "",
+    member_context,
+  });
+
+  if (insertError && !/beta_booking_prep|relation|does not exist/i.test(insertError.message)) {
+    throw new Error(insertError.message);
+  }
+
+  return { checklist, host_notes: "", member_context };
+}
+
+async function buildContextForKind(booking: {
+  id: string;
+  kind: InHouseBookingKind;
+  member_email: string;
+}): Promise<Record<string, unknown>> {
+  if (booking.kind === "sales_demo") {
+    const inquiry = await getSalesInquiryByBookingId(booking.id);
+    return {
+      email: booking.member_email,
+      sales_company: inquiry?.company ?? null,
+      sales_topic: inquiry?.topic ?? null,
+      sales_message: inquiry?.message ?? null,
+      sales_priority: inquiry?.priority ?? null,
+      sales_status: inquiry?.status ?? null,
+    };
+  }
+
+  return {
+    email: booking.member_email,
+    has_application: true,
+  };
+}
+
+export function buildInHouseIcsFeed(
+  events: InHouseCalendarEvent[],
+  hostEmail: string,
+): string {
+  const config = getBetaIntroSchedulerConfig();
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Esi//In-house Calendar//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "X-WR-CALNAME:Esi in-house calendar",
+    `X-WR-TIMEZONE:${config.timezone}`,
+  ];
+
+  const icsDate = (iso: string) =>
+    new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+
+  for (const ev of events) {
+    const company =
+      typeof ev.prep.member_context.sales_company === "string"
+        ? ev.prep.member_context.sales_company
+        : null;
+    const title = company
+      ? `${ev.kindLabel} · ${company}`
+      : `${ev.kindLabel} · ${ev.member_email}`;
+    const undone = ev.prep.checklist.filter((c) => !c.done).length;
+    const desc = [
+      `Type: ${ev.kindLabel}`,
+      `Guest: ${ev.member_email}`,
+      `Host: ${ev.host_email}`,
+      company ? `Company: ${company}` : "",
+      `Prep left: ${undone}`,
+      ...ev.prep.checklist.map((c) => `${c.done ? "[x]" : "[ ]"} ${c.label}`),
+      ev.prep.host_notes ? `Notes: ${ev.prep.host_notes}` : "",
+    ]
+      .filter(Boolean)
+      .join("\\n");
+
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${ev.id}@esi.inhouse`,
+      `DTSTAMP:${icsDate(new Date().toISOString())}`,
+      `DTSTART:${icsDate(ev.starts_at)}`,
+      `DTEND:${icsDate(ev.ends_at)}`,
+      `SUMMARY:${title.replace(/,/g, "\\,")}`,
+      `DESCRIPTION:${desc}`,
+      `ORGANIZER;CN=Esi:mailto:${hostEmail}`,
+      "END:VEVENT",
+    );
+  }
+
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
+}
+
+export async function resolveAdminCalendarIcsUrl(
+  adminEmail: string,
+): Promise<string | null> {
+  if (!isSchedulerHost(adminEmail)) return null;
+  const token = await getOrCreateHostCalendarToken(adminEmail);
+  if (!token) return null;
+  const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  return `${base}/api/beta/calendar/feed?token=${token}`;
+}
+
+export { isSchedulerHost };

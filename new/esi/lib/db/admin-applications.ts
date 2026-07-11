@@ -1,4 +1,13 @@
+import {
+  contactSalesTopicLabel,
+  isContactSalesTopicId,
+} from "@/lib/contact-sales/contact-sales-content";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import {
+  listCareersApplications,
+  listCareersRoundsForApplication,
+} from "@/lib/db/careers-applications";
+import { createCareersResumeSignedUrl } from "@/lib/db/careers-resumes";
 import {
   labelForCadId,
   labelForVersioningId,
@@ -10,7 +19,12 @@ import {
   type CadApplicationLane,
 } from "@/lib/beta/cad-application-lane";
 
-export type AdminApplicationKind = "beta_code" | "head_lead" | "warm_join";
+export type AdminApplicationKind =
+  | "beta_code"
+  | "head_lead"
+  | "warm_join"
+  | "sales"
+  | "careers";
 
 export type AdminApplicationEmail = {
   id: string;
@@ -29,8 +43,28 @@ export type AdminApplicationEmail = {
   cadSoftwares?: string[];
   /** Present for beta_code rows so admin can accept/reject. */
   betaRequestId?: string;
+  /** Present for sales inquiry rows. */
+  salesInquiryId?: string;
+  salesTopic?: string;
+  salesCompany?: string | null;
+  salesPriority?: "normal" | "high";
   kickoffStartsAt?: string | null;
   phone?: string | null;
+  /** Careers application fields */
+  careersApplicationId?: string;
+  careersRoleSlug?: string;
+  careersRoleTitle?: string;
+  careersPipelineStage?: string;
+  careersCurrentRound?: number;
+  careersResumeFilename?: string | null;
+  careersHasResume?: boolean;
+  careersVisa?: string | null;
+  careersLinkedin?: string | null;
+  careersGithub?: string | null;
+  careersCanHire?: boolean;
+  careersCanIssueBeta?: boolean;
+  careersOpenRoundId?: string | null;
+  careersNeedsDecision?: boolean;
 };
 
 function esc(value: string): string {
@@ -57,7 +91,7 @@ export async function listAdminApplicationEmails(
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
-  const [betaRes, headRes, warmRes] = await Promise.all([
+  const [betaRes, headRes, warmRes, salesRes] = await Promise.all([
     admin
       .from("beta_code_requests")
       .select("*")
@@ -73,6 +107,11 @@ export async function listAdminApplicationEmails(
       .select("*")
       .order("created_at", { ascending: false })
       .limit(limit),
+    admin
+      .from("sales_inquiries")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit),
   ]);
 
   if (betaRes.error) {
@@ -83,6 +122,9 @@ export async function listAdminApplicationEmails(
   }
   if (warmRes.error) {
     console.error("[admin-applications] beta_warm_joins", warmRes.error.message);
+  }
+  if (salesRes.error && !/sales_inquiries|relation|does not exist/i.test(salesRes.error.message)) {
+    console.error("[admin-applications] sales_inquiries", salesRes.error.message);
   }
 
   const out: AdminApplicationEmail[] = [];
@@ -311,6 +353,223 @@ Submitted: ${formatWhen(createdAt)}
       kickoffStartsAt: kickoff,
       phone,
     });
+  }
+
+  const salesRows = salesRes.error ? [] : (salesRes.data ?? []);
+  const salesBookingIds = salesRows
+    .map((row) => (row.booking_id ? String(row.booking_id) : null))
+    .filter((id): id is string => Boolean(id));
+  const salesKickoffByBooking = new Map<string, string>();
+  if (salesBookingIds.length) {
+    const { data: bookingRows } = await admin
+      .from("beta_intro_bookings")
+      .select("id, starts_at")
+      .in("id", salesBookingIds);
+    for (const b of bookingRows ?? []) {
+      salesKickoffByBooking.set(String(b.id), String(b.starts_at));
+    }
+  }
+
+  for (const row of salesRows) {
+    const email = String(row.email ?? "");
+    const company = (row.company as string | null)?.trim() || null;
+    const topicRaw = String(row.topic ?? "other");
+    const topicLabel = isContactSalesTopicId(topicRaw)
+      ? contactSalesTopicLabel(topicRaw)
+      : topicRaw;
+    const message = (row.message as string | null)?.trim() || "";
+    const status = String(row.status ?? "new");
+    const priority = (row.priority as string | null) === "high" ? "high" : "normal";
+    const createdAt = String(row.created_at);
+    const notes = (row.admin_notes as string | null)?.trim() || "";
+    const kickoff = row.booking_id
+      ? salesKickoffByBooking.get(String(row.booking_id)) ?? null
+      : null;
+
+    const subject = `[Sales] ${topicLabel} · ${company || email}`;
+    const bodyText = `Sales inquiry
+
+From: ${email}
+Company: ${company || "(none)"}
+Topic: ${topicLabel}
+Status: ${status}
+Priority: ${priority}
+Demo: ${formatWhen(kickoff)}
+
+Message:
+${message || "(none)"}
+
+${notes ? `Admin notes:\n${notes}\n\n` : ""}Submitted: ${formatWhen(createdAt)}
+`;
+    out.push({
+      id: String(row.id),
+      kind: "sales",
+      key: `sales:${row.id}`,
+      fromEmail: email,
+      fromName: company || email.split("@")[0] || email,
+      subject,
+      preview: [
+        topicLabel,
+        priority === "high" ? "High priority" : null,
+        kickoff ? `Demo ${formatWhen(kickoff)}` : status,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      bodyText,
+      bodyHtml: `<p><strong>From:</strong> <a href="mailto:${esc(email)}">${esc(email)}</a></p>
+<p><strong>Company:</strong> ${esc(company || "(none)")}</p>
+<p><strong>Topic:</strong> ${esc(topicLabel)}</p>
+<p><strong>Status:</strong> ${esc(status)}</p>
+<p><strong>Priority:</strong> ${esc(priority)}</p>
+<p><strong>Demo booked:</strong> ${esc(formatWhen(kickoff))}</p>
+${message ? `<p style="margin-top:16px;"><strong>Message</strong></p><p style="white-space:pre-wrap;">${esc(message)}</p>` : ""}
+${notes ? `<p style="margin-top:16px;"><strong>Admin notes</strong></p><p style="white-space:pre-wrap;">${esc(notes)}</p>` : ""}
+<p style="color:#888;margin-top:24px;">Submitted ${esc(formatWhen(createdAt))}</p>`,
+      status,
+      createdAt,
+      salesInquiryId: String(row.id),
+      salesTopic: topicLabel,
+      salesCompany: company,
+      salesPriority: priority,
+      kickoffStartsAt: kickoff,
+    });
+  }
+
+  out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+
+  // Careers applications (grouped in UI by role).
+  try {
+    const careers = await listCareersApplications(limit);
+    const bookingIds = careers
+      .map((c) => c.interview_booking_id)
+      .filter((id): id is string => Boolean(id));
+    const kickoffByBooking = new Map<string, string>();
+    if (bookingIds.length) {
+      const { data: bookingRows } = await admin
+        .from("beta_intro_bookings")
+        .select("id, starts_at")
+        .in("id", bookingIds);
+      for (const b of bookingRows ?? []) {
+        kickoffByBooking.set(String(b.id), String(b.starts_at));
+      }
+    }
+
+    for (const row of careers) {
+      const rounds = await listCareersRoundsForApplication(row.id);
+      const openRound =
+        [...rounds].reverse().find((r) => r.status === "slots_sent" || r.status === "booked") ??
+        null;
+      const needsDecision = rounds.some(
+        (r) => r.status === "completed" && !r.decision,
+      );
+      const latestCompleted = [...rounds]
+        .reverse()
+        .find((r) => r.status === "completed" || r.decision);
+      const kickoff = row.interview_booking_id
+        ? kickoffByBooking.get(row.interview_booking_id) ?? null
+        : null;
+
+      let resumeLinkHtml = "";
+      if (row.resume_storage_path) {
+        const signed = await createCareersResumeSignedUrl(row.resume_storage_path);
+        if (signed) {
+          resumeLinkHtml = `<p><strong>Resume:</strong> <a href="${esc(signed)}" target="_blank" rel="noopener noreferrer">${esc(row.resume_filename || "Download")}</a></p>`;
+        } else {
+          resumeLinkHtml = `<p><strong>Resume:</strong> ${esc(row.resume_filename || "on file")} (signed URL unavailable)</p>`;
+        }
+      } else if (row.resume_filename) {
+        resumeLinkHtml = `<p><strong>Resume:</strong> ${esc(row.resume_filename)} (email attachment only)</p>`;
+      }
+
+      const roundsHtml = rounds.length
+        ? `<p style="margin-top:16px;"><strong>Interview rounds</strong></p><ul>${rounds
+            .map(
+              (r) =>
+                `<li>Round ${r.round_number} · ${esc(r.kind)} · ${r.duration_minutes}m · ${esc(r.status)}${r.decision ? ` · decision: ${esc(r.decision)}` : ""}</li>`,
+            )
+            .join("")}</ul>`
+        : `<p style="margin-top:16px;color:#888;">No interview rounds yet.</p>`;
+
+      const canHire =
+        row.pipeline_stage === "offer" ||
+        row.status === "offer" ||
+        (row.status === "interview_completed" && Boolean(latestCompleted?.decision === "advance" || latestCompleted?.decision === "hire"));
+      const canIssueBeta =
+        (row.status === "hired" || row.pipeline_stage === "hired") && !row.beta_invite_sent_at;
+
+      const subject = `[Careers · ${row.role_title}] ${row.name}`;
+      const bodyText = `Careers application
+
+Role: ${row.role_title} (${row.role_slug})
+Name: ${row.name}
+Email: ${row.email}
+Visa sponsorship: ${row.visa}
+LinkedIn: ${row.linkedin || "(none)"}
+GitHub: ${row.github || "(none)"}
+Status: ${row.status}
+Pipeline: ${row.pipeline_stage}
+Round: ${row.current_round}
+Interview: ${formatWhen(kickoff)}
+Resume: ${row.resume_filename || "(none)"}
+
+Project note:
+${row.project_note}
+
+Submitted: ${formatWhen(row.created_at)}
+`;
+
+      out.push({
+        id: row.id,
+        kind: "careers",
+        key: `careers:${row.id}`,
+        fromEmail: row.email,
+        fromName: row.name || row.email,
+        subject,
+        preview: [
+          row.role_title,
+          `R${row.current_round || 0}`,
+          kickoff ? `Interview ${formatWhen(kickoff)}` : row.pipeline_stage,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        bodyText,
+        bodyHtml: `<p><strong>Role:</strong> ${esc(row.role_title)} <span style="color:#888;">(${esc(row.role_slug)})</span></p>
+<p><strong>Name:</strong> ${esc(row.name)}</p>
+<p><strong>Email:</strong> <a href="mailto:${esc(row.email)}">${esc(row.email)}</a></p>
+<p><strong>Visa sponsorship:</strong> ${esc(row.visa)}</p>
+<p><strong>LinkedIn:</strong> ${esc(row.linkedin || "(none)")}</p>
+<p><strong>GitHub:</strong> ${esc(row.github || "(none)")}</p>
+<p><strong>Status:</strong> ${esc(row.status)} · <strong>Pipeline:</strong> ${esc(row.pipeline_stage)} · <strong>Round:</strong> ${row.current_round}</p>
+<p><strong>Interview booked:</strong> ${esc(formatWhen(kickoff))}</p>
+${resumeLinkHtml}
+<p style="margin-top:16px;"><strong>Project note</strong></p>
+<p style="white-space:pre-wrap;">${esc(row.project_note)}</p>
+${roundsHtml}
+<p style="color:#888;margin-top:24px;">Submitted ${esc(formatWhen(row.created_at))}</p>`,
+        status: row.status,
+        createdAt: row.created_at,
+        kickoffStartsAt: kickoff,
+        careersApplicationId: row.id,
+        careersRoleSlug: row.role_slug,
+        careersRoleTitle: row.role_title,
+        careersPipelineStage: row.pipeline_stage,
+        careersCurrentRound: row.current_round,
+        careersResumeFilename: row.resume_filename,
+        careersHasResume: Boolean(row.resume_storage_path || row.resume_filename),
+        careersVisa: row.visa,
+        careersLinkedin: row.linkedin,
+        careersGithub: row.github,
+        careersCanHire: canHire,
+        careersCanIssueBeta: canIssueBeta,
+        careersOpenRoundId: openRound?.id ?? null,
+        careersNeedsDecision: needsDecision || row.status === "interview_completed",
+      });
+    }
+  } catch (e) {
+    console.error(
+      "[admin-applications] careers",
+      e instanceof Error ? e.message : e,
+    );
   }
 
   out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));

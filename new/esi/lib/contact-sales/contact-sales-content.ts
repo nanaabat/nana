@@ -43,7 +43,8 @@ export const contactSalesForm = {
   messagePlaceholder: "Team size, timeline, or what you’re trying to solve",
   submitLabel: "Continue",
   successTitle: "Message received",
-  successBody: "Thanks. We’ll reply to the work email you provided.",
+  successBody:
+    "Thanks. Check your work email for confirmation and open times to book a call.",
 } as const;
 
 export const contactSalesMarks = ["ECHO", "ORWRD", "INUM", "MIST"] as const;

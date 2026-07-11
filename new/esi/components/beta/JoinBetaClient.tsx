@@ -187,8 +187,10 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
       if (!res.ok) {
         if (res.status === 409 || data.code === "slot_unavailable") {
           setError(
-            "That kickoff time was just taken. Pick another open slot and submit again.",
+            data.error ??
+              "That kickoff time was just taken. Pick another open slot and submit again.",
           );
+          setBooking(null);
           return;
         }
         setError(data.error ?? "Could not submit your application");
