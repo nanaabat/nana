@@ -80,6 +80,7 @@ const KEYS = [
   "ESI_ADMIN_EMAILS",
   "ESI_RESEND_API_KEY",
   "ESI_EMAIL_FROM",
+  "ESI_BETA_INVITE_COHORT",
   "ESI_OOO_CORE_URL",
   "NEXT_PUBLIC_ESI_OOO_CORE_URL",
   "ESI_RHINO_PLUGIN_RELEASE_BASE_URL",
@@ -93,6 +94,8 @@ const DEFAULTS = {
   /** Match esi-test when unset keeps checkout totals aligned across stages. */
   ESI_PRICE_BUFFER_PERCENT: "10.1",
   ESI_EMAIL_FROM: "Esi <admin@tryesi.com>",
+  /** 1000 generated single-use codes imported to Supabase. */
+  ESI_BETA_INVITE_COHORT: "beta-2026-06-27",
 };
 
 function resolveValue(key) {

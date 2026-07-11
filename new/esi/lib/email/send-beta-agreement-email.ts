@@ -1,4 +1,3 @@
-import { env } from "@/config/env";
 import {
   absoluteLegalUrl,
   BETA_AGREEMENT,
@@ -7,6 +6,7 @@ import {
 } from "@/lib/legal/beta-program-agreements";
 import { firstNameForGreeting } from "@/lib/email/greeting-name";
 import {
+  ESI_EMAIL,
   emailCta,
   escHtml,
   renderEsiEmail,
@@ -22,7 +22,7 @@ export type BetaAgreementEmailInput = {
 };
 
 export async function sendBetaAgreementEmail(input: BetaAgreementEmailInput) {
-  const url = absoluteLegalUrl(BETA_AGREEMENT.href, env.NEXT_PUBLIC_APP_URL);
+  const url = absoluteLegalUrl(BETA_AGREEMENT.href, ESI_EMAIL.siteUrl);
   const name = firstNameForGreeting(input.name, input.to);
   const codeLine = input.inviteCode?.trim()
     ? `\nYour invite code: ${input.inviteCode.trim()}\n`

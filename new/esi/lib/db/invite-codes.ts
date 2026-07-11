@@ -2,8 +2,27 @@ import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { isEnvComplimentaryCode } from "@/lib/billing/complimentary-codes";
 import type { InviteCodeRow } from "@/types/billing";
 
+/** Cohort for the 1000 locally generated single-use paid-beta codes. */
+export const DEFAULT_BETA_INVITE_COHORT = "beta-2026-06-27";
+
+/**
+ * Generated pool format: ESI-XXXXX-XXXXX-XXXXX (not legacy ESI-BETA-001 style).
+ * Only these may be emailed on admin approve.
+ */
+const POOL_INVITE_CODE_RE = /^ESI-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/;
+
 function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase();
+}
+
+export function isPoolInviteCode(code: string): boolean {
+  return POOL_INVITE_CODE_RE.test(normalizeCode(code));
+}
+
+function resolveInviteCohort(cohortId?: string | null): string {
+  const fromArg = cohortId?.trim();
+  if (fromArg) return fromArg;
+  return DEFAULT_BETA_INVITE_COHORT;
 }
 
 function mapRow(raw: Record<string, unknown>): InviteCodeRow {
@@ -130,63 +149,81 @@ export async function revokeInviteCode(inviteId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** Pick the next unused invite from the pool (not redeemed, not revoked, not already assigned). */
+/**
+ * Pick the next unused single-use code from the paid-beta pool.
+ * - Cohort defaults to beta-2026-06-27 (the 1000 generated codes)
+ * - Never complimentary / reusable / legacy ESI-BETA-NNN
+ * - Skips codes already emailed (invite_code_id on beta_code_requests)
+ * - Redeemed codes stay unusable (redeemed_by set at checkout)
+ */
 export async function allocateUnusedInviteCode(cohortId?: string | null): Promise<InviteCodeRow | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
-  let query = admin
-    .from("invite_codes")
-    .select("*")
-    .is("redeemed_by", null)
-    .is("revoked_at", null)
-    .order("created_at", { ascending: true })
-    .limit(50);
+  const cohort = resolveInviteCohort(cohortId);
+  const pageSize = 200;
+  let offset = 0;
 
-  if (cohortId?.trim()) {
-    query = query.eq("cohort_id", cohortId.trim());
+  for (;;) {
+    const { data, error } = await admin
+      .from("invite_codes")
+      .select("*")
+      .eq("cohort_id", cohort)
+      .eq("complimentary", false)
+      .eq("reusable", false)
+      .is("redeemed_by", null)
+      .is("revoked_at", null)
+      .order("created_at", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw new Error(error.message);
+    if (!data?.length) return null;
+
+    const poolRows = data.filter((row) =>
+      isPoolInviteCode(String((row as Record<string, unknown>).code ?? "")),
+    );
+    const ids = poolRows.map((row) => String((row as Record<string, unknown>).id));
+    if (ids.length) {
+      const { data: assigned } = await admin
+        .from("beta_code_requests")
+        .select("invite_code_id")
+        .in("invite_code_id", ids);
+
+      const assignedSet = new Set(
+        (assigned ?? []).map((row) => String((row as { invite_code_id: string }).invite_code_id)),
+      );
+
+      const available = poolRows.find(
+        (row) => !assignedSet.has(String((row as Record<string, unknown>).id)),
+      );
+      if (available) return mapRow(available as Record<string, unknown>);
+    }
+
+    if (data.length < pageSize) return null;
+    offset += pageSize;
   }
-
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
-  if (!data?.length) return null;
-
-  const ids = data.map((row) => String((row as Record<string, unknown>).id));
-  const { data: assigned } = await admin
-    .from("beta_code_requests")
-    .select("invite_code_id")
-    .in("invite_code_id", ids);
-
-  const assignedSet = new Set(
-    (assigned ?? []).map((row) => String((row as { invite_code_id: string }).invite_code_id)),
-  );
-
-  const available = data.find(
-    (row) => !assignedSet.has(String((row as Record<string, unknown>).id)),
-  );
-  if (!available) return null;
-
-  return mapRow(available as Record<string, unknown>);
 }
 
 export async function countAvailableInviteCodes(cohortId?: string | null): Promise<number | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
 
-  let query = admin
+  const cohort = resolveInviteCohort(cohortId);
+  const { data, error } = await admin
     .from("invite_codes")
-    .select("id")
+    .select("id, code")
+    .eq("cohort_id", cohort)
+    .eq("complimentary", false)
+    .eq("reusable", false)
     .is("redeemed_by", null)
     .is("revoked_at", null);
 
-  if (cohortId?.trim()) {
-    query = query.eq("cohort_id", cohortId.trim());
-  }
-
-  const { data, error } = await query;
   if (error) throw new Error(error.message);
 
-  const ids = (data ?? []).map((row) => String((row as { id: string }).id));
+  const poolRows = (data ?? []).filter((row) =>
+    isPoolInviteCode(String((row as { code?: string }).code ?? "")),
+  );
+  const ids = poolRows.map((row) => String((row as { id: string }).id));
   if (!ids.length) return 0;
 
   const { data: assigned } = await admin

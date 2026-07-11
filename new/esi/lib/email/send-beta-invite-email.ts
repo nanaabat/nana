@@ -1,12 +1,12 @@
 import { buildCheckoutPath } from "@/lib/pricing/tiers";
 import { isResendConfigured, sendResendEmail } from "@/lib/email/resend";
 import {
+  ESI_EMAIL,
   emailCta,
   escHtml,
   renderEsiEmail,
   withEmailSocialText,
 } from "@/lib/email/layout";
-import { env } from "@/config/env";
 
 export type BetaInviteEmailInput = {
   to: string;
@@ -17,15 +17,16 @@ export type BetaInviteEmailResult =
   | { ok: true; id: string }
   | { ok: false; reason: "not_configured" | "send_failed"; detail?: string };
 
+/** Always production checkout — never preview / localhost hosts in invite emails. */
 function checkoutUrl(inviteCode: string): string {
-  const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const base = ESI_EMAIL.siteUrl.replace(/\/$/, "");
   const path = buildCheckoutPath({ invite: inviteCode });
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 function buildHtml(input: BetaInviteEmailInput): string {
   const checkout = checkoutUrl(input.inviteCode);
-  const agreement = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/legal/beta-agreement`;
+  const agreement = `${ESI_EMAIL.siteUrl.replace(/\/$/, "")}/legal/beta-agreement`;
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">You've been accepted into the Esi Beta. Use your personal invite code to activate Pro access.</p>
@@ -42,7 +43,7 @@ function buildHtml(input: BetaInviteEmailInput): string {
 
 function buildText(input: BetaInviteEmailInput): string {
   const checkout = checkoutUrl(input.inviteCode);
-  const agreement = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/legal/beta-agreement`;
+  const agreement = `${ESI_EMAIL.siteUrl.replace(/\/$/, "")}/legal/beta-agreement`;
   return withEmailSocialText(`You're in Esi Beta
 
 You've been accepted into the Esi Beta program.
