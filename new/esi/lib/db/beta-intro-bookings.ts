@@ -125,6 +125,54 @@ export async function createIntroBooking(params: {
   return { ok: true, booking: data as BetaIntroBookingRow };
 }
 
+/**
+ * Resolve a kickoff for application submit.
+ * Prefers an existing confirmed booking id; otherwise creates one from startsAt
+ * (slot is held/removed only at submit — not when the applicant first picks a time).
+ */
+export async function confirmIntroBookingOnSubmit(params: {
+  applicantEmail: string;
+  bookingId?: string | null;
+  startsAt?: string | null;
+}): Promise<
+  | { ok: true; booking: BetaIntroBookingRow; created: boolean }
+  | {
+      ok: false;
+      reason:
+        | "kickoff_required"
+        | "invalid_booking"
+        | "booking_email_mismatch"
+        | "slot_unavailable"
+        | "invalid_slot"
+        | "not_configured";
+    }
+> {
+  const email = params.applicantEmail.trim().toLowerCase();
+  const bookingId = params.bookingId?.trim() || "";
+  const startsAt = params.startsAt?.trim() || "";
+
+  if (bookingId) {
+    const existing = await getIntroBookingById(bookingId);
+    if (existing?.status === "confirmed") {
+      if (existing.applicant_email.toLowerCase() !== email) {
+        return { ok: false, reason: "booking_email_mismatch" };
+      }
+      return { ok: true, booking: existing, created: false };
+    }
+  }
+
+  if (!startsAt) {
+    return { ok: false, reason: bookingId ? "invalid_booking" : "kickoff_required" };
+  }
+
+  const created = await createIntroBooking({
+    applicantEmail: email,
+    startsAt,
+  });
+  if (!created.ok) return { ok: false, reason: created.reason };
+  return { ok: true, booking: created.booking, created: true };
+}
+
 export async function cancelIntroBooking(params: {
   bookingId: string;
   applicantEmail: string;

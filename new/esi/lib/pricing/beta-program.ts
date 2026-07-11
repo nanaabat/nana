@@ -16,9 +16,12 @@ export const betaProgramCopy = {
   emailSuccess:
     "Application received. Check your email for the Zoom invite and calendar file. We also text the Zoom link when SMS is configured. After your intro call, we email your invite code if we approve. As a beta member, you get a discount after product release.",
   calendarTitle: "Intro call this week",
-  calendarLede: "One-hour slots, 9am-9pm ET. Pick an open time with the Esi team. Slots are shared, so a taken time will not book twice.",
+  calendarLede:
+    "One-hour slots, 9am-9pm ET. Pick an open time with the Esi team. The slot is confirmed and removed when you submit your application.",
   betaDiscountNote: "As a beta member, you get a discount after product release.",
-  calendarBooked: "Intro call booked. Send your application below.",
+  calendarBooked: "Time selected. Submit your application below to confirm.",
+  calendarSelectedHint:
+    "This time is reserved for you only after you submit. Until then the slot stays open.",
   calendarMissing: "Scheduling is not set up on this environment yet.",
   calendarLoadError: "Could not load open times. Try again in a moment.",
   calendarBookError: "That time was just taken. Pick another slot.",
@@ -28,7 +31,7 @@ export const betaProgramCopy = {
   calendarPick: "Pick a time",
   calendarConfirming: "Booking…",
   calendarChange: "Choose a different time",
-  submitNeedCall: "Book an intro call above before sending your application.",
+  submitNeedCall: "Pick an intro time above before sending your application.",
   submitNeedName: "Enter your name.",
   submitNeedEmail: "Enter a valid email address.",
   toolsTitle: "Your design tools",
