@@ -860,6 +860,27 @@
   mix-blend-mode: soft-light;
 }
 
+/* Light laptop already uses purple-native frames — keep a whisper of screen glow only */
+.esi-neo-screen--light .esi-neo-fill__violet-wash {
+  opacity: 0.22;
+  background: linear-gradient(
+    180deg,
+    rgba(237, 233, 254, 0.2) 0%,
+    transparent 45%,
+    rgba(124, 58, 237, 0.12) 100%
+  );
+  mix-blend-mode: soft-light;
+}
+
+.esi-neo-screen--light .esi-neo-fill__violet-wash--pane {
+  opacity: 0.12;
+  mix-blend-mode: soft-light;
+}
+
+.esi-neo-screen--light .esi-neo-fill__media--3d {
+  object-position: center 42%;
+}
+
 .esi-neo-fill__violet-wash--pane {
   mix-blend-mode: color;
   opacity: 0.55;
@@ -3351,4 +3372,80 @@ html[data-esi-theme="dark"] .esi-neo-feature__accent {
 
 html[data-esi-theme="dark"] .esi-neo-feature__soft {
   color: rgba(255, 255, 255, 0.5);
+}
+
+/* ─── Light-mode laptop: flat face-on screen so game story always paints ─── */
+.esi-neo-laptop--light .esi-neo-laptop__lid-wrap,
+.esi-neo-laptop--light .esi-neo-laptop__lid,
+.esi-neo-laptop--light .esi-neo-laptop__lid-screen,
+.esi-neo-laptop--light .esi-neo-laptop__lid-back {
+  backface-visibility: visible;
+}
+
+/* Kill the 180° card-flip — it was hiding screen media (blank purple) */
+.esi-neo-laptop--light.is-facing-user .esi-neo-laptop__lid-wrap {
+  transform: rotateX(-18deg);
+}
+
+.esi-neo-laptop--light.is-facing-user .esi-neo-laptop__lid-screen {
+  transform: none;
+}
+
+.esi-neo-laptop--light .esi-neo-laptop__lid-back {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+.esi-neo-laptop--light .esi-neo-laptop__display {
+  background: linear-gradient(165deg, #ddd6fe 0%, #c4b5fd 38%, #a78bfa 68%, #7c3aed 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 0 28px rgba(167, 139, 250, 0.35);
+}
+
+.esi-neo-laptop--light .esi-neo-laptop__screen-content {
+  opacity: 1 !important;
+  z-index: 2;
+  background: transparent;
+  transform: none !important;
+}
+
+.esi-neo-laptop--light .esi-neo-laptop__screen-content .esi-neo-screen {
+  opacity: 1 !important;
+  background: #1a1028;
+}
+
+.esi-neo-laptop--light .esi-neo-laptop__screen-content .esi-neo-fill__view--single {
+  opacity: calc(1 - var(--neo-compare, 0) * 1.05) !important;
+}
+
+.esi-neo-laptop--light .esi-neo-laptop__screen-content .esi-neo-fill__view--split {
+  opacity: var(--neo-compare, 0) !important;
+}
+
+.esi-neo-laptop--light .esi-neo-laptop__glare {
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.esi-neo-laptop--light.is-facing-user .esi-neo-laptop__rig {
+  transform: rotateX(calc(2deg - var(--neo-zoom, 0) * 2deg)) rotateY(0deg);
+}
+
+.esi-neo-laptop--light .esi-neo-laptop__rig {
+  transform:
+    rotateX(calc(6deg - var(--neo-zoom, 0) * 4deg))
+    rotateY(0deg);
+}
+
+@media (max-width: 640px) {
+  .esi-neo-laptop--light .esi-neo-laptop__rig,
+  .esi-neo-laptop--light.is-facing-user .esi-neo-laptop__rig {
+    transform: rotateX(2deg) rotateY(0deg);
+  }
+
+  .esi-neo-laptop--light.is-facing-user .esi-neo-laptop__lid-wrap {
+    transform: rotateX(-10deg);
+  }
 }
