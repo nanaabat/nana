@@ -12,7 +12,7 @@ export type BetaIntroBookingRow = {
   ends_at: string;
   applicant_email: string;
   status: "confirmed" | "cancelled";
-  booking_kind: "intro" | "office";
+  booking_kind: "intro" | "office" | "careers_interview" | "head_lead_screen";
   member_user_id: string | null;
   created_at: string;
 };
@@ -59,6 +59,7 @@ export async function getIntroBookingById(id: string): Promise<BetaIntroBookingR
 export async function createIntroBooking(params: {
   applicantEmail: string;
   startsAt: string;
+  bookingKind?: BetaIntroBookingRow["booking_kind"];
 }): Promise<
   | { ok: true; booking: BetaIntroBookingRow }
   | { ok: false; reason: "not_configured" | "slot_unavailable" | "invalid_slot" }
@@ -77,6 +78,7 @@ export async function createIntroBooking(params: {
   const startsIso = startsAt.toISOString();
   const endsAt = new Date(startsAt.getTime() + config.slotMinutes * 60 * 1000);
   const applicantEmail = params.applicantEmail.trim().toLowerCase();
+  const bookingKind = params.bookingKind ?? "intro";
 
   const existing = await listConfirmedIntroBookings(new Date().toISOString());
   if (!existing) return { ok: false, reason: "not_configured" };
@@ -108,7 +110,7 @@ export async function createIntroBooking(params: {
       ends_at: endsAt.toISOString(),
       applicant_email: applicantEmail,
       status: "confirmed",
-      booking_kind: "intro",
+      booking_kind: bookingKind,
     })
     .select("*")
     .single();
