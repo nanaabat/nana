@@ -21,13 +21,13 @@ export const headLeadProgram = {
   applySubject: "Head Beta Lead application: Esi",
   rolePanel: {
     kicker: "The role",
-    title: "Never lose work again",
-    sub: "Experiment. Experiment. Experiment.",
+    title: "Keep every line.",
+    sub: "Recruit studios. Coach a pod. Prove work never has to restart.",
     lines: [
-      { label: "What you bring", value: "different studios" },
-      { label: "What we build", value: "best collab software" },
-      { label: "Vs manual handoff", value: "10× less grind" },
-      { label: "When it crashes", value: "the line stays" },
+      { label: "You bring", value: "Studios that work differently" },
+      { label: "We build", value: "Collab that remembers" },
+      { label: "Vs handoff grind", value: "10× less thrash" },
+      { label: "When it crashes", value: "The line stays" },
     ],
   },
   sellPoints: [
