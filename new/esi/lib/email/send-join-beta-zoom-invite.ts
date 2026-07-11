@@ -1,5 +1,12 @@
 import { env } from "@/config/env";
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
+import { firstNameForGreeting } from "@/lib/email/greeting-name";
+import {
+  emailCta,
+  escHtml,
+  renderEsiEmail,
+  withEmailSocialText,
+} from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 import { buildKickoffIcs } from "@/lib/scheduling/kickoff-ics";
 
@@ -12,10 +19,6 @@ export type JoinBetaZoomInviteInput = {
   phone?: string | null;
 };
 
-function esc(value: string): string {
-  return value.replace(/</g, "&lt;");
-}
-
 function formatKickoff(iso: string): string {
   return new Date(iso).toLocaleString("en-US", {
     weekday: "long",
@@ -27,14 +30,17 @@ function formatKickoff(iso: string): string {
   });
 }
 
-/** Rewritten Zoom invitation for the Esi beta kickoff. */
+/** Zoom invitation for the Esi beta kickoff. */
 export async function sendJoinBetaZoomInvite(input: JoinBetaZoomInviteInput) {
   const when = formatKickoff(input.kickoffStartsAt);
   const z = ESI_BETA_ZOOM;
+  const firstName = firstNameForGreeting(input.name, input.email);
 
   const subject = `Zoom invite: ${z.topic} · ${when} ET`;
 
-  const text = `Esi is inviting you to a scheduled Zoom meeting.
+  const text = withEmailSocialText(`Hi ${firstName},
+
+You're invited to the Esi beta kickoff.
 
 Topic: ${z.topic}
 Your kickoff: ${when} ET
@@ -44,47 +50,32 @@ ${z.joinUrl}
 
 Meeting ID: ${z.meetingIdDisplay}
 
-Meeting chat link
-${z.chatUrl}
+Meeting chat: ${z.chatUrl}
 
-One tap mobile
-${z.oneTap.join("\n")}
-
-Join by SIP
-${z.sip}
-
-Join instructions
-${z.instructionsUrl}
-
-A calendar invite (.ics) is attached so you can add this hour to your calendar.
-
-${input.phone ? `We have your number on file for reminders: ${input.phone}\n` : ""}
+A calendar invite (.ics) is attached.
+${input.phone ? `\nWe have your number for reminders: ${input.phone}\n` : ""}
 See you there,
-Esi
-`;
+Esi`);
 
-  const html = `<!DOCTYPE html>
-<html><body style="font-family: Georgia, serif; line-height: 1.6; max-width: 640px; margin: 0 auto; padding: 24px; color: #1a1a1a;">
-  <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">Esi · Zoom invite</p>
-  <h1 style="font-size: 24px; font-weight: 500; margin: 0 0 12px;">You are invited</h1>
-  <p>Hi ${esc(input.name)}, Esi is inviting you to a scheduled Zoom meeting for the beta program.</p>
-  <p><strong>Topic:</strong> ${esc(z.topic)}<br/>
-  <strong>Your kickoff:</strong> ${esc(when)} ET</p>
-  <p><a href="${esc(z.joinUrl)}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;">Join Zoom Meeting</a></p>
-  <p><strong>Meeting ID:</strong> ${esc(z.meetingIdDisplay)}</p>
-  <p><strong>Meeting chat:</strong> <a href="${esc(z.chatUrl)}">${esc(z.chatUrl)}</a></p>
-  <p><strong>One tap mobile</strong><br/>
-  ${z.oneTap.map((line) => esc(line)).join("<br/>")}</p>
-  <p><strong>Join by SIP:</strong> ${esc(z.sip)}</p>
-  <p><a href="${esc(z.instructionsUrl)}">Full join instructions</a></p>
-  <p style="font-size: 14px; color: #555;">A calendar file is attached. Open it to add this kickoff to your calendar.</p>
+  const bodyHtml = `
+  <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>
+  <p style="margin:0 0 16px;">You're invited to the Esi beta kickoff.</p>
+  <p style="margin:0 0 16px;"><strong>Topic:</strong> ${escHtml(z.topic)}<br/>
+  <strong>Your kickoff:</strong> ${escHtml(when)} ET</p>
+  <p style="margin:0 0 16px;">${emailCta(z.joinUrl, "Join Zoom Meeting")}</p>
+  <p style="margin:0 0 16px;"><strong>Meeting ID:</strong> ${escHtml(z.meetingIdDisplay)}</p>
+  <p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">A calendar file is attached — open it to add this kickoff.</p>
   ${
     input.phone
-      ? `<p style="font-size: 14px; color: #555;">We will use ${esc(input.phone)} for text reminders before the call.</p>`
+      ? `<p style="margin:0;font-size:14px;color:#9a9a9a;">We'll use ${escHtml(input.phone)} for text reminders before the call.</p>`
       : ""
-  }
-  <p style="color:#888;margin-top:32px;">Esi</p>
-</body></html>`;
+  }`;
+
+  const html = renderEsiEmail({
+    eyebrow: "Esi · Zoom invite",
+    title: "You are invited",
+    bodyHtml,
+  });
 
   const ics = buildKickoffIcs({
     uid: input.bookingId,

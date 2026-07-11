@@ -1,4 +1,6 @@
+import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
 import { CAREERS_CONTACT } from "@/lib/careers/careers-content";
+import { escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type CareersApplicationInput = {
@@ -22,7 +24,11 @@ function line(label: string, value: string): string {
 }
 
 export async function sendCareersApplicationNotify(input: CareersApplicationInput) {
-  const to = [CAREERS_CONTACT.email];
+  const to = getApplicationNotifyRecipients();
+  if (!to.length) {
+    return { ok: false as const, reason: "no_admins" as const };
+  }
+
   const subject = `Esi careers application: ${input.roleTitle} (${input.name})`;
 
   const text = `New careers application
@@ -37,22 +43,25 @@ Project note:
 ${input.projectNote}
 `;
 
-  const html = `<!DOCTYPE html>
-<html><body style="font-family: Georgia, serif; line-height: 1.6; max-width: 640px; margin: 0 auto; padding: 24px;">
-  <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">${CAREERS_CONTACT.displayName} · Careers</p>
-  <h1 style="font-size: 22px; font-weight: 500;">New application</h1>
-  <p><strong>Role:</strong> ${input.roleTitle}</p>
-  <p><strong>Name:</strong> ${input.name}</p>
-  <p><strong>Email:</strong> <a href="mailto:${input.email}">${input.email}</a></p>
-  ${input.linkedin ? `<p><strong>LinkedIn:</strong> <a href="${input.linkedin}">${input.linkedin}</a></p>` : ""}
-  ${input.github ? `<p><strong>GitHub:</strong> <a href="${input.github}">${input.github}</a></p>` : ""}
-  ${input.referral ? `<p><strong>Referral:</strong> ${input.referral}</p>` : ""}
-  <p><strong>Visa sponsorship:</strong> ${input.visa}</p>
-  ${input.gender ? `<p><strong>Gender (voluntary):</strong> ${input.gender}</p>` : ""}
-  ${input.veteran ? `<p><strong>Veteran status (voluntary):</strong> ${input.veteran}</p>` : ""}
-  <p><strong>Project note</strong></p>
-  <p style="white-space: pre-wrap;">${input.projectNote.replace(/</g, "&lt;")}</p>
-</body></html>`;
+  const bodyHtml = `
+  <p style="margin:0 0 12px;"><strong>Role:</strong> ${escHtml(input.roleTitle)}</p>
+  <p style="margin:0 0 12px;"><strong>Name:</strong> ${escHtml(input.name)}</p>
+  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#f2f2f2;">${escHtml(input.email)}</a></p>
+  ${input.linkedin ? `<p style="margin:0 0 12px;"><strong>LinkedIn:</strong> <a href="${escHtml(input.linkedin)}" style="color:#bdbdbd;">${escHtml(input.linkedin)}</a></p>` : ""}
+  ${input.github ? `<p style="margin:0 0 12px;"><strong>GitHub:</strong> <a href="${escHtml(input.github)}" style="color:#bdbdbd;">${escHtml(input.github)}</a></p>` : ""}
+  ${input.referral ? `<p style="margin:0 0 12px;"><strong>Referral:</strong> ${escHtml(input.referral)}</p>` : ""}
+  <p style="margin:0 0 12px;"><strong>Visa sponsorship:</strong> ${escHtml(input.visa)}</p>
+  ${input.gender ? `<p style="margin:0 0 12px;"><strong>Gender (voluntary):</strong> ${escHtml(input.gender)}</p>` : ""}
+  ${input.veteran ? `<p style="margin:0 0 12px;"><strong>Veteran status (voluntary):</strong> ${escHtml(input.veteran)}</p>` : ""}
+  <p style="margin:16px 0 8px;"><strong>Project note</strong></p>
+  <p style="margin:0;white-space:pre-wrap;">${escHtml(input.projectNote)}</p>`;
+
+  const html = renderEsiEmail({
+    eyebrow: `${CAREERS_CONTACT.displayName} · Careers`,
+    title: "New application",
+    bodyHtml,
+    includeSocial: false,
+  });
 
   const attachments = input.resume
     ? [{ filename: input.resume.filename, content: input.resume.content }]
@@ -63,6 +72,7 @@ ${input.projectNote}
     subject,
     html,
     text,
+    replyTo: input.email,
     attachments,
   });
 }

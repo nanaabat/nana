@@ -1,4 +1,11 @@
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
+import { firstNameForGreeting } from "@/lib/email/greeting-name";
+import {
+  emailCta,
+  escHtml,
+  renderEsiEmail,
+  withEmailSocialText,
+} from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type HeadLeadApplicationReceivedInput = {
@@ -8,28 +15,22 @@ export type HeadLeadApplicationReceivedInput = {
   scheduleUrl?: string;
 };
 
-function esc(value: string): string {
-  return value.replace(/</g, "&lt;");
-}
-
 /** Thank-you + Zoom for Head Beta Lead applications. */
 export async function sendHeadLeadApplicationReceivedEmail(
   input: HeadLeadApplicationReceivedInput,
 ) {
+  const firstName = firstNameForGreeting(input.name, input.email);
   const slots =
     input.earliestSlots?.length
       ? input.earliestSlots.map((s) => `- ${s.label} ET`).join("\n")
       : null;
 
   const subject = "Thank you for your Head Beta Lead application";
-  const text = `Hi ${input.name},
+  const text = withEmailSocialText(`Hi ${firstName},
 
-Thank you for applying as a Paid Head Beta Lead at Esi.
+Thank you for applying as a Paid Head Beta Lead at Esi. We received your application and will follow up about a short screening call.
 
-The Esi team received your application. We will follow up about a short screening call.
-
-Join Zoom for program calls:
-${ESI_BETA_ZOOM.joinUrl}
+Join Zoom: ${ESI_BETA_ZOOM.joinUrl}
 Meeting ID: ${ESI_BETA_ZOOM.meetingIdDisplay}
 
 ${slots ? `Earliest screening slots:\n${slots}\n` : ""}${
@@ -37,31 +38,31 @@ ${slots ? `Earliest screening slots:\n${slots}\n` : ""}${
   }
 Replies come from admin@tryesi.com.
 
-Esi
-`;
+Esi`);
 
   const slotsHtml = input.earliestSlots?.length
-    ? `<p><strong>Earliest screening slots</strong></p><ul>${input.earliestSlots
-        .map((s) => `<li>${esc(s.label)} ET</li>`)
+    ? `<p style="margin:16px 0 8px;"><strong>Earliest screening slots</strong></p><ul style="margin:0 0 16px;padding-left:20px;">${input.earliestSlots
+        .map((s) => `<li style="margin:0 0 4px;">${escHtml(s.label)} ET</li>`)
         .join("")}</ul>`
     : "";
 
-  const html = `<!DOCTYPE html>
-<html><body style="font-family: Georgia, serif; line-height: 1.6; max-width: 640px; margin: 0 auto; padding: 24px; color: #1a1a1a;">
-  <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">Esi · Head Beta Lead</p>
-  <h1 style="font-size: 24px; font-weight: 500;">Thank you for your application</h1>
-  <p>Hi ${esc(input.name)},</p>
-  <p>Thank you for applying as a Paid Head Beta Lead. The Esi team received your application and will follow up about a short screening call.</p>
-  <p><a href="${esc(ESI_BETA_ZOOM.joinUrl)}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;">Join Zoom Meeting</a></p>
-  <p><strong>Meeting ID:</strong> ${esc(ESI_BETA_ZOOM.meetingIdDisplay)}</p>
+  const bodyHtml = `
+  <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>
+  <p style="margin:0 0 16px;">Thank you for applying as a Paid Head Beta Lead. We received your application and will follow up about a short screening call.</p>
+  <p style="margin:0 0 16px;">${emailCta(ESI_BETA_ZOOM.joinUrl, "Join Zoom Meeting")}</p>
+  <p style="margin:0 0 16px;"><strong>Meeting ID:</strong> ${escHtml(ESI_BETA_ZOOM.meetingIdDisplay)}</p>
   ${slotsHtml}
   ${
     input.scheduleUrl
-      ? `<p><a href="${esc(input.scheduleUrl)}">Book a screening time →</a></p>`
+      ? `<p style="margin:0;"><a href="${escHtml(input.scheduleUrl)}" style="color:#f2f2f2;">Book a screening time →</a></p>`
       : ""
-  }
-  <p style="color:#888;margin-top:32px;">Esi · admin@tryesi.com</p>
-</body></html>`;
+  }`;
+
+  const html = renderEsiEmail({
+    eyebrow: "Esi · Head Beta Lead",
+    title: "Thank you for your application",
+    bodyHtml,
+  });
 
   return sendResendEmail({
     to: [input.email],

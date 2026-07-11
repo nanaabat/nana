@@ -82,7 +82,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
 
   async function acceptSelected() {
     if (!selected?.betaRequestId) return;
-    if (!confirm("Accept and email a beta invite code from admin@tryesi.com?")) return;
+    if (!confirm("Accept and email a beta invite code?")) return;
     setBusy(true);
     setError(null);
     try {
@@ -173,8 +173,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
           <p className="esi-admin__eyebrow">Inbox · Applications</p>
           <h1 className="esi-admin__title">Applications</h1>
           <p className="esi-admin__lede">
-            Beta and Head Lead applications as emails. Approvals send invite codes from
-            admin@tryesi.com.
+            Beta and Head Lead applications as emails. Approvals send invite codes via Resend.
           </p>
         </div>
         <div className="esi-admin-mail__header-actions">

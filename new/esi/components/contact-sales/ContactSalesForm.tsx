@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  contactSalesContact,
   contactSalesForm,
   contactSalesTopics,
   isContactSalesTopicId,
@@ -62,8 +61,6 @@ export function ContactSalesForm() {
         <h2 className="esi-contact-sales-form__title">{contactSalesForm.successTitle}</h2>
         <p className="esi-contact-sales-form__success-body">{contactSalesForm.successBody}</p>
         <p className="esi-contact-sales-form__success-meta">
-          <a href={contactSalesContact.mailto}>{contactSalesContact.email}</a>
-          {" · "}
           <Link href="/enterprise">Enterprise</Link>
         </p>
       </div>

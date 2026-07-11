@@ -6,6 +6,7 @@ export type BetaRequestStatus = "pending" | "accepted" | "rejected";
 export type BetaCodeRequestRow = {
   id: string;
   email: string;
+  name: string | null;
   user_id: string | null;
   status: BetaRequestStatus;
   invite_code_id: string | null;
@@ -38,6 +39,7 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
   return {
     id: String(raw.id),
     email: String(raw.email),
+    name: (raw.name as string | null)?.trim() || null,
     user_id: (raw.user_id as string | null) ?? null,
     status: (raw.status as BetaRequestStatus) ?? "pending",
     invite_code_id: (raw.invite_code_id as string | null) ?? null,
@@ -63,6 +65,7 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
 
 export async function insertBetaCodeRequest(params: {
   email: string;
+  name?: string | null;
   userId?: string | null;
   phone?: string | null;
   introCallBookedAt?: string | null;
@@ -80,6 +83,7 @@ export async function insertBetaCodeRequest(params: {
 
   const { error } = await admin.from("beta_code_requests").insert({
     email,
+    name: params.name?.trim().slice(0, 120) || null,
     user_id: params.userId ?? null,
     phone: params.phone?.trim() || null,
     status: "pending",

@@ -1,10 +1,11 @@
-import { parseAdminEmails } from "@/lib/billing/admin";
+import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
 import { env } from "@/config/env";
 import {
   cadLaneSubjectPrefix,
   resolveCadApplicationLane,
   type CadApplicationLane,
 } from "@/lib/beta/cad-application-lane";
+import { emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type BetaApplicationNotifyInput = {
@@ -21,7 +22,7 @@ export type BetaApplicationNotifyInput = {
 };
 
 export async function sendBetaApplicationNotify(input: BetaApplicationNotifyInput) {
-  const admins = parseAdminEmails();
+  const admins = getApplicationNotifyRecipients();
   if (!admins.length) {
     return { ok: false as const, reason: "no_admins" as const };
   }
@@ -56,20 +57,29 @@ Lane: ${lane}
 Review in admin: ${adminUrl}
 `;
 
-  const html = `<!DOCTYPE html>
-<html><body style="font-family: Georgia, serif; line-height: 1.6; max-width: 560px; margin: 0 auto; padding: 24px;">
-  <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">Esi · Beta · ${lanePrefix}</p>
-  <h1 style="font-size: 22px; font-weight: 500;">New beta application</h1>
-  <p><strong>Lane:</strong> ${lanePrefix}</p>
-  <p><strong>Applicant:</strong> ${input.applicantEmail}</p>
-  <p><strong>Phone:</strong> ${phone}</p>
-  <p><strong>Intro call:</strong> ${when}</p>
-  ${hostDetail ? `<p><strong>Host:</strong> ${hostDetail}</p>` : ""}
-  <p><strong>CAD / design:</strong> ${cad}</p>
-  <p><strong>Versioning / sync:</strong> ${versioning}</p>
-  ${other ? `<p><strong>Other tools:</strong> ${other}</p>` : ""}
-  <p><a href="${adminUrl}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;">Open admin</a></p>
-</body></html>`;
+  const bodyHtml = `
+  <p style="margin:0 0 12px;"><strong>Lane:</strong> ${escHtml(lanePrefix)}</p>
+  <p style="margin:0 0 12px;"><strong>Applicant:</strong> ${escHtml(input.applicantEmail)}</p>
+  <p style="margin:0 0 12px;"><strong>Phone:</strong> ${escHtml(phone)}</p>
+  <p style="margin:0 0 12px;"><strong>Intro call:</strong> ${escHtml(when)}</p>
+  ${hostDetail ? `<p style="margin:0 0 12px;"><strong>Host:</strong> ${escHtml(hostDetail)}</p>` : ""}
+  <p style="margin:0 0 12px;"><strong>CAD / design:</strong> ${escHtml(cad)}</p>
+  <p style="margin:0 0 12px;"><strong>Versioning / sync:</strong> ${escHtml(versioning)}</p>
+  ${other ? `<p style="margin:0 0 12px;"><strong>Other tools:</strong> ${escHtml(other)}</p>` : ""}
+  <p style="margin:16px 0 0;">${emailCta(adminUrl, "Open admin")}</p>`;
 
-  return sendResendEmail({ to: admins, subject, html, text, replyTo: "admin@tryesi.com" });
+  const html = renderEsiEmail({
+    eyebrow: `Esi · Beta · ${lanePrefix}`,
+    title: "New beta application",
+    bodyHtml,
+    includeSocial: false,
+  });
+
+  return sendResendEmail({
+    to: admins,
+    subject,
+    html,
+    text,
+    ...(input.applicantEmail.trim() ? { replyTo: input.applicantEmail.trim() } : {}),
+  });
 }

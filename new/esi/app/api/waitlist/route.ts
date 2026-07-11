@@ -1,6 +1,8 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { insertWaitlistSignup } from "@/lib/db/waitlist";
+import { sendWaitlistNotify } from "@/lib/email/send-waitlist-notify";
+import { isResendConfigured } from "@/lib/email/resend";
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
 
 const WAITLIST_TIERS = new Set<PricingTierId>(
@@ -43,6 +45,13 @@ export async function POST(request: Request) {
       code: "not_configured",
       message: "Waitlist is not configured yet",
     });
+  }
+
+  if (isResendConfigured()) {
+    const notify = await sendWaitlistNotify({ email, tier });
+    if (!notify.ok) {
+      console.error("[waitlist] admin notify failed", notify.reason);
+    }
   }
 
   return jsonOk(request, { ok: true });

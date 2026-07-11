@@ -1,10 +1,5 @@
 export const CONTACT_SALES_PATH = "/contact-sales";
 
-export const contactSalesContact = {
-  email: "support@esi.design",
-  mailto: "mailto:support@esi.design",
-} as const;
-
 export const contactSalesHero = {
   line: "Design memory for the whole organization",
   body: "Enterprise puts every studio on a shared Chronicle: SSO, roles, and a path to humans when the org needs more than self-serve.",
@@ -48,8 +43,7 @@ export const contactSalesForm = {
   messagePlaceholder: "Team size, timeline, or what you’re trying to solve",
   submitLabel: "Continue",
   successTitle: "Message received",
-  successBody:
-    "Thanks. We’ll reply from support@esi.design. If it’s urgent, email us directly.",
+  successBody: "Thanks. We’ll reply to the work email you provided.",
 } as const;
 
 export const contactSalesMarks = ["ECHO", "ORWRD", "INUM", "MIST"] as const;

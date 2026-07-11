@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type LoungeReplyNotifyInput = {
@@ -19,11 +20,17 @@ ${input.reply_body.slice(0, 500)}
 
 Open Beta Lounge: ${loungeUrl}`;
 
-  const html = `<!DOCTYPE html><html><body style="font-family: system-ui, sans-serif; line-height:1.5; max-width:520px;">
-<p><strong>${input.replier_name}</strong> replied in <strong>#${input.channel}</strong></p>
-<p style="white-space:pre-wrap">${input.reply_body.slice(0, 500).replace(/</g, "&lt;")}</p>
-<p><a href="${loungeUrl}">Open Beta Lounge →</a></p>
-</body></html>`;
+  const bodyHtml = `
+  <p style="margin:0 0 16px;"><strong>${escHtml(input.replier_name)}</strong> replied in <strong>#${escHtml(input.channel)}</strong></p>
+  <p style="margin:0 0 16px;white-space:pre-wrap;">${escHtml(input.reply_body.slice(0, 500))}</p>
+  <p style="margin:0;">${emailCta(loungeUrl, "Open Beta Lounge →")}</p>`;
+
+  const html = renderEsiEmail({
+    eyebrow: "Esi · Beta Lounge",
+    title: "New reply",
+    bodyHtml,
+    includeSocial: false,
+  });
 
   await sendResendEmail({
     to: [input.to],

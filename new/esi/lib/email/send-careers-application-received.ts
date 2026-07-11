@@ -1,5 +1,12 @@
 import { env } from "@/config/env";
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
+import { firstNameForGreeting } from "@/lib/email/greeting-name";
+import {
+  emailCta,
+  escHtml,
+  renderEsiEmail,
+  withEmailSocialText,
+} from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type CareersApplicationReceivedInput = {
@@ -11,55 +18,51 @@ export type CareersApplicationReceivedInput = {
   scheduleUrl: string;
 };
 
-function esc(value: string): string {
-  return value.replace(/</g, "&lt;");
-}
-
 /** Thank-you + earliest unofficial interview slots. */
 export async function sendCareersApplicationReceivedEmail(
   input: CareersApplicationReceivedInput,
 ) {
+  const firstName = firstNameForGreeting(input.name, input.email);
   const slotsText = input.earliestSlots.length
     ? input.earliestSlots.map((s) => `- ${s.label} ET`).join("\n")
     : "- (no open slots right now — reply to this email and we will find a time)";
 
   const subject = `Thank you for your Esi application · ${input.roleTitle}`;
-  const text = `Hi ${input.name},
+  const text = withEmailSocialText(`Hi ${firstName},
 
-Thank you for applying for ${input.roleTitle} at Esi.
+Thank you for applying for ${input.roleTitle} at Esi. We received your application.
 
-We received your application. Next step: book a short unofficial first interview.
+Next: book a short unofficial first interview.
 
 Earliest open slots:
 ${slotsText}
 
-Pick a time here:
-${input.scheduleUrl}
+Pick a time: ${input.scheduleUrl}
 
-Zoom for the call: ${ESI_BETA_ZOOM.joinUrl}
+Zoom: ${ESI_BETA_ZOOM.joinUrl}
 
 Replies come from admin@tryesi.com.
 
-Esi
-`;
+Esi`);
 
   const slotsHtml = input.earliestSlots.length
-    ? `<ul>${input.earliestSlots.map((s) => `<li>${esc(s.label)} ET</li>`).join("")}</ul>`
-    : `<p>No open slots right now — reply to this email and we will find a time.</p>`;
+    ? `<ul style="margin:0 0 16px;padding-left:20px;">${input.earliestSlots.map((s) => `<li style="margin:0 0 4px;">${escHtml(s.label)} ET</li>`).join("")}</ul>`
+    : `<p style="margin:0 0 16px;">No open slots right now — reply to this email and we will find a time.</p>`;
 
-  const html = `<!DOCTYPE html>
-<html><body style="font-family: Georgia, serif; line-height: 1.6; max-width: 640px; margin: 0 auto; padding: 24px; color: #1a1a1a;">
-  <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">Esi · Careers</p>
-  <h1 style="font-size: 24px; font-weight: 500;">Thank you for your application</h1>
-  <p>Hi ${esc(input.name)},</p>
-  <p>Thank you for applying for <strong>${esc(input.roleTitle)}</strong>. We received your application.</p>
-  <p><strong>Next:</strong> book a short unofficial first interview.</p>
-  <p><strong>Earliest open slots</strong></p>
+  const bodyHtml = `
+  <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>
+  <p style="margin:0 0 16px;">Thank you for applying for <strong>${escHtml(input.roleTitle)}</strong>. We received your application.</p>
+  <p style="margin:0 0 8px;"><strong>Next:</strong> book a short unofficial first interview.</p>
+  <p style="margin:0 0 8px;"><strong>Earliest open slots</strong></p>
   ${slotsHtml}
-  <p><a href="${esc(input.scheduleUrl)}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;">Pick a time →</a></p>
-  <p>Zoom for the call: <a href="${esc(ESI_BETA_ZOOM.joinUrl)}">${esc(ESI_BETA_ZOOM.joinUrl)}</a></p>
-  <p style="color:#888;margin-top:32px;">Esi · admin@tryesi.com</p>
-</body></html>`;
+  <p style="margin:0 0 16px;">${emailCta(input.scheduleUrl, "Pick a time →")}</p>
+  <p style="margin:0;font-size:14px;color:#9a9a9a;">Zoom for the call: <a href="${escHtml(ESI_BETA_ZOOM.joinUrl)}" style="color:#bdbdbd;">${escHtml(ESI_BETA_ZOOM.joinUrl)}</a></p>`;
+
+  const html = renderEsiEmail({
+    eyebrow: "Esi · Careers",
+    title: "Thank you for your application",
+    bodyHtml,
+  });
 
   return sendResendEmail({
     to: [input.email],
@@ -131,8 +134,9 @@ function buildInterviewIcs(input: CareersInterviewInviteInput): string {
 export async function sendCareersInterviewInvite(input: CareersInterviewInviteInput) {
   const when = formatWhen(input.startsAt);
   const z = ESI_BETA_ZOOM;
+  const firstName = firstNameForGreeting(input.name, input.email);
   const subject = `Calendar invite: Esi interview · ${when} ET`;
-  const text = `Hi ${input.name},
+  const text = withEmailSocialText(`Hi ${firstName},
 
 Your unofficial first interview for ${input.roleTitle} is booked.
 
@@ -142,20 +146,20 @@ Meeting ID: ${z.meetingIdDisplay}
 
 A calendar file (.ics) is attached.
 
-Esi
-`;
+Esi`);
 
-  const html = `<!DOCTYPE html>
-<html><body style="font-family: Georgia, serif; line-height: 1.6; max-width: 640px; margin: 0 auto; padding: 24px; color: #1a1a1a;">
-  <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">Esi · Interview</p>
-  <h1 style="font-size: 24px; font-weight: 500;">You're booked</h1>
-  <p>Hi ${esc(input.name)}, your unofficial first interview for <strong>${esc(input.roleTitle)}</strong> is confirmed.</p>
-  <p><strong>When:</strong> ${esc(when)} ET</p>
-  <p><a href="${esc(z.joinUrl)}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;">Join Zoom Meeting</a></p>
-  <p><strong>Meeting ID:</strong> ${esc(z.meetingIdDisplay)}</p>
-  <p style="font-size:14px;color:#555;">A calendar file is attached — open it to add this to your calendar.</p>
-  <p style="color:#888;margin-top:32px;">Esi</p>
-</body></html>`;
+  const bodyHtml = `
+  <p style="margin:0 0 16px;">Hi ${escHtml(firstName)}, your unofficial first interview for <strong>${escHtml(input.roleTitle)}</strong> is confirmed.</p>
+  <p style="margin:0 0 16px;"><strong>When:</strong> ${escHtml(when)} ET</p>
+  <p style="margin:0 0 16px;">${emailCta(z.joinUrl, "Join Zoom Meeting")}</p>
+  <p style="margin:0 0 16px;"><strong>Meeting ID:</strong> ${escHtml(z.meetingIdDisplay)}</p>
+  <p style="margin:0;font-size:14px;color:#9a9a9a;">A calendar file is attached — open it to add this to your calendar.</p>`;
+
+  const html = renderEsiEmail({
+    eyebrow: "Esi · Interview",
+    title: "You're booked",
+    bodyHtml,
+  });
 
   const ics = buildInterviewIcs(input);
   return sendResendEmail({

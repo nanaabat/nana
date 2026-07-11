@@ -229,8 +229,7 @@ export default function BetaAgreementPage() {
         </section>
 
         <p>
-          Questions:{" "}
-          <a href="mailto:admin@tryesi.com">admin@tryesi.com</a>
+          Questions: reply to your onboarding email, or use the contact form on the site.
         </p>
       </div>
     </article>
