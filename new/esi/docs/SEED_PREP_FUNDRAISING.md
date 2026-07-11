@@ -100,7 +100,22 @@ Implied average burn if spent evenly: **~$111k/mo** over 18 months (hires ramp; 
 
 ---
 
+## Ambition cases (deck / debate only)
+
+Ledger tab **Ambition cases** (`lib/finance/ambition-raise.ts`) — does **not** replace the working plan above.
+
+| Stage | Ask | Post-money | Equity | Role |
+|-------|-----|------------|--------|------|
+| **Pre-seed** | **$1B** | **$10B** | **≈10%** | Conviction pre-seed — fund proof→scale in one shot |
+| **Seed** | **$500M** | **$5B** | **≈10%** | Unicorn-path seed — multi-year category build |
+| **Seed** | **$10B** | **$100B** | **≈10%** | Category-owner seed — decade balance sheet |
+
+Each scenario includes a written case for the valuation, what capital buys, proof bar, and comps frame. Do not apply these as milestone defaults unless you intentionally re-trade the raise.
+
+---
+
 ## Related
 
 - Head Lead payouts → payroll OPEX: Admin Lead pay / program miniapp  
 - Opaque path constant: `lib/finance/ops-ledger-path.ts`
+- Ambition scenarios: `lib/finance/ambition-raise.ts`

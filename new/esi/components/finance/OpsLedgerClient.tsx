@@ -26,6 +26,10 @@ import {
   type SafeStatus,
   type SeedPrepPlan,
 } from "@/lib/finance/seed-prep";
+import {
+  getAmbitionRaisePlan,
+  type AmbitionRaisePlan,
+} from "@/lib/finance/ambition-raise";
 import { isReceiptImageUrl } from "@/lib/finance/receipt-url";
 
 type Props = {
@@ -93,6 +97,11 @@ const ROUND_LABELS: Record<FundraisingRoundType, string> = {
   grant: "Grant",
   revenue: "Revenue",
   other: "Other",
+};
+
+const AMBITION_ROUND_LABELS: Record<"pre_seed" | "seed", string> = {
+  pre_seed: "Pre-seed",
+  seed: "Seed",
 };
 
 const INSTRUMENT_LABELS: Record<SafeInstrument, string> = {
@@ -228,11 +237,15 @@ export function OpsLedgerClient({ adminEmail }: Props) {
   const [revenue, setRevenue] = useState<CompanyRevenue[]>([]);
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
   const [seedPrep, setSeedPrep] = useState<SeedPrepPlan | null>(null);
+  const [ambitionRaise, setAmbitionRaise] = useState<AmbitionRaisePlan>(() =>
+    getAmbitionRaisePlan()
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [panel, setPanel] = useState<"expenses" | "milestones" | "revenue">("expenses");
+  const [raiseTab, setRaiseTab] = useState<"working" | "ambition">("working");
   const [expenseForm, setExpenseForm] = useState<ExpenseForm>(emptyExpense);
   const [milestoneForm, setMilestoneForm] = useState<MilestoneForm>(emptyMilestone);
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
@@ -244,12 +257,14 @@ export function OpsLedgerClient({ adminEmail }: Props) {
     revenue?: CompanyRevenue[];
     summary?: FinanceSummary | null;
     seed_prep?: SeedPrepPlan | null;
+    ambition_raise?: AmbitionRaisePlan | null;
   }) => {
     setExpenses(data.expenses ?? []);
     setMilestones(data.milestones ?? []);
     setRevenue(data.revenue ?? []);
     setSummary(data.summary ?? null);
     setSeedPrep(data.seed_prep ?? null);
+    if (data.ambition_raise) setAmbitionRaise(data.ambition_raise);
   }, []);
 
   const load = useCallback(async () => {
@@ -623,101 +638,192 @@ export function OpsLedgerClient({ adminEmail }: Props) {
           {seedPrep ? (
             <section className="esi-ops-ledger__section" aria-labelledby="seed-prep">
               <h2 id="seed-prep" className="esi-ops-ledger__section-title">
-                Seed prep · how much &amp; why
+                Raise · how much &amp; why
               </h2>
-              <p className="esi-ops-ledger__thesis">{seedPrep.thesis}</p>
 
-              <div className="esi-ops-ledger__grid">
-                <div>
-                  <p className="esi-ops-ledger__subhead">Raise ladder</p>
-                  <ul className="esi-ops-ledger__ladder">
-                    <li>
-                      <strong>Bootstrap</strong> {formatUsdFromCents(1_500_000)} · cover infra now
-                    </li>
-                    <li>
-                      <strong>Friends &amp; family</strong>{" "}
-                      {formatUsdFromCents(seedPrep.bridge_ask_cents)} · optional bridge
-                    </li>
-                    <li>
-                      <strong>Seed</strong> {formatUsdFromCents(seedPrep.seed_ask_cents)} on{" "}
-                      {formatUsdFromCents(seedPrep.seed_post_money_valuation_cents)} post · ≈
-                      {seedPrep.seed_equity_pct}% · {seedPrep.runway_months} mo
-                    </li>
-                  </ul>
-                  <p className="esi-ops-ledger__meta">
-                    Planning burn today ≈ {formatUsdFromCents(seedPrep.current_monthly_burn_cents)}
-                    /mo. At 1,000 paid: lead share{" "}
-                    {formatUsdFromCents(seedPrep.lead_share_at_goal_cents)}/mo funded from MRR.
-                    Beta Stripe cash auto-posts to Revenue; Head Lead mark-paid posts payroll OPEX
-                    (paste receipt URL when paying).
-                  </p>
-                </div>
-
-                <div>
-                  <p className="esi-ops-ledger__subhead">YC SAFE application</p>
-                  <ul className="esi-ops-ledger__ladder">
-                    <li>
-                      <strong>Instrument</strong>{" "}
-                      {INSTRUMENT_LABELS[seedPrep.yc_safe.instrument]}
-                    </li>
-                    <li>
-                      <strong>Ask</strong> {formatUsdFromCents(seedPrep.yc_safe.ask_cents)} ·{" "}
-                      <strong>Valuation</strong>{" "}
-                      {formatUsdFromCents(seedPrep.yc_safe.post_money_valuation_cents)} ·{" "}
-                      <strong>~{seedPrep.yc_safe.equity_pct}%</strong> given up
-                    </li>
-                    <li>
-                      <strong>Status</strong>{" "}
-                      {SAFE_STATUS_LABELS[
-                        (summary?.seed_safe_status as SafeStatus) || seedPrep.yc_safe.status
-                      ]}{" "}
-                      — edit on the Seed milestone
-                    </li>
-                  </ul>
-                  <p className="esi-ops-ledger__meta">{seedPrep.yc_safe.notes}</p>
-                </div>
+              <div className="esi-ops-ledger__tabs" role="tablist" aria-label="Raise plan">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={raiseTab === "working"}
+                  className={`esi-ops-ledger__tab${raiseTab === "working" ? " is-active" : ""}`}
+                  onClick={() => setRaiseTab("working")}
+                >
+                  Working plan
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={raiseTab === "ambition"}
+                  className={`esi-ops-ledger__tab${raiseTab === "ambition" ? " is-active" : ""}`}
+                  onClick={() => setRaiseTab("ambition")}
+                >
+                  Ambition cases
+                </button>
               </div>
 
-              <div className="esi-ops-ledger__grid">
-                <div>
-                  <p className="esi-ops-ledger__subhead">Use of funds ({seedPrep.seed_ask_label})</p>
-                  <div className="esi-ops-ledger__bars">
-                    {seedPrep.use_of_funds.map((line) => (
-                      <div key={line.id} className="esi-ops-ledger__bar">
-                        <div className="esi-ops-ledger__bar-meta">
-                          <span className="esi-ops-ledger__bar-label">
-                            {line.label} · {line.pct}%
-                          </span>
-                          <span className="esi-ops-ledger__bar-value">
-                            {formatUsdFromCents(line.amount_cents)}
-                          </span>
-                        </div>
-                        <div className="esi-ops-ledger__bar-track" aria-hidden>
-                          <div className="esi-ops-ledger__bar-fill" style={{ width: `${line.pct}%` }} />
-                        </div>
-                        <p className="esi-ops-ledger__bar-detail">{line.detail}</p>
+              {raiseTab === "working" ? (
+                <>
+                  <p className="esi-ops-ledger__thesis">{seedPrep.thesis}</p>
+
+                  <div className="esi-ops-ledger__grid">
+                    <div>
+                      <p className="esi-ops-ledger__subhead">Raise ladder</p>
+                      <ul className="esi-ops-ledger__ladder">
+                        <li>
+                          <strong>Bootstrap</strong> {formatUsdFromCents(1_500_000)} · cover infra
+                          now
+                        </li>
+                        <li>
+                          <strong>Friends &amp; family</strong>{" "}
+                          {formatUsdFromCents(seedPrep.bridge_ask_cents)} · optional bridge
+                        </li>
+                        <li>
+                          <strong>Seed</strong> {formatUsdFromCents(seedPrep.seed_ask_cents)} on{" "}
+                          {formatUsdFromCents(seedPrep.seed_post_money_valuation_cents)} post · ≈
+                          {seedPrep.seed_equity_pct}% · {seedPrep.runway_months} mo
+                        </li>
+                      </ul>
+                      <p className="esi-ops-ledger__meta">
+                        Planning burn today ≈{" "}
+                        {formatUsdFromCents(seedPrep.current_monthly_burn_cents)}
+                        /mo. At 1,000 paid: lead share{" "}
+                        {formatUsdFromCents(seedPrep.lead_share_at_goal_cents)}/mo funded from MRR.
+                        Beta Stripe cash auto-posts to Revenue; Head Lead mark-paid posts payroll
+                        OPEX (paste receipt URL when paying).
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="esi-ops-ledger__subhead">YC SAFE application</p>
+                      <ul className="esi-ops-ledger__ladder">
+                        <li>
+                          <strong>Instrument</strong>{" "}
+                          {INSTRUMENT_LABELS[seedPrep.yc_safe.instrument]}
+                        </li>
+                        <li>
+                          <strong>Ask</strong> {formatUsdFromCents(seedPrep.yc_safe.ask_cents)} ·{" "}
+                          <strong>Valuation</strong>{" "}
+                          {formatUsdFromCents(seedPrep.yc_safe.post_money_valuation_cents)} ·{" "}
+                          <strong>~{seedPrep.yc_safe.equity_pct}%</strong> given up
+                        </li>
+                        <li>
+                          <strong>Status</strong>{" "}
+                          {SAFE_STATUS_LABELS[
+                            (summary?.seed_safe_status as SafeStatus) || seedPrep.yc_safe.status
+                          ]}{" "}
+                          — edit on the Seed milestone
+                        </li>
+                      </ul>
+                      <p className="esi-ops-ledger__meta">{seedPrep.yc_safe.notes}</p>
+                    </div>
+                  </div>
+
+                  <div className="esi-ops-ledger__grid">
+                    <div>
+                      <p className="esi-ops-ledger__subhead">
+                        Use of funds ({seedPrep.seed_ask_label})
+                      </p>
+                      <div className="esi-ops-ledger__bars">
+                        {seedPrep.use_of_funds.map((line) => (
+                          <div key={line.id} className="esi-ops-ledger__bar">
+                            <div className="esi-ops-ledger__bar-meta">
+                              <span className="esi-ops-ledger__bar-label">
+                                {line.label} · {line.pct}%
+                              </span>
+                              <span className="esi-ops-ledger__bar-value">
+                                {formatUsdFromCents(line.amount_cents)}
+                              </span>
+                            </div>
+                            <div className="esi-ops-ledger__bar-track" aria-hidden>
+                              <div
+                                className="esi-ops-ledger__bar-fill"
+                                style={{ width: `${line.pct}%` }}
+                              />
+                            </div>
+                            <p className="esi-ops-ledger__bar-detail">{line.detail}</p>
+                          </div>
+                        ))}
                       </div>
+                    </div>
+                  </div>
+
+                  <p className="esi-ops-ledger__subhead">Proof points before opening seed</p>
+                  <ul className="esi-ops-ledger__proof">
+                    {seedPrep.proof_points.map((p) => (
+                      <li key={p.id}>
+                        <strong>{p.label}</strong>
+                        <span>{p.target}</span>
+                        <em>{p.why}</em>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <ol className="esi-ops-ledger__ladder">
+                    {seedPrep.narrative.map((line) => (
+                      <li key={line.slice(0, 48)}>{line}</li>
+                    ))}
+                  </ol>
+                </>
+              ) : (
+                <>
+                  <p className="esi-ops-ledger__thesis">{ambitionRaise.thesis}</p>
+                  <p className="esi-ops-ledger__meta">{ambitionRaise.disclaimer}</p>
+
+                  <div className="esi-ops-ledger__ambition">
+                    {ambitionRaise.scenarios.map((scenario) => (
+                      <article
+                        key={scenario.id}
+                        className="esi-ops-ledger__ambition-card"
+                        aria-labelledby={`ambition-${scenario.id}`}
+                      >
+                        <p className="esi-ops-ledger__subhead">
+                          {AMBITION_ROUND_LABELS[scenario.round]} · {scenario.label}
+                        </p>
+                        <h3
+                          id={`ambition-${scenario.id}`}
+                          className="esi-ops-ledger__ambition-ask"
+                        >
+                          {scenario.tagline}
+                        </h3>
+                        <ul className="esi-ops-ledger__ladder">
+                          <li>
+                            <strong>Ask</strong> {formatUsdFromCents(scenario.ask_cents)}
+                          </li>
+                          <li>
+                            <strong>Post-money</strong>{" "}
+                            {formatUsdFromCents(scenario.post_money_valuation_cents)}
+                          </li>
+                          <li>
+                            <strong>Equity</strong> ~{scenario.equity_pct}% given up
+                          </li>
+                        </ul>
+
+                        <p className="esi-ops-ledger__subhead">Case for this valuation</p>
+                        <ol className="esi-ops-ledger__ladder">
+                          {scenario.case_for_valuation.map((line) => (
+                            <li key={line.slice(0, 56)}>{line}</li>
+                          ))}
+                        </ol>
+
+                        <p className="esi-ops-ledger__subhead">What the capital buys</p>
+                        <ul className="esi-ops-ledger__ladder">
+                          {scenario.what_capital_buys.map((line) => (
+                            <li key={line.slice(0, 48)}>{line}</li>
+                          ))}
+                        </ul>
+
+                        <p className="esi-ops-ledger__meta">
+                          <strong>Proof bar:</strong> {scenario.proof_bar}
+                        </p>
+                        <p className="esi-ops-ledger__meta">
+                          <strong>Comps frame:</strong> {scenario.comps_note}
+                        </p>
+                      </article>
                     ))}
                   </div>
-                </div>
-              </div>
-
-              <p className="esi-ops-ledger__subhead">Proof points before opening seed</p>
-              <ul className="esi-ops-ledger__proof">
-                {seedPrep.proof_points.map((p) => (
-                  <li key={p.id}>
-                    <strong>{p.label}</strong>
-                    <span>{p.target}</span>
-                    <em>{p.why}</em>
-                  </li>
-                ))}
-              </ul>
-
-              <ol className="esi-ops-ledger__ladder">
-                {seedPrep.narrative.map((line) => (
-                  <li key={line.slice(0, 48)}>{line}</li>
-                ))}
-              </ol>
+                </>
+              )}
             </section>
           ) : null}
 

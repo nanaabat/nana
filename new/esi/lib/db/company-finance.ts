@@ -1,5 +1,9 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import {
+  getAmbitionRaisePlan,
+  type AmbitionRaisePlan,
+} from "@/lib/finance/ambition-raise";
+import {
   getSeedPrepPlan,
   SAFE_INSTRUMENTS,
   SAFE_STATUSES,
@@ -200,6 +204,7 @@ export type FinanceDashboard = {
   revenue: CompanyRevenue[];
   summary: FinanceSummary;
   seed_prep: SeedPrepPlan;
+  ambition_raise: AmbitionRaisePlan;
 };
 
 const CATEGORY_SET = new Set<string>(EXPENSE_CATEGORIES);
@@ -864,5 +869,6 @@ export async function fetchFinanceDashboard(): Promise<FinanceDashboard> {
     revenue,
     summary: summarizeFinance(expenses, milestones, revenue),
     seed_prep: getSeedPrepPlan(),
+    ambition_raise: getAmbitionRaisePlan(),
   };
 }
