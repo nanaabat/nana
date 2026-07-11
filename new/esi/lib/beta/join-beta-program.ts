@@ -46,15 +46,9 @@ export const joinBetaProgram = {
   title: "Join Esi with us",
   lede: "You are on a short list to help end the frustration of losing a design and having to restart. We are building collaboration across design so work stays, teams stay in sync, and design gets closer to everyone. Book a one-hour kickoff next week (9am-9pm ET), choose your path, and we send your commitment.",
   storyCard: {
-    kicker: "The invite",
-    title: "Never lose work again",
-    sub: "Experiment. Experiment. Experiment.",
-    lines: [
-      { label: "Your kickoff", value: "one focused hour" },
-      { label: "Your path", value: "beta or head lead" },
-      { label: "When it crashes", value: "the line stays" },
-      { label: "What you shape", value: "the product" },
-    ],
+    kicker: "The pain",
+    quote: "Crash. Lost file. Start over.",
+    attr: "Founder, T",
   },
   applyCta: "Book your hour",
   emailLabel: "Your email",
@@ -74,7 +68,17 @@ export const joinBetaProgram = {
   betaTestTitle: "When will you test?",
   betaTestLede:
     "Pick the weekly hours that work for you. Commit to at least one hour. More is better.",
-  betaApplyCodeCta: "Send application",
+  inviteTitle: "Do you have a beta invite code?",
+  inviteLede:
+    "If you already have a code, go straight to checkout. If not, request one — we email it after we accept you.",
+  inviteHaveYes: "Yes, I have a code",
+  inviteHaveNo: "No — request a beta code",
+  inviteCodeLabel: "Your invite code",
+  inviteCodePlaceholder: "Paste your invite code",
+  inviteCheckoutCta: "Continue to checkout",
+  inviteRequestNote:
+    "Next: pick your test hours, send the request, and we email your beta code when you are accepted.",
+  betaApplyCodeCta: "Request beta code",
   confirmTitle: "Your commitment",
   confirmCta: "Send application",
   successTitle: "You are in",

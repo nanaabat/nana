@@ -1454,6 +1454,32 @@
   text-align: right;
 }
 
+.esi-story-card--quote {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-height: clamp(220px, 36vw, 320px);
+}
+
+.esi-story-card__quote {
+  margin: 0.5rem 0 0;
+  max-width: 18rem;
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: inherit;
+}
+
+.esi-story-card__attr {
+  margin: auto 0 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(29, 29, 31, 0.5);
+}
+
 .esi-head-lead__section {
   margin-top: clamp(3rem, 8vw, 4.5rem);
   max-width: 48rem;
