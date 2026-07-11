@@ -179,6 +179,25 @@ async function main() {
     process.exit(1);
   }
 
+  const sk = resolveValue("STRIPE_SECRET_KEY")?.trim() || "";
+  const pk = resolveValue("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY")?.trim() || "";
+  if (sk && pk) {
+    const skLive = sk.startsWith("sk_live_");
+    const pkLive = pk.startsWith("pk_live_");
+    if (skLive !== pkLive) {
+      console.error(
+        "REFUSING SYNC: STRIPE_SECRET_KEY and NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY must both be live or both test.",
+      );
+      process.exit(1);
+    }
+    if (!skLive || !pkLive) {
+      console.error(
+        "REFUSING SYNC: esi-main / tryesi.com requires sk_live_ + pk_live_ Stripe keys (got test keys).",
+      );
+      process.exit(1);
+    }
+  }
+
   console.log(`Done synced ${synced} vars to esi-main (production + preview).`);
 }
 

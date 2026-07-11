@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { loadStripe, type StripeElementsOptions } from "@stripe/stripe-js";
 import {
   Elements,
@@ -11,6 +12,7 @@ import {
 import type { BillingCycle } from "@/lib/pricing/tiers";
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
+const SUCCESS_PATH = "/account/plan?checkout=success";
 
 type CheckoutPaymentFormProps = {
   inviteCode: string;
@@ -24,15 +26,18 @@ type CheckoutPaymentFormProps = {
 
 function PaymentFormInner({
   userEmail,
+  subscriptionId,
   onError,
   onRequestHostedCheckout,
 }: {
   userEmail?: string | null;
+  subscriptionId?: string | null;
   onError: (message: string) => void;
   onRequestHostedCheckout?: () => void;
 }) {
   const stripe = useStripe();
   const elements = useElements();
+  const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
@@ -40,8 +45,8 @@ function PaymentFormInner({
     if (!stripe || !elements) return;
 
     setSubmitting(true);
-    const returnUrl = `${window.location.origin}/billing?checkout=success`;
-    const { error } = await stripe.confirmPayment({
+    const returnUrl = `${window.location.origin}${SUCCESS_PATH}`;
+    const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: {
         return_url: returnUrl,
@@ -53,12 +58,34 @@ function PaymentFormInner({
             }
           : {}),
       },
+      redirect: "if_required",
     });
 
     if (error) {
       onError(error.message ?? "Payment failed");
       setSubmitting(false);
+      return;
     }
+
+    // Frictionless cards may succeed without a redirect fulfill then unlock.
+    if (paymentIntent?.status === "succeeded" || paymentIntent?.status === "processing") {
+      try {
+        await fetch("/api/billing/fulfill", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subscription_id: subscriptionId || undefined,
+          }),
+        });
+      } catch {
+        // plan page will poll / fulfill again
+      }
+      router.push(SUCCESS_PATH);
+      return;
+    }
+
+    setSubmitting(false);
   }
 
   return (
@@ -106,6 +133,7 @@ export function CheckoutPaymentForm({
   onRequestHostedCheckout,
 }: CheckoutPaymentFormProps) {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const stripePromise = useMemo(
     () => (publishableKey ? loadStripe(publishableKey) : null),
@@ -119,7 +147,6 @@ export function CheckoutPaymentForm({
       return;
     }
 
-    // Live publishable key must be used for tryesi.com real-card checkout.
     if (
       typeof window !== "undefined" &&
       /\.tryesi\.com$|^tryesi\.com$/i.test(window.location.hostname) &&
@@ -135,6 +162,7 @@ export function CheckoutPaymentForm({
     async function createIntent() {
       setLoading(true);
       setClientSecret(null);
+      setSubscriptionId(null);
       try {
         const res = await fetch("/api/billing/checkout", {
           method: "POST",
@@ -157,6 +185,9 @@ export function CheckoutPaymentForm({
         }
         if (data.client_secret) {
           setClientSecret(data.client_secret);
+          setSubscriptionId(
+            typeof data.subscription_id === "string" ? data.subscription_id : null
+          );
         } else {
           onError("Payment form unavailable");
         }
@@ -215,6 +246,7 @@ export function CheckoutPaymentForm({
     <Elements stripe={stripePromise} options={options}>
       <PaymentFormInner
         userEmail={userEmail}
+        subscriptionId={subscriptionId}
         onError={onError}
         onRequestHostedCheckout={onRequestHostedCheckout}
       />
