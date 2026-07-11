@@ -97,6 +97,10 @@ export function BetaIntroScheduler({
   const grouped = useMemo(() => groupSlotsByDay(slots), [slots]);
 
   async function pickSlot(slot: Slot) {
+    if (!email.trim()) {
+      setError(betaProgramCopy.calendarNeedEmail);
+      return;
+    }
     setError(null);
     setHolding(true);
     try {
@@ -110,7 +114,23 @@ export function BetaIntroScheduler({
           bookingKind,
         }),
       });
-      const data = await res.json();
+      let data: {
+        message?: string;
+        error?: string;
+        code?: string;
+        booking?: {
+          id?: string;
+          startsAt?: string;
+          endsAt?: string;
+          hostEmail?: string;
+        };
+      } = {};
+      try {
+        data = (await res.json()) as typeof data;
+      } catch {
+        setError(`Could not reserve that time (HTTP ${res.status}). Try another slot.`);
+        return;
+      }
       if (!res.ok) {
         setError(
           data.message ??
@@ -177,17 +197,15 @@ export function BetaIntroScheduler({
     );
   }
 
-  if (loading || holding) {
+  if (loading) {
     return (
       <div className="esi-beta-scheduler esi-beta-scheduler--loading" aria-busy="true">
-        <p className="esi-beta-program__hint">
-          {holding ? "Reserving that time…" : betaProgramCopy.calendarLoading}
-        </p>
+        <p className="esi-beta-program__hint">{betaProgramCopy.calendarLoading}</p>
       </div>
     );
   }
 
-  if (error && !slots.length) {
+  if (error && !slots.length && !holding) {
     return (
       <div className="esi-beta-scheduler">
         <p className="esi-beta-program__alert">{error}</p>
@@ -198,13 +216,15 @@ export function BetaIntroScheduler({
     );
   }
 
-  if (!slots.length) {
+  if (!slots.length && !holding) {
     return <p className="esi-beta-program__hint">{betaProgramCopy.calendarEmpty}</p>;
   }
 
   return (
     <div className="esi-beta-scheduler">
-      <p className="esi-beta-program__hint esi-beta-scheduler__pick-label">{betaProgramCopy.calendarPick}</p>
+      <p className="esi-beta-program__hint esi-beta-scheduler__pick-label">
+        {holding ? "Reserving that time…" : betaProgramCopy.calendarPick}
+      </p>
       {error ? <p className="esi-beta-program__error">{error}</p> : null}
       {[...grouped.entries()].map(([day, daySlots]) => (
         <div key={day} className="esi-beta-scheduler__day">
