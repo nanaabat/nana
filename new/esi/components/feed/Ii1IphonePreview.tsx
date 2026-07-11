@@ -63,8 +63,8 @@ export function Ii1IphonePreview() {
       <div className="ii1-phone-stage__copy">
         <h1>II.I · iPhone</h1>
         <p>
-          Phone-first shell — top bar, bottom tabs (Home · Search · Create · Activity · Profile),
-          image search with expand.
+          Phone-first shell — top bar, bottom tabs (Home · Search · Create · Activity · Profile).
+          Expand any design to fork it into your own Time Machine vault — GitHub-style, for process.
         </p>
         <div className="ii1-phone-stage__links">
           <Link href="/explore">Open live feed</Link>
