@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+/**
+ * Copy ESI_RESEND_API_KEY + ESI_EMAIL_FROM from esi-test → esi-main on Vercel.
+ * Uses VERCEL_TOKEN + project ids from env / vercel-*.project.json.
+ * Never prints secret values.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function loadMeta(name) {
+  const file = path.join(__dirname, "..", name);
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+const TOKEN = process.env.VERCEL_TOKEN?.trim();
+if (!TOKEN) {
+  console.error("Missing VERCEL_TOKEN");
+  process.exit(1);
+}
+
+const mainMeta = loadMeta("vercel-esi-main.project.json");
+const testMeta = loadMeta("vercel-esi-test.project.json");
+
+const MAIN_ID = process.env.VERCEL_PROJECT_ID_ESI_MAIN?.trim() || mainMeta.projectId;
+const TEST_ID = process.env.VERCEL_PROJECT_ID_ESI_TEST?.trim() || testMeta.projectId;
+const TEAM_ID =
+  process.env.VERCEL_ORG_ID?.trim() || mainMeta.orgId || testMeta.orgId;
+
+const KEYS = ["ESI_RESEND_API_KEY", "ESI_EMAIL_FROM"];
+const DEFAULTS = {
+  ESI_EMAIL_FROM: "Esi <admin@tryesi.com>",
+};
+
+async function listEnv(projectId) {
+  const url = `https://api.vercel.com/v9/projects/${projectId}/env?teamId=${TEAM_ID}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` } });
+  if (!res.ok) throw new Error(`list ${projectId} failed: ${res.status}`);
+  return (await res.json()).envs ?? [];
+}
+
+async function readEnvValue(projectId, envId) {
+  const url = `https://api.vercel.com/v1/env/${envId}?teamId=${TEAM_ID}&decrypt=true`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` } });
+  if (!res.ok) {
+    // Fallback older decrypt path
+    const url2 = `https://api.vercel.com/v9/projects/${projectId}/env/${envId}?teamId=${TEAM_ID}`;
+    const res2 = await fetch(url2, { headers: { Authorization: `Bearer ${TOKEN}` } });
+    if (!res2.ok) throw new Error(`read env failed: ${res.status}/${res2.status}`);
+    const j2 = await res2.json();
+    return j2.value ?? j2.decryptedValue ?? "";
+  }
+  const j = await res.json();
+  return j.value ?? j.decryptedValue ?? "";
+}
+
+async function upsertEnv(projectId, key, value) {
+  const existing = (await listEnv(projectId)).filter((e) => e.key === key);
+  for (const row of existing) {
+    const del = await fetch(
+      `https://api.vercel.com/v9/projects/${projectId}/env/${row.id}?teamId=${TEAM_ID}`,
+      { method: "DELETE", headers: { Authorization: `Bearer ${TOKEN}` } },
+    );
+    if (!del.ok) throw new Error(`delete ${key} failed: ${del.status}`);
+  }
+  const res = await fetch(
+    `https://api.vercel.com/v10/projects/${projectId}/env?teamId=${TEAM_ID}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        key,
+        value,
+        type: "encrypted",
+        target: ["production", "preview"],
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`upsert ${key} failed: ${res.status} ${await res.text()}`);
+}
+
+async function main() {
+  const testEnvs = await listEnv(TEST_ID);
+  const mainEnvs = await listEnv(MAIN_ID);
+
+  console.log("esi-test has RESEND", testEnvs.some((e) => e.key === "ESI_RESEND_API_KEY"));
+  console.log("esi-test has FROM", testEnvs.some((e) => e.key === "ESI_EMAIL_FROM"));
+  console.log("esi-main has RESEND", mainEnvs.some((e) => e.key === "ESI_RESEND_API_KEY"));
+  console.log("esi-main has FROM", mainEnvs.some((e) => e.key === "ESI_EMAIL_FROM"));
+
+  let copied = 0;
+  for (const key of KEYS) {
+    const testRow = testEnvs.find((e) => e.key === key);
+    let value = "";
+    if (testRow) {
+      value = (await readEnvValue(TEST_ID, testRow.id)).trim();
+    }
+    if (!value && DEFAULTS[key]) value = DEFAULTS[key];
+    if (!value) {
+      console.log(`skip ${key} (no value on esi-test and no default)`);
+      continue;
+    }
+    await upsertEnv(MAIN_ID, key, value);
+    console.log(`synced ${key} → esi-main`);
+    copied += 1;
+  }
+
+  if (copied === 0) {
+    console.error(
+      "Nothing to sync. Create a Resend API key and set ESI_RESEND_API_KEY on esi-test or as GitHub secret ESI_MAIN_ESI_RESEND_API_KEY.",
+    );
+    process.exit(1);
+  }
+  console.log(`Done. Copied/set ${copied} env var(s) on esi-main.`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
