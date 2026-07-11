@@ -1,7 +1,7 @@
 /**
  * Light theme for dark-first marketing surfaces:
  * careers, join-beta, beta-leads, enterprise, contact-sales, head-lead,
- * and company ledger (/q8n4x2 — careers shell + ops-ledger chrome).
+ * team notes (/time-travel), changelog, legal, and company ledger (/q8n4x2).
  * Dark mode CSS stays as-is; these overrides only apply under data-esi-theme="light".
  */
 
@@ -392,6 +392,91 @@ html[data-esi-theme="light"] {
   .esi-changelog-index__link,
   .esi-legal-article .esi-careers-role__prose a {
     color: var(--esi-signature, #ff5722);
+  }
+
+  .esi-changelog-index__foot,
+  .esi-legal-index__foot {
+    border-top-color: rgba(0, 0, 0, 0.08);
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  .esi-changelog-article__era,
+  .esi-changelog-article__date {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  /* ─── Team notes articles (/time-travel/[slug]) ─── */
+  .esi-team-note__tag {
+    border-color: rgba(0, 0, 0, 0.12);
+    color: rgba(29, 29, 31, 0.55);
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  .esi-team-note__date,
+  .esi-team-note__teaser {
+    color: rgba(29, 29, 31, 0.55);
+  }
+
+  .esi-team-note__title {
+    color: #1d1d1f;
+  }
+
+  .esi-team-note__prose {
+    color: rgba(29, 29, 31, 0.88);
+  }
+
+  .esi-team-note__building {
+    border-color: rgba(0, 0, 0, 0.08);
+    background:
+      linear-gradient(145deg, rgba(255, 87, 34, 0.06) 0%, transparent 45%),
+      #f5f5f7;
+  }
+
+  .esi-team-note__building h2 {
+    color: rgba(29, 29, 31, 0.5);
+  }
+
+  .esi-team-note__building ul {
+    color: rgba(29, 29, 31, 0.82);
+  }
+
+  .esi-team-note__community {
+    border-color: rgba(255, 87, 34, 0.28);
+    background:
+      linear-gradient(145deg, rgba(255, 87, 34, 0.1) 0%, transparent 55%),
+      #f5f5f7;
+  }
+
+  .esi-team-note__community-copy {
+    color: rgba(29, 29, 31, 0.82);
+  }
+
+  .esi-team-note__cta {
+    background: #1d1d1f;
+    color: #ffffff;
+  }
+
+  .esi-team-note__cta:hover {
+    background: #000000;
+  }
+
+  .esi-team-note__cta-secondary {
+    border-color: rgba(0, 0, 0, 0.14);
+    color: #1d1d1f;
+    background: #ffffff;
+  }
+
+  .esi-team-note__cta-secondary:hover {
+    border-color: rgba(0, 0, 0, 0.28);
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  .esi-careers-page__sidebar-link:not(.esi-careers-page__sidebar-link--active) {
+    color: rgba(29, 29, 31, 0.55);
+  }
+
+  .esi-careers-page__sidebar-link:not(.esi-careers-page__sidebar-link--active):hover {
+    color: #1d1d1f;
   }
 
   /* ─── Enterprise story + close (were still near-white from dark CSS) ─── */
