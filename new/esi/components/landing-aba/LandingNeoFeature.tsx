@@ -61,7 +61,8 @@ export function LandingNeoFeature() {
       updateProgress();
       /* Always honor deep-link — even on fresh load (otherwise hash lands on a blank intro frame). */
       if (window.location.hash === "#neo-compare" || window.location.hash === "#story-fork") {
-        scrollToBeat(isLandingFreshLoad() ? 0.22 : 0.68);
+        /* Mid-scrub so the purple-screen story is visibly on (not blank intro / compare). */
+        scrollToBeat(isLandingFreshLoad() ? 0.38 : 0.42);
       }
     };
     run();
