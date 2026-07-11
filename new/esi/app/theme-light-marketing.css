@@ -789,6 +789,15 @@ html[data-esi-theme="light"] {
     color: #1d1d1f;
   }
 
+  .esi-ops-ledger__ambition-card {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.02);
+  }
+
+  .esi-ops-ledger__ambition-ask {
+    color: #1d1d1f;
+  }
+
   .esi-ops-ledger__row-cta {
     color: rgba(29, 29, 31, 0.55);
   }
