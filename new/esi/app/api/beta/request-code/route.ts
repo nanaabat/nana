@@ -154,16 +154,15 @@ export async function POST(request: Request) {
     kickoffLabel: formatKickoff(booking.starts_at),
   });
 
-  if (booked.created) {
-    void sendBetaIntroBookingNotify({
-      applicantEmail: booking.applicant_email,
-      startsAt: booking.starts_at,
-      endsAt: booking.ends_at,
-      hostEmail: booking.host_email,
-      bookingId: booking.id,
-      kindLabel: "Beta intro",
-    }).catch(() => undefined);
-  }
+  // Admin: meeting scheduled — always on successful submit.
+  void sendBetaIntroBookingNotify({
+    applicantEmail: booking.applicant_email,
+    startsAt: booking.starts_at,
+    endsAt: booking.ends_at,
+    hostEmail: booking.host_email,
+    bookingId: booking.id,
+    kindLabel: "Beta intro",
+  }).catch(() => undefined);
 
   const result = await insertBetaCodeRequest({
     email,

@@ -193,16 +193,15 @@ export async function POST(request: Request) {
   });
   const smsSent = sms.ok;
 
-  if (booked.created) {
-    void sendBetaIntroBookingNotify({
-      applicantEmail: booking.applicant_email,
-      startsAt: booking.starts_at,
-      endsAt: booking.ends_at,
-      hostEmail: booking.host_email,
-      bookingId: booking.id,
-      kindLabel: "Warm join kickoff",
-    }).catch(() => undefined);
-  }
+  // Admin: meeting scheduled (image 1) — always on successful submit.
+  void sendBetaIntroBookingNotify({
+    applicantEmail: booking.applicant_email,
+    startsAt: booking.starts_at,
+    endsAt: booking.ends_at,
+    hostEmail: booking.host_email,
+    bookingId: booking.id,
+    kindLabel: role === "beta" ? "Beta kickoff" : "Warm join kickoff",
+  }).catch(() => undefined);
 
   const inserted = await insertBetaWarmJoin({
     name,
