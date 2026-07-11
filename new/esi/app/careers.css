@@ -350,36 +350,78 @@
   color: #f5f5f7;
 }
 
-/* Founder story */
+/* Founder story teaser (after roles) */
 
-.esi-careers-founder {
-  max-width: 42rem;
-  margin: clamp(3.5rem, 9vw, 5.5rem) 0 clamp(3rem, 8vw, 4.5rem);
+.esi-careers-founder-teaser {
+  margin-top: clamp(3.5rem, 9vw, 5.5rem);
   padding-top: clamp(2.5rem, 6vw, 3.5rem);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.esi-careers-founder__title {
-  margin: 0 0 1.5rem;
-  font-size: 1.125rem;
+.esi-careers-founder-teaser__kicker {
+  margin: 0 0 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.esi-founder-quote-card__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 16px;
+  outline: none;
+}
+
+.esi-founder-quote-card__link:hover .esi-careers-hero-grid__visual-frame,
+.esi-founder-quote-card__link:hover .esi-enterprise-hero-grid__visual-frame,
+.esi-founder-quote-card__link:focus-visible .esi-careers-hero-grid__visual-frame,
+.esi-founder-quote-card__link:focus-visible .esi-enterprise-hero-grid__visual-frame {
+  border-color: rgba(255, 87, 34, 0.45);
+}
+
+.esi-founder-quote-card__link:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 87, 34, 0.45);
+}
+
+.esi-founder-quote-card__quote {
+  position: relative;
+  z-index: 1;
+  margin: 0.35rem 0 auto;
+  max-width: 22rem;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
   color: #f5f5f7;
 }
 
-.esi-careers-founder__prose {
-  font-size: clamp(1rem, 1.7vw, 1.0625rem);
-  line-height: 1.7;
-  color: rgba(245, 245, 247, 0.88);
+.esi-founder-quote-card.is-live .esi-founder-quote-card__quote {
+  animation: esi-founder-quote-in 0.55s ease both;
 }
 
-.esi-careers-founder__prose p {
-  margin: 0 0 1.15rem;
+@keyframes esi-founder-quote-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.esi-careers-founder__prose p:last-child {
-  margin-bottom: 0;
+.esi-founder-story-page__prose p:last-child {
   font-weight: 500;
   color: #f5f5f7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esi-founder-quote-card.is-live .esi-founder-quote-card__quote {
+    animation: none;
+  }
 }
 
 /* Role list */

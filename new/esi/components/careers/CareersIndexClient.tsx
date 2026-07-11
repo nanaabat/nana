@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CareersHeroVisual } from "@/components/careers/CareersHeroVisual";
+import { FounderQuoteCard } from "@/components/careers/FounderQuoteCard";
 import {
   careersFounderStory,
   careersHero,
@@ -19,6 +20,7 @@ export function CareersIndexClient() {
   const [location, setLocation] = useState<CareersLocation | "All locations">("All locations");
 
   const roles = useMemo(() => filterCareersRoles(team, location), [team, location]);
+  const teaser = careersFounderStory.teaser;
 
   return (
     <>
@@ -36,21 +38,6 @@ export function CareersIndexClient() {
         </div>
         <CareersHeroVisual />
       </div>
-
-      <section
-        id="founder-story"
-        className="esi-careers-founder"
-        aria-labelledby="careers-founder-heading"
-      >
-        <h2 id="careers-founder-heading" className="esi-careers-founder__title">
-          {careersFounderStory.title}
-        </h2>
-        <div className="esi-careers-founder__prose">
-          {careersFounderStory.paragraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-        </div>
-      </section>
 
       <section
         id="open-roles"
@@ -119,6 +106,38 @@ export function CareersIndexClient() {
         <p className="esi-careers-roles__count" aria-live="polite">
           {roles.length} of {careersRoles.length} roles
         </p>
+      </section>
+
+      <section
+        id="founder-story"
+        className="esi-careers-founder-teaser"
+        aria-labelledby="careers-founder-heading"
+      >
+        <div className="esi-careers-hero-grid">
+          <div className="esi-careers-hero-grid__copy">
+            <p className="esi-careers-founder-teaser__kicker">{careersFounderStory.title}</p>
+            <h2 id="careers-founder-heading" className="esi-careers-hero-grid__line">
+              {teaser.line}
+            </h2>
+            <p className="esi-careers-hero-grid__body">{teaser.body}</p>
+            <p className="esi-careers-hero-grid__invite">{teaser.invite}</p>
+            <Link href={careersFounderStory.href} className="esi-careers-hero-grid__cta">
+              {teaser.cta}
+              <span aria-hidden> →</span>
+            </Link>
+          </div>
+          <Link
+            href={careersFounderStory.href}
+            className="esi-founder-quote-card__link"
+            aria-label="Read the full founder story"
+          >
+            <FounderQuoteCard
+              quotes={careersFounderStory.careersQuotes}
+              caption={teaser.visualCaption}
+              variant="careers"
+            />
+          </Link>
+        </div>
       </section>
     </>
   );

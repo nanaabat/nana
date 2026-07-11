@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { EnterpriseHeroVisual } from "@/components/enterprise/EnterpriseHeroVisual";
+import { FounderQuoteCard } from "@/components/careers/FounderQuoteCard";
+import { careersFounderStory } from "@/lib/careers/careers-content";
 import {
   enterpriseChapters,
   enterpriseClosing,
@@ -16,12 +17,22 @@ export function EnterprisePageView() {
           <p className="esi-enterprise-hero-grid__body">{enterpriseHero.body}</p>
           <p className="esi-enterprise-hero-grid__body">{enterpriseHero.closing}</p>
           <p className="esi-enterprise-hero-grid__invite">{enterpriseHero.invite}</p>
-          <a href="#enterprise-story" className="esi-enterprise-hero-grid__cta">
+          <Link href={careersFounderStory.href} className="esi-enterprise-hero-grid__cta">
             Read the story
             <span aria-hidden> →</span>
-          </a>
+          </Link>
         </div>
-        <EnterpriseHeroVisual />
+        <Link
+          href={careersFounderStory.href}
+          className="esi-founder-quote-card__link"
+          aria-label="Read the full founder story"
+        >
+          <FounderQuoteCard
+            quotes={[careersFounderStory.enterpriseQuote]}
+            caption="Founder · collaborate across tools"
+            variant="enterprise"
+          />
+        </Link>
       </div>
 
       <section
