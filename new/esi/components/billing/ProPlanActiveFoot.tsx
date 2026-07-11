@@ -8,12 +8,14 @@ type ProPlanActiveFootProps = {
   subscription: SubscriptionSummary | null;
   checkoutSuccess?: boolean;
   activating?: boolean;
+  timedOut?: boolean;
 };
 
 export function ProPlanActiveFoot({
   subscription,
   checkoutSuccess,
   activating,
+  timedOut,
 }: ProPlanActiveFootProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +43,10 @@ export function ProPlanActiveFoot({
       {activating || (checkoutSuccess && !subscription?.active) ? (
         <p className="esi-pricing__billing-notice esi-pricing__billing-notice--success">
           {activating
-            ? "Payment received Pro is activating. Studio unlocks in a moment."
-            : "Payment received Pro is active. Studio and Echo are unlocked."}
+            ? "Payment received Pro is activating. Studio and Echo unlock in a moment."
+            : timedOut
+              ? "Still confirming payment. Refresh this page or open Echo in a minute."
+              : "Payment received Pro is active. Studio and Echo are unlocked."}
         </p>
       ) : null}
 
@@ -54,7 +58,7 @@ export function ProPlanActiveFoot({
 
       {checkoutSuccess ? (
         <Link href="/echo?checkout=success" className="esi-pricing__cta esi-pricing__cta--primary">
-          Go to your dashboard set up Echo
+          Set up Echo
         </Link>
       ) : (
         <Link href="/studio" className="esi-pricing__cta esi-pricing__cta--primary">

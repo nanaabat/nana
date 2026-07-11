@@ -68,6 +68,21 @@ async function fetchStripeConfigured(base) {
   return Boolean(json.stripeConfigured);
 }
 
+async function fetchBillingConfig(base) {
+  const res = await fetch(`${base}/api/billing/config`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`billing config HTTP ${res.status}`);
+  return res.json();
+}
+
+function isTryesiProductionHost(base) {
+  try {
+    const host = new URL(base).hostname;
+    return host === "tryesi.com" || host === "www.tryesi.com" || host === "p4x2q8.tryesi.com";
+  } catch {
+    return false;
+  }
+}
+
 async function main() {
   const { testBase, previewBase, allowPreviewAhead } = parseArgs(process.argv.slice(2));
   const test = normalizeBase(testBase);
@@ -132,7 +147,27 @@ async function main() {
     ok = false;
   }
 
-  for (const path of PATHS) {
+  if (isTryesiProductionHost(preview)) {
+    try {
+      const cfg = await fetchBillingConfig(preview);
+      console.log(
+        `Billing config preview: mode=${cfg.keyMode || "?"} pub=${cfg.publishableMode || "?"} ok=${cfg.billingEnvOk}`,
+      );
+      if (cfg.keyMode !== "live" || cfg.publishableMode !== "live" || cfg.billingEnvOk === false) {
+        console.error(
+          "FAIL: tryesi production hosts must use matching live Stripe keys (sk_live + pk_live).",
+        );
+        ok = false;
+      } else {
+        console.log("OK: preview Stripe keys are live");
+      }
+    } catch (err) {
+      console.error(`FAIL: billing config ${err.message}`);
+      ok = false;
+    }
+  }
+
+  for (const path of ["/checkout", ...PATHS]) {
     try {
       const testStatus = await fetchStatus(test, path);
       const previewStatus = await fetchStatus(preview, path);

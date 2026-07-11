@@ -247,7 +247,7 @@ export async function createBetaCheckoutSession(params: {
     const session = await stripe.checkout.sessions.create({
       ...common,
       ui_mode: "embedded",
-      return_url: appUrl("/echo?checkout=success&session_id={CHECKOUT_SESSION_ID}"),
+      return_url: appUrl("/account/plan?checkout=success&session_id={CHECKOUT_SESSION_ID}"),
     });
 
     await trackCheckoutStarted({ userId: params.userId, invite, billingCycle: cycle });
@@ -260,7 +260,7 @@ export async function createBetaCheckoutSession(params: {
 
   const session = await stripe.checkout.sessions.create({
     ...common,
-    success_url: appUrl("/echo?checkout=success"),
+    success_url: appUrl("/account/plan?checkout=success"),
     cancel_url: appUrl(
       buildCheckoutPath({
         cycle: params.billingCycle ?? "monthly",
@@ -350,6 +350,23 @@ export async function createBetaSubscriptionIntent(params: {
     address: stripeAddress,
     existingCustomerId: existing?.stripe_customer_id ?? null,
   });
+
+  // Drop leftover incomplete attempts so the customer isn't stuck with
+  // dozens of abandoned Payment Element intents from prior checkouts.
+  try {
+    const incompletes = await stripe.subscriptions.list({
+      customer: customerId,
+      status: "incomplete",
+      limit: 20,
+    });
+    await Promise.all(
+      incompletes.data.map((sub) =>
+        stripe.subscriptions.cancel(sub.id).catch(() => null)
+      )
+    );
+  } catch {
+    // best-effort cleanup
+  }
 
   const subscription = await stripe.subscriptions.create({
     customer: customerId,
@@ -478,6 +495,53 @@ async function syncSubscriptionFromStripe(
   });
 }
 
+/**
+ * Pull the user's Stripe subscription and sync DB + redeem invite.
+ * Used after Payment Element success so beta unlocks even if the webhook is slow.
+ */
+export async function fulfillUserPaidSubscription(params: {
+  userId: string;
+  subscriptionId?: string | null;
+}): Promise<{ active: boolean; status: SubscriptionStatus | null }> {
+  const stripe = getStripe();
+  const existing = await fetchUserSubscription(params.userId);
+  let subscriptionId =
+    params.subscriptionId?.trim() || existing?.stripe_subscription_id || null;
+
+  if (!subscriptionId && existing?.stripe_customer_id) {
+    const listed = await stripe.subscriptions.list({
+      customer: existing.stripe_customer_id,
+      status: "all",
+      limit: 10,
+    });
+    const preferred =
+      listed.data.find((s) => s.status === "active" || s.status === "trialing") ||
+      listed.data.find((s) => s.status === "incomplete") ||
+      listed.data[0];
+    subscriptionId = preferred?.id ?? null;
+  }
+
+  if (!subscriptionId) {
+    return { active: false, status: existing?.status ?? null };
+  }
+
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  await syncSubscriptionFromStripe(subscription, params.userId);
+
+  const inviteCodeId = subscription.metadata.invite_code_id;
+  const status = mapStripeSubscriptionStatus(subscription.status);
+  const active = status === "active" || status === "trialing";
+  if (active && inviteCodeId) {
+    try {
+      await redeemInviteCode(inviteCodeId, params.userId);
+    } catch {
+      // already redeemed
+    }
+  }
+
+  return { active, status };
+}
+
 export async function handleStripeWebhook(
   rawBody: string,
   signature: string
@@ -516,6 +580,28 @@ export async function handleStripeWebhook(
         invite_code_id: inviteCodeId ?? null,
         subscription_status: subscription.status,
       });
+      break;
+    }
+    case "payment_intent.succeeded": {
+      // Belt-and-suspenders for Payment Element: invoice.paid usually fires first,
+      // but syncing here covers delayed invoice webhooks.
+      const pi = event.data.object as Stripe.PaymentIntent;
+      const invoiceId =
+        typeof pi.invoice === "string" ? pi.invoice : pi.invoice?.id ?? null;
+      if (!invoiceId) break;
+      const invoice = await stripe.invoices.retrieve(invoiceId);
+      if (!invoice.subscription) break;
+      const subscription = await stripe.subscriptions.retrieve(String(invoice.subscription));
+      const userId = subscription.metadata.user_id;
+      await syncSubscriptionFromStripe(subscription, userId);
+      const inviteCodeId = subscription.metadata.invite_code_id;
+      if (userId && inviteCodeId && (subscription.status === "active" || subscription.status === "trialing")) {
+        try {
+          await redeemInviteCode(inviteCodeId, userId);
+        } catch {
+          // already redeemed
+        }
+      }
       break;
     }
     case "invoice.paid": {

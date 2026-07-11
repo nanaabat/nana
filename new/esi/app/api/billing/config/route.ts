@@ -1,6 +1,20 @@
 import { jsonOk } from "@/lib/api/http-error";
+import {
+  assertBillingEnvForCheckout,
+  isProductionBillingHost,
+  stripeKeyMode,
+} from "@/lib/billing/checkout-guards";
 import { isStripeConfigured } from "@/lib/billing/stripe";
+import { env } from "@/config/env";
 
 export async function GET(request: Request) {
-  return jsonOk(request, { stripeConfigured: isStripeConfigured() });
+  const guard = assertBillingEnvForCheckout();
+  return jsonOk(request, {
+    stripeConfigured: isStripeConfigured(),
+    keyMode: stripeKeyMode(env.STRIPE_SECRET_KEY),
+    publishableMode: stripeKeyMode(env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY),
+    productionHost: isProductionBillingHost(),
+    billingEnvOk: guard.ok,
+    ...(guard.ok ? {} : { billingEnvCode: guard.code }),
+  });
 }

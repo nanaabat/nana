@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProPlanActiveFoot } from "@/components/billing/ProPlanActiveFoot";
+import { useSubscriptionActivation } from "@/hooks/useSubscriptionActivation";
 import {
   buildCheckoutPath,
   checkoutPathForTier,
@@ -128,10 +129,13 @@ export function BillingPlanGrid({
   initialInviteCode = "",
 }: BillingPlanGridProps) {
   const router = useRouter();
-  const [activating, setActivating] = useState(checkoutSuccess && !subscription?.active);
+  const { activating, active: activated, timedOut } = useSubscriptionActivation({
+    checkoutSuccess,
+    initiallyActive: Boolean(subscription?.active),
+  });
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [columnId, setColumnId] = useState<PricingColumnId>(
-    subscription?.active ? "individual" : "free",
+    subscription?.active || activated ? "individual" : "free",
   );
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
     free: "free",
@@ -141,34 +145,12 @@ export function BillingPlanGrid({
   });
 
   useEffect(() => {
-    if (!checkoutSuccess || subscription?.active) {
-      setActivating(false);
-      return;
+    if (subscription?.active || activated) {
+      setColumnId("individual");
     }
+  }, [subscription?.active, activated]);
 
-    setActivating(true);
-    let attempts = 0;
-    const interval = window.setInterval(async () => {
-      attempts += 1;
-      try {
-        const res = await fetch("/api/billing/status", { credentials: "include", cache: "no-store" });
-        if (!res.ok) return;
-        const data = (await res.json()) as { subscription?: SubscriptionSummary | null };
-        if (data.subscription?.active) {
-          setActivating(false);
-          router.refresh();
-          window.clearInterval(interval);
-        }
-      } catch {
-        // keep polling briefly after Stripe redirect
-      }
-      if (attempts >= 15) window.clearInterval(interval);
-    }, 2000);
-
-    return () => window.clearInterval(interval);
-  }, [checkoutSuccess, subscription?.active, router]);
-
-  const proActive = Boolean(subscription?.active || checkoutSuccess);
+  const proActive = Boolean(subscription?.active || activated || checkoutSuccess);
   const column = pricingColumns.find((c) => c.id === columnId)!;
   const tierId = selected[columnId];
   const tier = pricingTiers[tierId];
@@ -405,6 +387,7 @@ export function BillingPlanGrid({
                     subscription={subscription}
                     checkoutSuccess={checkoutSuccess}
                     activating={activating}
+                    timedOut={timedOut}
                   />
                 ) : resolveCta && "disabled" in resolveCta && resolveCta.disabled ? (
                   <span className="esi-billing-panel__cta esi-billing-panel__cta--current" aria-disabled="true">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { RhinoConnectWizard } from "@/components/rhino/RhinoConnectWizard";
+import { useSubscriptionActivation } from "@/hooks/useSubscriptionActivation";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
 type EchoStatus = {
@@ -42,13 +43,18 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
   const [session, setSession] = useState<OooSessionPayload | null>(null);
   const [sessionLoading, setSessionLoading] = useState(false);
 
+  const { activating, active: subActive, timedOut } = useSubscriptionActivation({
+    checkoutSuccess,
+    initiallyActive: false,
+  });
+
   useEffect(() => {
     if (openFromUrl || checkoutSuccess || defaultSetupOpen) setSetupOpen(true);
   }, [openFromUrl, checkoutSuccess, defaultSetupOpen]);
 
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
+    async function loadStatus() {
       try {
         const res = await fetch("/api/echo/status", { credentials: "include", cache: "no-store" });
         if (!res.ok) {
@@ -63,11 +69,12 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
       } catch {
         if (!cancelled) setLoadError(true);
       }
-    })();
+    }
+    void loadStatus();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [subActive, activating]);
 
   useEffect(() => {
     if (!setupOpen || !status?.ready) return;
@@ -91,7 +98,7 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
   const showCard = signedIn || status?.signed_in;
   if (!showCard) return null;
 
-  const loading = !status && !loadError;
+  const loading = (!status && !loadError) || (checkoutSuccess && activating);
   const needsSubscription =
     status &&
     !status.ready &&
@@ -106,6 +113,26 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
         <h2 className="esi-echo-card__title">Travel through your model&apos;s timeline</h2>
       </div>
 
+      {checkoutSuccess && activating ? (
+        <p className="esi-echo-card__banner">
+          Payment received Pro is activating. Echo unlocks as soon as Stripe confirms.
+        </p>
+      ) : null}
+
+      {checkoutSuccess && timedOut && needsSubscription ? (
+        <p className="esi-echo-card__banner">
+          Payment may still be confirming.{" "}
+          <button type="button" className="esi-echo-card__link-btn" onClick={() => window.location.reload()}>
+            Refresh
+          </button>{" "}
+          or open{" "}
+          <Link href="/account/plan?checkout=success" className="esi-echo-card__link-btn">
+            Plan
+          </Link>
+          .
+        </p>
+      ) : null}
+
       {checkoutSuccess && ready ? (
         <p className="esi-echo-card__banner">
           Payment received Echo is included with your beta. Follow the steps below to authorize this PC
@@ -114,7 +141,9 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
       ) : null}
 
       {loading ? (
-        <p className="esi-echo-card__body">Loading Echo…</p>
+        <p className="esi-echo-card__body">
+          {checkoutSuccess && activating ? "Activating Pro…" : "Loading Echo…"}
+        </p>
       ) : loadError ? (
         <p className="esi-echo-card__body">
           Could not load Echo status.{" "}
