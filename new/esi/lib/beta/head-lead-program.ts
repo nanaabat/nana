@@ -14,12 +14,10 @@ export const headLeadProgram = {
   seats: 10,
   tagline:
     "Grow the community that ends lost designs and restarts — collaboration across design, for everyone.",
-  heroLine: "Help end the cycle of lost designs, restarts, and broken collaboration.",
-  body: "Head Beta Leads are the field team for Esi. The pain is familiar: you lose a design when software crashes, restart from scratch, overwrite the good version, and collaboration across tools and people stays manual and hard. The goal is the opposite — never lose your work again, experiment experiment experiment, and build the best collaborative software for design. You bring designers and studios with different experiences into the product, coach a pod of up to 100 paying members, and help turn early users into a real community that takes that first step.",
-  closing:
-    "You get a pod to own, a paid role for the people you bring in, and a seat in shaping software that saves people 10× the grind of manual collaboration. Every member you onboard is another experience on board — another step toward design memory that does not disappear. Training week gets you ready. Then you run.",
+  heroLine: "Help end lost designs, restarts, and broken collaboration.",
+  body: "Head Beta Leads are Esi’s field team. You bring studios in, coach a pod of up to 100 members, and help build software where work never disappears.",
+  closing: "Own a pod. Get paid for the people you bring. Shape what ships.",
   invite: "Only 10 seats. Apply while the cohort is open.",
-  applyEmail: "admin@tryesi.com",
   applySubject: "Head Beta Lead application: Esi",
   rolePanel: {
     kicker: "The role",
