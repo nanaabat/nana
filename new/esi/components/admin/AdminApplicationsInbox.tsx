@@ -376,7 +376,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
 
   async function openCareersSlotPicker(roundOverride?: number) {
     if (!selected?.careersApplicationId) return;
-    const round = Math.max(1, roundOverride ?? selected.careersCurrentRound || 1);
+    const round = Math.max(1, roundOverride ?? (selected.careersCurrentRound || 1));
     setSlotPickerOpen(true);
     setSlotsLoading(true);
     setError(null);
