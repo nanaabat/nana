@@ -399,9 +399,10 @@ export async function POST(request: Request, context: RouteContext) {
       nextRoundNumber,
     });
     if (!result.ok) {
+      const detail = "detail" in result ? result.detail : undefined;
       return jsonError(request, 502, {
         code: "decide_failed",
-        message: "detail" in result ? result.detail : "Could not save decision",
+        message: detail?.trim() || "Could not save decision",
       });
     }
 
