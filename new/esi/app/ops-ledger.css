@@ -251,6 +251,36 @@
   display: flex;
   gap: 0.5rem;
   margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.esi-ops-ledger__ambition {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 960px) {
+  .esi-ops-ledger__ambition {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+  }
+}
+
+.esi-ops-ledger__ambition-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 1rem 1.1rem 1.15rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.esi-ops-ledger__ambition-ask {
+  margin: 0.15rem 0 0.85rem;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #f5f5f7;
+  line-height: 1.25;
 }
 
 .esi-ops-ledger__tab {
@@ -568,6 +598,15 @@ html[data-esi-theme="light"] .esi-ops-ledger__form textarea {
   border-color: rgba(0, 0, 0, 0.14);
   background: #ffffff;
   color: #1d1d1f;
+}
+
+html[data-esi-theme="light"] .esi-ops-ledger__ambition-card {
+  border-color: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.02);
+}
+
+html[data-esi-theme="light"] .esi-ops-ledger__ambition-ask {
+  color: #111;
 }
 
 html[data-esi-theme="light"] .esi-ops-ledger__receipt-thumb,
