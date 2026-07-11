@@ -43,7 +43,6 @@ html[data-esi-theme="light"] {
   .esi-contact-sales-split__line,
   .esi-careers-roles__title,
   .esi-careers-founder-teaser__kicker,
-  .esi-founder-quote-card__quote,
   .esi-founder-story-page__prose p:last-child,
   .esi-careers-role__title,
   .esi-careers-role__prose h2,
@@ -100,52 +99,59 @@ html[data-esi-theme="light"] {
     color: #1d1d1f;
   }
 
-  /* ─── Hero / proof cards ─── */
-  .esi-careers-hero-grid__visual-frame {
-    border: 1px solid rgba(0, 0, 0, 0.22);
-    background:
-      linear-gradient(145deg, rgba(255, 87, 34, 0.18) 0%, transparent 52%),
-      linear-gradient(220deg, #f4f4f5 0%, #d4d4d8 100%);
-    box-shadow:
-      0 1px 0 rgba(0, 0, 0, 0.06),
-      0 18px 40px rgba(0, 0, 0, 0.1);
-    animation: none;
-  }
-
-  .esi-careers-hero-grid__visual-frame.is-live,
-  .esi-careers-hero-grid__visual-frame.is-live::after {
-    animation: none;
-  }
-
+  /* ─── Hero / proof cards: black in light mode ─── */
+  .esi-careers-hero-grid__visual-frame,
   .esi-enterprise-hero-grid__visual-frame {
-    border-color: rgba(0, 0, 0, 0.1);
-    background:
-      linear-gradient(145deg, rgba(255, 87, 34, 0.08) 0%, rgba(255, 255, 255, 0) 45%),
-      linear-gradient(220deg, rgba(0, 0, 0, 0.03) 0%, #f5f5f7 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #000000;
+    box-shadow: none;
+  }
+
+  .esi-careers-hero-grid__visual-chrome span,
+  .esi-enterprise-hero-grid__visual-chrome span {
+    background: rgba(245, 245, 247, 0.28);
   }
 
   .esi-careers-hero-grid__visual-caption,
   .esi-enterprise-hero-grid__visual-caption {
-    color: rgba(29, 29, 31, 0.78);
-    font-weight: 600;
+    color: rgba(245, 245, 247, 0.55);
+    font-weight: 500;
   }
 
-  .esi-careers-hero-grid__visual-tabs span {
-    color: rgba(29, 29, 31, 0.58);
+  .esi-careers-hero-grid__visual-tabs span,
+  .esi-enterprise-hero-grid__visual-tabs span {
+    color: rgba(245, 245, 247, 0.45);
+    background: transparent;
+    border-color: transparent;
+    font-weight: 400;
   }
 
-  .esi-careers-hero-grid__visual-tabs span.is-active {
-    color: #1d1d1f;
-    background: rgba(255, 87, 34, 0.12);
-    border-color: rgba(255, 87, 34, 0.35);
+  .esi-careers-hero-grid__visual-tabs span.is-active,
+  .esi-enterprise-hero-grid__visual-tabs span.is-active {
+    color: #f5f5f7;
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+    font-weight: 500;
   }
 
-  .esi-careers-hero-grid__visual-lines span {
-    background: rgba(29, 29, 31, 0.2);
+  .esi-careers-hero-grid__visual-lines span,
+  .esi-enterprise-hero-grid__visual-lines span {
+    background: rgba(245, 245, 247, 0.18);
   }
 
-  .esi-careers-hero-grid__visual-frame.is-live .esi-careers-hero-grid__visual-lines span {
-    background: linear-gradient(90deg, rgba(255, 87, 34, 0.45), rgba(29, 29, 31, 0.16));
+  .esi-founder-quote-card__quote {
+    color: #f5f5f7;
+  }
+
+  .esi-founder-quote-card__link:hover .esi-careers-hero-grid__visual-frame,
+  .esi-founder-quote-card__link:hover .esi-enterprise-hero-grid__visual-frame,
+  .esi-founder-quote-card__link:focus-visible .esi-careers-hero-grid__visual-frame,
+  .esi-founder-quote-card__link:focus-visible .esi-enterprise-hero-grid__visual-frame {
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+
+  .esi-founder-quote-card__link:focus-visible {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28);
   }
 
   .esi-contact-sales-proof {
@@ -644,56 +650,7 @@ html[data-esi-theme="light"] {
     border-bottom-color: #1d1d1f;
   }
 
-  /* ─── Enterprise / careers visual frames ─── */
-  .esi-enterprise-hero-grid__visual-frame {
-    background:
-      linear-gradient(145deg, rgba(0, 0, 0, 0.03) 0%, transparent 45%),
-      #ebebec;
-    border-color: rgba(0, 0, 0, 0.14);
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.06);
-    animation: none;
-  }
-
-  .esi-enterprise-hero-grid__visual-frame.is-live {
-    animation: none;
-    border-color: rgba(0, 0, 0, 0.16);
-  }
-
-  .esi-enterprise-hero-grid__visual-frame.is-live::after {
-    background: linear-gradient(
-      105deg,
-      transparent 35%,
-      rgba(0, 0, 0, 0.04) 48%,
-      transparent 62%
-    );
-  }
-
-  .esi-enterprise-hero-grid__visual-tabs span {
-    color: rgba(29, 29, 31, 0.72);
-    background: rgba(0, 0, 0, 0.08);
-    border-color: transparent;
-  }
-
-  .esi-enterprise-hero-grid__visual-tabs span.is-active {
-    color: #1d1d1f;
-    background: #ffffff;
-    border-color: rgba(0, 0, 0, 0.2);
-    font-weight: 600;
-  }
-
-  .esi-enterprise-hero-grid__visual-lines span {
-    background: rgba(29, 29, 31, 0.28);
-  }
-
-  .esi-enterprise-hero-grid__visual-frame.is-live .esi-enterprise-hero-grid__visual-lines span {
-    background: linear-gradient(90deg, rgba(29, 29, 31, 0.4), rgba(29, 29, 31, 0.18));
-  }
-
-  .esi-enterprise-hero-grid__visual-caption {
-    color: rgba(29, 29, 31, 0.72);
-    font-weight: 600;
-  }
-
+  /* ─── Enterprise CTAs / pillars ─── */
   .esi-enterprise-hero-grid__cta {
     color: #1d1d1f;
     border-bottom-color: rgba(29, 29, 31, 0.4);
