@@ -252,6 +252,7 @@ export async function POST(request: Request) {
       introCallBookedAt: booking.starts_at,
       introBookingId: booking.id,
       introHostEmail: booking.host_email,
+      warmJoinId: inserted.ok ? inserted.id : null,
       cadSoftwares,
       versioningTools,
       toolsOther,

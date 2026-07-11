@@ -5,6 +5,9 @@ import type { InviteCodeRow } from "@/types/billing";
 /** Cohort for the 1000 locally generated single-use paid-beta codes. */
 export const DEFAULT_BETA_INVITE_COHORT = "beta-2026-06-27";
 
+/** Assigned pool codes expire if unused at checkout after this many days. */
+export const ASSIGNED_INVITE_TTL_DAYS = 30;
+
 /**
  * Generated pool format: ESI-XXXXX-XXXXX-XXXXX (not legacy ESI-BETA-001 style).
  * Only these may be emailed on admin approve.
@@ -40,7 +43,12 @@ function mapRow(raw: Record<string, unknown>): InviteCodeRow {
   };
 }
 
-export type InviteFailureReason = "invalid" | "revoked" | "already_redeemed" | "not_configured";
+export type InviteFailureReason =
+  | "invalid"
+  | "revoked"
+  | "already_redeemed"
+  | "expired"
+  | "not_configured";
 
 export type InviteValidation =
   | { ok: true; invite: InviteCodeRow }
@@ -112,6 +120,26 @@ export async function validateInviteCode(code: string): Promise<InviteValidation
     return { ok: false, reason: "already_redeemed" };
   }
 
+  // Assigned-but-unused pool codes expire after TTL (freed by release RPC / accept).
+  if (!invite.reusable && !invite.complimentary) {
+    const { data: assignment } = await admin
+      .from("beta_code_requests")
+      .select("email_sent_at, status")
+      .eq("invite_code_id", invite.id)
+      .eq("status", "accepted")
+      .maybeSingle();
+
+    const sentAt = assignment?.email_sent_at
+      ? new Date(String(assignment.email_sent_at)).getTime()
+      : NaN;
+    if (Number.isFinite(sentAt)) {
+      const ageMs = Date.now() - sentAt;
+      if (ageMs > ASSIGNED_INVITE_TTL_DAYS * 24 * 60 * 60 * 1000) {
+        return { ok: false, reason: "expired" };
+      }
+    }
+  }
+
   return { ok: true, invite };
 }
 
@@ -125,14 +153,127 @@ export async function redeemInviteCode(
   }
 
   const now = new Date().toISOString();
-  const { error } = await admin
+  const { data, error } = await admin
     .from("invite_codes")
     .update({ redeemed_by: userId, redeemed_at: now })
     .eq("id", inviteId)
     .is("redeemed_by", null)
-    .is("revoked_at", null);
+    .is("revoked_at", null)
+    .select("id")
+    .maybeSingle();
 
   if (error) throw new Error(error.message);
+  // Idempotent: already redeemed by this or another path is OK for webhook retries.
+  if (!data) {
+    const { data: existing } = await admin
+      .from("invite_codes")
+      .select("redeemed_by")
+      .eq("id", inviteId)
+      .maybeSingle();
+    if (existing?.redeemed_by && String(existing.redeemed_by) === userId) return;
+    if (existing?.redeemed_by) return; // already consumed — treat as success for retries
+    throw new Error("invite_redeem_failed");
+  }
+}
+
+/**
+ * Atomically accept a pending beta request and claim one unused pool invite.
+ * Prefers Postgres RPC (transactional). Falls back to JS allocate+mark if RPC missing.
+ */
+export async function acceptRequestWithInviteCode(params: {
+  requestId: string;
+  adminUserId: string;
+  cohortId?: string | null;
+}): Promise<
+  | { ok: true; invite: InviteCodeRow }
+  | { ok: false; reason: "no_codes" | "not_pending" | "not_configured" | "db_error"; detail?: string }
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "not_configured" };
+
+  const cohort = resolveInviteCohort(params.cohortId);
+
+  const { data: rpcData, error: rpcError } = await admin.rpc(
+    "accept_beta_request_with_invite",
+    {
+      p_request_id: params.requestId,
+      p_admin_id: params.adminUserId,
+      p_cohort: cohort,
+    },
+  );
+
+  if (!rpcError) {
+    const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+    if (!row?.invite_id || !row?.invite_code) {
+      // Distinguish empty claim: request gone vs pool empty
+      const { data: req } = await admin
+        .from("beta_code_requests")
+        .select("status")
+        .eq("id", params.requestId)
+        .maybeSingle();
+      if (!req || req.status !== "pending") {
+        return { ok: false, reason: "not_pending" };
+      }
+      return { ok: false, reason: "no_codes" };
+    }
+    return {
+      ok: true,
+      invite: {
+        id: String(row.invite_id),
+        code: String(row.invite_code),
+        cohort_id: cohort,
+        note: null,
+        complimentary: false,
+        reusable: false,
+        redeemed_by: null,
+        redeemed_at: null,
+        revoked_at: null,
+        created_at: new Date().toISOString(),
+      },
+    };
+  }
+
+  // RPC not migrated yet — safer fallback with unique invite_code_id constraint.
+  if (!/function|does not exist|schema cache/i.test(rpcError.message)) {
+    return { ok: false, reason: "db_error", detail: rpcError.message };
+  }
+
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const invite = await allocateUnusedInviteCode(cohort);
+    if (!invite) return { ok: false, reason: "no_codes" };
+
+    const now = new Date().toISOString();
+    const { data: updated, error: updErr } = await admin
+      .from("beta_code_requests")
+      .update({
+        status: "accepted",
+        invite_code_id: invite.id,
+        processed_at: now,
+        processed_by: params.adminUserId,
+        email_sent_at: now,
+      })
+      .eq("id", params.requestId)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+
+    if (updErr) {
+      if (/unique|duplicate/i.test(updErr.message)) continue;
+      return { ok: false, reason: "db_error", detail: updErr.message };
+    }
+    if (!updated) return { ok: false, reason: "not_pending" };
+    return { ok: true, invite };
+  }
+
+  return { ok: false, reason: "no_codes" };
+}
+
+export async function getInviteCodeById(id: string): Promise<InviteCodeRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin.from("invite_codes").select("*").eq("id", id).maybeSingle();
+  if (error || !data) return null;
+  return mapRow(data as Record<string, unknown>);
 }
 
 export async function revokeInviteCode(inviteId: string): Promise<void> {
@@ -159,6 +300,9 @@ export async function revokeInviteCode(inviteId: string): Promise<void> {
 export async function allocateUnusedInviteCode(cohortId?: string | null): Promise<InviteCodeRow | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
+
+  // Best-effort: recycle expired unused assignments before picking.
+  await admin.rpc("release_expired_beta_invite_assignments", { p_ttl_days: ASSIGNED_INVITE_TTL_DAYS });
 
   const cohort = resolveInviteCohort(cohortId);
   const pageSize = 200;

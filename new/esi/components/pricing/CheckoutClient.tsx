@@ -202,6 +202,8 @@ export function CheckoutClient({
     switch (reason) {
       case "already_redeemed":
         return "This code has already been used. Request a new one from the beta team.";
+      case "expired":
+        return "This invite code expired before checkout. Ask the beta team to resend your invite.";
       case "revoked":
         return "This code is no longer active.";
       case "not_configured":
