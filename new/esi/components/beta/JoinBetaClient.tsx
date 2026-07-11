@@ -215,6 +215,19 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
             </a>
           ) : null}
         </div>
+        <aside className="esi-story-card" aria-label="What this invite is about">
+          <p className="esi-story-card__kicker">{copy.storyCard.kicker}</p>
+          <p className="esi-story-card__title">{copy.storyCard.title}</p>
+          <p className="esi-story-card__sub">{copy.storyCard.sub}</p>
+          <ul className="esi-story-card__list">
+            {copy.storyCard.lines.map((line) => (
+              <li key={line.label}>
+                <span>{line.label}</span>
+                <strong>{line.value}</strong>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
 
       {submitted ? (
@@ -586,7 +599,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                     {role === "beta" ? (
                       <p className="esi-beta-program__submit-hint">
                         This sends your commitment and application. After we accept you, the beta
-                        code is emailed from admin@tryesi.com.
+                        code is emailed to you.
                       </p>
                     ) : null}
                   </div>
