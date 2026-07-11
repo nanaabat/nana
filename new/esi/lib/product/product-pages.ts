@@ -165,8 +165,8 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     subhead: "Present → future. Carry work forward from where you are — never from a blank restart.",
     hero: {
       axis: "Present → future",
-      hook: "The next version, already in motion.",
-      lede: "Orwrd takes you from the present into what comes next. Inherit a moment. Get suggestions for the next build. Rejoin the trunk, or fork with license and attribution — so collaboration across design keeps moving forward without losing what you already made.",
+      hook: "Stuck on the next move in design.",
+      lede: "Orwrd is there to help. Inherit where you are, get suggestions for the next build, then rejoin the trunk or fork with license and attribution — so collaboration keeps moving forward without losing what you already made.",
       visualCaption: "Inherit · present → future",
       visual: "branch",
     },
@@ -245,8 +245,8 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     subhead: "Multiverse for CAD files. Move across tools without losing the thread — or restarting the handoff.",
     hero: {
       axis: "Multiverse · CAD",
-      hook: "CAD without the export tax.",
-      lede: "Inum is the multiverse for your CAD files. Move work across Rhino, AutoCAD, Illustrator, and more, without manually exporting, opening, and losing the design in a pile of dated files. Collaboration across tools stays on one timeline.",
+      hook: "Minimize one. Dock another. Export. Switch.",
+      lede: "Too many CAD tools to keep track of — and the same dance every time you move work between them. Yeah, we feel that way too. Inum is the multiverse for your CAD files: Rhino, AutoCAD, Illustrator, and more on one timeline, without losing the design in a pile of dated exports.",
       visualCaption: "Multiverse · no manual export",
       visual: "cad",
     },
@@ -255,7 +255,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "handoff",
         strong: "Stop the save-and-open loop.",
         soft: "Keep the vault.",
-        body: "Today, moving a model into drawings or layout means export, open, re-save, lose the thread — then restart the handoff. Inum keeps CAD files on one interconnected Chronicle: same vault, same dial.",
+        body: "Minimize. Dock. Export. Select. Open the next app. Today, moving a model into drawings or layout means that ritual — then restart the handoff. Inum keeps CAD files on one interconnected Chronicle: same vault, same dial.",
         visual: "cad",
       },
       {
