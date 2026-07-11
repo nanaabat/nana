@@ -228,16 +228,9 @@ html[data-esi-theme="light"] {
 }
 
 /* ─── Workspace (OS light) — flat field; see workspace-landing-theme.css ─── */
-&:has(.esi-workspace) {
-  --esi-bg: #ffffff;
-  --esi-surface: #ffffff;
-  --esi-surface-elevated: #ffffff;
-  --esi-border: #d2d2d7;
-}
-
 &:has(.esi-workspace) body,
 & .esi-workspace {
-  background: #ffffff;
+  background: var(--esi-bg);
 }
 
 .esi-workspace__ambient {
@@ -245,8 +238,7 @@ html[data-esi-theme="light"] {
 }
 
 .esi-workspace__rail {
-  border-right-color: var(--esi-border);
-  background: #ffffff;
+  border-right-color: transparent;
 }
 
 .esi-workspace__rail-brand .esi-wordmark,
@@ -286,13 +278,13 @@ html[data-esi-theme="light"] {
 }
 
 .esi-workspace__header {
-  border-bottom-color: var(--esi-border);
-  background: #ffffff;
+  border-bottom-color: transparent;
+  background: var(--esi-bg);
 }
 
 .esi-workspace__mode {
-  border-color: var(--esi-border);
-  background: #ffffff;
+  border-color: var(--esi-border-subtle);
+  background: var(--esi-surface);
 }
 
 .esi-workspace__mode-btn.is-active {
@@ -302,12 +294,12 @@ html[data-esi-theme="light"] {
 
 .esi-workspace__cta {
   border-color: var(--esi-border);
-  background: #ffffff;
+  background: var(--esi-bg);
 }
 
 .esi-workspace__cta:hover {
   border-color: var(--esi-text);
-  background: #ffffff;
+  background: var(--esi-bg);
 }
 
 .esi-workspace__cta--primary {
@@ -321,7 +313,7 @@ html[data-esi-theme="light"] {
 
 .esi-workspace-hero {
   border-color: var(--esi-border);
-  background: #ffffff;
+  background: var(--esi-bg);
 }
 
 .esi-workspace-hero::before {
