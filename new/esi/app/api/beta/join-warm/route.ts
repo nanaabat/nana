@@ -265,6 +265,7 @@ export async function POST(request: Request) {
         "detail" in codeReq ? codeReq.detail : undefined,
       );
     } else if (isResendConfigured() && codeReq.ok) {
+      // Notify admin inbox path (CAD lane) on new + refreshed applications.
       await sendBetaApplicationNotify({
         applicantEmail: email,
         introCallBookedAt: booking.starts_at,

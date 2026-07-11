@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { env } from "@/config/env";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
@@ -41,5 +42,9 @@ export default async function AdminApplicationPage() {
     );
   }
 
-  return <AdminApplicationsInbox adminEmail={admin.email ?? "admin"} />;
+  return (
+    <Suspense fallback={<p className="esi-admin__lede">Loading applications…</p>}>
+      <AdminApplicationsInbox adminEmail={admin.email ?? "admin"} />
+    </Suspense>
+  );
 }

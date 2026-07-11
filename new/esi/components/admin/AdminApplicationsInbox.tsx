@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   BETA_REJECTION_REASONS,
   type BetaRejectionReasonId,
 } from "@/lib/beta/future-pipeline";
+import { cadLaneLabel, type CadApplicationLane } from "@/lib/beta/cad-application-lane";
 import type { AdminApplicationEmail } from "@/lib/db/admin-applications";
 import "@/app/admin-analytics.css";
 import "@/app/admin-application.css";
@@ -13,7 +15,15 @@ type Props = {
   adminEmail: string;
 };
 
-type Filter = "all" | "pending" | "beta_code" | "head_lead" | "rhino" | "illustrator" | "revit" | "other_tools";
+type Filter =
+  | "all"
+  | "pending"
+  | "beta_code"
+  | "head_lead"
+  | "rhino"
+  | "illustrator"
+  | "revit"
+  | "other_tools";
 
 function formatListTime(iso: string) {
   return new Date(iso).toLocaleString("en-US", {
@@ -24,16 +34,30 @@ function formatListTime(iso: string) {
   });
 }
 
+function filterFromLaneParam(raw: string | null): Filter | null {
+  if (!raw) return null;
+  const lane = raw.trim().toLowerCase();
+  if (lane === "rhino" || lane === "illustrator" || lane === "revit") return lane;
+  if (lane === "other" || lane === "other_tools") return "other_tools";
+  return null;
+}
+
 export function AdminApplicationsInbox({ adminEmail }: Props) {
+  const searchParams = useSearchParams();
+  const laneFromUrl = filterFromLaneParam(searchParams.get("lane"));
   const [items, setItems] = useState<AdminApplicationEmail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("pending");
+  const [filter, setFilter] = useState<Filter>(laneFromUrl ?? "pending");
   const [busy, setBusy] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState<BetaRejectionReasonId | "">("");
   const [rejectNotes, setRejectNotes] = useState("");
+
+  useEffect(() => {
+    if (laneFromUrl) setFilter(laneFromUrl);
+  }, [laneFromUrl]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -167,181 +191,192 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
 
   return (
     <div className="esi-admin">
-    <div className="esi-admin-mail">
-      <header className="esi-admin-mail__header">
-        <div>
-          <p className="esi-admin__eyebrow">Inbox · Applications</p>
-          <h1 className="esi-admin__title">Applications</h1>
-          <p className="esi-admin__lede">
-            Beta and Head Lead applications as emails. Approvals send invite codes via Resend.
+      <div className="esi-admin-mail">
+        <header className="esi-admin-mail__header">
+          <div>
+            <p className="esi-admin__eyebrow">Inbox · Applications</p>
+            <h1 className="esi-admin__title">Applications</h1>
+            <p className="esi-admin__lede">
+              Beta code requests and Head Lead applications. CAD lane filters show who works in
+              Rhino, Illustrator, Revit, or other tools. Approvals email invite codes via Resend.
+            </p>
+          </div>
+          <div className="esi-admin-mail__header-actions">
+            <button type="button" className="esi-admin__refresh" onClick={() => void load()}>
+              Refresh
+            </button>
+            <span className="esi-admin__whoami" title={adminEmail}>
+              <span className="esi-admin__whoami-dot" aria-hidden />
+              {adminEmail}
+            </span>
+          </div>
+        </header>
+
+        <div className="esi-admin-mail__filters" role="tablist" aria-label="Filter applications">
+          {(
+            [
+              ["pending", "Unread / pending"],
+              ["all", "All"],
+              ["rhino", "Rhino"],
+              ["illustrator", "Illustrator"],
+              ["revit", "Revit"],
+              ["other_tools", "Other tools"],
+              ["beta_code", "Beta codes"],
+              ["head_lead", "Head Leads"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={filter === id}
+              className={`esi-admin-mail__filter${filter === id ? " is-active" : ""}`}
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {error ? (
+          <p className="esi-admin__error" role="alert">
+            {error}
           </p>
-        </div>
-        <div className="esi-admin-mail__header-actions">
-          <button type="button" className="esi-admin__refresh" onClick={() => void load()}>
-            Refresh
-          </button>
-          <span className="esi-admin__whoami" title={adminEmail}>
-            <span className="esi-admin__whoami-dot" aria-hidden />
-            {adminEmail}
-          </span>
-        </div>
-      </header>
+        ) : null}
 
-      <div className="esi-admin-mail__filters" role="tablist" aria-label="Filter applications">
-        {(
-          [
-            ["pending", "Unread / pending"],
-            ["all", "All"],
-            ["rhino", "Rhino"],
-            ["illustrator", "Illustrator"],
-            ["revit", "Revit"],
-            ["other_tools", "Other tools"],
-            ["beta_code", "Beta codes"],
-            ["head_lead", "Head Leads"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={filter === id}
-            className={`esi-admin-mail__filter${filter === id ? " is-active" : ""}`}
-            onClick={() => setFilter(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {error ? (
-        <p className="esi-admin__error" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      {loading ? (
-        <p className="esi-admin__lede">Loading applications…</p>
-      ) : (
-        <div className="esi-admin-mail__layout">
-          <ul className="esi-admin-mail__list" aria-label="Application emails">
-            {!filtered.length ? (
-              <li className="esi-admin-mail__empty">No applications in this view.</li>
-            ) : (
-              filtered.map((item) => (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    className={`esi-admin-mail__row${
-                      selected?.key === item.key ? " is-selected" : ""
-                    }${item.status === "pending" ? " is-unread" : ""}`}
-                    onClick={() => setSelectedKey(item.key)}
-                  >
-                    <span className="esi-admin-mail__from">{item.fromName}</span>
-                    <span className="esi-admin-mail__subject">{item.subject}</span>
-                    <span className="esi-admin-mail__preview">{item.preview}</span>
-                    <span className="esi-admin-mail__time">{formatListTime(item.createdAt)}</span>
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-
-          <article className="esi-admin-mail__reader" aria-live="polite">
-            {!selected ? (
-              <p className="esi-admin__lede">Select an application to read it.</p>
-            ) : (
-              <>
-                <header className="esi-admin-mail__reader-head">
-                  <h2 className="esi-admin-mail__reader-subject">{selected.subject}</h2>
-                  <p className="esi-admin-mail__reader-meta">
-                    From{" "}
-                    <a href={`mailto:${selected.fromEmail}`}>{selected.fromEmail}</a>
-                    {" · "}
-                    {formatListTime(selected.createdAt)}
-                    {" · "}
-                    <span className="esi-admin-mail__status">{selected.status}</span>
-                  </p>
-                </header>
-                <div
-                  className="esi-admin-mail__body"
-                  dangerouslySetInnerHTML={{ __html: selected.bodyHtml }}
-                />
-                {selected.kind === "beta_code" ? (
-                  <div className="esi-admin-mail__actions">
+        {loading ? (
+          <p className="esi-admin__lede">Loading applications…</p>
+        ) : (
+          <div className="esi-admin-mail__layout">
+            <ul className="esi-admin-mail__list" aria-label="Application emails">
+              {!filtered.length ? (
+                <li className="esi-admin-mail__empty">No applications in this view.</li>
+              ) : (
+                filtered.map((item) => (
+                  <li key={item.key}>
                     <button
                       type="button"
-                      className="esi-admin__refresh"
-                      disabled={busy}
-                      onClick={() => void resendOnboarding()}
+                      className={`esi-admin-mail__row${
+                        selected?.key === item.key ? " is-selected" : ""
+                      }${item.status === "pending" ? " is-unread" : ""}`}
+                      onClick={() => setSelectedKey(item.key)}
                     >
-                      {busy ? "Sending…" : "Resend thank-you + Zoom"}
+                      <span className="esi-admin-mail__from">{item.fromName}</span>
+                      <span className="esi-admin-mail__subject">{item.subject}</span>
+                      <span className="esi-admin-mail__preview">{item.preview}</span>
+                      <span className="esi-admin-mail__time">{formatListTime(item.createdAt)}</span>
                     </button>
-                    {selected.status === "pending" ? (
-                      <>
-                        <button
-                          type="button"
-                          className="esi-careers-hero-grid__cta"
-                          disabled={busy}
-                          onClick={() => void acceptSelected()}
-                        >
-                          {busy ? "Sending…" : "Approve & email beta code"}
-                        </button>
+                  </li>
+                ))
+              )}
+            </ul>
+
+            <article className="esi-admin-mail__reader" aria-live="polite">
+              {!selected ? (
+                <p className="esi-admin__lede">Select an application to read it.</p>
+              ) : (
+                <>
+                  <header className="esi-admin-mail__reader-head">
+                    <h2 className="esi-admin-mail__reader-subject">{selected.subject}</h2>
+                    <p className="esi-admin-mail__reader-meta">
+                      From{" "}
+                      <a href={`mailto:${selected.fromEmail}`}>{selected.fromEmail}</a>
+                      {" · "}
+                      {formatListTime(selected.createdAt)}
+                      {" · "}
+                      <span className="esi-admin-mail__status">{selected.status}</span>
+                      {selected.cadLane ? (
+                        <>
+                          {" · "}
+                          <span className="esi-admin-mail__status">
+                            {cadLaneLabel(selected.cadLane as CadApplicationLane)}
+                          </span>
+                        </>
+                      ) : null}
+                    </p>
+                  </header>
+                  <div
+                    className="esi-admin-mail__body"
+                    dangerouslySetInnerHTML={{ __html: selected.bodyHtml }}
+                  />
+                  {selected.kind === "beta_code" ? (
+                    <div className="esi-admin-mail__actions">
+                      {selected.betaRequestId ? (
                         <button
                           type="button"
                           className="esi-admin__refresh"
                           disabled={busy}
-                          onClick={() => setRejectOpen((v) => !v)}
+                          onClick={() => void resendOnboarding()}
                         >
-                          Decline
+                          {busy ? "Sending…" : "Resend thank-you + Zoom"}
                         </button>
-                      </>
-                    ) : null}
-                  </div>
-                ) : null}
-                {rejectOpen && selected.kind === "beta_code" ? (
-                  <div className="esi-admin-mail__reject">
-                    <label className="esi-careers-field">
-                      <span className="esi-careers-field__label">Reason</span>
-                      <select
-                        className="esi-careers-field__input"
-                        value={rejectReason}
-                        onChange={(e) =>
-                          setRejectReason(e.target.value as BetaRejectionReasonId | "")
-                        }
+                      ) : null}
+                      {selected.status === "pending" && selected.betaRequestId ? (
+                        <>
+                          <button
+                            type="button"
+                            className="esi-careers-hero-grid__cta"
+                            disabled={busy}
+                            onClick={() => void acceptSelected()}
+                          >
+                            {busy ? "Sending…" : "Approve & email beta code"}
+                          </button>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => setRejectOpen((v) => !v)}
+                          >
+                            Decline
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {rejectOpen && selected.kind === "beta_code" && selected.betaRequestId ? (
+                    <div className="esi-admin-mail__reject">
+                      <label className="esi-careers-field">
+                        <span className="esi-careers-field__label">Reason</span>
+                        <select
+                          className="esi-careers-field__input"
+                          value={rejectReason}
+                          onChange={(e) =>
+                            setRejectReason(e.target.value as BetaRejectionReasonId | "")
+                          }
+                        >
+                          <option value="">Pick a reason</option>
+                          {BETA_REJECTION_REASONS.map((r) => (
+                            <option key={r.id} value={r.id}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="esi-careers-field">
+                        <span className="esi-careers-field__label">Notes (optional)</span>
+                        <textarea
+                          className="esi-careers-field__input esi-careers-field__textarea"
+                          rows={3}
+                          value={rejectNotes}
+                          onChange={(e) => setRejectNotes(e.target.value)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="esi-careers-submit"
+                        disabled={busy || !rejectReason}
+                        onClick={() => void rejectSelected()}
                       >
-                        <option value="">Pick a reason</option>
-                        {BETA_REJECTION_REASONS.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="esi-careers-field">
-                      <span className="esi-careers-field__label">Notes (optional)</span>
-                      <textarea
-                        className="esi-careers-field__input esi-careers-field__textarea"
-                        rows={3}
-                        value={rejectNotes}
-                        onChange={(e) => setRejectNotes(e.target.value)}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="esi-careers-submit"
-                      disabled={busy || !rejectReason}
-                      onClick={() => void rejectSelected()}
-                    >
-                      Send decline email
-                    </button>
-                  </div>
-                ) : null}
-              </>
-            )}
-          </article>
-        </div>
-      )}
-    </div>
+                        Send decline email
+                      </button>
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </article>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

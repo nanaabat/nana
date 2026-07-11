@@ -105,11 +105,12 @@ export async function listAdminApplicationEmails(
     const bodyText = `New beta code application
 
 From: ${email}
+Name: ${(row.name as string | null)?.trim() || "(none)"}
 Phone: ${phone || "(none)"}
 Kickoff: ${formatWhen(kickoff)}
 Host: ${(row.intro_host_email as string | null) || "(none)"}
 Status: ${status}
-Lane: ${cadLane}
+Lane: ${cadLaneLabel(cadLane)}
 
 CAD / design: ${cad || "(none)"}
 Versioning / sync: ${versioning || "(none)"}
@@ -123,16 +124,21 @@ Submitted: ${formatWhen(createdAt)}
       fromEmail: email,
       fromName: (row.name as string | null)?.trim() || email.split("@")[0] || email,
       subject,
-      preview: kickoff
-        ? `Kickoff ${formatWhen(kickoff)} · ${status}`
-        : `Beta code request · ${status}`,
+      preview: [
+        cad ? `CAD: ${cad}` : `Lane: ${cadLaneLabel(cadLane)}`,
+        kickoff ? `Kickoff ${formatWhen(kickoff)}` : null,
+        status,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       bodyText,
       bodyHtml: `<p><strong>From:</strong> ${esc(email)}</p>
+<p><strong>Name:</strong> ${esc((row.name as string | null)?.trim() || "(none)")}</p>
 <p><strong>Phone:</strong> ${esc(phone || "(none)")}</p>
 <p><strong>Kickoff:</strong> ${esc(formatWhen(kickoff))}</p>
 <p><strong>Host:</strong> ${esc((row.intro_host_email as string | null) || "(none)")}</p>
 <p><strong>Status:</strong> ${esc(status)}</p>
-<p><strong>Lane:</strong> ${esc(cadLane)}</p>
+<p><strong>Lane:</strong> ${esc(cadLaneLabel(cadLane))}</p>
 <p><strong>CAD / design:</strong> ${esc(cad || "(none)")}</p>
 <p><strong>Versioning / sync:</strong> ${esc(versioning || "(none)")}</p>
 ${other ? `<p><strong>Other tools:</strong> ${esc(other)}</p>` : ""}
@@ -195,20 +201,86 @@ Submitted: ${formatWhen(createdAt)}
     });
   }
 
-  // Warm joins that are head_lead-only (beta path already covered by beta_code_requests).
+  // Warm joins: Head Lead always; beta only when there is no beta_code_request yet
+  // (so a failed code-queue still surfaces CAD lane on /admin/application).
+  const betaEmails = new Set(
+    out.filter((i) => i.kind === "beta_code").map((i) => i.fromEmail.toLowerCase()),
+  );
+
   for (const row of warmRes.error ? [] : (warmRes.data ?? [])) {
-    if (String(row.role) === "beta") continue;
+    const role = String(row.role ?? "");
+    const email = String(row.email ?? "").toLowerCase();
+    if (role === "beta" && betaEmails.has(email)) continue;
+
     const name = String(row.name ?? "");
-    const email = String(row.email ?? "");
     const createdAt = String(row.created_at);
     const kickoff = (row.kickoff_starts_at as string | null) ?? null;
+    const phone = (row.phone as string | null) ?? null;
+    const cadIds = asStringArray(row.cad_softwares);
+    const cadLane = resolveCadApplicationLane(cadIds);
+    const cad = formatToolLabels(cadIds, labelForCadId);
+    const versioning = formatToolLabels(
+      asStringArray(row.versioning_tools),
+      labelForVersioningId,
+    );
+    const other = (row.tools_other as string | null)?.trim() || "";
+
+    if (role === "beta") {
+      const subject = `[${cadLaneLabel(cadLane)}] Beta code application · ${email}`;
+      const bodyText = `New beta code application (from warm join)
+
+From: ${email}
+Name: ${name || "(none)"}
+Phone: ${phone || "(none)"}
+Kickoff: ${formatWhen(kickoff)}
+Lane: ${cadLane}
+
+CAD / design: ${cad || "(none)"}
+Versioning / sync: ${versioning || "(none)"}
+${other ? `Other tools: ${other}\n` : ""}
+Submitted: ${formatWhen(createdAt)}
+`;
+      out.push({
+        id: String(row.id),
+        kind: "beta_code",
+        key: `warm_beta:${row.id}`,
+        fromEmail: email,
+        fromName: name || email.split("@")[0] || email,
+        subject,
+        preview: [
+          cad ? `CAD: ${cad}` : null,
+          kickoff ? `Kickoff ${formatWhen(kickoff)}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || `Beta request · pending`,
+        bodyText,
+        bodyHtml: `<p><strong>From:</strong> ${esc(email)}</p>
+<p><strong>Name:</strong> ${esc(name || "(none)")}</p>
+<p><strong>Phone:</strong> ${esc(phone || "(none)")}</p>
+<p><strong>Kickoff:</strong> ${esc(formatWhen(kickoff))}</p>
+<p><strong>Lane:</strong> ${esc(cadLaneLabel(cadLane))}</p>
+<p><strong>CAD / design:</strong> ${esc(cad || "(none)")}</p>
+<p><strong>Versioning / sync:</strong> ${esc(versioning || "(none)")}</p>
+${other ? `<p><strong>Other tools:</strong> ${esc(other)}</p>` : ""}
+<p style="color:#888;margin-top:24px;">Submitted ${esc(formatWhen(createdAt))}</p>`,
+        status: "pending",
+        createdAt,
+        cadLane,
+        cadSoftwares: cadIds,
+        kickoffStartsAt: kickoff,
+        phone,
+      });
+      continue;
+    }
+
     const subject = `Warm join · Paid Head Beta Lead · ${name}`;
     const bodyText = `Warm join commitment (Head Lead)
 
 Name: ${name}
 Email: ${email}
-Phone: ${(row.phone as string | null) || "(none)"}
+Phone: ${phone || "(none)"}
 Kickoff: ${formatWhen(kickoff)}
+CAD / design: ${cad || "(none)"}
 
 Submitted: ${formatWhen(createdAt)}
 `;
@@ -219,17 +291,25 @@ Submitted: ${formatWhen(createdAt)}
       fromEmail: email,
       fromName: name || email,
       subject,
-      preview: `Kickoff ${formatWhen(kickoff)}`,
+      preview: [
+        cad ? `CAD: ${cad}` : null,
+        `Kickoff ${formatWhen(kickoff)}`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       bodyText,
       bodyHtml: `<p><strong>Name:</strong> ${esc(name)}</p>
 <p><strong>Email:</strong> ${esc(email)}</p>
-<p><strong>Phone:</strong> ${esc((row.phone as string | null) || "(none)")}</p>
+<p><strong>Phone:</strong> ${esc(phone || "(none)")}</p>
 <p><strong>Kickoff:</strong> ${esc(formatWhen(kickoff))}</p>
+<p><strong>CAD / design:</strong> ${esc(cad || "(none)")}</p>
 <p style="color:#888;margin-top:24px;">Submitted ${esc(formatWhen(createdAt))}</p>`,
       status: "committed",
       createdAt,
+      cadLane: cadIds.length ? cadLane : undefined,
+      cadSoftwares: cadIds.length ? cadIds : undefined,
       kickoffStartsAt: kickoff,
-      phone: (row.phone as string | null) ?? null,
+      phone,
     });
   }
 
