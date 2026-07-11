@@ -28,27 +28,17 @@ export function HeadLeadProgramView() {
             <span aria-hidden> →</span>
           </a>
         </div>
-        <aside className="esi-head-lead__stat-panel" aria-label="Program at a glance">
-          <p className="esi-head-lead__stat-kicker">The role</p>
-          <p className="esi-head-lead__stat-big">Your pod</p>
-          <p className="esi-head-lead__stat-sub">up to {c.podSize} paying members</p>
+        <aside className="esi-head-lead__stat-panel" aria-label="The story of this role">
+          <p className="esi-head-lead__stat-kicker">{p.rolePanel.kicker}</p>
+          <p className="esi-head-lead__stat-big">{p.rolePanel.title}</p>
+          <p className="esi-head-lead__stat-sub">{p.rolePanel.sub}</p>
           <ul className="esi-head-lead__stat-list">
-            <li>
-              <span>Seats open</span>
-              <strong>{p.seats}</strong>
-            </li>
-            <li>
-              <span>Paid beta goal</span>
-              <strong>1,000</strong>
-            </li>
-            <li>
-              <span>Waitlist goal</span>
-              <strong>1M</strong>
-            </li>
-            <li>
-              <span>You work with</span>
-              <strong>founder</strong>
-            </li>
+            {p.rolePanel.lines.map((line) => (
+              <li key={line.label}>
+                <span>{line.label}</span>
+                <strong>{line.value}</strong>
+              </li>
+            ))}
           </ul>
         </aside>
       </div>
