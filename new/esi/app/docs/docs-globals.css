@@ -1,4 +1,4 @@
-/* Esi docs centered chrome (landing-style free edges), scoped under .docs-root */
+/* Esi docs — centered chrome (landing-style free edges), scoped under .docs-root */
 
 .docs-root {
   --docs-bg: #0b0b0b;
@@ -674,7 +674,7 @@
   }
 }
 
-/*  Welcome (home) page Cursor-style hero, cards, models, resources  */
+/* ——— Welcome (home) page — Cursor-style hero, cards, models, resources ——— */
 
 .docs-welcome-lead {
   margin-bottom: 28px;
@@ -1013,7 +1013,7 @@
   gap: 6px;
 }
 
-/*  Quickstart numbered steps, accordions, prompts, next grid  */
+/* ——— Quickstart — numbered steps, accordions, prompts, next grid ——— */
 
 .docs-quickstart-lead {
   margin-bottom: 32px;
@@ -1262,7 +1262,7 @@
   color: var(--docs-muted);
 }
 
-/*  Models & Pricing */
+/* ——— Models & Pricing — */
 
 .docs-pricing-note {
   margin-bottom: 20px;
@@ -1304,7 +1304,7 @@
   font-size: 13px;
 }
 
-/*  Model detail (/models-pricing/[slug]) */
+/* ——— Model detail (/models-pricing/[slug]) — */
 
 .docs-model-spec-wrap {
   margin: 0 0 36px;
@@ -1465,4 +1465,50 @@
   font-size: 13px;
   color: var(--docs-muted);
   margin-top: 12px;
+}
+
+/* --- Light theme --- */
+html[data-esi-theme="light"] .docs-root {
+  --docs-bg: #ffffff;
+  --docs-border: #e8e8ed;
+  --docs-text: #1d1d1f;
+  --docs-muted: #6e6e73;
+  --docs-prose: #424245;
+  --docs-accent: #ff5c00;
+  --docs-link: #0066cc;
+  --docs-callout: #f5f5f7;
+  color-scheme: light;
+}
+
+html[data-esi-theme="light"] .docs-root a.docs-inline-link {
+  text-decoration-color: rgba(0, 0, 0, 0.28);
+}
+
+html[data-esi-theme="light"] .docs-root a.docs-inline-link:hover {
+  text-decoration-color: rgba(0, 0, 0, 0.55);
+}
+
+html[data-esi-theme="light"] .docs-logo:focus-visible {
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.2);
+}
+
+html[data-esi-theme="light"] .docs-welcome-start-card,
+html[data-esi-theme="light"] .docs-callout,
+html[data-esi-theme="light"] .docs-quickstart-prompt {
+  background: #f5f5f7;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+html[data-esi-theme="light"] .docs-nav-item.is-active,
+html[data-esi-theme="light"] .docs-nav-link[aria-current="page"] {
+  background: rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
+}
+
+html[data-esi-theme="light"] .docs-search,
+html[data-esi-theme="light"] .docs-topbar-search,
+html[data-esi-theme="light"] input.docs-search-input {
+  background: #f5f5f7;
+  border-color: rgba(0, 0, 0, 0.1);
+  color: #1d1d1f;
 }

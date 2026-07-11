@@ -1,5 +1,5 @@
 /**
- * Light theme contrast fixes hardcoded dark-theme chrome (white ink, dark panels)
+ * Light theme contrast — fixes hardcoded dark-theme chrome (white ink, dark panels)
  * so copy and UI remain readable on white backgrounds.
  */
 
@@ -14,6 +14,32 @@ html[data-esi-theme="light"] {
   .esi-landing__hello-dot {
     color: var(--esi-text-muted);
     -webkit-text-fill-color: var(--esi-text-muted);
+  }
+
+  /* Neo feature copy on white field (version chips were hardcoded white) */
+  .esi-neo-feature__ver {
+    color: var(--esi-text);
+  }
+
+  .esi-neo-feature__headline,
+  .esi-neo-feature__eyebrow {
+    color: var(--esi-text);
+  }
+
+  .esi-neo-feature__soft {
+    color: var(--esi-text-muted);
+  }
+
+  /* Auth links / captions that were dark-theme ink */
+  .esi-auth__sub a,
+  .esi-auth__signup-note a,
+  .esi-auth__legal a,
+  .esi-auth__signin-link a {
+    color: color-mix(in srgb, var(--esi-text) 82%, transparent);
+  }
+
+  .esi-auth__visual-caption-explain {
+    color: color-mix(in srgb, var(--esi-text) 68%, transparent);
   }
 
   /* Scroll story chrome aliases global --esi-tm-ink-* (set in theme-forced.css) */

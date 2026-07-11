@@ -2,24 +2,19 @@ import { ESI_OS_FOLLOW_HOSTS } from "@/lib/config/public-hosts";
 
 export type EsiTheme = "light" | "dark";
 
-/** Public marketing routes that stay light on production (not product chronicle). */
+/** Public marketing routes that stay light on production (OS-follow hosts still respect OS). */
 export function isMarketingLightRoute(pathname: string): boolean {
   return (
     pathname === "/" ||
-    /^\/(join|join-beta|careers|changelog|time-travel|legal|beta|beta-leads|lead)(\/|$)/.test(
+    /^\/(join|join-beta|careers|changelog|time-travel|legal|beta|beta-leads|lead|contact-sales|enterprise|docs|product)(\/|$)/.test(
       pathname,
     )
   );
 }
 
-/** Product story pages ink field; always dark for contrast. */
-export function isProductChronicleRoute(pathname: string): boolean {
-  return /^\/product(\/|$)/.test(pathname);
-}
-
 /**
  * Hosts where the landing follows the OS light/dark preference (AbaLanding).
- * Single source of truth also injected into the pre-paint theme bootstrap
+ * Single source of truth — also injected into the pre-paint theme bootstrap
  * script in app/layout.tsx, so keep this list authoritative.
  */
 export const OS_FOLLOW_HOSTS: readonly string[] = [...ESI_OS_FOLLOW_HOSTS];
@@ -53,7 +48,6 @@ export function resolveEsiTheme(
   host?: string,
 ): EsiTheme {
   if (forced === "light" || forced === "dark") return forced;
-  if (isProductChronicleRoute(pathname)) return "dark";
   if (isMarketingLightRoute(pathname) && isMarketingLightLocked(host)) return "light";
   return prefersLight ? "light" : "dark";
 }
