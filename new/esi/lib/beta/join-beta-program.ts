@@ -44,10 +44,9 @@ export function buildTestWindowOptions(): TestWindow[] {
 export const joinBetaProgram = {
   kicker: "Personal invite",
   title: "Join Esi with us",
-  lede: "You are on a short list to help end the frustration of losing a design and having to restart. We are building collaboration across design so work stays, teams stay in sync, and design gets closer to everyone. Book a one-hour kickoff next week (9am-9pm ET), choose your path, and we send your commitment.",
+  lede: "You are on a short list to help end the frustration of losing a design and having to restart. We are building collaboration across design so work stays, teams stay in sync, and design gets closer to everyone. Book a one-hour kickoff next week, choose your path, and we send your commitment.",
   storyCard: {
-    kicker: "The pain",
-    quote: "Crash. Lost file. Start over.",
+    quote: "Crash. Files regained. Esi.",
     attr: "Founder, T",
   },
   applyCta: "Book your hour",
@@ -56,7 +55,7 @@ export const joinBetaProgram = {
   phoneLabel: "Mobile number",
   phoneHint: "Pick your country code, then enter the rest of your number. Used for Zoom reminders.",
   kickoffTitle: "Pick your one-hour kickoff",
-  kickoffLede: "Next week, 9am-9pm ET. One hour with the Esi team to get you going.",
+  kickoffLede: "Next week. One hour with the Esi team to get you going.",
   roleTitle: "How do you want in?",
   roleLede: "Select a path. Hover for details on the right.",
   betaRoleTitle: "Beta member",
