@@ -1,6 +1,7 @@
 "use client";
 
-import { GAME_WORLD_MEDIA } from "@/lib/product/game-world-media";
+import { getGameWorldMedia } from "@/lib/product/game-world-media";
+import { useEsiTheme } from "@/lib/theme/use-esi-theme";
 import type { CSSProperties } from "react";
 
 type Props = {
@@ -24,12 +25,10 @@ function resolvePhase(scrub: number, compare: number): Phase {
   return "v40";
 }
 
-const BEATS = GAME_WORLD_MEDIA.progression;
-
 /** Map scrub 0..1 onto progression beat index + local blend. */
-function beatAt(scrub: number) {
+function beatAt(scrub: number, beatCount: number) {
   const s = clamp01(scrub);
-  const max = BEATS.length - 1;
+  const max = beatCount - 1;
   const f = s * max;
   const i = Math.min(max, Math.floor(f));
   const t = f - i;
@@ -39,6 +38,7 @@ function beatAt(scrub: number) {
 /**
  * Same camera shot evolving: storyboard → CAD → scene → improved → final.
  * Original neo timing (scrub → CSS split wipe → options) preserved.
+ * Light theme uses purple-vibe laptop-screen assets; dark keeps golden set.
  */
 export function GameWorldCompareScreen({
   screenOn,
@@ -47,6 +47,11 @@ export function GameWorldCompareScreen({
   options,
   zoom = 0,
 }: Props) {
+  const theme = useEsiTheme();
+  const media = getGameWorldMedia(theme);
+  const beats = media.progression;
+  const warmLabel = media.finals[0].stage;
+
   const on = clamp01(screenOn);
   const s = clamp01(scrub);
   const cmp = clamp01(compare);
@@ -55,12 +60,12 @@ export function GameWorldCompareScreen({
   const phase = resolvePhase(s, cmp);
   const splitWipe = 18 + cmp * 64;
 
-  const { i, t, next } = beatAt(phase === "v40" ? 0 : phase === "v80" ? 1 : s);
-  const beat = BEATS[i];
-  const beatNext = BEATS[next];
+  const { i, t, next } = beatAt(phase === "v40" ? 0 : phase === "v80" ? 1 : s, beats.length);
+  const beat = beats[i];
+  const beatNext = beats[next];
   const verLabel =
     phase === "compare"
-      ? `${GAME_WORLD_MEDIA.finals[0].label} · ${GAME_WORLD_MEDIA.finals[1].label}`
+      ? `${media.finals[0].label} · ${media.finals[1].label}`
       : t > 0.55 && next !== i
         ? beatNext.label
         : beat.label;
@@ -73,7 +78,7 @@ export function GameWorldCompareScreen({
 
   return (
     <div
-      className={`esi-neo-screen esi-neo-screen--filled esi-neo-screen--media esi-neo-screen--phase-${phase}${z > 0.25 ? " is-zoomed" : ""}`}
+      className={`esi-neo-screen esi-neo-screen--filled esi-neo-screen--media esi-neo-screen--phase-${phase}${theme === "light" ? " esi-neo-screen--light" : ""}${z > 0.25 ? " is-zoomed" : ""}`}
       style={
         {
           "--neo-screen": on,
@@ -89,10 +94,10 @@ export function GameWorldCompareScreen({
       <div className="esi-neo-fill__stage">
         {/* Same-shot progression crossfade */}
         <div className="esi-neo-fill__view esi-neo-fill__view--single">
-          {BEATS.map((b, idx) => {
+          {beats.map((b, idx) => {
             let opacity = 0;
             if (phase === "v40") opacity = idx === 0 ? 1 : 0;
-            else if (phase === "v80") opacity = idx === BEATS.length - 1 ? 1 : 0;
+            else if (phase === "v80") opacity = idx === beats.length - 1 ? 1 : 0;
             else if (idx === i) opacity = 1 - t;
             else if (idx === next) opacity = t;
             return (
@@ -102,7 +107,9 @@ export function GameWorldCompareScreen({
                 src={b.src}
                 alt=""
                 draggable={false}
-                style={{ opacity }}
+                loading="eager"
+                decoding="async"
+                style={{ opacity, zIndex: opacity > 0.01 ? 1 : 0 }}
               />
             );
           })}
@@ -114,22 +121,22 @@ export function GameWorldCompareScreen({
           ) : null}
         </div>
 
-        {/* Split: two polished finals of the SAME shot — golden hour vs snow */}
+        {/* Split: two polished finals of the SAME shot */}
         <div className="esi-neo-fill__view esi-neo-fill__view--split">
           <div className="esi-neo-fill__pane">
             <img
               className="esi-neo-fill__media esi-neo-fill__media--3d"
-              src={GAME_WORLD_MEDIA.finals[0].src}
+              src={media.finals[0].src}
               alt=""
               draggable={false}
             />
-            <span className="esi-neo-fill__pane-tag">Golden hour</span>
+            <span className="esi-neo-fill__pane-tag">{warmLabel}</span>
             <div className="esi-neo-fill__violet-wash esi-neo-fill__violet-wash--pane" />
           </div>
           <div className="esi-neo-fill__pane esi-neo-fill__pane--new">
             <img
               className="esi-neo-fill__media esi-neo-fill__media--3d"
-              src={GAME_WORLD_MEDIA.finals[1].src}
+              src={media.finals[1].src}
               alt=""
               draggable={false}
             />
@@ -162,7 +169,9 @@ export function GameWorldCompareScreen({
         <div className="esi-neo-fill__hud-bottom">
           {phase === "compare" ? (
             <>
-              <span className="esi-neo-fill__tag is-on">golden</span>
+              <span className="esi-neo-fill__tag is-on">
+                {theme === "light" ? "purple" : "golden"}
+              </span>
               <span className="esi-neo-fill__tag">···</span>
               <span className="esi-neo-fill__tag is-on">snow</span>
             </>
