@@ -115,6 +115,10 @@ html[data-esi-theme="light"] {
     color: #f5f5f7;
   }
 
+  .esi-founder-quote-card__attr {
+    color: rgba(245, 245, 247, 0.55);
+  }
+
   .esi-founder-quote-card__link:hover .esi-careers-hero-grid__visual-frame,
   .esi-founder-quote-card__link:hover .esi-enterprise-hero-grid__visual-frame,
   .esi-founder-quote-card__link:focus-visible .esi-careers-hero-grid__visual-frame,

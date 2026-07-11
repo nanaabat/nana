@@ -265,6 +265,19 @@
   color: #1d1d1f;
 }
 
+.esi-founder-quote-card {
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.esi-founder-quote-card__attr {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(29, 29, 31, 0.55);
+}
+
 .esi-founder-story-page__prose p:last-child {
   font-weight: 500;
   color: #f5f5f7;
