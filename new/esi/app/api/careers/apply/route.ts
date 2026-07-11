@@ -69,7 +69,7 @@ export async function POST(request: Request) {
 
   if (!isResendConfigured()) {
     return NextResponse.json(
-      { error: "Application email is not configured yet. Email admin@tryesi.com directly." },
+      { error: "Application email is not configured yet. Please try again later." },
       { status: 503 },
     );
   }
@@ -94,8 +94,8 @@ export async function POST(request: Request) {
       {
         error:
           inserted.reason === "not_configured"
-            ? "Applications are not configured yet. Email admin@tryesi.com."
-            : "Could not save application. Try again or email admin@tryesi.com.",
+            ? "Applications are not configured yet. Please try again later."
+            : "Could not save application. Please try again.",
       },
       { status: inserted.reason === "not_configured" ? 503 : 502 },
     );
@@ -118,7 +118,7 @@ export async function POST(request: Request) {
 
   if (!notify.ok) {
     return NextResponse.json(
-      { error: "Could not send application. Try again or email admin@tryesi.com." },
+      { error: "Could not send application. Please try again." },
       { status: 502 },
     );
   }

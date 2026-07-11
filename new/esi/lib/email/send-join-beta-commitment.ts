@@ -7,6 +7,13 @@ import {
   type JoinBetaRole,
   type TestWindow,
 } from "@/lib/beta/join-beta-program";
+import { firstNameForGreeting } from "@/lib/email/greeting-name";
+import {
+  emailCta,
+  escHtml,
+  renderEsiEmail,
+  withEmailSocialText,
+} from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
 
 export type JoinBetaCommitmentInput = {
@@ -17,10 +24,6 @@ export type JoinBetaCommitmentInput = {
   kickoffStartsAt: string;
   testWindows: TestWindow[];
 };
-
-function esc(value: string): string {
-  return value.replace(/</g, "&lt;");
-}
 
 function formatKickoff(iso: string): string {
   return new Date(iso).toLocaleString("en-US", {
@@ -61,48 +64,49 @@ function commitmentBody(input: JoinBetaCommitmentInput) {
 
 export async function sendJoinBetaCommitmentEmail(input: JoinBetaCommitmentInput) {
   const body = commitmentBody(input);
+  const firstName = firstNameForGreeting(input.name, input.email);
   const testBlock =
     body.testLines.length > 0
       ? `\nYour weekly test hours:\n${body.testLines.map((l) => `- ${l}`).join("\n")}\n`
       : "";
 
-  const text = `${body.title}
+  const text = withEmailSocialText(`${body.title}
 
-Hi ${input.name},
+Hi ${firstName},
 
 ${body.summary}
 
-Your kickoff: ${body.kickoff}
+Your kickoff: ${body.kickoff} ET
 ${testBlock}
 You are committing to:
 ${body.pledges.map((p) => `- ${p}`).join("\n")}
 
 ${body.extra.join("\n\n")}
 
-Esi
-`;
+Esi`);
 
   const testHtml =
     body.testLines.length > 0
-      ? `<p><strong>Your weekly test hours</strong></p><ul>${body.testLines
-          .map((l) => `<li>${esc(l)}</li>`)
+      ? `<p style="margin:0 0 8px;"><strong>Your weekly test hours</strong></p><ul style="margin:0 0 16px;padding-left:20px;">${body.testLines
+          .map((l) => `<li style="margin:0 0 4px;">${escHtml(l)}</li>`)
           .join("")}</ul>`
       : "";
 
-  const html = `<!DOCTYPE html>
-<html><body style="font-family: Georgia, serif; line-height: 1.6; max-width: 640px; margin: 0 auto; padding: 24px; color: #1a1a1a;">
-  <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">Esi · Commitment</p>
-  <h1 style="font-size: 24px; font-weight: 500;">${esc(body.title)}</h1>
-  <p>Hi ${esc(input.name)},</p>
-  <p>${esc(body.summary)}</p>
-  <p><strong>Your kickoff:</strong> ${esc(body.kickoff)} ET</p>
-  <p><a href="https://mtholyoke.zoom.us/j/91483797497" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;">Join Zoom</a></p>
+  const bodyHtml = `
+  <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>
+  <p style="margin:0 0 16px;">${escHtml(body.summary)}</p>
+  <p style="margin:0 0 16px;"><strong>Your kickoff:</strong> ${escHtml(body.kickoff)} ET</p>
+  <p style="margin:0 0 16px;">${emailCta("https://mtholyoke.zoom.us/j/91483797497", "Join Zoom")}</p>
   ${testHtml}
-  <p><strong>You are committing to</strong></p>
-  <ul>${body.pledges.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
-  ${body.extra.map((p) => `<p>${esc(p)}</p>`).join("")}
-  <p style="color:#888;margin-top:32px;">Esi</p>
-</body></html>`;
+  <p style="margin:0 0 8px;"><strong>You are committing to</strong></p>
+  <ul style="margin:0 0 16px;padding-left:20px;">${body.pledges.map((p) => `<li style="margin:0 0 4px;">${escHtml(p)}</li>`).join("")}</ul>
+  ${body.extra.map((p) => `<p style="margin:0 0 16px;">${escHtml(p)}</p>`).join("")}`;
+
+  const html = renderEsiEmail({
+    eyebrow: "Esi · Commitment",
+    title: body.title,
+    bodyHtml,
+  });
 
   return sendResendEmail({
     to: [input.email],
@@ -138,18 +142,21 @@ Join id: ${input.joinId}
 Admin: ${adminUrl}
 `;
 
-  const html = `<!DOCTYPE html>
-<html><body style="font-family: Georgia, serif; line-height: 1.6; max-width: 640px; margin: 0 auto; padding: 24px;">
-  <p style="font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #666;">Esi · Warm join</p>
-  <h1 style="font-size: 22px; font-weight: 500;">Warm join confirmed</h1>
-  <p><strong>Name:</strong> ${esc(input.name)}</p>
-  <p><strong>Email:</strong> <a href="mailto:${esc(input.email)}">${esc(input.email)}</a></p>
-  <p><strong>Phone:</strong> ${esc(phone)}</p>
-  <p><strong>Role:</strong> ${esc(roleLabel)}</p>
-  <p><strong>Kickoff:</strong> ${esc(kickoff)}</p>
-  <p><strong>Test windows:</strong> ${esc(tests)}</p>
-  <p><a href="${adminUrl}" style="display:inline-block;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;">Open admin</a></p>
-</body></html>`;
+  const bodyHtml = `
+  <p style="margin:0 0 12px;"><strong>Name:</strong> ${escHtml(input.name)}</p>
+  <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#f2f2f2;">${escHtml(input.email)}</a></p>
+  <p style="margin:0 0 12px;"><strong>Phone:</strong> ${escHtml(phone)}</p>
+  <p style="margin:0 0 12px;"><strong>Role:</strong> ${escHtml(roleLabel)}</p>
+  <p style="margin:0 0 12px;"><strong>Kickoff:</strong> ${escHtml(kickoff)}</p>
+  <p style="margin:0 0 16px;"><strong>Test windows:</strong> ${escHtml(tests)}</p>
+  <p style="margin:0;">${emailCta(adminUrl, "Open admin")}</p>`;
+
+  const html = renderEsiEmail({
+    eyebrow: "Esi · Warm join",
+    title: "Warm join confirmed",
+    bodyHtml,
+    includeSocial: false,
+  });
 
   return sendResendEmail({
     to: admins,

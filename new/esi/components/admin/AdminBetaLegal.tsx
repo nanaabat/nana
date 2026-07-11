@@ -116,7 +116,7 @@ export function AdminBetaLegal({ adminEmail }: Props) {
         </h2>
         <p className="esi-admin__panel-note">
           Use when you agree to have someone on board and need to resend, or send before roster
-          create. From admin@tryesi.com via Resend.
+          create. Sent via Resend from your configured ESI_EMAIL_FROM.
         </p>
 
         <form onSubmit={sendContract} className="esi-admin-finance__form">

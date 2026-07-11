@@ -53,7 +53,7 @@ export async function POST(request: Request, context: RouteContext) {
     if (!isResendConfigured()) {
       return jsonError(request, 503, {
         code: "email_not_configured",
-        message: "Set ESI_RESEND_API_KEY and ESI_EMAIL_FROM in Vercel env (e.g. Esi <admin@tryesi.com>)",
+        message: "Set ESI_RESEND_API_KEY and ESI_EMAIL_FROM in Vercel env (e.g. Esi <hello@yourdomain.com>)",
       });
     }
 
@@ -75,10 +75,7 @@ export async function POST(request: Request, context: RouteContext) {
       kickoffEndsAt = new Date(new Date(kickoffStartsAt).getTime() + 60 * 60 * 1000).toISOString();
     }
 
-    const name =
-      body.name?.trim() ||
-      betaRequest.email.split("@")[0]?.replace(/[._]/g, " ") ||
-      "there";
+    const name = body.name?.trim() || betaRequest.name || null;
 
     const onboarding = await sendApplicantOnboardingEmails({
       name,

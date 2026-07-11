@@ -17,6 +17,15 @@ export function isResendConfigured(): boolean {
   return Boolean(env.ESI_RESEND_API_KEY?.trim() && env.ESI_EMAIL_FROM?.trim());
 }
 
+/** Address part of ESI_EMAIL_FROM (e.g. `Esi <hello@x.com>` → `hello@x.com`). */
+export function getConfiguredFromEmail(): string | null {
+  const from = env.ESI_EMAIL_FROM?.trim();
+  if (!from) return null;
+  const angled = from.match(/<([^>]+)>/);
+  const addr = (angled?.[1] ?? from).trim().toLowerCase();
+  return addr.includes("@") ? addr : null;
+}
+
 export async function sendResendEmail(input: ResendSendInput): Promise<ResendSendResult> {
   const apiKey = env.ESI_RESEND_API_KEY?.trim();
   const from = env.ESI_EMAIL_FROM?.trim();

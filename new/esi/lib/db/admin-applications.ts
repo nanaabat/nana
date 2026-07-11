@@ -121,7 +121,7 @@ Submitted: ${formatWhen(createdAt)}
       kind: "beta_code",
       key: `beta_code:${row.id}`,
       fromEmail: email,
-      fromName: email.split("@")[0] || email,
+      fromName: (row.name as string | null)?.trim() || email.split("@")[0] || email,
       subject,
       preview: kickoff
         ? `Kickoff ${formatWhen(kickoff)} · ${status}`

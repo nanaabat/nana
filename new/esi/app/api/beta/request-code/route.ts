@@ -122,6 +122,7 @@ export async function POST(request: Request) {
 
   const result = await insertBetaCodeRequest({
     email,
+    name,
     userId: user?.id,
     phone,
     introCallBookedAt: booking.starts_at,
