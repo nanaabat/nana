@@ -16,7 +16,7 @@ html[data-esi-theme="light"] {
   --esi-surface-elevated: #ebebec;
   --esi-border: #d4d4d8;
   --esi-text: #141414;
-  --esi-text-muted: #71717a;
+  --esi-text-muted: #52525b;
   --esi-brand: #141414;
   --esi-brand-hover: #000000;
   --esi-brand-active: #27272a;
@@ -40,6 +40,15 @@ html[data-esi-theme="light"] {
   --esi-tm-stamp-fg: rgba(24, 24, 27, 0.98);
   --esi-tm-hub-fill: #18181b;
   --esi-tm-glyph-stroke: rgba(24, 24, 27, 0.9);
+
+  /* Pulse / activity heatmap (workspace may override) */
+  --esi-heat-empty: color-mix(in srgb, var(--esi-text) 9%, var(--esi-bg));
+  --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 16%, transparent);
+  --esi-heat-1: color-mix(in srgb, var(--esi-text) 32%, transparent);
+  --esi-heat-2: color-mix(in srgb, var(--esi-text) 48%, transparent);
+  --esi-heat-3: color-mix(in srgb, var(--esi-text) 64%, transparent);
+  --esi-heat-4: color-mix(in srgb, var(--esi-text) 80%, transparent);
+  --esi-heat-5: var(--esi-text);
 }
 
 html[data-esi-theme="dark"] {
@@ -74,6 +83,14 @@ html[data-esi-theme="dark"] {
   --esi-tm-stamp-fg: rgba(255, 255, 255, 0.98);
   --esi-tm-hub-fill: #ffffff;
   --esi-tm-glyph-stroke: rgba(255, 255, 255, 0.9);
+
+  --esi-heat-empty: color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg));
+  --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 14%, transparent);
+  --esi-heat-1: color-mix(in srgb, var(--esi-text) 22%, transparent);
+  --esi-heat-2: color-mix(in srgb, var(--esi-text) 40%, transparent);
+  --esi-heat-3: color-mix(in srgb, var(--esi-text) 58%, transparent);
+  --esi-heat-4: color-mix(in srgb, var(--esi-text) 78%, transparent);
+  --esi-heat-5: var(--esi-text);
 }
 
 html[data-esi-theme="light"]:has(.esi-checkout-page),
