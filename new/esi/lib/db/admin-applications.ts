@@ -4,6 +4,11 @@ import {
   labelForVersioningId,
   formatToolLabels,
 } from "@/lib/beta/design-tools";
+import {
+  cadLaneLabel,
+  resolveCadApplicationLane,
+  type CadApplicationLane,
+} from "@/lib/beta/cad-application-lane";
 
 export type AdminApplicationKind = "beta_code" | "head_lead" | "warm_join";
 
@@ -20,6 +25,8 @@ export type AdminApplicationEmail = {
   bodyHtml: string;
   status: string;
   createdAt: string;
+  cadLane?: CadApplicationLane;
+  cadSoftwares?: string[];
   /** Present for beta_code rows so admin can accept/reject. */
   betaRequestId?: string;
   kickoffStartsAt?: string | null;
@@ -83,7 +90,9 @@ export async function listAdminApplicationEmails(
   for (const row of betaRes.error ? [] : (betaRes.data ?? [])) {
     const email = String(row.email ?? "");
     const phone = (row.phone as string | null) ?? null;
-    const cad = formatToolLabels(asStringArray(row.cad_softwares), labelForCadId);
+    const cadIds = asStringArray(row.cad_softwares);
+    const cadLane = resolveCadApplicationLane(cadIds);
+    const cad = formatToolLabels(cadIds, labelForCadId);
     const versioning = formatToolLabels(
       asStringArray(row.versioning_tools),
       labelForVersioningId,
@@ -92,7 +101,7 @@ export async function listAdminApplicationEmails(
     const kickoff = (row.intro_call_booked_at as string | null) ?? null;
     const status = String(row.status ?? "pending");
     const createdAt = String(row.created_at);
-    const subject = `Beta code application · ${email}`;
+    const subject = `[${cadLaneLabel(cadLane)}] Beta code application · ${email}`;
     const bodyText = `New beta code application
 
 From: ${email}
@@ -100,6 +109,7 @@ Phone: ${phone || "(none)"}
 Kickoff: ${formatWhen(kickoff)}
 Host: ${(row.intro_host_email as string | null) || "(none)"}
 Status: ${status}
+Lane: ${cadLane}
 
 CAD / design: ${cad || "(none)"}
 Versioning / sync: ${versioning || "(none)"}
@@ -122,12 +132,15 @@ Submitted: ${formatWhen(createdAt)}
 <p><strong>Kickoff:</strong> ${esc(formatWhen(kickoff))}</p>
 <p><strong>Host:</strong> ${esc((row.intro_host_email as string | null) || "(none)")}</p>
 <p><strong>Status:</strong> ${esc(status)}</p>
+<p><strong>Lane:</strong> ${esc(cadLane)}</p>
 <p><strong>CAD / design:</strong> ${esc(cad || "(none)")}</p>
 <p><strong>Versioning / sync:</strong> ${esc(versioning || "(none)")}</p>
 ${other ? `<p><strong>Other tools:</strong> ${esc(other)}</p>` : ""}
 <p style="color:#888;margin-top:24px;">Submitted ${esc(formatWhen(createdAt))}</p>`,
       status,
       createdAt,
+      cadLane,
+      cadSoftwares: cadIds,
       betaRequestId: String(row.id),
       kickoffStartsAt: kickoff,
       phone,

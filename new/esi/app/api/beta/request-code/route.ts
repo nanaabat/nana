@@ -14,8 +14,7 @@ import {
 } from "@/lib/db/beta-code-requests";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
-import { sendBetaApplicationReceivedEmail } from "@/lib/email/send-beta-application-received";
-import { sendJoinBetaZoomInvite } from "@/lib/email/send-join-beta-zoom-invite";
+import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { isResendConfigured } from "@/lib/email/resend";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
@@ -133,37 +132,8 @@ export async function POST(request: Request) {
     toolsOther,
   });
 
-  if (!result.ok) {
-    if (result.reason === "duplicate") {
-      let zoomInviteSent = false;
-      let smsSent = false;
-      if (isResendConfigured()) {
-        const zoom = await sendJoinBetaZoomInvite({
-          name,
-          email,
-          phone,
-          kickoffStartsAt: booking.starts_at,
-          kickoffEndsAt: booking.ends_at,
-          bookingId: booking.id,
-        });
-        zoomInviteSent = zoom.ok;
-      }
-      const sms = await sendBetaZoomReminderSms({
-        to: phone,
-        kickoffLabel: formatKickoff(booking.starts_at),
-      });
-      smsSent = sms.ok;
-      await markBetaCodeRequestComms(email, {
-        zoomInviteSent,
-        smsReminderSent: smsSent,
-      });
-      return jsonOk(request, {
-        ok: true,
-        already_registered: true,
-        zoom_invite_sent: zoomInviteSent,
-        sms_sent: smsSent,
-      });
-    }
+  const isDuplicate = !result.ok && result.reason === "duplicate";
+  if (!result.ok && !isDuplicate) {
     return jsonError(request, 503, {
       code: "not_configured",
       message: "Beta requests are not configured yet add SUPABASE_SERVICE_ROLE_KEY on the server",
@@ -171,11 +141,7 @@ export async function POST(request: Request) {
   }
 
   let adminNotified = false;
-  let receivedSent = false;
-  let zoomInviteSent = false;
-  let smsSent = false;
-
-  if (isResendConfigured()) {
+  if (isResendConfigured() && result.ok) {
     const notify = await sendBetaApplicationNotify({
       applicantEmail: email,
       introCallBookedAt: booking.starts_at,
@@ -183,44 +149,37 @@ export async function POST(request: Request) {
       introHostName: hostDisplayName(booking.host_email),
       phone,
       cadSoftwares: formatToolLabels(cadSoftwares, labelForCadId),
+      cadSoftwareIds: cadSoftwares,
       versioningTools: formatToolLabels(versioningTools, labelForVersioningId),
       toolsOther,
     });
     adminNotified = notify.ok;
-
-    const received = await sendBetaApplicationReceivedEmail({
-      name,
-      email,
-      kickoffStartsAt: booking.starts_at,
-    });
-    receivedSent = received.ok;
-
-    const zoom = await sendJoinBetaZoomInvite({
-      name,
-      email,
-      phone,
-      kickoffStartsAt: booking.starts_at,
-      kickoffEndsAt: booking.ends_at,
-      bookingId: booking.id,
-    });
-    zoomInviteSent = zoom.ok;
   }
+
+  const onboarding = await sendApplicantOnboardingEmails({
+    name,
+    email,
+    phone,
+    kickoffStartsAt: booking.starts_at,
+    kickoffEndsAt: booking.ends_at,
+    bookingId: booking.id,
+  });
 
   const sms = await sendBetaZoomReminderSms({
     to: phone,
     kickoffLabel: formatKickoff(booking.starts_at),
   });
-  smsSent = sms.ok;
   await markBetaCodeRequestComms(email, {
-    zoomInviteSent,
-    smsReminderSent: smsSent,
+    zoomInviteSent: onboarding.zoomInviteSent,
+    smsReminderSent: sms.ok,
   });
 
   return jsonOk(request, {
     ok: true,
+    already_registered: isDuplicate,
     admin_notified: adminNotified,
-    received_email_sent: receivedSent,
-    zoom_invite_sent: zoomInviteSent,
-    sms_sent: smsSent,
+    received_email_sent: onboarding.receivedSent,
+    zoom_invite_sent: onboarding.zoomInviteSent,
+    sms_sent: sms.ok,
   });
 }
