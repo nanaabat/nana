@@ -827,4 +827,81 @@ html[data-esi-theme="light"] {
     border-color: rgba(0, 0, 0, 0.12);
     background: rgba(0, 0, 0, 0.04);
   }
+
+  /* ─── /join-beta: extra contrast pass (empty pale hero was still washing out) ─── */
+  .esi-join-beta .esi-beta-program__kicker {
+    color: #52525b;
+  }
+
+  .esi-join-beta .esi-careers-hero-grid__body {
+    color: #3f3f46;
+  }
+
+  .esi-join-beta .esi-careers-hero-grid__visual-frame {
+    border: 1.5px solid rgba(0, 0, 0, 0.28);
+    background:
+      linear-gradient(145deg, rgba(255, 87, 34, 0.22) 0%, transparent 48%),
+      linear-gradient(200deg, #ececef 0%, #c4c4c8 100%);
+    box-shadow:
+      0 1px 0 rgba(0, 0, 0, 0.08),
+      0 22px 48px rgba(0, 0, 0, 0.12);
+  }
+
+  .esi-join-beta .esi-careers-hero-grid__visual-tabs span {
+    color: #52525b;
+    background: rgba(255, 255, 255, 0.55);
+    border-color: rgba(0, 0, 0, 0.12);
+  }
+
+  .esi-join-beta .esi-careers-hero-grid__visual-tabs span.is-active {
+    color: #1d1d1f;
+    background: #ffffff;
+    border-color: rgba(255, 87, 34, 0.45);
+  }
+
+  .esi-join-beta .esi-careers-hero-grid__visual-lines span {
+    background: rgba(29, 29, 31, 0.28);
+  }
+
+  .esi-join-beta .esi-careers-hero-grid__visual-frame.is-live .esi-careers-hero-grid__visual-lines span {
+    background: linear-gradient(90deg, rgba(255, 87, 34, 0.55), rgba(29, 29, 31, 0.22));
+  }
+
+  .esi-join-beta .esi-careers-hero-grid__visual-caption {
+    color: #27272a;
+  }
+
+  .esi-join-beta .esi-beta-program__form {
+    background: #d4d4d8;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+  }
+
+  .esi-join-beta .esi-careers-field__label {
+    color: #18181b;
+  }
+
+  .esi-join-beta .esi-careers-field__input,
+  .esi-join-beta .esi-phone-field__select,
+  .esi-join-beta .esi-phone-field__input {
+    border: 1.5px solid rgba(0, 0, 0, 0.35);
+  }
+
+  .esi-join-beta .esi-phone-field__dial {
+    background: #cfcfd3;
+    border-color: rgba(0, 0, 0, 0.35);
+    color: #18181b;
+  }
+
+  .esi-join-beta .esi-beta-program__hint,
+  .esi-join-beta .esi-beta-program__step-lede {
+    color: #3f3f46;
+  }
+
+  .esi-join-beta .esi-beta-program__step {
+    border-color: rgba(0, 0, 0, 0.16);
+  }
+
+  .esi-careers-page:has(.esi-join-beta) .esi-careers-page__nav {
+    color: #27272a;
+  }
 }
