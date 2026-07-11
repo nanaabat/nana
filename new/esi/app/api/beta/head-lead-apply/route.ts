@@ -2,6 +2,7 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { insertHeadLeadApplication } from "@/lib/db/head-lead-applications";
 import { isResendConfigured } from "@/lib/email/resend";
 import { sendHeadLeadApplicationNotify } from "@/lib/email/send-head-lead-application-notify";
+import { sendHeadLeadApplicationReceivedEmail } from "@/lib/email/send-head-lead-application-received";
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
   }
 
   let adminNotified = false;
+  let receivedSent = false;
   if (isResendConfigured()) {
     const notify = await sendHeadLeadApplicationNotify({
       name,
@@ -85,11 +87,15 @@ export async function POST(request: Request) {
       applicationId: inserted.id,
     });
     adminNotified = notify.ok;
+
+    const received = await sendHeadLeadApplicationReceivedEmail({ name, email });
+    receivedSent = received.ok;
   }
 
   return jsonOk(request, {
     ok: true,
     id: inserted.id,
     admin_notified: adminNotified,
+    received_email_sent: receivedSent,
   });
 }
