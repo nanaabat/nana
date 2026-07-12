@@ -18,6 +18,10 @@ import {
   discontinueBetaRequest,
   ensureTesterProfileOnAccept,
 } from "@/lib/db/beta-tester-profiles";
+import {
+  sendManualReportPrompt,
+  sendManualWeeklyCheckin,
+} from "@/lib/issues/manual-prompt";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import {
   acceptRequestWithInviteCode,
@@ -58,18 +62,54 @@ export async function POST(request: Request, context: RouteContext) {
     action !== "resend_onboarding" &&
     action !== "resend_invite" &&
     action !== "discontinue" &&
-    action !== "continue"
+    action !== "continue" &&
+    action !== "send_report_prompt" &&
+    action !== "send_weekly_checkin"
   ) {
     return jsonError(request, 400, {
       code: "invalid_action",
       message:
-        'action must be "accept", "reject", "send_agreement", "resend_agreement", "resend_onboarding", "resend_invite", "discontinue", or "continue"',
+        'action must be "accept", "reject", "send_agreement", "resend_agreement", "resend_onboarding", "resend_invite", "discontinue", "continue", "send_report_prompt", or "send_weekly_checkin"',
     });
   }
 
   const betaRequest = await getBetaCodeRequestById(id);
   if (!betaRequest) {
     return jsonError(request, 404, { code: "not_found", message: "Request not found" });
+  }
+
+  if (action === "send_report_prompt") {
+    const result = await sendManualReportPrompt({
+      betaRequestId: id,
+      adminEmail: admin.email,
+    });
+    if (!result.ok) {
+      return jsonError(request, result.reason === "already_sent_today" ? 409 : 400, {
+        code: result.reason,
+        message:
+          result.reason === "already_sent_today"
+            ? "A manual report prompt was already sent today (ET)."
+            : result.detail || result.reason,
+      });
+    }
+    return jsonOk(request, { ok: true, ...result });
+  }
+
+  if (action === "send_weekly_checkin") {
+    const result = await sendManualWeeklyCheckin({
+      betaRequestId: id,
+      adminEmail: admin.email,
+    });
+    if (!result.ok) {
+      return jsonError(request, result.reason === "already_sent_today" ? 409 : 400, {
+        code: result.reason,
+        message:
+          result.reason === "already_sent_today"
+            ? "A manual weekly check-in was already sent this week."
+            : result.detail || result.reason,
+      });
+    }
+    return jsonOk(request, { ok: true, ...result });
   }
 
   if (action === "discontinue") {

@@ -67,6 +67,8 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
   const [rejectNotes, setRejectNotes] = useState("");
   const [headLeadDeclineOpen, setHeadLeadDeclineOpen] = useState(false);
   const [headLeadDeclineNote, setHeadLeadDeclineNote] = useState("");
+  /** Dollars per managed tester / month — set before Send agreement. */
+  const [headLeadPayDollars, setHeadLeadPayDollars] = useState("5");
   const [slotPickerOpen, setSlotPickerOpen] = useState(false);
   const [calendarSlots, setCalendarSlots] = useState<CareersCalendarSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
@@ -328,6 +330,32 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     }
   }
 
+  async function sendIssueCarePrompt(action: "send_report_prompt" | "send_weekly_checkin") {
+    if (!selected?.betaRequestId) return;
+    const label =
+      action === "send_report_prompt" ? "report prompt" : "weekly check-in";
+    if (!confirm(`Send ${label} email to ${selected.fromEmail}?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/beta-requests/${selected.betaRequestId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? `Could not send ${label}`);
+        return;
+      }
+      alert(`${label} sent to ${selected.fromEmail}`);
+    } catch {
+      setError(`Network error sending ${label}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function rejectSelected() {
     if (!selected?.betaRequestId || !rejectReason) return;
     setBusy(true);
@@ -373,7 +401,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     if (!selected?.headLeadApplicationId) return;
     const labels: Record<string, string> = {
       mark_reviewing: "Mark this Head Lead application as reviewing?",
-      send_agreement: `Email payment agreement / contract to ${selected.fromEmail}? They must sign before you can provision.`,
+      send_agreement: `Email payment agreement at $${Number(headLeadPayDollars) || "?"} / managed tester / mo to ${selected.fromEmail}? They must sign before provision.`,
       accept:
         "Provision this Head Lead? Requires signed contract. Creates roster (next HBL-0N), seeds invite pool, emails their personal checkout code. Leads send recruit codes one-at-a-time from /lead.",
       decline: `Decline and email ${selected.fromEmail}?`,
@@ -385,6 +413,16 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     };
     if (action !== "decline" && labels[action] && !confirm(labels[action])) return;
     if (action === "decline" && !confirm(labels.decline)) return;
+
+    const payDollars = Number(headLeadPayDollars);
+    const needsPay =
+      action === "send_agreement" ||
+      (action === "resend_agreement" &&
+        selected.status !== "accepted");
+    if (needsPay && (!Number.isFinite(payDollars) || payDollars <= 0)) {
+      setError("Enter a pay amount ($ per managed tester / month) before sending the agreement.");
+      return;
+    }
 
     setBusy(true);
     setError(null);
@@ -398,6 +436,9 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
           body: JSON.stringify({
             action,
             note: extra?.note?.trim() || undefined,
+            ...(needsPay || action === "accept"
+              ? { pay_dollars_per_tester: payDollars }
+              : {}),
           }),
         },
       );
@@ -750,6 +791,28 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                       {selected.status === "accepted" &&
                       selected.betaRequestId &&
                       !selected.discontinuedAt ? (
+                        <>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => void sendIssueCarePrompt("send_report_prompt")}
+                          >
+                            Send report prompt
+                          </button>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => void sendIssueCarePrompt("send_weekly_checkin")}
+                          >
+                            Send weekly check-in
+                          </button>
+                        </>
+                      ) : null}
+                      {selected.status === "accepted" &&
+                      selected.betaRequestId &&
+                      !selected.discontinuedAt ? (
                         <button
                           type="button"
                           className="esi-admin__refresh"
@@ -820,6 +883,25 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                   ) : null}
                   {selected.kind === "head_lead" && selected.headLeadApplicationId ? (
                     <div className="esi-admin-mail__actions">
+                      {(selected.status === "pending" ||
+                        selected.status === "reviewing" ||
+                        selected.status === "agreement_sent" ||
+                        selected.status === "signed") && (
+                        <label className="esi-careers-field" style={{ minWidth: "12rem" }}>
+                          <span className="esi-careers-field__label">
+                            Pay $ / managed tester / mo
+                          </span>
+                          <input
+                            className="esi-careers-field__input"
+                            type="number"
+                            min={0.01}
+                            step={0.01}
+                            value={headLeadPayDollars}
+                            onChange={(e) => setHeadLeadPayDollars(e.target.value)}
+                            placeholder="e.g. 5 → $50 for 10"
+                          />
+                        </label>
+                      )}
                       <button
                         type="button"
                         className="esi-admin__refresh"
