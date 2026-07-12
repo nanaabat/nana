@@ -1,0 +1,117 @@
+.esi-report-page {
+  min-height: 100vh;
+  background: linear-gradient(165deg, #f3f1ec 0%, #e8eef2 45%, #f7f5f0 100%);
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+.esi-report {
+  max-width: 40rem;
+  margin: 0 auto;
+  color: #1a1a1a;
+}
+
+.esi-report__eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.65;
+  margin: 0 0 0.5rem;
+}
+
+.esi-report h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  margin: 0 0 0.75rem;
+  font-weight: 500;
+}
+
+.esi-report__lede {
+  margin: 0 0 1.5rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.esi-report label {
+  display: block;
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+}
+
+.esi-report input,
+.esi-report select,
+.esi-report textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.esi-report__check {
+  display: flex !important;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.85rem !important;
+}
+
+.esi-report__check input {
+  width: auto;
+  margin: 0;
+}
+
+.esi-report button[type="submit"],
+.esi-report > button[type="button"] {
+  margin-top: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  border: none;
+  border-radius: 6px;
+  background: #1a1a1a;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.esi-report button[type="submit"]:disabled,
+.esi-report > button[type="button"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.esi-report__error {
+  color: #8b1e1e;
+}
+
+.esi-report__hours h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.esi-report__hour-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.esi-report__hour-grid button {
+  padding: 0.35rem 0.55rem;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.esi-report__hour-grid button.is-on {
+  background: #1a1a1a;
+  color: #fff;
+  border-color: #1a1a1a;
+}
+
+.esi-report fieldset {
+  border: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}

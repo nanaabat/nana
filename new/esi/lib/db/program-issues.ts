@@ -1,0 +1,418 @@
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import {
+  applyProductionPriority,
+  issueFingerprint,
+  type IssueCategory,
+  type IssueCohort,
+  type IssueEnvironment,
+  type IssueProduct,
+  type IssueSeverity,
+  type IssueSource,
+  type IssueStatus,
+} from "@/lib/issues/types";
+
+export type ProgramIssueRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  reporter_user_id: string | null;
+  reporter_email: string;
+  reporter_name: string | null;
+  reporter_cohort: IssueCohort;
+  beta_request_id: string | null;
+  source: IssueSource;
+  product: IssueProduct;
+  category: IssueCategory;
+  severity: IssueSeverity;
+  environment: IssueEnvironment;
+  title: string;
+  summary: string | null;
+  expected: string | null;
+  actual: string | null;
+  steps_to_reproduce: string | null;
+  workaround: string | null;
+  app_version: string | null;
+  platform: string | null;
+  os: string | null;
+  route_or_screen: string | null;
+  status: IssueStatus;
+  fingerprint: string | null;
+  duplicate_of_id: string | null;
+  occurrence_count: number;
+  nothing_to_report: boolean;
+  fixed_at: string | null;
+  fix_summary: string | null;
+  fix_version: string | null;
+  pinned: boolean;
+  test_window: unknown;
+};
+
+function mapIssue(raw: Record<string, unknown>): ProgramIssueRow {
+  return {
+    id: String(raw.id),
+    created_at: String(raw.created_at),
+    updated_at: String(raw.updated_at),
+    reporter_user_id: (raw.reporter_user_id as string | null) ?? null,
+    reporter_email: String(raw.reporter_email).toLowerCase(),
+    reporter_name: (raw.reporter_name as string | null) ?? null,
+    reporter_cohort: (raw.reporter_cohort as IssueCohort) ?? "beta",
+    beta_request_id: (raw.beta_request_id as string | null) ?? null,
+    source: (raw.source as IssueSource) ?? "in_app",
+    product: (raw.product as IssueProduct) ?? "unknown",
+    category: (raw.category as IssueCategory) ?? "bug",
+    severity: (raw.severity as IssueSeverity) ?? "medium",
+    environment: (raw.environment as IssueEnvironment) ?? "beta",
+    title: String(raw.title),
+    summary: (raw.summary as string | null) ?? null,
+    expected: (raw.expected as string | null) ?? null,
+    actual: (raw.actual as string | null) ?? null,
+    steps_to_reproduce: (raw.steps_to_reproduce as string | null) ?? null,
+    workaround: (raw.workaround as string | null) ?? null,
+    app_version: (raw.app_version as string | null) ?? null,
+    platform: (raw.platform as string | null) ?? null,
+    os: (raw.os as string | null) ?? null,
+    route_or_screen: (raw.route_or_screen as string | null) ?? null,
+    status: (raw.status as IssueStatus) ?? "open",
+    fingerprint: (raw.fingerprint as string | null) ?? null,
+    duplicate_of_id: (raw.duplicate_of_id as string | null) ?? null,
+    occurrence_count: Number(raw.occurrence_count ?? 1),
+    nothing_to_report: Boolean(raw.nothing_to_report),
+    fixed_at: (raw.fixed_at as string | null) ?? null,
+    fix_summary: (raw.fix_summary as string | null) ?? null,
+    fix_version: (raw.fix_version as string | null) ?? null,
+    pinned: Boolean(raw.pinned),
+    test_window: raw.test_window ?? null,
+  };
+}
+
+export async function createProgramIssue(input: {
+  reporterEmail: string;
+  reporterName?: string | null;
+  reporterUserId?: string | null;
+  reporterCohort?: IssueCohort;
+  betaRequestId?: string | null;
+  source?: IssueSource;
+  product?: IssueProduct;
+  category?: IssueCategory;
+  severity?: IssueSeverity;
+  environment?: IssueEnvironment;
+  title: string;
+  summary?: string | null;
+  expected?: string | null;
+  actual?: string | null;
+  stepsToReproduce?: string | null;
+  workaround?: string | null;
+  appVersion?: string | null;
+  platform?: string | null;
+  os?: string | null;
+  routeOrScreen?: string | null;
+  nothingToReport?: boolean;
+  testWindow?: unknown;
+}): Promise<ProgramIssueRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const product = input.product ?? "unknown";
+  const category = input.category ?? "bug";
+  const environment = input.environment ?? "beta";
+  let severity = input.severity ?? "medium";
+  const pri = applyProductionPriority({ environment, product, severity });
+  severity = pri.severity;
+
+  const title = input.nothingToReport
+    ? "Nothing to report"
+    : input.title.trim().slice(0, 200);
+  const fingerprint = input.nothingToReport
+    ? null
+    : issueFingerprint({ title, product, category });
+
+  if (fingerprint) {
+    const { data: existing } = await admin
+      .from("program_issues")
+      .select("id, occurrence_count")
+      .eq("fingerprint", fingerprint)
+      .neq("status", "wont_fix")
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (existing?.id) {
+      await admin
+        .from("program_issues")
+        .update({
+          occurrence_count: Number(existing.occurrence_count ?? 1) + 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", existing.id);
+    }
+  }
+
+  const { data, error } = await admin
+    .from("program_issues")
+    .insert({
+      reporter_email: input.reporterEmail.trim().toLowerCase(),
+      reporter_name: input.reporterName?.trim() || null,
+      reporter_user_id: input.reporterUserId ?? null,
+      reporter_cohort: input.reporterCohort ?? "beta",
+      beta_request_id: input.betaRequestId ?? null,
+      source: input.source ?? "in_app",
+      product,
+      category,
+      severity,
+      environment,
+      title,
+      summary: input.summary?.trim() || null,
+      expected: input.expected?.trim() || null,
+      actual: input.actual?.trim() || null,
+      steps_to_reproduce: input.stepsToReproduce?.trim() || null,
+      workaround: input.workaround?.trim() || null,
+      app_version: input.appVersion?.trim() || null,
+      platform: input.platform?.trim() || null,
+      os: input.os?.trim() || null,
+      route_or_screen: input.routeOrScreen?.trim() || null,
+      nothing_to_report: Boolean(input.nothingToReport),
+      fingerprint,
+      pinned: pri.pinned,
+      test_window: input.testWindow ?? null,
+      status: "open",
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    console.error("[program_issues] create", error.message);
+    return null;
+  }
+
+  const issue = mapIssue(data as Record<string, unknown>);
+  await admin.from("program_issue_events").insert({
+    issue_id: issue.id,
+    kind: "created",
+    actor_email: issue.reporter_email,
+    payload: { source: issue.source, severity: issue.severity },
+  });
+  return issue;
+}
+
+export async function listProgramIssues(limit = 200): Promise<ProgramIssueRow[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const { data, error } = await admin
+    .from("program_issues")
+    .select("*")
+    .eq("nothing_to_report", false)
+    .order("pinned", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.error("[program_issues] list", error.message);
+    return [];
+  }
+
+  const rows = (data ?? []).map((r) => mapIssue(r as Record<string, unknown>));
+  // Pin + production/high first
+  const rank = (i: ProgramIssueRow) => {
+    let s = 0;
+    if (i.pinned) s += 1000;
+    if (i.environment === "production") s += 500;
+    if (i.severity === "critical") s += 400;
+    if (i.severity === "high") s += 300;
+    if (i.status === "open" || i.status === "triaging") s += 50;
+    return s;
+  };
+  return rows.sort((a, b) => rank(b) - rank(a) || b.created_at.localeCompare(a.created_at));
+}
+
+export async function getProgramIssueById(id: string): Promise<ProgramIssueRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("program_issues")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !data) return null;
+  return mapIssue(data as Record<string, unknown>);
+}
+
+export async function updateProgramIssueStatus(input: {
+  id: string;
+  status: IssueStatus;
+  actorEmail?: string | null;
+  fixSummary?: string | null;
+  fixVersion?: string | null;
+}): Promise<ProgramIssueRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const patch: Record<string, unknown> = {
+    status: input.status,
+    updated_at: new Date().toISOString(),
+  };
+  if (input.status === "fixed") {
+    patch.fixed_at = new Date().toISOString();
+    if (input.fixSummary !== undefined) patch.fix_summary = input.fixSummary?.trim() || null;
+    if (input.fixVersion !== undefined) patch.fix_version = input.fixVersion?.trim() || null;
+  }
+  const { data, error } = await admin
+    .from("program_issues")
+    .update(patch)
+    .eq("id", input.id)
+    .select("*")
+    .maybeSingle();
+  if (error || !data) {
+    console.error("[program_issues] update status", error?.message);
+    return null;
+  }
+  await admin.from("program_issue_events").insert({
+    issue_id: input.id,
+    kind: "status",
+    actor_email: input.actorEmail ?? null,
+    payload: { status: input.status, fix_summary: input.fixSummary ?? null },
+  });
+  return mapIssue(data as Record<string, unknown>);
+}
+
+export async function addProgramIssueComment(input: {
+  issueId: string;
+  body: string;
+  authorEmail?: string | null;
+  authorUserId?: string | null;
+  visibleToReporter?: boolean;
+}): Promise<{ id: string } | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("program_issue_comments")
+    .insert({
+      issue_id: input.issueId,
+      body: input.body.trim(),
+      author_email: input.authorEmail ?? null,
+      author_user_id: input.authorUserId ?? null,
+      visible_to_reporter: Boolean(input.visibleToReporter),
+    })
+    .select("id")
+    .single();
+  if (error) {
+    console.error("[program_issue_comments] insert", error.message);
+    return null;
+  }
+  await admin.from("program_issue_events").insert({
+    issue_id: input.issueId,
+    kind: "comment",
+    actor_email: input.authorEmail ?? null,
+    payload: { visible_to_reporter: Boolean(input.visibleToReporter) },
+  });
+  return { id: String(data.id) };
+}
+
+export async function listIssueComments(issueId: string) {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const { data } = await admin
+    .from("program_issue_comments")
+    .select("*")
+    .eq("issue_id", issueId)
+    .order("created_at", { ascending: true });
+  return data ?? [];
+}
+
+export async function countIssuesByEmails(
+  emails: string[],
+): Promise<Map<string, { total: number; open: number }>> {
+  const map = new Map<string, { total: number; open: number }>();
+  if (!emails.length) return map;
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return map;
+  const { data } = await admin
+    .from("program_issues")
+    .select("reporter_email, status, nothing_to_report")
+    .in(
+      "reporter_email",
+      emails.map((e) => e.toLowerCase()),
+    )
+    .limit(5000);
+  for (const row of data ?? []) {
+    if (row.nothing_to_report) continue;
+    const email = String(row.reporter_email).toLowerCase();
+    const cur = map.get(email) ?? { total: 0, open: 0 };
+    cur.total += 1;
+    if (
+      row.status === "open" ||
+      row.status === "triaging" ||
+      row.status === "need_info" ||
+      row.status === "in_progress"
+    ) {
+      cur.open += 1;
+    }
+    map.set(email, cur);
+  }
+  return map;
+}
+
+export async function claimPromptSend(input: {
+  email: string;
+  etDate: string;
+  stage: string;
+  windowKey?: string;
+  betaRequestId?: string | null;
+}): Promise<"claimed" | "exists" | "error"> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return "error";
+  const { error } = await admin.from("program_prompt_sends").insert({
+    email: input.email.trim().toLowerCase(),
+    et_date: input.etDate,
+    stage: input.stage,
+    window_key: input.windowKey ?? "",
+    beta_request_id: input.betaRequestId ?? null,
+    status: "claimed",
+  });
+  if (error) {
+    if (error.code === "23505") return "exists";
+    console.error("[program_prompt_sends] claim", error.message);
+    return "error";
+  }
+  return "claimed";
+}
+
+export async function markPromptSendResult(input: {
+  email: string;
+  etDate: string;
+  stage: string;
+  windowKey?: string;
+  status: "sent" | "failed" | "skipped";
+  resendId?: string | null;
+}): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+  await admin
+    .from("program_prompt_sends")
+    .update({
+      status: input.status,
+      resend_id: input.resendId ?? null,
+    })
+    .eq("email", input.email.trim().toLowerCase())
+    .eq("et_date", input.etDate)
+    .eq("stage", input.stage)
+    .eq("window_key", input.windowKey ?? "");
+}
+
+export async function insertCheckin(input: {
+  email: string;
+  betaRequestId?: string | null;
+  weekStart: string;
+  response: string;
+  note?: string | null;
+}): Promise<boolean> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return false;
+  const { error } = await admin.from("program_checkins").upsert(
+    {
+      email: input.email.trim().toLowerCase(),
+      beta_request_id: input.betaRequestId ?? null,
+      week_start: input.weekStart,
+      response: input.response,
+      note: input.note?.trim() || null,
+    },
+    { onConflict: "email,week_start" },
+  );
+  return !error;
+}

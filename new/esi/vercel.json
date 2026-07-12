@@ -1,3 +1,9 @@
 {
-  "installCommand": "npm ci && npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.1"
+  "installCommand": "npm ci && npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.1",
+  "crons": [
+    {
+      "path": "/api/cron/issue-prompts",
+      "schedule": "5 * * * *"
+    }
+  ]
 }

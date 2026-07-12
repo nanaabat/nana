@@ -25,6 +25,13 @@ export type BetaCodeRequestRow = {
   rejection_reason: string | null;
   future_category: string | null;
   rejection_email_sent_at: string | null;
+  program_starts_at?: string | null;
+  program_ends_at?: string | null;
+  discontinued_at?: string | null;
+  discontinued_by?: string | null;
+  discontinued_reason?: string | null;
+  continued_at?: string | null;
+  warm_join_id?: string | null;
   created_at: string;
   invite_code?: string | null;
 };
@@ -58,6 +65,13 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
     rejection_reason: (raw.rejection_reason as string | null) ?? null,
     future_category: (raw.future_category as string | null) ?? null,
     rejection_email_sent_at: (raw.rejection_email_sent_at as string | null) ?? null,
+    program_starts_at: (raw.program_starts_at as string | null) ?? null,
+    program_ends_at: (raw.program_ends_at as string | null) ?? null,
+    discontinued_at: (raw.discontinued_at as string | null) ?? null,
+    discontinued_by: (raw.discontinued_by as string | null) ?? null,
+    discontinued_reason: (raw.discontinued_reason as string | null) ?? null,
+    continued_at: (raw.continued_at as string | null) ?? null,
+    warm_join_id: (raw.warm_join_id as string | null) ?? null,
     created_at: String(raw.created_at),
     invite_code: invite?.code ?? null,
   };

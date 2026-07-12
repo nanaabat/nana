@@ -43,6 +43,9 @@ export type AdminApplicationEmail = {
   cadSoftwares?: string[];
   /** Present for beta_code rows so admin can accept/reject. */
   betaRequestId?: string;
+  /** Accepted tester discontinued — Issue Care emails stop. */
+  discontinuedAt?: string | null;
+  programEndsAt?: string | null;
   /** Present for head_lead rows so admin can accept/decline/provision. */
   headLeadApplicationId?: string;
   headLeadCohortId?: string | null;
@@ -149,6 +152,8 @@ export async function listAdminApplicationEmails(
     const kickoff = (row.intro_call_booked_at as string | null) ?? null;
     const status = String(row.status ?? "pending");
     const createdAt = String(row.created_at);
+    const discontinuedAt = (row.discontinued_at as string | null) ?? null;
+    const programEndsAt = (row.program_ends_at as string | null) ?? null;
     const subject = `[${cadLaneLabel(cadLane)}] Beta code application · ${email}`;
     const bodyText = `New beta code application
 
@@ -158,6 +163,8 @@ Phone: ${phone || "(none)"}
 Kickoff: ${formatWhen(kickoff)}
 Host: ${(row.intro_host_email as string | null) || "(none)"}
 Status: ${status}
+Program ends: ${programEndsAt ? formatWhen(programEndsAt) : "(n/a)"}
+Discontinued: ${discontinuedAt ? formatWhen(discontinuedAt) : "no"}
 Lane: ${cadLaneLabel(cadLane)}
 
 CAD / design: ${cad || "(none)"}
@@ -175,7 +182,7 @@ Submitted: ${formatWhen(createdAt)}
       preview: [
         cad ? `CAD: ${cad}` : `Lane: ${cadLaneLabel(cadLane)}`,
         kickoff ? `Kickoff ${formatWhen(kickoff)}` : null,
-        status,
+        discontinuedAt ? "discontinued" : status,
       ]
         .filter(Boolean)
         .join(" · "),
@@ -185,7 +192,8 @@ Submitted: ${formatWhen(createdAt)}
 <p><strong>Phone:</strong> ${esc(phone || "(none)")}</p>
 <p><strong>Kickoff:</strong> ${esc(formatWhen(kickoff))}</p>
 <p><strong>Host:</strong> ${esc((row.intro_host_email as string | null) || "(none)")}</p>
-<p><strong>Status:</strong> ${esc(status)}</p>
+<p><strong>Status:</strong> ${esc(status)}${discontinuedAt ? " · discontinued" : ""}</p>
+<p><strong>Program ends:</strong> ${esc(programEndsAt ? formatWhen(programEndsAt) : "(n/a)")}</p>
 <p><strong>Lane:</strong> ${esc(cadLaneLabel(cadLane))}</p>
 <p><strong>CAD / design:</strong> ${esc(cad || "(none)")}</p>
 <p><strong>Versioning / sync:</strong> ${esc(versioning || "(none)")}</p>
@@ -196,6 +204,8 @@ ${other ? `<p><strong>Other tools:</strong> ${esc(other)}</p>` : ""}
       cadLane,
       cadSoftwares: cadIds,
       betaRequestId: String(row.id),
+      discontinuedAt,
+      programEndsAt,
       kickoffStartsAt: kickoff,
       phone,
     });

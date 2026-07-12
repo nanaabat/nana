@@ -243,6 +243,9 @@ export async function acceptRequestWithInviteCode(params: {
     if (!invite) return { ok: false, reason: "no_codes" };
 
     const now = new Date().toISOString();
+    const programEnds = new Date(
+      Date.now() + 30 * 24 * 60 * 60 * 1000,
+    ).toISOString();
     const { data: updated, error: updErr } = await admin
       .from("beta_code_requests")
       .update({
@@ -251,6 +254,12 @@ export async function acceptRequestWithInviteCode(params: {
         processed_at: now,
         processed_by: params.adminUserId,
         email_sent_at: now,
+        program_starts_at: now,
+        program_ends_at: programEnds,
+        discontinued_at: null,
+        discontinued_by: null,
+        discontinued_reason: null,
+        continued_at: null,
       })
       .eq("id", params.requestId)
       .eq("status", "pending")

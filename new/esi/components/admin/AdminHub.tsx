@@ -8,6 +8,7 @@ import { AdminTeamMembers } from "@/components/admin/AdminTeamMembers";
 import { AdminTeamChat } from "@/components/admin/AdminTeamChat";
 import { AdminBetaProgramHub } from "@/components/admin/AdminBetaProgramHub";
 import { AdminInHouseCalendar } from "@/components/admin/AdminInHouseCalendar";
+import { AdminIssueCare } from "@/components/admin/AdminIssueCare";
 import type { ProgramHubPanelId } from "@/lib/beta/program-miniapps";
 import { OPS_LEDGER_PATH } from "@/lib/finance/ops-ledger-path";
 import "@/app/admin-analytics.css";
@@ -16,6 +17,7 @@ import "@/app/beta-lounge.css";
 type AdminTab =
   | "analytics"
   | "calendar"
+  | "issue_care"
   | "beta_program"
   | "team_chat"
   | "changelog"
@@ -46,6 +48,22 @@ const TABS: {
       <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
         <rect x="2.5" y="3" width="11" height="10.5" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
         <path d="M2.5 6.5h11M5.5 2.5v2M10.5 2.5v2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    id: "issue_care",
+    label: "Issue Care",
+    blurb: "Beta reports, production priority, accepted testers, fix loop",
+    icon: (
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
+        <path
+          d="M8 2.5c-2.8 0-5 2-5 4.6 0 2.2 1.5 4 3.5 5.1L8 13.5l1.5-1.3c2-1.1 3.5-2.9 3.5-5.1C13 4.5 10.8 2.5 8 2.5z"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+        <path d="M8 6v2.5M8 10.2h.01" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -215,6 +233,8 @@ export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProp
         <LandingAnalyticsDashboard adminEmail={adminEmail} embedded />
       ) : tab === "calendar" ? (
         <AdminInHouseCalendar adminEmail={adminEmail} />
+      ) : tab === "issue_care" ? (
+        <AdminIssueCare adminEmail={adminEmail} />
       ) : tab === "beta_program" ? (
         <AdminBetaProgramHub
           adminEmail={adminEmail}
