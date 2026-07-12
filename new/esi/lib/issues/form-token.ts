@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { env } from "@/config/env";
 
-const FORM_TOKEN_TTL_SEC = 60 * 60 * 72; // 72 hours
+const FORM_TOKEN_TTL_SEC = 60 * 60 * 24; // 24 hours
 
 export type IssueFormTokenPayload = {
   email: string;

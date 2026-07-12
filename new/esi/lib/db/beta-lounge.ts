@@ -41,9 +41,10 @@ export function formatLoungeDbError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   if (isMissingTable(message)) return BETA_LOUNGE_MIGRATION_HINT;
   if (/SUPABASE_SERVICE_ROLE_KEY required/i.test(message)) {
-    return "Chat storage is not configured (SUPABASE_SERVICE_ROLE_KEY missing on server).";
+    return "Chat storage is not configured.";
   }
-  return message;
+  // Never echo raw DB/schema strings to clients.
+  return "Chat is temporarily unavailable. Try again shortly.";
 }
 
 export async function getBetaLoungeDbStatus(): Promise<"ready" | "missing" | "unconfigured"> {

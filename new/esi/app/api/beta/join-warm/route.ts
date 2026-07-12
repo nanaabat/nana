@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import type { JoinBetaRole, TestWindow } from "@/lib/beta/join-beta-program";
 import {
   formatToolLabels,
@@ -203,6 +204,18 @@ export async function POST(request: Request) {
       return jsonError(request, 400, {
         code: "invalid_contact",
         message: "Name and a valid email are required",
+      });
+    }
+    if (
+      !assertPublicIntakeRateLimit({
+        request,
+        email,
+        kind: "beta-join-warm",
+      })
+    ) {
+      return jsonError(request, 429, {
+        code: "rate_limited",
+        message: "Too many submissions. Wait a minute and try again.",
       });
     }
     if (!isValidPhone(phone)) {

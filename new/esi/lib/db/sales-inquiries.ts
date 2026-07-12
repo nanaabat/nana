@@ -144,6 +144,8 @@ export async function attachSalesDemoBooking(params: {
     .update({
       booking_id: params.bookingId,
       status: "booked",
+      // Rotate token so the emailed book link cannot be reused after booking.
+      book_token: newBookToken(),
       updated_at: new Date().toISOString(),
     })
     .eq("id", params.inquiryId);

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { BETA_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
 type Props = { token: string };
 
@@ -9,9 +10,12 @@ export function BetaSignClient({ token }: Props) {
   const [name, setName] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [already, setAlready] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+
+  const agreementHref = `${BETA_AGREEMENT.href}?token=${encodeURIComponent(token)}`;
 
   const load = useCallback(async () => {
     setError(null);
@@ -36,13 +40,17 @@ export function BetaSignClient({ token }: Props) {
   }, [load]);
 
   async function sign() {
+    if (!accepted) {
+      setError("Check “I accept the terms” before submitting.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/beta/beta-sign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, accepted: true }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -72,11 +80,11 @@ export function BetaSignClient({ token }: Props) {
       <div className="esi-head-lead-apply__success" role="status">
         <h2 className="esi-head-lead-apply__success-title">Agreement signed</h2>
         <p>
-          Thanks{name ? `, ${name}` : ""}. We will review your signature and email your beta invite
-          code for checkout. Watch your inbox.
+          Thanks{name ? `, ${name}` : ""}. We recorded your acceptance and will review your
+          signature, then email your beta invite code for checkout. Watch your inbox.
         </p>
         <p>
-          <Link href="/legal/beta-agreement">Read the full agreement →</Link>
+          <Link href={agreementHref}>Read the full agreement →</Link>
         </p>
       </div>
     );
@@ -86,7 +94,7 @@ export function BetaSignClient({ token }: Props) {
     <div className="esi-head-lead-apply">
       <p>
         {name ? `Hi ${name}. ` : null}
-        Review the <Link href="/legal/beta-agreement">Beta Program Agreement</Link>, then confirm
+        Review the <Link href={agreementHref}>Beta Program Agreement</Link>, then accept and submit
         below. Your invite code is emailed only after you sign and we approve.
       </p>
       <ul className="esi-head-lead__rules">
@@ -95,6 +103,20 @@ export function BetaSignClient({ token }: Props) {
         <li>Feedback you send is assigned to Aba, Inc (Esi).</li>
       </ul>
       {status ? <p className="esi-head-lead-apply__hint">Status: {status}</p> : null}
+      <label className="esi-careers-field esi-head-lead-apply__check">
+        <input
+          type="checkbox"
+          checked={accepted}
+          onChange={(e) => setAccepted(e.target.checked)}
+          required
+        />
+        <span>
+          I accept the {BETA_AGREEMENT.shortTitle},{" "}
+          <Link href="/legal/terms">Terms</Link>, and{" "}
+          <Link href="/legal/privacy">Privacy Policy</Link>.{" "}
+          <span className="esi-careers-field__req">*</span>
+        </span>
+      </label>
       {error ? (
         <p className="esi-head-lead-apply__error" role="alert">
           {error}
@@ -103,10 +125,10 @@ export function BetaSignClient({ token }: Props) {
       <button
         type="button"
         className="esi-careers-hero-grid__cta"
-        disabled={busy || already}
+        disabled={busy || already || !accepted}
         onClick={() => void sign()}
       >
-        {busy ? "Signing…" : "I agree: sign Beta Program Agreement"}
+        {busy ? "Submitting…" : "I accept — submit signature"}
       </button>
     </div>
   );

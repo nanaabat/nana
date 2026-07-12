@@ -24,6 +24,7 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
   const [networks, setNetworks] = useState("");
   const [commitSixMonths, setCommitSixMonths] = useState(false);
   const [understandCompAfterCommit, setUnderstandCompAfterCommit] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [booking, setBooking] = useState<IntroBooking | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +38,7 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
     networks.trim().length >= 10 &&
     commitSixMonths &&
     understandCompAfterCommit &&
+    acceptedTerms &&
     Boolean(booking) &&
     schedulerConfigured &&
     !loading &&
@@ -88,6 +90,7 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
           startsAt: booking.startsAt,
           commitSixMonths,
           understandCompAfterCommit,
+          acceptedTerms: true,
         }),
       });
       const parsed = await readApiJson<{
@@ -107,6 +110,16 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
         setError(parsed.error || "Could not submit application");
         return;
       }
+      await fetch("/api/legal/accept", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accepted: true,
+          source: "head_lead_apply",
+          email: email.trim().toLowerCase(),
+          docs: ["terms", "privacy"],
+        }),
+      }).catch(() => undefined);
       setSubmitted(true);
     } catch {
       setError(
@@ -257,6 +270,26 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
         </span>
       </label>
 
+      <label className="esi-careers-field esi-head-lead-apply__check">
+        <input
+          type="checkbox"
+          checked={acceptedTerms}
+          onChange={(e) => setAcceptedTerms(e.target.checked)}
+          required
+        />
+        <span>
+          I accept the{" "}
+          <a href="/legal/terms" target="_blank" rel="noreferrer">
+            Terms
+          </a>{" "}
+          and{" "}
+          <a href="/legal/privacy" target="_blank" rel="noreferrer">
+            Privacy Policy
+          </a>
+          . <span className="esi-careers-field__req">*</span>
+        </span>
+      </label>
+
       {error ? (
         <p className="esi-head-lead-apply__error" role="alert">
           {error}
@@ -266,9 +299,9 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
       {!canSubmit && !loading && !submitted ? (
         <p className="esi-head-lead-apply__hint">
           {!booking
-            ? "Pick a screening time above, then confirm both commitments to enable Send."
-            : !commitSixMonths || !understandCompAfterCommit
-              ? "Check both commitments below to enable Send application."
+            ? "Pick a screening time above, then confirm commitments and Terms to enable Send."
+            : !commitSixMonths || !understandCompAfterCommit || !acceptedTerms
+              ? "Check commitments and Terms below to enable Send application."
               : whyYou.trim().length < 20 || networks.trim().length < 10
                 ? "Finish Why you and Networks (a few sentences each)."
                 : null}

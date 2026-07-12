@@ -60,12 +60,15 @@ export const POST = withApiHandler("careers/interview-book", async (request) => 
     verified &&
     verified.applicationId === applicationId &&
     verified.email === email;
-  // Production (and any env with a form/cron secret) requires a signed bookToken.
-  // Local/dev without secrets may fall back to applicationId+email match.
+  // Require signed bookToken in production and whenever signing secrets exist.
   const secretConfigured = Boolean(
     process.env.ESI_ISSUE_FORM_SECRET?.trim() || process.env.ESI_CRON_SECRET?.trim(),
   );
-  if (secretConfigured && !tokenOk) {
+  const requireToken =
+    secretConfigured ||
+    process.env.VERCEL_ENV === "production" ||
+    process.env.NODE_ENV === "production";
+  if (requireToken && !tokenOk) {
     return jsonError(request, 403, {
       code: "invalid_book_token",
       message: "Invalid or missing booking token",

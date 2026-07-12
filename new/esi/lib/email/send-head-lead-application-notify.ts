@@ -69,5 +69,5 @@ Review in admin: ${adminUrl}
     includeSocial: false,
   });
 
-  return sendResendEmail({ to: admins, subject, html, text, replyTo: input.email });
+  return sendResendEmail({ to: admins, subject, html, text, replyTo: "admin@tryesi.com" });
 }

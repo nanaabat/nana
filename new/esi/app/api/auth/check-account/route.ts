@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 
 /**
- * Login gate helper: does this email already have an Esi account?
- * Used by the sign-in page so new emails are told to sign up first.
+ * Login gate helper — intentionally does not reveal whether an email has an account.
+ * Enumeration is closed; LoginForm relies on OTP (shouldCreateUser: false) errors.
  */
 export async function POST(request: Request) {
   let body: unknown;
@@ -25,59 +24,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Valid email required" }, { status: 400 });
   }
 
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) {
-    // Fail open on misconfig would recreate the old leak — fail closed for login checks.
-    return NextResponse.json({ exists: false, configured: false });
+  if (
+    !assertPublicIntakeRateLimit({
+      request,
+      email,
+      kind: "auth-check-account",
+      ipMaxPerMinute: 30,
+      emailMaxPerMinute: 10,
+    })
+  ) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }
 
-  try {
-    // Prefer getUserByEmail when available (supabase-js admin).
-    const authAdmin = admin.auth.admin as {
-      getUserByEmail?: (email: string) => Promise<{
-        data: { user: { id: string } | null };
-        error: { message: string } | null;
-      }>;
-      listUsers: (args?: {
-        page?: number;
-        perPage?: number;
-      }) => Promise<{
-        data: { users: Array<{ id: string; email?: string | null }> };
-        error: { message: string } | null;
-      }>;
-    };
-
-    if (typeof authAdmin.getUserByEmail === "function") {
-      const { data, error } = await withSupabaseTimeout(
-        "auth.checkAccount.getUserByEmail",
-        authAdmin.getUserByEmail(email),
-      );
-      if (error) {
-        return NextResponse.json({ exists: false, configured: true });
-      }
-      return NextResponse.json({ exists: Boolean(data.user), configured: true });
-    }
-
-    // Fallback: page through users (small beta user base).
-    let page = 1;
-    const perPage = 200;
-    for (;;) {
-      const { data, error } = await withSupabaseTimeout(
-        "auth.checkAccount.listUsers",
-        authAdmin.listUsers({ page, perPage }),
-      );
-      if (error) {
-        return NextResponse.json({ exists: false, configured: true });
-      }
-      const hit = data.users.some((u) => (u.email ?? "").toLowerCase() === email);
-      if (hit) return NextResponse.json({ exists: true, configured: true });
-      if (data.users.length < perPage) break;
-      page += 1;
-      if (page > 20) break;
-    }
-
-    return NextResponse.json({ exists: false, configured: true });
-  } catch {
-    return NextResponse.json({ exists: false, configured: true });
-  }
+  // Constant response — never probe auth.admin for existence.
+  return NextResponse.json({ configured: true });
 }

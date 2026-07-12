@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { jsonError, jsonOk, getOrCreateRequestId } from "@/lib/api/http-error";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import { withApiHandler } from "@/lib/api/with-api-handler";
 import { logBookingEvent } from "@/lib/api/log-api-failure";
 import {
@@ -31,6 +32,19 @@ export const POST = withApiHandler("contact-sales/book", async (request) => {
     return jsonError(request, 400, {
       code: "missing_fields",
       message: "token and startsAt are required",
+    });
+  }
+
+  if (
+    !assertPublicIntakeRateLimit({
+      request,
+      kind: "contact-sales-book",
+      ipMaxPerMinute: 20,
+    })
+  ) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many booking attempts. Wait a minute and try again.",
     });
   }
 

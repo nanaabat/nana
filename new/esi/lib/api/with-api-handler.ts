@@ -39,12 +39,10 @@ export function withApiHandler(
         method: request.method,
         path: safePath(request),
       });
+      // Never echo internal exception text to clients (DB/schema/env leaks).
       return jsonError(request, 500, {
         code: "server_error",
-        message:
-          err instanceof Error && err.message.trim()
-            ? err.message.slice(0, 200)
-            : "Unexpected server error",
+        message: "Unexpected server error",
         details: { route: routeName },
       });
     }

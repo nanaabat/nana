@@ -19,16 +19,6 @@ const LEGAL_DOCS = [
     meta: "Subscriptions, Echo, cancellation, beta disclaimers",
   },
   {
-    href: "/legal/beta-agreement",
-    title: "Beta Program Agreement",
-    meta: "Confidentiality, trade secrets, IP, and beta participation",
-  },
-  {
-    href: "/legal/head-lead-agreement",
-    title: "Head Beta Lead Agreement",
-    meta: "Contractor terms, referral pay, confidentiality for Head Leads",
-  },
-  {
     href: "/legal/usage-limits",
     title: "Usage limits",
     meta: "Beta plans, Echo requirements, fair use",

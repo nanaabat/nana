@@ -56,10 +56,10 @@ export default async function DesktopLinkPage({ searchParams }: Props) {
       <LoginShell>
         <h1 className="esi-auth__title">Link Esi Desktop?</h1>
         <p className="esi-auth__legal">
-          Signed in as {user.email}. Only continue if you just opened this from the Esi Desktop app
-          on your computer.
+          Signed in as {user.email}. Do not continue if someone else sent you this link — confirming
+          gives that Desktop app access to your Esi session.
         </p>
-        <DesktopLinkConfirm exchangeKeyHash={hash} />
+        <DesktopLinkConfirm exchangeKeyHash={hash} userEmail={user.email ?? ""} />
         <p className="esi-auth__legal">
           <Link href="/studio">Cancel</Link>
         </p>

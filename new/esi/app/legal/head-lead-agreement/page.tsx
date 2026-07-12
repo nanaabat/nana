@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { InviteOnlyLegalGate } from "@/components/legal/InviteOnlyLegalGate";
+import { canViewInviteOnlyAgreement } from "@/lib/legal/can-view-invite-agreement";
 import {
   BETA_AGREEMENT,
   COMPANY_DBA,
@@ -12,25 +14,31 @@ import { BETA_PRICE_USD } from "@/types/billing";
 export const metadata: Metadata = {
   title: `${HEAD_LEAD_AGREEMENT.title} | Esi`,
   description: HEAD_LEAD_AGREEMENT.meta,
+  robots: { index: false, follow: false },
 };
 
 const POD_SIZE = 100;
 
-export default function HeadLeadAgreementPage() {
+type Props = { searchParams: Promise<{ token?: string }> };
+
+export default async function HeadLeadAgreementPage({ searchParams }: Props) {
+  const { token } = await searchParams;
+  const canView = await canViewInviteOnlyAgreement({ kind: "head_lead", token });
+  if (!canView) {
+    return (
+      <InviteOnlyLegalGate
+        title={HEAD_LEAD_AGREEMENT.title}
+        description="This contract is private to Head Beta Leads. We email a personal sign link after screening when we move forward."
+      />
+    );
+  }
+
   return (
     <article className="esi-legal-article">
       <header className="esi-careers-role__header">
         <h1 className="esi-careers-role__title">{HEAD_LEAD_AGREEMENT.title}</h1>
         <p className="esi-careers-role__meta">
           Last updated: {HEAD_LEAD_AGREEMENT.lastUpdated} · Version {HEAD_LEAD_AGREEMENT.version}
-        </p>
-        <p className="esi-beta-program__alert">
-          <strong>Independent contractor + confidentiality.</strong> This Agreement engages you as
-          a Head Beta Lead for {COMPANY_LEGAL_NAME} (&quot;{COMPANY_DBA}&quot;, &quot;Company&quot;,
-          &quot;we&quot;). You are not an employee. You must also follow the{" "}
-          <Link href={BETA_AGREEMENT.href}>{BETA_AGREEMENT.title}</Link>,{" "}
-          <Link href="/legal/terms">Terms</Link>, and{" "}
-          <Link href="/legal/usage-limits">Usage limits</Link>.
         </p>
       </header>
 
@@ -39,8 +47,7 @@ export default function HeadLeadAgreementPage() {
           This Head Beta Lead Agreement (&quot;Agreement&quot;) is between {COMPANY_LEGAL_NAME}{" "}
           doing business as {COMPANY_DBA} ({COMPANY_SITE}) and the individual named in the
           onboarding email or roster (&quot;Lead&quot;, &quot;you&quot;). The Effective Date is the
-          date we email this Agreement confirming you are on board, or the date you first access the
-          Head Lead portal, whichever is earlier.
+          date you submit acceptance on the personal sign page we email you.
         </p>
 
         <section id="status">
@@ -144,9 +151,9 @@ export default function HeadLeadAgreementPage() {
           <h2>4. Confidentiality &amp; trade secrets</h2>
           <p>
             You are bound by the confidentiality, trade-secret, and Feedback IP terms in the{" "}
-            <Link href={BETA_AGREEMENT.href}>{BETA_AGREEMENT.title}</Link>, which are incorporated
-            here. In addition, as a Lead you will receive heightened access (invite codes, member
-            lists, pod metrics, training materials, payout data). You agree to:
+            {BETA_AGREEMENT.title} (provided privately with your beta participation), which are
+            incorporated here. In addition, as a Lead you will receive heightened access (invite
+            codes, member lists, pod metrics, training materials, payout data). You agree to:
           </p>
           <ul>
             <li>
@@ -258,14 +265,16 @@ export default function HeadLeadAgreementPage() {
               terms control.
             </li>
             <li>
-              E-sign or email confirmation is acceptable. Continuing as a Lead after we send this
-              Agreement constitutes acceptance.
+              Acceptance is by checking &quot;I accept&quot; and submitting on the personal sign
+              page. Company signature may appear as the authorized admin who adds you to the Head
+              Lead roster.
             </li>
             <li>
               Not legal advice. Have counsel review before relying on this for tax, employment
               classification (including whether any schedule guidelines could affect independent-contractor
               status under rules such as California AB5 or similar tests), or local compliance. We may
-              update the published version; material changes for active Leads will be emailed.
+              update this Agreement; material changes for active Leads will be emailed for
+              re-acceptance when required.
             </li>
           </ul>
         </section>
@@ -273,16 +282,20 @@ export default function HeadLeadAgreementPage() {
         <section id="acceptance">
           <h2>11. Acceptance</h2>
           <p>
-            When we agree to have you on board, we email this Agreement (and may link the{" "}
-            <Link href={BETA_AGREEMENT.href}>{BETA_AGREEMENT.title}</Link>). Reply confirming, or
-            continue accessing the Lead portal and performing Lead duties, to accept. Company
-            signature may appear as the authorized admin who added you to the Head Lead roster.
+            You accept this Agreement by checking &quot;I accept&quot; and submitting on the personal
+            sign page we email you. We keep a record of that submission (time, agreement version,
+            agreed pay rate, and related metadata) for each person who signs.
+          </p>
+          <p>
+            Independent contractor + confidentiality. This Agreement engages you as a Head Beta Lead
+            for {COMPANY_LEGAL_NAME} (&quot;{COMPANY_DBA}&quot;, &quot;Company&quot;, &quot;we&quot;).
+            You are not an employee. By signing you also agree to follow the {BETA_AGREEMENT.title}{" "}
+            (provided privately), our <Link href="/legal/terms">Terms</Link>, and{" "}
+            <Link href="/legal/usage-limits">Usage limits</Link>.
           </p>
         </section>
 
-        <p>
-          Questions: reply to your onboarding email, or use the contact form on the site.
-        </p>
+        <p>Questions: reply to your onboarding email, or use the contact form on the site.</p>
       </div>
     </article>
   );

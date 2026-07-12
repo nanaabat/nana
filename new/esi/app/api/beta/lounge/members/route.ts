@@ -1,7 +1,10 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getBetaLoungeUserOrNull } from "@/lib/beta/require-lounge-access";
 import { formatLoungeDbError } from "@/lib/db/beta-lounge";
-import { fetchBetaLoungeRoster } from "@/lib/db/beta-lounge-chat";
+import {
+  fetchBetaLoungeRoster,
+  toPublicBetaLoungeRoster,
+} from "@/lib/db/beta-lounge-chat";
 
 export async function GET(request: Request) {
   const user = await getBetaLoungeUserOrNull();
@@ -11,7 +14,7 @@ export async function GET(request: Request) {
 
   try {
     const roster = await fetchBetaLoungeRoster(user.email);
-    return jsonOk(request, roster);
+    return jsonOk(request, toPublicBetaLoungeRoster(roster));
   } catch (e) {
     return jsonError(request, 503, {
       code: "members_failed",

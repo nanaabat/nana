@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { InviteOnlyLegalGate } from "@/components/legal/InviteOnlyLegalGate";
+import { canViewInviteOnlyAgreement } from "@/lib/legal/can-view-invite-agreement";
 import {
   BETA_AGREEMENT,
   COMPANY_DBA,
@@ -12,25 +14,29 @@ import { BETA_PRICE_USD } from "@/types/billing";
 export const metadata: Metadata = {
   title: `${BETA_AGREEMENT.title} | Esi`,
   description: BETA_AGREEMENT.meta,
+  robots: { index: false, follow: false },
 };
 
-export default function BetaAgreementPage() {
+type Props = { searchParams: Promise<{ token?: string }> };
+
+export default async function BetaAgreementPage({ searchParams }: Props) {
+  const { token } = await searchParams;
+  const canView = await canViewInviteOnlyAgreement({ kind: "beta", token });
+  if (!canView) {
+    return (
+      <InviteOnlyLegalGate
+        title={BETA_AGREEMENT.title}
+        description="This agreement is private to invited beta participants. We email a personal sign link when you are approved to join."
+      />
+    );
+  }
+
   return (
     <article className="esi-legal-article">
       <header className="esi-careers-role__header">
         <h1 className="esi-careers-role__title">{BETA_AGREEMENT.title}</h1>
         <p className="esi-careers-role__meta">
           Last updated: {BETA_AGREEMENT.lastUpdated} · Version {BETA_AGREEMENT.version}
-        </p>
-        <p className="esi-beta-program__alert">
-          <strong>Invite-only · confidential beta · use at your own risk.</strong>{" "}
-          {COMPANY_LEGAL_NAME} (&quot;{COMPANY_DBA}&quot;, &quot;we&quot;, &quot;us&quot;) operates a
-          pre-release product. {COMPANY_SITE} may be publicly reachable, but beta product access is
-          limited to authorized invitees. Much of what you see may be protected as a trade secret
-          rather than by patent. By accepting a beta invite or using paid beta features, you agree to
-          this Agreement, our <Link href="/legal/terms">Terms of Service</Link>,{" "}
-          <Link href="/legal/privacy">Privacy Policy</Link>, and{" "}
-          <Link href="/legal/usage-limits">Usage limits</Link>, and you use the Beta at your own risk.
         </p>
       </header>
 
@@ -193,9 +199,9 @@ export default function BetaAgreementPage() {
         <section id="term">
           <h2>8. Term &amp; termination</h2>
           <p>
-            This Agreement starts when you accept an invite, check out with a beta code, or
-            otherwise access the Beta, and continues until your access ends. We may suspend or end
-            beta access at any time. Sections 2–5, 7, and 9 survive termination.
+            This Agreement starts when you submit acceptance via the personal sign link we email you,
+            and continues until your access ends. We may suspend or end beta access at any time.
+            Sections 2–5, 7, and 9 survive termination.
           </p>
         </section>
 
@@ -212,12 +218,13 @@ export default function BetaAgreementPage() {
               controls.
             </li>
             <li>
-              Head Beta Leads are also bound by the{" "}
-              <Link href={HEAD_LEAD_AGREEMENT.href}>{HEAD_LEAD_AGREEMENT.title}</Link>.
+              Head Beta Leads are also bound by the {HEAD_LEAD_AGREEMENT.title}, provided privately
+              when engaged as a Lead.
             </li>
             <li>
-              Not legal advice. We may update this page; material changes apply to continued use
-              after the updated date. Have counsel review for your situation.
+              Not legal advice. We may update this Agreement; material changes for active
+              participants will be emailed for re-acceptance when required. Have counsel review for
+              your situation.
             </li>
           </ul>
         </section>
@@ -225,16 +232,25 @@ export default function BetaAgreementPage() {
         <section id="acceptance">
           <h2>10. Acceptance</h2>
           <p>
-            Using the Beta, completing checkout with a beta invite, or confirming by email that you
-            are on board constitutes acceptance of this Agreement. We may also send this Agreement
-            by email when we accept you into the program; keeping that email and continuing to use
-            the Beta confirms your agreement.
+            You accept this Agreement by checking &quot;I accept&quot; and submitting on the personal
+            sign page we email you. We keep a record of that submission (time, agreement version, and
+            related metadata) for each person who signs. Using the Beta after signing confirms
+            continued acceptance.
+          </p>
+          <p>
+            Invite-only · confidential beta · use at your own risk. {COMPANY_LEGAL_NAME} (&quot;
+            {COMPANY_DBA}&quot;, &quot;we&quot;, &quot;us&quot;) operates a pre-release product.{" "}
+            {COMPANY_SITE} may be publicly reachable, but beta product access is limited to
+            authorized invitees. Much of what you see may be protected as a trade secret rather than
+            by patent. By signing this Agreement you also agree to our{" "}
+            <Link href="/legal/terms">Terms of Service</Link>,{" "}
+            <Link href="/legal/privacy">Privacy Policy</Link>, and{" "}
+            <Link href="/legal/usage-limits">Usage limits</Link>, and you use the Beta at your own
+            risk.
           </p>
         </section>
 
-        <p>
-          Questions: reply to your onboarding email, or use the contact form on the site.
-        </p>
+        <p>Questions: reply to your onboarding email, or use the contact form on the site.</p>
       </div>
     </article>
   );

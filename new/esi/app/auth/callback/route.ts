@@ -26,6 +26,13 @@ import {
   parseAuthIntent,
   type AuthIntent,
 } from "@/lib/auth/auth-intent";
+import { TERMS_ACCEPT_COOKIE } from "@/lib/auth/terms-accept-cookie";
+import {
+  clientIpFromRequest,
+  clientUserAgentFromRequest,
+  recordLegalAcceptance,
+} from "@/lib/db/legal-acceptances";
+import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "@/lib/legal/legal-docs";
 
 function redirectWithReturning(origin: string, path: string): NextResponse {
   const response = NextResponse.redirect(`${origin}${path}`);
@@ -36,6 +43,7 @@ function redirectWithReturning(origin: string, path: string): NextResponse {
     secure: process.env.NODE_ENV === "production",
   });
   response.cookies.delete(AUTH_INTENT_COOKIE);
+  response.cookies.delete(TERMS_ACCEPT_COOKIE);
   return response;
 }
 
@@ -99,6 +107,41 @@ export async function GET(request: Request) {
           } else {
             // Must finish before redirect so /login can find this account.
             await ensureProfileForUser(user).catch(() => undefined);
+
+            const termsCookie = cookieStore.get(TERMS_ACCEPT_COOKIE)?.value;
+            if (termsCookie) {
+              try {
+                const parsed = JSON.parse(termsCookie) as {
+                  terms?: string;
+                  privacy?: string;
+                };
+                const ip = clientIpFromRequest(request);
+                const userAgent = clientUserAgentFromRequest(request);
+                await Promise.all([
+                  recordLegalAcceptance({
+                    userId: user.id,
+                    email: user.email,
+                    docSlug: TERMS_OF_SERVICE.slug,
+                    docVersion: parsed.terms || TERMS_OF_SERVICE.version,
+                    source: "signup",
+                    ip,
+                    userAgent,
+                  }),
+                  recordLegalAcceptance({
+                    userId: user.id,
+                    email: user.email,
+                    docSlug: PRIVACY_POLICY.slug,
+                    docVersion: parsed.privacy || PRIVACY_POLICY.version,
+                    source: "signup",
+                    ip,
+                    userAgent,
+                  }),
+                ]);
+              } catch {
+                // Cookie malformed — skip; user can re-accept later at checkout.
+              }
+              cookieStore.delete(TERMS_ACCEPT_COOKIE);
+            }
           }
         }
 

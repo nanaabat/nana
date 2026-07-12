@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { formatUsdCents } from "@/lib/db/head-lead-payouts";
+import { HEAD_LEAD_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
 type Props = { token: string };
 
@@ -11,9 +12,12 @@ export function HeadLeadSignClient({ token }: Props) {
   const [status, setStatus] = useState<string | null>(null);
   const [payCents, setPayCents] = useState<number | null>(null);
   const [already, setAlready] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+
+  const agreementHref = `${HEAD_LEAD_AGREEMENT.href}?token=${encodeURIComponent(token)}`;
 
   const load = useCallback(async () => {
     setError(null);
@@ -41,13 +45,17 @@ export function HeadLeadSignClient({ token }: Props) {
   }, [load]);
 
   async function sign() {
+    if (!accepted) {
+      setError("Check “I accept the terms” before submitting.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/beta/head-lead-sign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, accepted: true }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -77,8 +85,8 @@ export function HeadLeadSignClient({ token }: Props) {
       <div className="esi-head-lead-apply__success" role="status">
         <h2 className="esi-head-lead-apply__success-title">Agreement signed</h2>
         <p>
-          Thanks{name ? `, ${name}` : ""}. After we confirm, we provision your Head Lead portal and personal
-          checkout code. Watch your email.
+          Thanks{name ? `, ${name}` : ""}. We recorded your acceptance. After we confirm, we
+          provision your Head Lead portal and personal checkout code. Watch your email.
         </p>
         {payCents != null && payCents > 0 ? (
           <p>
@@ -88,7 +96,7 @@ export function HeadLeadSignClient({ token }: Props) {
           </p>
         ) : null}
         <p>
-          <Link href="/legal/head-lead-agreement">Read the full contract →</Link>
+          <Link href={agreementHref}>Read the full contract →</Link>
         </p>
       </div>
     );
@@ -98,9 +106,9 @@ export function HeadLeadSignClient({ token }: Props) {
     <div className="esi-head-lead-apply">
       <p>
         {name ? `Hi ${name}. ` : null}
-        Review the{" "}
-        <Link href="/legal/head-lead-agreement">Head Beta Lead payment agreement / contract</Link>
-        , then confirm below. We provision your portal and invite codes only after you sign.
+        Review the <Link href={agreementHref}>Head Beta Lead payment agreement / contract</Link>
+        , then accept and submit below. We provision your portal and invite codes only after you
+        sign.
       </p>
       <ul className="esi-head-lead__rules">
         <li>Independent contractor, not an employee.</li>
@@ -115,6 +123,20 @@ export function HeadLeadSignClient({ token }: Props) {
         <li>Confidential product, roster, and invite codes.</li>
       </ul>
       {status ? <p className="esi-head-lead-apply__hint">Status: {status}</p> : null}
+      <label className="esi-careers-field esi-head-lead-apply__check">
+        <input
+          type="checkbox"
+          checked={accepted}
+          onChange={(e) => setAccepted(e.target.checked)}
+          required
+        />
+        <span>
+          I accept the {HEAD_LEAD_AGREEMENT.shortTitle},{" "}
+          <Link href="/legal/terms">Terms</Link>, and{" "}
+          <Link href="/legal/privacy">Privacy Policy</Link>.{" "}
+          <span className="esi-careers-field__req">*</span>
+        </span>
+      </label>
       {error ? (
         <p className="esi-head-lead-apply__error" role="alert">
           {error}
@@ -123,10 +145,10 @@ export function HeadLeadSignClient({ token }: Props) {
       <button
         type="button"
         className="esi-careers-hero-grid__cta"
-        disabled={busy || already}
+        disabled={busy || already || !accepted}
         onClick={() => void sign()}
       >
-        {busy ? "Signing…" : "I agree: sign payment agreement"}
+        {busy ? "Submitting…" : "I accept — submit signature"}
       </button>
     </div>
   );

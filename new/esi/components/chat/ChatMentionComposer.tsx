@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { handlesForMember } from "@/lib/chat/mentions";
 
-type Member = { email: string; name: string };
+type Member = { email: string; name: string; handles?: string[] };
 
 type Props = {
   value: string;
@@ -33,7 +33,10 @@ export function ChatMentionComposer({
     return roster
       .map((member) => ({
         member,
-        handle: handlesForMember(member.email, member.name)[0] ?? "",
+        handle:
+          member.handles?.[0] ??
+          handlesForMember(member.email, member.name)[0] ??
+          "",
       }))
       .filter(
         ({ member, handle }) =>

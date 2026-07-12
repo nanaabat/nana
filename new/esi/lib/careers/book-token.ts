@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { env } from "@/config/env";
 
-const CAREERS_BOOK_TTL_SEC = 60 * 60 * 24 * 14; // 14 days
+const CAREERS_BOOK_TTL_SEC = 60 * 60 * 24 * 3; // 3 days
 
 export type CareersBookTokenPayload = {
   applicationId: string;

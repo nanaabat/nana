@@ -60,5 +60,5 @@ Admin: ${adminUrl}
     includeSocial: false,
   });
 
-  return sendResendEmail({ to, subject, html, text, replyTo: input.applicantEmail });
+  return sendResendEmail({ to, subject, html, text, replyTo: "admin@tryesi.com" });
 }

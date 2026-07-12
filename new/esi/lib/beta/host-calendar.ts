@@ -300,6 +300,11 @@ function icsDate(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
+/**
+ * Public ICS feed is token-gated but still URL-leakable (logs, referrers, forwards).
+ * Keep titles useful for hosts without embedding applicant emails, prep notes, or
+ * internal checklist text in the calendar payload.
+ */
 export function buildHostIcsFeed(events: HostCalendarEvent[], _hostEmail: string): string {
   const config = getBetaIntroSchedulerConfig();
   const lines = [
@@ -315,23 +320,20 @@ export function buildHostIcsFeed(events: HostCalendarEvent[], _hostEmail: string
   for (const ev of events) {
     const company =
       typeof ev.prep.member_context.sales_company === "string"
-        ? ev.prep.member_context.sales_company
-        : null;
+        ? ev.prep.member_context.sales_company.trim().slice(0, 80)
+        : "";
     const titleBase = company
       ? `${bookingKindLabel(ev.kind)} · ${company}`
-      : `${bookingKindLabel(ev.kind)} · ${ev.member_email}`;
+      : bookingKindLabel(ev.kind);
     const title = ev.status === "hold" ? `[Hold] ${titleBase}` : titleBase;
     const undone = ev.prep.checklist.filter((c) => !c.done).length;
     const desc = [
       `Type: ${bookingKindLabel(ev.kind)}`,
       `Status: ${ev.status}`,
-      `Member: ${ev.member_email}`,
-      `Prep items left: ${undone}`,
-      ...ev.prep.checklist.map((c) => `${c.done ? "[x]" : "[ ]"} ${c.label}`),
-      ev.prep.host_notes ? `\nNotes:\n${ev.prep.host_notes}` : "",
-    ]
-      .filter(Boolean)
-      .join("\\n");
+      `Booking: ${ev.id}`,
+      undone > 0 ? `Prep items left: ${undone}` : "Prep: clear",
+      "Details: open Host calendar in Esi Admin",
+    ].join("\\n");
 
     lines.push(
       "BEGIN:VEVENT",
@@ -340,7 +342,7 @@ export function buildHostIcsFeed(events: HostCalendarEvent[], _hostEmail: string
       `DTSTART:${icsDate(ev.starts_at)}`,
       `DTEND:${icsDate(ev.ends_at)}`,
       `SUMMARY:${title.replace(/,/g, "\\,")}`,
-      `DESCRIPTION:${desc.replace(/\n/g, "\\n")}`,
+      `DESCRIPTION:${desc}`,
       `STATUS:${ev.status === "hold" ? "TENTATIVE" : "CONFIRMED"}`,
       `ORGANIZER;CN=Esi:mailto:calendar@tryesi.com`,
       "END:VEVENT"

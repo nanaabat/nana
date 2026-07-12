@@ -20,6 +20,7 @@ type CheckoutPaymentFormProps = {
   country: string;
   region: string;
   userEmail?: string | null;
+  termsAccepted?: boolean;
   onError: (message: string) => void;
   onRequestHostedCheckout?: () => void;
 };
@@ -27,11 +28,13 @@ type CheckoutPaymentFormProps = {
 function PaymentFormInner({
   userEmail,
   subscriptionId,
+  termsAccepted = true,
   onError,
   onRequestHostedCheckout,
 }: {
   userEmail?: string | null;
   subscriptionId?: string | null;
+  termsAccepted?: boolean;
   onError: (message: string) => void;
   onRequestHostedCheckout?: () => void;
 }) {
@@ -40,11 +43,30 @@ function PaymentFormInner({
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
+  async function recordCheckoutAcceptance() {
+    await fetch("/api/legal/accept", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accepted: true,
+        source: "checkout",
+        email: userEmail ?? undefined,
+        docs: ["terms", "privacy"],
+      }),
+    }).catch(() => undefined);
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!stripe || !elements) return;
+    if (!termsAccepted) {
+      onError("Accept the Terms and Privacy Policy to continue.");
+      return;
+    }
 
     setSubmitting(true);
+    await recordCheckoutAcceptance();
     const returnUrl = `${window.location.origin}${SUCCESS_PATH}`;
     const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
@@ -105,7 +127,7 @@ function PaymentFormInner({
       <button
         type="submit"
         className="esi-checkout-split__submit"
-        disabled={!stripe || submitting}
+        disabled={!stripe || submitting || !termsAccepted}
       >
         {submitting ? "Processing…" : "Subscribe"}
       </button>
@@ -113,7 +135,7 @@ function PaymentFormInner({
         <button
           type="button"
           className="esi-checkout-split__submit esi-checkout-split__submit--outline"
-          disabled={submitting}
+          disabled={submitting || !termsAccepted}
           onClick={onRequestHostedCheckout}
         >
           Pay securely on Stripe instead
@@ -129,6 +151,7 @@ export function CheckoutPaymentForm({
   country,
   region,
   userEmail,
+  termsAccepted = true,
   onError,
   onRequestHostedCheckout,
 }: CheckoutPaymentFormProps) {
@@ -247,6 +270,7 @@ export function CheckoutPaymentForm({
       <PaymentFormInner
         userEmail={userEmail}
         subscriptionId={subscriptionId}
+        termsAccepted={termsAccepted}
         onError={onError}
         onRequestHostedCheckout={onRequestHostedCheckout}
       />

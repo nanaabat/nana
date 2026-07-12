@@ -7,6 +7,7 @@ import {
 } from "@/lib/beta/lounge-feed-keys";
 import { isBetaLoungeKind } from "@/lib/beta/lounge-kinds";
 import { channelForKind } from "@/lib/beta/lounge-channels";
+import { loungePeerKey, resolveLoungePeerKey } from "@/lib/beta/lounge-peer-key";
 import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchTeamAdminRoster } from "@/lib/db/team-admins";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
@@ -14,7 +15,7 @@ import { isSubscriptionStatusActive } from "@/lib/billing/require-subscription";
 import type { SubscriptionStatus } from "@/types/billing";
 import { displayNameFromEmail, initialFromEmail } from "@/lib/admin/team-chat-channels";
 import { notifyBetaLoungeDmRecipient, senderDisplayName } from "@/lib/chat/inbox-notify";
-import type { MentionMember } from "@/lib/chat/mentions";
+import { handlesForMember, type MentionMember } from "@/lib/chat/mentions";
 import { sanitizeChatMessageBody } from "@/lib/chat/message-security";
 import { recordChatMentions } from "@/lib/db/chat-social";
 import {
@@ -56,6 +57,16 @@ export type BetaLoungeMember = {
   email: string;
   name: string;
   group: "team" | "beta";
+};
+
+/** Client-safe roster row — peer emails redacted except brand team contact. */
+export type PublicBetaLoungeMember = {
+  peer_key: string;
+  name: string;
+  group: "team" | "beta";
+  handles: string[];
+  /** Only for the shared brand inbox (admin@tryesi.com). */
+  email?: string;
 };
 
 function isMissingTable(message: string): boolean {
@@ -725,6 +736,65 @@ export async function fetchBetaLoungeRoster(currentEmail: string): Promise<{
     }));
 
   return { team, beta };
+}
+
+export function toPublicBetaLoungeRoster(roster: {
+  team: BetaLoungeMember[];
+  beta: BetaLoungeMember[];
+}): { team: PublicBetaLoungeMember[]; beta: PublicBetaLoungeMember[] } {
+  const mapMember = (m: BetaLoungeMember): PublicBetaLoungeMember => {
+    const row: PublicBetaLoungeMember = {
+      peer_key: loungePeerKey(m.email),
+      name: m.name,
+      group: m.group,
+      handles: handlesForMember(m.email, m.name),
+    };
+    // Brand team contact is intentional public; peer emails are not.
+    if (m.group === "team" && m.email === "admin@tryesi.com") {
+      row.email = m.email;
+    }
+    return row;
+  };
+  return {
+    team: roster.team.map(mapMember),
+    beta: roster.beta.map(mapMember),
+  };
+}
+
+/** Resolve a client peer_key (or legacy peer_email) against the caller's roster. */
+export async function resolveBetaLoungePeer(
+  me: string,
+  input: { peer_key?: string; peer_email?: string },
+): Promise<string | null> {
+  const roster = await fetchBetaLoungeRoster(me);
+  const candidates = [...roster.team, ...roster.beta].map((m) => m.email);
+  if (input.peer_key?.trim()) {
+    return resolveLoungePeerKey(input.peer_key, candidates);
+  }
+  const email = input.peer_email?.trim().toLowerCase() ?? "";
+  if (!email) return null;
+  // Only allow known roster emails (or brand team).
+  if (candidates.includes(email)) return email;
+  return null;
+}
+
+export function publicDmThread(thread: {
+  id: string;
+  peer_email: string;
+  peer_name: string;
+  last_preview?: string | null;
+}): {
+  id: string;
+  peer_key: string;
+  peer_name: string;
+  last_preview: string | null;
+} {
+  return {
+    id: thread.id,
+    peer_key: loungePeerKey(thread.peer_email),
+    peer_name: thread.peer_name,
+    last_preview: thread.last_preview ?? null,
+  };
 }
 
 export function feedKeyLabel(feedKey: string, customChannels: BetaLoungeCustomChannel[]): string {

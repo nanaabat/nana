@@ -33,6 +33,19 @@ function isNoAccountError(message: string): boolean {
   );
 }
 
+async function persistTermsAccepted() {
+  try {
+    await fetch("/api/auth/set-terms-accepted", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accepted: true }),
+    });
+  } catch {
+    // Auth callback records acceptance when cookie is present; fail soft.
+  }
+}
+
 async function persistAuthIntent(intent: "signup" | "login") {
   // httpOnly cookie via API (survives better than document.cookie alone)
   try {
@@ -45,22 +58,6 @@ async function persistAuthIntent(intent: "signup" | "login") {
   } catch {
     // Fallback for older clients / offline API
     setAuthIntentCookie(intent);
-  }
-}
-
-async function accountExistsForEmail(email: string): Promise<boolean | null> {
-  try {
-    const res = await fetch("/api/auth/check-account", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { exists?: boolean };
-    return Boolean(data.exists);
-  } catch {
-    return null;
   }
 }
 
@@ -104,6 +101,7 @@ export function LoginForm({
   const [mounted, setMounted] = useState(false);
   const [callbackUrl, setCallbackUrl] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isLoadingMagicLink, setIsLoadingMagicLink] = useState(false);
   const [isLoadingGoogle, setIsLoadingGoogle] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
@@ -152,21 +150,18 @@ export function LoginForm({
   async function handleMagicLink(e: React.FormEvent) {
     e.preventDefault();
     if (!configured || !email.trim() || !callbackUrl) return;
+    if (isSignup && !acceptedTerms) {
+      setError("Accept the Terms and Privacy Policy to create an account.");
+      return;
+    }
 
     setIsLoadingMagicLink(true);
     setError(null);
     const intent = isSignup ? "signup" : "login";
     await persistAuthIntent(intent);
+    if (isSignup) await persistTermsAccepted();
 
     try {
-      if (!isSignup) {
-        const exists = await accountExistsForEmail(email.trim());
-        if (exists === false) {
-          setError("No account found for that email. Sign up first, then sign in.");
-          return;
-        }
-      }
-
       const supabase = createSupabaseBrowserClient();
       const { error: err } = await supabase.auth.signInWithOtp({
         email: email.trim(),
@@ -197,11 +192,16 @@ export function LoginForm({
 
   async function handleGoogle() {
     if (!configured || !callbackUrl) return;
+    if (isSignup && !acceptedTerms) {
+      setError("Accept the Terms and Privacy Policy to create an account.");
+      return;
+    }
 
     setIsLoadingGoogle(true);
     setError(null);
     const intent = isSignup ? "signup" : "login";
     await persistAuthIntent(intent);
+    if (isSignup) await persistTermsAccepted();
 
     try {
       const supabase = createSupabaseBrowserClient();
@@ -311,11 +311,26 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         </div>
       )}
 
+      {isSignup ? (
+        <label className="esi-auth__legal-check">
+          <input
+            type="checkbox"
+            checked={acceptedTerms}
+            onChange={(e) => setAcceptedTerms(e.target.checked)}
+            required
+          />
+          <span>
+            I accept the <Link href="/legal/terms">Terms</Link> and{" "}
+            <Link href="/legal/privacy">Privacy Policy</Link>
+          </span>
+        </label>
+      ) : null}
+
       <button
         type="button"
         className="esi-auth__google"
         onClick={handleGoogle}
-        disabled={isLoadingGoogle || !callbackUrl}
+        disabled={isLoadingGoogle || !callbackUrl || (isSignup && !acceptedTerms)}
       >
         <GoogleIcon />
         {isLoadingGoogle ? "Redirecting…" : variant === "signup" ? "Sign up with Google" : "Continue with Google"}
@@ -340,7 +355,12 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         <button
           type="submit"
           className="esi-auth__submit"
-          disabled={isLoadingMagicLink || !email.trim() || !callbackUrl}
+          disabled={
+            isLoadingMagicLink ||
+            !email.trim() ||
+            !callbackUrl ||
+            (isSignup && !acceptedTerms)
+          }
         >
           {isLoadingMagicLink ? "Sending…" : variant === "signup" ? "Sign up with email" : "Continue with email"}
         </button>

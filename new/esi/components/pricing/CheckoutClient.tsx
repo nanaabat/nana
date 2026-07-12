@@ -54,6 +54,7 @@ export function CheckoutClient({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [estimate, setEstimate] = useState<CheckoutEstimate | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     setBillingCycle(initialCycle);
@@ -168,6 +169,11 @@ export function CheckoutClient({
       return;
     }
 
+    if (!acceptedTerms) {
+      setError("Accept the Terms and Privacy Policy to continue.");
+      return;
+    }
+
     if (!isLoggedIn) {
       router.push(`${BEGIN_PATH}?next=${encodeURIComponent(checkoutReturnPath())}`);
       return;
@@ -176,6 +182,18 @@ export function CheckoutClient({
     setError(null);
     setLoading(true);
     try {
+      await fetch("/api/legal/accept", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          accepted: true,
+          source: "checkout",
+          email: userEmail ?? undefined,
+          docs: ["terms", "privacy"],
+        }),
+      }).catch(() => undefined);
+
       const result = await startProCheckout({
         inviteCode: inviteCode.trim(),
         billingCycle,
@@ -383,6 +401,20 @@ export function CheckoutClient({
                 </p>
               )}
 
+              <label className="esi-checkout-split__legal-check">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  required
+                />
+                <span>
+                  I accept the <Link href="/legal/terms">Terms</Link> and{" "}
+                  <Link href="/legal/privacy">Privacy Policy</Link>
+                  {!complimentary ? " (including Echo beta, billing, and cancellation)" : ""}.
+                </span>
+              </label>
+
               {!complimentary && isLoggedIn ? (
                 <>
                   <p className="esi-checkout-split__section-label">Payment method</p>
@@ -392,6 +424,7 @@ export function CheckoutClient({
                     country="US"
                     region=""
                     userEmail={userEmail}
+                    termsAccepted={acceptedTerms}
                     onError={setError}
                     onRequestHostedCheckout={() => void pay()}
                   />
@@ -402,7 +435,7 @@ export function CheckoutClient({
                 <button
                   type="button"
                   className="esi-checkout-split__submit"
-                  disabled={loading || valid !== true}
+                  disabled={loading || valid !== true || !acceptedTerms}
                   onClick={pay}
                 >
                   {loading
@@ -415,8 +448,8 @@ export function CheckoutClient({
 
               <p className="esi-checkout-split__legal">
                 {complimentary
-                  ? "Complimentary access. No charge."
-                  : "By subscribing you agree to our Terms (including Echo beta, billing, and cancellation)."}
+                  ? "Complimentary access. No charge. We keep a record of your acceptance."
+                  : "We keep a record of Terms acceptance for each subscription."}
               </p>
             </>
           )}

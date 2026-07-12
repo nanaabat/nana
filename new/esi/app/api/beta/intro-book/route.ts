@@ -1,4 +1,5 @@
 import { jsonError, jsonOk, getOrCreateRequestId } from "@/lib/api/http-error";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import { withApiHandler } from "@/lib/api/with-api-handler";
 import { logBookingEvent } from "@/lib/api/log-api-failure";
 import { isBetaIntroSchedulerConfigured } from "@/lib/scheduling/beta-intro-config";
@@ -31,6 +32,21 @@ export const POST = withApiHandler("beta/intro-book", async (request) => {
   }
   if (!startsAt) {
     return jsonError(request, 400, { code: "slot_required", message: "Pick a time slot" });
+  }
+
+  if (
+    !assertPublicIntakeRateLimit({
+      request,
+      email,
+      kind: "beta-intro-book",
+      ipMaxPerMinute: 30,
+      emailMaxPerMinute: 20,
+    })
+  ) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many booking attempts. Wait a minute and try again.",
+    });
   }
 
   if (!isBetaIntroSchedulerConfigured()) {

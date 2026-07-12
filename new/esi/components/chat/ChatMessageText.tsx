@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { handlesForMember, segmentMessageBody } from "@/lib/chat/mentions";
 
-type Member = { email: string; name: string };
+type Member = { email: string; name: string; handles?: string[] };
 
 type Props = {
   body: string;
@@ -16,7 +16,10 @@ export function ChatMessageText({ body, roster, className = "esi-beta-slack__msg
     if (!roster?.length) return undefined;
     const set = new Set<string>();
     for (const member of roster) {
-      for (const handle of handlesForMember(member.email, member.name)) {
+      const handles = member.handles?.length
+        ? member.handles
+        : handlesForMember(member.email, member.name);
+      for (const handle of handles) {
         set.add(handle);
       }
     }
