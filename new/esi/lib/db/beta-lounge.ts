@@ -92,17 +92,26 @@ function displayNameFromEmail(email: string): string {
   return local.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+function initialFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? "?";
+  return local.charAt(0).toUpperCase();
+}
+
 export function threadWithDisplayName(thread: BetaLoungeThreadRow) {
+  const { author_email: _omit, ...rest } = thread;
   return {
-    ...thread,
+    ...rest,
     author_name: displayNameFromEmail(thread.author_email),
+    author_initial: initialFromEmail(thread.author_email),
   };
 }
 
 export function replyWithDisplayName(reply: BetaLoungeReplyRow) {
+  const { author_email: _omit, ...rest } = reply;
   return {
-    ...reply,
+    ...rest,
     author_name: reply.is_staff ? "Esi team" : displayNameFromEmail(reply.author_email),
+    author_initial: reply.is_staff ? "E" : initialFromEmail(reply.author_email),
   };
 }
 
@@ -291,7 +300,7 @@ export async function listMemberOfficeBookings(
     id: string;
     starts_at: string;
     ends_at: string;
-    host_email: string;
+    host_name: string;
     status: string;
   }[]
 > {
@@ -301,7 +310,7 @@ export async function listMemberOfficeBookings(
   const normalized = email.trim().toLowerCase();
   const { data, error } = await admin
     .from("beta_intro_bookings")
-    .select("id, starts_at, ends_at, host_email, status")
+    .select("id, starts_at, ends_at, status")
     .eq("booking_kind", "office")
     .eq("status", "confirmed")
     .or(`member_user_id.eq.${userId},applicant_email.eq.${normalized}`)
@@ -313,13 +322,13 @@ export async function listMemberOfficeBookings(
     throw new Error(error.message);
   }
 
-  return (data ?? []) as {
-    id: string;
-    starts_at: string;
-    ends_at: string;
-    host_email: string;
-    status: string;
-  }[];
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    starts_at: String(row.starts_at),
+    ends_at: String(row.ends_at),
+    host_name: "Esi Team",
+    status: String(row.status),
+  }));
 }
 
 export type LoungeFeedMessage = {
@@ -327,7 +336,8 @@ export type LoungeFeedMessage = {
   type: "thread" | "reply";
   thread_id: string;
   author_user_id: string;
-  author_email: string;
+  /** Server-only; stripped before public API responses. */
+  author_email?: string;
   author_name: string;
   author_initial: string;
   body: string;
@@ -338,9 +348,10 @@ export type LoungeFeedMessage = {
   status?: "open" | "resolved";
 };
 
-function initialFromEmail(email: string): string {
-  const local = email.split("@")[0] ?? "?";
-  return local.charAt(0).toUpperCase();
+/** Strip author_email before returning lounge messages to members. */
+export function publicLoungeMessage(message: LoungeFeedMessage): Omit<LoungeFeedMessage, "author_email"> {
+  const { author_email: _omit, ...rest } = message;
+  return rest;
 }
 
 export async function fetchChannelFeed(

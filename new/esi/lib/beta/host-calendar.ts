@@ -300,7 +300,7 @@ function icsDate(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
-export function buildHostIcsFeed(events: HostCalendarEvent[], hostEmail: string): string {
+export function buildHostIcsFeed(events: HostCalendarEvent[], _hostEmail: string): string {
   const config = getBetaIntroSchedulerConfig();
   const lines = [
     "BEGIN:VCALENDAR",
@@ -342,7 +342,7 @@ export function buildHostIcsFeed(events: HostCalendarEvent[], hostEmail: string)
       `SUMMARY:${title.replace(/,/g, "\\,")}`,
       `DESCRIPTION:${desc.replace(/\n/g, "\\n")}`,
       `STATUS:${ev.status === "hold" ? "TENTATIVE" : "CONFIRMED"}`,
-      `ORGANIZER;CN=Esi:mailto:${hostEmail}`,
+      `ORGANIZER;CN=Esi:mailto:calendar@tryesi.com`,
       "END:VEVENT"
     );
   }

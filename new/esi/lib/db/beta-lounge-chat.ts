@@ -22,6 +22,7 @@ import {
   formatLoungeDbError,
   listBetaLoungeReplies,
   listBetaLoungeThreads,
+  publicLoungeMessage,
   type LoungeFeedMessage,
 } from "@/lib/db/beta-lounge";
 
@@ -418,22 +419,31 @@ async function fetchDmFeed(threadId: string, since?: string): Promise<LoungeFeed
   return messages.sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
-export async function fetchBetaLoungeFeed(feedKey: string, since?: string): Promise<LoungeFeedMessage[]> {
+export async function fetchBetaLoungeFeed(
+  feedKey: string,
+  since?: string,
+  options?: { includeAuthorEmail?: boolean }
+): Promise<LoungeFeedMessage[]> {
+  let messages: LoungeFeedMessage[];
+
   if (isBetaLoungeKind(feedKey)) {
-    return fetchChannelFeed(feedKey, since);
+    messages = await fetchChannelFeed(feedKey, since);
+  } else {
+    const customSlug = parseCustomSlug(feedKey);
+    if (customSlug) {
+      messages = await fetchChannelFeed(customChannelKey(customSlug) as never, since);
+    } else {
+      const threadId = parseDmThreadId(feedKey);
+      if (threadId) {
+        messages = await fetchDmFeed(threadId, since);
+      } else {
+        throw new Error("Invalid feed");
+      }
+    }
   }
 
-  const customSlug = parseCustomSlug(feedKey);
-  if (customSlug) {
-    return fetchChannelFeed(customChannelKey(customSlug) as never, since);
-  }
-
-  const threadId = parseDmThreadId(feedKey);
-  if (threadId) {
-    return fetchDmFeed(threadId, since);
-  }
-
-  throw new Error("Invalid feed");
+  if (options?.includeAuthorEmail) return messages;
+  return messages.map((m) => publicLoungeMessage(m) as LoungeFeedMessage);
 }
 
 export async function fetchBetaLoungeInbox(userEmail: string, limit = 40): Promise<BetaLoungeInboxItem[]> {
@@ -676,18 +686,18 @@ export async function fetchBetaLoungeRoster(currentEmail: string): Promise<{
   beta: BetaLoungeMember[];
 }> {
   const me = currentEmail.trim().toLowerCase();
-  const teamRows = await fetchTeamAdminRoster();
-  const team = teamRows
-    .filter((r) => r.email !== me)
-    .map((r) => ({
-      email: r.email,
-      name: displayNameFromEmail(r.email),
-      group: "team" as const,
-    }));
+  // Never expose personal admin addresses to members — single shared team contact.
+  const team: BetaLoungeMember[] = [
+    { email: "admin@tryesi.com", name: "Esi team", group: "team" },
+  ];
+
+  const adminEmails = new Set(
+    (await fetchTeamAdminRoster()).map((r) => r.email.trim().toLowerCase())
+  );
+  adminEmails.add("admin@tryesi.com");
 
   const admin = createSupabaseServiceRoleClient();
   const emails = new Set<string>();
-  const teamSet = new Set(team.map((t) => t.email));
 
   if (admin) {
     const { data: threads } = await admin.from("beta_lounge_threads").select("author_email");
@@ -706,7 +716,7 @@ export async function fetchBetaLoungeRoster(currentEmail: string): Promise<{
   }
 
   const beta = [...emails]
-    .filter((e) => e !== me && !teamSet.has(e))
+    .filter((e) => e !== me && !adminEmails.has(e))
     .sort()
     .map((email) => ({
       email,

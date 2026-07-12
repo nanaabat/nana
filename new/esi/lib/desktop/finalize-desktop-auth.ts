@@ -8,7 +8,7 @@ export type FinalizeDesktopAuthResult =
 
 /**
  * Marks a `desktop_auth_requests` row as authenticated after the user session is valid.
- * Prefer service-role update when `SUPABASE_SERVICE_ROLE_KEY` is set (avoids RLS edge cases).
+ * Requires service-role (table is RLS-locked to service role only).
  */
 export async function finalizeDesktopAuthRequest(
   supabase: SupabaseClient,
@@ -21,6 +21,15 @@ export async function finalizeDesktopAuthRequest(
   } = await supabase.auth.getUser();
   if (!user) {
     return { ok: false, status: 401, error: "Unauthorized (missing user session)" };
+  }
+
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Desktop auth is not configured (SUPABASE_SERVICE_ROLE_KEY missing)",
+    };
   }
 
   const sessionRes = await supabase.auth.getSession();
@@ -47,11 +56,8 @@ export async function finalizeDesktopAuthRequest(
     supabase_refresh_token: refreshToken,
   };
 
-  const admin = createSupabaseServiceRoleClient();
-  const client = admin ?? supabase;
-
   const updateOnce = async (payload: Record<string, unknown>) =>
-    client
+    admin
       .from("desktop_auth_requests")
       .update(payload)
       .eq("exchange_key_hash", exchangeKeyHash)
@@ -69,7 +75,8 @@ export async function finalizeDesktopAuthRequest(
   }
 
   if (error) {
-    return { ok: false, status: 500, error: error.message };
+    console.error("[finalize-desktop-auth] update failed", error.message);
+    return { ok: false, status: 500, error: "Failed to finalize desktop auth" };
   }
 
   if (!updatedRows?.length) {

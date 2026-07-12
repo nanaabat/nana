@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { env } from "@/config/env";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 
@@ -26,7 +26,14 @@ export async function POST(request: Request) {
 
   const origin = normalizeOrigin(request.url);
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseServiceRoleClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Desktop auth is not configured" },
+      { status: 503 }
+    );
+  }
+
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
 
   const { error } = await supabase.from("desktop_auth_requests").insert({
@@ -37,10 +44,8 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return NextResponse.json(
-      { error: "Failed to start desktop auth", details: error.message },
-      { status: 500 }
-    );
+    console.error("[desktop/auth/start] insert failed", error.message);
+    return NextResponse.json({ error: "Failed to start desktop auth" }, { status: 500 });
   }
 
   // The desktop app should open this URL. Login will (optionally) carry the exchange_key_hash through to /auth/callback.
@@ -54,4 +59,3 @@ export async function POST(request: Request) {
     exchange_key_hash: effectiveExchangeKeyHash,
   });
 }
-
