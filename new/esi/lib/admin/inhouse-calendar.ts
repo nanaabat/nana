@@ -13,9 +13,16 @@ import {
 } from "@/lib/beta/host-calendar";
 import {
   expandTestStationSessions,
+  listAcceptedTestersWithWindows,
   listActiveTestersForStation,
   listTestStationMarks,
 } from "@/lib/beta/test-station";
+import {
+  buildTestStationChecklist,
+  deriveTestStationSessionStatus,
+  TEST_STATION_STATUS_LABELS,
+  type TestStationSessionStatus,
+} from "@/lib/beta/test-station-status";
 import { testerColorFromEmail } from "@/lib/beta/tester-color";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getSalesInquiryByBookingId } from "@/lib/db/sales-inquiries";
@@ -37,8 +44,9 @@ export type InHouseCalendarEvent = {
   /** Stable color for testing-station identity chips. */
   member_color?: { bg: string; fg: string; border: string } | null;
   status: string;
-  /** Testing station only: scheduled vs marked done (color). */
-  testStationStatus?: "scheduled" | "done";
+  /** Testing station session ops status (colors + checklist). */
+  testStationStatus?: TestStationSessionStatus | "scheduled" | "done";
+  testStationStatusLabel?: string;
   /** How many testers share this same ET weekday+hour in the loaded range (overlap count). */
   slot_overlap_count?: number;
   prep: {
@@ -86,6 +94,14 @@ export async function listInHouseCalendarEvents(params: {
   return [...meetings, ...station].sort((a, b) =>
     a.starts_at.localeCompare(b.starts_at),
   );
+}
+
+export async function listTestingStationMeta() {
+  const all = await listAcceptedTestersWithWindows();
+  return {
+    missing_windows: all.filter((t) => t.missingWindows),
+    testers_with_windows: all.filter((t) => !t.missingWindows),
+  };
 }
 
 async function listMeetingCalendarEvents(params: {
@@ -157,6 +173,10 @@ async function listTestingStationCalendarEvents(params: {
     marks,
   });
 
+  const markByKey = new Map(
+    marks.map((m) => [`${m.email}|${m.et_date}|${m.hour}`, m]),
+  );
+
   // Count unique testers per recurring weekday+hour across the loaded range.
   const weeklySlotCounts = new Map<string, Set<string>>();
   for (const s of sessions) {
@@ -167,33 +187,44 @@ async function listTestingStationCalendarEvents(params: {
     weeklySlotCounts.set(key, set);
   }
 
+  const now = new Date();
   return sessions.map((s) => {
     const p = etParts(new Date(s.startsAt));
     const overlap = weeklySlotCounts.get(`${p.weekday}|${s.hour}`)?.size ?? 1;
     const color = testerColorFromEmail(s.email);
+    const mark = markByKey.get(`${s.email}|${s.etDate}|${s.hour}`);
+    const status = deriveTestStationSessionStatus({
+      startsAt: s.startsAt,
+      endsAt: s.endsAt,
+      preTestSentAt: mark?.pre_test_sent_at ?? null,
+      markedDoneAt: mark?.marked_done_at ?? (s.done ? s.endsAt : null),
+      now,
+    });
+    const checklist = buildTestStationChecklist({
+      status,
+      preTestSentAt: mark?.pre_test_sent_at ?? null,
+      markedDoneAt: mark?.marked_done_at ?? (s.done ? s.endsAt : null),
+    });
     return {
       id: s.id,
       kind: "test_station" as const,
-      kindLabel: s.done ? "Testing station · done" : "Testing station",
+      kindLabel: `Testing · ${TEST_STATION_STATUS_LABELS[status]}`,
       starts_at: s.startsAt,
       ends_at: s.endsAt,
       host_email: "testing-station@tryesi.com",
       member_email: s.email,
       member_name: s.name,
       member_color: { bg: color.bg, fg: color.fg, border: color.border },
-      status: s.done ? "done" : "scheduled",
-      testStationStatus: s.done ? ("done" as const) : ("scheduled" as const),
+      status,
+      testStationStatus: status,
+      testStationStatusLabel: TEST_STATION_STATUS_LABELS[status],
       slot_overlap_count: overlap,
       prep: {
-        checklist: [
-          {
-            id: "mark-done",
-            label: s.done
-              ? "Tester marked this block done"
-              : "Waiting for tester to mark done from email",
-            done: s.done,
-          },
-        ],
+        checklist: checklist.map((c) => ({
+          id: c.id,
+          label: c.label,
+          done: c.done,
+        })),
         host_notes: "",
         member_context: {
           email: s.email,
@@ -203,6 +234,11 @@ async function listTestingStationCalendarEvents(params: {
           beta_request_id: s.betaRequestId,
           overlap_ok: true,
           slot_overlap_count: overlap,
+          pre_test_sent_at: mark?.pre_test_sent_at ?? null,
+          marked_done_at: mark?.marked_done_at ?? null,
+          last_admin_action: mark?.last_admin_action ?? null,
+          ops_checklist: checklist,
+          session_status: status,
         },
       },
     };

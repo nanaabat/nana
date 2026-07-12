@@ -1,14 +1,13 @@
-import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { sendMeetingDayReminderEmail } from "@/lib/email/send-meeting-day-reminder";
-import { sendTestStationPreTestEmail } from "@/lib/email/send-test-station-pretest";
 import { etParts } from "@/lib/issues/et-time";
 import { isResendConfigured } from "@/lib/email/resend";
 import {
   listActiveTestersForStation,
   listTestStationMarks,
-  markPreTestSent,
 } from "@/lib/beta/test-station";
+import { sendPretestForTesterDay } from "@/lib/beta/test-station-ops";
 import { sendBetaZoomReminderSms } from "@/lib/sms/send-sms";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
 export type MeetingReminderRunSummary = {
   etDate: string;
@@ -179,23 +178,23 @@ export async function runMeetingReminderCron(
         continue;
       }
 
-      const result = await sendTestStationPreTestEmail({
+      const result = await sendPretestForTesterDay({
         name: t.name,
         email: t.email,
         etDate: parts.dateStr,
         windows: todayWindows,
         betaRequestId: t.betaRequestId,
+        alreadySent: preSent.has(key),
+        skipIfAlreadySent: true,
       });
       if (!result.ok) {
         summary.pretestErrors += 1;
         continue;
       }
-      await markPreTestSent({
-        email: t.email,
-        etDate: parts.dateStr,
-        hours: todayWindows.map((w) => w.hour),
-        betaRequestId: t.betaRequestId,
-      });
+      if (result.skipped) {
+        summary.pretestSkipped += 1;
+        continue;
+      }
       summary.pretestSent += 1;
     }
   }

@@ -41,6 +41,25 @@ export function buildTestWindowOptions(): TestWindow[] {
   return out;
 }
 
+/** Parse and validate Mon–Fri 9–20 ET one-hour windows. */
+export function parseTestWindows(raw: unknown): TestWindow[] {
+  if (!Array.isArray(raw)) return [];
+  const out: TestWindow[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const weekday = Number((item as { weekday?: unknown }).weekday);
+    const hour = Number((item as { hour?: unknown }).hour);
+    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 5) continue;
+    if (!Number.isInteger(hour) || hour < 9 || hour > 20) continue;
+    const key = `${weekday}|${hour}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ weekday, hour });
+  }
+  return out;
+}
+
 export const joinBetaProgram = {
   kicker: "Personal invite",
   title: "Join Esi with us",

@@ -3,7 +3,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { InHouseCalendarEvent, InHouseBookingKind } from "@/lib/admin/inhouse-calendar";
 import type { PrepChecklistItem } from "@/lib/beta/host-prep-templates";
+import {
+  buildTestWindowOptions,
+  formatTestWindow,
+  type TestWindow,
+} from "@/lib/beta/join-beta-program";
 import { testerInitials } from "@/lib/beta/tester-color";
+import {
+  testStationStatusClass,
+  TEST_STATION_STATUS_LABELS,
+  type TestStationChecklistItem,
+  type TestStationSessionStatus,
+} from "@/lib/beta/test-station-status";
 import "@/app/admin-analytics.css";
 import "@/app/admin-calendar.css";
 
@@ -11,6 +22,14 @@ type Props = {
   adminEmail: string;
   /** Meetings calendar vs dedicated testing-station surface. */
   mode?: "meetings" | "testing";
+};
+
+type MissingWindowsRow = {
+  email: string;
+  name: string | null;
+  betaRequestId: string;
+  testWindows: TestWindow[];
+  missingWindows: boolean;
 };
 
 type ViewMode = "month" | "week" | "day";
@@ -25,6 +44,8 @@ const KIND_FILTERS: {
   { id: "office", label: "Office" },
   { id: "careers_interview", label: "Careers" },
 ];
+
+const WINDOW_OPTIONS = buildTestWindowOptions();
 
 function kindsQueryParam(
   filter: InHouseBookingKind | "all" | "beta",
@@ -86,12 +107,24 @@ function startOfWeek(d: Date): Date {
 
 function kindClass(kind: string, stationStatus?: string | null): string {
   if (kind === "test_station") {
-    return stationStatus === "done" ? "is-test-done" : "is-test-station";
+    return testStationStatusClass(stationStatus);
   }
   if (kind === "sales_demo") return "is-sales";
   if (kind === "office") return "is-office";
   if (kind === "careers_interview" || kind === "head_lead_screen") return "is-careers";
   return "is-intro";
+}
+
+function statusLabel(status?: string | null): string {
+  if (!status) return "";
+  if (status in TEST_STATION_STATUS_LABELS) {
+    return TEST_STATION_STATUS_LABELS[status as TestStationSessionStatus];
+  }
+  return status === "done" ? "Done" : status === "scheduled" ? "Scheduled" : status;
+}
+
+function windowKey(w: TestWindow): string {
+  return `${w.weekday}|${w.hour}`;
 }
 
 function TesterChip({
@@ -180,12 +213,17 @@ export function AdminInHouseCalendar({
     mode === "testing" ? "test_station" : "all",
   );
   const [events, setEvents] = useState<InHouseCalendarEvent[]>([]);
+  const [missingWindows, setMissingWindows] = useState<MissingWindowsRow[]>([]);
   const [icsUrl, setIcsUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingFocusId, setPendingFocusId] = useState<string | null>(() => readFocusBookingId());
+  const [editEmail, setEditEmail] = useState<string | null>(null);
+  const [editWindows, setEditWindows] = useState<Set<string>>(() => new Set());
+  const [editName, setEditName] = useState("");
+  const [editRequestId, setEditRequestId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -199,10 +237,16 @@ export function AdminInHouseCalendar({
       if (!res.ok) {
         setError(data.message ?? data.error ?? "Could not load calendar");
         setEvents([]);
+        setMissingWindows([]);
         return;
       }
       const loaded = (data.events as InHouseCalendarEvent[]) ?? [];
       setEvents(loaded);
+      setMissingWindows(
+        mode === "testing" && Array.isArray(data.missing_windows)
+          ? (data.missing_windows as MissingWindowsRow[])
+          : [],
+      );
       setIcsUrl(typeof data.ics_url === "string" ? data.ics_url : null);
       if (selectedId && !loaded.some((e) => e.id === selectedId)) {
         setSelectedId(null);
@@ -385,6 +429,147 @@ export function AdminInHouseCalendar({
     }
   }
 
+  const todayOps = useMemo(() => {
+    if (mode !== "testing") return [];
+    const today = dateKey(new Date());
+    return events
+      .filter((e) => e.kind === "test_station" && dayKey(e.starts_at) === today)
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  }, [events, mode]);
+
+  function startEditWindows(
+    row: MissingWindowsRow | {
+      email: string;
+      name?: string | null;
+      betaRequestId?: string;
+      testWindows?: TestWindow[];
+    },
+  ) {
+    setEditEmail(row.email);
+    setEditName(row.name?.trim() || "");
+    setEditRequestId(
+      "betaRequestId" in row && row.betaRequestId ? row.betaRequestId : null,
+    );
+    setEditWindows(new Set((row.testWindows ?? []).map((w) => windowKey(w))));
+  }
+
+  async function openEditWindowsForEmail(email: string, name?: string | null) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/test-station/windows", {
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message ?? "Could not load testers");
+        return;
+      }
+      const list = (data.testers as MissingWindowsRow[]) ?? [];
+      const row = list.find((t) => t.email === email.toLowerCase());
+      startEditWindows(
+        row ?? {
+          email,
+          name: name ?? null,
+          betaRequestId: "",
+          testWindows: [],
+          missingWindows: true,
+        },
+      );
+    } catch {
+      setError("Network error loading windows");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function toggleEditWindow(w: TestWindow) {
+    const key = windowKey(w);
+    setEditWindows((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function saveWindows() {
+    if (!editEmail) return;
+    const testWindows = [...editWindows].map((k) => {
+      const [weekday, hour] = k.split("|").map(Number);
+      return { weekday: weekday!, hour: hour! };
+    });
+    if (!testWindows.length) {
+      setError("Pick at least one test window");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/test-station/windows", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          email: editEmail,
+          name: editName || null,
+          betaRequestId: editRequestId,
+          testWindows,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message ?? "Could not save windows");
+        return;
+      }
+      setEditEmail(null);
+      await load();
+    } catch {
+      setError("Network error saving windows");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runStationAction(
+    action: "send_pretest" | "mark_done",
+    ev: InHouseCalendarEvent,
+  ) {
+    const etDate = String(ev.prep.member_context.et_date ?? dayKey(ev.starts_at));
+    const hour = Number(ev.prep.member_context.hour);
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/test-station/actions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          action,
+          email: ev.member_email,
+          etDate,
+          hour: Number.isFinite(hour) ? hour : null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message ?? `Could not ${action}`);
+        return;
+      }
+      await load();
+    } catch {
+      setError("Network error running station action");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function opsChecklistFor(ev: InHouseCalendarEvent): TestStationChecklistItem[] {
+    const raw = ev.prep.member_context.ops_checklist;
+    if (Array.isArray(raw)) return raw as TestStationChecklistItem[];
+    return [];
+  }
+
   return (
     <div className="esi-admin-cal">
       <header className="esi-admin-cal__header">
@@ -399,7 +584,7 @@ export function AdminInHouseCalendar({
           </h2>
           <p className="esi-admin__lede">
             {mode === "testing"
-              ? "When testers chose to test. Overlaps are allowed. Orange = scheduled, green = marked done."
+              ? "Recurring hours on file. Colors: waiting · pretest due/missed · sent · about to start · live · awaiting done · done. Manual Send now if cron misses."
               : "Booked intros, sales demos, office hours, and careers. Prep todos live on the day view."}
           </p>
         </div>
@@ -478,6 +663,126 @@ export function AdminInHouseCalendar({
         <p className="esi-admin__error" role="alert">
           {error}
         </p>
+      ) : null}
+
+      {mode === "testing" && missingWindows.length ? (
+        <section className="esi-admin-cal__missing" aria-label="Accepted testers missing windows">
+          <h3 className="esi-admin-cal__section-title">Accepted · missing test hours</h3>
+          <p className="esi-admin-cal__count">
+            These people are accepted but have no windows on file, so they never appear on the
+            calendar. Set hours here.
+          </p>
+          <ul className="esi-admin-cal__ops-list">
+            {missingWindows.map((row) => (
+              <li key={row.email} className="esi-admin-cal__ops-row">
+                <TesterChip email={row.email} name={row.name} color={null} />
+                <button
+                  type="button"
+                  className="esi-admin__refresh"
+                  disabled={busy}
+                  onClick={() => startEditWindows(row)}
+                >
+                  Set hours
+                </button>
+              </li>
+            ))}
+          </ul>
+          {editEmail && missingWindows.some((m) => m.email === editEmail) ? (
+            <div className="esi-admin-cal__windows-editor">
+              <p className="esi-admin-cal__count">Editing {editEmail}</p>
+              <div className="esi-admin-cal__windows-grid">
+                {WINDOW_OPTIONS.filter((w) => w.hour >= 9 && w.hour <= 20).map((w) => {
+                  const on = editWindows.has(windowKey(w));
+                  return (
+                    <button
+                      key={windowKey(w)}
+                      type="button"
+                      className={`esi-admin-cal__window-chip${on ? " is-on" : ""}`}
+                      onClick={() => toggleEditWindow(w)}
+                    >
+                      {formatTestWindow(w)}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="esi-admin-cal__action-row">
+                <button
+                  type="button"
+                  className="esi-admin__refresh"
+                  disabled={busy}
+                  onClick={() => void saveWindows()}
+                >
+                  Save windows
+                </button>
+                <button
+                  type="button"
+                  className="esi-admin__refresh"
+                  disabled={busy}
+                  onClick={() => setEditEmail(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {mode === "testing" && todayOps.length ? (
+        <section className="esi-admin-cal__ops-strip" aria-label="Today testing ops checklist">
+          <h3 className="esi-admin-cal__section-title">Today · email &amp; mark-done checklist</h3>
+          <p className="esi-admin-cal__count">
+            Cron sends pretest at 8 AM ET. If something is missed, use Send now / Mark done.
+          </p>
+          <ul className="esi-admin-cal__ops-list">
+            {todayOps.map((ev) => {
+              const items = opsChecklistFor(ev);
+              return (
+                <li key={ev.id} className="esi-admin-cal__ops-row">
+                  <button
+                    type="button"
+                    className="esi-admin__refresh"
+                    onClick={() => {
+                      setSelectedId(ev.id);
+                      setCursor(new Date(ev.starts_at));
+                      setView("day");
+                    }}
+                  >
+                    {formatTime(ev.starts_at)}
+                  </button>
+                  <TesterChip
+                    email={ev.member_email}
+                    name={ev.member_name}
+                    color={ev.member_color}
+                  />
+                  <span
+                    className={`esi-admin-cal__status-pill ${kindClass(ev.kind, ev.testStationStatus)}`}
+                  >
+                    {ev.testStationStatusLabel ?? statusLabel(ev.testStationStatus)}
+                  </span>
+                  {items
+                    .filter((c) => c.action)
+                    .map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        className="esi-admin__refresh"
+                        disabled={busy}
+                        onClick={() =>
+                          void runStationAction(
+                            c.action as "send_pretest" | "mark_done",
+                            ev,
+                          )
+                        }
+                      >
+                        {c.action === "send_pretest" ? "Send pretest" : "Mark done"}
+                      </button>
+                    ))}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
 
       {mode === "testing" && testingSlotCensus.length ? (
@@ -624,7 +929,13 @@ export function AdminInHouseCalendar({
                                 (ev.slot_overlap_count ?? 0) > 1 ? (
                                   <span className="esi-admin-cal__event-host">
                                     {ev.slot_overlap_count} on this hour ·{" "}
-                                    {ev.testStationStatus === "done" ? "done" : "scheduled"}
+                                    {ev.testStationStatusLabel ??
+                                      statusLabel(ev.testStationStatus)}
+                                  </span>
+                                ) : ev.kind === "test_station" ? (
+                                  <span className="esi-admin-cal__event-host">
+                                    {ev.testStationStatusLabel ??
+                                      statusLabel(ev.testStationStatus)}
                                   </span>
                                 ) : null}
                               </button>
@@ -641,10 +952,13 @@ export function AdminInHouseCalendar({
             {view === "day" ? (
               <div className="esi-admin-cal__day">
                 <section>
-                  <h3 className="esi-admin-cal__section-title">Meetings</h3>
+                  <h3 className="esi-admin-cal__section-title">
+                    {mode === "testing" ? "Sessions" : "Meetings"}
+                  </h3>
                   <p className="esi-admin-cal__count">
-                    {dayEvents.length} meeting{dayEvents.length === 1 ? "" : "s"} · {events.length}{" "}
-                    loaded this month
+                    {dayEvents.length}{" "}
+                    {mode === "testing" ? "session" : "meeting"}
+                    {dayEvents.length === 1 ? "" : "s"} · {events.length} loaded this month
                   </p>
                   <ul className="esi-admin-cal__agenda">
                     {!dayEvents.length ? (
@@ -683,9 +997,8 @@ export function AdminInHouseCalendar({
                                 {(ev.slot_overlap_count ?? 1) > 1
                                   ? `${ev.slot_overlap_count} testers this hour · `
                                   : ""}
-                                {ev.testStationStatus === "done"
-                                  ? "Marked done"
-                                  : "Awaiting mark done"}
+                                {ev.testStationStatusLabel ??
+                                  statusLabel(ev.testStationStatus)}
                               </span>
                             ) : (
                               <span className="esi-admin-cal__event-host">
@@ -730,7 +1043,11 @@ export function AdminInHouseCalendar({
 
           <aside className="esi-admin-cal__detail">
             {!selected ? (
-              <p className="esi-admin-cal__empty">Select a meeting to see prep and context.</p>
+              <p className="esi-admin-cal__empty">
+                {mode === "testing"
+                  ? "Select a testing block for checklist and Send now."
+                  : "Select a meeting to see prep and context."}
+              </p>
             ) : (
               <>
                 <h3 className="esi-admin-cal__section-title">{selected.kindLabel}</h3>
@@ -746,15 +1063,24 @@ export function AdminInHouseCalendar({
                     selected.member_email
                   )}
                   <br />
-                  {selected.kind === "test_station"
-                    ? selected.testStationStatus === "done"
-                      ? `Tester marked this block done${
-                          (selected.slot_overlap_count ?? 1) > 1
-                            ? ` · ${selected.slot_overlap_count} on this hour weekly`
-                            : ""
-                        }`
-                      : `Overlap allowed · ${(selected.slot_overlap_count ?? 1) > 1 ? `${selected.slot_overlap_count} testers share this hour · ` : ""}waiting for mark-done`
-                    : `Host ${selected.host_email}`}
+                  {selected.kind === "test_station" ? (
+                    <>
+                      <span
+                        className={`esi-admin-cal__status-pill ${kindClass(
+                          selected.kind,
+                          selected.testStationStatus,
+                        )}`}
+                      >
+                        {selected.testStationStatusLabel ??
+                          statusLabel(selected.testStationStatus)}
+                      </span>
+                      {(selected.slot_overlap_count ?? 1) > 1
+                        ? ` · ${selected.slot_overlap_count} on this hour weekly`
+                        : ""}
+                    </>
+                  ) : (
+                    `Host ${selected.host_email}`
+                  )}
                 </p>
                 {selected.prep.member_context.sales_company ||
                 selected.prep.member_context.sales_topic ? (
@@ -778,21 +1104,108 @@ export function AdminInHouseCalendar({
                     ) : null}
                   </div>
                 ) : null}
-                <ul className="esi-admin-cal__todos">
-                  {selected.prep.checklist.map((c) => (
-                    <li key={c.id}>
-                      <label className="esi-admin-cal__todo">
-                        <input
-                          type="checkbox"
-                          checked={c.done}
-                          disabled={busy || selected.kind === "test_station"}
-                          onChange={() => void toggleTodo(selected.id, c.label)}
-                        />
-                        <span>{c.label}</span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
+                {selected.kind === "test_station" ? (
+                  <>
+                    <ul className="esi-admin-cal__todos">
+                      {opsChecklistFor(selected).map((c) => (
+                        <li key={c.id}>
+                          <label className="esi-admin-cal__todo">
+                            <input type="checkbox" checked={c.done} disabled readOnly />
+                            <span>
+                              {c.label}
+                              {c.overdue && !c.done ? " · overdue" : ""}
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="esi-admin-cal__action-row">
+                      {opsChecklistFor(selected)
+                        .filter((c) => c.action)
+                        .map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() =>
+                              void runStationAction(
+                                c.action as "send_pretest" | "mark_done",
+                                selected,
+                              )
+                            }
+                          >
+                            {c.action === "send_pretest" ? "Send pretest now" : "Mark done now"}
+                          </button>
+                        ))}
+                      <button
+                        type="button"
+                        className="esi-admin__refresh"
+                        disabled={busy}
+                        onClick={() =>
+                          void openEditWindowsForEmail(
+                            selected.member_email,
+                            selected.member_name,
+                          )
+                        }
+                      >
+                        Edit hours
+                      </button>
+                    </div>
+                    {editEmail === selected.member_email ? (
+                      <div className="esi-admin-cal__windows-editor">
+                        <div className="esi-admin-cal__windows-grid">
+                          {WINDOW_OPTIONS.map((w) => {
+                            const on = editWindows.has(windowKey(w));
+                            return (
+                              <button
+                                key={windowKey(w)}
+                                type="button"
+                                className={`esi-admin-cal__window-chip${on ? " is-on" : ""}`}
+                                onClick={() => toggleEditWindow(w)}
+                              >
+                                {formatTestWindow(w)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="esi-admin-cal__action-row">
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => void saveWindows()}
+                          >
+                            Save windows
+                          </button>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            onClick={() => setEditEmail(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </>
+                ) : (
+                  <ul className="esi-admin-cal__todos">
+                    {selected.prep.checklist.map((c) => (
+                      <li key={c.id}>
+                        <label className="esi-admin-cal__todo">
+                          <input
+                            type="checkbox"
+                            checked={c.done}
+                            disabled={busy}
+                            onChange={() => void toggleTodo(selected.id, c.label)}
+                          />
+                          <span>{c.label}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {selected.prep.host_notes ? (
                   <p className="esi-admin-cal__notes">{selected.prep.host_notes}</p>
                 ) : null}
