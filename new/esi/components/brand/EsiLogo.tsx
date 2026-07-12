@@ -3,19 +3,34 @@ type EsiLogoMarkProps = {
   className?: string;
 };
 
-/** Geometric isometric "e" mark — black/white brand tile for favicon-scale and header use. */
+/**
+ * Geometric isometric "e" mark.
+ * Theme-aware: white transparent mark on dark UI, black transparent mark on light UI.
+ * No black tile background.
+ */
 export function EsiLogoMark({ size = 28, className = "" }: EsiLogoMarkProps) {
+  const cls = `esi-logo__mark shrink-0 ${className}`.trim();
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- tiny brand mark; avoid layout shift from next/image
-    <img
-      src="/brand/esi-e-iso-bw-icon.png"
-      width={size}
-      height={size}
-      alt=""
-      draggable={false}
-      className={`esi-logo__mark shrink-0 rounded-[5px] ${className}`.trim()}
-      aria-hidden
-    />
+    <span className={cls} style={{ width: size, height: size }} aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny brand mark; avoid layout shift */}
+      <img
+        src="/brand/esi-e-iso-transparent-light.png"
+        width={size}
+        height={size}
+        alt=""
+        draggable={false}
+        className="esi-logo__mark-img esi-logo__mark-img--light"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/esi-e-iso-transparent-dark.png"
+        width={size}
+        height={size}
+        alt=""
+        draggable={false}
+        className="esi-logo__mark-img esi-logo__mark-img--dark"
+      />
+    </span>
   );
 }
 

@@ -1,6 +1,6 @@
 import type { AdminCapability } from "@/lib/admin/team-access";
 
-/** Built-in Admin OS console bodies — separate routes, not tabs on one page. */
+/** Built-in Admin OS console bodies: separate routes, not tabs on one page. */
 export type AdminConsoleId =
   | "ops"
   | "finance"
@@ -54,7 +54,7 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     id: "ops",
     path: "/admin/ops",
     label: "Operations",
-    blurb: "Calendar, testing station, todos, team chat — day-to-day run",
+    blurb: "Calendar, testing station, todos, team chat: day-to-day run",
     capability: null,
     status: "live",
     category: "run",
@@ -74,7 +74,7 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     id: "people",
     path: "/admin/people",
     label: "People",
-    blurb: "Employees and contractors — who works for Esi",
+    blurb: "Employees and contractors: who works for Esi",
     capability: "people_ops",
     status: "live",
     category: "people",
@@ -84,7 +84,7 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     id: "hr",
     path: "/admin/hr",
     label: "HR",
-    blurb: "Hire pipeline before employment — careers ATS intake",
+    blurb: "Hire pipeline before employment: careers ATS intake",
     capability: null,
     status: "shell",
     category: "people",

@@ -192,7 +192,7 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
       </div>
 
       <p className="esi-admin__lede" style={{ marginBottom: "1rem" }}>
-        Living roster for accepted testers — program windows, engagement, prompts. Intake stays in{" "}
+        Living roster for accepted testers: program windows, engagement, prompts. Intake stays in{" "}
         <Link href="/admin/application">Applications</Link> and{" "}
         <Link href="/admin/growth?panel=invites">Beta invites</Link>. Bugs live in{" "}
         <Link href="/admin/issues">Issues</Link>.
@@ -259,7 +259,7 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
                     onClick={() => setExpandedTester(open ? null : t.requestId)}
                   >
                     <td style={{ padding: "10px 12px", verticalAlign: "top" }}>
-                      {t.name || "—"}
+                      {t.name || "–"}
                     </td>
                     <td style={{ padding: "10px 12px", verticalAlign: "top" }}>
                       <a
@@ -277,7 +277,7 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {t.lastActiveAt ? new Date(t.lastActiveAt).toLocaleString() : "—"}
+                      {t.lastActiveAt ? new Date(t.lastActiveAt).toLocaleString() : "–"}
                     </td>
                     <td style={{ padding: "10px 12px", fontSize: 12, verticalAlign: "top" }}>
                       {t.lastPromptStage
@@ -411,13 +411,13 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
                               Windows:{" "}
                               {t.testWindows.length
                                 ? t.testWindows.map(formatTestWindow).join("; ")
-                                : "—"}
+                                : "–"}
                             </div>
                             <div>
                               Ends:{" "}
                               {t.programEndsAt
                                 ? new Date(t.programEndsAt).toLocaleDateString()
-                                : "—"}
+                                : "–"}
                               {t.subscriptionStatus ? ` · sub: ${t.subscriptionStatus}` : ""}
                             </div>
                             <div>
@@ -431,7 +431,7 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
                             <div>
                               <strong>What they use most</strong>
                             </div>
-                            <div>{t.lovesMost?.length ? t.lovesMost.join(" · ") : "—"}</div>
+                            <div>{t.lovesMost?.length ? t.lovesMost.join(" · ") : "–"}</div>
                             <div>
                               Products 7d:{" "}
                               {Object.keys(t.productViews7d || {}).length

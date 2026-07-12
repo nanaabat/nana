@@ -38,33 +38,14 @@ function ConsoleCard({ card, dense }: { card: CardModel; dense?: boolean }) {
   return (
     <Link
       href={card.path}
-      className="esi-admin__panel esi-admin-os-card"
-      style={{
-        display: "block",
-        padding: dense ? "0.75rem 0.9rem" : "1.1rem 1.2rem",
-        textDecoration: "none",
-        color: "inherit",
-        opacity: shell ? 0.88 : 1,
-        border: "1px solid rgba(128,128,128,0.28)",
-        borderLeft: `3px solid ${card.accent || "rgba(128,128,128,0.45)"}`,
-      }}
+      className={`esi-admin__panel esi-admin-os-card${dense ? " esi-admin-os-card--dense" : ""}`}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-        <p className="esi-admin__panel-title" style={{ margin: 0, fontSize: dense ? 15 : undefined }}>
-          {card.label}
-        </p>
-        <span style={{ fontSize: 11, opacity: 0.65, whiteSpace: "nowrap" }}>
-          {shell ? "Shell" : "Live"}
-        </span>
+      <div className="esi-admin-os-card__top">
+        <p className="esi-admin__panel-title esi-admin-os-card__title">{card.label}</p>
+        <span className="esi-admin-os-card__status">{shell ? "Shell" : "Live"}</span>
       </div>
-      {!dense ? (
-        <p className="esi-admin__lede" style={{ margin: "0.45rem 0 0", fontSize: 14 }}>
-          {card.blurb}
-        </p>
-      ) : null}
-      <p style={{ margin: dense ? "0.35rem 0 0" : "0.65rem 0 0", fontSize: 12, opacity: 0.55 }}>
-        {card.path}
-      </p>
+      {!dense ? <p className="esi-admin__lede esi-admin-os-card__blurb">{card.blurb}</p> : null}
+      <p className="esi-admin-os-card__path">{card.path}</p>
     </Link>
   );
 }
@@ -162,7 +143,7 @@ export function AdminOsHome({ adminEmail, capabilities }: Props) {
             <h1 className="esi-admin__title">{prefs?.hero_title?.trim() || "Consoles"}</h1>
             <p className="esi-admin__lede">
               {prefs?.hero_lede?.trim() ||
-                "Separate bodies for each company system — not one mega-tab strip. Open a console to work; employment, testing, finance, legal, and R&D stay distinct."}
+                "Separate bodies for each company system, not one mega-tab strip. Open a console to work; employment, testing, finance, legal, and R&D stay distinct."}
             </p>
           </div>
           <div className="esi-admin__hero-actions">
@@ -186,19 +167,16 @@ export function AdminOsHome({ adminEmail, capabilities }: Props) {
       </header>
 
       {grouped.map((group) => (
-        <section key={group.category ?? "all"} style={{ padding: "0 1.25rem 1.5rem" }}>
+        <section key={group.category ?? "all"} className="esi-admin-os-group">
           {group.category ? (
-            <h2
-              className="esi-admin__panel-note"
-              style={{ margin: "0 0 0.65rem", fontSize: 12, letterSpacing: "0.04em" }}
-            >
+            <h2 className="esi-admin-os-group__label">
               {ADMIN_CONSOLE_CATEGORY_LABELS[group.category]}
             </h2>
           ) : null}
           <div
+            className="esi-admin-os-grid"
             style={{
-              display: "grid",
-              gap: dense ? "0.55rem" : "0.85rem",
+              gap: dense ? "0.55rem" : "0.75rem",
               gridTemplateColumns: gridTemplate,
             }}
           >
@@ -210,7 +188,7 @@ export function AdminOsHome({ adminEmail, capabilities }: Props) {
       ))}
 
       {!cards.length ? (
-        <p className="esi-admin__lede" style={{ padding: "0 1.25rem 2rem" }}>
+        <p className="esi-admin__lede esi-admin-os-empty">
           No consoles available for your capabilities.
         </p>
       ) : null}

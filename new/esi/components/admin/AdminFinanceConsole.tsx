@@ -37,7 +37,7 @@ export function AdminFinanceConsole({
         <div className="esi-admin__panel" style={{ padding: "1.1rem", marginTop: "1rem" }}>
           <p className="esi-admin__panel-title">Company ledger</p>
           <p className="esi-admin__lede">
-            Full expenses, revenue, fundraising, and receipts live on the opaque ledger path — not
+            Full expenses, revenue, fundraising, and receipts live on the opaque ledger path: not
             mixed into other consoles. People cash/equity above is the employment portfolio view.
           </p>
           <Link href={OPS_LEDGER_PATH} className="esi-admin__refresh">
