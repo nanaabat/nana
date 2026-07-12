@@ -3,6 +3,7 @@ import { WorkspaceRail } from "./WorkspaceRail";
 import { DashboardRail } from "./DashboardRail";
 import { AdminFolderRail } from "./AdminFolderRail";
 import { LoungeFolderRail } from "./LoungeFolderRail";
+import { ProductFolderRail, type ProductFolderId } from "./ProductFolderRail";
 import type { WorkspaceSectionTab } from "./WorkspaceSectionTabs";
 import type { WorkspaceChromeMode } from "@/lib/workspace/nav";
 
@@ -23,8 +24,24 @@ interface AppShellProps {
   sectionTabsLabel?: string;
 }
 
+const PRODUCT_MODES: Partial<Record<WorkspaceChromeMode, ProductFolderId>> = {
+  chronicle: "chronicle",
+  vault: "vault",
+  portfolio: "portfolio",
+  models: "models",
+};
+
 function isFolderChrome(mode: WorkspaceChromeMode): boolean {
-  return mode === "dashboard" || mode === "admin" || mode === "lounge" || mode === "nested";
+  return (
+    mode === "dashboard" ||
+    mode === "admin" ||
+    mode === "lounge" ||
+    mode === "nested" ||
+    mode === "chronicle" ||
+    mode === "vault" ||
+    mode === "portfolio" ||
+    mode === "models"
+  );
 }
 
 export function AppShell({
@@ -44,9 +61,22 @@ export function AppShell({
   sectionTabsLabel,
 }: AppShellProps) {
   const folder = isFolderChrome(chromeMode);
+  const productFolder = PRODUCT_MODES[chromeMode];
 
   let rail: React.ReactNode;
-  if (chromeMode === "dashboard") {
+  if (productFolder) {
+    rail = (
+      <ProductFolderRail
+        folder={productFolder}
+        userName={userDisplayName}
+        userEmail={userEmail}
+        planLabel={planLabel}
+        appVersion={appVersion}
+        isAdmin={isAdmin}
+        isBetaEngineer={isBetaEngineer}
+      />
+    );
+  } else if (chromeMode === "dashboard") {
     rail = (
       <DashboardRail
         userName={userDisplayName}
@@ -57,7 +87,6 @@ export function AppShell({
       />
     );
   } else if (chromeMode === "admin" || chromeMode === "nested") {
-    // nested kept as admin-folder for /admin + /team-chat
     rail = (
       <AdminFolderRail
         userName={userDisplayName}

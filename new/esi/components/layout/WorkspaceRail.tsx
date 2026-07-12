@@ -8,7 +8,7 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 import { isAccountPath } from "@/lib/workspace/nav";
 
 const PRIMARY = [
-  { href: "/studio", label: "Time Machine", icon: "time", match: "studio" },
+  { href: "/studio", label: "Chronicle", icon: "time", match: "studio" },
   { href: "/projects", label: "Vault", icon: "vaults", match: "projects" },
   { href: "/dashboard", label: "Portfolio", icon: "portfolio", match: "dashboard" },
   { href: "/echo", label: "Models", icon: "models", match: "echo" },
