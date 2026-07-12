@@ -151,7 +151,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
 
   async function acceptSelected() {
     if (!selected?.betaRequestId) return;
-    if (!confirm("Accept and email a beta invite code?")) return;
+    if (!confirm("Approve and email a beta invite code? They must have signed the agreement.")) return;
     setBusy(true);
     setError(null);
     try {
@@ -165,9 +165,48 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
         setError(data.error ?? "Could not accept application");
         return;
       }
+      alert(
+        `Invite emailed: ${data.invite_code ?? ""}\n${data.checkout_url ?? ""}`,
+      );
       await load();
     } catch {
       setError("Network error accepting application");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendBetaAgreement() {
+    if (!selected?.betaRequestId) return;
+    const resend = selected.status === "agreement_sent";
+    if (
+      !confirm(
+        resend
+          ? `Resend Beta Program Agreement to ${selected.fromEmail}?`
+          : `Email Beta Program Agreement to ${selected.fromEmail}? They must sign before you can send a code.`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/beta-requests/${selected.betaRequestId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: resend ? "resend_agreement" : "send_agreement",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not send agreement");
+        return;
+      }
+      alert("Agreement emailed — wait until status is signed, then Approve & email beta code.");
+      await load();
+    } catch {
+      setError("Network error sending agreement");
     } finally {
       setBusy(false);
     }
@@ -206,7 +245,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
 
   async function resendInvite() {
     if (!selected?.betaRequestId) return;
-    if (!confirm(`Resend beta invite code + agreement to ${selected.fromEmail}?`)) return;
+    if (!confirm(`Resend beta invite code to ${selected.fromEmail}?`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -570,8 +609,8 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
             <h1 className="esi-admin__title">Applications</h1>
             <p className="esi-admin__lede">
               Beta code requests, Head Lead applications, Sales inquiries, and Careers hiring.
-              Head Leads: screen → Send agreement → they sign → Accept · provision (roster, codes,
-              personal checkout code). Pay follows hours they log. Careers is grouped by role.
+              Beta: Send agreement → they sign → Approve & email beta code. Head Leads: screen →
+              Send agreement → they sign → Accept · provision. Careers is grouped by role.
             </p>
           </div>
           <div className="esi-admin-mail__header-actions">
@@ -738,25 +777,44 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                           Issue Care reports →
                         </a>
                       ) : null}
-                      {selected.status === "pending" && selected.betaRequestId ? (
-                        <>
-                          <button
-                            type="button"
-                            className="esi-careers-hero-grid__cta"
-                            disabled={busy}
-                            onClick={() => void acceptSelected()}
-                          >
-                            {busy ? "Sending…" : "Approve & email beta code"}
-                          </button>
-                          <button
-                            type="button"
-                            className="esi-admin__refresh"
-                            disabled={busy}
-                            onClick={() => setRejectOpen((v) => !v)}
-                          >
-                            Decline
-                          </button>
-                        </>
+                      {(selected.status === "pending" ||
+                        selected.status === "agreement_sent") &&
+                      selected.betaRequestId ? (
+                        <button
+                          type="button"
+                          className="esi-careers-hero-grid__cta"
+                          disabled={busy}
+                          onClick={() => void sendBetaAgreement()}
+                        >
+                          {busy
+                            ? "Sending…"
+                            : selected.status === "agreement_sent"
+                              ? "Resend Beta Program Agreement"
+                              : "Send Beta Program Agreement"}
+                        </button>
+                      ) : null}
+                      {selected.status === "signed" && selected.betaRequestId ? (
+                        <button
+                          type="button"
+                          className="esi-careers-hero-grid__cta"
+                          disabled={busy}
+                          onClick={() => void acceptSelected()}
+                        >
+                          {busy ? "Sending…" : "Approve & email beta code"}
+                        </button>
+                      ) : null}
+                      {(selected.status === "pending" ||
+                        selected.status === "agreement_sent" ||
+                        selected.status === "signed") &&
+                      selected.betaRequestId ? (
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy}
+                          onClick={() => setRejectOpen((v) => !v)}
+                        >
+                          Decline
+                        </button>
                       ) : null}
                     </div>
                   ) : null}

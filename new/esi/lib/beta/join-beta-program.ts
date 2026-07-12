@@ -69,22 +69,22 @@ export const joinBetaProgram = {
     "Pick the weekly hours that work for you. Commit to at least one hour. More is better.",
   inviteTitle: "Do you have a beta invite code?",
   inviteLede:
-    "If you already have a code, go straight to checkout. If not, request one — we email it after we accept you.",
+    "If you already have a code, go straight to checkout. If not, request one — we email the Beta Program Agreement to sign first; your invite code comes after you sign and we approve.",
   inviteHaveYes: "Yes, I have a code",
   inviteHaveNo: "No — request a beta code",
   inviteCodeLabel: "Your invite code",
   inviteCodePlaceholder: "Paste your invite code",
   inviteCheckoutCta: "Continue to checkout",
   inviteRequestNote:
-    "Next: pick your test hours, submit your application, and we email your beta code when you are accepted.",
+    "Next: pick your test hours, submit your application. If we move you forward, we email the agreement to sign; your beta code follows after that.",
   confirmTitle: "Your commitment",
   confirmCta: "Submit application",
   submitHintBeta:
-    "This submits your application and beta code request. After we accept you, the code is emailed to you.",
+    "This submits your application and beta code request. If we move you forward, you sign the Beta Program Agreement, then we email your invite code.",
   submitHintHeadLead: "This submits your Head Lead application and commitment.",
   successTitle: "You are in",
   successBodyBeta:
-    "Application received. Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. When we accept you, your invite code comes by email.",
+    "Application received. Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. If we move you forward, we email the Beta Program Agreement to sign — your invite code comes after you sign and we approve.",
   successBodyHeadLead:
     "Application received. Commitment and Zoom invite sent (calendar file attached). We will see you at the kickoff hour you booked.",
   successBody:
@@ -101,7 +101,7 @@ export const joinBetaRoleDetails: Record<
       "Book a one-hour kickoff, then commit to weekly test hours that fit you.",
       "Use Esi on real design work: keep every save, collaborate without restarting from zero, and send clear feedback.",
       "Help prove that design memory can be accessible for everyone — this community is the first step.",
-      "Apply for a beta code here. After we accept you, the code is emailed to you.",
+      "Apply for a beta code here. If we move you forward, you sign the Beta Program Agreement, then we email your invite code.",
       "Activate with that code at checkout ($20/mo during beta).",
       "As a beta member, you get a discount after product release.",
     ],
@@ -135,7 +135,7 @@ export const betaMemberCommitment = {
   hoursNote:
     "Your test schedule is the weekly hours you chose above. Start with at least one focused hour.",
   priceNote:
-    "After we accept you, your beta invite code is emailed to you. Activate at checkout ($20/mo during beta). As a beta member, you get a discount after product release.",
+    "If we move you forward, you sign the Beta Program Agreement first. After that, your beta invite code is emailed to you. Activate at checkout ($20/mo during beta). As a beta member, you get a discount after product release.",
   closing: "Reply to the commitment email if you need to change your kickoff or test hours.",
 } as const;
 

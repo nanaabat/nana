@@ -8,6 +8,7 @@ import {
 } from "@/lib/beta/future-pipeline";
 import {
   getBetaCodeRequestById,
+  markBetaAgreementSent,
   markBetaCodeRequestComms,
   markBetaRequestRejected,
   touchBetaRequestInviteEmailSent,
@@ -25,7 +26,10 @@ import {
 } from "@/lib/db/invite-codes";
 import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { sendBetaInviteEmail } from "@/lib/email/send-beta-invite-email";
-import { sendBetaAgreementEmail } from "@/lib/email/send-beta-agreement-email";
+import {
+  betaAgreementSignUrl,
+  sendBetaAgreementEmail,
+} from "@/lib/email/send-beta-agreement-email";
 import { sendBetaRejectionEmail } from "@/lib/email/send-beta-rejection-email";
 import { isResendConfigured } from "@/lib/email/resend";
 
@@ -49,6 +53,8 @@ export async function POST(request: Request, context: RouteContext) {
   if (
     action !== "accept" &&
     action !== "reject" &&
+    action !== "send_agreement" &&
+    action !== "resend_agreement" &&
     action !== "resend_onboarding" &&
     action !== "resend_invite" &&
     action !== "discontinue" &&
@@ -57,7 +63,7 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError(request, 400, {
       code: "invalid_action",
       message:
-        'action must be "accept", "reject", "resend_onboarding", "resend_invite", "discontinue", or "continue"',
+        'action must be "accept", "reject", "send_agreement", "resend_agreement", "resend_onboarding", "resend_invite", "discontinue", or "continue"',
     });
   }
 
@@ -170,6 +176,60 @@ export async function POST(request: Request, context: RouteContext) {
     });
   }
 
+  if (action === "send_agreement" || action === "resend_agreement") {
+    if (action === "send_agreement" && betaRequest.status !== "pending") {
+      return jsonError(request, 409, {
+        code: "already_processed",
+        message: `Request is already ${betaRequest.status}`,
+      });
+    }
+    if (action === "resend_agreement" && betaRequest.status !== "agreement_sent") {
+      return jsonError(request, 409, {
+        code: "not_agreement_sent",
+        message: "Resend agreement only works when status is agreement_sent.",
+      });
+    }
+
+    if (!isResendConfigured()) {
+      return jsonError(request, 503, {
+        code: "email_not_configured",
+        message: "Set ESI_RESEND_API_KEY and ESI_EMAIL_FROM in Vercel env",
+      });
+    }
+
+    const marked = await markBetaAgreementSent({ requestId: id });
+    if (!marked?.agreement_sign_token) {
+      return jsonError(request, 502, {
+        code: "token_failed",
+        message: "Could not prepare agreement sign token.",
+      });
+    }
+
+    const signUrl = betaAgreementSignUrl(marked.agreement_sign_token);
+    const emailResult = await sendBetaAgreementEmail({
+      to: betaRequest.email,
+      name: betaRequest.name,
+      signUrl,
+    });
+
+    if (!emailResult.ok) {
+      return jsonError(request, 502, {
+        code: "email_send_failed",
+        message: "Could not send agreement email",
+        details: emailResult.detail,
+      });
+    }
+
+    return jsonOk(request, {
+      ok: true,
+      request: marked,
+      agreement_sent: true,
+      email_id: emailResult.id,
+      sign_url: signUrl,
+      resent: action === "resend_agreement",
+    });
+  }
+
   if (action === "resend_invite") {
     if (betaRequest.status !== "accepted" || !betaRequest.invite_code_id) {
       return jsonError(request, 409, {
@@ -209,11 +269,6 @@ export async function POST(request: Request, context: RouteContext) {
       });
     }
 
-    await sendBetaAgreementEmail({
-      to: betaRequest.email,
-      name: betaRequest.name,
-      inviteCode: invite.code,
-    });
     await touchBetaRequestInviteEmailSent(id);
 
     const updated = await getBetaCodeRequestById(id);
@@ -227,14 +282,18 @@ export async function POST(request: Request, context: RouteContext) {
     });
   }
 
-  if (betaRequest.status !== "pending") {
-    return jsonError(request, 409, {
-      code: "already_processed",
-      message: `Request is already ${betaRequest.status}`,
-    });
-  }
-
   if (action === "reject") {
+    if (
+      betaRequest.status !== "pending" &&
+      betaRequest.status !== "agreement_sent" &&
+      betaRequest.status !== "signed"
+    ) {
+      return jsonError(request, 409, {
+        code: "already_processed",
+        message: `Request is already ${betaRequest.status}`,
+      });
+    }
+
     const reasonMeta = getRejectionReason(body.rejectionReason);
     if (!reasonMeta) {
       return jsonError(request, 400, {
@@ -285,6 +344,19 @@ export async function POST(request: Request, context: RouteContext) {
     });
   }
 
+  // action === "accept"
+  if (betaRequest.status !== "signed") {
+    return jsonError(request, 409, {
+      code: "agreement_required",
+      message:
+        betaRequest.status === "pending"
+          ? "Send the agreement first. Applicant must sign before you can accept and email an invite code."
+          : betaRequest.status === "agreement_sent"
+            ? "Waiting for the applicant to sign the agreement before accept."
+            : `Request is already ${betaRequest.status}`,
+    });
+  }
+
   const claimed = await acceptRequestWithInviteCode({
     requestId: id,
     adminUserId: admin.id,
@@ -302,7 +374,7 @@ export async function POST(request: Request, context: RouteContext) {
     if (claimed.reason === "not_pending") {
       return jsonError(request, 409, {
         code: "already_processed",
-        message: "Request is no longer pending",
+        message: "Request is no longer signed / available to accept",
       });
     }
     return jsonError(request, 503, {
@@ -333,11 +405,6 @@ export async function POST(request: Request, context: RouteContext) {
     });
   }
 
-  const agreementResult = await sendBetaAgreementEmail({
-    to: betaRequest.email,
-    inviteCode: invite.code,
-  });
-
   await ensureTesterProfileOnAccept({
     email: betaRequest.email,
     name: betaRequest.name,
@@ -352,7 +419,5 @@ export async function POST(request: Request, context: RouteContext) {
     email_id: emailResult.id,
     invite_code: invite.code,
     checkout_url: `https://tryesi.com/checkout?invite=${encodeURIComponent(invite.code)}`,
-    agreement_email_id: agreementResult.ok ? agreementResult.id : null,
-    agreement_sent: agreementResult.ok,
   });
 }

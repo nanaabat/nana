@@ -1,7 +1,12 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { BetaFutureCategory } from "@/lib/beta/future-pipeline";
 
-export type BetaRequestStatus = "pending" | "accepted" | "rejected";
+export type BetaRequestStatus =
+  | "pending"
+  | "agreement_sent"
+  | "signed"
+  | "accepted"
+  | "rejected";
 
 export type BetaCodeRequestRow = {
   id: string;
@@ -32,6 +37,9 @@ export type BetaCodeRequestRow = {
   discontinued_reason?: string | null;
   continued_at?: string | null;
   warm_join_id?: string | null;
+  agreement_sign_token?: string | null;
+  agreement_email_sent_at?: string | null;
+  agreement_signed_at?: string | null;
   created_at: string;
   invite_code?: string | null;
 };
@@ -72,6 +80,9 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
     discontinued_reason: (raw.discontinued_reason as string | null) ?? null,
     continued_at: (raw.continued_at as string | null) ?? null,
     warm_join_id: (raw.warm_join_id as string | null) ?? null,
+    agreement_sign_token: (raw.agreement_sign_token as string | null) ?? null,
+    agreement_email_sent_at: (raw.agreement_email_sent_at as string | null) ?? null,
+    agreement_signed_at: (raw.agreement_signed_at as string | null) ?? null,
     created_at: String(raw.created_at),
     invite_code: invite?.code ?? null,
   };
@@ -240,6 +251,9 @@ export async function insertBetaCodeRequest(params: {
         rejection_email_sent_at: null,
         invite_code_id: null,
         email_sent_at: null,
+        agreement_sign_token: null,
+        agreement_email_sent_at: null,
+        agreement_signed_at: null,
       };
 
       let { data: reopened, error: reopenErr } = await admin
@@ -309,7 +323,7 @@ export async function markBetaCodeRequestComms(
     .from("beta_code_requests")
     .update(patch)
     .eq("email", email.trim().toLowerCase())
-    .eq("status", "pending");
+    .in("status", ["pending", "agreement_sent", "signed"]);
 }
 
 export async function listBetaCodeRequests(limit = 200): Promise<BetaCodeRequestRow[] | null> {
@@ -361,7 +375,7 @@ export async function markBetaRequestAccepted(params: {
       email_sent_at: params.emailSentAt,
     })
     .eq("id", params.requestId)
-    .eq("status", "pending");
+    .eq("status", "signed");
 
   if (error) throw new Error(error.message);
 }
@@ -403,7 +417,83 @@ export async function markBetaRequestRejected(params: {
       rejection_email_sent_at: params.rejectionEmailSentAt ?? null,
     })
     .eq("id", params.requestId)
-    .eq("status", "pending");
+    .in("status", ["pending", "agreement_sent", "signed"]);
 
   if (error) throw new Error(error.message);
+}
+
+export async function markBetaAgreementSent(params: {
+  requestId: string;
+  sentAt?: string;
+  signToken?: string;
+}): Promise<BetaCodeRequestRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const now = params.sentAt ?? new Date().toISOString();
+  const token = params.signToken ?? crypto.randomUUID();
+  const { data, error } = await admin
+    .from("beta_code_requests")
+    .update({
+      status: "agreement_sent",
+      agreement_email_sent_at: now,
+      agreement_sign_token: token,
+    })
+    .eq("id", params.requestId)
+    .in("status", ["pending", "agreement_sent"])
+    .select("*, invite_codes(code)")
+    .maybeSingle();
+  if (error || !data) {
+    if (error) console.error("[beta_code_requests] agreement sent", error.message);
+    return null;
+  }
+  return mapRow(data as Record<string, unknown>);
+}
+
+export async function getBetaCodeRequestBySignToken(
+  token: string,
+): Promise<BetaCodeRequestRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin || !token.trim()) return null;
+  const { data, error } = await admin
+    .from("beta_code_requests")
+    .select("*, invite_codes(code)")
+    .eq("agreement_sign_token", token.trim())
+    .maybeSingle();
+  if (error || !data) return null;
+  return mapRow(data as Record<string, unknown>);
+}
+
+export async function markBetaAgreementSigned(params: {
+  token: string;
+}): Promise<
+  | { ok: true; request: BetaCodeRequestRow }
+  | { ok: false; reason: "not_found" | "already_signed" | "db_error"; detail?: string }
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "db_error", detail: "not_configured" };
+
+  const existing = await getBetaCodeRequestBySignToken(params.token);
+  if (!existing) return { ok: false, reason: "not_found" };
+  if (existing.status === "signed" || existing.status === "accepted") {
+    return { ok: false, reason: "already_signed" };
+  }
+  if (existing.status !== "agreement_sent" && existing.status !== "pending") {
+    return { ok: false, reason: "db_error", detail: `unexpected status ${existing.status}` };
+  }
+
+  const now = new Date().toISOString();
+  const { data, error } = await admin
+    .from("beta_code_requests")
+    .update({
+      status: "signed",
+      agreement_signed_at: now,
+    })
+    .eq("id", existing.id)
+    .in("status", ["pending", "agreement_sent"])
+    .select("*, invite_codes(code)")
+    .maybeSingle();
+
+  if (error) return { ok: false, reason: "db_error", detail: error.message };
+  if (!data) return { ok: false, reason: "not_found" };
+  return { ok: true, request: mapRow(data as Record<string, unknown>) };
 }

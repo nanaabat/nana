@@ -14,7 +14,7 @@ export const betaProgramCopy = {
   contactNeedPhone: "Enter a valid mobile number with country code.",
   emailCta: "Send application",
   emailSuccess:
-    "Application received. Check your email for the Zoom invite and calendar file. We also text the Zoom link when SMS is configured. After your intro call, we email your invite code if we approve. As a beta member, you get a discount after product release.",
+    "Application received. Check your email for the Zoom invite and calendar file. We also text the Zoom link when SMS is configured. If we move you forward, we email the Beta Program Agreement to sign; your invite code comes after that. As a beta member, you get a discount after product release.",
   calendarTitle: "Intro call this week",
   calendarLede:
     "One-hour slots, 9am-9pm ET. Pick an open time with the Esi team. Choosing a time reserves it across our calendar while you finish applying.",
@@ -47,7 +47,7 @@ export const betaProgramCopy = {
   toolsNeedVersioning: "Select at least one versioning or file sync option.",
   inviteTitle: "Do you have a beta invite code?",
   inviteLede:
-    "If you already have a code, go straight to checkout. If not, send your application and we will review it. When we accept, we email your invite code.",
+    "If you already have a code, go straight to checkout. If not, apply here. We email the Beta Program Agreement to sign first; your invite code comes after you sign and we approve.",
   inviteHaveYes: "Yes, I have a code",
   inviteHaveNo: "No, request a code",
   inviteCodeLabel: "Your invite code",
