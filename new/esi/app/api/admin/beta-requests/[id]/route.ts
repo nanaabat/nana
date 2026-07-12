@@ -92,7 +92,11 @@ export async function POST(request: Request, context: RouteContext) {
             : result.detail || result.reason,
       });
     }
-    return jsonOk(request, { ok: true, ...result });
+    return jsonOk(request, {
+      ok: true,
+      stage: result.stage,
+      resendId: result.resendId,
+    });
   }
 
   if (action === "send_weekly_checkin") {
@@ -109,7 +113,11 @@ export async function POST(request: Request, context: RouteContext) {
             : result.detail || result.reason,
       });
     }
-    return jsonOk(request, { ok: true, ...result });
+    return jsonOk(request, {
+      ok: true,
+      stage: result.stage,
+      resendId: result.resendId,
+    });
   }
 
   if (action === "discontinue") {
