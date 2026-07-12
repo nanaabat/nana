@@ -79,7 +79,11 @@ export async function listOpenSlots(options?: {
 
   const blocking = await loadBlockingBookings();
   const slots = listAvailableIntroSlots(
-    blocking.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
+    blocking.map((b) => ({
+      host_email: b.host_email,
+      starts_at: b.starts_at,
+      ends_at: b.ends_at,
+    })),
     new Date(),
     {
       startOffsetDays: options?.startOffsetDays ?? 0,

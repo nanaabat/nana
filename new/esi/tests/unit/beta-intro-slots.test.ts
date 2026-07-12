@@ -36,16 +36,17 @@ describe("listAvailableIntroSlots", () => {
     expect(hosts.size).toBeGreaterThan(0);
   });
 
-  it("excludes booked host/time pairs", () => {
+  it("excludes booked time across all hosts (shared calendar)", () => {
     const all = listAvailableIntroSlots([]);
     const first = all[0]!;
     const again = listAvailableIntroSlots([
-      { host_email: first.hostEmail, starts_at: first.startsAt },
+      {
+        host_email: first.hostEmail,
+        starts_at: first.startsAt,
+        ends_at: first.endsAt,
+      },
     ]);
-    const sameSlot = again.find((s) => s.startsAt === first.startsAt);
-    if (sameSlot) {
-      expect(sameSlot.hostEmail).not.toBe(first.hostEmail);
-    }
+    expect(again.find((s) => s.startsAt === first.startsAt)).toBeUndefined();
   });
 
   it("keeps full next-Monday morning slots even late on Friday", () => {
