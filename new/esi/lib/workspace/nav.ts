@@ -9,10 +9,6 @@ export type WorkspaceChromeMode =
   | "dashboard"
   | "admin"
   | "lounge"
-  | "chronicle"
-  | "vault"
-  | "portfolio"
-  | "models"
   | "nested";
 
 export type WorkspacePageMeta = {
@@ -77,17 +73,9 @@ export function isModelsFolderPath(pathname: string): boolean {
   );
 }
 
-/** Any Cursor-style mini-folder chrome. */
+/** Dashboard / Admin / Lounge leave the main product rail. */
 export function isFolderPath(pathname: string): boolean {
-  return (
-    isDashboardPath(pathname) ||
-    isAdminFolderPath(pathname) ||
-    isLoungeFolderPath(pathname) ||
-    isChronicleFolderPath(pathname) ||
-    isVaultFolderPath(pathname) ||
-    isPortfolioFolderPath(pathname) ||
-    isModelsFolderPath(pathname)
-  );
+  return isDashboardPath(pathname) || isAdminFolderPath(pathname) || isLoungeFolderPath(pathname);
 }
 
 export function dashboardNavActive(pathname: string, id: DashboardNavId): boolean {
@@ -185,34 +173,34 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
   if (isChronicleFolderPath(pathname)) {
     return {
       title: "Chronicle",
-      chromeMode: "chronicle",
+      chromeMode: "standard",
       primaryAction: { label: "Link vault", href: "/projects/new" },
     };
   }
   if (isPortfolioFolderPath(pathname)) {
-    return { title: "Portfolio", chromeMode: "portfolio" };
+    return { title: "Portfolio", chromeMode: "standard" };
   }
   if (isModelsFolderPath(pathname)) {
-    if (pathname === "/connect/rhino") return { title: "Rhino", chromeMode: "models" };
-    if (pathname === "/get-ooo") return { title: "OOO", chromeMode: "models" };
+    if (pathname === "/connect/rhino") return { title: "Rhino", chromeMode: "standard" };
+    if (pathname === "/get-ooo") return { title: "OOO", chromeMode: "standard" };
     return {
       title: "Echo",
-      chromeMode: "models",
+      chromeMode: "standard",
       primaryAction: { label: "Open Chronicle", href: "/studio" },
     };
   }
   if (pathname === "/projects/new") {
-    return { title: "Link vault", chromeMode: "vault" };
+    return { title: "Link vault", chromeMode: "standard" };
   }
   if (pathname === "/projects") {
     return {
       title: "Vault",
-      chromeMode: "vault",
+      chromeMode: "standard",
       primaryAction: { label: "Link vault", href: "/projects/new" },
     };
   }
   if (pathname.startsWith("/projects/")) {
-    return { title: "Vault", chromeMode: "vault" };
+    return { title: "Vault", chromeMode: "standard" };
   }
   if (pathname === "/activity" || pathname.startsWith("/activity/")) {
     return { title: "Overview", chromeMode: "dashboard" };

@@ -28,7 +28,7 @@ export function AppLayoutClient({
   isAdmin = false,
   isBetaEngineer = false,
 }: AppLayoutClientProps) {
-  const pathname = usePathname() ?? "/studio";
+  const pathname = usePathname() ?? "/workspace";
   const meta = metaForWorkspacePath(pathname);
 
   const sectionTabs =
