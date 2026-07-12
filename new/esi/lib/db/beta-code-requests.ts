@@ -355,6 +355,95 @@ export async function getBetaCodeRequestById(id: string): Promise<BetaCodeReques
   return mapRow(data as Record<string, unknown>);
 }
 
+export async function getBetaCodeRequestByEmail(
+  email: string,
+): Promise<BetaCodeRequestRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  const { data, error } = await admin
+    .from("beta_code_requests")
+    .select("*, invite_codes(code)")
+    .eq("email", normalized)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return mapRow(data as Record<string, unknown>);
+}
+
+/** Ensure a pending/agreement_sent request exists and has a fresh sign token. */
+export async function ensureBetaAgreementSignReady(params: {
+  email: string;
+  name?: string | null;
+}): Promise<
+  | { ok: true; request: BetaCodeRequestRow; signToken: string }
+  | { ok: false; reason: "not_configured" | "db_error" | "already_accepted"; detail?: string }
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "not_configured" };
+
+  let request = await getBetaCodeRequestByEmail(params.email);
+  if (!request) {
+    const inserted = await insertBetaCodeRequest({
+      email: params.email,
+      name: params.name,
+      userId: null,
+    });
+    if (!inserted.ok && inserted.reason !== "duplicate") {
+      return { ok: false, reason: "db_error", detail: inserted.detail };
+    }
+    request = await getBetaCodeRequestByEmail(params.email);
+  }
+  if (!request) return { ok: false, reason: "db_error", detail: "request_missing" };
+  if (request.status === "accepted") {
+    return { ok: false, reason: "already_accepted" };
+  }
+  if (request.status === "rejected") {
+    await admin
+      .from("beta_code_requests")
+      .update({
+        status: "pending",
+        name: params.name?.trim() || request.name,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", request.id);
+  } else if (params.name?.trim() && !request.name) {
+    await admin
+      .from("beta_code_requests")
+      .update({ name: params.name.trim() })
+      .eq("id", request.id);
+  }
+
+  const marked = await markBetaAgreementSent({ requestId: request.id });
+  if (!marked?.agreement_sign_token) {
+    // Signed already — refresh token so they can re-open the doc / confirm record
+    if (request.status === "signed") {
+      const token = crypto.randomUUID();
+      const { data, error } = await admin
+        .from("beta_code_requests")
+        .update({
+          agreement_sign_token: token,
+          agreement_email_sent_at: new Date().toISOString(),
+        })
+        .eq("id", request.id)
+        .select("*, invite_codes(code)")
+        .maybeSingle();
+      if (error || !data) {
+        return { ok: false, reason: "db_error", detail: error?.message ?? "token_refresh_failed" };
+      }
+      return {
+        ok: true,
+        request: mapRow(data as Record<string, unknown>),
+        signToken: token,
+      };
+    }
+    return { ok: false, reason: "db_error", detail: "token_failed" };
+  }
+  return { ok: true, request: marked, signToken: marked.agreement_sign_token };
+}
+
 export async function markBetaRequestAccepted(params: {
   requestId: string;
   inviteCodeId: string;
@@ -493,7 +582,6 @@ export async function markBetaAgreementSigned(params: {
       agreement_version: params.agreementVersion?.trim() || null,
       agreement_signed_ip: params.ip?.trim() || null,
       agreement_signed_user_agent: params.userAgent?.trim().slice(0, 512) || null,
-      agreement_sign_token: null,
     })
     .eq("id", existing.id)
     .in("status", ["pending", "agreement_sent"])

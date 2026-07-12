@@ -326,6 +326,102 @@ export async function getHeadLeadApplicationBySignToken(
   return mapApplication(data as Record<string, unknown>);
 }
 
+export async function getHeadLeadApplicationByEmail(
+  email: string,
+): Promise<HeadLeadApplicationRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  const { data, error } = await admin
+    .from("head_lead_applications")
+    .select("*")
+    .eq("email", normalized)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return mapApplication(data as Record<string, unknown>);
+}
+
+/** Ensure an application exists with a sign token for the given pay rate. */
+export async function ensureHeadLeadAgreementSignReady(params: {
+  email: string;
+  name: string;
+  agreedPayCentsPerRecruit: number;
+}): Promise<
+  | { ok: true; application: HeadLeadApplicationRow; signToken: string }
+  | { ok: false; reason: "not_configured" | "db_error" | "invalid_pay"; detail?: string }
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "not_configured" };
+  if (
+    !Number.isFinite(params.agreedPayCentsPerRecruit) ||
+    params.agreedPayCentsPerRecruit <= 0
+  ) {
+    return { ok: false, reason: "invalid_pay" };
+  }
+
+  let application = await getHeadLeadApplicationByEmail(params.email);
+  if (!application || application.status === "declined") {
+    const inserted = await insertHeadLeadApplication({
+      name: params.name,
+      email: params.email,
+      whyYou: "Admin-sent Head Lead agreement (manual send / roster).",
+      networks: "Admin-sent",
+      commitSixMonths: true,
+      understandCompAfterCommit: true,
+    });
+    if (!inserted.ok && inserted.reason !== "duplicate") {
+      return { ok: false, reason: "db_error", detail: inserted.reason };
+    }
+    application = await getHeadLeadApplicationByEmail(params.email);
+  }
+  if (!application) return { ok: false, reason: "db_error", detail: "application_missing" };
+
+  if (
+    application.status === "signed" ||
+    application.status === "accepted" ||
+    application.status === "agreement_sent"
+  ) {
+    const token = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const { data, error } = await admin
+      .from("head_lead_applications")
+      .update({
+        agreement_sign_token: token,
+        agreement_email_sent_at: now,
+        agreed_pay_cents_per_recruit: Math.round(params.agreedPayCentsPerRecruit),
+        updated_at: now,
+        ...(application.status === "agreement_sent" ||
+        application.status === "pending" ||
+        application.status === "reviewing"
+          ? { status: "agreement_sent" }
+          : {}),
+      })
+      .eq("id", application.id)
+      .select("*")
+      .maybeSingle();
+    if (error || !data) {
+      return { ok: false, reason: "db_error", detail: error?.message ?? "token_refresh_failed" };
+    }
+    return {
+      ok: true,
+      application: mapApplication(data as Record<string, unknown>),
+      signToken: token,
+    };
+  }
+
+  const marked = await markHeadLeadAgreementSent({
+    applicationId: application.id,
+    agreedPayCentsPerRecruit: params.agreedPayCentsPerRecruit,
+  });
+  if (!marked?.agreement_sign_token) {
+    return { ok: false, reason: "db_error", detail: "token_failed" };
+  }
+  return { ok: true, application: marked, signToken: marked.agreement_sign_token };
+}
+
 export async function markHeadLeadAgreementSigned(params: {
   token: string;
   agreementVersion?: string | null;
@@ -356,7 +452,6 @@ export async function markHeadLeadAgreementSigned(params: {
       agreement_version: params.agreementVersion?.trim() || null,
       agreement_signed_ip: params.ip?.trim() || null,
       agreement_signed_user_agent: params.userAgent?.trim().slice(0, 512) || null,
-      agreement_sign_token: null,
       updated_at: now,
     })
     .eq("id", existing.id)

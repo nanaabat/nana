@@ -3,6 +3,7 @@ import { env } from "@/config/env";
 import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   acceptHeadLeadApplication,
+  ensureHeadLeadAgreementSignReady,
   getHeadLeadApplicationById,
   listInviteCodesForCohort,
   markHeadLeadAgreementSent,
@@ -310,13 +311,33 @@ export async function POST(request: Request, context: RouteContext) {
       const payCents = Number(
         (lead as { pay_cents_per_recruit?: number }).pay_cents_per_recruit ?? 0,
       );
+      const rate = payCents > 0 ? payCents : null;
+      if (!rate) {
+        return jsonError(request, 400, {
+          code: "missing_pay_rate",
+          message: "Lead has no pay rate — set pay on the roster before resending.",
+        });
+      }
+      const ready = await ensureHeadLeadAgreementSignReady({
+        email: String(lead.email),
+        name: String(lead.display_name),
+        agreedPayCentsPerRecruit: rate,
+      });
+      if (!ready.ok) {
+        return jsonError(request, 502, {
+          code: ready.reason,
+          message: ready.detail ?? "Could not prepare sign link",
+        });
+      }
+      const signUrl = `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/legal/head-lead-sign?token=${encodeURIComponent(ready.signToken)}`;
       const emailResult = await sendHeadLeadAgreementEmail({
         to: String(lead.email),
         name: String(lead.display_name),
         cohortId: String(lead.cohort_id),
         payoutPolicy: String(lead.payout_policy),
         codesSeeded: codes.length || application.invite_codes_seeded,
-        payCentsPerRecruit: payCents > 0 ? payCents : null,
+        payCentsPerRecruit: rate,
+        signUrl,
       });
       if (!emailResult.ok) {
         return jsonError(request, 502, {
@@ -330,6 +351,7 @@ export async function POST(request: Request, context: RouteContext) {
         agreement_sent: true,
         email_id: emailResult.id,
         cohort_id: lead.cohort_id,
+        sign_url: signUrl,
       });
     }
 
@@ -404,23 +426,34 @@ export async function POST(request: Request, context: RouteContext) {
       });
     }
 
-    // Already signed — welcome / portal note only (no re-sign). Personal code emailed via sendInviteToRecruit.
+    // Already signed — refresh sign link so they can re-open the private contract.
     let agreement_email_id: string | null = null;
     let agreement_email_error: string | null = null;
 
     if (isResendConfigured()) {
-      const agreementResult = await sendHeadLeadAgreementEmail({
-        to: accepted.lead.email,
+      const ready = await ensureHeadLeadAgreementSignReady({
+        email: accepted.lead.email,
         name: accepted.lead.display_name,
-        cohortId: accepted.cohortId,
-        payoutPolicy: accepted.lead.payout_policy,
-        codesSeeded: accepted.codesSeeded,
-        payCentsPerRecruit: accepted.lead.pay_cents_per_recruit,
+        agreedPayCentsPerRecruit: accepted.lead.pay_cents_per_recruit,
       });
-      if (agreementResult.ok) {
-        agreement_email_id = agreementResult.id;
+      if (!ready.ok) {
+        agreement_email_error = ready.detail ?? ready.reason;
       } else {
-        agreement_email_error = agreementResult.detail ?? agreementResult.reason;
+        const signUrl = `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/legal/head-lead-sign?token=${encodeURIComponent(ready.signToken)}`;
+        const agreementResult = await sendHeadLeadAgreementEmail({
+          to: accepted.lead.email,
+          name: accepted.lead.display_name,
+          cohortId: accepted.cohortId,
+          payoutPolicy: accepted.lead.payout_policy,
+          codesSeeded: accepted.codesSeeded,
+          payCentsPerRecruit: accepted.lead.pay_cents_per_recruit,
+          signUrl,
+        });
+        if (agreementResult.ok) {
+          agreement_email_id = agreementResult.id;
+        } else {
+          agreement_email_error = agreementResult.detail ?? agreementResult.reason;
+        }
       }
     } else {
       agreement_email_error = "email_not_configured";

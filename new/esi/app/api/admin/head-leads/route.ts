@@ -1,3 +1,4 @@
+import { env } from "@/config/env";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
@@ -9,8 +10,14 @@ import {
   type HeadLeadPayoutPolicy,
   type HeadLeadStatus,
 } from "@/lib/db/head-lead-payouts";
+import { ensureHeadLeadAgreementSignReady } from "@/lib/db/head-lead-applications";
 import { sendHeadLeadAgreementEmail } from "@/lib/email/send-head-lead-agreement-email";
 import { isResendConfigured } from "@/lib/email/resend";
+
+function headLeadSignUrl(token: string): string {
+  const base = (env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "");
+  return `${base}/legal/head-lead-sign?token=${encodeURIComponent(token)}`;
+}
 
 export async function GET(request: Request) {
   const gate = await requireAdminCapability(request, "beta_program");
@@ -82,22 +89,34 @@ export async function POST(request: Request) {
     const shouldSend = body.send_agreement !== false;
     let agreement_email_id: string | null = null;
     let agreement_email_error: string | null = null;
+    let sign_url: string | null = null;
 
     if (shouldSend) {
       if (!isResendConfigured()) {
         agreement_email_error = "email_not_configured";
       } else {
-        const emailResult = await sendHeadLeadAgreementEmail({
-          to: item.email,
+        const ready = await ensureHeadLeadAgreementSignReady({
+          email: item.email,
           name: item.display_name,
-          cohortId: item.cohort_id,
-          payoutPolicy: item.payout_policy,
-          payCentsPerRecruit: item.pay_cents_per_recruit,
+          agreedPayCentsPerRecruit: item.pay_cents_per_recruit,
         });
-        if (emailResult.ok) {
-          agreement_email_id = emailResult.id;
+        if (!ready.ok) {
+          agreement_email_error = ready.detail ?? ready.reason;
         } else {
-          agreement_email_error = emailResult.detail ?? emailResult.reason;
+          sign_url = headLeadSignUrl(ready.signToken);
+          const emailResult = await sendHeadLeadAgreementEmail({
+            to: item.email,
+            name: item.display_name,
+            cohortId: item.cohort_id,
+            payoutPolicy: item.payout_policy,
+            payCentsPerRecruit: item.pay_cents_per_recruit,
+            signUrl: sign_url,
+          });
+          if (emailResult.ok) {
+            agreement_email_id = emailResult.id;
+          } else {
+            agreement_email_error = emailResult.detail ?? emailResult.reason;
+          }
         }
       }
     }
@@ -109,6 +128,7 @@ export async function POST(request: Request) {
         agreement_email_id,
         agreement_email_error,
         agreement_sent: Boolean(agreement_email_id),
+        sign_url,
       },
       { status: 201 },
     );
