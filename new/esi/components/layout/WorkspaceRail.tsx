@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EsiLogo } from "@/components/brand/EsiLogo";
-import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { isAccountPath } from "@/lib/workspace/nav";
 
@@ -54,14 +53,12 @@ function RailIcon({ name }: { name: string }) {
     case "dash":
       return (
         <svg {...common}>
-          <path d="M2.5 6.5 8 2.5l5.5 4V13a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V6.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-        </svg>
-      );
-    case "account":
-      return (
-        <svg {...common}>
-          <circle cx="8" cy="5.5" r="2.2" stroke="currentColor" strokeWidth="1.2" />
-          <path d="M3 13c0-2.4 2.2-4 5-4s5 1.6 5 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          <path
+            d="M2.5 6.5 8 2.5l5.5 4V13a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V6.5Z"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
         </svg>
       );
     case "beta":
@@ -112,6 +109,7 @@ type WorkspaceRailProps = {
   isBetaEngineer?: boolean;
 };
 
+/** Outer menu rail (like Cursor Agents). Clicking an item opens that mini-folder. */
 export function WorkspaceRail({
   userName,
   userEmail,
@@ -120,16 +118,16 @@ export function WorkspaceRail({
   isAdmin = false,
   isBetaEngineer = false,
 }: WorkspaceRailProps) {
-  const pathname = usePathname() ?? "/studio";
+  const pathname = usePathname() ?? "/workspace";
   const accountActive = isAccountPath(pathname);
   const displayName = userName || userEmail;
   const initial = initialFor(userName, userEmail);
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
-      <EsiHomeLink className="esi-workspace__rail-brand">
+      <Link href="/workspace" className="esi-workspace__rail-brand">
         <EsiLogo markOnly markSize={26} />
-      </EsiHomeLink>
+      </Link>
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">
         {PRIMARY.map((item) => {
