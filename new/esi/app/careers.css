@@ -1382,6 +1382,17 @@
   margin-top: 1rem;
 }
 
+.esi-legal-accept-block {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--esi-text, #111) 12%, transparent);
+  max-width: 28rem;
+}
+
+.esi-legal-accept-block .esi-careers-hero-grid__cta {
+  margin-top: 0.85rem;
+}
+
 .esi-careers-role__footer .esi-changelog-index__link + .esi-changelog-index__link::before {
   content: none;
 }

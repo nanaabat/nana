@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HeadLeadSignClient } from "@/components/beta/HeadLeadSignClient";
 import { InviteOnlyLegalGate } from "@/components/legal/InviteOnlyLegalGate";
 import { canViewInviteOnlyAgreement } from "@/lib/legal/can-view-invite-agreement";
 import {
@@ -23,7 +24,11 @@ type Props = { searchParams: Promise<{ token?: string }> };
 
 export default async function HeadLeadAgreementPage({ searchParams }: Props) {
   const { token } = await searchParams;
-  const canView = await canViewInviteOnlyAgreement({ kind: "head_lead", token });
+  const signToken = token?.trim() || "";
+  const canView = await canViewInviteOnlyAgreement({
+    kind: "head_lead",
+    token: signToken || null,
+  });
   if (!canView) {
     return (
       <InviteOnlyLegalGate
@@ -254,10 +259,19 @@ export default async function HeadLeadAgreementPage({ searchParams }: Props) {
         <section id="acceptance">
           <h2>11. Acceptance</h2>
           <p>
-            You accept this Agreement by checking &quot;I accept&quot; and submitting on the personal sign page we email
-            you. We keep a record of that submission (time, agreement version, agreed pay rate, and related metadata)
-            for each person who signs.
+            You accept this Agreement by checking &quot;I accept&quot; and submitting below (on the personal sign link we
+            email you). We keep a record of that submission (time, agreement version, agreed pay rate, and related
+            metadata) for each person who signs.
           </p>
+          {signToken ? (
+            <div className="esi-legal-accept-block">
+              <HeadLeadSignClient token={signToken} embedded />
+            </div>
+          ) : (
+            <p className="esi-careers-role__meta">
+              Open your personal sign link from email to accept and submit on this page.
+            </p>
+          )}
         </section>
 
         <p>Questions: reply to your onboarding email, or use the contact form on the site.</p>

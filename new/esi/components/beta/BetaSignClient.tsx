@@ -4,9 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BETA_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
-type Props = { token: string };
+type Props = {
+  token: string;
+  /** On the full agreement page — skip “review the agreement” intro. */
+  embedded?: boolean;
+};
 
-export function BetaSignClient({ token }: Props) {
+export function BetaSignClient({ token, embedded = false }: Props) {
   const [name, setName] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [already, setAlready] = useState(false);
@@ -15,7 +19,7 @@ export function BetaSignClient({ token }: Props) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
-  const agreementHref = `${BETA_AGREEMENT.href}?token=${encodeURIComponent(token)}`;
+  const agreementHref = `${BETA_AGREEMENT.href}?token=${encodeURIComponent(token)}#acceptance`;
 
   const load = useCallback(async () => {
     setError(null);
@@ -83,25 +87,33 @@ export function BetaSignClient({ token }: Props) {
           Thanks{name ? `, ${name}` : ""}. We recorded your acceptance and will review your
           signature, then email your beta invite code for checkout. Watch your inbox.
         </p>
-        <p>
-          <Link href={agreementHref}>Read the full agreement →</Link>
-        </p>
+        {!embedded ? (
+          <p>
+            <Link href={agreementHref}>Read the full agreement →</Link>
+          </p>
+        ) : null}
       </div>
     );
   }
 
   return (
-    <div className="esi-head-lead-apply">
-      <p>
-        {name ? `Hi ${name}. ` : null}
-        Review the <Link href={agreementHref}>Beta Program Agreement</Link>, then accept and submit
-        below. Your invite code is emailed only after you sign and we approve.
-      </p>
-      <ul className="esi-head-lead__rules">
-        <li>Non-public product details are confidential and may be trade secrets.</li>
-        <li>Do not publish deep demos, invite codes, or internal metrics without approval.</li>
-        <li>Feedback you send is assigned to Aba, Inc (Esi).</li>
-      </ul>
+    <div className="esi-head-lead-apply esi-legal-accept">
+      {!embedded ? (
+        <>
+          <p>
+            {name ? `Hi ${name}. ` : null}
+            Review the <Link href={agreementHref}>Beta Program Agreement</Link>, then accept and
+            submit below. Your invite code is emailed only after you sign and we approve.
+          </p>
+          <ul className="esi-head-lead__rules">
+            <li>Non-public product details are confidential and may be trade secrets.</li>
+            <li>Do not publish deep demos, invite codes, or internal metrics without approval.</li>
+            <li>Feedback you send is assigned to Aba, Inc (Esi).</li>
+          </ul>
+        </>
+      ) : name ? (
+        <p className="esi-head-lead-apply__hint">Hi {name} — accept and submit below to record your signature.</p>
+      ) : null}
       {status ? <p className="esi-head-lead-apply__hint">Status: {status}</p> : null}
       <label className="esi-careers-field esi-head-lead-apply__check">
         <input
