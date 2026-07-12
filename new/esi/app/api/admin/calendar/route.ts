@@ -25,6 +25,7 @@ function parseKinds(raw: string | null): InHouseBookingKind[] | undefined {
     "careers_interview",
     "head_lead_screen",
     "sales_demo",
+    "test_station",
   ]);
   const kinds = raw
     .split(",")
