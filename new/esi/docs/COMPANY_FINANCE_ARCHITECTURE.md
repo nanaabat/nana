@@ -1,7 +1,7 @@
 # Company finance — architecture, network, APIs, use cases
 
 **Audience:** founders + team admins with `company_finance`  
-**Surfaces:** Admin OS summary strip (`/admin`) · opaque ledger (`/q8n4x2`) · auto-posters (Stripe, Head Lead pay)  
+**Surfaces:** Finance console (`/admin/finance`) · opaque ledger (`/q8n4x2`) · auto-posters (Stripe, Head Lead pay)  
 **As of:** 2026-07
 
 This is the single map of how company money moves through Esi: what to think about, what each API does, and every operator use case end-to-end.
@@ -13,17 +13,17 @@ This is the single map of how company money moves through Esi: what to think abo
 | Surface | URL | Job |
 |---------|-----|-----|
 | **Portfolio dashboard strip** | `/dashboard` (admins with `company_finance` only) | Same burn/runway/dues glance on the main app dashboard. Regular users never see it (server-gated). |
-| **Admin OS strip** | `/admin` (every tab, if you have `company_finance`) | Same strip inside the internal console. Link out to ledger. |
+| **Finance console** | `/admin/finance` | Admin OS Finance body — summary + link to ledger. |
 | **Ops ledger** | `/q8n4x2` (legacy `/finance` redirects here) | Full CRUD: expenses, revenue, fundraising, receipts, seed-prep seed/refresh. |
-| **Beta program overview** | `/admin?tab=beta_program` | *Program* unit economics (MRR, lead share) — **not** company OPEX. Payroll still posts into the ledger when marked paid. |
+| **Growth overview** | `/admin/growth` | *Program* unit economics (MRR, lead share) — **not** company OPEX. Payroll still posts into the ledger when marked paid. |
 
 **Rule:** Program scoreboards ≠ company burn. Never mix Head Lead “company keep” with Resend/Supabase OPEX in the same mental model.
 
 ```mermaid
 flowchart LR
-  subgraph os [Admin OS /admin]
-    Strip[AdminFinanceSummary]
-    Tabs[Analytics People Beta IssueCare…]
+  subgraph os [Admin OS]
+    Home["/admin launcher"]
+    FinanceBody["/admin/finance"]
   end
 
   subgraph ledger [/q8n4x2 OpsLedger]
@@ -38,7 +38,7 @@ flowchart LR
     Payout[markPayoutPaid payroll]
   end
 
-  Strip -->|GET /api/finance?view=summary| API[/api/finance]
+  FinanceBody -->|GET /api/finance?view=summary| API[/api/finance]
   ledger --> API
   Stripe --> RevDB[(esi_company_revenue)]
   Payout --> ExpDB[(esi_company_expenses)]
@@ -146,8 +146,8 @@ All routes: **admin session + `company_finance`**. Base: same origin as the app 
 
 | Component | Path | Role |
 |-----------|------|------|
-| `AdminFinanceSummary` | `components/admin/AdminFinanceSummary.tsx` | OS strip: burn, runway, dues, due vendors |
-| `AdminHub` | `components/admin/AdminHub.tsx` | Renders strip when capability present |
+| `AdminFinanceSummary` | `components/admin/AdminFinanceSummary.tsx` | Finance console + dashboard strip |
+| `AdminFinanceConsole` | `components/admin/AdminFinanceConsole.tsx` | `/admin/finance` body |
 | `OpsLedgerClient` | `components/finance/OpsLedgerClient.tsx` | Full ledger |
 | `OpsLedgerShell` | `components/finance/OpsLedgerShell.tsx` | Nav shell |
 

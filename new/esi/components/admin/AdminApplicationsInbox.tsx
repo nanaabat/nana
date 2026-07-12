@@ -603,8 +603,8 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
           }
         }
         const calendarHref = bookingId
-          ? `/admin?tab=calendar&focus=${encodeURIComponent(bookingId)}`
-          : "/admin?tab=calendar";
+          ? `/admin/ops?section=calendar&focus=${encodeURIComponent(bookingId)}`
+          : "/admin/ops?section=calendar";
         alert(
           `Interview booked for ${formatListTime(String(data.startsAt))} (${data.durationMinutes ?? slotDurationMinutes ?? "?"} min). Calendar invite sent.\n\nIt is on the in-house calendar (Careers). Open Admin → Calendar to view it.`,
         );
@@ -917,7 +917,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                       {selected.status === "accepted" && selected.betaRequestId ? (
                         <a
                           className="esi-admin__refresh"
-                          href={`/admin?tab=issue_care`}
+                          href={`/admin/issues`}
                         >
                           Issue Care reports →
                         </a>

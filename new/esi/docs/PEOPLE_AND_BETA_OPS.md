@@ -6,9 +6,9 @@ Apple-style principle: **one person can wear several hats, but each hat has its 
 
 | Relationship | Meaning | System of record | Admin home |
 |--------------|---------|------------------|------------|
-| **Works for Esi** | Employee, contractor, intern, advisor | `esi_people` | **People** |
-| **Tests Esi** | Paid/invited beta participant | `beta_tester_profiles` (+ `beta_code_requests`) | **Beta testers** |
-| **Runs Esi ops** | Can open `/admin` / ledger | `ESI_ADMIN_EMAILS` + `esi_team_admins` | **Team access** |
+| **Works for Esi** | Employee, contractor, intern, advisor | `esi_people` | `/admin/people` |
+| **Tests Esi** | Paid/invited beta participant | `beta_tester_profiles` (+ `beta_code_requests`) | `/admin/testers` |
+| **Runs Esi ops** | Can open Admin OS / ledger | `ESI_ADMIN_EMAILS` + `esi_team_admins` | `/admin/access` |
 
 Someone can be all three (hired engineer who has admin + tests as `cohort=team`). Links are by email / `user_id`, not by merging tables.
 
@@ -53,40 +53,23 @@ flowchart TB
 
 ## What each admin surface owns
 
-### People (`/admin?tab=people`) — NEW
+### People (`/admin/people`)
 
 Company directory for anyone who works **for** Esi.
 
-**Panels**
-1. **Directory** — all `esi_people` (filter by relationship / status / department)
-2. **Employees** — hired staff; create from careers or manually
-3. **Contractors** — Head Leads (linked to `head_beta_leads`) + future contractors
-4. **Onboarding** — checklist for new starts (admin access, beta tester flag, tools)
+### Beta testers (`/admin/testers`)
 
-**Does not own:** invite codes, issue triage, payout accrual UI (those stay in Beta program; People only *links* to the contractor row).
+Canonical home for people who **test** the product.
 
-### Beta testers (`/admin?tab=beta_testers`) — NEW (elevated)
+### Issue Care (`/admin/issues`)
 
-Canonical home for people who **test** the product. Not buried under Issue Care.
+**Only** the bug/UX queue + fix loop.
 
-**Panels**
-1. **Roster** — accepted testers, program window, discontinue / continue
-2. **Engagement** — usage, reports, prompts, subscription (moved from Issue Care “Accepted testers”)
-3. **Waves / cohorts** — `beta` / `head_lead` / `team` (+ future wave labels)
+### Growth (`/admin/growth`)
 
-**Intake** still flows through Applications inbox + Beta program → Invites. This tab is the **living roster**, not the application queue.
+Campaign / field ops (formerly Beta program tab): Overview, Miniapps, Head Leads, Payouts, Invites, Legal, Calendar, Access.
 
-### Issue Care (`/admin?tab=issue_care`) — NARROWED
-
-**Only** the bug/UX queue + fix loop. Link out to Beta testers for engagement. Testers panel becomes a thin redirect/alias during transition, then removed.
-
-### Beta program (`/admin?tab=beta_program`) — KEEP
-
-Campaign / field ops: Overview, Miniapps, Head Leads, Payouts, Invites, Legal, Calendar, Access. Head Lead **identity** also appears under People → Contractors; payouts stay here.
-
-### Team access — KEEP
-
-Who can open admin. Provisioning can be *started* from People onboarding, but the source of truth remains `esi_team_admins` / env.
+See [ADMIN_OS.md](./ADMIN_OS.md) for the full console map. Admin home is `/admin` (launcher), not a shared tab strip.
 
 ### Careers ATS — KEEP
 
@@ -115,11 +98,11 @@ Head Leads stay in `head_beta_leads` for payout economics. `esi_people.head_lead
 
 | Capability | Opens |
 |------------|--------|
-| `people_ops` | People tab + people APIs |
-| `beta_testers` | Beta testers roster / engagement |
-| `issue_care` | Issue queue only |
-| `beta_program` / `beta_invites` | Existing hub |
-| `manage_team_roster` | Team access mutations (OG) |
+| `people_ops` | `/admin/people` + people APIs |
+| `beta_testers` | `/admin/testers` |
+| `issue_care` | `/admin/issues` |
+| `beta_program` / `beta_invites` | `/admin/growth` |
+| `manage_team_roster` | `/admin/access` mutations (OG) |
 
 ## Hire → People flow
 

@@ -369,15 +369,15 @@ export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
                 </Link>
               ) : null}
               {selected.head_lead_id ? (
-                <Link href="/admin?tab=beta_program&panel=leads" className="esi-admin__refresh">
+                <Link href="/admin/growth?panel=leads" className="esi-admin__refresh">
                   Head Lead roster →
                 </Link>
               ) : null}
-              <Link href="/admin?tab=team" className="esi-admin__refresh">
-                Team access →
+              <Link href="/admin/access" className="esi-admin__refresh">
+                Access →
               </Link>
-              <Link href="/admin?tab=beta_testers" className="esi-admin__refresh">
-                Beta testers →
+              <Link href="/admin/testers" className="esi-admin__refresh">
+                Testers →
               </Link>
             </div>
             {selected.notes ? (

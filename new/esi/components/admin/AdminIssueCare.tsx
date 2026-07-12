@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ISSUE_PRODUCT_LABELS,
@@ -233,8 +234,11 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
             className={`esi-admin__refresh${panel === "testers" ? " is-active" : ""}`}
             onClick={() => setPanel("testers")}
           >
-            Accepted testers
+            Care cards
           </button>
+          <Link href="/admin/testers" className="esi-admin__refresh">
+            Testers console →
+          </Link>
           <button
             type="button"
             className="esi-admin__refresh"
@@ -244,7 +248,7 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
           </button>
         </div>
         <span className="esi-admin__status" title={adminEmail}>
-          Issue Care · admin only
+          Issues · bug queue
         </span>
       </div>
 

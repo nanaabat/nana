@@ -104,8 +104,8 @@ export function AdminFinanceSummary({
             {loading ? "Loading…" : "Refresh"}
           </button>
           {variant === "dashboard" ? (
-            <Link href="/admin" className="esi-admin__refresh">
-              Admin OS →
+            <Link href="/admin/finance" className="esi-admin__refresh">
+              Finance →
             </Link>
           ) : null}
           <Link href={OPS_LEDGER_PATH} className="esi-admin__refresh">

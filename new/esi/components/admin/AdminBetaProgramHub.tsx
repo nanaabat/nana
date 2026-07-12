@@ -304,7 +304,7 @@ export function AdminBetaProgramHub({
           <>
             <p className="esi-admin__panel-note" style={{ marginBottom: "0.75rem" }}>
               Prefer month / week / day? Open{" "}
-              <a href="/admin?tab=calendar">Admin → Calendar</a>.
+              <a href="/admin/ops?section=calendar">Operations → Calendar</a>.
             </p>
             <BetaHostCalendarPanel hostEmail={adminEmail} />
           </>
@@ -314,7 +314,7 @@ export function AdminBetaProgramHub({
             <p className="esi-admin__panel-note">
               Restricted to scheduler hosts. Add <strong>{adminEmail}</strong> to{" "}
               <code>ESI_BETA_SCHEDULER_HOSTS</code>, or use the shared{" "}
-              <a href="/admin?tab=calendar">Admin → Calendar</a> for all meetings.
+              <a href="/admin/ops?section=calendar">Operations → Calendar</a> for all meetings.
             </p>
           </section>
         )

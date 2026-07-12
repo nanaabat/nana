@@ -194,8 +194,8 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
       <p className="esi-admin__lede" style={{ marginBottom: "1rem" }}>
         Living roster for accepted testers — program windows, engagement, prompts. Intake stays in{" "}
         <Link href="/admin/application">Applications</Link> and{" "}
-        <Link href="/admin?tab=beta_program&panel=invites">Beta invites</Link>. Bugs live in{" "}
-        <Link href="/admin?tab=issue_care">Issue Care</Link>.
+        <Link href="/admin/growth?panel=invites">Beta invites</Link>. Bugs live in{" "}
+        <Link href="/admin/issues">Issues</Link>.
       </p>
 
       {error ? <p className="esi-admin__error">{error}</p> : null}
@@ -479,9 +479,7 @@ export function AdminBetaTesters({ adminEmail }: { adminEmail: string }) {
                                 : "none"}
                             </div>
                             {t.openCount > 0 ? (
-                              <Link href="/admin?tab=issue_care">
-                                Open issues in Issue Care →
-                              </Link>
+                              <Link href="/admin/issues">Open issues console →</Link>
                             ) : null}
                           </div>
                         </div>
