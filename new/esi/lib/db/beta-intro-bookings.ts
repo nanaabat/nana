@@ -186,9 +186,174 @@ async function resolveOpenHost(params: {
   );
 }
 
+type HoldFailReason = "not_configured" | "slot_unavailable" | "invalid_slot";
+
+/**
+ * Reclaim a cancelled row that still occupies a forever-unique (host, starts_at)
+ * constraint from older schemas. Converts it into an active hold/confirmed row.
+ */
+async function reclaimCancelledSlot(
+  admin: NonNullable<ReturnType<typeof createSupabaseServiceRoleClient>>,
+  params: {
+    hostEmail: string;
+    startsIso: string;
+    endsIso: string;
+    applicantEmail: string;
+    bookingKind: BetaIntroBookingRow["booking_kind"];
+    status: "hold" | "confirmed";
+    holdExpiresAt: string | null;
+  },
+): Promise<BetaIntroBookingRow | null> {
+  const { data: existing } = await admin
+    .from("beta_intro_bookings")
+    .select("*")
+    .eq("host_email", params.hostEmail)
+    .eq("starts_at", params.startsIso)
+    .maybeSingle();
+
+  if (!existing) return null;
+  if (existing.status !== "cancelled") {
+    if (
+      (existing.status === "hold" || existing.status === "confirmed") &&
+      String(existing.applicant_email || "").toLowerCase() === params.applicantEmail
+    ) {
+      return existing as BetaIntroBookingRow;
+    }
+    return null;
+  }
+
+  const patch: Record<string, unknown> = {
+    ends_at: params.endsIso,
+    applicant_email: params.applicantEmail,
+    status: params.status,
+    booking_kind: params.bookingKind,
+    hold_expires_at: params.holdExpiresAt,
+  };
+
+  let { data, error } = await admin
+    .from("beta_intro_bookings")
+    .update(patch)
+    .eq("id", existing.id)
+    .eq("status", "cancelled")
+    .select("*")
+    .maybeSingle();
+
+  if (error && /hold_expires_at/i.test(error.message)) {
+    delete patch.hold_expires_at;
+    const retry = await admin
+      .from("beta_intro_bookings")
+      .update(patch)
+      .eq("id", existing.id)
+      .eq("status", "cancelled")
+      .select("*")
+      .maybeSingle();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  // Older schemas may reject status=hold — reclaim as confirmed instead.
+  if (error && params.status === "hold" && /hold|status|check/i.test(error.message)) {
+    const retry = await admin
+      .from("beta_intro_bookings")
+      .update({
+        ends_at: params.endsIso,
+        applicant_email: params.applicantEmail,
+        status: "confirmed",
+        booking_kind: params.bookingKind,
+      })
+      .eq("id", existing.id)
+      .eq("status", "cancelled")
+      .select("*")
+      .maybeSingle();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error || !data) {
+    if (error) console.error("[reclaimCancelledSlot]", error.message);
+    return null;
+  }
+  return data as BetaIntroBookingRow;
+}
+
+async function insertActiveSlot(
+  admin: NonNullable<ReturnType<typeof createSupabaseServiceRoleClient>>,
+  params: {
+    hostEmail: string;
+    startsIso: string;
+    endsIso: string;
+    applicantEmail: string;
+    bookingKind: BetaIntroBookingRow["booking_kind"];
+    status: "hold" | "confirmed";
+    holdExpiresAt: string | null;
+  },
+): Promise<
+  | { ok: true; booking: BetaIntroBookingRow }
+  | { ok: false; duplicate: boolean; schema: boolean; message: string }
+> {
+  const payload: Record<string, unknown> = {
+    host_email: params.hostEmail,
+    starts_at: params.startsIso,
+    ends_at: params.endsIso,
+    applicant_email: params.applicantEmail,
+    status: params.status,
+    booking_kind: params.bookingKind,
+  };
+  if (params.status === "hold" || params.holdExpiresAt !== null) {
+    payload.hold_expires_at = params.holdExpiresAt;
+  } else {
+    payload.hold_expires_at = null;
+  }
+
+  let { data, error } = await admin
+    .from("beta_intro_bookings")
+    .insert(payload)
+    .select("*")
+    .single();
+
+  if (error && /hold_expires_at/i.test(error.message)) {
+    delete payload.hold_expires_at;
+    const retry = await admin
+      .from("beta_intro_bookings")
+      .insert(payload)
+      .select("*")
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (!error && data) {
+    return { ok: true, booking: data as BetaIntroBookingRow };
+  }
+
+  const message = error?.message ?? "unknown";
+  return {
+    ok: false,
+    duplicate: /duplicate|unique/i.test(message),
+    schema: /hold|hold_expires_at|status|check|booking_kind/i.test(message),
+    message,
+  };
+}
+
+async function ownActiveAtSlot(
+  admin: NonNullable<ReturnType<typeof createSupabaseServiceRoleClient>>,
+  params: { hostEmail: string; startsIso: string; applicantEmail: string },
+): Promise<BetaIntroBookingRow | null> {
+  const { data } = await admin
+    .from("beta_intro_bookings")
+    .select("*")
+    .eq("host_email", params.hostEmail)
+    .eq("starts_at", params.startsIso)
+    .eq("applicant_email", params.applicantEmail)
+    .in("status", ["hold", "confirmed"])
+    .maybeSingle();
+  return (data as BetaIntroBookingRow | null) ?? null;
+}
+
 /**
  * Soft-hold a slot so every surface's picker drops it until TTL expires or confirm/release.
- * Replaces any prior active hold for the same applicant email.
+ * Falls back to confirmed reserve + cancelled-row reclaim when older schemas reject status=hold
+ * or keep a forever-unique on cancelled rows.
  */
 export async function upsertIntroHold(params: {
   applicantEmail: string;
@@ -198,7 +363,7 @@ export async function upsertIntroHold(params: {
   ttlMs: number;
 }): Promise<
   | { ok: true; booking: BetaIntroBookingRow }
-  | { ok: false; reason: "not_configured" | "slot_unavailable" | "invalid_slot" }
+  | { ok: false; reason: HoldFailReason }
 > {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false, reason: "not_configured" };
@@ -219,6 +384,7 @@ export async function upsertIntroHold(params: {
   );
   const startsIso = startsAt.toISOString();
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60 * 1000);
+  const endsIso = endsAt.toISOString();
   const applicantEmail = params.applicantEmail.trim().toLowerCase();
   const bookingKind = params.bookingKind ?? "intro";
   const holdExpiresAt = new Date(Date.now() + Math.max(60_000, params.ttlMs)).toISOString();
@@ -226,14 +392,23 @@ export async function upsertIntroHold(params: {
   const existing = await listBlockingIntroBookings(new Date().toISOString());
   if (!existing) return { ok: false, reason: "not_configured" };
 
-  // Same applicant re-holding the same start: refresh TTL.
+  // Same applicant already owns this start (hold or confirmed soft-reserve): refresh / reuse.
   const mine = existing.find(
     (b) =>
       b.starts_at === startsIso &&
       b.applicant_email.toLowerCase() === applicantEmail &&
-      b.status === "hold",
+      (b.status === "hold" || b.status === "confirmed"),
   );
   if (mine) {
+    if (mine.status === "confirmed") {
+      await admin
+        .from("beta_intro_bookings")
+        .update({ status: "cancelled", hold_expires_at: null })
+        .eq("applicant_email", applicantEmail)
+        .eq("status", "hold")
+        .neq("id", mine.id);
+      return { ok: true, booking: mine };
+    }
     const { data, error } = await admin
       .from("beta_intro_bookings")
       .update({ hold_expires_at: holdExpiresAt, booking_kind: bookingKind })
@@ -243,12 +418,12 @@ export async function upsertIntroHold(params: {
       .single();
     if (error) {
       console.error("[upsertIntroHold] refresh", error.message);
-      if (/hold|hold_expires_at|status|check/i.test(error.message)) {
-        return { ok: false, reason: "not_configured" };
+      // Column missing — still return the existing hold row.
+      if (/hold_expires_at/i.test(error.message)) {
+        return { ok: true, booking: mine };
       }
       return { ok: false, reason: "slot_unavailable" };
     }
-    // Drop any other holds for this applicant.
     await admin
       .from("beta_intro_bookings")
       .update({ status: "cancelled", hold_expires_at: null })
@@ -258,12 +433,21 @@ export async function upsertIntroHold(params: {
     return { ok: true, booking: data as BetaIntroBookingRow };
   }
 
-  // Change-time: release prior holds for this applicant before claiming a new slot.
-  await admin
-    .from("beta_intro_bookings")
-    .update({ status: "cancelled", hold_expires_at: null })
-    .eq("applicant_email", applicantEmail)
-    .eq("status", "hold");
+  // Change-time: release prior soft holds for this applicant before claiming a new slot.
+  {
+    const cancelPrior = await admin
+      .from("beta_intro_bookings")
+      .update({ status: "cancelled", hold_expires_at: null })
+      .eq("applicant_email", applicantEmail)
+      .eq("status", "hold");
+    if (cancelPrior.error && /hold_expires_at/i.test(cancelPrior.error.message)) {
+      await admin
+        .from("beta_intro_bookings")
+        .update({ status: "cancelled" })
+        .eq("applicant_email", applicantEmail)
+        .eq("status", "hold");
+    }
+  }
 
   const blocking = (await listBlockingIntroBookings(new Date().toISOString())) ?? existing;
   const hostEmail = await resolveOpenHost({
@@ -276,35 +460,68 @@ export async function upsertIntroHold(params: {
   });
   if (!hostEmail) return { ok: false, reason: "slot_unavailable" };
 
-  const insertPayload: Record<string, unknown> = {
-    host_email: hostEmail,
-    starts_at: startsIso,
-    ends_at: endsAt.toISOString(),
-    applicant_email: applicantEmail,
-    status: "hold",
-    booking_kind: bookingKind,
-    hold_expires_at: holdExpiresAt,
+  const base = {
+    hostEmail,
+    startsIso,
+    endsIso,
+    applicantEmail,
+    bookingKind,
   };
 
-  const { data, error } = await admin
-    .from("beta_intro_bookings")
-    .insert(insertPayload)
-    .select("*")
-    .single();
+  // 1) Preferred: soft hold
+  const soft = await insertActiveSlot(admin, {
+    ...base,
+    status: "hold",
+    holdExpiresAt,
+  });
+  if (soft.ok) return soft;
 
-  if (error) {
-    if (/duplicate|unique/i.test(error.message)) {
-      return { ok: false, reason: "slot_unavailable" };
-    }
-    // Pre-migration fallback: hold column/status missing — soft-select only (no server hold).
-    if (/hold|hold_expires_at|status|check/i.test(error.message)) {
-      return { ok: false, reason: "not_configured" };
-    }
-    console.error("[upsertIntroHold] insert", error.message);
+  if (soft.duplicate) {
+    const reclaimed = await reclaimCancelledSlot(admin, {
+      ...base,
+      status: "hold",
+      holdExpiresAt,
+    });
+    if (reclaimed) return { ok: true, booking: reclaimed };
+
+    const own = await ownActiveAtSlot(admin, { hostEmail, startsIso, applicantEmail });
+    if (own) return { ok: true, booking: own };
+
+    console.error("[upsertIntroHold] duplicate without reclaim", soft.message);
     return { ok: false, reason: "slot_unavailable" };
   }
 
-  return { ok: true, booking: data as BetaIntroBookingRow };
+  // 2) Schema cannot store status=hold — reserve as confirmed (hard hold until submit/cancel).
+  if (soft.schema) {
+    console.warn(
+      "[upsertIntroHold] soft-hold schema unavailable; using confirmed reserve",
+      soft.message,
+    );
+    const hard = await insertActiveSlot(admin, {
+      ...base,
+      status: "confirmed",
+      holdExpiresAt: null,
+    });
+    if (hard.ok) return hard;
+
+    if (hard.duplicate) {
+      const reclaimed = await reclaimCancelledSlot(admin, {
+        ...base,
+        status: "confirmed",
+        holdExpiresAt: null,
+      });
+      if (reclaimed) return { ok: true, booking: reclaimed };
+
+      const own = await ownActiveAtSlot(admin, { hostEmail, startsIso, applicantEmail });
+      if (own) return { ok: true, booking: own };
+    }
+
+    console.error("[upsertIntroHold] confirmed fallback failed", hard.message);
+    return { ok: false, reason: "slot_unavailable" };
+  }
+
+  console.error("[upsertIntroHold]", soft.message);
+  return { ok: false, reason: "slot_unavailable" };
 }
 
 export async function promoteHoldToConfirmed(
@@ -452,11 +669,21 @@ export async function createIntroBooking(params: {
 
   if (error) {
     if (/duplicate|unique/i.test(error.message)) {
+      const reclaimed = await reclaimCancelledSlot(admin, {
+        hostEmail,
+        startsIso,
+        endsIso: endsAt.toISOString(),
+        applicantEmail,
+        bookingKind,
+        status: "confirmed",
+        holdExpiresAt: null,
+      });
+      if (reclaimed) return { ok: true, booking: reclaimed };
+
+      const own = await ownActiveAtSlot(admin, { hostEmail, startsIso, applicantEmail });
+      if (own?.status === "confirmed") return { ok: true, booking: own };
+
       return { ok: false, reason: "slot_unavailable" };
-    }
-    if (/hold|hold_expires_at|status|check|booking_kind/i.test(error.message)) {
-      console.error("[createIntroBooking]", error.message);
-      return { ok: false, reason: "not_configured" };
     }
     console.error("[createIntroBooking]", error.message);
     return { ok: false, reason: "slot_unavailable" };
