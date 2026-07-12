@@ -140,6 +140,12 @@ export async function POST(request: Request) {
         message: "Applications are not configured yet. Please try again later.",
       });
     }
+    if (inserted.reason === "duplicate") {
+      return jsonError(request, 409, {
+        code: "already_applied",
+        message: "An open Head Lead application already exists for this email.",
+      });
+    }
     return jsonError(request, 502, {
       code: "db_error",
       message: "Could not save application. Please try again.",
