@@ -42,6 +42,7 @@ const summary = {
   invite_codes: 0,
   applications: 0,
   bookings: 0,
+  careers_applications: 0,
   payouts_cascade: true,
 };
 
@@ -134,25 +135,68 @@ if (!dryRun && smokeApps.length) {
 
 const { data: bookings, error: bookErr } = await sb
   .from("beta_intro_bookings")
-  .select("id, email, name, booking_kind, status");
+  .select("id, applicant_email, starts_at, status, booking_kind")
+  .in("status", ["confirmed", "hold"]);
 if (bookErr) {
   console.error("list bookings", bookErr.message);
   process.exit(1);
 }
-const smokeBookings = (bookings || []).filter(
-  (b) => isSmokeEmail(b.email) || isSmokeName(b.name),
-);
+const smokeBookings = (bookings || []).filter((b) => isSmokeEmail(b.applicant_email));
 summary.bookings = smokeBookings.length;
-console.log(`Smoke bookings: ${smokeBookings.length}`);
+console.log(`Smoke bookings (active): ${smokeBookings.length}`);
+for (const b of smokeBookings) {
+  console.log(
+    `  - ${b.booking_kind} ${b.status} ${b.starts_at} · ${b.applicant_email}`,
+  );
+}
 if (!dryRun && smokeBookings.length) {
-  const { error } = await sb
+  const ids = smokeBookings.map((b) => b.id);
+  let { error } = await sb
     .from("beta_intro_bookings")
-    .delete()
-    .in(
-      "id",
-      smokeBookings.map((b) => b.id),
-    );
-  if (error) console.error("delete bookings", error.message);
+    .update({ status: "cancelled", hold_expires_at: null })
+    .in("id", ids);
+  if (error && /hold_expires_at/i.test(error.message)) {
+    ({ error } = await sb
+      .from("beta_intro_bookings")
+      .update({ status: "cancelled" })
+      .in("id", ids));
+  }
+  if (error) console.error("cancel bookings", error.message);
+  else console.log(`Cancelled ${ids.length} smoke booking(s).`);
+}
+
+const { data: careersApps, error: careersErr } = await sb
+  .from("careers_applications")
+  .select("id, name, email, status, interview_booking_id");
+if (careersErr) {
+  if (!/careers_applications|relation|does not exist/i.test(careersErr.message)) {
+    console.error("list careers apps", careersErr.message);
+  } else {
+    console.log("careers_applications missing — skipped.");
+  }
+} else {
+  const smokeCareers = (careersApps || []).filter(
+    (a) =>
+      isSmokeEmail(a.email) ||
+      (isSmokeName(a.name) && String(a.email || "").toLowerCase().endsWith("@example.com")),
+  );
+  summary.careers_applications = smokeCareers.length;
+  console.log(`Smoke careers applications: ${smokeCareers.length}`);
+  if (!dryRun && smokeCareers.length) {
+    const { error } = await sb
+      .from("careers_applications")
+      .update({
+        interview_booking_id: null,
+        status: "declined",
+        pipeline_stage: "rejected",
+      })
+      .in(
+        "id",
+        smokeCareers.map((a) => a.id),
+      );
+    if (error) console.error("update careers apps", error.message);
+    else console.log(`Declined + unlinked ${smokeCareers.length} careers smoke app(s).`);
+  }
 }
 
 console.log("\n==== CLEANUP SUMMARY ====");
