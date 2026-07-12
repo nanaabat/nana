@@ -1,176 +1,172 @@
 import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { env } from "@/config/env";
-import { getClientIp } from "@/lib/api/client-ip";
-import { readApiJson } from "@/lib/api/read-api-json";
-import { checkRateLimit, rateLimitKey } from "@/lib/api/rate-limit";
 import { insertHeadLeadApplication } from "@/lib/db/head-lead-applications";
-import { sendEmail } from "@/lib/email/send";
-import {
-  buildHeadLeadApplicantConfirmationEmail,
-  buildHeadLeadNotifyEmail,
-} from "@/lib/email/templates";
-import {
-  confirmBetaIntroBookingHold,
-  type ConfirmBetaIntroBookingHoldResult,
-} from "@/lib/db/beta-intro-bookings";
-import { parseIsoInZone } from "@/lib/scheduling/timezone";
-import { withApiHandler } from "@/lib/api/with-api-handler";
-import { z } from "zod";
+import { confirmIntroBookingOnSubmit } from "@/lib/db/beta-intro-bookings";
+import { isResendConfigured } from "@/lib/email/resend";
+import { sendHeadLeadApplicationNotify } from "@/lib/email/send-head-lead-application-notify";
+import { sendHeadLeadApplicationReceivedEmail } from "@/lib/email/send-head-lead-application-received";
+import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 
-export const runtime = "nodejs";
+export const maxDuration = 60;
 
-const HeadLeadApplySchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  email: z.string().trim().email().max(254),
-  company: z.string().trim().max(160).optional().nullable(),
-  why: z.string().trim().min(1).max(4000),
-  timezone: z.string().trim().min(1).max(80),
-  slotStartIso: z.string().datetime({ offset: true }),
-  slotHoldId: z.string().uuid(),
-  website: z.string().max(0).optional(),
-});
+function isValidEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
 
-export const POST = withApiHandler(
-  { route: "/api/beta/head-lead-apply", methods: ["POST"] },
-  async (req) => {
-    const limited = checkRateLimit({
-      key: rateLimitKey(["beta", "head-lead-apply", getClientIp(req)]),
-      limit: 8,
-      windowMs: 10 * 60 * 1000,
+function formatSlot(iso: string): string {
+  return new Date(iso).toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: env.ESI_BETA_SCHEDULER_TIMEZONE?.trim() || "America/New_York",
+  });
+}
+
+export async function POST(request: Request) {
+  let body: {
+    name?: string;
+    email?: string;
+    cityTimezone?: string;
+    portfolioUrl?: string;
+    whyYou?: string;
+    networks?: string;
+    bookingId?: string;
+    startsAt?: string;
+  };
+
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
+  }
+
+  const name = body.name?.trim() ?? "";
+  const email = (body.email?.trim() ?? "").toLowerCase();
+  const cityTimezone = body.cityTimezone?.trim() ?? "";
+  const portfolioUrl = body.portfolioUrl?.trim() ?? "";
+  const whyYou = body.whyYou?.trim() ?? "";
+  const networks = body.networks?.trim() ?? "";
+  const bookingId = body.bookingId?.trim() ?? "";
+  const startsAt = body.startsAt?.trim() ?? "";
+
+  if (!name || !isValidEmail(email)) {
+    return jsonError(request, 400, {
+      code: "invalid_contact",
+      message: "Name and a valid email are required",
     });
-    if (!limited.ok) {
-      return jsonError(429, "Too many requests. Try again shortly.");
-    }
+  }
+  if (!bookingId && !startsAt) {
+    return jsonError(request, 400, {
+      code: "screening_required",
+      message: "Pick a screening call time before sending your application",
+    });
+  }
+  if (whyYou.length < 20) {
+    return jsonError(request, 400, {
+      code: "why_too_short",
+      message: "Tell us a bit more about why you (at least a few sentences)",
+    });
+  }
+  if (networks.length < 10) {
+    return jsonError(request, 400, {
+      code: "networks_too_short",
+      message: "Describe the networks you can reach",
+    });
+  }
 
-    const parsed = await readApiJson(req, HeadLeadApplySchema);
-    if (!parsed.ok) return parsed.response;
-    if (parsed.data.website) {
-      return jsonOk({ ok: true });
+  const booked = await confirmIntroBookingOnSubmit({
+    applicantEmail: email,
+    bookingId: bookingId || null,
+    startsAt: startsAt || null,
+    bookingKind: "head_lead_screen",
+  });
+  if (!booked.ok) {
+    if (booked.reason === "slot_unavailable") {
+      return jsonError(request, 409, {
+        code: "slot_unavailable",
+        message: "That screening time was just taken. Pick another slot and submit again.",
+      });
     }
+    if (booked.reason === "booking_email_mismatch") {
+      return jsonError(request, 400, {
+        code: "booking_email_mismatch",
+        message: "This screening booking does not match your email",
+      });
+    }
+    if (booked.reason === "not_configured") {
+      return jsonError(request, 503, {
+        code: "not_configured",
+        message: "Applications are not configured yet. Please try again later.",
+      });
+    }
+    return jsonError(request, 400, {
+      code: "invalid_booking",
+      message: "Screening booking not found. Pick a time again.",
+    });
+  }
+  const booking = booked.booking;
 
-    const startAt = parseIsoInZone(parsed.data.slotStartIso, parsed.data.timezone);
-    if (!startAt) {
-      return jsonError(400, "Invalid screening time.");
-    }
-    if (startAt.getTime() <= Date.now()) {
-      return jsonError(400, "That screening time is in the past. Pick another.");
-    }
+  const inserted = await insertHeadLeadApplication({
+    name,
+    email,
+    cityTimezone,
+    portfolioUrl,
+    whyYou,
+    networks,
+    commitSixMonths: false,
+    understandCompAfterCommit: false,
+    screeningBookingId: booking.id,
+    screeningStartsAt: booking.starts_at,
+    screeningHostEmail: booking.host_email,
+  });
 
-    let booking: ConfirmBetaIntroBookingHoldResult;
+  if (!inserted.ok) {
+    if (inserted.reason === "not_configured") {
+      return jsonError(request, 503, {
+        code: "not_configured",
+        message: "Applications are not configured yet. Please try again later.",
+      });
+    }
+    return jsonError(request, 502, {
+      code: "db_error",
+      message: "Could not save application. Please try again.",
+    });
+  }
+
+  after(async () => {
+    if (!isResendConfigured()) return;
     try {
-      booking = await confirmBetaIntroBookingHold({
-        holdId: parsed.data.slotHoldId,
-        email: parsed.data.email,
-        name: parsed.data.name,
-        company: parsed.data.company ?? null,
-        startAt,
-        timezone: parsed.data.timezone,
-        source: "head_lead_screen",
+      await sendHeadLeadApplicationNotify({
+        name,
+        email,
+        cityTimezone,
+        portfolioUrl,
+        whyYou,
+        networks,
+        applicationId: inserted.id,
+        screeningStartsAt: booking.starts_at,
+        screeningHostName: hostDisplayName(booking.host_email),
       });
-    } catch {
-      return jsonError(503, "Could not confirm screening time. Try again.");
-    }
-
-    if (!booking.ok) {
-      if (booking.reason === "hold_expired" || booking.reason === "hold_mismatch") {
-        return jsonError(409, "That screening hold expired. Pick the time again.", {
-          code: "slot_hold_expired",
-        });
-      }
-      if (booking.reason === "slot_taken") {
-        return jsonError(409, "That screening time was just taken. Pick another.", {
-          code: "slot_taken",
-        });
-      }
-      return jsonError(400, "Invalid screening hold. Pick the time again.", {
-        code: "slot_hold_invalid",
+      const received = await sendHeadLeadApplicationReceivedEmail({
+        name,
+        email,
+        screeningLabel: formatSlot(booking.starts_at),
       });
-    }
-
-    const inserted = await insertHeadLeadApplication({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      company: parsed.data.company ?? null,
-      why: parsed.data.why,
-      timezone: parsed.data.timezone,
-      preferredStartAt: startAt,
-    });
-
-    if (!inserted.ok) {
-      if (inserted.reason === "already_exists") {
-        return jsonError(409, "You already applied for Head Lead.");
+      if (!received.ok) {
+        console.error("[head-lead-apply] thank-you failed", received.reason, received.detail);
       }
-      return jsonError(503, "Could not save application. Try again.");
+    } catch (err) {
+      console.error("[head-lead-apply] background notify failed", err);
     }
+  });
 
-    const adminTo = env.ESI_BETA_NOTIFY_TO || env.ESI_CONTACT_TO;
-    after(() => {
-      void (async () => {
-        try {
-          await sendEmail({
-            to: parsed.data.email,
-            subject: "ESI Head Lead — application received",
-            html: buildHeadLeadApplicantConfirmationEmail({
-              name: parsed.data.name,
-              preferredStartAt: startAt,
-              timezone: parsed.data.timezone,
-            }),
-            text: [
-              `Hi ${parsed.data.name},`,
-              "",
-              "We received your Head Lead application.",
-              `Screening: ${startAt.toISOString()} (${parsed.data.timezone}).`,
-              "",
-              "We'll follow up by email.",
-            ].join("\n"),
-            tags: [
-              { name: "category", value: "head_lead_applicant" },
-              { name: "lane", value: "head_lead" },
-            ],
-          });
-        } catch {
-          // non-blocking
-        }
-
-        if (!adminTo) return;
-        try {
-          await sendEmail({
-            to: adminTo,
-            subject: `Head Lead application — ${parsed.data.name}`,
-            html: buildHeadLeadNotifyEmail({
-              name: parsed.data.name,
-              email: parsed.data.email,
-              company: parsed.data.company ?? null,
-              why: parsed.data.why,
-              timezone: parsed.data.timezone,
-              preferredStartAt: startAt,
-            }),
-            text: [
-              "New Head Lead application",
-              `Name: ${parsed.data.name}`,
-              `Email: ${parsed.data.email}`,
-              `Company: ${parsed.data.company ?? "—"}`,
-              `Timezone: ${parsed.data.timezone}`,
-              `Screening: ${startAt.toISOString()}`,
-              "",
-              parsed.data.why,
-            ].join("\n"),
-            tags: [
-              { name: "category", value: "head_lead_notify" },
-              { name: "lane", value: "head_lead" },
-            ],
-          });
-        } catch {
-          // non-blocking
-        }
-      })();
-    });
-
-    return jsonOk({
-      ok: true,
-      bookingId: booking.booking.id,
-      applicationId: inserted.id,
-    });
-  },
-);
+  return jsonOk(request, {
+    ok: true,
+    id: inserted.id,
+    bookingId: booking.id,
+    notifications_queued: true,
+  });
+}
