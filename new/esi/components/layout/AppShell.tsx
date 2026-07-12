@@ -1,5 +1,6 @@
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { WorkspaceRail } from "./WorkspaceRail";
+import { DashboardRail } from "./DashboardRail";
 import type { WorkspaceSectionTab } from "./WorkspaceSectionTabs";
 import type { WorkspaceChromeMode } from "@/lib/workspace/nav";
 
@@ -37,17 +38,28 @@ export function AppShell({
   sectionTabsLabel,
 }: AppShellProps) {
   const nested = chromeMode === "nested";
+  const dashboard = chromeMode === "dashboard";
 
   return (
     <div className={`esi-workspace esi-workspace--${chromeMode}`}>
-      <WorkspaceRail
-        userName={userDisplayName}
-        userEmail={userEmail}
-        planLabel={planLabel}
-        appVersion={appVersion}
-        isAdmin={isAdmin}
-        isBetaEngineer={isBetaEngineer}
-      />
+      {dashboard ? (
+        <DashboardRail
+          userName={userDisplayName}
+          userEmail={userEmail}
+          planLabel={planLabel}
+          appVersion={appVersion}
+          isAdmin={isAdmin}
+        />
+      ) : (
+        <WorkspaceRail
+          userName={userDisplayName}
+          userEmail={userEmail}
+          planLabel={planLabel}
+          appVersion={appVersion}
+          isAdmin={isAdmin}
+          isBetaEngineer={isBetaEngineer}
+        />
+      )}
       <div className="esi-workspace__main">
         <WorkspaceHeader
           eyebrow={eyebrow}
@@ -56,7 +68,7 @@ export function AppShell({
           secondaryAction={secondaryAction}
           tabs={sectionTabs}
           tabsLabel={sectionTabsLabel}
-          hidden={nested}
+          hidden={nested || dashboard}
         />
         <main className="esi-workspace__content" role="main">
           <div className="esi-workspace__canvas">{children}</div>
