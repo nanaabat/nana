@@ -5,22 +5,34 @@ import { useEffect, useState } from "react";
 import { AdminConsoleShell } from "@/components/admin/AdminConsoleShell";
 import { AdminInHouseCalendar } from "@/components/admin/AdminInHouseCalendar";
 import { AdminTeamChat } from "@/components/admin/AdminTeamChat";
+import { AdminTodoStation } from "@/components/admin/AdminTodoStation";
 import { getConsole } from "@/lib/admin/consoles";
 
-type Section = "calendar" | "chat";
+type Section = "meetings" | "testing" | "todos" | "chat";
+
+function normalizeSection(raw: string | undefined): Section {
+  if (raw === "testing" || raw === "testing_station") return "testing";
+  if (raw === "todos" || raw === "todo") return "todos";
+  if (raw === "chat") return "chat";
+  // Legacy ?section=calendar → meetings
+  if (raw === "calendar") return "meetings";
+  return "meetings";
+}
 
 export function AdminOpsConsole({
   adminEmail,
-  initialSection = "calendar",
+  initialSection = "meetings",
 }: {
   adminEmail: string;
-  initialSection?: Section;
+  initialSection?: Section | "calendar";
 }) {
-  const [section, setSection] = useState<Section>(initialSection);
+  const [section, setSection] = useState<Section>(
+    normalizeSection(initialSection),
+  );
   const console = getConsole("ops");
 
   useEffect(() => {
-    setSection(initialSection);
+    setSection(normalizeSection(initialSection));
   }, [initialSection]);
 
   useEffect(() => {
@@ -30,37 +42,43 @@ export function AdminOpsConsole({
     window.history.replaceState({}, "", url.toString());
   }, [section]);
 
+  const tabs: { id: Section; label: string }[] = [
+    { id: "meetings", label: "Meetings" },
+    { id: "testing", label: "Testing station" },
+    { id: "todos", label: "To-do station" },
+    { id: "chat", label: "Team chat" },
+  ];
+
   return (
     <AdminConsoleShell
       console={console}
       adminEmail={adminEmail}
       actions={
         <div className="esi-admin__range" role="tablist" aria-label="Operations sections">
-          <button
-            type="button"
-            className={`esi-admin__refresh${section === "calendar" ? " is-active" : ""}`}
-            onClick={() => setSection("calendar")}
-          >
-            Calendar
-          </button>
-          <button
-            type="button"
-            className={`esi-admin__refresh${section === "chat" ? " is-active" : ""}`}
-            onClick={() => setSection("chat")}
-          >
-            Team chat
-          </button>
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`esi-admin__refresh${section === t.id ? " is-active" : ""}`}
+              onClick={() => setSection(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
           <Link href="/admin/application" className="esi-admin__refresh">
             Inbox
           </Link>
         </div>
       }
     >
-      {section === "calendar" ? (
-        <AdminInHouseCalendar adminEmail={adminEmail} />
-      ) : (
-        <AdminTeamChat adminEmail={adminEmail} />
-      )}
+      {section === "meetings" ? (
+        <AdminInHouseCalendar adminEmail={adminEmail} mode="meetings" />
+      ) : null}
+      {section === "testing" ? (
+        <AdminInHouseCalendar adminEmail={adminEmail} mode="testing" />
+      ) : null}
+      {section === "todos" ? <AdminTodoStation adminEmail={adminEmail} /> : null}
+      {section === "chat" ? <AdminTeamChat adminEmail={adminEmail} /> : null}
     </AdminConsoleShell>
   );
 }

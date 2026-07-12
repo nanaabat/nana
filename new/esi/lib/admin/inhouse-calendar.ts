@@ -62,11 +62,11 @@ export async function listInHouseCalendarEvents(params: {
   kinds?: InHouseBookingKind[];
 }): Promise<InHouseCalendarEvent[]> {
   const kindFilter = params.kinds?.length ? new Set(params.kinds) : null;
+  // Default "all" = meetings only. Testing station is a separate Ops surface.
   const includeMeetings =
     !kindFilter ||
     [...kindFilter].some((k) => k !== "test_station");
-  const includeTestStation =
-    !kindFilter || kindFilter.has("test_station");
+  const includeTestStation = Boolean(kindFilter?.has("test_station"));
 
   const meetings = includeMeetings
     ? await listMeetingCalendarEvents({

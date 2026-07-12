@@ -9,6 +9,8 @@ import "@/app/admin-calendar.css";
 
 type Props = {
   adminEmail: string;
+  /** Meetings calendar vs dedicated testing-station surface. */
+  mode?: "meetings" | "testing";
 };
 
 type ViewMode = "month" | "week" | "day";
@@ -17,17 +19,19 @@ const KIND_FILTERS: {
   id: InHouseBookingKind | "all" | "beta";
   label: string;
 }[] = [
-  { id: "all", label: "All" },
+  { id: "all", label: "All meetings" },
   { id: "beta", label: "Beta intros" },
-  { id: "test_station", label: "Testing station" },
   { id: "sales_demo", label: "Sales" },
   { id: "office", label: "Office" },
   { id: "careers_interview", label: "Careers" },
 ];
 
-function kindsQueryParam(filter: InHouseBookingKind | "all" | "beta"): string | null {
+function kindsQueryParam(
+  filter: InHouseBookingKind | "all" | "beta",
+  mode: "meetings" | "testing",
+): string | null {
+  if (mode === "testing") return "test_station";
   if (filter === "all") return null;
-  // Beta lane includes member intros + Head Lead screens.
   if (filter === "beta") return "intro,head_lead_screen";
   return filter;
 }
@@ -166,10 +170,15 @@ function readFocusBookingId(): string | null {
   }
 }
 
-export function AdminInHouseCalendar({ adminEmail }: Props) {
+export function AdminInHouseCalendar({
+  adminEmail,
+  mode = "meetings",
+}: Props) {
   const [view, setView] = useState<ViewMode>("month");
   const [cursor, setCursor] = useState(() => new Date());
-  const [kindFilter, setKindFilter] = useState<InHouseBookingKind | "all" | "beta">("all");
+  const [kindFilter, setKindFilter] = useState<InHouseBookingKind | "all" | "beta">(
+    mode === "testing" ? "test_station" : "all",
+  );
   const [events, setEvents] = useState<InHouseCalendarEvent[]>([]);
   const [icsUrl, setIcsUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -183,7 +192,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
     setError(null);
     try {
       const params = new URLSearchParams({ month: monthKey(cursor) });
-      const kinds = kindsQueryParam(kindFilter);
+      const kinds = kindsQueryParam(kindFilter, mode);
       if (kinds) params.set("kinds", kinds);
       const res = await fetch(`/api/admin/calendar?${params}`, { credentials: "include" });
       const data = await res.json();
@@ -203,7 +212,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [cursor, kindFilter, selectedId]);
+  }, [cursor, kindFilter, selectedId, mode]);
 
   useEffect(() => {
     void load();
@@ -285,7 +294,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
 
   /** Weekly slot census for testing station (who chose which hour). */
   const testingSlotCensus = useMemo(() => {
-    if (kindFilter !== "test_station" && kindFilter !== "all") return [];
+    if (mode !== "testing") return [];
     const station = events.filter((e) => e.kind === "test_station");
     if (!station.length) return [];
 
@@ -321,7 +330,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
     return [...map.values()].sort(
       (a, b) => a.weekday - b.weekday || a.hour - b.hour,
     );
-  }, [events, kindFilter]);
+  }, [events, mode]);
 
   const dayTodos = useMemo(() => {
     const items: { bookingId: string; label: string; done: boolean; eventLabel: string }[] = [];
@@ -380,15 +389,22 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
     <div className="esi-admin-cal">
       <header className="esi-admin-cal__header">
         <div>
-          <p className="esi-admin__eyebrow">In-house · Shared with beta intros</p>
-          <h2 className="esi-admin__panel-title">Calendar</h2>
+          <p className="esi-admin__eyebrow">
+            {mode === "testing"
+              ? "Ops · Tester hours (not meetings)"
+              : "In-house · Shared with beta intros"}
+          </p>
+          <h2 className="esi-admin__panel-title">
+            {mode === "testing" ? "Testing station" : "Meetings calendar"}
+          </h2>
           <p className="esi-admin__lede">
-            Month, week, and day views for beta intros, sales demos, office hours, and careers.
-            Prep todos live on the day view.
+            {mode === "testing"
+              ? "When testers chose to test. Overlaps are allowed. Orange = scheduled, green = marked done."
+              : "Booked intros, sales demos, office hours, and careers. Prep todos live on the day view."}
           </p>
         </div>
         <div className="esi-admin-cal__header-actions">
-          {icsUrl ? (
+          {mode === "meetings" && icsUrl ? (
             <a className="esi-admin__refresh" href={icsUrl} target="_blank" rel="noreferrer">
               Subscribe ICS
             </a>
@@ -440,20 +456,22 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
             </button>
           ))}
         </div>
-        <div className="esi-admin-cal__toolbar-row" role="tablist" aria-label="Meeting kinds">
-          {KIND_FILTERS.map((k) => (
-            <button
-              key={k.id}
-              type="button"
-              role="tab"
-              aria-selected={kindFilter === k.id}
-              className={`esi-admin-cal__chip${kindFilter === k.id ? " is-active" : ""}`}
-              onClick={() => setKindFilter(k.id)}
-            >
-              {k.label}
-            </button>
-          ))}
-        </div>
+        {mode === "meetings" ? (
+          <div className="esi-admin-cal__toolbar-row" role="tablist" aria-label="Meeting kinds">
+            {KIND_FILTERS.map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                role="tab"
+                aria-selected={kindFilter === k.id}
+                className={`esi-admin-cal__chip${kindFilter === k.id ? " is-active" : ""}`}
+                onClick={() => setKindFilter(k.id)}
+              >
+                {k.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {error ? (
@@ -462,8 +480,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
         </p>
       ) : null}
 
-      {testingSlotCensus.length &&
-      (kindFilter === "test_station" || kindFilter === "all") ? (
+      {mode === "testing" && testingSlotCensus.length ? (
         <section className="esi-admin-cal__census" aria-label="Testing station weekly counts">
           <h3 className="esi-admin-cal__section-title">Who is testing · weekly slots</h3>
           <p className="esi-admin-cal__count">

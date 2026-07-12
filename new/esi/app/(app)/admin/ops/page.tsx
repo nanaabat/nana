@@ -17,7 +17,14 @@ export default async function AdminOpsPage({ searchParams }: Props) {
   const params = (await searchParams) ?? {};
   const sectionRaw = params.section;
   const section = Array.isArray(sectionRaw) ? sectionRaw[0] : sectionRaw;
-  const initialSection = section === "chat" ? "chat" : "calendar";
+  const initialSection =
+    section === "chat"
+      ? "chat"
+      : section === "testing" || section === "testing_station"
+        ? "testing"
+        : section === "todos" || section === "todo"
+          ? "todos"
+          : "meetings";
 
   return <AdminOpsConsole adminEmail={gate.adminEmail} initialSection={initialSection} />;
 }
