@@ -1,21 +1,17 @@
 import { createHmac, timingSafeEqual } from "crypto";
-import { env } from "@/config/env";
-
-const CAREERS_BOOK_TTL_SEC = 60 * 60 * 24 * 3; // 3 days
+import {
+  bearerHmacSecret,
+  CAREERS_BOOK_TTL_SEC,
+  newBearerJti,
+} from "@/lib/security/bearer-token-limits";
 
 export type CareersBookTokenPayload = {
   applicationId: string;
   email: string;
   exp: number;
+  /** One-time id; hash of full token is recorded after successful book. */
+  jti: string;
 };
-
-function bookSecret(): string | null {
-  const s =
-    env.ESI_ISSUE_FORM_SECRET?.trim() ||
-    env.ESI_CRON_SECRET?.trim() ||
-    "";
-  return s || null;
-}
 
 function b64url(buf: Buffer | string): string {
   const b = typeof buf === "string" ? Buffer.from(buf, "utf8") : buf;
@@ -31,19 +27,20 @@ export function createCareersBookToken(input: {
   email: string;
   ttlSec?: number;
 }): string | null {
-  const secret = bookSecret();
+  const secret = bearerHmacSecret();
   if (!secret) return null;
   const payload: CareersBookTokenPayload = {
     applicationId: input.applicationId.trim(),
     email: input.email.trim().toLowerCase(),
     exp: Math.floor(Date.now() / 1000) + (input.ttlSec ?? CAREERS_BOOK_TTL_SEC),
+    jti: newBearerJti(),
   };
   const payloadB64 = b64url(JSON.stringify(payload));
   return `${payloadB64}.${sign(payloadB64, secret)}`;
 }
 
 export function verifyCareersBookToken(token: string): CareersBookTokenPayload | null {
-  const secret = bookSecret();
+  const secret = bearerHmacSecret();
   if (!secret || !token.includes(".")) return null;
   const [payloadB64, sig] = token.split(".");
   if (!payloadB64 || !sig) return null;
@@ -67,6 +64,7 @@ export function verifyCareersBookToken(token: string): CareersBookTokenPayload |
       applicationId: payload.applicationId.trim(),
       email: payload.email.trim().toLowerCase(),
       exp: payload.exp,
+      jti: typeof payload.jti === "string" ? payload.jti : "",
     };
   } catch {
     return null;
