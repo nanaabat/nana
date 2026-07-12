@@ -7,99 +7,13 @@ import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { isAccountPath } from "@/lib/workspace/nav";
 
-type SubItem = {
-  href: string;
-  label: string;
-  isActive?: (pathname: string) => boolean;
-};
-
-type PrimaryItem = {
-  href: string;
-  label: string;
-  icon: string;
-  match: string;
-  subs?: SubItem[];
-};
-
-const PRIMARY: PrimaryItem[] = [
-  {
-    href: "/studio",
-    label: "Chronicle",
-    icon: "time",
-    match: "studio",
-    subs: [
-      {
-        href: "/studio",
-        label: "Time machine",
-        isActive: (p) => p === "/studio" || p.startsWith("/studio/"),
-      },
-      {
-        href: "/projects/new",
-        label: "Link vault",
-        isActive: (p) => p === "/projects/new",
-      },
-    ],
-  },
-  {
-    href: "/projects",
-    label: "Vault",
-    icon: "vaults",
-    match: "projects",
-    subs: [
-      {
-        href: "/projects",
-        label: "All vaults",
-        isActive: (p) =>
-          p === "/projects" || (p.startsWith("/projects/") && p !== "/projects/new"),
-      },
-      {
-        href: "/projects/new",
-        label: "Link vault",
-        isActive: (p) => p === "/projects/new",
-      },
-    ],
-  },
-  {
-    href: "/dashboard",
-    label: "Portfolio",
-    icon: "portfolio",
-    match: "dashboard",
-    subs: [
-      {
-        href: "/dashboard",
-        label: "Feed",
-        isActive: (p) => p === "/dashboard" || p.startsWith("/dashboard/"),
-      },
-    ],
-  },
-  {
-    href: "/echo",
-    label: "Models",
-    icon: "models",
-    match: "echo",
-    subs: [
-      {
-        href: "/echo",
-        label: "Echo",
-        isActive: (p) => p === "/echo" || p.startsWith("/echo/"),
-      },
-      { href: "/product/orwrd", label: "Orwrd" },
-      { href: "/product/inum", label: "Inum" },
-      { href: "/product/mist", label: "Mist" },
-      {
-        href: "/connect/rhino",
-        label: "Rhino",
-        isActive: (p) => p === "/connect/rhino",
-      },
-      {
-        href: "/get-ooo",
-        label: "OOO",
-        isActive: (p) => p === "/get-ooo",
-      },
-    ],
-  },
+const PRIMARY = [
+  { href: "/studio", label: "Chronicle", icon: "time", match: "studio" },
+  { href: "/projects", label: "Vault", icon: "vaults", match: "projects" },
+  { href: "/dashboard", label: "Portfolio", icon: "portfolio", match: "dashboard" },
+  { href: "/echo", label: "Models", icon: "models", match: "echo" },
   { href: "/activity", label: "Dashboard", icon: "dash", match: "dash" },
-];
+] as const;
 
 function RailIcon({ name }: { name: string }) {
   const common = { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true as const };
@@ -166,16 +80,10 @@ function RailIcon({ name }: { name: string }) {
   }
 }
 
-function isPrimaryActive(pathname: string, match: string): boolean {
-  if (match === "studio") {
-    return pathname === "/studio" || pathname.startsWith("/studio/");
-  }
-  if (match === "projects") {
-    return pathname === "/projects" || pathname.startsWith("/projects/");
-  }
-  if (match === "dashboard") {
-    return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
-  }
+function isActive(pathname: string, match: string): boolean {
+  if (match === "studio") return pathname === "/studio" || pathname.startsWith("/studio/");
+  if (match === "projects") return pathname === "/projects" || pathname.startsWith("/projects/");
+  if (match === "dashboard") return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   if (match === "dash") return isAccountPath(pathname);
   if (match === "echo") {
     return (
@@ -186,11 +94,6 @@ function isPrimaryActive(pathname: string, match: string): boolean {
     );
   }
   return false;
-}
-
-function subActive(pathname: string, item: SubItem): boolean {
-  if (item.isActive) return item.isActive(pathname);
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
 function initialFor(name: string, email: string): string {
@@ -208,8 +111,8 @@ type WorkspaceRailProps = {
 };
 
 /**
- * Main product rail. Chronicle / Vault / Portfolio / Models stay here with nested options.
- * Dashboard / Admin / Lounge leave this rail into their own folders (Back to Chronicle).
+ * Main product rail (flat). Only Dashboard / Lounge / Admin leave this rail
+ * into a folder sidebar with Back to Chronicle.
  */
 export function WorkspaceRail({
   userName,
@@ -232,38 +135,19 @@ export function WorkspaceRail({
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">
         {PRIMARY.map((item) => {
-          const active = isPrimaryActive(pathname, item.match);
-          const showSubs = Boolean(item.subs?.length && active);
+          const active = isActive(pathname, item.match);
           return (
-            <div key={item.href} className="esi-workspace__rail-block">
-              <Link
-                href={item.href}
-                className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
-                aria-current={active && !showSubs ? "page" : undefined}
-              >
-                <span className="esi-workspace__rail-icon">
-                  <RailIcon name={item.icon} />
-                </span>
-                <span>{item.label}</span>
-              </Link>
-              {showSubs ? (
-                <div className="esi-workspace__rail-subs" role="group" aria-label={`${item.label} options`}>
-                  {item.subs!.map((sub) => {
-                    const subIsActive = subActive(pathname, sub);
-                    return (
-                      <Link
-                        key={`${item.label}-${sub.href}-${sub.label}`}
-                        href={sub.href}
-                        className={`esi-workspace__rail-sub${subIsActive ? " is-active" : ""}`}
-                        aria-current={subIsActive ? "page" : undefined}
-                      >
-                        {sub.label}
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className="esi-workspace__rail-icon">
+                <RailIcon name={item.icon} />
+              </span>
+              <span>{item.label}</span>
+            </Link>
           );
         })}
 
