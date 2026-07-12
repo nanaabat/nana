@@ -271,7 +271,7 @@ export function AdminInHouseCalendar({
         setKindFilter("all");
         return;
       }
-      // Outside this month range or already gone — stop retrying.
+      // Outside this month range or already gone: stop retrying.
       setPendingFocusId(null);
       return;
     }
@@ -898,7 +898,7 @@ export function AdminInHouseCalendar({
                       </button>
                       <ul className="esi-admin-cal__agenda">
                         {!dayEvs.length ? (
-                          <li className="esi-admin-cal__empty">—</li>
+                          <li className="esi-admin-cal__empty">–</li>
                         ) : (
                           dayEvs.map((ev) => (
                             <li key={ev.id}>

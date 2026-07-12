@@ -12,9 +12,14 @@ export async function ProductionPreviewBanner() {
     <div
       role="region"
       aria-label="Production preview notice"
-      className="sticky top-0 z-[100] border-b border-amber-500/40 bg-amber-500/15 px-4 py-2 text-center text-sm text-amber-950 dark:text-amber-100"
+      className="sticky top-0 z-[100] border-b px-4 py-2 text-center text-sm"
+      style={{
+        borderColor: "var(--esi-border)",
+        background: "color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg))",
+        color: "var(--esi-text)",
+      }}
     >
-      <strong>Admin beta preview</strong>: production backend. Authorized team only — not public.
+      <strong>Admin beta preview</strong>: production backend. Authorized team only, not public.
     </div>
   );
 }

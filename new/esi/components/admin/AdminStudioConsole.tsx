@@ -207,7 +207,7 @@ export function AdminStudioConsole({ adminEmail, capabilities }: Props) {
           >
             <p className="esi-admin__panel-title">Launcher design</p>
             <p className="esi-admin__lede">
-              Your prefs only — other admins keep their own layout. Categories:{" "}
+              Your prefs only: other admins keep their own layout. Categories:{" "}
               {Object.values(ADMIN_CONSOLE_CATEGORY_LABELS).join(" · ")}.
             </p>
             <div
@@ -359,7 +359,7 @@ export function AdminStudioConsole({ adminEmail, capabilities }: Props) {
             </ul>
             {(prefs?.hidden_ids?.length ?? 0) > 0 ? (
               <p className="esi-admin__lede" style={{ marginTop: 10, fontSize: 13 }}>
-                Hidden: {(prefs?.hidden_ids ?? []).join(", ")} — use Show above to restore.
+                Hidden: {(prefs?.hidden_ids ?? []).join(", ")}: use Show above to restore.
               </p>
             ) : null}
           </section>
@@ -371,7 +371,7 @@ export function AdminStudioConsole({ adminEmail, capabilities }: Props) {
             <p className="esi-admin__panel-title">Add a console</p>
             <p className="esi-admin__lede">
               Creates a shell at <code>/admin/c/your-slug</code>. Put notes or a checklist in the
-              body — wire real tools later.
+              body: wire real tools later.
             </p>
             <div
               style={{

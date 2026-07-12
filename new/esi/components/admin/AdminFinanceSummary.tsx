@@ -116,7 +116,7 @@ export function AdminFinanceSummary({
       <div className="esi-admin__stats" style={{ marginTop: "0.85rem", marginBottom: 0 }}>
         <StatCard
           label="Est. monthly burn"
-          value={summary ? formatUsdFromCents(summary.monthly_burn_cents) : "—"}
+          value={summary ? formatUsdFromCents(summary.monthly_burn_cents) : "–"}
           hint="Paid + due monthly / yearly / usage"
           accent="#0f766e"
         />
@@ -125,20 +125,20 @@ export function AdminFinanceSummary({
           value={
             summary?.runway_months_estimate != null
               ? `~${summary.runway_months_estimate} mo`
-              : "—"
+              : "–"
           }
           hint="If open raises close at target"
           accent="#1d4ed8"
         />
         <StatCard
           label="Open dues"
-          value={summary ? formatUsdFromCents(summary.due_cents) : "—"}
+          value={summary ? formatUsdFromCents(summary.due_cents) : "–"}
           hint={dueVendorHint(dueVendors)}
           accent="#b45309"
         />
         <StatCard
           label="Resend"
-          value={resend ? formatUsdFromCents(resend.amount_cents) : summary ? "$0" : "—"}
+          value={resend ? formatUsdFromCents(resend.amount_cents) : summary ? "$0" : "–"}
           hint={
             resend
               ? resend.notes?.includes("Aug 12")
@@ -150,7 +150,7 @@ export function AdminFinanceSummary({
         />
         <StatCard
           label="Gap to seed"
-          value={summary ? formatUsdFromCents(summary.gap_to_seed_cents) : "—"}
+          value={summary ? formatUsdFromCents(summary.gap_to_seed_cents) : "–"}
           hint={
             summary
               ? `Ask ${formatUsdFromCents(summary.seed_ask_cents)} · beta MRR ${formatUsdFromCents(summary.revenue_mrr_cents)}`

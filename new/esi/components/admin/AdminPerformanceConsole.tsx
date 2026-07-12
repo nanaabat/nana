@@ -491,7 +491,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
               disabled={busy}
               onChange={(e) => setCalibrated(e.target.checked)}
             />
-            Calibrated — band sticks (requires second reader)
+            Calibrated: band sticks (requires second reader)
           </label>
           {calibrated ? (
             <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
@@ -551,7 +551,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
                 <strong>{r.subject_label || r.subject_key}</strong>
                 <span style={{ fontSize: 12, opacity: 0.65 }}>{r.subject_key}</span>
                 <span style={{ fontSize: 12 }}>
-                  {r.band ? bandLabel(r.band) : "—"}
+                  {r.band ? bandLabel(r.band) : "–"}
                   {r.discount_percent != null ? ` · ${r.discount_percent}%` : ""}
                   {r.calibrated
                     ? ` · calibrated${r.calibrated_by ? ` by ${r.calibrated_by}` : ""}`
