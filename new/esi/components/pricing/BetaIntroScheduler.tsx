@@ -134,16 +134,6 @@ export function BetaIntroScheduler({
           onClear();
           await loadSlots();
         }
-        // Pre-migration / misconfig: allow soft-select so apply can still confirm at submit.
-        if (parsed.status === 503 && parsed.code === "not_configured") {
-          onBooked({
-            id: "",
-            startsAt: slot.startsAt,
-            endsAt: slot.endsAt,
-            hostEmail: slot.hostEmail,
-          });
-          setError(null);
-        }
         return;
       }
       onBooked({
