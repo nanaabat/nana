@@ -36,12 +36,10 @@ export async function POST(request: Request) {
   const token = typeof body.token === "string" ? body.token : "";
   const tokenPayload = token ? verifyIssueFormToken(token) : null;
   const user = await getCurrentUser();
+  const userEmail = user?.email?.trim().toLowerCase() || "";
 
-  let reporterEmail =
-    tokenPayload?.email ||
-    (typeof body.email === "string" ? body.email.trim().toLowerCase() : "") ||
-    user?.email?.trim().toLowerCase() ||
-    "";
+  // Identity only from signed form token or authenticated session — never body.email.
+  const reporterEmail = tokenPayload?.email || userEmail;
 
   if (!reporterEmail) {
     return jsonError(request, 401, {
@@ -50,10 +48,10 @@ export async function POST(request: Request) {
     });
   }
 
-  if (tokenPayload && tokenPayload.email !== reporterEmail) {
+  if (tokenPayload && userEmail && tokenPayload.email !== userEmail) {
     return jsonError(request, 403, {
       code: "token_mismatch",
-      message: "Report link does not match email",
+      message: "Report link does not match signed-in email",
     });
   }
 
@@ -106,6 +104,24 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (data) requestRow = await getBetaCodeRequestById(String(data.id));
     }
+  }
+
+  if (
+    !requestRow ||
+    requestRow.status !== "accepted" ||
+    requestRow.discontinued_at
+  ) {
+    return jsonError(request, 403, {
+      code: "not_eligible",
+      message: "Only active accepted beta testers can submit Issue Care reports",
+    });
+  }
+
+  if (requestRow.email.trim().toLowerCase() !== reporterEmail) {
+    return jsonError(request, 403, {
+      code: "request_mismatch",
+      message: "Beta request does not match reporter",
+    });
   }
 
   const issue = await createProgramIssue({

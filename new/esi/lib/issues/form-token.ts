@@ -11,11 +11,10 @@ export type IssueFormTokenPayload = {
 };
 
 function formSecret(): string | null {
+  // Prefer dedicated form secret; allow cron secret as secondary. Never fall back
+  // to service-role key material.
   const s =
-    env.ESI_ISSUE_FORM_SECRET?.trim() ||
-    env.ESI_CRON_SECRET?.trim() ||
-    env.SUPABASE_SERVICE_ROLE_KEY?.trim().slice(0, 48) ||
-    "";
+    env.ESI_ISSUE_FORM_SECRET?.trim() || env.ESI_CRON_SECRET?.trim() || "";
   return s || null;
 }
 
@@ -133,5 +132,16 @@ export function verifyCronSecret(request: Request): boolean {
 }
 
 export function issuePromptsEnabled(): boolean {
-  return env.ESI_ISSUE_PROMPTS_ENABLED?.trim() === "1";
+  if (env.ESI_ISSUE_PROMPTS_ENABLED?.trim() !== "1") return false;
+  // Preview deployments share production Supabase — never send from them.
+  if (process.env.VERCEL_ENV === "preview") return false;
+  if (process.env.VERCEL_ENV === "production") return true;
+  // Local / non-Vercel: only when APP_URL is production.
+  const appUrl = (env.NEXT_PUBLIC_APP_URL || "").trim().toLowerCase();
+  try {
+    const host = new URL(appUrl).hostname;
+    return host === "tryesi.com" || host === "www.tryesi.com";
+  } catch {
+    return false;
+  }
 }

@@ -27,15 +27,14 @@ function parseWindows(raw: unknown): TestWindow[] | null {
   return out;
 }
 
-async function resolveEmail(request: Request, body: Record<string, unknown>) {
+/** Identity from form token or session only — never trust body.email. */
+async function resolveEmail(body: Record<string, unknown>) {
   const token = typeof body.token === "string" ? body.token : "";
   const tokenPayload = token ? verifyIssueFormToken(token) : null;
   const user = await getCurrentUser();
-  const email =
-    tokenPayload?.email ||
-    user?.email?.trim().toLowerCase() ||
-    (typeof body.email === "string" ? body.email.trim().toLowerCase() : "");
-  return { email, tokenPayload, user };
+  const userEmail = user?.email?.trim().toLowerCase() || "";
+  const email = tokenPayload?.email || userEmail;
+  return { email, tokenPayload, user, userEmail };
 }
 
 export async function GET(request: Request) {
@@ -63,15 +62,18 @@ export async function PATCH(request: Request) {
     return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON" });
   }
 
-  const { email, user } = await resolveEmail(request, body);
-  if (!email) {
-    return jsonError(request, 401, { code: "auth_required", message: "Sign in required" });
+  const { email, user, userEmail } = await resolveEmail(body);
+  if (!userEmail) {
+    return jsonError(request, 401, {
+      code: "auth_required",
+      message: "Sign in to change hours",
+    });
   }
-  if (!user?.email || user.email.toLowerCase() !== email) {
-    // Window changes require signed-in matching email (not email-token alone)
-    if (!user?.email) {
-      return jsonError(request, 401, { code: "auth_required", message: "Sign in to change hours" });
-    }
+  if (!email || userEmail !== email) {
+    return jsonError(request, 403, {
+      code: "email_mismatch",
+      message: "Sign in with the same email as your report link",
+    });
   }
 
   const windows = parseWindows(body.testWindows);
@@ -123,8 +125,20 @@ export async function POST(request: Request) {
   }
 
   const action = typeof body.action === "string" ? body.action : "";
-  const { email, tokenPayload } = await resolveEmail(request, body);
+  const { email, tokenPayload, userEmail } = await resolveEmail(body);
   if (!email) {
+    return jsonError(request, 401, {
+      code: "auth_required",
+      message: "Valid link or sign-in required",
+    });
+  }
+  if (tokenPayload && userEmail && tokenPayload.email !== userEmail) {
+    return jsonError(request, 403, {
+      code: "token_mismatch",
+      message: "Check-in link does not match signed-in email",
+    });
+  }
+  if (!tokenPayload && !userEmail) {
     return jsonError(request, 401, {
       code: "auth_required",
       message: "Valid link or sign-in required",

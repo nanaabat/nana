@@ -129,20 +129,34 @@ export async function createProgramIssue(input: {
   if (fingerprint) {
     const { data: existing } = await admin
       .from("program_issues")
-      .select("id, occurrence_count")
+      .select("*")
       .eq("fingerprint", fingerprint)
       .neq("status", "wont_fix")
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
     if (existing?.id) {
-      await admin
+      const nextCount = Number(existing.occurrence_count ?? 1) + 1;
+      const { data: updated, error: updateError } = await admin
         .from("program_issues")
         .update({
-          occurrence_count: Number(existing.occurrence_count ?? 1) + 1,
+          occurrence_count: nextCount,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", existing.id);
+        .eq("id", existing.id)
+        .select("*")
+        .single();
+      if (updateError) {
+        console.error("[program_issues] occurrence bump", updateError.message);
+        return mapIssue(existing as Record<string, unknown>);
+      }
+      await admin.from("program_issue_events").insert({
+        issue_id: String(existing.id),
+        kind: "occurrence",
+        actor_email: input.reporterEmail.trim().toLowerCase(),
+        payload: { occurrence_count: nextCount },
+      });
+      return mapIssue((updated ?? existing) as Record<string, unknown>);
     }
   }
 

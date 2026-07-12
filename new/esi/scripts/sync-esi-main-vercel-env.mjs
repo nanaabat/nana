@@ -137,7 +137,7 @@ async function listEnv() {
   return json.envs ?? [];
 }
 
-async function upsertEnv(key, value) {
+async function upsertEnv(key, value, targets = ["production", "preview"]) {
   const existing = (await listEnv()).filter((e) => e.key === key);
   for (const row of existing) {
     const del = await fetch(
@@ -159,7 +159,7 @@ async function upsertEnv(key, value) {
         key,
         value,
         type: "encrypted",
-        target: ["production", "preview"],
+        target: targets,
       }),
     },
   );
@@ -174,8 +174,11 @@ async function main() {
       console.log(`skip ${key} (empty)`);
       continue;
     }
-    await upsertEnv(key, value.trim());
-    console.log(`synced ${key}`);
+    // Preview shares prod Supabase — never enable prompt emails on preview targets.
+    const targets =
+      key === "ESI_ISSUE_PROMPTS_ENABLED" ? ["production"] : ["production", "preview"];
+    await upsertEnv(key, value.trim(), targets);
+    console.log(`synced ${key}${key === "ESI_ISSUE_PROMPTS_ENABLED" ? " (production only)" : ""}`);
     synced += 1;
   }
 
