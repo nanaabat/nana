@@ -1,6 +1,7 @@
 /**
- * Esi Performance operating system — laws, packets, calibration, reward ladder.
+ * Esi Performance operating system: laws, packets, calibration, reward ladder.
  * Rubrics and copy are Esi-owned. Ladder version lives in git + entitlements.
+ * User-facing copy uses no em dashes.
  */
 
 export type PerformanceSubjectKind =
@@ -23,7 +24,7 @@ export type ChecklistItemDef = {
   required?: boolean;
 };
 
-/** Which Esi system backs this law (shown in Admin — never external brands). */
+/** Which Esi practice backs this law (shown in Admin; never external brands). */
 export type PerformanceLaw = {
   id: string;
   title: string;
@@ -74,61 +75,91 @@ export const TESTER_DISCOUNT_LADDER: TesterDiscountTier[] = [
     band: "exceptional",
     discountPercent: 25,
     label: "Founding tester · 25%",
-    rule: "High-signal bugs/UX, sustained hours, community help — written confirmation before GA.",
+    rule: "High-signal bugs/UX, sustained hours, community help. Written confirmation before GA.",
   },
 ];
 
+/**
+ * Esi Laws: company-wide doctrine (necessary only).
+ * Enforced via packets, second-reader calibration, and the published ladder.
+ */
 export const PERFORMANCE_LAWS_GLOBAL: PerformanceLaw[] = [
   {
-    id: "impact-over-activity",
-    title: "Impact over activity",
-    practice: "Outcomes packet",
-    body: "Count outcomes that changed the product or company — not meetings attended or tickets touched without signal.",
+    id: "great-product",
+    title: "We are here to build a great product",
+    practice: "Product",
+    body: "Everything else is secondary. Busywork, meeting theater, and ticket churn do not count as progress.",
   },
   {
-    id: "written-evidence",
-    title: "Written evidence",
+    id: "simple-not-complex",
+    title: "We prefer the simple, not the complex",
+    practice: "Focus",
+    body: "Few meaningful bets. Say no to good ideas so the important ones ship.",
+  },
+  {
+    id: "own-the-core",
+    title: "We own the core",
+    practice: "Ownership",
+    body: "One person is answerable for each bet. We do not orphan work or hide behind committees.",
+  },
+  {
+    id: "stewards-and-rest",
+    title: "We work as stewards",
+    practice: "Vocation",
+    body: "Finish what you own. Excellence is vocation, not status. Rest and honest capacity are part of the work. Hero hours are not a performance band.",
+  },
+  {
+    id: "truth-in-writing",
+    title: "We tell the truth in writing",
     practice: "Cycle packet",
-    body: "Every cycle needs a short written packet: what shipped, what failed, what you will do next. Calibrate from text + data, not vibes alone.",
+    body: "Every cycle has a short packet: what shipped, what failed, what is next. Calibrate from text and artifacts, not vibes.",
   },
   {
-    id: "calibrate",
-    title: "Calibrate before labels stick",
-    practice: "Second reader",
-    body: "Performance bands are provisional until a second reader (founder or peer admin) checks for inflation and unfairness.",
-  },
-  {
-    id: "first-principles-outputs",
-    title: "First-principles outputs",
+    id: "impact-not-activity",
+    title: "We judge impact, not activity",
     practice: "Hard artifacts",
-    body: "Prefer hard artifacts: shipped code, reproducible bugs, signed agreements, closed raises — over status theater.",
+    body: "Hard artifacts win: shipped code, reproducible bugs, signed agreements, closed raises. Status theater loses.",
   },
   {
-    id: "no-surprise-rewards",
-    title: "No surprise rewards",
-    practice: `Ladder ${TESTER_DISCOUNT_LADDER_VERSION}`,
-    body: "Tester discounts and employee outcomes must map to a published ladder. If we change the ladder, we version it and tell people.",
+    id: "neighbors-and-rewards",
+    title: "We treat people as neighbors",
+    practice: "Calibration + ladder",
+    body: `Bands stay provisional until a second reader checks for inflation and unfairness. No hidden scores, no pile-ons. Rewards follow the published ladder (${TESTER_DISCOUNT_LADDER_VERSION}). No surprises.`,
+  },
+  {
+    id: "admit-and-follow",
+    title: "We admit when we are wrong and follow where fruit moves",
+    practice: "Humility",
+    body: "Kill stuck bets without drama. Double down where users, truth, and open doors show life. Courage to change is required.",
   },
 ];
+
+export const ESI_LAW_IDS = PERFORMANCE_LAWS_GLOBAL.map((l) => l.id);
 
 export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework> = {
   employee: {
     kind: "employee",
     label: "Employees & contractors",
     blurb:
-      "Few owned objectives, written packet, checklist, then second-reader calibration. Links to People directory.",
+      "Few owned objectives, written packet, ownership, capacity honesty, then second-reader calibration. Links to People directory.",
     laws: [
       {
         id: "emp-objectives",
         title: "Objectives are few and owned",
-        practice: "Goals",
-        body: "1–3 objectives per cycle. Key results must be measurable without a meeting.",
+        practice: "Focus",
+        body: "1-3 objectives per cycle. Key results must be measurable without a meeting.",
       },
       {
         id: "emp-scope",
         title: "Scope matches level",
         practice: "Role lens",
         body: "Judge relative to role: IC craft depth vs lead coordination. Do not punish ICs for missing org-wide KPIs they do not own.",
+      },
+      {
+        id: "emp-neighbor",
+        title: "Neighbor standard",
+        practice: "People",
+        body: "Treat peers as you would want to be reviewed. No pile-ons, no hidden scores.",
       },
     ],
     checklist: [
@@ -139,14 +170,25 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
         required: true,
       },
       {
+        id: "ownership_named",
+        label: "Ownership named",
+        detail: "You are the answerable owner for your bets this cycle.",
+        required: true,
+      },
+      {
         id: "mid_check",
         label: "Mid-cycle check-in",
         detail: "At least one documented progress conversation.",
       },
       {
+        id: "capacity_honest",
+        label: "Capacity honesty noted",
+        detail: "Load and limits named. Hero hours are not the goal.",
+      },
+      {
         id: "self_narrative",
         label: "Self narrative submitted",
-        detail: "What shipped / blocked / next — written packet.",
+        detail: "What shipped / blocked / next in the written packet.",
         required: true,
       },
       {
@@ -154,6 +196,11 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
         label: "Manager narrative",
         detail: "Manager packet with evidence links.",
         required: true,
+      },
+      {
+        id: "neighbor_note",
+        label: "Neighbor feedback considered",
+        detail: "Optional peer note reviewed when present.",
       },
       {
         id: "calibrated",
@@ -166,13 +213,25 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
       {
         id: "shipped",
         label: "What shipped",
-        hint: "Links to PRs, designs, launches — outcomes, not activity lists.",
+        hint: "Links to PRs, designs, launches. Outcomes, not activity lists.",
+        required: true,
+      },
+      {
+        id: "owned",
+        label: "What I own",
+        hint: "Bets where you are the answerable person.",
+        required: true,
+      },
+      {
+        id: "said_no",
+        label: "What we said no to",
+        hint: "Good ideas deferred so the important few ship.",
         required: true,
       },
       {
         id: "missed",
         label: "What missed",
-        hint: "Honest misses — no blame theater.",
+        hint: "Honest misses. No blame theater.",
         required: true,
       },
       {
@@ -187,7 +246,7 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
     kind: "tester",
     label: "Testers",
     blurb:
-      "Engagement + report quality + hours → provisional band → calibration → published discount entitlement.",
+      "Engagement + report quality + hours to provisional band, then calibration, then published discount entitlement.",
     laws: [
       {
         id: "tester-signal",
@@ -230,7 +289,7 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
       {
         id: "best_catch",
         label: "Best catch this cycle",
-        hint: "Link to issue id — hard artifact.",
+        hint: "Link to issue id. Hard artifact.",
         required: true,
       },
       {
@@ -244,7 +303,7 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
     kind: "founder",
     label: "Founders",
     blurb:
-      "Company objectives, runway glance, public ship log, hiring truth — same packet discipline as everyone else.",
+      "Company objectives, runway glance, public ship log, focus list, servant leadership. Same packet discipline as everyone else.",
     laws: [
       {
         id: "fnd-runway",
@@ -256,7 +315,13 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
         id: "fnd-ship",
         title: "Ship cadence is public to the team",
         practice: "Ship log",
-        body: "What landed this cycle is listed — no private mythology.",
+        body: "What landed this cycle is listed. No private mythology.",
+      },
+      {
+        id: "fnd-serve",
+        title: "Unblock the team",
+        practice: "Servant leadership",
+        body: "Founders exist to clear paths for others, not to hoard credit.",
       },
     ],
     checklist: [
@@ -283,12 +348,35 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
         label: "Hiring / advisor truth",
         detail: "Open roles and advisor load honest.",
       },
+      {
+        id: "capacity_honest",
+        label: "Capacity honesty noted",
+        detail: "Founder load and limits named.",
+      },
     ],
     submissionPrompts: [
       {
         id: "north_star",
         label: "North-star metric move",
-        hint: "What moved and why — outcome, not activity.",
+        hint: "What moved and why. Outcome, not activity.",
+        required: true,
+      },
+      {
+        id: "said_no",
+        label: "What we said no to",
+        hint: "Good ideas deferred so the few bets ship.",
+        required: true,
+      },
+      {
+        id: "unblocked",
+        label: "Who I unblocked",
+        hint: "People or decisions you cleared this cycle.",
+        required: true,
+      },
+      {
+        id: "doors",
+        label: "Doors opened / closed",
+        hint: "Where fruit moved, and what you killed.",
         required: true,
       },
       {
@@ -302,13 +390,19 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
   advisor: {
     kind: "advisor",
     label: "Advisors",
-    blurb: "Advice → action, intros, hours, COI. Relationship lives on People (advisor).",
+    blurb: "Advice to action, intros, hours, COI, honest counsel. Relationship lives on People (advisor).",
     laws: [
       {
         id: "adv-action",
         title: "Advice must convert",
         practice: "Outcomes",
-        body: "Score advisors on decisions unblocked and intros closed — not calendar density.",
+        body: "Score advisors on decisions unblocked and intros closed, not calendar density.",
+      },
+      {
+        id: "adv-truth",
+        title: "Speak hard truth kindly",
+        practice: "Neighbor",
+        body: "Counsel that protects the company beats flattery.",
       },
     ],
     checklist: [
@@ -339,7 +433,13 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
       {
         id: "unblocked",
         label: "What you unblocked",
-        hint: "Decision or intro — hard outcome.",
+        hint: "Decision or intro. Hard outcome.",
+        required: true,
+      },
+      {
+        id: "hard_truth",
+        label: "Hard truth you spoke",
+        hint: "Counsel that mattered, even if uncomfortable.",
         required: true,
       },
     ],
@@ -347,11 +447,11 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
   vc_lens: {
     kind: "vc_lens",
     label: "VC lens",
-    blurb: "Diligence checklist mapped to Finance, Growth, Testers, Legal evidence.",
+    blurb: "Diligence checklist mapped to Finance, Growth, Testers, Legal evidence. Stewardship of capital included.",
     laws: [
       {
         id: "vc-retention",
-        title: "Retention > vanity growth",
+        title: "Retention over vanity growth",
         practice: "Evidence",
         body: "Show who stays and why (tester engaged band, paid beta MRR quality).",
       },
@@ -360,6 +460,12 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
         title: "Team can execute",
         practice: "Calibration",
         body: "Founder packet + employee calibration prove the org can ship under constraint.",
+      },
+      {
+        id: "vc-steward",
+        title: "Steward the ask",
+        practice: "Capital",
+        body: "Use of funds and honest misses belong in the same packet.",
       },
     ],
     checklist: [
@@ -378,7 +484,7 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
       {
         id: "unit_econ",
         label: "Unit economics sketch",
-        detail: "Even rough — burn vs contribution.",
+        detail: "Even rough: burn vs contribution.",
         required: true,
       },
       {
@@ -398,6 +504,12 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
         id: "investor_one_pager",
         label: "Investor one-pager link",
         hint: "Internal doc URL.",
+        required: true,
+      },
+      {
+        id: "honest_miss",
+        label: "Honest miss this cycle",
+        hint: "What did not work, and what changed.",
         required: true,
       },
     ],
@@ -475,7 +587,7 @@ export function validateReviewPacket(input: {
     if (!(submission[prompt.id] ?? "").trim()) {
       issues.push({
         code: "missing_written_evidence",
-        message: `Written packet incomplete: “${prompt.label}” is required before calibration.`,
+        message: `Written packet incomplete: "${prompt.label}" is required before calibration.`,
       });
     }
   }
@@ -485,7 +597,7 @@ export function validateReviewPacket(input: {
     if (!checklist[item.id]) {
       issues.push({
         code: "checklist_incomplete",
-        message: `Checklist incomplete: “${item.label}” is required before calibration.`,
+        message: `Checklist incomplete: "${item.label}" is required before calibration.`,
       });
     }
   }

@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   deriveTesterBand,
   discountForBand,
+  ESI_LAW_IDS,
   TESTER_DISCOUNT_LADDER,
   TESTER_DISCOUNT_LADDER_VERSION,
   PERFORMANCE_LAWS_GLOBAL,
+  SUBJECT_FRAMEWORKS,
   validateReviewPacket,
 } from "@/lib/performance/frameworks";
 
@@ -31,11 +33,34 @@ describe("performance frameworks", () => {
     expect(TESTER_DISCOUNT_LADDER_VERSION).toMatch(/^\d{4}-\d{2}-v\d+$/);
   });
 
+  it("ships the eight Esi Laws with stable ids", () => {
+    expect(ESI_LAW_IDS).toEqual([
+      "great-product",
+      "simple-not-complex",
+      "own-the-core",
+      "stewards-and-rest",
+      "truth-in-writing",
+      "impact-not-activity",
+      "neighbors-and-rewards",
+      "admit-and-follow",
+    ]);
+    expect(PERFORMANCE_LAWS_GLOBAL).toHaveLength(8);
+  });
+
   it("keeps company-wide laws Esi-owned (no external brand tags)", () => {
     const blob = JSON.stringify(PERFORMANCE_LAWS_GLOBAL).toLowerCase();
-    for (const brand of ["google", "meta", "amazon", "tesla", "okr"]) {
+    for (const brand of ["google", "meta", "amazon", "tesla", "apple", "bible", "okr"]) {
       expect(blob.includes(brand)).toBe(false);
     }
+  });
+
+  it("bans em dashes in law and subject user-facing copy", () => {
+    const blob = JSON.stringify({
+      laws: PERFORMANCE_LAWS_GLOBAL,
+      subjects: SUBJECT_FRAMEWORKS,
+      ladder: TESTER_DISCOUNT_LADDER,
+    });
+    expect(blob.includes("\u2014")).toBe(false);
   });
 
   it("allows draft packets without locking checks", () => {
@@ -50,14 +75,24 @@ describe("performance frameworks", () => {
   });
 
   it("requires written evidence + second reader before calibration", () => {
+    const baseSubmission = {
+      shipped: "x",
+      owned: "y",
+      said_no: "z",
+      missed: "m",
+      next: "n",
+    };
+    const baseChecklist = {
+      goals_set: true,
+      ownership_named: true,
+      self_narrative: true,
+      manager_narrative: true,
+    };
+
     const issues = validateReviewPacket({
       kind: "employee",
-      submission: { shipped: "x", missed: "y", next: "z" },
-      checklist: {
-        goals_set: true,
-        self_narrative: true,
-        manager_narrative: true,
-      },
+      submission: baseSubmission,
+      checklist: baseChecklist,
       calibrated: true,
       calibratedBy: "author@tryesi.com",
       actorEmail: "author@tryesi.com",
@@ -66,12 +101,8 @@ describe("performance frameworks", () => {
 
     const ok = validateReviewPacket({
       kind: "employee",
-      submission: { shipped: "x", missed: "y", next: "z" },
-      checklist: {
-        goals_set: true,
-        self_narrative: true,
-        manager_narrative: true,
-      },
+      submission: baseSubmission,
+      checklist: baseChecklist,
       calibrated: true,
       calibratedBy: "peer@tryesi.com",
       actorEmail: "author@tryesi.com",
