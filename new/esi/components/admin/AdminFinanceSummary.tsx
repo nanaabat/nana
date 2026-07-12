@@ -1,3 +1,5 @@
+"use client";
+
 import "@/app/admin-analytics.css";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";

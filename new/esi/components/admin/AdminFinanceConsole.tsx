@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { AdminConsoleShell } from "@/components/admin/AdminConsoleShell";
 import { AdminFinanceSummary } from "@/components/admin/AdminFinanceSummary";
