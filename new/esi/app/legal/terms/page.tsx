@@ -6,7 +6,8 @@ export const metadata: Metadata = {
   description: "Terms of Service for Esi, including Echo beta and subscription.",
 };
 
-const LAST_UPDATED = "July 2, 2026";
+const LAST_UPDATED = "July 12, 2026";
+const SUPPORT_EMAIL = "support@esi.design";
 
 export default function TermsPage() {
   return (
@@ -15,24 +16,69 @@ export default function TermsPage() {
         <h1 className="esi-careers-role__title">Terms of Service</h1>
         <p className="esi-careers-role__meta">Last updated: {LAST_UPDATED}</p>
         <p className="esi-beta-program__alert">
-          <strong>Beta product.</strong> Echo and paid beta features are pre-release. Terms below describe current
-          behavior; we update this page when the product changes. Have counsel review before a wide commercial launch.
+          <strong>Invite-only beta · use at your own risk.</strong> tryesi.com and related Esi surfaces may be
+          publicly reachable for information, but the product is <strong>not</strong> a generally available public
+          service yet. Paid features, Echo cloud sync, Studio vaults, and similar capabilities require an authorized
+          invite or approval. Pre-release software can break, lose data, change, or stop without notice. If you use
+          Esi during beta, you do so at your own risk, subject to these Terms (including the AS IS disclaimer and
+          liability limits below). Have counsel review for your situation before a wide commercial launch.
         </p>
       </header>
 
       <div className="esi-careers-role__prose">
         <p>
           These Terms govern your use of Esi websites, APIs, and applications (including Esi Desktop and Echo for
-          Rhino) offered by Aba, Inc (&quot;Esi&quot;, &quot;we&quot;, &quot;us&quot;). By using Esi or subscribing,
-          you agree to these terms and our <Link href="/legal/privacy">Privacy Policy</Link>.
+          Rhino) offered by Aba, Inc doing business as Esi (&quot;Esi&quot;, &quot;we&quot;, &quot;us&quot;). By
+          creating an account, using Esi, or subscribing, you agree to these Terms and our{" "}
+          <Link href="/legal/privacy">Privacy Policy</Link>. If you do not agree, do not use the service.
         </p>
+
+        <section id="invite-only">
+          <h2>Invite-only beta (not public GA)</h2>
+          <p>
+            The website at tryesi.com (and related hosts) may be visible on the public internet for marketing,
+            documentation, and account flows. That does <strong>not</strong> mean Esi is offered for unrestricted
+            public use. Access to paid beta, Echo cloud sync, private timelines, and other product features is limited
+            to people we invite or approve (for example via invite code, beta agreement, or Head Lead attribution).
+            We may refuse, revoke, or limit access at any time. Browsing public pages does not create a right to
+            product access, uptime, or support beyond what these Terms and your plan expressly provide.
+          </p>
+          <p>
+            <strong>Use at your own risk.</strong> During beta you acknowledge that the service is experimental,
+            may be unreliable, and may result in loss of work or data. Keep local backups of your design files
+            (including usual .3dm and other CAD saves). Our liability remains limited as stated in the Disclaimer
+            section below.
+          </p>
+        </section>
+
+        <section id="eligibility">
+          <h2>Eligibility</h2>
+          <p>
+            You must be at least 18 years old (or the age of majority where you live) and able to form a binding
+            contract. If you use Esi on behalf of an organization, you represent that you have authority to bind that
+            organization. Product access may additionally require a valid invite or program acceptance.
+          </p>
+        </section>
 
         <section id="service">
           <h2>Service</h2>
           <p>
-            Esi provides design portfolio, collaboration, and geometric memory tools. Features may change, be limited,
-            or be withdrawn during beta. We may suspend access for abuse, non-payment, or security reasons.
+            Esi provides design portfolio, collaboration, and geometric memory tools on an invite-gated, pre-release
+            basis. Features may change, be limited, or be withdrawn during beta. We may suspend access for abuse,
+            non-payment, security risk, lack of authorization, or violation of these Terms. Plan-specific capacity is
+            described in <Link href="/legal/usage-limits">Usage limits</Link>.
           </p>
+        </section>
+
+        <section id="acceptable-use">
+          <h2>Acceptable use</h2>
+          <ul>
+            <li>Do not break the law, infringe others&apos; rights, or upload unlawful or unauthorized content.</li>
+            <li>Do not attempt unauthorized access, probe, scrape, overload, or disrupt the service or other users.</li>
+            <li>Do not resell access, share accounts, or misuse invite codes.</li>
+            <li>Do not reverse engineer the service except where applicable law forbids that restriction.</li>
+            <li>Follow fair-use and capacity rules in <Link href="/legal/usage-limits">Usage limits</Link>.</li>
+          </ul>
         </section>
 
         <section id="echo">
@@ -88,9 +134,20 @@ export default function TermsPage() {
         <section id="data">
           <h2>Your content</h2>
           <p>
-            You retain rights to models and content you upload. You grant Esi a license to host, process, and display
-            that content to provide the service (including team timelines and Echo sync). Do not upload unlawful content
-            or others&apos; work without permission.
+            You retain rights to models and content you upload. You grant Esi a worldwide, non-exclusive license to
+            host, process, transmit, and display that content solely to provide and secure the service (including team
+            timelines and Echo sync). You represent that you have the rights needed to upload and share that content.
+            Do not upload unlawful content or others&apos; work without permission.
+          </p>
+        </section>
+
+        <section id="beta-programs">
+          <h2>Beta &amp; program agreements</h2>
+          <p>
+            Paid beta participants may also be bound by the{" "}
+            <Link href="/legal/beta-agreement">Beta Program Agreement</Link>. Head Beta Leads are also bound by the{" "}
+            <Link href="/legal/head-lead-agreement">Head Beta Lead Agreement</Link>. Where those agreements conflict
+            with these Terms on confidentiality, Feedback IP, or contractor pay, the more specific agreement controls.
           </p>
         </section>
 
@@ -104,20 +161,58 @@ export default function TermsPage() {
             LIABILITY FOR ANY CLAIM IN THE TWELVE MONTHS BEFORE THE CLAIM IS LIMITED TO THE AMOUNT YOU PAID US IN THAT
             PERIOD (OR USD $100 IF YOU PAID NOTHING).
           </p>
+          <p>
+            Some jurisdictions do not allow certain warranty disclaimers or liability limits. In those places, our
+            liability is limited to the maximum extent permitted by applicable law.
+          </p>
+        </section>
+
+        <section id="indemnity">
+          <h2>Indemnity</h2>
+          <p>
+            To the maximum extent permitted by law, you will defend and indemnify Aba, Inc and its affiliates against
+            claims, damages, and expenses (including reasonable attorneys&apos; fees) arising from your content, your
+            misuse of the service, or your violation of these Terms or applicable law.
+          </p>
         </section>
 
         <section id="changes">
           <h2>Changes</h2>
           <p>
-            We may update these terms. Material changes will be reflected by the &quot;Last updated&quot; date.
-            Continued use after changes constitutes acceptance. If you disagree, cancel your subscription and stop using
-            the service.
+            We may update these Terms. We will post the revised Terms on this page and update the &quot;Last
+            updated&quot; date. For material changes, we may also notify you by email or in-product notice. If you
+            continue using the service after the effective date, you accept the updated Terms, except where applicable
+            law requires a different form of consent. If you disagree, cancel your subscription and stop using the
+            service.
           </p>
+        </section>
+
+        <section id="law">
+          <h2>Governing law &amp; venue</h2>
+          <p>
+            These Terms are governed by the laws of the State of Delaware, USA, excluding conflict-of-law rules,
+            except where mandatory consumer protection laws in your country of residence require otherwise. Subject to
+            those mandatory protections, exclusive venue for disputes arising out of these Terms lies in the state or
+            federal courts located in Delaware, and you consent to personal jurisdiction there.
+          </p>
+        </section>
+
+        <section id="general">
+          <h2>General</h2>
+          <ul>
+            <li>If a provision is unenforceable, the rest remains in effect.</li>
+            <li>Failure to enforce a provision is not a waiver.</li>
+            <li>You may not assign these Terms without our consent; we may assign them in connection with a corporate transaction.</li>
+            <li>These Terms, the Privacy Policy, Usage limits, and any applicable program agreement are the entire agreement between you and us regarding the service.</li>
+          </ul>
         </section>
 
         <section id="contact">
           <h2>Contact</h2>
-          <p>For legal or billing questions, use the contact method published on your deployment.</p>
+          <p>
+            Legal or billing questions: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Billing portal:{" "}
+            <Link href="/billing">/billing</Link>. Legal hub: <Link href="/legal">/legal</Link>.
+          </p>
         </section>
       </div>
 

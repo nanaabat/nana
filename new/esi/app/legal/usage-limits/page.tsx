@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Fair-use limits and beta capacity for Esi, Echo for Rhino, and hosted cloud sync.",
 };
 
-const LAST_UPDATED = "July 4, 2026";
+const LAST_UPDATED = "July 12, 2026";
 
 export default function UsageLimitsPage() {
   return (
@@ -16,8 +16,11 @@ export default function UsageLimitsPage() {
         <h1 className="esi-careers-role__title">Usage limits</h1>
         <p className="esi-careers-role__meta">Last updated: {LAST_UPDATED}</p>
         <p className="esi-careers-role__meta">
-          Esi is in paid beta. Limits below keep the service reliable for everyone while we scale toward studio and
-          team plans. We update this page when limits change.
+          Esi is in an <strong>invite-only paid beta</strong>. tryesi.com may be publicly reachable, but product
+          features (Echo cloud sync, private vaults, and similar) are not offered for unrestricted public use. Limits
+          below keep the service reliable for authorized participants while we scale. We update this page when limits
+          change. Use during beta is at your own risk; see{" "}
+          <Link href="/legal/terms#invite-only">Terms → Invite-only beta</Link>.
         </p>
       </header>
 
@@ -59,8 +62,9 @@ export default function UsageLimitsPage() {
           <ul>
             <li>Reasonable personal or studio use no automated scraping or abuse of APIs.</li>
             <li>
-              Hosted cloud sync is shared infrastructure. Very large vaults or extreme record rates may be throttled; we
-              will contact you before hard limits apply.
+              Hosted cloud sync is shared infrastructure. Very large vaults or extreme record rates may be throttled or
+              limited. Where practicable, we may contact you before applying hard limits; we may still act immediately
+              to protect service stability or security.
             </li>
             <li>Beta features (Land, merge, collaborators) may change or be briefly unavailable during deploys.</li>
           </ul>

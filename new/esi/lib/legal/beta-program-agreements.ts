@@ -15,11 +15,11 @@ export const BETA_AGREEMENT = {
   title: "Beta Program Agreement",
   shortTitle: "Beta Agreement",
   meta: "Confidentiality, trade secrets, IP, and participation rules for paid beta",
-  lastUpdated: "July 11, 2026",
-  version: "2026-07-11",
+  lastUpdated: "July 12, 2026",
+  version: "2026-07-12",
   emailSubject: "Esi Beta Program Agreement: please read and keep",
   summary:
-    "You are joining a confidential paid beta. Product details, feedback, and access are trade secrets of Aba, Inc (Esi). This agreement protects that information because much of what we ship may not be patentable.",
+    "Invite-only confidential paid beta. Product details, feedback, and access are trade secrets of Aba, Inc (Esi). Use at your own risk. This agreement protects that information because much of what we ship may not be patentable.",
 } as const;
 
 export const HEAD_LEAD_AGREEMENT = {
@@ -28,8 +28,8 @@ export const HEAD_LEAD_AGREEMENT = {
   title: "Head Beta Lead Agreement",
   shortTitle: "Head Lead Contract",
   meta: "Independent contractor terms, referral pay, confidentiality, and IP assignment",
-  lastUpdated: "July 11, 2026",
-  version: "2026-07-11",
+  lastUpdated: "July 12, 2026",
+  version: "2026-07-12",
   emailSubject: "Esi Head Beta Lead Agreement: contract & confidentiality",
   summary:
     "Independent contractor agreement for Head Beta Leads: scope, agreed monthly pay per managed tester (rate set in your signed offer), one-level only, IP assignment, and confidentiality.",

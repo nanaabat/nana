@@ -23,13 +23,14 @@ export default function BetaAgreementPage() {
           Last updated: {BETA_AGREEMENT.lastUpdated} · Version {BETA_AGREEMENT.version}
         </p>
         <p className="esi-beta-program__alert">
-          <strong>Confidential beta.</strong> {COMPANY_LEGAL_NAME} (&quot;{COMPANY_DBA}&quot;,
-          &quot;we&quot;, &quot;us&quot;) operates a pre-release product. Much of what you see may
-          be protected as a trade secret rather than by patent. By accepting a beta invite or using
-          paid beta features, you agree to this Agreement, our{" "}
-          <Link href="/legal/terms">Terms of Service</Link>,{" "}
+          <strong>Invite-only · confidential beta · use at your own risk.</strong>{" "}
+          {COMPANY_LEGAL_NAME} (&quot;{COMPANY_DBA}&quot;, &quot;we&quot;, &quot;us&quot;) operates a
+          pre-release product. {COMPANY_SITE} may be publicly reachable, but beta product access is
+          limited to authorized invitees. Much of what you see may be protected as a trade secret
+          rather than by patent. By accepting a beta invite or using paid beta features, you agree to
+          this Agreement, our <Link href="/legal/terms">Terms of Service</Link>,{" "}
           <Link href="/legal/privacy">Privacy Policy</Link>, and{" "}
-          <Link href="/legal/usage-limits">Usage limits</Link>.
+          <Link href="/legal/usage-limits">Usage limits</Link>, and you use the Beta at your own risk.
         </p>
       </header>
 
@@ -44,10 +45,13 @@ export default function BetaAgreementPage() {
         <section id="purpose">
           <h2>1. Purpose</h2>
           <p>
-            You are invited to test pre-release software, services, and related materials
-            (collectively, the &quot;Beta&quot;). The Beta may be incomplete, change without notice,
-            or end. Feedback helps us improve the product. In exchange for access, you agree to keep
-            Confidential Information secret and to assign certain rights as described below.
+            You are personally invited to test pre-release software, services, and related materials
+            (collectively, the &quot;Beta&quot;). Public visibility of marketing pages does not make
+            the Beta a generally available product. The Beta may be incomplete, unreliable, change
+            without notice, or end. You participate at your own risk and should keep local backups of
+            your design files. Feedback helps us improve the product. In exchange for access, you
+            agree to keep Confidential Information secret and to assign certain rights as described
+            below.
           </p>
         </section>
 
