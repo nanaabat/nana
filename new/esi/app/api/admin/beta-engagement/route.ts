@@ -48,7 +48,11 @@ export async function POST(request: Request) {
         message: result.detail || result.reason,
       });
     }
-    return jsonOk(request, { ok: true, ...result });
+    return jsonOk(request, {
+      ok: true,
+      stage: result.stage,
+      resendId: result.resendId,
+    });
   }
 
   if (action === "send_weekly_checkin") {
@@ -62,7 +66,11 @@ export async function POST(request: Request) {
         message: result.detail || result.reason,
       });
     }
-    return jsonOk(request, { ok: true, ...result });
+    return jsonOk(request, {
+      ok: true,
+      stage: result.stage,
+      resendId: result.resendId,
+    });
   }
 
   return jsonError(request, 400, {
