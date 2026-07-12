@@ -5,7 +5,7 @@ export const FREE_SIGNUP = {
   eyebrow: TIME_MACHINE_BRAND.eyebrow,
   title: "Begin your public Chronicle.",
   appleLead: {
-    strong: "Free forever.",
+    strong: "Free plan.",
     soft: "A portfolio the world can browse: every public vault, every moment, one timeline.",
   },
   lede:
@@ -13,11 +13,11 @@ export const FREE_SIGNUP = {
   features: pricingTiers.free.features,
   ctaNote: "Google or email. Your account is created on first sign-in.",
   card: {
-    kicker: "Free forever",
+    kicker: "Free plan",
     title: "Create your account",
     lede: "Public Chronicle & portfolio. Google or email, no credit card.",
     footnote:
-      "Free forever: public Chronicle & portfolio. No credit card. Want more? Join the beta program or compare plans below.",
+      "Free plan: public Chronicle & portfolio. No credit card. Want more? Join the beta program or compare plans below. Plans and features may change.",
   },
   welcome: {
     title: "Claim your handle",

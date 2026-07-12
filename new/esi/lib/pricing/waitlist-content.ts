@@ -68,7 +68,7 @@ export const waitlistByTier: Record<
     tierId: "plus",
     kicker: "Plus · shared timeline",
     hook: "Stop the overwrite wars.",
-    tagline: "Branch the risky idea. Merge the winner. Never lose the trunk.",
+    tagline: "Branch the risky idea. Merge the winner. Keep the trunk readable.",
     visual: "shared-branch",
     perks: [
       "Two designers, one rail. No more v3_final_FINAL",
@@ -98,7 +98,7 @@ export const waitlistByTier: Record<
     visual: "governed-chronicle",
     perks: [
       "SSO into every vault, one sign-in",
-      "Log every restore. Compliance without copy-paste hell",
+      "Log every restore for admin review, without copy-paste hell",
     ],
     ctaLabel: "Hold my spot",
     legalNote: "No charge. We'll ping you when Premium opens.",

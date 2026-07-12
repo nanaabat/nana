@@ -351,7 +351,7 @@ export async function POST(request: Request) {
     const warmJoinId = inserted.ok ? inserted.id : null;
 
     // Return success as soon as DB writes land. Emails/SMS must not block the
-    // browser — sequential Resend/Twilio calls were causing gateway timeouts
+    // browser: sequential Resend/Twilio calls were causing gateway timeouts
     // that surfaced as "Network error" on the client.
     after(() =>
       sendJoinWarmNotifications({

@@ -10,7 +10,7 @@ export type Ii1Pin = {
   caption?: string;
   displayName?: string;
   createdAt?: string;
-  /** Public vault / Time Machine project — enables Fork */
+  /** Public vault / Time Machine project: enables Fork */
   projectId?: string;
 };
 
@@ -18,7 +18,7 @@ export type Ii1Pin = {
 export const II1_SEARCH_PINS: Ii1Pin[] = [
   {
     id: "p1",
-    title: "Complete looks — atelier merge",
+    title: "Complete looks: atelier merge",
     handle: "ateliermora",
     src: "/product/fashion-merge/04-complete-looks.png",
     aspect: "portrait",
@@ -123,7 +123,7 @@ export const II1_SEARCH_PINS: Ii1Pin[] = [
   },
   {
     id: "p16",
-    title: "Story drop — dresses",
+    title: "Story drop: dresses",
     handle: "studioii",
     src: "/product/fashion-merge/01-collection-dresses.png",
     aspect: "story",

@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { CHECKIN_RESPONSES, type CheckinResponse } from "@/lib/issues/types";
 
 const LABELS: Record<CheckinResponse, string> = {
-  all_good: "All good — nothing notable",
+  all_good: "All good: nothing notable",
   did_not_test: "Didn't get to test",
-  had_problems: "Hit problems — I'll report them",
+  had_problems: "Hit problems: I'll report them",
   change_hours: "I want to change my test hours",
   pause: "Pause prompts for a week",
   need_call: "Need a quick call",

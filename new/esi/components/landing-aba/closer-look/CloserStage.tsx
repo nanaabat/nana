@@ -14,7 +14,7 @@ type Props = {
   tone: CloserTone;
 };
 
-/** Always ink line sketches — no fills, no color. */
+/** Always ink line sketches: no fills, no color. */
 function sketchVariant(active: CloserId, mode: "hero" | "compare-base" | "compare-full"): "ink" {
   void active;
   void mode;

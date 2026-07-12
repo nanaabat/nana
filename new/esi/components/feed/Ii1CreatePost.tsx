@@ -175,7 +175,7 @@ export function Ii1CreatePost() {
               rows={3}
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="What became — and what you want people to scrub."
+              placeholder="What became, and what you want people to scrub."
             />
           </label>
 
@@ -206,7 +206,7 @@ export function Ii1CreatePost() {
               type="button"
               className="ii1-create__link"
               onClick={() =>
-                setBtsNote("BTS slots ready — each stamp can hold studio / Timorph options.")
+                setBtsNote("BTS slots ready. Each stamp can hold studio / Timorph options.")
               }
             >
               Attach BTS options

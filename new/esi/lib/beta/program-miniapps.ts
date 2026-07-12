@@ -72,7 +72,7 @@ export const PROGRAM_HUB_PANELS: {
   {
     id: "legal",
     label: "Legal",
-    blurb: "Beta agreement & Head Lead contract — email on onboard",
+    blurb: "Beta agreement & Head Lead contract: email on onboard",
   },
   {
     id: "calendar",
@@ -162,7 +162,7 @@ export const PROGRAM_MINIAPPS: readonly ProgramMiniapp[] = [
   {
     id: "company-finance",
     title: "Company ledger",
-    blurb: "Opaque ops ledger — expenses, burn/runway, seed prep, fundraising.",
+    blurb: "Opaque ops ledger: expenses, burn/runway, seed prep, fundraising.",
     href: "/q8n4x2",
     visibility: "private",
     audience: "admins",

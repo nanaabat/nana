@@ -57,7 +57,7 @@ export default async function ChoosePlanPage() {
         <p className="esi-choose-plan__eyebrow">You&apos;re in</p>
         <h1 className="esi-choose-plan__title">Choose how you want to start</h1>
         <p className="esi-choose-plan__lede">
-          Free or Pro — both open your dashboard. Pick a plan below to see the next steps.
+          Free or Pro: both open your dashboard. Pick a plan below to see the next steps.
         </p>
       </main>
 

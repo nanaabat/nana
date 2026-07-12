@@ -59,10 +59,10 @@ export const careersFounderStory = {
     "Somewhere along the way, I realized this industry needed a lot of work. So I chose to study design and commit to the craft. But the deeper I got into design, the more intense my frustration with the tools became.",
     "I love design. I want to be challenged by the quality of what I am making, not by the tools I need to make it.",
     "That is why ESI exists.",
-    "The process of design is a great high. It is joyful, intense, and alive. ESI exists to protect that feeling. When you are deep in the work and your software crashes, we are there. When you need to recover an earlier version, we are there. When you need to collaborate across tools and platforms, we make that easier.",
+    "The process of design is a great high. It is joyful, intense, and alive. ESI exists to protect that feeling. When you are deep in the work and your software crashes, we want recovery to be close. When you need an earlier version, we want it on the timeline. When you need to collaborate across tools and platforms, we make that easier.",
     "The end goal is simple: to help people bring their imagination to life faster, with less friction, and with more joy.",
     "Not just a little faster.",
-    "10x faster.",
+    "As fast as the idea deserves.",
     "Because ESI has got you.",
   ],
 } as const;
@@ -104,9 +104,9 @@ export const careersRoles: CareersRole[] = [
     employmentType: "Full-time",
     locations: ["Remote", "Boston"],
     mission:
-      "Our mission is to give every design file a memory — so no one loses the work and restarts from zero. Esi is a time machine for creative work: vaults, timeline commits, branch and merge, and a web studio where designers collaborate across design without fighting their tools. Making that memory accessible for everyone starts here.",
+      "Our mission is to give every design file a memory, so people spend less time restarting from zero. Esi is a time machine for creative work: vaults, timeline commits, branch and merge, and a web studio where designers collaborate across design without fighting their tools. Making that memory accessible for everyone starts here.",
     aboutRole:
-      "You will own the heart of Esi: the web studio, the data layer, and the versioning engine that turns saves into moments and moments into branches. We are a small, talent-dense team that ships quickly and cares deeply about memory that designers can trust — and a community that takes the first step toward design for all.",
+      "You will own the heart of Esi: the web studio, the data layer, and the versioning engine that turns saves into moments and moments into branches. We are a small, talent-dense team that ships quickly and cares deeply about memory that designers can trust, and a community that takes the first step toward design for all.",
     responsibilities: [
       {
         heading: "Studio & memory",
@@ -166,7 +166,7 @@ export const careersRoles: CareersRole[] = [
     mission:
       "Echo connects Rhino to Esi so every save in the viewport becomes a timeline commit. Creative software should feed the vault, not fight it.",
     aboutRole:
-      "You will extend Echo for Rhino: save hooks, installer scripts, and the handoff between Rhino 7/8 and Esi vaults. You are comfortable close to the metal in creative software and want designers to never think about versioning while they work.",
+      "You will extend Echo for Rhino: save hooks, installer scripts, and the handoff between Rhino 7/8 and Esi vaults. You are comfortable close to the metal in creative software and want versioning to stay out of the way while designers work.",
     responsibilities: [
       {
         items: [
@@ -244,7 +244,7 @@ export const careersRoles: CareersRole[] = [
     mission:
       "Every commit is content-addressed, deduplicated, and durable. We are building memory infrastructure: the layer that keeps design history fast, faithful, and available from solo sketches to studio archives.",
     aboutRole:
-      "You will build and run the memory layer behind Esi: content-addressed storage, core services, database migrations, and the reliability work that keeps tryesi.com trustworthy. You care about systems that remember everything and lose nothing.",
+      "You will build and run the memory layer behind Esi: content-addressed storage, core services, database migrations, and the reliability work that keeps tryesi.com trustworthy. You care about systems that keep design history durable and recoverable.",
     responsibilities: [
       {
         items: [

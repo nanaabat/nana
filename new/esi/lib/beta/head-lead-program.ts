@@ -1,6 +1,6 @@
 /** Public Head Beta Lead program (6-month campaign). */
 
-/** Soft default only — real pay is admin-set per agreement (cents on the lead). */
+/** Soft default only: real pay is admin-set per agreement (cents on the lead). */
 export const HEAD_LEAD_PAY_PER_RECRUIT = 5;
 /** @deprecated Prefer per-lead pay_cents_per_recruit; kept for finance seed math. */
 export const HEAD_LEAD_PAY_PER_HOUR = HEAD_LEAD_PAY_PER_RECRUIT;
@@ -32,7 +32,7 @@ export const headLeadProgram = {
   tagline: "Get paid to train a pod of testers. Help end lost designs and restarts.",
   heroLine: "Get paid to train a pod of testers.",
   body: "Head Beta Leads recruit studios, coach a pod, and help ship collaboration that remembers.",
-  closing: "Only 10 seats. Apply, screen, sign the contract — then we provision your portal.",
+  closing: "Only 10 seats. Apply, screen, sign the contract, then we provision your portal.",
   invite: "Book a screening call and apply below.",
   applySubject: "Head Beta Lead application: Esi",
   rolePanel: {
@@ -43,13 +43,13 @@ export const headLeadProgram = {
       { label: "You bring", value: "Studios & designers" },
       { label: "You coach", value: "Up to 100 testers" },
       { label: "You earn", value: "Per tester you manage" },
-      { label: "We build", value: "Memory that sticks" },
+      { label: "We build", value: "Durable design memory" },
     ],
   },
   sellPoints: [
     {
       title: "Own a pod",
-      body: "Onboard and coach the people you bring — office hours and feedback that ships.",
+      body: "Onboard and coach the people you bring: office hours and feedback that ships.",
     },
     {
       title: "Get paid for the pod you run",
@@ -62,7 +62,7 @@ export const headLeadProgram = {
   ],
 } as const;
 
-/** Public commitment copy: no hardcoded dollar — rate is set in the agreement. */
+/** Public commitment copy: no hardcoded dollar; rate is set in the agreement. */
 export const headLeadCommitment = {
   payPerRecruit: HEAD_LEAD_PAY_PER_RECRUIT,
   payPerHour: HEAD_LEAD_PAY_PER_HOUR,
@@ -89,12 +89,12 @@ export const headLeadCommitment = {
   },
   rules: [
     "Coach the people you bring. No multi-level downlines.",
-    "Pay follows testers you recruit and manage — rate set in your agreement.",
+    "Pay follows testers you recruit and manage; rate set in your agreement.",
     "Contract first; portal and codes after you sign.",
   ],
 } as const;
 
-/** Launch ramp — short public version. */
+/** Launch ramp: short public version. */
 export const headLeadSchedule = {
   phase0: {
     id: "hire",

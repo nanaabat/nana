@@ -68,11 +68,11 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   echo: {
     slug: "echo",
     name: "Echo",
-    subhead: "Past → present. Every save becomes a moment you can return to — so you never lose the design.",
+    subhead: "Past → present. Every save becomes a moment you can return to on the timeline.",
     hero: {
       axis: "Past → present",
       hook: "Your work, remembered.",
-      lede: "Starting over after a lost save or a buried folder. Echo captures every meaningful save as a moment on one timeline. Branch. Merge. Land any checkpoint. Collaborate without losing the line from past to present, the first step toward design memory accessible for everyone.",
+      lede: "Starting over after a lost save or a buried folder. Echo captures every meaningful save as a moment on one timeline. Branch. Merge. Land any checkpoint. Collaborate on the line from past to present, the first step toward design memory accessible for everyone.",
       visualCaption: "History · past → present",
       visual: "timeline",
     },
@@ -81,14 +81,14 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "capture",
         strong: "It just remembers.",
         soft: "You keep creating.",
-        body: "Connect a project once. As you save, Echo fills History in the background, sandboxed to your vault. No second workflow. No “remember to commit.” No restart from zero when something goes wrong.",
+        body: "Connect a project once. As you save, Echo fills History in the background, sandboxed to your vault. No second workflow. No “remember to commit.” Less restarting from zero when something goes wrong.",
         visual: "anywhere",
       },
       {
         id: "ooo",
         strong: "Built on OOO.",
         soft: "Memory, not a second app.",
-        body: "OOO is the memory infrastructure under Echo: Vault, Chronicle, Jump, and Commit. Echo is how you feel that memory. Saves become moments. History stays sandboxed to your vault — durable enough to bring design closer to everyone.",
+        body: "OOO is the memory infrastructure under Echo: Vault, Chronicle, Jump, and Commit. Echo is how you feel that memory. Saves become moments. History stays sandboxed to your vault, built to bring design closer to everyone.",
         visual: "ooo",
       },
       {
@@ -108,8 +108,8 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "line",
         strong: "Past to present.",
-        soft: "Always in order.",
-        body: "Every moment stays on the Chronicle. Branch when you explore. Merge when you’re ready. The line from then to now stays readable — so the community building on Esi never has to lose the work.",
+        soft: "Kept in order.",
+        body: "Moments stay on the Chronicle. Branch when you explore. Merge when you’re ready. The line from then to now stays readable, so the community building on Esi can keep working from what came before.",
         visual: "branch",
       },
     ],
@@ -153,7 +153,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Begin with the past.",
-      body: "Open a vault. Connect a project. Let the next save become a moment you cannot lose — with Mist on the same line, and a community taking the first step toward design for all.",
+      body: "Open a vault. Connect a project. Let the next save become a moment you can return to, with Mist on the same line, and a community taking the first step toward design for all.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
       secondaryCta: { label: "Open Studio", href: "/studio" },
     },
@@ -162,11 +162,11 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   orwrd: {
     slug: "orwrd",
     name: "Orwrd",
-    subhead: "Present → future. Carry work forward from where you are, never from a blank restart.",
+    subhead: "Present → future. Carry work forward from where you are, instead of a blank restart.",
     hero: {
       axis: "Present → future",
       hook: "Stuck on the next move in design.",
-      lede: "Orwrd is there to help. Inherit where you are, get suggestions for the next build, then rejoin the trunk or fork with license and attribution, so collaboration keeps moving forward without losing what you already made.",
+      lede: "Orwrd is there to help. Inherit where you are, get suggestions for the next build, then rejoin the trunk or fork with attribution, so collaboration keeps moving forward without starting from a blank page.",
       visualCaption: "Inherit · present → future",
       visual: "branch",
     },
@@ -233,7 +233,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Move into the future.",
-      body: "Pick a present moment. Inherit it. Let Orwrd and OOO intelligence suggest what comes next, without losing the design you already have.",
+      body: "Pick a present moment. Inherit it. Let Orwrd and OOO intelligence suggest what comes next, while keeping the design you already have in view.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
       secondaryCta: { label: "Explore Echo", href: "/product/echo" },
     },
@@ -242,11 +242,11 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   inum: {
     slug: "inum",
     name: "Inum",
-    subhead: "Multiverse for CAD files. Move across tools without losing the thread, or restarting the handoff.",
+    subhead: "Multiverse for CAD files. Move across tools while keeping the thread, instead of restarting the handoff.",
     hero: {
       axis: "Multiverse · CAD",
       hook: "Minimize one. Dock another. Export. Switch.",
-      lede: "Too many CAD tools to keep track of, and the same dance every time you move work between them. Yeah, we feel that way too. Inum is the multiverse for your CAD files: Rhino, AutoCAD, Illustrator, and more on one timeline, without losing the design in a pile of dated exports.",
+      lede: "Too many CAD tools to keep track of, and the same dance every time you move work between them. Yeah, we feel that way too. Inum is the multiverse for your CAD files: Rhino, AutoCAD, Illustrator, and more on one timeline, so the design isn’t trapped in a pile of dated exports.",
       visualCaption: "Multiverse · no manual export",
       visual: "cad",
     },
@@ -299,7 +299,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Leave the export loop behind.",
-      body: "Connect your CAD project. Let Inum keep the multiverse on one timeline, so you collaborate across tools without losing the design.",
+      body: "Connect your CAD project. Let Inum keep the multiverse on one timeline, so you collaborate across tools without restarting the handoff.",
       primaryCta: { label: "Open Studio", href: "/studio" },
       secondaryCta: { label: "Begin", href: BEGIN_PATH },
     },
@@ -312,7 +312,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     hero: {
       axis: "Inside Echo · collaboration",
       hook: "Work on the same file.",
-      lede: "Mist is Echo’s collaboration layer. The pain is emailed finals, overwritten folders, and restarting when someone else’s version wins. Alex updates the file. You see it right away, in the same window, on the same Chronicle. So teams collaborate easily and never lose the design.",
+      lede: "Mist is Echo’s collaboration layer. The pain is emailed finals, overwritten folders, and restarting when someone else’s version wins. Alex updates the file. You see it right away, in the same window, on the same Chronicle. So teams can collaborate on one line instead of restarting from scattered copies.",
       visualCaption: "Mist · lives in Echo",
       visual: "collab",
     },
@@ -365,7 +365,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Collaborate on Echo’s line.",
-      body: "Invite your team. Work on the same file. Keep every moment shared inside Echo. Don’t lose the design, and help make durable collaboration accessible for all.",
+      body: "Invite your team. Work on the same file. Keep every moment shared inside Echo. Stay on one line together, and help make durable collaboration accessible for all.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
       secondaryCta: { label: "Explore Echo", href: "/product/echo" },
     },

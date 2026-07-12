@@ -456,7 +456,7 @@ export function Ii1ProfileView({
               ))
             ) : (
               <p className="ii1-profile__empty">
-                Process boards appear here — publish behind-the-scenes moments.
+                Process boards appear here. Publish behind-the-scenes moments.
               </p>
             ))}
           {tab === "saved" &&

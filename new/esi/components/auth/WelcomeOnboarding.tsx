@@ -243,7 +243,7 @@ export function WelcomeOnboarding({ initialHandle, initialDisplayName }: Props) 
 
       <p className="esi-welcome-page__hint">
         You can edit this anytime in <Link href="/account/profile">Settings</Link>. Next up: your
-        dashboard — Free and Pro both include it.
+        dashboard. Free and Pro both include it.
       </p>
     </form>
   );

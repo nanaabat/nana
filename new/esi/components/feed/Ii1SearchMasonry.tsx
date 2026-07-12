@@ -204,7 +204,7 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
               </div>
 
               <p className="ii1-pin-expand__fork-note">
-                Fork starts your own Time Machine vault from this public design — same idea as
+                Fork starts your own Time Machine vault from this public design, same idea as
                 forking a repo on GitHub, for process instead of code.
                 {!openPin.projectId
                   ? " Live public vaults show an active Fork control here."

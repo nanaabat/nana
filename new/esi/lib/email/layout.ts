@@ -1,5 +1,5 @@
 /**
- * Shared ESI outbound email shell — dark, short, on-brand.
+ * Shared ESI outbound email shell: dark, short, on-brand.
  * Keep body copy concise; social lives only in the footer.
  *
  * Theme: black bg → white text/icons; white bg → black text/icons.
@@ -76,7 +76,7 @@ function palette(theme: EsiEmailTheme): EmailPalette {
   };
 }
 
-/** Simple line icons — camera, globe, play. Monochrome only. */
+/** Simple line icons: camera, globe, play. Monochrome only. */
 function iconSvg(kind: "camera" | "globe" | "play", color: string): string {
   const stroke = color;
   if (kind === "camera") {
@@ -198,7 +198,7 @@ export function renderEsiEmail(input: EsiEmailLayoutInput): string {
 export function withEmailSocialText(body: string): string {
   return `${body.trimEnd()}
 
-—
+-
 ${emailSocialText()}
 `;
 }

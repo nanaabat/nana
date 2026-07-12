@@ -10,11 +10,11 @@ export const ENTERPRISE_CONTACT = {
 export const ENTERPRISE_WAITLIST_HREF = buildWaitlistPath("enterprise");
 
 export const enterpriseHero = {
-  line: "When a studio becomes an organization, no one should lose the design, or restart alone.",
+  line: "When a studio becomes an organization, design memory should travel with the work, not restart alone.",
   body: "Design doesn’t live in one folder anymore. It moves across offices, campuses, and years of decisions. Collaboration across design still breaks into siloed drives, emailed finals, and the frustration of starting over when memory disappears.",
   closing:
     "Enterprise is one Chronicle for the whole organization: restore any campus, any moment, collaborate on the same line, and keep design memory accessible across the org, without asking people to change how they create. Growing that shared timeline is how we take the next step toward design for everyone.",
-  invite: "If your org can’t afford to lose studio memory, we’d love to talk.",
+  invite: "If your org wants durable studio memory across campuses, we’d love to talk.",
   visualCaption: "Org · Chronicle · every campus",
 } as const;
 
@@ -29,7 +29,7 @@ export const enterpriseChapters: EnterpriseChapter[] = [
   {
     id: "silos",
     title: "Memory trapped in folders",
-    body: "Every office keeps its own archive. The best version of a project is whoever remembered where it lived. When someone leaves, or a file vanishes, the team loses the design and restarts. Collaboration across design never gets a fair chance.",
+    body: "Every office keeps its own archive. Too often the useful version of a project is whoever remembered where it lived. When someone leaves, or a file vanishes, the team loses the design and restarts. Collaboration across design never gets a fair chance.",
   },
   {
     id: "one-chronicle",
@@ -39,7 +39,7 @@ export const enterpriseChapters: EnterpriseChapter[] = [
   {
     id: "without-friction",
     title: "Governance without changing the craft",
-    body: "SSO, roles, and audit sit under the work, not on top of it. Designers keep Echo, ORWRD, and INUM. Admins get the controls orgs actually need. Shared memory is how design stays accessible across the whole organization.",
+    body: "SSO, roles, and audit are planned to sit under the work, not on top of it. Designers keep Echo, ORWRD, and INUM. Admins get the controls orgs typically need. Shared memory is how design stays accessible across the whole organization.",
   },
 ];
 
@@ -69,7 +69,7 @@ export const enterprisePillars: EnterprisePillar[] = [
   {
     id: "support",
     title: "A path to humans",
-    body: "Security review, DPA, and dedicated support when the org needs more than self-serve.",
+    body: "Security review, DPA discussion, and dedicated support when the org needs more than self-serve.",
     linkLabel: "Contact sales",
     linkHref: ENTERPRISE_CONTACT.href,
   },
@@ -77,7 +77,7 @@ export const enterprisePillars: EnterprisePillar[] = [
 
 export const enterpriseClosing = {
   title: "Ready when the org is.",
-  body: "Start with a studio pilot. Expand when the Chronicle proves itself: durable memory, easier collaboration, and a path toward design that does not disappear. Custom deployment options, security review, and a real conversation.",
+  body: "Start with a studio pilot. Expand when the Chronicle proves itself: durable memory, easier collaboration, and a path toward design that does not disappear. Custom deployment options, security review discussion, and a real conversation.",
   primaryCta: { label: "Contact sales", href: ENTERPRISE_CONTACT.href },
   secondaryCta: { label: "Join waitlist", href: ENTERPRISE_WAITLIST_HREF },
 } as const;

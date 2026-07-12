@@ -25,7 +25,7 @@ export const TEAM_THOUGHTS: readonly TeamThoughtItem[] = [
     tag: "II.I",
     date: "2026-06-14",
     dateLabel: "Jun 14, 2026",
-    title: "On disk, on the web pair once, sync forever",
+    title: "On disk, on the web: pair once, stay in sync",
     teaser: "Why we stopped asking studios to export twice.",
     thoughts: [
       "Design files already live on disk in Rhino, AutoCAD, Illustrator. The web shouldn't be a second home you have to maintain by hand.",

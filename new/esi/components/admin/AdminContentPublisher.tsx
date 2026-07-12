@@ -514,7 +514,7 @@ export function AdminContentPublisher({ kind }: { kind: ContentKind }) {
               >
                 <label>
                   <span className="esi-admin-publish__field-label">Title</span>
-                  <input value={teamForm.title} onChange={(e) => onTitleChange(e.target.value)} placeholder="On disk, on the web pair once, sync forever" required />
+                  <input value={teamForm.title} onChange={(e) => onTitleChange(e.target.value)} placeholder="On disk, on the web: pair once, stay in sync" required />
                 </label>
                 <div className="esi-admin-publish__row">
                   <label>

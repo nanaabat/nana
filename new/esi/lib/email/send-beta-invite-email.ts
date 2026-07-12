@@ -17,7 +17,7 @@ export type BetaInviteEmailResult =
   | { ok: true; id: string }
   | { ok: false; reason: "not_configured" | "send_failed"; detail?: string };
 
-/** Always production checkout — never preview / localhost hosts in invite emails. */
+/** Always production checkout: never preview / localhost hosts in invite emails. */
 function checkoutUrl(inviteCode: string): string {
   const base = ESI_EMAIL.siteUrl.replace(/\/$/, "");
   const path = buildCheckoutPath({ invite: inviteCode });
@@ -61,7 +61,7 @@ Esi`);
 export async function sendBetaInviteEmail(input: BetaInviteEmailInput): Promise<BetaInviteEmailResult> {
   return sendResendEmail({
     to: [input.to],
-    subject: "You're in — your Esi beta invite code",
+    subject: "You're in: your Esi beta invite code",
     html: buildHtml(input),
     text: buildText(input),
   });

@@ -477,7 +477,7 @@ const PANELS = [
     phase: 11,
     tag: "REWIND",
     title: "v06 is still on the clock.",
-    text: "The timeline remembers. Scrub back without losing the ship line.",
+    text: "The timeline remembers. Scrub back and keep the ship line in view.",
     pos: "tl",
   },
   {

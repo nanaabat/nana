@@ -11,7 +11,7 @@ function aspectFor(item: { mediaKind?: string }): Ii1Aspect {
   return "portrait";
 }
 
-/** Compass Explore — image grid of public work (no search chrome). */
+/** Compass Explore: image grid of public work (no search chrome). */
 export default async function ExploreDiscoverPage() {
   const feedItems = await listExploreFeedItems(64);
 

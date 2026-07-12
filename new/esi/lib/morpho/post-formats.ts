@@ -1,4 +1,4 @@
-/** ESI II.I post format tokens — aspect × media for the public feed card. */
+/** ESI II.I post format tokens: aspect × media for the public feed card. */
 
 export const II1_BRAND = {
   mark: "II.I",
@@ -18,7 +18,7 @@ export type Ii1MediaStep = {
 
 /**
  * One timestamp on the horizontal process strip.
- * Vertical scrub only changes `options` at this stamp — the strip stays put.
+ * Vertical scrub only changes `options` at this stamp: the strip stays put.
  */
 export type Ii1ProcessStamp = {
   id: string;
@@ -47,7 +47,7 @@ export type Ii1Post = {
   href?: string;
   likes?: number;
   comments?: number;
-  /** When mediaKind is pdf — page images for book flip */
+  /** When mediaKind is pdf: page images for book flip */
   pdfPages?: string[];
   pdfTitle?: string;
 };

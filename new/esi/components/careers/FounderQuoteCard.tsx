@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type Props = {
   quotes: readonly string[];
-  /** @deprecated Unused — cards are quote-only. */
+  /** @deprecated Unused: cards are quote-only. */
   caption?: string;
   /** CSS prefix: careers or enterprise hero-grid visual classes. */
   variant?: "careers" | "enterprise";

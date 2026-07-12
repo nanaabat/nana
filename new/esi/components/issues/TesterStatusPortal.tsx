@@ -115,7 +115,7 @@ export function TesterStatusPortal() {
         <p className="esi-report-lede" style={{ marginBottom: 8 }}>
           Signed in as <strong>{email}</strong>
           {" · "}
-          {identityLinked ? "Tracking linked" : "Sign-in linked — product analytics will fill in as you use Esi"}
+          {identityLinked ? "Tracking linked" : "Sign-in linked: product analytics will fill in as you use Esi"}
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <Link href="/report" className="esi-report-cta">
@@ -223,7 +223,7 @@ export function TesterStatusPortal() {
               <li key={h.et_date}>
                 {h.et_date}: {h.minutes_tested}m tested
                 {h.windows_scheduled ? ` · ${h.windows_scheduled} window(s) scheduled` : ""}
-                {h.note ? ` — ${h.note}` : ""}
+                {h.note ? `: ${h.note}` : ""}
               </li>
             ))}
           </ul>

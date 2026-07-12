@@ -78,7 +78,7 @@ const TIER_DETAILS: Partial<Record<PricingTierId, readonly string[]>> = {
   pro: [
     "Web workspace & full version timeline",
     "Desktop app: pair a project folder",
-    "Every save captured automatically",
+    "Meaningful saves captured on the timeline",
     "Restore any moment on the timeline",
     "Echo for Rhino: design history in Rhino 7/8",
     "Branch, compare & merge workflows",

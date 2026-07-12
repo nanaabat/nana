@@ -4,7 +4,7 @@ import { ensureProfileForUser, getProfileByUserId } from "@/lib/db/profiles";
 
 export const dynamic = "force-dynamic";
 
-/** Owner profile — always the real signed-in account (no demo). */
+/** Owner profile: always the real signed-in account (no demo). */
 export default async function ExploreProfilePage() {
   const user = await getCurrentUser();
   if (!user) {

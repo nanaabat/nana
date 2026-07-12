@@ -61,7 +61,7 @@ export const landing = {
 
   /** Three beats title + hint only */
   pillars: [
-    { title: "Track", hint: "Every change. Automatically captured." },
+    { title: "Track", hint: "Meaningful saves, captured on the timeline." },
     { title: "Together", hint: "One file for everyone. See teammates' edits on your screen as they work." },
     { title: "Evolve", hint: "Restore any moment without losing direction." },
   ] as const,
