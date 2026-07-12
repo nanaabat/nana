@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, Fragment } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ISSUE_PRODUCT_LABELS,
   ISSUE_SEVERITY_LABELS,
@@ -8,7 +8,10 @@ import {
   ISSUE_STATUSES,
   type IssueStatus,
 } from "@/lib/issues/types";
-import { formatTestWindow, type TestWindow } from "@/lib/beta/join-beta-program";
+import {
+  AdminTesterCareCards,
+  type CareTester,
+} from "@/components/admin/AdminTesterCareCards";
 
 type IssueRow = {
   id: string;
@@ -30,69 +33,12 @@ type IssueRow = {
   fix_version: string | null;
 };
 
-type TesterRow = {
-  requestId: string;
-  email: string;
-  name: string | null;
-  userId: string | null;
-  programStartsAt: string | null;
-  programEndsAt: string | null;
-  discontinuedAt: string | null;
-  reportCount: number;
-  openCount: number;
-  testWindows: TestWindow[];
-  reportsByProduct: Record<string, number>;
-  reportsThisWeek: number;
-  reportsToday: number;
-  lastPromptAt: string | null;
-  lastPromptStage: string | null;
-  promptsThisWeek: number;
-  lastCheckinAt: string | null;
-  lastCheckinResponse: string | null;
-  lastActiveAt: string | null;
-  echoConnects7d: number;
-  echoRecords7d: number;
-  moments7d: number;
-  topSurfaces7d: { surface: string; feature: string | null; views: number }[];
-  subscriptionStatus: string | null;
-  webViews7d: number;
-  productViews7d: Record<string, number>;
-  lovesMost: string[];
-  echoEvents7d: Record<string, number>;
-  vaultCount: number;
-  commitCount: number;
-  storageBytes: number;
-  lastMemoryAt: string | null;
-  memorySaving: boolean;
-  momentsAllTime: number;
-  loungeThreads: number;
-  loungeReplies: number;
-  identityLinked: boolean;
-};
-
-function fmtBytes(n: number): string {
-  if (!n) return "0 B";
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}
-
-function productLine(pv: Record<string, number> | undefined): string {
-  const keys = ["echo", "inum", "orwrd", "mist"];
-  const parts = keys
-    .map((k) => `${k[0]!.toUpperCase()}:${pv?.[k] ?? 0}`)
-    .join(" ");
-  return parts;
-}
-
 type Panel = "queue" | "testers";
 
 export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
   const [panel, setPanel] = useState<Panel>("queue");
   const [issues, setIssues] = useState<IssueRow[]>([]);
-  const [testers, setTesters] = useState<TesterRow[]>([]);
-  const [expandedTester, setExpandedTester] = useState<string | null>(null);
+  const [testers, setTesters] = useState<CareTester[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<IssueRow | null>(null);
   const [comments, setComments] = useState<
@@ -124,7 +70,19 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
       setError(data.error || "Could not load testers");
       return;
     }
-    setTesters(data.testers ?? []);
+    setTesters(
+      (data.testers ?? []).map((t: CareTester) => ({
+        ...t,
+        careStage: t.careStage ?? (t.identityLinked ? "silent" : "unlinked"),
+        nextAction:
+          t.nextAction ??
+          (t.identityLinked ? "send_prompt" : "nudge_sign_in"),
+        scheduledWindowsPerWeek:
+          t.scheduledWindowsPerWeek ?? t.testWindows?.length ?? 0,
+        hoursLoggedMinutes7d: t.hoursLoggedMinutes7d ?? 0,
+        hoursLoggedDays7d: t.hoursLoggedDays7d ?? 0,
+      })),
+    );
   }, []);
 
   const loadIssue = useCallback(async (id: string) => {
@@ -217,7 +175,8 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
 
   async function sendTesterPrompt(
     requestId: string,
-    action: "send_report_prompt" | "send_weekly_checkin",
+    action: "send_report_prompt" | "send_weekly_checkin" | "nudge_sign_in",
+    email?: string,
   ) {
     setBusy(true);
     setError(null);
@@ -225,11 +184,31 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
       const res = await fetch("/api/admin/beta-engagement", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, betaRequestId: requestId }),
+        body: JSON.stringify({ action, betaRequestId: requestId, email }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || data.code || "Send failed");
+        return;
+      }
+      await loadTesters();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshEngagementCache() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/beta-engagement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "refresh_engagement" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Refresh failed");
         return;
       }
       await loadTesters();
@@ -272,300 +251,13 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
       {error ? <p className="esi-admin__error">{error}</p> : null}
 
       {panel === "testers" ? (
-        <div className="esi-admin__grid">
-          <div className="esi-admin__panel" style={{ gridColumn: "1 / -1" }}>
-            <div style={{ overflowX: "auto", width: "100%" }}>
-            <table
-              className="esi-admin-table"
-              style={{ width: "100%", minWidth: 960, borderCollapse: "separate", borderSpacing: 0 }}
-            >
-              <thead>
-                <tr>
-                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Name</th>
-                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Email</th>
-                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Last active</th>
-                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Prompt / reports</th>
-                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Usage 7d</th>
-                  <th align="right" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Reports</th>
-                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Status</th>
-                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {testers.map((t) => {
-                  const open = expandedTester === t.requestId;
-                  const silent = !t.reportsThisWeek && !t.lastCheckinAt;
-                  const statusLabel = t.discontinuedAt
-                    ? "Discontinued"
-                    : silent
-                      ? "Silent"
-                      : "Active";
-                  const memShort = t.memorySaving
-                    ? `${t.vaultCount}v/${t.commitCount}c`
-                    : t.identityLinked
-                      ? "no mem"
-                      : "unlinked";
-                  return (
-                    <Fragment key={t.requestId}>
-                      <tr
-                        style={{
-                          cursor: "pointer",
-                          background: silent && !t.discontinuedAt ? "rgba(180,80,40,0.06)" : undefined,
-                        }}
-                        onClick={() =>
-                          setExpandedTester(open ? null : t.requestId)
-                        }
-                      >
-                        <td style={{ padding: "10px 12px", verticalAlign: "top" }}>
-                          {t.name || "—"}
-                        </td>
-                        <td style={{ padding: "10px 12px", verticalAlign: "top" }}>
-                          <a
-                            href={`/admin/application?q=${encodeURIComponent(t.email)}`}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {t.email}
-                          </a>
-                        </td>
-                        <td style={{ padding: "10px 12px", fontSize: 12, verticalAlign: "top", whiteSpace: "nowrap" }}>
-                          {t.lastActiveAt ?
-                            new Date(t.lastActiveAt).toLocaleString()
-                          : "—"}
-                        </td>
-                        <td style={{ padding: "10px 12px", fontSize: 12, verticalAlign: "top" }}>
-                          {t.lastPromptStage ?
-                            `${t.lastPromptStage}${t.lastPromptAt ? ` · ${new Date(t.lastPromptAt).toLocaleDateString()}` : ""}`
-                          : "no prompt yet"}
-                          <div style={{ opacity: 0.75, marginTop: 2 }}>
-                            {t.reportsThisWeek} rpt/wk
-                            {t.reportsToday ? ` · ${t.reportsToday} today` : ""}
-                          </div>
-                        </td>
-                        <td
-                          style={{
-                            padding: "10px 12px",
-                            fontSize: 11,
-                            fontVariantNumeric: "tabular-nums",
-                            verticalAlign: "top",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          <div>{productLine(t.productViews7d)}</div>
-                          <div style={{ opacity: 0.75, marginTop: 2 }}>
-                            web {t.webViews7d ?? 0} · {memShort}
-                          </div>
-                          <div style={{ opacity: 0.65, marginTop: 2 }}>
-                            Echo {t.echoConnects7d}c/{t.echoRecords7d}r · {t.moments7d}m
-                          </div>
-                        </td>
-                        <td
-                          align="right"
-                          style={{
-                            padding: "10px 12px",
-                            verticalAlign: "top",
-                            whiteSpace: "nowrap",
-                            minWidth: 72,
-                          }}
-                        >
-                          {t.reportCount}
-                          {t.openCount ? ` (${t.openCount} open)` : ""}
-                        </td>
-                        <td style={{ padding: "10px 12px", verticalAlign: "top" }}>
-                          <span
-                            style={{
-                              display: "inline-block",
-                              padding: "2px 8px",
-                              borderRadius: 4,
-                              border: "1px solid rgba(128,128,128,0.35)",
-                              fontSize: 12,
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {statusLabel}
-                          </span>
-                        </td>
-                        <td
-                          style={{ padding: "10px 12px", verticalAlign: "top" }}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {!t.discontinuedAt ? (
-                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                              <button
-                                type="button"
-                                className="esi-admin__refresh"
-                                disabled={busy}
-                                onClick={() =>
-                                  void sendTesterPrompt(t.requestId, "send_report_prompt")
-                                }
-                              >
-                                Send report prompt
-                              </button>
-                              <button
-                                type="button"
-                                className="esi-admin__refresh"
-                                disabled={busy}
-                                onClick={() =>
-                                  void sendTesterPrompt(t.requestId, "send_weekly_checkin")
-                                }
-                              >
-                                Weekly check-in
-                              </button>
-                            </div>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                      </tr>
-                      {open ? (
-                        <tr>
-                          <td colSpan={8} style={{ padding: "0.85rem 1rem", fontSize: 13 }}>
-                            <div
-                              style={{
-                                display: "grid",
-                                gap: "0.85rem",
-                                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                              }}
-                            >
-                              <div style={{ display: "grid", gap: 6 }}>
-                                <div>
-                                  <strong>Program</strong>
-                                </div>
-                                <div>
-                                  Windows:{" "}
-                                  {t.testWindows.length ?
-                                    t.testWindows.map(formatTestWindow).join("; ")
-                                  : "—"}
-                                </div>
-                                <div>
-                                  Ends:{" "}
-                                  {t.programEndsAt ?
-                                    new Date(t.programEndsAt).toLocaleDateString()
-                                  : "—"}
-                                  {t.subscriptionStatus ?
-                                    ` · sub: ${t.subscriptionStatus}`
-                                  : ""}
-                                </div>
-                                <div>
-                                  Identity:{" "}
-                                  {t.identityLinked ?
-                                    `linked (${t.userId?.slice(0, 8)}…)`
-                                  : "not linked — product/web/memory stay empty until they sign in"}
-                                </div>
-                              </div>
-
-                              <div style={{ display: "grid", gap: 6 }}>
-                                <div>
-                                  <strong>What they use most</strong>
-                                </div>
-                                <div>
-                                  {t.lovesMost?.length ? t.lovesMost.join(" · ") : "—"}
-                                </div>
-                                <div>
-                                  Products 7d:{" "}
-                                  {Object.keys(t.productViews7d || {}).length ?
-                                    Object.entries(t.productViews7d)
-                                      .sort((a, b) => b[1] - a[1])
-                                      .map(([p, n]) => `${p}×${n}`)
-                                      .join(", ")
-                                  : "none"}
-                                </div>
-                                <div>
-                                  Website views 7d: {t.webViews7d ?? 0}
-                                </div>
-                                <div>
-                                  Top surfaces:{" "}
-                                  {t.topSurfaces7d?.length ?
-                                    t.topSurfaces7d
-                                      .map(
-                                        (s) =>
-                                          `${s.surface}${s.feature ? `/${s.feature}` : ""}×${s.views}`,
-                                      )
-                                      .join(", ")
-                                  : "none"}
-                                </div>
-                              </div>
-
-                              <div style={{ display: "grid", gap: 6 }}>
-                                <div>
-                                  <strong>Echo / models (7d)</strong>
-                                </div>
-                                <div>
-                                  Connects {t.echoConnects7d} · Records {t.echoRecords7d} ·
-                                  Moments {t.moments7d}
-                                </div>
-                                <div>
-                                  Events:{" "}
-                                  {Object.keys(t.echoEvents7d || {}).length ?
-                                    Object.entries(t.echoEvents7d)
-                                      .sort((a, b) => b[1] - a[1])
-                                      .slice(0, 8)
-                                      .map(([e, n]) => `${e}×${n}`)
-                                      .join(", ")
-                                  : "none"}
-                                </div>
-                              </div>
-
-                              <div style={{ display: "grid", gap: 6 }}>
-                                <div>
-                                  <strong>Memory / process</strong>
-                                </div>
-                                <div>
-                                  Saving: {t.memorySaving ? "yes" : "no"} · Vaults{" "}
-                                  {t.vaultCount} · Commits {t.commitCount} ·{" "}
-                                  {fmtBytes(t.storageBytes ?? 0)}
-                                </div>
-                                <div>
-                                  Last memory:{" "}
-                                  {t.lastMemoryAt ?
-                                    new Date(t.lastMemoryAt).toLocaleString()
-                                  : "—"}
-                                </div>
-                                <div>
-                                  Moments all-time: {t.momentsAllTime ?? 0}
-                                </div>
-                              </div>
-
-                              <div style={{ display: "grid", gap: 6 }}>
-                                <div>
-                                  <strong>Reports & lounge</strong>
-                                </div>
-                                <div>
-                                  By product:{" "}
-                                  {Object.keys(t.reportsByProduct || {}).length ?
-                                    Object.entries(t.reportsByProduct)
-                                      .map(([p, n]) => `${p}:${n}`)
-                                      .join(", ")
-                                  : "none"}
-                                </div>
-                                <div>
-                                  Check-in:{" "}
-                                  {t.lastCheckinResponse ?
-                                    `${t.lastCheckinResponse}${t.lastCheckinAt ? ` · ${new Date(t.lastCheckinAt).toLocaleDateString()}` : ""}`
-                                  : "none"}
-                                </div>
-                                <div>
-                                  Lounge: {t.loungeThreads ?? 0} threads ·{" "}
-                                  {t.loungeReplies ?? 0} replies
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-                {!testers.length ? (
-                  <tr>
-                    <td colSpan={8} style={{ padding: "12px" }}>
-                      No accepted testers yet.
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-            </div>
-          </div>
+        <div className="esi-admin__panel" style={{ gridColumn: '1 / -1', padding: 0, background: 'transparent', border: 'none' }}>
+          <AdminTesterCareCards
+            testers={testers}
+            busy={busy}
+            onAction={sendTesterPrompt}
+            onRefreshSnapshots={refreshEngagementCache}
+          />
         </div>
       ) : (
         <div

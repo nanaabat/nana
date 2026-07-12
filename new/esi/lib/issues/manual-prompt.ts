@@ -8,12 +8,17 @@ import {
 import { etParts, etWeekStart } from "@/lib/issues/et-time";
 import {
   sendIssueReportPromptEmail,
+  sendLinkIdentityEmail,
   sendWeeklyCheckinEmail,
 } from "@/lib/email/send-issue-care";
 import { isResendConfigured } from "@/lib/email/resend";
 
 export type ManualPromptResult =
-  | { ok: true; stage: "manual" | "manual_weekly"; resendId: string }
+  | {
+      ok: true;
+      stage: "manual" | "manual_weekly" | "manual_link_identity";
+      resendId: string;
+    }
   | {
       ok: false;
       reason:
@@ -21,6 +26,7 @@ export type ManualPromptResult =
         | "discontinued"
         | "program_ended"
         | "already_sent_today"
+        | "already_linked"
         | "email_not_configured"
         | "send_failed"
         | "claim_failed";
@@ -160,6 +166,61 @@ export async function sendManualWeeklyCheckin(input: {
     return { ok: false, reason: "send_failed", detail: result.detail };
   }
   return { ok: true, stage: "manual_weekly", resendId: result.id };
+}
+
+/** Ask unlinked testers to sign in so engagement analytics can attach. */
+export async function sendManualLinkIdentity(input: {
+  betaRequestId: string;
+  adminEmail?: string | null;
+}): Promise<ManualPromptResult> {
+  if (!isResendConfigured()) {
+    return { ok: false, reason: "email_not_configured" };
+  }
+  const gate = await assertEligible(input.betaRequestId);
+  if (!gate.ok || !gate.req) {
+    return { ok: false, reason: gate.reason };
+  }
+  const req = gate.req;
+  const email = req.email.trim().toLowerCase();
+  const profile = await getTesterProfileByEmail(email);
+  if (profile?.user_id) {
+    return { ok: false, reason: "already_linked" };
+  }
+
+  const parts = etParts();
+  const already = await countManualSendsToday(email, parts.dateStr, "manual_link_identity");
+  if (already > 0) {
+    return { ok: false, reason: "already_sent_today" };
+  }
+
+  const claim = await claimPromptSend({
+    email,
+    etDate: parts.dateStr,
+    stage: "manual_link_identity",
+    windowKey: input.adminEmail?.slice(0, 40) || "admin",
+    betaRequestId: req.id,
+  });
+  if (claim === "exists") return { ok: false, reason: "already_sent_today" };
+  if (claim === "error") return { ok: false, reason: "claim_failed" };
+
+  const result = await sendLinkIdentityEmail({
+    email,
+    name: req.name || profile?.name,
+  });
+
+  await markPromptSendResult({
+    email,
+    etDate: parts.dateStr,
+    stage: "manual_link_identity",
+    windowKey: input.adminEmail?.slice(0, 40) || "admin",
+    status: result.ok ? "sent" : "failed",
+    resendId: result.ok ? result.id : null,
+  });
+
+  if (!result.ok) {
+    return { ok: false, reason: "send_failed", detail: result.detail };
+  }
+  return { ok: true, stage: "manual_link_identity", resendId: result.id };
 }
 
 export async function getPromptStatusForEmail(email: string): Promise<{

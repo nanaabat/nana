@@ -63,6 +63,17 @@ export type TesterEngagement = {
   loungeReplies: number;
   /** Signed in identity linked? */
   identityLinked: boolean;
+  /** Care funnel */
+  careStage: "unlinked" | "silent" | "prompted" | "reporting" | "engaged";
+  nextAction:
+    | "nudge_sign_in"
+    | "send_prompt"
+    | "send_checkin"
+    | "none";
+  /** Hours: scheduled windows this week vs self-reported minutes (7d) */
+  scheduledWindowsPerWeek: number;
+  hoursLoggedMinutes7d: number;
+  hoursLoggedDays7d: number;
 };
 
 function maxIso(dates: (string | null | undefined)[]): string | null {
@@ -107,6 +118,11 @@ function emptyEngagement(
     loungeThreads: 0,
     loungeReplies: 0,
     identityLinked: false,
+    careStage: "unlinked",
+    nextAction: "nudge_sign_in",
+    scheduledWindowsPerWeek: t.testWindows?.length ?? 0,
+    hoursLoggedMinutes7d: 0,
+    hoursLoggedDays7d: 0,
   };
 }
 
@@ -117,6 +133,24 @@ export async function listTesterEngagement(limit = 300): Promise<TesterEngagemen
   const live = await computeTesterEngagementLive(limit);
   await saveEngagementSnapshots(live);
   return live;
+}
+
+/** Force recompute + upsert snapshots (cron / admin refresh). */
+export async function refreshAllEngagementSnapshots(
+  limit = 300,
+): Promise<{ count: number }> {
+  const live = await computeTesterEngagementLive(limit);
+  await saveEngagementSnapshots(live);
+  return { count: live.length };
+}
+
+export async function invalidateEngagementSnapshot(email: string): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+  await admin
+    .from("beta_engagement_snapshots")
+    .delete()
+    .eq("email", email.trim().toLowerCase());
 }
 
 const SNAPSHOT_TTL_MS = 10 * 60 * 1000;
@@ -201,6 +235,7 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
     { data: projects },
     { data: loungeThreads },
     { data: loungeReplies },
+    { data: hoursLogs },
   ] = await Promise.all([
     admin
       .from("program_issues")
@@ -301,6 +336,12 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
       .select("author_email, created_at")
       .in("author_email", emails)
       .limit(5000),
+    admin
+      .from("program_hours_logs")
+      .select("email, et_date, minutes_tested")
+      .in("email", emails)
+      .gte("et_date", since7d.slice(0, 10))
+      .limit(3000),
   ]);
 
   const emailByUser = new Map<string, string>();
@@ -464,6 +505,17 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
     repliesByEmail.set(email, (repliesByEmail.get(email) ?? 0) + 1);
   }
 
+  const hoursMinutes = new Map<string, number>();
+  const hoursDays = new Map<string, number>();
+  for (const row of hoursLogs ?? []) {
+    const email = String(row.email).toLowerCase();
+    hoursMinutes.set(
+      email,
+      (hoursMinutes.get(email) ?? 0) + Number(row.minutes_tested ?? 0),
+    );
+    hoursDays.set(email, (hoursDays.get(email) ?? 0) + 1);
+  }
+
   const out: TesterEngagement[] = [];
   for (const t of base) {
     const uid = userIdByEmail.get(t.email) ?? null;
@@ -527,6 +579,35 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
       (mem?.commits ?? 0) > 0 || (mem?.bytes ?? 0) > 0 || momentsAllTime > 0,
     );
 
+    const identityLinked = Boolean(uid);
+    const promptsThisWeek = promptsWeek.get(t.email) ?? 0;
+    const reportsThisWeek = issueMeta?.reportsThisWeek ?? 0;
+    let careStage: TesterEngagement["careStage"] = "unlinked";
+    let nextAction: TesterEngagement["nextAction"] = "nudge_sign_in";
+    if (t.discontinuedAt) {
+      careStage = "silent";
+      nextAction = "none";
+    } else if (!identityLinked) {
+      careStage = "unlinked";
+      nextAction = "nudge_sign_in";
+    } else if (
+      memorySaving ||
+      (webViews.get(t.email) ?? 0) > 0 ||
+      Object.keys(pv).length > 0
+    ) {
+      careStage = "engaged";
+      nextAction = reportsThisWeek ? "none" : "send_prompt";
+    } else if (reportsThisWeek > 0 || checkin) {
+      careStage = "reporting";
+      nextAction = "none";
+    } else if (promptsThisWeek > 0 || promptMeta) {
+      careStage = "prompted";
+      nextAction = "send_checkin";
+    } else {
+      careStage = "silent";
+      nextAction = "send_prompt";
+    }
+
     out.push({
       requestId: t.requestId,
       email: t.email,
@@ -539,11 +620,11 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
       reportCount: t.reportCount,
       openCount: t.openCount,
       reportsByProduct: issueMeta?.byProduct ?? {},
-      reportsThisWeek: issueMeta?.reportsThisWeek ?? 0,
+      reportsThisWeek,
       reportsToday: issueMeta?.reportsToday ?? 0,
       lastPromptAt: promptMeta?.at ?? null,
       lastPromptStage: promptMeta?.stage ?? null,
-      promptsThisWeek: promptsWeek.get(t.email) ?? 0,
+      promptsThisWeek,
       lastCheckinAt: checkin?.at ?? null,
       lastCheckinResponse: checkin?.response ?? null,
       lastActiveAt,
@@ -564,7 +645,12 @@ async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagemen
       momentsAllTime,
       loungeThreads: threadsByEmail.get(t.email) ?? 0,
       loungeReplies: repliesByEmail.get(t.email) ?? 0,
-      identityLinked: Boolean(uid),
+      identityLinked,
+      careStage,
+      nextAction,
+      scheduledWindowsPerWeek: t.testWindows?.length ?? 0,
+      hoursLoggedMinutes7d: hoursMinutes.get(t.email) ?? 0,
+      hoursLoggedDays7d: hoursDays.get(t.email) ?? 0,
     });
   }
 
