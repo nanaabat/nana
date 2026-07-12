@@ -29,7 +29,8 @@ html:has(.esi-workspace) {
 }
 
 .esi-workspace__rail {
-  position: sticky;
+  position: fixed;
+  left: 0;
   top: 0;
   z-index: 2;
   display: flex;
@@ -127,12 +128,46 @@ html:has(.esi-workspace) {
 
 .esi-workspace__rail-footer {
   flex-shrink: 0;
-  padding: 0.75rem 0.8rem 1rem;
+  padding: 0.75rem 0.65rem 1rem;
   border-top: 1px solid var(--esi-border);
 }
 
-.esi-workspace__rail-user {
+.esi-workspace__rail-user-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
   margin-bottom: 0.55rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.5rem);
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.12s ease;
+}
+
+.esi-workspace__rail-user-card:hover,
+.esi-workspace__rail-user-card.is-active {
+  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+}
+
+.esi-workspace__rail-avatar {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--esi-text) 12%, transparent);
+  color: var(--esi-text);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.esi-workspace__rail-user {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
 }
 
 .esi-workspace__rail-user-name {
@@ -143,6 +178,21 @@ html:has(.esi-workspace) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.esi-workspace__rail-user-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.6875rem;
+  color: var(--esi-text-muted);
+  line-height: 1.3;
+}
+
+.esi-workspace__rail-admin {
+  color: var(--esi-text);
+  font-weight: 600;
 }
 
 .esi-workspace__rail-user-email {
@@ -180,6 +230,7 @@ html:has(.esi-workspace) {
   flex-direction: column;
   height: 100svh;
   max-height: 100svh;
+  margin-left: 14rem;
   overflow: hidden;
 }
 
@@ -1859,6 +1910,10 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
     width: 4.25rem;
   }
 
+  .esi-workspace__main {
+    margin-left: 4.25rem;
+  }
+
   .esi-workspace__rail-brand span:not(.esi-wordmark),
   .esi-workspace__rail-tier,
   .esi-workspace__rail-link span:not(.esi-workspace__rail-icon),
@@ -1875,6 +1930,11 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   .esi-workspace__rail-link {
     justify-content: center;
     padding-inline: 0.5rem;
+  }
+
+  .esi-workspace__rail-user-card {
+    justify-content: center;
+    padding-inline: 0.35rem;
   }
 
   .esi-workspace__header-center {

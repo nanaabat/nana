@@ -12,6 +12,7 @@ interface AppShellProps {
   userDisplayName: string;
   userEmail: string;
   planLabel: string;
+  appVersion: string;
   isAdmin?: boolean;
   isBetaEngineer?: boolean;
   chromeMode?: WorkspaceChromeMode;
@@ -28,6 +29,7 @@ export function AppShell({
   userDisplayName,
   userEmail,
   planLabel,
+  appVersion,
   isAdmin = false,
   isBetaEngineer = false,
   chromeMode = "standard",
@@ -42,6 +44,7 @@ export function AppShell({
         userName={userDisplayName}
         userEmail={userEmail}
         planLabel={planLabel}
+        appVersion={appVersion}
         isAdmin={isAdmin}
         isBetaEngineer={isBetaEngineer}
       />
