@@ -12,6 +12,11 @@ import {
   markBetaRequestRejected,
   touchBetaRequestInviteEmailSent,
 } from "@/lib/db/beta-code-requests";
+import {
+  continueBetaRequest,
+  discontinueBetaRequest,
+  ensureTesterProfileOnAccept,
+} from "@/lib/db/beta-tester-profiles";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import {
   acceptRequestWithInviteCode,
@@ -45,18 +50,66 @@ export async function POST(request: Request, context: RouteContext) {
     action !== "accept" &&
     action !== "reject" &&
     action !== "resend_onboarding" &&
-    action !== "resend_invite"
+    action !== "resend_invite" &&
+    action !== "discontinue" &&
+    action !== "continue"
   ) {
     return jsonError(request, 400, {
       code: "invalid_action",
       message:
-        'action must be "accept", "reject", "resend_onboarding", or "resend_invite"',
+        'action must be "accept", "reject", "resend_onboarding", "resend_invite", "discontinue", or "continue"',
     });
   }
 
   const betaRequest = await getBetaCodeRequestById(id);
   if (!betaRequest) {
     return jsonError(request, 404, { code: "not_found", message: "Request not found" });
+  }
+
+  if (action === "discontinue") {
+    if (betaRequest.status !== "accepted") {
+      return jsonError(request, 409, {
+        code: "not_accepted",
+        message: "Only accepted testers can be discontinued.",
+      });
+    }
+    if (betaRequest.discontinued_at) {
+      return jsonError(request, 409, {
+        code: "already_discontinued",
+        message: "This tester is already discontinued.",
+      });
+    }
+    const ok = await discontinueBetaRequest({
+      requestId: id,
+      adminUserId: admin.id,
+      reason: body.notes?.trim() || null,
+    });
+    if (!ok) {
+      return jsonError(request, 502, {
+        code: "discontinue_failed",
+        message: "Could not discontinue tester.",
+      });
+    }
+    const updated = await getBetaCodeRequestById(id);
+    return jsonOk(request, { ok: true, request: updated, discontinued: true });
+  }
+
+  if (action === "continue") {
+    if (betaRequest.status !== "accepted") {
+      return jsonError(request, 409, {
+        code: "not_accepted",
+        message: "Only accepted testers can be continued for another month.",
+      });
+    }
+    const ok = await continueBetaRequest({ requestId: id });
+    if (!ok) {
+      return jsonError(request, 502, {
+        code: "continue_failed",
+        message: "Could not extend the program window.",
+      });
+    }
+    const updated = await getBetaCodeRequestById(id);
+    return jsonOk(request, { ok: true, request: updated, continued: true });
   }
 
   if (action === "resend_onboarding") {
@@ -283,6 +336,13 @@ export async function POST(request: Request, context: RouteContext) {
   const agreementResult = await sendBetaAgreementEmail({
     to: betaRequest.email,
     inviteCode: invite.code,
+  });
+
+  await ensureTesterProfileOnAccept({
+    email: betaRequest.email,
+    name: betaRequest.name,
+    betaRequestId: id,
+    warmJoinId: betaRequest.warm_join_id ?? null,
   });
 
   const updated = await getBetaCodeRequestById(id);

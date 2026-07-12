@@ -85,6 +85,10 @@ const KEYS = [
   "NEXT_PUBLIC_ESI_OOO_CORE_URL",
   "ESI_RHINO_PLUGIN_RELEASE_BASE_URL",
   "OOO_CORE_AUTH_SECRET",
+  "ESI_CRON_SECRET",
+  "CRON_SECRET",
+  "ESI_ISSUE_FORM_SECRET",
+  "ESI_ISSUE_PROMPTS_ENABLED",
 ];
 
 const DEFAULTS = {
@@ -103,6 +107,19 @@ function resolveValue(key) {
   let val = process.env[key] ?? process.env[mainKey] ?? DEFAULTS[key];
   if (!val?.trim() && key === "NEXT_PUBLIC_ESI_OOO_CORE_URL") {
     val = process.env.ESI_OOO_CORE_URL ?? process.env.ESI_MAIN_OOO_CORE_URL;
+  }
+  // Vercel Cron Authorization uses CRON_SECRET; keep it aligned with ESI_CRON_SECRET.
+  if (!val?.trim() && key === "CRON_SECRET") {
+    val =
+      process.env.ESI_CRON_SECRET ??
+      process.env.ESI_MAIN_ESI_CRON_SECRET ??
+      process.env.ESI_MAIN_CRON_SECRET;
+  }
+  if (!val?.trim() && key === "ESI_CRON_SECRET") {
+    val =
+      process.env.CRON_SECRET ??
+      process.env.ESI_MAIN_CRON_SECRET ??
+      process.env.ESI_MAIN_ESI_CRON_SECRET;
   }
   return val;
 }

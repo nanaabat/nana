@@ -9,6 +9,7 @@ export type AdminCapability =
   | "company_finance"
   | "beta_program"
   | "beta_invites"
+  | "issue_care"
   | "changelog_publish"
   | "team_blog_publish"
   | "view_team_roster"
@@ -31,6 +32,7 @@ const CAPABILITY_LABELS: Record<AdminCapability, string> = {
   company_finance: "Company ledger (/q8n4x2) — expenses & fundraising",
   beta_program: "July Beta program hub (leads, payouts, miniapps, access)",
   beta_invites: "Beta invites accept/reject & email codes",
+  issue_care: "Issue Care queue, accepted testers, fix emails",
   changelog_publish: "Changelog publish to landing & /changelog",
   team_blog_publish: "Team blog publish to landing & /time-travel",
   view_team_roster: "View team access roster",
@@ -48,6 +50,7 @@ const OG_CAPABILITIES: AdminCapability[] = [
   "company_finance",
   "beta_program",
   "beta_invites",
+  "issue_care",
   "changelog_publish",
   "team_blog_publish",
   "view_team_roster",
@@ -61,6 +64,7 @@ const TEAM_CAPABILITIES: AdminCapability[] = [
   "company_finance",
   "beta_program",
   "beta_invites",
+  "issue_care",
   "changelog_publish",
   "team_blog_publish",
   "view_team_roster",

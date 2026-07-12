@@ -109,4 +109,16 @@ export const env = {
   ESI_TWILIO_AUTH_TOKEN: getEnv("ESI_TWILIO_AUTH_TOKEN"),
   /** Twilio from number in E.164, e.g. +15551234567 */
   ESI_TWILIO_FROM_NUMBER: getEnv("ESI_TWILIO_FROM_NUMBER"),
+  /**
+   * Bearer secret for /api/cron/issue-prompts and /api/cron/weekly-checkin.
+   * Required in production for scheduled Issue Care emails.
+   */
+  ESI_CRON_SECRET: getEnv("ESI_CRON_SECRET"),
+  /** HMAC secret for Issue Care form deep links in emails. */
+  ESI_ISSUE_FORM_SECRET: getEnv("ESI_ISSUE_FORM_SECRET"),
+  /**
+   * "1" enables test-window / weekly Issue Care prompt emails on this deploy.
+   * Keep unset on preview so testers are not emailed from non-prod.
+   */
+  ESI_ISSUE_PROMPTS_ENABLED: getEnv("ESI_ISSUE_PROMPTS_ENABLED"),
 };

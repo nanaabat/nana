@@ -123,6 +123,8 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
       return (
         item.status === "pending" ||
         item.status === "reviewing" ||
+        item.status === "agreement_sent" ||
+        item.status === "signed" ||
         item.status === "committed" ||
         item.status === "new" ||
         item.status === "slots_sent" ||
@@ -227,6 +229,66 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     }
   }
 
+  async function discontinueSelected() {
+    if (!selected?.betaRequestId) return;
+    if (
+      !confirm(
+        `Discontinue ${selected.fromEmail}? Issue Care prompt emails will stop. They stay accepted historically.`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/beta-requests/${selected.betaRequestId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "discontinue" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not discontinue");
+        return;
+      }
+      await load();
+    } catch {
+      setError("Network error discontinuing");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function continueSelected() {
+    if (!selected?.betaRequestId) return;
+    if (
+      !confirm(
+        `Continue ${selected.fromEmail} for another month of testing? Clears discontinue and extends program_ends_at.`,
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/beta-requests/${selected.betaRequestId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "continue" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not continue");
+        return;
+      }
+      await load();
+    } catch {
+      setError("Network error continuing");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function rejectSelected() {
     if (!selected?.betaRequestId || !rejectReason) return;
     setBusy(true);
@@ -260,22 +322,27 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
   async function headLeadAction(
     action:
       | "mark_reviewing"
+      | "send_agreement"
       | "accept"
       | "decline"
       | "resend_onboarding"
       | "resend_agreement"
-      | "resend_codes",
+      | "resend_codes"
+      | "revoke_unused_codes",
     extra?: { note?: string },
   ) {
     if (!selected?.headLeadApplicationId) return;
     const labels: Record<string, string> = {
       mark_reviewing: "Mark this Head Lead application as reviewing?",
+      send_agreement: `Email payment agreement / contract to ${selected.fromEmail}? They must sign before you can provision.`,
       accept:
-        "Accept this Head Lead? Creates roster (next HBL-0N), seeds 100 invite codes, emails contract + codes.",
+        "Provision this Head Lead? Requires signed contract. Creates roster (next HBL-0N), seeds invite pool, emails their personal checkout code. Leads send recruit codes one-at-a-time from /lead.",
       decline: `Decline and email ${selected.fromEmail}?`,
       resend_onboarding: `Resend thank-you + Zoom to ${selected.fromEmail}?`,
       resend_agreement: `Resend Head Lead agreement to ${selected.fromEmail}?`,
-      resend_codes: `Resend invite code list to ${selected.fromEmail}?`,
+      resend_codes: `Email the FULL code list to ${selected.fromEmail}? Prefer /lead one-at-a-time sends.`,
+      revoke_unused_codes:
+        "Revoke all unused (unredeemed) codes in this lead’s cohort? Redeemed seats stay.",
     };
     if (action !== "decline" && labels[action] && !confirm(labels[action])) return;
     if (action === "decline" && !confirm(labels.decline)) return;
@@ -305,19 +372,25 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
         }
         return;
       }
+      if (action === "send_agreement" || (action === "resend_agreement" && !data.cohort_id)) {
+        alert(`Payment agreement emailed — wait until status is signed, then Accept · provision.`);
+      }
       if (action === "accept") {
         alert(
-          `Accepted · cohort ${data.cohort_id}\n${data.codes_seeded ?? 0} codes seeded\nAgreement: ${data.agreement_sent ? "sent" : "failed — use Resend"}\nCodes email: ${data.codes_sent ? "sent" : data.codes_email_error ?? "skipped/failed"}`,
+          `Provisioned · cohort ${data.cohort_id}\n${data.codes_seeded ?? 0} codes in pool\nPersonal checkout code: ${data.personal_code ?? "(email to lead)"}\nWelcome email: ${data.agreement_sent ? "sent" : "failed — use Resend"}`,
         );
       }
       if (action === "resend_onboarding") {
         alert(`Thank-you resent to ${data.to}`);
       }
-      if (action === "resend_agreement") {
-        alert(`Agreement resent · ${data.cohort_id ?? ""}`);
+      if (action === "resend_agreement" && data.cohort_id) {
+        alert(`Agreement resent · ${data.cohort_id}`);
       }
       if (action === "resend_codes") {
-        alert(`Codes resent (${data.codes_count ?? 0}) · ${data.cohort_id ?? ""}`);
+        alert(`Full code list emailed (${data.codes_count ?? 0}) · ${data.cohort_id ?? ""}`);
+      }
+      if (action === "revoke_unused_codes") {
+        alert(`Revoked ${data.revoked ?? 0} unused codes · ${data.cohort_id ?? ""}`);
       }
       setHeadLeadDeclineOpen(false);
       setHeadLeadDeclineNote("");
@@ -497,9 +570,8 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
             <h1 className="esi-admin__title">Applications</h1>
             <p className="esi-admin__lede">
               Beta code requests, Head Lead applications, Sales inquiries, and Careers hiring.
-              Head Leads: screening is booked on apply; Accept creates the roster, seeds HBL codes,
-              and emails the contract. Careers is grouped by role — send interview invites, decide
-              after each round, then hire and optionally issue a beta code.
+              Head Leads: screen → Send agreement → they sign → Accept · provision (roster, codes,
+              personal checkout code). Pay follows hours they log. Careers is grouped by role.
             </p>
           </div>
           <div className="esi-admin-mail__header-actions">
@@ -564,6 +636,8 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                       }                      ${
                         item.status === "pending" ||
                         item.status === "reviewing" ||
+                        item.status === "agreement_sent" ||
+                        item.status === "signed" ||
                         item.status === "new" ||
                         item.status === "slots_sent" ||
                         item.status === "interview_booked" ||
@@ -634,6 +708,36 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                           {busy ? "Sending…" : "Resend invite code"}
                         </button>
                       ) : null}
+                      {selected.status === "accepted" &&
+                      selected.betaRequestId &&
+                      !selected.discontinuedAt ? (
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy}
+                          onClick={() => void discontinueSelected()}
+                        >
+                          Discontinue testing
+                        </button>
+                      ) : null}
+                      {selected.status === "accepted" && selected.betaRequestId ? (
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy}
+                          onClick={() => void continueSelected()}
+                        >
+                          Continue +1 month
+                        </button>
+                      ) : null}
+                      {selected.status === "accepted" && selected.betaRequestId ? (
+                        <a
+                          className="esi-admin__refresh"
+                          href={`/admin?tab=issue_care`}
+                        >
+                          Issue Care reports →
+                        </a>
+                      ) : null}
                       {selected.status === "pending" && selected.betaRequestId ? (
                         <>
                           <button
@@ -676,26 +780,51 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                           Mark reviewing
                         </button>
                       ) : null}
-                      {(selected.status === "pending" || selected.status === "reviewing") ? (
-                        <>
-                          <button
-                            type="button"
-                            className="esi-careers-hero-grid__cta"
-                            disabled={busy}
-                            onClick={() => void headLeadAction("accept")}
-                          >
-                            {busy ? "Provisioning…" : "Accept · roster + codes"}
-                          </button>
-                          <button
-                            type="button"
-                            className="esi-admin__refresh"
-                            disabled={busy}
-                            onClick={() => setHeadLeadDeclineOpen((v) => !v)}
-                          >
-                            Decline
-                          </button>
-                        </>
+                      {(selected.status === "pending" ||
+                        selected.status === "reviewing" ||
+                        selected.status === "agreement_sent") && (
+                        <button
+                          type="button"
+                          className="esi-careers-hero-grid__cta"
+                          disabled={busy}
+                          onClick={() =>
+                            void headLeadAction(
+                              selected.status === "agreement_sent"
+                                ? "resend_agreement"
+                                : "send_agreement",
+                            )
+                          }
+                        >
+                          {busy
+                            ? "Sending…"
+                            : selected.status === "agreement_sent"
+                              ? "Resend payment agreement"
+                              : "Send payment agreement"}
+                        </button>
+                      )}
+                      {selected.status === "signed" ? (
+                        <button
+                          type="button"
+                          className="esi-careers-hero-grid__cta"
+                          disabled={busy}
+                          onClick={() => void headLeadAction("accept")}
+                        >
+                          {busy ? "Provisioning…" : "Accept · provision"}
+                        </button>
                       ) : null}
+                      {(selected.status === "pending" ||
+                        selected.status === "reviewing" ||
+                        selected.status === "agreement_sent" ||
+                        selected.status === "signed") && (
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy}
+                          onClick={() => setHeadLeadDeclineOpen((v) => !v)}
+                        >
+                          Decline
+                        </button>
+                      )}
                       {selected.status === "accepted" ? (
                         <>
                           <button
@@ -712,7 +841,15 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                             disabled={busy}
                             onClick={() => void headLeadAction("resend_codes")}
                           >
-                            Resend invite codes
+                            Email full code list (rare)
+                          </button>
+                          <button
+                            type="button"
+                            className="esi-admin__refresh"
+                            disabled={busy}
+                            onClick={() => void headLeadAction("revoke_unused_codes")}
+                          >
+                            Revoke unused codes
                           </button>
                         </>
                       ) : null}
