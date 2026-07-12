@@ -141,15 +141,24 @@ export async function proxy(request: NextRequest) {
 
   if (pathname === "/login" || pathname === "/signup") {
     const hash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
-    if (hash) {
-      response.cookies.set({
-        name: "esi_desktop_exchange_key_hash",
-        value: hash,
-        path: "/",
-        maxAge: 30 * 60,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-      });
+    if (hash && /^[a-fA-F0-9]{64}$/.test(hash.trim())) {
+      const normalized = hash.trim().toLowerCase();
+      try {
+        const { hasPendingDesktopExchange } = await import("@/lib/desktop/pending-exchange");
+        if (await hasPendingDesktopExchange(normalized)) {
+          response.cookies.set({
+            name: "esi_desktop_exchange_key_hash",
+            value: normalized,
+            path: "/",
+            maxAge: 30 * 60,
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+            httpOnly: true,
+          });
+        }
+      } catch {
+        // Do not set cookie if pending check fails.
+      }
     }
   }
 

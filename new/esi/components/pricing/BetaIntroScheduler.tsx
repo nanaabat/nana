@@ -3,20 +3,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { readApiJson } from "@/lib/api/read-api-json";
 import { betaProgramCopy } from "@/lib/pricing/beta-program";
-import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 
 export type IntroBooking = {
   /** Server hold/confirmed id after pick; empty only while a request is in flight. */
   id: string;
   startsAt: string;
   endsAt: string;
-  hostEmail: string;
+  /** Display-only host label — never a private email. */
+  hostName: string;
 };
 
 type Slot = {
   startsAt: string;
   endsAt: string;
-  hostEmail: string;
   hostName: string;
 };
 
@@ -120,7 +119,7 @@ export function BetaIntroScheduler({
           id?: string;
           startsAt?: string;
           endsAt?: string;
-          hostEmail?: string;
+          hostName?: string;
         };
       }>(res);
       if (!parsed.ok) {
@@ -140,7 +139,7 @@ export function BetaIntroScheduler({
         id: parsed.data.booking?.id ?? "",
         startsAt: parsed.data.booking?.startsAt ?? slot.startsAt,
         endsAt: parsed.data.booking?.endsAt ?? slot.endsAt,
-        hostEmail: parsed.data.booking?.hostEmail ?? slot.hostEmail,
+        hostName: parsed.data.booking?.hostName ?? slot.hostName ?? "Esi Team",
       });
       // Drop the reserved time from the local list immediately.
       setSlots((prev) => prev.filter((s) => s.startsAt !== slot.startsAt));
@@ -168,7 +167,7 @@ export function BetaIntroScheduler({
       <div className="esi-beta-scheduler esi-beta-scheduler--booked">
         <p className="esi-beta-program__booked">
           <strong>{formatSlotLabel(booking.startsAt)}</strong>
-          <span>with {hostDisplayName(booking.hostEmail)}</span>
+          <span>with {booking.hostName || "Esi Team"}</span>
         </p>
         <p className="esi-beta-program__hint">{betaProgramCopy.calendarSelectedHint}</p>
         <button type="button" className="esi-beta-scheduler__change" onClick={() => void changeTime()}>

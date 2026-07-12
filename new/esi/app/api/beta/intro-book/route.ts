@@ -96,7 +96,7 @@ export const POST = withApiHandler("beta/intro-book", async (request) => {
       id: result.booking.id,
       startsAt: result.booking.startsAt,
       endsAt: result.booking.endsAt,
-      hostEmail: result.booking.hostEmail,
+      hostName: "Esi Team",
       status: result.booking.status,
       holdExpiresAt: result.booking.holdExpiresAt,
     },
