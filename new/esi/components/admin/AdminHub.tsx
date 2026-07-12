@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LandingAnalyticsDashboard } from "@/components/admin/LandingAnalyticsDashboard";
 import { AdminContentPublisher } from "@/components/admin/AdminContentPublisher";
 import { AdminTeamMembers } from "@/components/admin/AdminTeamMembers";
@@ -10,6 +10,7 @@ import { AdminBetaProgramHub } from "@/components/admin/AdminBetaProgramHub";
 import { AdminInHouseCalendar } from "@/components/admin/AdminInHouseCalendar";
 import { AdminIssueCare } from "@/components/admin/AdminIssueCare";
 import type { ProgramHubPanelId } from "@/lib/beta/program-miniapps";
+import type { AdminCapability } from "@/lib/admin/team-access";
 import { OPS_LEDGER_PATH } from "@/lib/finance/ops-ledger-path";
 import "@/app/admin-analytics.css";
 import "@/app/beta-lounge.css";
@@ -23,6 +24,15 @@ type AdminTab =
   | "changelog"
   | "team_news"
   | "team";
+
+const TAB_CAPABILITY: Partial<Record<AdminTab, AdminCapability>> = {
+  analytics: "landing_analytics",
+  issue_care: "issue_care",
+  beta_program: "beta_program",
+  changelog: "changelog_publish",
+  team_news: "team_blog_publish",
+  team: "view_team_roster",
+};
 
 const TABS: {
   id: AdminTab;
@@ -164,18 +174,38 @@ type AdminHubProps = {
   adminEmail: string;
   isOgAdmin: boolean;
   isHost?: boolean;
+  capabilities?: AdminCapability[];
 };
 
-export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProps) {
+export function AdminHub({
+  adminEmail,
+  isOgAdmin,
+  isHost = false,
+  capabilities,
+}: AdminHubProps) {
+  const visibleTabs = useMemo(() => {
+    if (!capabilities?.length) return TABS;
+    const set = new Set(capabilities);
+    return TABS.filter((t) => {
+      const need = TAB_CAPABILITY[t.id];
+      return !need || set.has(need);
+    });
+  }, [capabilities]);
+
   const [tab, setTab] = useState<AdminTab>("analytics");
   const [programPanel, setProgramPanel] = useState<ProgramHubPanelId>("overview");
-  const active = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const active = visibleTabs.find((t) => t.id === tab) ?? visibleTabs[0] ?? TABS[0];
 
   useEffect(() => {
     const qTab = readQueryTab();
-    if (qTab) setTab(qTab);
+    if (qTab && visibleTabs.some((t) => t.id === qTab)) {
+      setTab(qTab);
+    } else if (!visibleTabs.some((t) => t.id === tab) && visibleTabs[0]) {
+      setTab(visibleTabs[0].id);
+    }
     setProgramPanel(readQueryPanel());
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync when capability set changes
+  }, [visibleTabs]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -213,7 +243,7 @@ export function AdminHub({ adminEmail, isOgAdmin, isHost = false }: AdminHubProp
         </div>
 
         <nav className="esi-admin__tabs" role="tablist" aria-label="Admin sections">
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.id}
               type="button"

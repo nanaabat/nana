@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { env } from "@/config/env";
 import { getAdminUserOrNull, isOgAdminEmail } from "@/lib/auth/require-admin";
+import { resolveAdminCapabilities } from "@/lib/auth/require-capability";
 import { getCurrentUser } from "@/lib/auth/session";
 import { AdminHub } from "@/components/admin/AdminHub";
 import { isSchedulerHost } from "@/lib/beta/host-calendar";
@@ -38,14 +39,19 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           <p className="esi-admin__panel-title">Admin access required</p>
           <p className="esi-admin__lede">
             Signed in as <strong>{user.email}</strong>, but that email is not on the admin team
-            {adminCount > 0 ? ` (${adminCount} OG email${adminCount === 1 ? "" : "s"} in ESI_ADMIN_EMAILS)` : " (none configured)"}.
+            {adminCount > 0
+              ? ` (${adminCount} OG email${adminCount === 1 ? "" : "s"} in ESI_ADMIN_EMAILS)`
+              : " (none configured)"}
+            .
           </p>
           <ul className="esi-admin__security-list">
             <li>
               Add <strong>{user.email}</strong> to <code>ESI_ADMIN_EMAILS</code> in{" "}
               <code>.env.local</code>, or ask an OG admin to add you under Team access
             </li>
-            <li>Restart <code>npm run dev</code> after changing env vars</li>
+            <li>
+              Restart <code>npm run dev</code> after changing env vars
+            </li>
             <li>
               Use <strong>http://localhost:3000</strong> only not <code>127.0.0.1</code> (cookies
               differ)
@@ -61,11 +67,14 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     );
   }
 
+  const capabilities = await resolveAdminCapabilities(admin.email ?? "");
+
   return (
     <AdminHub
       adminEmail={admin.email ?? "admin"}
       isOgAdmin={isOgAdminEmail(admin.email)}
       isHost={isSchedulerHost(admin.email)}
+      capabilities={capabilities}
     />
   );
 }

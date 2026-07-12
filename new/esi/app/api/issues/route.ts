@@ -5,6 +5,7 @@ import { env } from "@/config/env";
 import { getBetaCodeRequestById } from "@/lib/db/beta-code-requests";
 import { createProgramIssue } from "@/lib/db/program-issues";
 import { verifyIssueFormToken } from "@/lib/issues/form-token";
+import { assertIssueCareWriteRateLimit } from "@/lib/issues/rate-limit";
 import {
   isIssueCategory,
   isIssueEnvironment,
@@ -26,6 +27,13 @@ function adminNotifyRecipients(): string[] {
 }
 
 export async function POST(request: Request) {
+  if (!assertIssueCareWriteRateLimit({ request, kind: "issues", ipMaxPerMinute: 20 })) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many report submissions — try again shortly",
+    });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -45,6 +53,21 @@ export async function POST(request: Request) {
     return jsonError(request, 401, {
       code: "auth_required",
       message: "Sign in or use a valid report link",
+    });
+  }
+
+  if (
+    !assertIssueCareWriteRateLimit({
+      request,
+      kind: "issues",
+      email: reporterEmail,
+      emailOnly: true,
+      emailMaxPerMinute: 10,
+    })
+  ) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many report submissions for this email — try again shortly",
     });
   }
 

@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
+import { recordAdminAccessEvent } from "@/lib/db/admin-access-events";
 import {
   addProgramIssueComment,
   getProgramIssueById,
@@ -16,10 +17,9 @@ import {
 import { after } from "next/server";
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin required" });
-  }
+  const gate = await requireAdminCapability(request, "issue_care");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   const url = new URL(request.url);
   const view = url.searchParams.get("view") || "issues";
@@ -30,24 +30,49 @@ export async function GET(request: Request) {
     if (!issue) {
       return jsonError(request, 404, { code: "not_found", message: "Issue not found" });
     }
+    after(() => {
+      void recordAdminAccessEvent({
+        actorEmail: admin.email!,
+        actorUserId: admin.id,
+        action: "view_issue",
+        resource: issueId,
+      });
+    });
     const comments = await listIssueComments(issueId);
     return jsonOk(request, { ok: true, issue, comments });
   }
 
   if (view === "testers") {
     const testers = await listTesterEngagement();
+    after(() => {
+      void recordAdminAccessEvent({
+        actorEmail: admin.email!,
+        actorUserId: admin.id,
+        action: "view_engagement",
+        resource: "accepted_testers",
+        meta: { count: testers.length },
+      });
+    });
     return jsonOk(request, { ok: true, testers });
   }
 
   const issues = await listProgramIssues();
+  after(() => {
+    void recordAdminAccessEvent({
+      actorEmail: admin.email!,
+      actorUserId: admin.id,
+      action: "view_issues",
+      resource: "queue",
+      meta: { count: issues.length },
+    });
+  });
   return jsonOk(request, { ok: true, issues });
 }
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin required" });
-  }
+  const gate = await requireAdminCapability(request, "issue_care");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   let body: Record<string, unknown>;
   try {

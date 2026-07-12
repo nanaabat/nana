@@ -111,6 +111,59 @@ function emptyEngagement(
 }
 
 export async function listTesterEngagement(limit = 300): Promise<TesterEngagement[]> {
+  const cached = await loadEngagementSnapshots(limit);
+  if (cached) return cached;
+
+  const live = await computeTesterEngagementLive(limit);
+  await saveEngagementSnapshots(live);
+  return live;
+}
+
+const SNAPSHOT_TTL_MS = 10 * 60 * 1000;
+
+async function loadEngagementSnapshots(
+  limit: number,
+): Promise<TesterEngagement[] | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("beta_engagement_snapshots")
+    .select("email, payload, refreshed_at")
+    .order("refreshed_at", { ascending: false })
+    .limit(limit);
+  if (error || !data?.length) return null;
+
+  const cutoff = Date.now() - SNAPSHOT_TTL_MS;
+  const fresh = data.filter((r) => new Date(String(r.refreshed_at)).getTime() >= cutoff);
+  if (fresh.length < Math.min(data.length, 1)) return null;
+  // Require majority freshness so we don't mix stale + empty.
+  if (fresh.length < data.length * 0.8) return null;
+
+  return fresh.map((r) => r.payload as TesterEngagement);
+}
+
+async function saveEngagementSnapshots(rows: TesterEngagement[]): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin || !rows.length) return;
+  const now = new Date().toISOString();
+  const upserts = rows.map((t) => ({
+    email: t.email,
+    payload: t,
+    refreshed_at: now,
+  }));
+  // Chunk to avoid payload limits
+  for (let i = 0; i < upserts.length; i += 100) {
+    const chunk = upserts.slice(i, i + 100);
+    const { error } = await admin
+      .from("beta_engagement_snapshots")
+      .upsert(chunk, { onConflict: "email" });
+    if (error && !/beta_engagement_snapshots|does not exist/i.test(error.message)) {
+      console.error("[beta_engagement_snapshots]", error.message);
+    }
+  }
+}
+
+async function computeTesterEngagementLive(limit = 300): Promise<TesterEngagement[]> {
   const admin = createSupabaseServiceRoleClient();
   const base = await listAcceptedTestersWithReportCounts(limit);
   if (!admin || !base.length) return base.map(emptyEngagement);
