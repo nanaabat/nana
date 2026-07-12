@@ -1,6 +1,8 @@
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { WorkspaceRail } from "./WorkspaceRail";
 import { DashboardRail } from "./DashboardRail";
+import { AdminFolderRail } from "./AdminFolderRail";
+import { LoungeFolderRail } from "./LoungeFolderRail";
 import type { WorkspaceSectionTab } from "./WorkspaceSectionTabs";
 import type { WorkspaceChromeMode } from "@/lib/workspace/nav";
 
@@ -21,6 +23,10 @@ interface AppShellProps {
   sectionTabsLabel?: string;
 }
 
+function isFolderChrome(mode: WorkspaceChromeMode): boolean {
+  return mode === "dashboard" || mode === "admin" || mode === "lounge" || mode === "nested";
+}
+
 export function AppShell({
   children,
   eyebrow,
@@ -37,29 +43,55 @@ export function AppShell({
   sectionTabs,
   sectionTabsLabel,
 }: AppShellProps) {
-  const nested = chromeMode === "nested";
-  const dashboard = chromeMode === "dashboard";
+  const folder = isFolderChrome(chromeMode);
+
+  let rail: React.ReactNode;
+  if (chromeMode === "dashboard") {
+    rail = (
+      <DashboardRail
+        userName={userDisplayName}
+        userEmail={userEmail}
+        planLabel={planLabel}
+        appVersion={appVersion}
+        isAdmin={isAdmin}
+      />
+    );
+  } else if (chromeMode === "admin" || chromeMode === "nested") {
+    // nested kept as admin-folder for /admin + /team-chat
+    rail = (
+      <AdminFolderRail
+        userName={userDisplayName}
+        userEmail={userEmail}
+        planLabel={planLabel}
+        appVersion={appVersion}
+      />
+    );
+  } else if (chromeMode === "lounge") {
+    rail = (
+      <LoungeFolderRail
+        userName={userDisplayName}
+        userEmail={userEmail}
+        planLabel={planLabel}
+        appVersion={appVersion}
+        isAdmin={isAdmin}
+      />
+    );
+  } else {
+    rail = (
+      <WorkspaceRail
+        userName={userDisplayName}
+        userEmail={userEmail}
+        planLabel={planLabel}
+        appVersion={appVersion}
+        isAdmin={isAdmin}
+        isBetaEngineer={isBetaEngineer}
+      />
+    );
+  }
 
   return (
     <div className={`esi-workspace esi-workspace--${chromeMode}`}>
-      {dashboard ? (
-        <DashboardRail
-          userName={userDisplayName}
-          userEmail={userEmail}
-          planLabel={planLabel}
-          appVersion={appVersion}
-          isAdmin={isAdmin}
-        />
-      ) : (
-        <WorkspaceRail
-          userName={userDisplayName}
-          userEmail={userEmail}
-          planLabel={planLabel}
-          appVersion={appVersion}
-          isAdmin={isAdmin}
-          isBetaEngineer={isBetaEngineer}
-        />
-      )}
+      {rail}
       <div className="esi-workspace__main">
         <WorkspaceHeader
           eyebrow={eyebrow}
@@ -68,7 +100,7 @@ export function AppShell({
           secondaryAction={secondaryAction}
           tabs={sectionTabs}
           tabsLabel={sectionTabsLabel}
-          hidden={nested || dashboard}
+          hidden={folder}
         />
         <main className="esi-workspace__content" role="main">
           <div className="esi-workspace__canvas">{children}</div>
