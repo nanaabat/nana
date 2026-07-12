@@ -15,6 +15,7 @@ describe("Admin OS consoles registry", () => {
       "people",
       "hr",
       "testers",
+      "performance",
       "issues",
       "growth",
       "legal",
@@ -26,6 +27,7 @@ describe("Admin OS consoles registry", () => {
     ]);
     expect(getConsole("people").path).toBe("/admin/people");
     expect(getConsole("testers").path).toBe("/admin/testers");
+    expect(getConsole("performance").path).toBe("/admin/performance");
     expect(getConsole("legal").path).toBe("/admin/legal");
     expect(getConsole("rd").path).toBe("/admin/rd");
     expect(getConsole("studio").path).toBe("/admin/studio");
@@ -33,6 +35,7 @@ describe("Admin OS consoles registry", () => {
     expect(getConsole("products").status).toBe("shell");
     expect(getConsole("legal").category).toBe("company");
     expect(getConsole("rd").category).toBe("product");
+    expect(getConsole("performance").category).toBe("people");
   });
 
   it("gates finance and people by capability", () => {
@@ -61,6 +64,7 @@ describe("Admin OS consoles registry", () => {
     expect(redirectPathForLegacyTab("finance")).toBe("/admin/finance");
     expect(redirectPathForLegacyTab("legal")).toBe("/admin/legal");
     expect(redirectPathForLegacyTab("rd")).toBe("/admin/rd");
+    expect(redirectPathForLegacyTab("performance")).toBe("/admin/performance");
     expect(redirectPathForLegacyTab("beta_program", "legal")).toBe("/admin/legal");
     expect(redirectPathForLegacyTab(undefined)).toBeNull();
   });

@@ -13,6 +13,7 @@ const CONSOLES = [
   "/admin/people",
   "/admin/hr",
   "/admin/testers",
+  "/admin/performance",
   "/admin/issues",
   "/admin/growth",
   "/admin/legal",

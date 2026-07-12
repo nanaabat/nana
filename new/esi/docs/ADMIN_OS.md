@@ -19,6 +19,7 @@ Legacy `/admin?tab=…` URLs redirect into the matching console (see `lib/admin/
 | People | `/admin/people` | `people_ops` | Live — employees / contractors |
 | HR | `/admin/hr` | any admin | Shell — careers inbox deep-link |
 | Testers | `/admin/testers` | `beta_testers` | Live — beta roster |
+| Performance | `/admin/performance` | any admin | Live — cycles, bands, tester discount ladder |
 | Issues | `/admin/issues` | `issue_care` | Live — bug queue |
 | Growth | `/admin/growth` | `beta_program` | Live — Head Leads, payouts, invites |
 | Legal | `/admin/legal` | `beta_program` | Live — agreements & acceptances |
@@ -40,6 +41,8 @@ Legacy `/admin?tab=…` URLs redirect into the matching console (see `lib/admin/
 - HR ≠ People (hire creates a People row)
 - Legal ≠ Growth (Growth may deep-link; Legal is the home)
 - R&D ≠ Products (early tracks vs shipped surfaces)
+- Performance ≠ People directory (reviews live here; employment SoR stays People)
+- Tester discount entitlements ≠ live Stripe coupons until offered in writing
 
 ## Code map
 
