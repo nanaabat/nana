@@ -3,7 +3,6 @@ import { WorkspaceRail } from "./WorkspaceRail";
 import { DashboardRail } from "./DashboardRail";
 import { AdminFolderRail } from "./AdminFolderRail";
 import { LoungeFolderRail } from "./LoungeFolderRail";
-import { ProductFolderRail } from "./ProductFolderRail";
 import type { WorkspaceSectionTab } from "./WorkspaceSectionTabs";
 import type { WorkspaceChromeMode } from "@/lib/workspace/nav";
 
@@ -25,16 +24,7 @@ interface AppShellProps {
 }
 
 function isFolderChrome(mode: WorkspaceChromeMode): boolean {
-  return (
-    mode === "dashboard" ||
-    mode === "admin" ||
-    mode === "lounge" ||
-    mode === "nested" ||
-    mode === "chronicle" ||
-    mode === "vault" ||
-    mode === "portfolio" ||
-    mode === "models"
-  );
+  return mode === "dashboard" || mode === "admin" || mode === "lounge" || mode === "nested";
 }
 
 export function AppShell({
@@ -78,22 +68,6 @@ export function AppShell({
   } else if (chromeMode === "lounge") {
     rail = (
       <LoungeFolderRail
-        userName={userDisplayName}
-        userEmail={userEmail}
-        planLabel={planLabel}
-        appVersion={appVersion}
-        isAdmin={isAdmin}
-      />
-    );
-  } else if (
-    chromeMode === "chronicle" ||
-    chromeMode === "vault" ||
-    chromeMode === "portfolio" ||
-    chromeMode === "models"
-  ) {
-    rail = (
-      <ProductFolderRail
-        folder={chromeMode}
         userName={userDisplayName}
         userEmail={userEmail}
         planLabel={planLabel}

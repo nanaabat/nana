@@ -120,6 +120,41 @@ html:has(.esi-workspace) {
   opacity: 1;
 }
 
+.esi-workspace__rail-block {
+  margin-bottom: 0.1rem;
+}
+
+.esi-workspace__rail-subs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  margin: 0.05rem 0 0.35rem 0.35rem;
+  padding-left: 1.15rem;
+  border-left: 1px solid var(--esi-border);
+}
+
+.esi-workspace__rail-sub {
+  display: block;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.5rem);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--esi-text-muted);
+  text-decoration: none;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.esi-workspace__rail-sub:hover {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-workspace__rail-sub.is-active {
+  color: var(--esi-text);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+}
+
 .esi-workspace__rail-divider {
   height: 1px;
   margin: 0.55rem 0.55rem;
@@ -2597,53 +2632,6 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   text-align: center;
   font-size: 0.72rem;
   line-height: 1.5;
-  color: var(--esi-text-muted);
-}
-
-/* Workspace hub (/workspace) while the main product rail is shown */
-.esi-workspace-menu {
-  max-width: 36rem;
-  padding: 0.25rem 0 2rem;
-}
-
-.esi-workspace-menu__lede {
-  margin: 0 0 1.5rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: var(--esi-text-muted);
-}
-
-.esi-workspace-menu__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--esi-border);
-}
-
-.esi-workspace-menu__row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.85rem 0.15rem;
-  border-bottom: 1px solid var(--esi-border);
-  text-decoration: none;
-  color: inherit;
-  transition: background-color 0.12s ease;
-}
-
-.esi-workspace-menu__row:hover {
-  background: color-mix(in srgb, var(--esi-text) 4%, transparent);
-}
-
-.esi-workspace-menu__row-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--esi-text);
-}
-
-.esi-workspace-menu__row-blurb {
-  font-size: 0.8rem;
-  line-height: 1.4;
   color: var(--esi-text-muted);
 }
 
