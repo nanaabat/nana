@@ -313,10 +313,77 @@
   background: color-mix(in srgb, #fb923c 12%, var(--esi-surface, #222224));
 }
 
-.esi-admin-cal__event.is-test-done {
-  border-left: 4px solid #4ade80;
-  background: color-mix(in srgb, #4ade80 14%, var(--esi-surface, #222224));
-  opacity: 0.92;
+.esi-admin-cal__tester-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+}
+
+.esi-admin-cal__tester-dot {
+  flex: 0 0 auto;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  border: 1px solid;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: inline-grid;
+  place-items: center;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.esi-admin-cal__tester-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.esi-admin-cal__census {
+  border: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.12));
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  padding: 0.85rem 1rem;
+  background: var(--esi-surface, #222224);
+}
+
+.esi-admin-cal__census-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.esi-admin-cal__census-row {
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.esi-admin-cal__census-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.esi-admin-cal__census-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.86rem;
+}
+
+.esi-admin-cal__census-head span {
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.58));
+}
+
+.esi-admin-cal__census-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
 }
 
 .esi-admin-cal__event-time {

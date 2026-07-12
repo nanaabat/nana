@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { InHouseCalendarEvent, InHouseBookingKind } from "@/lib/admin/inhouse-calendar";
 import type { PrepChecklistItem } from "@/lib/beta/host-prep-templates";
+import { testerInitials } from "@/lib/beta/tester-color";
 import "@/app/admin-analytics.css";
 import "@/app/admin-calendar.css";
 
@@ -87,6 +88,68 @@ function kindClass(kind: string, stationStatus?: string | null): string {
   if (kind === "office") return "is-office";
   if (kind === "careers_interview" || kind === "head_lead_screen") return "is-careers";
   return "is-intro";
+}
+
+function TesterChip({
+  email,
+  name,
+  color,
+}: {
+  email: string;
+  name?: string | null;
+  color?: { bg: string; fg: string; border: string } | null;
+}) {
+  if (!color) {
+    return <span>{name?.trim() || email}</span>;
+  }
+  const label = name?.trim() || email.split("@")[0] || email;
+  return (
+    <span className="esi-admin-cal__tester-chip" title={email}>
+      <span
+        className="esi-admin-cal__tester-dot"
+        style={{ background: color.bg, borderColor: color.border, color: color.fg }}
+        aria-hidden
+      >
+        {testerInitials(name, email)}
+      </span>
+      <span className="esi-admin-cal__tester-name">{label}</span>
+    </span>
+  );
+}
+
+const WEEKDAY_SHORT: Record<number, string> = {
+  1: "Mon",
+  2: "Tue",
+  3: "Wed",
+  4: "Thu",
+  5: "Fri",
+};
+
+function etWeekdayAndHour(iso: string): { weekday: number; hour: number } {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      weekday: "short",
+      hour: "numeric",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date(iso))
+      .filter((p) => p.type !== "literal")
+      .map((p) => [p.type, p.value]),
+  ) as Record<string, string>;
+  const map: Record<string, number> = {
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+    Sun: 7,
+  };
+  return {
+    weekday: map[parts.weekday ?? ""] ?? 0,
+    hour: Number(parts.hour),
+  };
 }
 
 const FOCUS_BOOKING_KEY = "esi.inhouseCalendar.focusBookingId";
@@ -219,6 +282,46 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
     const key = dateKey(cursor);
     return eventsByDay.get(key) ?? [];
   }, [cursor, eventsByDay]);
+
+  /** Weekly slot census for testing station (who chose which hour). */
+  const testingSlotCensus = useMemo(() => {
+    if (kindFilter !== "test_station" && kindFilter !== "all") return [];
+    const station = events.filter((e) => e.kind === "test_station");
+    if (!station.length) return [];
+
+    type Row = {
+      weekday: number;
+      hour: number;
+      testers: {
+        email: string;
+        name: string | null;
+        color: InHouseCalendarEvent["member_color"];
+        done: boolean;
+      }[];
+    };
+    const map = new Map<string, Row>();
+    for (const ev of station) {
+      const { weekday, hour } = etWeekdayAndHour(ev.starts_at);
+      if (weekday < 1 || weekday > 5) continue;
+      const key = `${weekday}|${hour}`;
+      const row = map.get(key) ?? { weekday, hour, testers: [] };
+      const existing = row.testers.find((t) => t.email === ev.member_email);
+      if (!existing) {
+        row.testers.push({
+          email: ev.member_email,
+          name: ev.member_name ?? null,
+          color: ev.member_color ?? null,
+          done: ev.testStationStatus === "done",
+        });
+      } else if (ev.testStationStatus === "done") {
+        existing.done = true;
+      }
+      map.set(key, row);
+    }
+    return [...map.values()].sort(
+      (a, b) => a.weekday - b.weekday || a.hour - b.hour,
+    );
+  }, [events, kindFilter]);
 
   const dayTodos = useMemo(() => {
     const items: { bookingId: string; label: string; done: boolean; eventLabel: string }[] = [];
@@ -359,6 +462,50 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
         </p>
       ) : null}
 
+      {testingSlotCensus.length &&
+      (kindFilter === "test_station" || kindFilter === "all") ? (
+        <section className="esi-admin-cal__census" aria-label="Testing station weekly counts">
+          <h3 className="esi-admin-cal__section-title">Who is testing · weekly slots</h3>
+          <p className="esi-admin-cal__count">
+            Overlaps allowed. Counts are unique testers per weekday·hour in this month load.
+          </p>
+          <ul className="esi-admin-cal__census-list">
+            {testingSlotCensus.map((row) => {
+              const done = row.testers.filter((t) => t.done).length;
+              const start = new Date(Date.UTC(2020, 0, 1, row.hour, 0));
+              const label = start.toLocaleTimeString("en-US", {
+                hour: "numeric",
+                minute: "2-digit",
+                timeZone: "UTC",
+              });
+              return (
+                <li key={`${row.weekday}-${row.hour}`} className="esi-admin-cal__census-row">
+                  <div className="esi-admin-cal__census-head">
+                    <strong>
+                      {WEEKDAY_SHORT[row.weekday]} {label} ET
+                    </strong>
+                    <span>
+                      {row.testers.length} tester{row.testers.length === 1 ? "" : "s"}
+                      {done ? ` · ${done} done` : ""}
+                    </span>
+                  </div>
+                  <div className="esi-admin-cal__census-people">
+                    {row.testers.map((t) => (
+                      <TesterChip
+                        key={t.email}
+                        email={t.email}
+                        name={t.name}
+                        color={t.color}
+                      />
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       {loading ? (
         <p className="esi-admin__lede">Loading calendar…</p>
       ) : (
@@ -444,8 +591,25 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                                   {formatTime(ev.starts_at)}
                                 </span>
                                 <span className="esi-admin-cal__event-title">
-                                  {ev.kindLabel} · {ev.member_email}
+                                  {ev.kind === "test_station" ? (
+                                    <TesterChip
+                                      email={ev.member_email}
+                                      name={ev.member_name}
+                                      color={ev.member_color}
+                                    />
+                                  ) : (
+                                    <>
+                                      {ev.kindLabel} · {ev.member_email}
+                                    </>
+                                  )}
                                 </span>
+                                {ev.kind === "test_station" &&
+                                (ev.slot_overlap_count ?? 0) > 1 ? (
+                                  <span className="esi-admin-cal__event-host">
+                                    {ev.slot_overlap_count} on this hour ·{" "}
+                                    {ev.testStationStatus === "done" ? "done" : "scheduled"}
+                                  </span>
+                                ) : null}
                               </button>
                             </li>
                           ))
@@ -485,13 +649,26 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                               {formatTime(ev.starts_at)}–{formatTime(ev.ends_at)}
                             </span>
                             <span className="esi-admin-cal__event-title">
-                              {ev.kindLabel} · {ev.member_email}
+                              {ev.kind === "test_station" ? (
+                                <TesterChip
+                                  email={ev.member_email}
+                                  name={ev.member_name}
+                                  color={ev.member_color}
+                                />
+                              ) : (
+                                <>
+                                  {ev.kindLabel} · {ev.member_email}
+                                </>
+                              )}
                             </span>
                             {ev.kind === "test_station" ? (
                               <span className="esi-admin-cal__event-host">
+                                {(ev.slot_overlap_count ?? 1) > 1
+                                  ? `${ev.slot_overlap_count} testers this hour · `
+                                  : ""}
                                 {ev.testStationStatus === "done"
                                   ? "Marked done"
-                                  : "Overlap OK · awaiting mark done"}
+                                  : "Awaiting mark done"}
                               </span>
                             ) : (
                               <span className="esi-admin-cal__event-host">
@@ -541,12 +718,25 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
               <>
                 <h3 className="esi-admin-cal__section-title">{selected.kindLabel}</h3>
                 <p className="esi-admin-cal__detail-meta">
-                  {formatTime(selected.starts_at)} · {selected.member_email}
+                  {formatTime(selected.starts_at)} ·{" "}
+                  {selected.kind === "test_station" ? (
+                    <TesterChip
+                      email={selected.member_email}
+                      name={selected.member_name}
+                      color={selected.member_color}
+                    />
+                  ) : (
+                    selected.member_email
+                  )}
                   <br />
                   {selected.kind === "test_station"
                     ? selected.testStationStatus === "done"
-                      ? "Tester marked this block done"
-                      : "Overlap allowed · waiting for mark-done from email"
+                      ? `Tester marked this block done${
+                          (selected.slot_overlap_count ?? 1) > 1
+                            ? ` · ${selected.slot_overlap_count} on this hour weekly`
+                            : ""
+                        }`
+                      : `Overlap allowed · ${(selected.slot_overlap_count ?? 1) > 1 ? `${selected.slot_overlap_count} testers share this hour · ` : ""}waiting for mark-done`
                     : `Host ${selected.host_email}`}
                 </p>
                 {selected.prep.member_context.sales_company ||

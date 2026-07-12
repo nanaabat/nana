@@ -6,24 +6,32 @@ import {
   verifyTestStationToken,
 } from "@/lib/beta/test-station";
 import { etParts } from "@/lib/issues/et-time";
+import {
+  consumeBearerToken,
+  isBearerTokenConsumed,
+} from "@/lib/security/consumed-bearer";
 
-export async function GET(request: Request) {
-  return POST(request);
-}
-
+/** Mark-done is POST-only so email prefetch / link scanners cannot burn the token. */
 export async function POST(request: Request) {
   const url = new URL(request.url);
   let token = url.searchParams.get("t")?.trim() || "";
-  if (!token && request.method === "POST") {
-    const body = (await request.json().catch(() => null)) as {
-      t?: string;
-    } | null;
+  if (!token) {
+    const body = (await request.json().catch(() => null)) as { t?: string } | null;
     token = body?.t?.trim() || "";
   }
   if (!token) {
     return jsonError(request, 400, {
       code: "missing_token",
       message: "Missing done token.",
+    });
+  }
+
+  if (await isBearerTokenConsumed(token)) {
+    return jsonOk(request, {
+      ok: true,
+      marked: 0,
+      already_done: true,
+      message: "Already marked done.",
     });
   }
 
@@ -55,6 +63,12 @@ export async function POST(request: Request) {
       message: "Could not mark testing done. Try again or reply to the email.",
     });
   }
+
+  await consumeBearerToken({
+    rawToken: token,
+    purpose: "test_station_done",
+    expiresAtUnixSec: payload.exp,
+  });
 
   return jsonOk(request, {
     ok: true,
