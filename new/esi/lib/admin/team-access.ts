@@ -7,8 +7,10 @@ export type AdminCapability =
   | "landing_analytics"
   | "app_analytics"
   | "company_finance"
+  | "people_ops"
   | "beta_program"
   | "beta_invites"
+  | "beta_testers"
   | "issue_care"
   | "changelog_publish"
   | "team_blog_publish"
@@ -30,9 +32,11 @@ const CAPABILITY_LABELS: Record<AdminCapability, string> = {
   landing_analytics: "Landing analytics (aggregate, no PII)",
   app_analytics: "App & pricing analytics (surfaces, features)",
   company_finance: "Company finance — Admin OS burn strip + ledger (/q8n4x2)",
+  people_ops: "People Ops — employees, contractors, onboarding",
   beta_program: "July Beta program hub (leads, payouts, miniapps, access)",
   beta_invites: "Beta invites accept/reject & email codes",
-  issue_care: "Issue Care queue, accepted testers, fix emails",
+  beta_testers: "Beta testers roster, engagement, program windows",
+  issue_care: "Issue Care bug queue + fix loop",
   changelog_publish: "Changelog publish to landing & /changelog",
   team_blog_publish: "Team blog publish to landing & /time-travel",
   view_team_roster: "View team access roster",
@@ -48,8 +52,10 @@ const OG_CAPABILITIES: AdminCapability[] = [
   "landing_analytics",
   "app_analytics",
   "company_finance",
+  "people_ops",
   "beta_program",
   "beta_invites",
+  "beta_testers",
   "issue_care",
   "changelog_publish",
   "team_blog_publish",
@@ -62,8 +68,10 @@ const TEAM_CAPABILITIES: AdminCapability[] = [
   "landing_analytics",
   "app_analytics",
   "company_finance",
+  "people_ops",
   "beta_program",
   "beta_invites",
+  "beta_testers",
   "issue_care",
   "changelog_publish",
   "team_blog_publish",
