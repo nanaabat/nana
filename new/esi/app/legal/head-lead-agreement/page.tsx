@@ -65,14 +65,15 @@ export default function HeadLeadAgreementPage() {
           <p>During the program term, you will:</p>
           <ol>
             <li>
-              Complete training week (about 4–6 hours/day, roughly 25–35 hours total) as scheduled
-              by the Company.
+              Complete training as scheduled by the Company. Training is typically about one part-time week; exact
+              schedule is set with you and is a guideline for readiness, not an hourly employment schedule.
             </li>
             <li>
-              During the recruit sprint, work about 6–8 hours/day, capped at about 40–50 hours/week,
-              including daily standup, recruiting and onboarding paying beta members with your
-              assigned invite codes, coaching a pod of up to {POD_SIZE} attributed paying members,
-              hosting pod office hours, and submitting a weekly feedback digest.
+              Recruit and onboard paying beta members with your assigned invite codes, coach a pod of up to{" "}
+              {POD_SIZE} attributed paying members, host pod office hours as needed, participate in program check-ins,
+              and submit a weekly feedback digest. Suggested pace during a recruit sprint is part-time (often on the
+              order of several hours per day, not to exceed roughly 40–50 hours in a week unless you choose otherwise).
+              These figures are planning guidelines for quality and capacity, not a wage clock.
             </li>
             <li>
               Escalate enterprise intros to the Company. You do not close enterprise deals unless we
@@ -84,8 +85,9 @@ export default function HeadLeadAgreementPage() {
             </li>
           </ol>
           <p>
-            Hours expectations support quality. <strong>Pay is not an hourly wage</strong>; it is
-            results-based referral compensation as set out below.
+            You control your methods and schedule within program goals. <strong>Pay is not an hourly wage</strong>; it
+            is results-based referral compensation as set out below. Nothing in this Agreement creates an employment
+            relationship.
           </p>
         </section>
 
@@ -260,9 +262,10 @@ export default function HeadLeadAgreementPage() {
               Agreement constitutes acceptance.
             </li>
             <li>
-              Not legal advice. Have counsel review before relying on this for tax, employment, or
-              local compliance. We may update the published version; material changes for active
-              Leads will be emailed.
+              Not legal advice. Have counsel review before relying on this for tax, employment
+              classification (including whether any schedule guidelines could affect independent-contractor
+              status under rules such as California AB5 or similar tests), or local compliance. We may
+              update the published version; material changes for active Leads will be emailed.
             </li>
           </ul>
         </section>
