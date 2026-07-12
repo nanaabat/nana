@@ -77,8 +77,8 @@ export function HeadLeadSignClient({ token }: Props) {
       <div className="esi-head-lead-apply__success" role="status">
         <h2 className="esi-head-lead-apply__success-title">Agreement signed</h2>
         <p>
-          Thanks{name ? `, ${name}` : ""}. We will provision your Head Lead portal and personal
-          checkout code after we confirm. Watch your email.
+          Thanks{name ? `, ${name}` : ""}. After we confirm, we provision your Head Lead portal and personal
+          checkout code. Watch your email.
         </p>
         {payCents != null && payCents > 0 ? (
           <p>

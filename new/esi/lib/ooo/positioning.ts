@@ -26,7 +26,7 @@ export const ESI_FEATURES_ON_OOO = [
     esiFeature: "Vault timeline",
     oooConcept: "Commit",
     moduleId: "OOO-COMMIT-1",
-    description: "Every save becomes a checkpoint on the Chronicle.",
+    description: "A save becomes a checkpoint on the Chronicle.",
   },
   {
     esiFeature: "Folder pairing",

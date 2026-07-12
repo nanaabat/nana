@@ -13,7 +13,7 @@ export const enterpriseHero = {
   line: "When a studio becomes an organization, design memory should travel with the work, not restart alone.",
   body: "Design doesn’t live in one folder anymore. It moves across offices, campuses, and years of decisions. Collaboration across design still breaks into siloed drives, emailed finals, and the frustration of starting over when memory disappears.",
   closing:
-    "Enterprise is one Chronicle for the whole organization: restore any campus, any moment, collaborate on the same line, and keep design memory accessible across the org, without asking people to change how they create. Growing that shared timeline is how we take the next step toward design for everyone.",
+    "Enterprise aims to be one Chronicle for the whole organization: collaborate on the same line and keep design memory accessible across the org, without asking people to change how they create. Growing that shared timeline is how we take the next step toward design that more people can reach.",
   invite: "If your org wants durable studio memory across campuses, we’d love to talk.",
   visualCaption: "Org · Chronicle · every campus",
 } as const;
@@ -62,7 +62,7 @@ export const enterprisePillars: EnterprisePillar[] = [
   {
     id: "identity",
     title: "Identity & access",
-    body: "SSO into every vault. Role-based access so the right people restore the right moments.",
+    body: "SSO and role-based access are planned so the right people can restore the right moments. Details finalize as Enterprise opens.",
     linkLabel: "Read the docs",
     linkHref: "/docs",
   },

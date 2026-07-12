@@ -6,10 +6,10 @@ import { ESI_TAGLINE } from "@/lib/copy/brand";
 export const TIME_MACHINE_BRAND = {
   eyebrow: "Chronicle",
   title: ESI_TAGLINE.full,
-  tagline: "Every save remembered. Scrub any version. Restore any moment.",
+  tagline: "Meaningful saves on one timeline. Scrub versions. Return to a moment.",
   achievements: [
-    "Every commit remembered",
-    "Scrub any version",
+    "Commits on one timeline",
+    "Scrub versions",
     "Restore without losing direction",
   ] as const,
   phases: ["SKETCH", "BUILD", "REFINE", "LAUNCH"] as const,

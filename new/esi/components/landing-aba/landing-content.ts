@@ -56,14 +56,14 @@ export const landing = {
 
   desktop: {
     title: "On disk, on the web",
-    line: "Pair a folder once. Commit from Esi desk. Your Chronicle updates instantly.",
+    line: "Pair a folder once. Commit from Esi desk. Your Chronicle updates as sync completes.",
   },
 
   /** Three beats title + hint only */
   pillars: [
     { title: "Track", hint: "Meaningful saves, captured on the timeline." },
-    { title: "Together", hint: "One file for everyone. See teammates' edits on your screen as they work." },
-    { title: "Evolve", hint: "Restore any moment without losing direction." },
+    { title: "Together", hint: "One shared file. Teammate edits can land on the same line you scrub." },
+    { title: "Evolve", hint: "Return to a saved moment without losing direction." },
   ] as const,
 
   filesLabel: "Formats",

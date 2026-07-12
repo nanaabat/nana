@@ -242,7 +242,7 @@ export function LandingFilm({ ctaHref, ctaLabel }: Props) {
               Every memory, finally yours.
             </h2>
             <p className="esi-landing__film-sub">
-              Capture every save. Travel any version. Restore in one click.
+              Capture meaningful saves. Travel versions. Restore in a click.
             </p>
             <Link href={ctaHref} className="esi-landing__film-cta">
               <span className="esi-landing__film-cta-bracket" aria-hidden>[</span>

@@ -16,7 +16,7 @@ export function DocsWelcomePage() {
   return (
     <DocsArticle breadcrumb="Get Started" title="Esi Documentation" toc={toc} tocHeading="Start here">
       <p className="docs-lead docs-welcome-lead">
-        Esi is your design time machine for 2D and 3D creative work. It remembers every meaningful save in a vault,
+        Esi is your design time machine for 2D and 3D creative work. It records meaningful saves in a vault,
         opens the same Chronicle in Studio and on {ESI_DESK}, and lets you scrub, branch, compare, and restore without
         losing the line.
       </p>

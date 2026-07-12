@@ -43,7 +43,7 @@ function CheckIcon() {
 
 const COLUMN_BLURBS: Record<PricingColumnId, string> = {
   free: "Public presence: portfolio, browse, and message. No card required.",
-  individual: "Your private time machine: timeline, desk, Echo, restore any moment.",
+  individual: "Your private time machine: timeline, desk, Echo, return to saved moments.",
   teams: "Shared vaults and centralized billing when the studio is ready.",
   enterprise: "Custom deployment, dedicated support, and security review.",
 };
@@ -109,8 +109,8 @@ const TIER_DETAILS: Partial<Record<PricingTierId, readonly string[]>> = {
   ],
   "teams-premium": [
     "Everything in Teams Standard",
-    "SSO / SAML",
-    "Admin controls & audit trail",
+    "SSO / SAML (planned)",
+    "Admin controls & audit trail (planned)",
     "Priority support lane",
     "Details coming soon. Join the waitlist",
   ],
@@ -118,7 +118,7 @@ const TIER_DETAILS: Partial<Record<PricingTierId, readonly string[]>> = {
     "Everything in Teams",
     "Custom deployment options",
     "Dedicated support contact",
-    "Security review & DPA",
+    "Security review & DPA discussion",
     "Volume licensing conversation",
   ],
 };
@@ -377,7 +377,7 @@ export function BillingPlanGrid({
                     : isActivePro
                       ? "Pro is live on this account. Manage Stripe or open Studio."
                       : tier.status === "coming_soon"
-                        ? "This tier is on the waitlist. We will open seats in order."
+                        ? "This tier is on the waitlist. Seats open as capacity allows."
                         : "Checkout confirms the final amount with tax."}
                 </p>
               </div>

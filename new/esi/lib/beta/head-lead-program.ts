@@ -29,9 +29,9 @@ export const headLeadProgram = {
   season: "2026",
   duration: "6 months",
   seats: 10,
-  tagline: "Get paid to train a pod of testers. Help end lost designs and restarts.",
-  heroLine: "Get paid to train a pod of testers.",
-  body: "Head Beta Leads recruit studios, coach a pod, and help ship collaboration that remembers.",
+  tagline: "Train a pod of testers as an independent contractor. Help end lost designs and restarts.",
+  heroLine: "Contractor pay for leading a tester pod.",
+  body: "Head Beta Leads recruit studios, coach a pod, and help ship collaboration that remembers. Pay is per tester under your signed agreement, not guaranteed income.",
   closing: "Only 10 seats. Apply, screen, sign the contract, then we provision your portal.",
   invite: "Book a screening call and apply below.",
   applySubject: "Head Beta Lead application: Esi",
@@ -72,7 +72,7 @@ export const headLeadCommitment = {
   podSize: HEAD_LEAD_POD_SIZE,
   payForTimeLabel: "Pay / managed tester",
   payForTimeBlurb:
-    "You earn an agreed monthly amount for each tester you recruit and manage. Example: if the rate is $5 and you manage 10, that’s $50/month. Your rate is in the contract you sign.",
+    "You earn an agreed monthly amount for each tester you recruit and manage, only after you sign. Example rates shown in recruiting materials are illustrations; your rate is in the contract you sign. Pay is not guaranteed income.",
   hours: {
     trainingWeek: {
       label: "Training week",

@@ -32,7 +32,7 @@ import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 export const metadata: Metadata = {
   title: "Esi · The design time machine",
   description:
-    "Every world deserves memory. Track, manage, and restore every version of your creative work.",
+    "A design time machine for creative work. Track versions, collaborate on one timeline, and return to moments you saved.",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },

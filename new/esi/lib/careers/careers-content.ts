@@ -8,7 +8,7 @@ export const careersHero = {
     "We are building collaboration across design so memory stays, teams stay in sync, and design gets closer to everyone.",
   body: "The tools we use should not be the problem we are frustrated with. Losing a design, hunting folders, or starting over drains the energy that belongs in the work. That energy deserves to go into the designs, so we can obsess over our dreams over and over again, without fear that the line disappears.",
   closing:
-    "Esi is committed to making design accessible for all: durable timelines, easy collaboration, and a community that takes the first step with us. If you love creating and cannot imagine existing without making what is in our minds come to life from digital to physical, we want to meet you.",
+    "Esi aims to make design memory easier to reach: durable timelines, easy collaboration, and a community that takes the first step with us. If you love creating and cannot imagine existing without making what is in our minds come to life from digital to physical, we want to meet you.",
   invite: "If this sounds exciting, we'd love to hear from you.",
   visualCaption: "Studio · timeline · disk + web",
 } as const;
@@ -31,7 +31,7 @@ export const careersFounderStory = {
     "Design should be easier.",
     "I was learning how much friction exists between imagination and form.",
     "I want to be challenged by the quality of what I am making, not by the tools I need to make it.",
-    "Because ESI has got you.",
+    "That is why ESI exists.",
   ],
   /** Quote shown on the enterprise hero card (different beat). */
   enterpriseQuote:
@@ -41,8 +41,8 @@ export const careersFounderStory = {
     "Bringing an idea into the world should not feel like fighting the software at every step.",
     "That frustration has followed me for years.",
     "After I lost my brother, I felt a deep need to contribute to a field that, at the time, still had no cure for the disease that took him from me. So almost every summer in college, and any free time I could find during the semester, I poured myself into robotics. Soft robotics.",
-    "At first, I was scared. Biology was never my strongest subject, yet suddenly I was studying the disease, reading research papers, and trying to apply biology to build a soft robotic actuator I could test.",
-    "In my mind, maybe one day it could work inside the body, almost like a white blood cell.",
+    "At first, I was scared. Biology was never my strongest subject, yet suddenly I was studying disease research papers and trying to apply biology to build a soft robotic actuator I could test in a lab setting.",
+    "In my mind, the actuator was a personal research idea from that time, separate from what Esi is today.",
     "I thought biology would be the hardest part.",
     "But then I realized the idea in my head still had to become a physical thing. I had to design the actuator. I had to figure out its form. I had to create the mold. I had to learn how to 3D-print it. And to do that, I had to learn SolidWorks from scratch.",
     "That was the first time I felt the gap so clearly.",
@@ -63,7 +63,7 @@ export const careersFounderStory = {
     "The end goal is simple: to help people bring their imagination to life faster, with less friction, and with more joy.",
     "Not just a little faster.",
     "As fast as the idea deserves.",
-    "Because ESI has got you.",
+    "That is why ESI exists.",
   ],
 } as const;
 
@@ -104,7 +104,7 @@ export const careersRoles: CareersRole[] = [
     employmentType: "Full-time",
     locations: ["Remote", "Boston"],
     mission:
-      "Our mission is to give every design file a memory, so people spend less time restarting from zero. Esi is a time machine for creative work: vaults, timeline commits, branch and merge, and a web studio where designers collaborate across design without fighting their tools. Making that memory accessible for everyone starts here.",
+      "Our mission is to give design files a memory, so people spend less time restarting from zero. Esi is a time machine for creative work: vaults, timeline commits, branch and merge, and a web studio where designers collaborate across design without fighting their tools. Making that memory easier to reach starts here.",
     aboutRole:
       "You will own the heart of Esi: the web studio, the data layer, and the versioning engine that turns saves into moments and moments into branches. We are a small, talent-dense team that ships quickly and cares deeply about memory that designers can trust, and a community that takes the first step toward design for all.",
     responsibilities: [

@@ -81,8 +81,7 @@ export function DocsOooOverviewPage() {
 
       <h2 id="privacy">What we publish</h2>
       <p className="docs-prose">
-        These pages cover capabilities, setup, and support. Low-level protocols and engine registries are not public 
-        that keeps patentable work protected while studios still get clear product docs. Partners who need a technical
+        These pages cover capabilities, setup, and support. Low-level protocols and engine registries stay private so we can keep internal systems secure while studios still get clear product docs. Partners who need a technical
         review:{" "}
         <a href="mailto:support@esi.design" className="docs-inline-link">
           support@esi.design

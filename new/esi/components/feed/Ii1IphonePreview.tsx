@@ -64,7 +64,7 @@ export function Ii1IphonePreview() {
         <h1>II.I · iPhone</h1>
         <p>
           Phone-first shell: top bar, bottom tabs (Home · Search · Create · Activity · Profile).
-          Expand any design to fork it into your own Time Machine vault (GitHub-style, for process).
+          Expand any design to fork it into your own Time Machine vault for process.
         </p>
         <div className="ii1-phone-stage__links">
           <Link href="/explore">Open live feed</Link>

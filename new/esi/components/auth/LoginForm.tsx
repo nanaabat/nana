@@ -279,8 +279,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         <div className="esi-auth__handoff">
           <p className="esi-auth__handoff-title">Signing in for Esi desk</p>
           <p className="esi-auth__hint">
-            Complete Google or email sign-in below. You’ll then confirm linking this computer — we
-            never connect Desktop without that step.
+            Complete Google or email sign-in below. You’ll then confirm linking this computer. We
+            do not connect Desktop without that step.
           </p>
         </div>
       )}

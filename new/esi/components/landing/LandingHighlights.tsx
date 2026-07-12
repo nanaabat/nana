@@ -30,13 +30,13 @@ type Highlight = {
 export const HIGHLIGHTS: Highlight[] = [
   {
     id: "capture",
-    headline: "Every save becomes a moment.",
+    headline: "A save becomes a moment.",
     fine: "Captured on the timeline. Keep working",
   },
   {
     id: "collaborate",
     headline: "Work on the same file.",
-    explain: "Alex updates the file. You see it right away, in the same window.",
+    explain: "Alex updates the file. Their save can land on the same Chronicle you scrub.",
     fine: "No emailing files back and forth",
   },
   {
@@ -258,7 +258,7 @@ export function LandingHighlights() {
         <div className="esi-landing__section-intro">
           <LandingAppleLead
             strong="Get the highlights."
-            soft="Every save remembered. Work with your team, combine both updates when you're ready, restore any moment."
+            soft="Meaningful saves on one timeline. Work with your team, combine updates when you're ready, return to a moment you saved."
           />
         </div>
 
