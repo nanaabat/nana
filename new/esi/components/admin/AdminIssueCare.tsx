@@ -274,29 +274,36 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
       {panel === "testers" ? (
         <div className="esi-admin__grid">
           <div className="esi-admin__panel" style={{ gridColumn: "1 / -1" }}>
-            <table className="esi-admin-table" style={{ width: "100%", borderCollapse: "collapse" }}>
+            <div style={{ overflowX: "auto", width: "100%" }}>
+            <table
+              className="esi-admin-table"
+              style={{ width: "100%", minWidth: 960, borderCollapse: "separate", borderSpacing: 0 }}
+            >
               <thead>
                 <tr>
-                  <th align="left">Name</th>
-                  <th align="left">Email</th>
-                  <th align="left">Last active</th>
-                  <th align="left">Prompt / reports</th>
-                  <th align="left">Products 7d</th>
-                  <th align="right">Web 7d</th>
-                  <th align="left">Memory</th>
-                  <th align="right">Reports</th>
-                  <th align="left">Status</th>
-                  <th align="left">Actions</th>
+                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Name</th>
+                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Email</th>
+                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Last active</th>
+                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Prompt / reports</th>
+                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Usage 7d</th>
+                  <th align="right" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Reports</th>
+                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Status</th>
+                  <th align="left" style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {testers.map((t) => {
                   const open = expandedTester === t.requestId;
                   const silent = !t.reportsThisWeek && !t.lastCheckinAt;
-                  const memLabel = t.memorySaving
-                    ? `${t.vaultCount}v · ${t.commitCount}c · ${fmtBytes(t.storageBytes)}`
+                  const statusLabel = t.discontinuedAt
+                    ? "Discontinued"
+                    : silent
+                      ? "Silent"
+                      : "Active";
+                  const memShort = t.memorySaving
+                    ? `${t.vaultCount}v/${t.commitCount}c`
                     : t.identityLinked
-                      ? "not saving"
+                      ? "no mem"
                       : "unlinked";
                   return (
                     <Fragment key={t.requestId}>
@@ -309,8 +316,10 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                           setExpandedTester(open ? null : t.requestId)
                         }
                       >
-                        <td>{t.name || "—"}</td>
-                        <td>
+                        <td style={{ padding: "10px 12px", verticalAlign: "top" }}>
+                          {t.name || "—"}
+                        </td>
+                        <td style={{ padding: "10px 12px", verticalAlign: "top" }}>
                           <a
                             href={`/admin/application?q=${encodeURIComponent(t.email)}`}
                             onClick={(e) => e.stopPropagation()}
@@ -318,37 +327,67 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                             {t.email}
                           </a>
                         </td>
-                        <td style={{ fontSize: 12 }}>
+                        <td style={{ padding: "10px 12px", fontSize: 12, verticalAlign: "top", whiteSpace: "nowrap" }}>
                           {t.lastActiveAt ?
                             new Date(t.lastActiveAt).toLocaleString()
                           : "—"}
                         </td>
-                        <td style={{ fontSize: 12 }}>
+                        <td style={{ padding: "10px 12px", fontSize: 12, verticalAlign: "top" }}>
                           {t.lastPromptStage ?
                             `${t.lastPromptStage}${t.lastPromptAt ? ` · ${new Date(t.lastPromptAt).toLocaleDateString()}` : ""}`
                           : "no prompt yet"}
-                          {" · "}
-                          {t.reportsThisWeek} rpt/wk
-                          {t.reportsToday ? ` · ${t.reportsToday} today` : ""}
+                          <div style={{ opacity: 0.75, marginTop: 2 }}>
+                            {t.reportsThisWeek} rpt/wk
+                            {t.reportsToday ? ` · ${t.reportsToday} today` : ""}
+                          </div>
                         </td>
-                        <td style={{ fontSize: 11, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-                          {productLine(t.productViews7d)}
-                          <div style={{ opacity: 0.7, marginTop: 2 }}>
+                        <td
+                          style={{
+                            padding: "10px 12px",
+                            fontSize: 11,
+                            fontVariantNumeric: "tabular-nums",
+                            verticalAlign: "top",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          <div>{productLine(t.productViews7d)}</div>
+                          <div style={{ opacity: 0.75, marginTop: 2 }}>
+                            web {t.webViews7d ?? 0} · {memShort}
+                          </div>
+                          <div style={{ opacity: 0.65, marginTop: 2 }}>
                             Echo {t.echoConnects7d}c/{t.echoRecords7d}r · {t.moments7d}m
                           </div>
                         </td>
-                        <td align="right" style={{ fontSize: 12 }}>
-                          {t.webViews7d ?? 0}
-                        </td>
-                        <td style={{ fontSize: 12 }}>{memLabel}</td>
-                        <td align="right" style={{ minWidth: 56 }}>
+                        <td
+                          align="right"
+                          style={{
+                            padding: "10px 12px",
+                            verticalAlign: "top",
+                            whiteSpace: "nowrap",
+                            minWidth: 72,
+                          }}
+                        >
                           {t.reportCount}
                           {t.openCount ? ` (${t.openCount} open)` : ""}
                         </td>
-                        <td style={{ minWidth: 88 }}>
-                          {t.discontinuedAt ? "Discontinued" : silent ? "Silent" : "Active"}
+                        <td style={{ padding: "10px 12px", verticalAlign: "top" }}>
+                          <span
+                            style={{
+                              display: "inline-block",
+                              padding: "2px 8px",
+                              borderRadius: 4,
+                              border: "1px solid rgba(128,128,128,0.35)",
+                              fontSize: 12,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {statusLabel}
+                          </span>
                         </td>
-                        <td onClick={(e) => e.stopPropagation()}>
+                        <td
+                          style={{ padding: "10px 12px", verticalAlign: "top" }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           {!t.discontinuedAt ? (
                             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                               <button
@@ -379,7 +418,7 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                       </tr>
                       {open ? (
                         <tr>
-                          <td colSpan={10} style={{ padding: "0.85rem 1rem", fontSize: 13 }}>
+                          <td colSpan={8} style={{ padding: "0.85rem 1rem", fontSize: 13 }}>
                             <div
                               style={{
                                 display: "grid",
@@ -518,11 +557,14 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                 })}
                 {!testers.length ? (
                   <tr>
-                    <td colSpan={10}>No accepted testers yet.</td>
+                    <td colSpan={8} style={{ padding: "12px" }}>
+                      No accepted testers yet.
+                    </td>
                   </tr>
                 ) : null}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       ) : (
