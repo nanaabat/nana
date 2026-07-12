@@ -5,6 +5,10 @@ import { withApiHandler } from "@/lib/api/with-api-handler";
 import { logBookingEvent } from "@/lib/api/log-api-failure";
 import { verifyCareersBookToken } from "@/lib/careers/book-token";
 import {
+  consumeBearerToken,
+  isBearerTokenConsumed,
+} from "@/lib/security/consumed-bearer";
+import {
   attachCareersInterviewBooking,
   createCareersInterviewRound,
   getCareersApplicationById,
@@ -72,6 +76,13 @@ export const POST = withApiHandler("careers/interview-book", async (request) => 
     return jsonError(request, 403, {
       code: "invalid_book_token",
       message: "Invalid or missing booking token",
+    });
+  }
+
+  if (bookToken && tokenOk && (await isBearerTokenConsumed(bookToken))) {
+    return jsonError(request, 410, {
+      code: "book_token_used",
+      message: "This booking link was already used",
     });
   }
 
@@ -220,6 +231,20 @@ export const POST = withApiHandler("careers/interview-book", async (request) => 
     roundId,
     roundNumber,
   });
+
+  if (bookToken && verified) {
+    const consumed = await consumeBearerToken({
+      rawToken: bookToken,
+      purpose: "careers_interview_book",
+      expiresAtUnixSec: verified.exp,
+    });
+    if (!consumed.ok && consumed.reason === "already_consumed") {
+      return jsonError(request, 410, {
+        code: "book_token_used",
+        message: "This booking link was already used",
+      });
+    }
+  }
 
   logBookingEvent({
     route: "careers/interview-book",

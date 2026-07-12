@@ -1,7 +1,9 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { env } from "@/config/env";
-
-const FORM_TOKEN_TTL_SEC = 60 * 60 * 24; // 24 hours
+import {
+  bearerHmacSecret,
+  FORM_TOKEN_TTL_SEC,
+} from "@/lib/security/bearer-token-limits";
 
 export type IssueFormTokenPayload = {
   email: string;
@@ -9,14 +11,6 @@ export type IssueFormTokenPayload = {
   day?: string | null;
   exp: number;
 };
-
-function formSecret(): string | null {
-  // Prefer dedicated form secret; allow cron secret as secondary. Never fall back
-  // to service-role key material.
-  const s =
-    env.ESI_ISSUE_FORM_SECRET?.trim() || env.ESI_CRON_SECRET?.trim() || "";
-  return s || null;
-}
 
 function b64url(buf: Buffer | string): string {
   const b = typeof buf === "string" ? Buffer.from(buf, "utf8") : buf;
@@ -33,7 +27,7 @@ export function createIssueFormToken(input: {
   day?: string | null;
   ttlSec?: number;
 }): string | null {
-  const secret = formSecret();
+  const secret = bearerHmacSecret();
   if (!secret) return null;
   const payload: IssueFormTokenPayload = {
     email: input.email.trim().toLowerCase(),
@@ -47,7 +41,7 @@ export function createIssueFormToken(input: {
 }
 
 export function verifyIssueFormToken(token: string): IssueFormTokenPayload | null {
-  const secret = formSecret();
+  const secret = bearerHmacSecret();
   if (!secret || !token.includes(".")) return null;
   const [payloadB64, sig] = token.split(".");
   if (!payloadB64 || !sig) return null;

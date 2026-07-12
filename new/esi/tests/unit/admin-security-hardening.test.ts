@@ -20,7 +20,9 @@ describe("careers book token", () => {
       applicationId: "app-1",
       email: "hire@example.com",
       exp: expect.any(Number),
+      jti: expect.any(String),
     });
+    expect(verifyCareersBookToken(token!)!.jti.length).toBeGreaterThan(8);
     expect(verifyCareersBookToken(`${token}x`)).toBeNull();
   });
 });

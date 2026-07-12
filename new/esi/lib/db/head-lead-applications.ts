@@ -447,6 +447,8 @@ export async function markHeadLeadAgreementSigned(params: {
       agreement_version: params.agreementVersion?.trim() || null,
       agreement_signed_ip: params.ip?.trim() || null,
       agreement_signed_user_agent: params.userAgent?.trim().slice(0, 512) || null,
+      // One-time link: invalidate after successful sign.
+      agreement_sign_token: null,
       updated_at: now,
     })
     .eq("id", existing.id)
