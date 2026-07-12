@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EsiLogo } from "@/components/brand/EsiLogo";
-import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { isAccountPath } from "@/lib/workspace/nav";
 
@@ -111,8 +110,8 @@ type WorkspaceRailProps = {
 };
 
 /**
- * Main product rail (flat). Only Dashboard / Lounge / Admin leave this rail
- * into a folder sidebar with Back to Chronicle.
+ * Flat main product rail. Clicking Chronicle / Vault / Portfolio / Models / Dashboard /
+ * Lounge / Admin replaces this rail with that folder's options (same Dashboard pattern).
  */
 export function WorkspaceRail({
   userName,
@@ -129,9 +128,9 @@ export function WorkspaceRail({
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
-      <EsiHomeLink className="esi-workspace__rail-brand">
+      <Link href="/workspace" className="esi-workspace__rail-brand">
         <EsiLogo markOnly markSize={26} />
-      </EsiHomeLink>
+      </Link>
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">
         {PRIMARY.map((item) => {
