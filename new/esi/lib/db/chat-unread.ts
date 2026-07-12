@@ -53,21 +53,27 @@ export async function getBetaLoungeUnreadSummary(userEmail: string): Promise<Unr
   const by_feed: Record<string, number> = {};
 
   for (const kind of BETA_LOUNGE_KINDS) {
-    const n = await unreadForFeed(surface, me, kind, (k) => fetchBetaLoungeFeed(k));
+    const n = await unreadForFeed(surface, me, kind, (k) =>
+      fetchBetaLoungeFeed(k, undefined, { includeAuthorEmail: true })
+    );
     if (n > 0) by_feed[kind] = n;
   }
 
   const custom = await listBetaCustomChannels();
   for (const ch of custom) {
     const key = `custom:${ch.slug}`;
-    const n = await unreadForFeed(surface, me, key, (k) => fetchBetaLoungeFeed(k));
+    const n = await unreadForFeed(surface, me, key, (k) =>
+      fetchBetaLoungeFeed(k, undefined, { includeAuthorEmail: true })
+    );
     if (n > 0) by_feed[key] = n;
   }
 
   const dms = await listBetaDmThreadsForUser(me);
   for (const dm of dms) {
     const key = dmFeedKey(dm.id);
-    const n = await unreadForFeed(surface, me, key, (k) => fetchBetaLoungeFeed(k));
+    const n = await unreadForFeed(surface, me, key, (k) =>
+      fetchBetaLoungeFeed(k, undefined, { includeAuthorEmail: true })
+    );
     if (n > 0) by_feed[key] = n;
   }
 

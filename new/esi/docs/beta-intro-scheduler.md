@@ -13,11 +13,11 @@ Applicants on `/beta` pick an open slot from Esi’s built-in scheduler no Calen
 ## Env vars
 
 ```env
-ESI_ADMIN_EMAILS=nturkson@gsd.harvard.edu,turkson.nanaabaa@gmail.com
+ESI_ADMIN_EMAILS=host@example.com,cohost@example.com
 SUPABASE_SERVICE_ROLE_KEY=...
 
 # Optional defaults to ESI_ADMIN_EMAILS
-ESI_BETA_SCHEDULER_HOSTS=nturkson@gsd.harvard.edu,turkson.nanaabaa@gmail.com
+ESI_BETA_SCHEDULER_HOSTS=host@example.com,cohost@example.com
 
 # Optional tuning
 ESI_BETA_SCHEDULER_TIMEZONE=America/New_York

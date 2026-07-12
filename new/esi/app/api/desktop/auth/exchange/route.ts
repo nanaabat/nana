@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import { createSupabaseServerClient } from "@/lib/db/server";
+import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 
 function sha256Hex(input: string): string {
@@ -19,7 +19,13 @@ export async function POST(request: Request) {
   const exchangeKey = String(body.exchange_key);
   const exchangeKeyHash = normalizeDesktopExchangeKeyHash(sha256Hex(exchangeKey));
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabaseServiceRoleClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Desktop auth is not configured" },
+      { status: 503 }
+    );
+  }
 
   // We expect desktop_auth_requests to have been finalized already (browser signed in).
   const fetchWith = (includeRefresh: boolean) =>
@@ -44,10 +50,8 @@ export async function POST(request: Request) {
   }
 
   if (error) {
-    return NextResponse.json(
-      { error: "Failed to exchange desktop auth", details: error.message },
-      { status: 500 }
-    );
+    console.error("[desktop/auth/exchange] select failed", error.message);
+    return NextResponse.json({ error: "Failed to exchange desktop auth" }, { status: 500 });
   }
 
   const row = (data as
@@ -78,14 +82,42 @@ export async function POST(request: Request) {
     );
   }
 
-  const { error: updateError } = await supabase
-    .from("desktop_auth_requests")
-    .update({ status: "exchanged", exchanged_at: new Date().toISOString() })
-    .eq("id", row.id);
+  const accessToken = row.supabase_access_token;
+  const refreshToken = row.supabase_refresh_token ?? null;
+
+  const updateOnce = (clearRefresh: boolean) =>
+    supabase
+      .from("desktop_auth_requests")
+      .update(
+        clearRefresh
+          ? {
+              status: "exchanged",
+              exchanged_at: new Date().toISOString(),
+              supabase_access_token: null,
+              supabase_refresh_token: null,
+            }
+          : {
+              status: "exchanged",
+              exchanged_at: new Date().toISOString(),
+              supabase_access_token: null,
+            }
+      )
+      .eq("id", row.id);
+
+  let { error: updateError } = await updateOnce(true);
+  const updateErrorMessage = String(updateError?.message || "");
+  const updateMissingRefreshColumn =
+    Boolean(updateErrorMessage) &&
+    /supabase_refresh_token/i.test(updateErrorMessage) &&
+    /(column|schema cache|does not exist|relation)/i.test(updateErrorMessage);
+  if (updateMissingRefreshColumn) {
+    ({ error: updateError } = await updateOnce(false));
+  }
 
   if (updateError) {
+    console.error("[desktop/auth/exchange] update failed", updateError.message);
     return NextResponse.json(
-      { error: "Failed to finalize desktop auth exchange", details: updateError.message },
+      { error: "Failed to finalize desktop auth exchange" },
       { status: 500 }
     );
   }
@@ -93,10 +125,9 @@ export async function POST(request: Request) {
   // Desktop uses access token in `Authorization: Bearer <token>`; refresh token is stored locally
   // to renew JWTs via POST /api/desktop/auth/refresh (see route next to this file).
   return NextResponse.json({
-    token: row.supabase_access_token,
-    refresh_token: row.supabase_refresh_token ?? null,
+    token: accessToken,
+    refresh_token: refreshToken,
     token_type: "Bearer",
     user_id: row.user_id,
   });
 }
-

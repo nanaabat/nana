@@ -55,7 +55,7 @@ export async function POST(request: Request) {
       id: result.booking.id,
       startsAt: result.booking.starts_at,
       endsAt: result.booking.ends_at,
-      hostEmail: result.booking.host_email,
+      hostName: "Esi Team",
     },
   });
 }

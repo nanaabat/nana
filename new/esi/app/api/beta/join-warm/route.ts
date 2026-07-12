@@ -301,7 +301,6 @@ export async function POST(request: Request) {
         return jsonError(request, 502, {
           code: "db_error",
           message: "Could not save your application. Pick your time again if needed, then retry.",
-          details: inserted.detail,
         });
       }
       console.error(
@@ -343,7 +342,6 @@ export async function POST(request: Request) {
         return jsonError(request, 502, {
           code: "db_error",
           message: "Could not save your application. Pick your time again if needed, then retry.",
-          details: codeReq.detail,
         });
       }
     }
@@ -385,7 +383,6 @@ export async function POST(request: Request) {
     return jsonError(request, 500, {
       code: "server_error",
       message: "Something went wrong submitting your application. Please try again.",
-      details: err instanceof Error ? err.message : undefined,
     });
   }
 }
