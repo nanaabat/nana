@@ -12,9 +12,13 @@ type Props = {
 
 type ViewMode = "month" | "week" | "day";
 
-const KIND_FILTERS: { id: InHouseBookingKind | "all" | "beta"; label: string }[] = [
+const KIND_FILTERS: {
+  id: InHouseBookingKind | "all" | "beta";
+  label: string;
+}[] = [
   { id: "all", label: "All" },
   { id: "beta", label: "Beta intros" },
+  { id: "test_station", label: "Testing station" },
   { id: "sales_demo", label: "Sales" },
   { id: "office", label: "Office" },
   { id: "careers_interview", label: "Careers" },
@@ -75,7 +79,10 @@ function startOfWeek(d: Date): Date {
   return x;
 }
 
-function kindClass(kind: string): string {
+function kindClass(kind: string, stationStatus?: string | null): string {
+  if (kind === "test_station") {
+    return stationStatus === "done" ? "is-test-done" : "is-test-station";
+  }
   if (kind === "sales_demo") return "is-sales";
   if (kind === "office") return "is-office";
   if (kind === "careers_interview" || kind === "head_lead_screen") return "is-careers";
@@ -216,6 +223,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
   const dayTodos = useMemo(() => {
     const items: { bookingId: string; label: string; done: boolean; eventLabel: string }[] = [];
     for (const ev of dayEvents) {
+      if (ev.kind === "test_station") continue;
       for (const c of ev.prep.checklist) {
         items.push({
           bookingId: ev.id,
@@ -238,7 +246,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
 
   async function toggleTodo(bookingId: string, label: string) {
     const ev = events.find((e) => e.id === bookingId);
-    if (!ev) return;
+    if (!ev || ev.kind === "test_station") return;
     const checklist: PrepChecklistItem[] = ev.prep.checklist.map((c) =>
       c.label === label ? { ...c, done: !c.done } : c,
     );
@@ -383,7 +391,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                         {dayEvs.slice(0, 4).map((ev) => (
                           <span
                             key={ev.id}
-                            className={`esi-admin-cal__dot ${kindClass(ev.kind)}`}
+                            className={`esi-admin-cal__dot ${kindClass(ev.kind, ev.testStationStatus)}`}
                             title={ev.kindLabel}
                           />
                         ))}
@@ -427,7 +435,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                             <li key={ev.id}>
                               <button
                                 type="button"
-                                className={`esi-admin-cal__event ${kindClass(ev.kind)}${
+                                className={`esi-admin-cal__event ${kindClass(ev.kind, ev.testStationStatus)}${
                                   selectedId === ev.id ? " is-selected" : ""
                                 }`}
                                 onClick={() => setSelectedId(ev.id)}
@@ -468,7 +476,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                         <li key={ev.id}>
                           <button
                             type="button"
-                            className={`esi-admin-cal__event ${kindClass(ev.kind)}${
+                            className={`esi-admin-cal__event ${kindClass(ev.kind, ev.testStationStatus)}${
                               selectedId === ev.id ? " is-selected" : ""
                             }`}
                             onClick={() => setSelectedId(ev.id)}
@@ -479,7 +487,17 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                             <span className="esi-admin-cal__event-title">
                               {ev.kindLabel} · {ev.member_email}
                             </span>
-                            <span className="esi-admin-cal__event-host">Host {ev.host_email}</span>
+                            {ev.kind === "test_station" ? (
+                              <span className="esi-admin-cal__event-host">
+                                {ev.testStationStatus === "done"
+                                  ? "Marked done"
+                                  : "Overlap OK · awaiting mark done"}
+                              </span>
+                            ) : (
+                              <span className="esi-admin-cal__event-host">
+                                Host {ev.host_email}
+                              </span>
+                            )}
                           </button>
                         </li>
                       ))
@@ -525,7 +543,11 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                 <p className="esi-admin-cal__detail-meta">
                   {formatTime(selected.starts_at)} · {selected.member_email}
                   <br />
-                  Host {selected.host_email}
+                  {selected.kind === "test_station"
+                    ? selected.testStationStatus === "done"
+                      ? "Tester marked this block done"
+                      : "Overlap allowed · waiting for mark-done from email"
+                    : `Host ${selected.host_email}`}
                 </p>
                 {selected.prep.member_context.sales_company ||
                 selected.prep.member_context.sales_topic ? (
@@ -556,7 +578,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                         <input
                           type="checkbox"
                           checked={c.done}
-                          disabled={busy}
+                          disabled={busy || selected.kind === "test_station"}
                           onChange={() => void toggleTodo(selected.id, c.label)}
                         />
                         <span>{c.label}</span>

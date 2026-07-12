@@ -11,11 +11,17 @@ import {
   getOrCreateHostCalendarToken,
   isSchedulerHost,
 } from "@/lib/beta/host-calendar";
+import {
+  expandTestStationSessions,
+  listActiveTestersForStation,
+  listTestStationMarks,
+} from "@/lib/beta/test-station";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getSalesInquiryByBookingId } from "@/lib/db/sales-inquiries";
+import { etParts } from "@/lib/issues/et-time";
 import { getBetaIntroSchedulerConfig } from "@/lib/scheduling/beta-intro-config";
 
-export type InHouseBookingKind = PrepBookingKind;
+export type InHouseBookingKind = PrepBookingKind | "test_station";
 
 export type InHouseCalendarEvent = {
   id: string;
@@ -26,6 +32,8 @@ export type InHouseCalendarEvent = {
   host_email: string;
   member_email: string;
   status: string;
+  /** Testing station only: scheduled vs marked done (color). */
+  testStationStatus?: "scheduled" | "done";
   prep: {
     checklist: PrepChecklistItem[];
     host_notes: string;
@@ -33,7 +41,7 @@ export type InHouseCalendarEvent = {
   };
 };
 
-function parseKind(raw: unknown): InHouseBookingKind {
+function parseKind(raw: unknown): PrepBookingKind {
   return prepKindFromBookingKind(String(raw ?? "intro"));
 }
 
@@ -45,6 +53,38 @@ export async function listInHouseCalendarEvents(params: {
   from: string;
   to: string;
   kinds?: InHouseBookingKind[];
+}): Promise<InHouseCalendarEvent[]> {
+  const kindFilter = params.kinds?.length ? new Set(params.kinds) : null;
+  const includeMeetings =
+    !kindFilter ||
+    [...kindFilter].some((k) => k !== "test_station");
+  const includeTestStation =
+    !kindFilter || kindFilter.has("test_station");
+
+  const meetings = includeMeetings
+    ? await listMeetingCalendarEvents({
+        from: params.from,
+        to: params.to,
+        kinds: params.kinds?.filter((k) => k !== "test_station"),
+      })
+    : [];
+
+  const station = includeTestStation
+    ? await listTestingStationCalendarEvents({
+        from: params.from,
+        to: params.to,
+      })
+    : [];
+
+  return [...meetings, ...station].sort((a, b) =>
+    a.starts_at.localeCompare(b.starts_at),
+  );
+}
+
+async function listMeetingCalendarEvents(params: {
+  from: string;
+  to: string;
+  kinds?: PrepBookingKind[];
 }): Promise<InHouseCalendarEvent[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
@@ -90,9 +130,62 @@ export async function listInHouseCalendarEvents(params: {
   return buildInHouseEvents(active, params.kinds);
 }
 
+async function listTestingStationCalendarEvents(params: {
+  from: string;
+  to: string;
+}): Promise<InHouseCalendarEvent[]> {
+  const fromParts = etParts(new Date(params.from));
+  const toParts = etParts(new Date(params.to));
+  const [testers, marks] = await Promise.all([
+    listActiveTestersForStation(),
+    listTestStationMarks({
+      fromDate: fromParts.dateStr,
+      toDate: toParts.dateStr,
+    }),
+  ]);
+  const sessions = expandTestStationSessions({
+    testers,
+    fromIso: params.from,
+    toIso: params.to,
+    marks,
+  });
+
+  return sessions.map((s) => ({
+    id: s.id,
+    kind: "test_station" as const,
+    kindLabel: s.done ? "Testing station · done" : "Testing station",
+    starts_at: s.startsAt,
+    ends_at: s.endsAt,
+    host_email: "testing-station@tryesi.com",
+    member_email: s.email,
+    status: s.done ? "done" : "scheduled",
+    testStationStatus: s.done ? ("done" as const) : ("scheduled" as const),
+    prep: {
+      checklist: [
+        {
+          id: "mark-done",
+          label: s.done
+            ? "Tester marked this block done"
+            : "Waiting for tester to mark done from email",
+          done: s.done,
+        },
+      ],
+      host_notes: "",
+      member_context: {
+        email: s.email,
+        name: s.name,
+        et_date: s.etDate,
+        hour: s.hour,
+        beta_request_id: s.betaRequestId,
+        overlap_ok: true,
+      },
+    },
+  }));
+}
+
 async function buildInHouseEvents(
   rows: Array<Record<string, unknown>>,
-  kinds?: InHouseBookingKind[],
+  kinds?: PrepBookingKind[],
 ): Promise<InHouseCalendarEvent[]> {
   const kindFilter = kinds?.length ? new Set(kinds) : null;
   const filtered = rows.filter((row) => {
@@ -144,7 +237,7 @@ async function buildInHouseEvents(
 
 async function getOrCreateInHousePrep(booking: {
   id: string;
-  kind: InHouseBookingKind;
+  kind: PrepBookingKind;
   host_email: string;
   member_email: string;
 }): Promise<{
@@ -216,7 +309,7 @@ async function getOrCreateInHousePrep(booking: {
 
 async function buildContextForKind(booking: {
   id: string;
-  kind: InHouseBookingKind;
+  kind: PrepBookingKind;
   member_email: string;
 }): Promise<Record<string, unknown>> {
   if (booking.kind === "sales_demo") {
