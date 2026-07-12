@@ -92,6 +92,11 @@ function applyEsiTheme(
 export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  const pathWithSearch =
+    request.nextUrl.search && request.nextUrl.search !== "?"
+      ? `${request.nextUrl.pathname}${request.nextUrl.search}`
+      : request.nextUrl.pathname;
+  requestHeaders.set("x-esi-next", pathWithSearch);
 
   const response = NextResponse.next({
     request: { headers: requestHeaders },
@@ -116,14 +121,14 @@ export async function proxy(request: NextRequest) {
           return NextResponse.redirect(new URL("/admin-preview-denied", request.url));
         } else if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
           const login = new URL("/login", request.url);
-          login.searchParams.set("next", pathname);
+          login.searchParams.set("next", pathWithSearch);
           return NextResponse.redirect(login);
         }
-        } else if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
-          const login = new URL("/login", request.url);
-          login.searchParams.set("next", pathname);
-          return NextResponse.redirect(login);
-        }
+      } else if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+        const login = new URL("/login", request.url);
+        login.searchParams.set("next", pathWithSearch);
+        return NextResponse.redirect(login);
+      }
     } catch {
       // fall through
     }
@@ -172,7 +177,7 @@ export async function proxy(request: NextRequest) {
         const returning = isReturningVisitor(
           request.cookies.get(RETURNING_VISITOR_COOKIE)?.value,
         );
-        const authPath = authEntryPath(pathname, returning);
+        const authPath = authEntryPath(pathWithSearch, returning);
         return NextResponse.redirect(new URL(authPath, request.url));
       }
 
@@ -195,7 +200,7 @@ export async function proxy(request: NextRequest) {
       const returning = isReturningVisitor(
         request.cookies.get(RETURNING_VISITOR_COOKIE)?.value
       );
-      const authPath = authEntryPath(pathname, returning);
+      const authPath = authEntryPath(pathWithSearch, returning);
       return NextResponse.redirect(new URL(authPath, request.url));
     }
 
@@ -238,6 +243,7 @@ export const config = {
     "/billing",
     "/settings",
     "/admin",
+    "/admin/:path*",
     "/finance",
     "/q8n4x2",
     "/beta-lounge",
