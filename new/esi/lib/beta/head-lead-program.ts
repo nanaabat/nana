@@ -6,6 +6,20 @@ export const HEAD_LEAD_PAY_AT_FULL_POD = HEAD_LEAD_PAY_PER_RECRUIT * HEAD_LEAD_P
 export const MEMBER_PRICE = 20;
 export const ESI_SHARE = MEMBER_PRICE - HEAD_LEAD_PAY_PER_RECRUIT;
 
+/** Max contracted Head Leads (HBL-01 … HBL-10). */
+export const HEAD_LEAD_SEATS = 10;
+/** Invite codes seeded per accepted lead (one per pod seat). */
+export const HEAD_LEAD_CODE_BATCH_SIZE = HEAD_LEAD_POD_SIZE;
+export const HEAD_LEAD_COHORT_PREFIX = "HBL";
+
+export function formatHeadLeadCohort(index: number): string {
+  return `${HEAD_LEAD_COHORT_PREFIX}-${String(index).padStart(2, "0")}`;
+}
+
+export function listHeadLeadCohortIds(seats = HEAD_LEAD_SEATS): string[] {
+  return Array.from({ length: seats }, (_, i) => formatHeadLeadCohort(i + 1));
+}
+
 export const headLeadProgram = {
   slug: "head-beta-lead",
   title: "Head Beta Lead",

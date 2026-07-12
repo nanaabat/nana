@@ -262,9 +262,13 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
           </p>
         ) : null}
         <p className="esi-admin__panel-note">
-          Seed invite codes with matching <code>cohort_id</code> (e.g. HBL-01-001). Attribution
-          flows from checkout → <code>user_subscriptions.invite_code_id</code>. Resend contracts
-          from <strong>Beta program → Legal</strong>.
+          Accepting a Head Lead in{" "}
+          <a href="/admin/application?lane=head_lead">Applications</a> creates the roster, seeds{" "}
+          <code>HBL-01</code>…<code>HBL-10</code> invite codes (100 each), and emails the contract.
+          Manual create below is for edge cases — match <code>cohort_id</code> so attribution stays
+          correct. Attribution flows from checkout →{" "}
+          <code>user_subscriptions.invite_code_id</code>. Resend contracts from{" "}
+          <strong>Beta program → Legal</strong>.
         </p>
       </section>
 

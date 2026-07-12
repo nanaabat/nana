@@ -381,3 +381,108 @@ export async function countAvailableInviteCodes(cohortId?: string | null): Promi
 
   return ids.filter((id) => !assignedSet.has(id)).length;
 }
+
+/** Crockford Base32 (no I/L/O/U) — matches scripts/generate-beta-invite-codes.mjs */
+const INVITE_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+function randomInviteSegment(length: number): string {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += INVITE_CODE_ALPHABET[bytes[i]! % INVITE_CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+export function generatePoolInviteCodeString(): string {
+  return `ESI-${randomInviteSegment(5)}-${randomInviteSegment(5)}-${randomInviteSegment(5)}`;
+}
+
+/**
+ * Insert unused single-use invite codes for a Head Lead (or other) cohort.
+ * Codes use the same ESI-XXXXX-XXXXX-XXXXX format as the paid beta pool.
+ */
+export async function seedInviteCodesForCohort(params: {
+  cohortId: string;
+  count: number;
+  note?: string | null;
+}): Promise<
+  | { ok: true; codes: string[] }
+  | { ok: false; detail: string }
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, detail: "not_configured" };
+
+  const cohort = params.cohortId.trim().toUpperCase();
+  const count = Math.max(1, Math.min(500, Math.floor(params.count)));
+  if (!cohort) return { ok: false, detail: "cohort_required" };
+
+  const codes: string[] = [];
+  const seen = new Set<string>();
+  let guard = 0;
+  while (codes.length < count && guard < count * 40) {
+    guard += 1;
+    const code = generatePoolInviteCodeString();
+    if (seen.has(code)) continue;
+    seen.add(code);
+    codes.push(code);
+  }
+  if (codes.length < count) {
+    return { ok: false, detail: "could_not_generate_unique_codes" };
+  }
+
+  const note = params.note?.trim() || `Cohort ${cohort}`;
+  const rows = codes.map((code) => ({
+    code,
+    cohort_id: cohort,
+    note,
+    complimentary: false,
+    reusable: false,
+  }));
+
+  // Insert in chunks to stay under payload limits.
+  const chunkSize = 50;
+  const inserted: string[] = [];
+  for (let i = 0; i < rows.length; i += chunkSize) {
+    const chunk = rows.slice(i, i + chunkSize);
+    const { data, error } = await admin.from("invite_codes").insert(chunk).select("code");
+    if (error) {
+      // Retry chunk one-by-one on unique conflicts.
+      if (/duplicate|unique/i.test(error.message)) {
+        for (const row of chunk) {
+          const { data: one, error: oneErr } = await admin
+            .from("invite_codes")
+            .insert(row)
+            .select("code")
+            .maybeSingle();
+          if (oneErr) {
+            // Generate a fresh code and retry once.
+            const alt = { ...row, code: generatePoolInviteCodeString() };
+            const { data: altRow, error: altErr } = await admin
+              .from("invite_codes")
+              .insert(alt)
+              .select("code")
+              .maybeSingle();
+            if (altErr || !altRow) {
+              return {
+                ok: false,
+                detail: altErr?.message ?? oneErr.message,
+              };
+            }
+            inserted.push(String(altRow.code));
+          } else if (one) {
+            inserted.push(String(one.code));
+          }
+        }
+        continue;
+      }
+      return { ok: false, detail: error.message };
+    }
+    for (const row of data ?? []) {
+      inserted.push(String((row as { code: string }).code));
+    }
+  }
+
+  return { ok: true, codes: inserted };
+}

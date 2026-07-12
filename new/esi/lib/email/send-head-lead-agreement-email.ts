@@ -20,6 +20,8 @@ export type HeadLeadAgreementEmailInput = {
   name: string;
   cohortId?: string | null;
   payoutPolicy?: "as_you_go" | "pod_complete" | string | null;
+  /** When set, mention how many invite codes were seeded for this lead. */
+  codesSeeded?: number | null;
 };
 
 export async function sendHeadLeadAgreementEmail(input: HeadLeadAgreementEmailInput) {
@@ -34,6 +36,10 @@ export async function sendHeadLeadAgreementEmail(input: HeadLeadAgreementEmailIn
       : input.payoutPolicy === "as_you_go"
         ? "As you go — pay each month accrued"
         : null;
+  const codesLine =
+    typeof input.codesSeeded === "number" && input.codesSeeded > 0
+      ? `\nInvite codes ready: ${input.codesSeeded} (sent in a separate email / available from admin).`
+      : "";
 
   const text = withEmailSocialText(`${HEAD_LEAD_AGREEMENT.title}
 
@@ -48,7 +54,7 @@ ${HEAD_LEAD_AGREEMENT.summary}
 Full Head Lead contract: ${contractUrl}
 Beta Program Agreement (also applies): ${betaUrl}
 Lead portal: ${portalUrl}
-${cohort ? `\nYour cohort: ${cohort}` : ""}${policy ? `\nPayout policy: ${policy}` : ""}
+${cohort ? `\nYour cohort: ${cohort}` : ""}${policy ? `\nPayout policy: ${policy}` : ""}${codesLine}
 
 Key terms:
 - Independent contractor (not an employee). You handle your own taxes.
@@ -67,8 +73,12 @@ admin@tryesi.com`);
   <p style="margin:0 0 16px;">We are glad to have you as a Head Beta Lead for ${escHtml(COMPANY_DBA)} (${escHtml(COMPANY_LEGAL_NAME)}). Please read and keep your contract. Continuing as a Lead after this email constitutes acceptance.</p>
   <p style="margin:0 0 16px;">${escHtml(HEAD_LEAD_AGREEMENT.summary)}</p>
   ${
-    cohort || policy
-      ? `<p style="margin:0 0 16px;">${cohort ? `<strong>Cohort:</strong> ${escHtml(cohort)}` : ""}${cohort && policy ? "<br/>" : ""}${policy ? `<strong>Payout policy:</strong> ${escHtml(policy)}` : ""}</p>`
+    cohort || policy || (typeof input.codesSeeded === "number" && input.codesSeeded > 0)
+      ? `<p style="margin:0 0 16px;">${cohort ? `<strong>Cohort:</strong> ${escHtml(cohort)}` : ""}${cohort && policy ? "<br/>" : ""}${policy ? `<strong>Payout policy:</strong> ${escHtml(policy)}` : ""}${
+          typeof input.codesSeeded === "number" && input.codesSeeded > 0
+            ? `${cohort || policy ? "<br/>" : ""}<strong>Invite codes:</strong> ${input.codesSeeded} seeded for your pod`
+            : ""
+        }</p>`
       : ""
   }
   <p style="margin:0 0 16px;">${emailCta(contractUrl, "Read Head Lead contract →")}</p>
