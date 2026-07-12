@@ -12,8 +12,14 @@ import {
   resolveLoginDestination,
   sanitizeLoginNext,
 } from "@/lib/auth/login-next-cookie";
+import {
+  DESKTOP_EXCHANGE_COOKIE,
+  desktopExchangeCookieOptions,
+  isDesktopExchangeCookieSecure,
+} from "@/lib/desktop/exchange-cookie";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
+import { env } from "@/config/env";
 
 /**
  * Sign-in page for returning members. New visitors: use /signup or /begin.
@@ -52,13 +58,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   if (pendingDesktop) {
     const cookieStore = await cookies();
-    cookieStore.set("esi_desktop_exchange_key_hash", desktopExchangeKeyHash, {
-      path: "/",
-      maxAge: 30 * 60,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      httpOnly: true,
-    });
+    cookieStore.set(
+      DESKTOP_EXCHANGE_COOKIE,
+      desktopExchangeKeyHash,
+      desktopExchangeCookieOptions(isDesktopExchangeCookieSecure(env.NEXT_PUBLIC_APP_URL)),
+    );
   }
 
   const returning = await readReturningVisitor();

@@ -9,6 +9,7 @@ import type { User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
+import { DESKTOP_EXCHANGE_COOKIE } from "@/lib/desktop/exchange-cookie";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { ensureProfileForUser, getProfileByUserId } from "@/lib/db/profiles";
 import {
@@ -145,7 +146,7 @@ export async function GET(request: Request) {
           }
         }
 
-        const raw = cookieStore.get("esi_desktop_exchange_key_hash")?.value ?? null;
+        const raw = cookieStore.get(DESKTOP_EXCHANGE_COOKIE)?.value ?? null;
         let desktopExchangeKeyHash: string | null = null;
         if (raw) {
           try {
@@ -156,7 +157,7 @@ export async function GET(request: Request) {
         }
 
         if (desktopExchangeKeyHash) {
-          cookieStore.delete("esi_desktop_exchange_key_hash");
+          cookieStore.delete(DESKTOP_EXCHANGE_COOKIE);
           // Require explicit confirm — do not auto-bind tokens from a stuffed cookie/query.
           const normalized = normalizeDesktopExchangeKeyHash(desktopExchangeKeyHash);
           return NextResponse.redirect(

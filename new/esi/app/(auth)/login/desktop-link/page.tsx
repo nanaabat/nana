@@ -4,8 +4,14 @@ import { cookies } from "next/headers";
 import { LoginShell } from "@/components/auth/LoginShell";
 import { DesktopLinkConfirm } from "@/components/auth/DesktopLinkConfirm";
 import { getCurrentUser } from "@/lib/auth/session";
+import {
+  DESKTOP_EXCHANGE_COOKIE,
+  desktopExchangeCookieOptions,
+  isDesktopExchangeCookieSecure,
+} from "@/lib/desktop/exchange-cookie";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
+import { env } from "@/config/env";
 
 type Props = {
   searchParams: Promise<{ exchange_key_hash?: string }>;
@@ -43,13 +49,11 @@ export default async function DesktopLinkPage({ searchParams }: Props) {
   }
 
   const cookieStore = await cookies();
-  cookieStore.set("esi_desktop_exchange_key_hash", hash, {
-    path: "/",
-    maxAge: 30 * 60,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    httpOnly: true,
-  });
+  cookieStore.set(
+    DESKTOP_EXCHANGE_COOKIE,
+    hash,
+    desktopExchangeCookieOptions(isDesktopExchangeCookieSecure(env.NEXT_PUBLIC_APP_URL)),
+  );
 
   return (
     <div className="esi-auth-page">

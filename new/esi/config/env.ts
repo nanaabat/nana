@@ -121,4 +121,13 @@ export const env = {
    * Keep unset on preview so testers are not emailed from non-prod.
    */
   ESI_ISSUE_PROMPTS_ENABLED: getEnv("ESI_ISSUE_PROMPTS_ENABLED"),
+  /**
+   * "1" enables Chronicle AI (LLM Ask / RAG). Default off — Desktop Ask stays keyword help.
+   * Do not enable until prompt/data isolation and tool allowlists are reviewed.
+   */
+  ESI_CHRONICLE_AI_ENABLED: getEnv("ESI_CHRONICLE_AI_ENABLED"),
+  /**
+   * "1" allows training/fine-tune ingest of user content. Keep unset; requires AI enabled + consent.
+   */
+  ESI_CHRONICLE_TRAINING_INGEST: getEnv("ESI_CHRONICLE_TRAINING_INGEST"),
 };
