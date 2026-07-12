@@ -293,48 +293,50 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
       </header>
 
       <div className="esi-admin-cal__toolbar">
-        <div className="esi-admin-cal__nav">
-          <button type="button" className="esi-admin__refresh" onClick={() => shiftCursor(-1)}>
-            ←
-          </button>
-          <button
-            type="button"
-            className="esi-admin__refresh"
-            onClick={() => setCursor(new Date())}
-          >
-            Today
-          </button>
-          <button type="button" className="esi-admin__refresh" onClick={() => shiftCursor(1)}>
-            →
-          </button>
-          <strong className="esi-admin-cal__cursor-label">
-            {view === "day"
-              ? formatDayHeading(cursor)
-              : cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-          </strong>
+        <div className="esi-admin-cal__toolbar-row">
+          <div className="esi-admin-cal__nav">
+            <button type="button" className="esi-admin__refresh" onClick={() => shiftCursor(-1)}>
+              ←
+            </button>
+            <button
+              type="button"
+              className="esi-admin__refresh"
+              onClick={() => setCursor(new Date())}
+            >
+              Today
+            </button>
+            <button type="button" className="esi-admin__refresh" onClick={() => shiftCursor(1)}>
+              →
+            </button>
+            <strong className="esi-admin-cal__cursor-label">
+              {view === "day"
+                ? formatDayHeading(cursor)
+                : cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+            </strong>
+          </div>
         </div>
-        <div className="esi-admin-cal__views" role="tablist" aria-label="Calendar view">
+        <div className="esi-admin-cal__toolbar-row" role="tablist" aria-label="Calendar view">
           {(["month", "week", "day"] as const).map((id) => (
             <button
               key={id}
               type="button"
               role="tab"
               aria-selected={view === id}
-              className={`esi-admin-mail__filter${view === id ? " is-active" : ""}`}
+              className={`esi-admin-cal__chip${view === id ? " is-active" : ""}`}
               onClick={() => setView(id)}
             >
               {id[0]!.toUpperCase() + id.slice(1)}
             </button>
           ))}
         </div>
-        <div className="esi-admin-cal__kinds" role="tablist" aria-label="Meeting kinds">
+        <div className="esi-admin-cal__toolbar-row" role="tablist" aria-label="Meeting kinds">
           {KIND_FILTERS.map((k) => (
             <button
               key={k.id}
               type="button"
               role="tab"
               aria-selected={kindFilter === k.id}
-              className={`esi-admin-mail__filter${kindFilter === k.id ? " is-active" : ""}`}
+              className={`esi-admin-cal__chip${kindFilter === k.id ? " is-active" : ""}`}
               onClick={() => setKindFilter(k.id)}
             >
               {k.label}
@@ -516,7 +518,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
 
           <aside className="esi-admin-cal__detail">
             {!selected ? (
-              <p className="esi-admin__lede">Select a meeting to see prep and context.</p>
+              <p className="esi-admin-cal__empty">Select a meeting to see prep and context.</p>
             ) : (
               <>
                 <h3 className="esi-admin-cal__section-title">{selected.kindLabel}</h3>
