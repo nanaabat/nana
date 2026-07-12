@@ -12,7 +12,8 @@ This is the single map of how company money moves through Esi: what to think abo
 
 | Surface | URL | Job |
 |---------|-----|-----|
-| **Admin OS strip** | `/admin` (every tab, if you have `company_finance`) | At-a-glance burn, runway, open dues, Resend (and other due vendors). Link out to ledger. |
+| **Portfolio dashboard strip** | `/dashboard` (admins with `company_finance` only) | Same burn/runway/dues glance on the main app dashboard. Regular users never see it (server-gated). |
+| **Admin OS strip** | `/admin` (every tab, if you have `company_finance`) | Same strip inside the internal console. Link out to ledger. |
 | **Ops ledger** | `/q8n4x2` (legacy `/finance` redirects here) | Full CRUD: expenses, revenue, fundraising, receipts, seed-prep seed/refresh. |
 | **Beta program overview** | `/admin?tab=beta_program` | *Program* unit economics (MRR, lead share) — **not** company OPEX. Payroll still posts into the ledger when marked paid. |
 
@@ -165,12 +166,12 @@ Styles: strip uses `esi-admin__stats` / `esi-admin-stat` in `admin-analytics.css
 5. When card/Venmo charges: set `paid`, paste receipt URL or upload.
 6. OS strip shows vendor under **Due vendors** until paid.
 
-### UC-2 — Glance burn on Admin OS without opening ledger
+### UC-2 — Glance burn on dashboard / Admin OS without opening ledger
 
 1. Sign in as admin with `company_finance`.
-2. Open `/admin` (any tab).
-3. Strip loads `GET /api/finance?view=summary`.
-4. Click **Open ledger →** for CRUD.
+2. Open `/dashboard` or `/admin` (any tab).
+3. Strip loads `GET /api/finance?view=summary` (403 if capability missing — UI never mounts for non-admins).
+4. Click **Open ledger →** for CRUD (dashboard also links **Admin OS →**).
 
 ### UC-3 — Monthly OPEX rollover
 
