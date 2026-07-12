@@ -1,24 +1,22 @@
 # Performance console — architecture
 
 **Route:** `/admin/performance`  
-**Migration:** `20260715180000_performance_console.sql`  
-**Framework code:** `lib/performance/frameworks.ts` (laws = product rules; version in git)
+**Migrations:** `20260715180000_performance_console.sql`, `20260715200000_performance_calibration.sql`  
+**Framework code:** `lib/performance/frameworks.ts` (laws + ladder version in git)
 
 ## Why this exists
 
-People Ops deferred performance reviews. Testers need a clear path from contribution → **future pricing discount**. Founders and advisors need the same discipline VCs will diligence. This console is the system of record for **cycles, written packets, checklists, bands, and tester discount entitlements**.
+People Ops needs a system of record for **cycles, written packets, checklists, calibration, bands, and tester discount entitlements**. Reviews are Esi-owned — the product enforces the workflow, not vibes.
 
-## Big-tech patterns → Esi laws
+## Operating system (enforced)
 
-| Pattern | Inspiration | Esi law |
-|---------|-------------|---------|
-| OKRs + few objectives | Google | Impact over activity; employee goals are 1–3 |
-| Written narratives | Amazon | Written evidence every cycle |
-| Calibration | Google / Meta | Second reader before bands stick |
-| Hard outputs | Tesla | First-principles artifacts (ship, bugs, cash) |
-| Transparent rewards | Esi | Tester discount ladder is published + versioned |
-
-We do **not** copy Meta stack-rank rituals or Amazon LP text verbatim. Rubrics are Esi-owned.
+| Law | What the product does |
+|-----|------------------------|
+| Impact over activity | Packet prompts ask for outcomes / hard artifacts, not activity lists |
+| Written evidence | Required narrative fields before calibration |
+| Calibrate before labels stick | Bands stay provisional until a second-reader email is recorded (must differ from author) |
+| First-principles outputs | Checklists prefer ship logs, reproducible bugs, signed docs, finance glance |
+| No surprise rewards | Tester discounts map to published ladder `TESTER_DISCOUNT_LADDER_VERSION`; entitlements only after calibration |
 
 ## Subject lenses
 
@@ -37,18 +35,20 @@ engagement + reports + hours
         ↓
 deriveTesterBand()  (suggest) / admin override
         ↓
-PerformanceBand
+PerformanceBand (provisional)
+        ↓
+written packet + checklist + second reader
+        ↓
+calibrated = true
         ↓
 TESTER_DISCOUNT_LADDER → discount_percent
         ↓
-esi_performance_reviews.discount_percent
-        ↓ (optional “record entitlement”)
-esi_tester_discount_entitlements (earned)
+esi_tester_discount_entitlements (earned, ladder_version stamped)
         ↓ (future)
 Stripe / checkout coupon when GA offer is confirmed in writing
 ```
 
-Ladder v1 (`2026-07-v1`):
+Ladder `2026-07-v1`:
 
 | Band | Discount |
 |------|----------|
@@ -57,18 +57,20 @@ Ladder v1 (`2026-07-v1`):
 | strong | 15% |
 | exceptional | 25% |
 
-**Not live billing yet.** Public copy already says early offers are confirmed in writing (`betaDiscountNote`). Entitlements are the ledger so we do not invent discounts later.
+**Not live billing yet.** Entitlements are the ledger so we do not invent discounts later.
 
 ## Data model
 
 - `esi_performance_cycles` — open / calibrating / closed
-- `esi_performance_reviews` — unique (cycle, kind, subject_key); checklist + submission jsonb; band; calibrated
-- `esi_tester_discount_entitlements` — earned → offered → redeemed / void
+- `esi_performance_reviews` — unique (cycle, kind, subject_key); checklist + submission jsonb; band; calibrated; calibrated_by
+- `esi_tester_discount_entitlements` — earned → offered → redeemed / void (+ ladder_version)
 
 ## APIs
 
-- `GET /api/admin/performance` — frameworks, ladder, cycles, reviews
-- `POST` actions: `create_cycle`, `upsert_review`, `suggest_tester_band`
+- `GET /api/admin/performance` — frameworks, laws, ladder, ladder_version, cycles, reviews, entitlements
+- `POST` actions: `create_cycle`, `upsert_review`, `set_cycle_status`, `delete_review`, `suggest_tester_band`
+
+`upsert_review` rejects calibration / discount recording when the packet is incomplete or second reader is missing / same as author.
 
 Capability: any admin (`admin_console`) can open; writes go through the same gate for v1.
 
@@ -76,15 +78,7 @@ Capability: any admin (`admin_console`) can open; writes go through the same gat
 
 | Piece | Path |
 |-------|------|
-| Laws / ladders | `lib/performance/frameworks.ts` |
+| Laws / ladders / validation | `lib/performance/frameworks.ts` |
 | DB | `lib/db/performance.ts` |
 | API | `app/api/admin/performance/route.ts` |
 | UI | `components/admin/AdminPerformanceConsole.tsx` |
-| Page | `app/(app)/admin/performance/page.tsx` |
-
-## Next hardening (not this pass)
-
-- Auto-suggest tester band from `listTesterEngagement`
-- Employee packets linked to `esi_people.id`
-- Stripe coupon mint when entitlement → `offered`
-- Public tester-facing “your band / your future offer” page

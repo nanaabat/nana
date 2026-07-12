@@ -1,6 +1,7 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import {
   discountForBand,
+  TESTER_DISCOUNT_LADDER_VERSION,
   type PerformanceBand,
   type PerformanceSubjectKind,
 } from "@/lib/performance/frameworks";
@@ -28,6 +29,7 @@ export type PerformanceReview = {
   submission: Record<string, string>;
   discount_percent: number | null;
   calibrated: boolean;
+  calibrated_by: string | null;
   created_by: string | null;
   updated_by: string | null;
   created_at: string;
@@ -85,6 +87,7 @@ function mapReview(raw: Record<string, unknown>): PerformanceReview {
     discount_percent:
       raw.discount_percent == null ? null : Number(raw.discount_percent),
     calibrated: Boolean(raw.calibrated),
+    calibrated_by: (raw.calibrated_by as string | null) ?? null,
     created_by: (raw.created_by as string | null) ?? null,
     updated_by: (raw.updated_by as string | null) ?? null,
     created_at: String(raw.created_at),
@@ -164,6 +167,7 @@ export async function upsertPerformanceReview(input: {
   checklist?: Record<string, boolean>;
   submission?: Record<string, string>;
   calibrated?: boolean;
+  calibratedBy?: string | null;
   actor: string;
   recordTesterDiscount?: boolean;
 }): Promise<PerformanceReview | null> {
@@ -174,6 +178,13 @@ export async function upsertPerformanceReview(input: {
     input.subjectKind === "tester" && input.band
       ? discountForBand(input.band).discountPercent
       : null;
+
+  const calibratedBy =
+    input.calibrated && input.calibratedBy?.trim()
+      ? input.calibratedBy.trim().toLowerCase()
+      : input.calibrated === false
+        ? null
+        : undefined;
 
   const { data: existing } = await admin
     .from("esi_performance_reviews")
@@ -195,6 +206,7 @@ export async function upsertPerformanceReview(input: {
   if (input.checklist !== undefined) patch.checklist = input.checklist;
   if (input.submission !== undefined) patch.submission = input.submission;
   if (input.calibrated !== undefined) patch.calibrated = input.calibrated;
+  if (calibratedBy !== undefined) patch.calibrated_by = calibratedBy;
 
   let row: Record<string, unknown> | null = null;
   if (existing?.id) {
@@ -222,6 +234,7 @@ export async function upsertPerformanceReview(input: {
         submission: input.submission ?? {},
         discount_percent: discount,
         calibrated: Boolean(input.calibrated),
+        calibrated_by: calibratedBy ?? null,
         created_by: input.actor,
         updated_by: input.actor,
       })
@@ -240,6 +253,7 @@ export async function upsertPerformanceReview(input: {
   if (
     input.recordTesterDiscount &&
     input.subjectKind === "tester" &&
+    review.calibrated &&
     review.band &&
     review.discount_percent != null &&
     review.discount_percent > 0
@@ -250,8 +264,9 @@ export async function upsertPerformanceReview(input: {
       review_id: review.id,
       band: review.band,
       discount_percent: review.discount_percent,
+      ladder_version: TESTER_DISCOUNT_LADDER_VERSION,
       status: "earned",
-      notes: "Recorded from Performance console",
+      notes: `Recorded from Performance console · ${TESTER_DISCOUNT_LADDER_VERSION}`,
     });
   }
 
