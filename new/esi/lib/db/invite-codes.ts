@@ -211,7 +211,7 @@ export async function acceptRequestWithInviteCode(params: {
         .select("status")
         .eq("id", params.requestId)
         .maybeSingle();
-      if (!req || req.status !== "pending") {
+      if (!req || (req.status !== "pending" && req.status !== "signed")) {
         return { ok: false, reason: "not_pending" };
       }
       return { ok: false, reason: "no_codes" };
@@ -262,7 +262,7 @@ export async function acceptRequestWithInviteCode(params: {
         continued_at: null,
       })
       .eq("id", params.requestId)
-      .eq("status", "pending")
+      .eq("status", "signed")
       .select("id")
       .maybeSingle();
 

@@ -32,7 +32,7 @@ function buildHtml(input: BetaInviteEmailInput): string {
   <p style="margin:0 0 16px;">You've been accepted into the Esi Beta. Use your personal invite code to activate Pro access.</p>
   <p style="margin:24px 0;font-size:22px;font-weight:600;letter-spacing:0.06em;color:#ffffff;">${escHtml(input.inviteCode)}</p>
   <p style="margin:0 0 16px;">${emailCta(checkout, "Begin checkout →")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">Also read the <a href="${escHtml(agreement)}" style="color:#bdbdbd;">Beta Program Agreement</a> (a copy is emailed separately).</p>`;
+  <p style="margin:0;font-size:14px;color:#9a9a9a;">You already signed the <a href="${escHtml(agreement)}" style="color:#bdbdbd;">Beta Program Agreement</a>.</p>`;
 
   return renderEsiEmail({
     eyebrow: "Esi · Beta",
