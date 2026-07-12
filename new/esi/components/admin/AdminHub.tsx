@@ -7,6 +7,8 @@ import { AdminContentPublisher } from "@/components/admin/AdminContentPublisher"
 import { AdminTeamMembers } from "@/components/admin/AdminTeamMembers";
 import { AdminTeamChat } from "@/components/admin/AdminTeamChat";
 import { AdminBetaProgramHub } from "@/components/admin/AdminBetaProgramHub";
+import { AdminBetaTesters } from "@/components/admin/AdminBetaTesters";
+import { AdminPeopleOps } from "@/components/admin/AdminPeopleOps";
 import { AdminInHouseCalendar } from "@/components/admin/AdminInHouseCalendar";
 import { AdminIssueCare } from "@/components/admin/AdminIssueCare";
 import { AdminFinanceSummary } from "@/components/admin/AdminFinanceSummary";
@@ -19,6 +21,8 @@ import "@/app/beta-lounge.css";
 type AdminTab =
   | "analytics"
   | "calendar"
+  | "people"
+  | "beta_testers"
   | "issue_care"
   | "beta_program"
   | "team_chat"
@@ -28,6 +32,8 @@ type AdminTab =
 
 const TAB_CAPABILITY: Partial<Record<AdminTab, AdminCapability>> = {
   analytics: "landing_analytics",
+  people: "people_ops",
+  beta_testers: "beta_testers",
   issue_care: "issue_care",
   beta_program: "beta_program",
   changelog: "changelog_publish",
@@ -63,9 +69,34 @@ const TABS: {
     ),
   },
   {
+    id: "people",
+    label: "People",
+    blurb: "Employees, contractors (Head Leads), onboarding — who works for Esi",
+    icon: (
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
+        <circle cx="6" cy="5.5" r="2.2" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M2 13c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        <circle cx="11.5" cy="6" r="1.6" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M14.5 12.5c0-1.5-.9-2.6-2.3-3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    id: "beta_testers",
+    label: "Beta testers",
+    blurb: "Accepted tester roster, engagement, program windows — who tests Esi",
+    icon: (
+      <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
+        <circle cx="8" cy="5.5" r="2.2" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M3.5 13c0-2.2 2-3.5 4.5-3.5S12.5 10.8 12.5 13" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        <path d="M11.5 3.5l1.2 1.2M13.5 5l-1.2-1.2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
     id: "issue_care",
     label: "Issue Care",
-    blurb: "Beta reports, production priority, accepted testers, fix loop",
+    blurb: "Bug / UX queue and fix loop — not the tester roster",
     icon: (
       <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden>
         <path
@@ -270,6 +301,10 @@ export function AdminHub({
         <LandingAnalyticsDashboard adminEmail={adminEmail} embedded />
       ) : tab === "calendar" ? (
         <AdminInHouseCalendar adminEmail={adminEmail} />
+      ) : tab === "people" ? (
+        <AdminPeopleOps adminEmail={adminEmail} />
+      ) : tab === "beta_testers" ? (
+        <AdminBetaTesters adminEmail={adminEmail} />
       ) : tab === "issue_care" ? (
         <AdminIssueCare adminEmail={adminEmail} />
       ) : tab === "beta_program" ? (
