@@ -5,25 +5,23 @@ import { usePathname } from "next/navigation";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { SignOutButton } from "@/components/auth/SignOutButton";
-import { isAccountPath, isWorkPath } from "@/lib/workspace/nav";
+import { isAccountPath } from "@/lib/workspace/nav";
 
 const PRIMARY = [
-  { href: "/studio", label: "Work", icon: "work", match: "work" },
-  { href: "/projects", label: "Vaults", icon: "vaults", match: "projects" },
-  { href: "/activity", label: "Pulse", icon: "pulse", match: "activity" },
-  { href: "/account/profile", label: "Account", icon: "account", match: "account" },
+  { href: "/studio", label: "Time Machine", icon: "time", match: "studio" },
+  { href: "/projects", label: "Vault", icon: "vaults", match: "projects" },
+  { href: "/dashboard", label: "Portfolio", icon: "portfolio", match: "dashboard" },
+  { href: "/echo", label: "Models", icon: "models", match: "echo" },
 ] as const;
 
 function RailIcon({ name }: { name: string }) {
   const common = { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true as const };
   switch (name) {
-    case "work":
+    case "time":
       return (
         <svg {...common}>
-          <path d="M2 8h12" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-          <circle cx="4" cy="8" r="1.5" fill="currentColor" />
-          <circle cx="8" cy="8" r="2" fill="currentColor" />
-          <circle cx="12" cy="8" r="1.5" fill="currentColor" />
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M8 5v3.2L10.2 10" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       );
     case "vaults":
@@ -33,12 +31,23 @@ function RailIcon({ name }: { name: string }) {
           <path d="M6 5V3.5A1.5 1.5 0 0 1 7.5 2h1A1.5 1.5 0 0 1 10 3.5V5" stroke="currentColor" strokeWidth="1.2" />
         </svg>
       );
-    case "pulse":
+    case "portfolio":
       return (
         <svg {...common}>
-          <rect x="2" y="2" width="3" height="12" rx="0.5" fill="currentColor" opacity="0.35" />
-          <rect x="6.5" y="5" width="3" height="9" rx="0.5" fill="currentColor" opacity="0.55" />
-          <rect x="11" y="3" width="3" height="11" rx="0.5" fill="currentColor" />
+          <rect x="2" y="3" width="12" height="10" rx="1" stroke="currentColor" strokeWidth="1.2" />
+          <path d="M2 6.5h12" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
+      );
+    case "models":
+      return (
+        <svg {...common}>
+          <path
+            d="M8 2.5 13 5.5v5L8 13.5 3 10.5v-5L8 2.5Z"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <path d="M8 2.5v11M3 5.5l5 3 5-3" stroke="currentColor" strokeWidth="1.2" />
         </svg>
       );
     case "account":
@@ -67,17 +76,30 @@ function RailIcon({ name }: { name: string }) {
 }
 
 function isActive(pathname: string, match: string): boolean {
-  if (match === "work") return isWorkPath(pathname);
-  if (match === "account") return isAccountPath(pathname);
+  if (match === "studio") return pathname === "/studio" || pathname.startsWith("/studio/");
   if (match === "projects") return pathname === "/projects" || pathname.startsWith("/projects/");
-  if (match === "activity") return pathname === "/activity" || pathname.startsWith("/activity/");
+  if (match === "dashboard") return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  if (match === "echo") {
+    return (
+      pathname === "/echo" ||
+      pathname.startsWith("/echo/") ||
+      pathname === "/connect/rhino" ||
+      pathname === "/get-ooo"
+    );
+  }
   return false;
+}
+
+function initialFor(name: string, email: string): string {
+  const source = (name || email || "E").trim();
+  return source.charAt(0).toUpperCase() || "E";
 }
 
 type WorkspaceRailProps = {
   userName: string;
   userEmail: string;
   planLabel: string;
+  appVersion: string;
   isAdmin?: boolean;
   isBetaEngineer?: boolean;
 };
@@ -86,16 +108,19 @@ export function WorkspaceRail({
   userName,
   userEmail,
   planLabel,
+  appVersion,
   isAdmin = false,
   isBetaEngineer = false,
 }: WorkspaceRailProps) {
   const pathname = usePathname() ?? "/studio";
+  const accountActive = isAccountPath(pathname);
+  const displayName = userName || userEmail;
+  const initial = initialFor(userName, userEmail);
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
       <EsiHomeLink className="esi-workspace__rail-brand">
-        <EsiLogo markSize={26} />
-        <span className="esi-workspace__rail-tier">{planLabel}</span>
+        <EsiLogo markOnly markSize={26} />
       </EsiHomeLink>
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">
@@ -154,12 +179,29 @@ export function WorkspaceRail({
       </nav>
 
       <div className="esi-workspace__rail-footer">
-        <div className="esi-workspace__rail-user">
-          <p className="esi-workspace__rail-user-name">{userName || userEmail}</p>
-          {userName && userEmail ? (
-            <p className="esi-workspace__rail-user-email">{userEmail}</p>
-          ) : null}
-        </div>
+        <Link
+          href="/account/profile"
+          className={`esi-workspace__rail-user-card${accountActive ? " is-active" : ""}`}
+          aria-current={accountActive ? "page" : undefined}
+        >
+          <span className="esi-workspace__rail-avatar" aria-hidden>
+            {initial}
+          </span>
+          <span className="esi-workspace__rail-user">
+            <span className="esi-workspace__rail-user-name">{displayName}</span>
+            <span className="esi-workspace__rail-user-meta">
+              <span>v{appVersion}</span>
+              <span aria-hidden>·</span>
+              <span>{planLabel}</span>
+              {isAdmin ? (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="esi-workspace__rail-admin">Admin</span>
+                </>
+              ) : null}
+            </span>
+          </span>
+        </Link>
         <div className="esi-workspace__rail-meta">
           <SignOutButton />
         </div>
