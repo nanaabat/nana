@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { jsonError, jsonOk, getOrCreateRequestId } from "@/lib/api/http-error";
 import { withApiHandler } from "@/lib/api/with-api-handler";
 import { logBookingEvent } from "@/lib/api/log-api-failure";
@@ -10,6 +11,8 @@ import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-
 import { isResendConfigured } from "@/lib/email/resend";
 import { isContactSalesTopicId } from "@/lib/contact-sales/contact-sales-content";
 import { confirmSlotOnSubmit } from "@/lib/scheduling/slot-service";
+
+export const maxDuration = 60;
 
 export const POST = withApiHandler("contact-sales/book", async (request) => {
   let body: { token?: string; startsAt?: string; bookingId?: string };
@@ -94,45 +97,6 @@ export const POST = withApiHandler("contact-sales/book", async (request) => {
     });
   }
 
-  let inviteSent = false;
-  let adminNotified = false;
-  if (isResendConfigured()) {
-    const topic = isContactSalesTopicId(inquiry.topic) ? inquiry.topic : "other";
-    try {
-      const invite = await sendContactSalesDemoInvite({
-        email: inquiry.email,
-        company: inquiry.company,
-        topic,
-        startsAt: booked.booking.startsAt,
-        endsAt: booked.booking.endsAt,
-        bookingId: booked.booking.id,
-      });
-      inviteSent = invite.ok;
-      if (!invite.ok) {
-        console.error("[contact-sales/book] invite failed", invite.reason, invite.detail);
-      }
-    } catch (e) {
-      console.error("[contact-sales/book] invite threw", e);
-    }
-
-    try {
-      const admin = await sendBetaIntroBookingNotify({
-        applicantEmail: inquiry.email,
-        startsAt: booked.booking.startsAt,
-        endsAt: booked.booking.endsAt,
-        hostEmail: booked.booking.hostEmail,
-        bookingId: booked.booking.id,
-        kindLabel: "Sales demo",
-      });
-      adminNotified = admin.ok;
-      if (!admin.ok) {
-        console.error("[contact-sales/book] admin notify failed", admin.reason);
-      }
-    } catch (e) {
-      console.error("[contact-sales/book] admin notify threw", e);
-    }
-  }
-
   logBookingEvent({
     route: "contact-sales/book",
     event: "confirmed",
@@ -140,17 +104,52 @@ export const POST = withApiHandler("contact-sales/book", async (request) => {
     extra: {
       inquiryId: inquiry.id,
       bookingId: booked.booking.id,
-      inviteSent,
-      adminNotified,
     },
   });
+
+  if (isResendConfigured()) {
+    const topic = isContactSalesTopicId(inquiry.topic) ? inquiry.topic : "other";
+    const booking = booked.booking;
+    after(async () => {
+      try {
+        const invite = await sendContactSalesDemoInvite({
+          email: inquiry.email,
+          company: inquiry.company,
+          topic,
+          startsAt: booking.startsAt,
+          endsAt: booking.endsAt,
+          bookingId: booking.id,
+        });
+        if (!invite.ok) {
+          console.error("[contact-sales/book] invite failed", invite.reason, invite.detail);
+        }
+      } catch (e) {
+        console.error("[contact-sales/book] invite threw", e);
+      }
+
+      try {
+        const admin = await sendBetaIntroBookingNotify({
+          applicantEmail: inquiry.email,
+          startsAt: booking.startsAt,
+          endsAt: booking.endsAt,
+          hostEmail: booking.hostEmail,
+          bookingId: booking.id,
+          kindLabel: "Sales demo",
+        });
+        if (!admin.ok) {
+          console.error("[contact-sales/book] admin notify failed", admin.reason);
+        }
+      } catch (e) {
+        console.error("[contact-sales/book] admin notify threw", e);
+      }
+    });
+  }
 
   return jsonOk(request, {
     ok: true,
     bookingId: booked.booking.id,
     startsAt: booked.booking.startsAt,
     endsAt: booked.booking.endsAt,
-    invite_sent: inviteSent,
-    admin_notified: adminNotified,
+    notifications_queued: true,
   });
 });
