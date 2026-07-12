@@ -2,6 +2,7 @@ import { env } from "@/config/env";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
 import { listConfirmedIntroBookings, createIntroBooking } from "@/lib/db/beta-intro-bookings";
+import { loadBlockingBookings } from "@/lib/scheduling/slot-service";
 import {
   attachCareersInterviewBooking,
   createCareersInterviewRound,
@@ -157,8 +158,8 @@ export async function POST(request: Request, context: RouteContext) {
       getCareersInterviewDurationMinutes(openRound.round_number);
 
     let earliestSlots: { startsAt: string; label: string }[] = [];
-    const existing = await listConfirmedIntroBookings(new Date().toISOString());
-    if (existing) {
+    try {
+      const existing = await loadBlockingBookings();
       earliestSlots = listAvailableCareersInterviewSlots(
         existing.map((b) => ({
           host_email: b.host_email,
@@ -168,6 +169,8 @@ export async function POST(request: Request, context: RouteContext) {
         new Date(),
         { horizonDays: 14, durationMinutes, maxSlots: 8 },
       ).map((s) => ({ startsAt: s.startsAt, label: formatSlot(s.startsAt) }));
+    } catch (e) {
+      console.error("[admin/careers] slots", e instanceof Error ? e.message : e);
     }
 
     const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");

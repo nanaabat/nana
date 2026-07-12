@@ -10,7 +10,6 @@ import {
   CAREERS_RESUME_MAX_BYTES,
   uploadCareersResume,
 } from "@/lib/db/careers-resumes";
-import { listConfirmedIntroBookings } from "@/lib/db/beta-intro-bookings";
 import { sendCareersApplicationNotify } from "@/lib/email/send-careers-application-notify";
 import { sendCareersApplicationReceivedEmail } from "@/lib/email/send-careers-application-received";
 import { isResendConfigured } from "@/lib/email/resend";
@@ -18,6 +17,7 @@ import {
   getCareersInterviewDurationMinutes,
   listAvailableCareersInterviewSlots,
 } from "@/lib/scheduling/careers-interview";
+import { loadBlockingBookings } from "@/lib/scheduling/slot-service";
 
 export const maxDuration = 60;
 
@@ -137,23 +137,21 @@ export async function POST(request: Request) {
 
     let earliestSlots: { startsAt: string; label: string }[] = [];
     try {
-      const existing = await listConfirmedIntroBookings(new Date().toISOString());
-      if (existing) {
-        earliestSlots = listAvailableCareersInterviewSlots(
-          existing.map((b) => ({
-            host_email: b.host_email,
-            starts_at: b.starts_at,
-            ends_at: b.ends_at,
-          })),
-          new Date(),
-          {
-            startOffsetDays: 0,
-            horizonDays: 14,
-            durationMinutes: getCareersInterviewDurationMinutes(1),
-            maxSlots: 5,
-          },
-        ).map((s) => ({ startsAt: s.startsAt, label: formatSlot(s.startsAt) }));
-      }
+      const existing = await loadBlockingBookings();
+      earliestSlots = listAvailableCareersInterviewSlots(
+        existing.map((b) => ({
+          host_email: b.host_email,
+          starts_at: b.starts_at,
+          ends_at: b.ends_at,
+        })),
+        new Date(),
+        {
+          startOffsetDays: 0,
+          horizonDays: 14,
+          durationMinutes: getCareersInterviewDurationMinutes(1),
+          maxSlots: 8,
+        },
+      ).map((s) => ({ startsAt: s.startsAt, label: formatSlot(s.startsAt) }));
     } catch (e) {
       console.error("[careers/apply] slots", e instanceof Error ? e.message : e);
     }

@@ -230,6 +230,18 @@
   cursor: not-allowed;
 }
 
+.esi-admin-mail__slot-btn.is-taken,
+.esi-admin-mail__slot-btn.is-choosing {
+  opacity: 0.42;
+  text-decoration: line-through;
+  pointer-events: none;
+}
+
+.esi-admin-mail__slot-btn.is-choosing {
+  text-decoration: none;
+  opacity: 0.65;
+}
+
 .esi-admin-mail__slot-host {
   font-size: 0.75rem;
   color: var(--admin-muted, var(--esi-text-muted));
