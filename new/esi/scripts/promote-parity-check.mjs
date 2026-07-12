@@ -150,16 +150,18 @@ async function main() {
   if (isTryesiProductionHost(preview)) {
     try {
       const cfg = await fetchBillingConfig(preview);
+      // Public config no longer exposes key mode fingerprints; server-side
+      // assertBillingEnvForCheckout already requires live keys on tryesi hosts.
       console.log(
-        `Billing config preview: mode=${cfg.keyMode || "?"} pub=${cfg.publishableMode || "?"} ok=${cfg.billingEnvOk}`,
+        `Billing config preview: stripeConfigured=${cfg.stripeConfigured} productionHost=${cfg.productionHost}`,
       );
-      if (cfg.keyMode !== "live" || cfg.publishableMode !== "live" || cfg.billingEnvOk === false) {
+      if (!cfg.stripeConfigured || !cfg.productionHost) {
         console.error(
-          "FAIL: tryesi production hosts must use matching live Stripe keys (sk_live + pk_live).",
+          "FAIL: tryesi production hosts must report stripeConfigured + productionHost from /api/billing/config.",
         );
         ok = false;
       } else {
-        console.log("OK: preview Stripe keys are live");
+        console.log("OK: preview billing is configured on a production host");
       }
     } catch (err) {
       console.error(`FAIL: billing config ${err.message}`);
