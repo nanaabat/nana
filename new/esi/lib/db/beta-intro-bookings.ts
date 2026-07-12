@@ -408,25 +408,44 @@ export async function createIntroBooking(params: {
   });
   if (!hostEmail) return { ok: false, reason: "slot_unavailable" };
 
-  const { data, error } = await admin
+  const insertPayload: Record<string, unknown> = {
+    host_email: hostEmail,
+    starts_at: startsIso,
+    ends_at: endsAt.toISOString(),
+    applicant_email: applicantEmail,
+    status: "confirmed",
+    booking_kind: bookingKind,
+    hold_expires_at: null,
+  };
+
+  let { data, error } = await admin
     .from("beta_intro_bookings")
-    .insert({
-      host_email: hostEmail,
-      starts_at: startsIso,
-      ends_at: endsAt.toISOString(),
-      applicant_email: applicantEmail,
-      status: "confirmed",
-      booking_kind: bookingKind,
-      hold_expires_at: null,
-    })
+    .insert(insertPayload)
     .select("*")
     .single();
+
+  // Pre-migration: column missing — confirm without hold_expires_at.
+  if (error && /hold_expires_at/i.test(error.message)) {
+    delete insertPayload.hold_expires_at;
+    const retry = await admin
+      .from("beta_intro_bookings")
+      .insert(insertPayload)
+      .select("*")
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     if (/duplicate|unique/i.test(error.message)) {
       return { ok: false, reason: "slot_unavailable" };
     }
-    throw new Error(error.message);
+    if (/hold|hold_expires_at|status|check|booking_kind/i.test(error.message)) {
+      console.error("[createIntroBooking]", error.message);
+      return { ok: false, reason: "not_configured" };
+    }
+    console.error("[createIntroBooking]", error.message);
+    return { ok: false, reason: "slot_unavailable" };
   }
 
   return { ok: true, booking: data as BetaIntroBookingRow };
@@ -470,7 +489,7 @@ export async function cancelIntroBooking(params: {
   if (!admin) return { ok: false, reason: "not_configured" };
 
   const email = params.applicantEmail.trim().toLowerCase();
-  const { data, error } = await admin
+  let { data, error } = await admin
     .from("beta_intro_bookings")
     .update({ status: "cancelled", hold_expires_at: null })
     .eq("id", params.bookingId)
@@ -478,7 +497,25 @@ export async function cancelIntroBooking(params: {
     .in("status", ["confirmed", "hold"])
     .select("id");
 
-  if (error) throw new Error(error.message);
+  if (error && /hold_expires_at/i.test(error.message)) {
+    const retry = await admin
+      .from("beta_intro_bookings")
+      .update({ status: "cancelled" })
+      .eq("id", params.bookingId)
+      .eq("applicant_email", email)
+      .in("status", ["confirmed", "hold"])
+      .select("id");
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (error) {
+    if (/hold|hold_expires_at|status|check/i.test(error.message)) {
+      return { ok: false, reason: "not_configured" };
+    }
+    console.error("[cancelIntroBooking]", error.message);
+    return { ok: false, reason: "not_found" };
+  }
   if (!data?.length) return { ok: false, reason: "not_found" };
   return { ok: true };
 }
