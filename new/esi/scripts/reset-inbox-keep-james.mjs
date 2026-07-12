@@ -41,6 +41,13 @@ const doResend = process.argv.includes("--resend");
 const KEEP_EMAIL = "james_musasizi@gsd.harvard.edu";
 /** Mon Jul 13, 2026 7:00 PM America/New_York = 2026-07-13T23:00:00.000Z (EDT) */
 const JAMES_KICKOFF_START_UTC = "2026-07-13T23:00:00.000Z";
+/** Fallback from his Jul 11 application screenshot if warm-join tools are empty. */
+const JAMES_FALLBACK = {
+  name: "James Musasizi",
+  phone: "+19295863355",
+  cad_softwares: ["rhino", "grasshopper", "autocad", "photoshop", "indesign"],
+  versioning_tools: ["onedrive", "google_drive"],
+};
 
 function loadEnvFile(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -156,7 +163,10 @@ const summary = {
   careers_applications_deleted: 0,
   bookings_cancelled: 0,
   james_booking_kept: null,
+  james_warm_join_kept: null,
+  james_beta_request_id: null,
   james_reset: false,
+  james_created: false,
   smoke_leads_deleted: 0,
   smoke_invite_codes_deleted: 0,
 };
@@ -164,7 +174,7 @@ const summary = {
 // --- 1) Bookings: cancel all active except James kickoff ---
 const bookings = await listAll(
   "beta_intro_bookings",
-  "id, applicant_email, starts_at, ends_at, status, booking_kind",
+  "id, applicant_email, starts_at, ends_at, status, booking_kind, host_email",
 );
 const active = bookings.filter((b) =>
   ["confirmed", "hold"].includes(String(b.status)),
@@ -196,13 +206,44 @@ for (const b of active) {
 }
 await cancelBookings(cancelIds);
 
-// --- 2) Beta code requests: delete all except James, then reset James ---
+// --- 2) Warm joins first (James often lands here when code-queue missed) ---
+let warms = await listAll(
+  "beta_warm_joins",
+  "id, email, name, phone, role, intro_booking_id, kickoff_starts_at, kickoff_ends_at, cad_softwares, versioning_tools, tools_other",
+);
+if (!warms.length) {
+  // Older schema fallback without tools columns
+  warms = await listAll(
+    "beta_warm_joins",
+    "id, email, name, role, intro_booking_id, kickoff_starts_at, kickoff_ends_at",
+  );
+}
+const jamesWarms = warms.filter((w) => isKeep(w.email));
+const warmDelete = warms.filter((w) => !isKeep(w.email));
+summary.beta_warm_joins_deleted = warmDelete.length;
+summary.james_warm_join_kept = jamesWarms[0]
+  ? { id: jamesWarms[0].id, role: jamesWarms[0].role, name: jamesWarms[0].name }
+  : null;
+console.log(
+  `\nbeta_warm_joins: keep ${jamesWarms.length}, delete ${warmDelete.length}`,
+);
+for (const w of jamesWarms) {
+  console.log(`  [KEEP] ${w.role} ${w.email} · ${w.name}`);
+}
+await deleteByIds(
+  "beta_warm_joins",
+  warmDelete.map((w) => w.id),
+);
+
+const jamesWarm = jamesWarms[0] || null;
+
+// --- 3) Beta code requests: delete all except James, then reset/create James ---
 const betaReqs = await listAll(
   "beta_code_requests",
-  "id, email, name, status, intro_booking_id, intro_call_booked_at, invite_code_id",
+  "id, email, name, status, intro_booking_id, intro_call_booked_at, invite_code_id, phone, cad_softwares, versioning_tools, tools_other, warm_join_id",
 );
 const betaDelete = betaReqs.filter((r) => !isKeep(r.email));
-const jamesRows = betaReqs.filter((r) => isKeep(r.email));
+let jamesRows = betaReqs.filter((r) => isKeep(r.email));
 summary.beta_code_requests_deleted = betaDelete.length;
 console.log(`\nbeta_code_requests: keep ${jamesRows.length}, delete ${betaDelete.length}`);
 for (const r of betaDelete.slice(0, 40)) {
@@ -225,94 +266,190 @@ await deleteByIds(
   betaDelete.map((r) => r.id),
 );
 
-if (!jamesRows.length) {
+if (jamesRows.length > 1) {
   console.warn(
-    `\nWARNING: no beta_code_requests row for ${KEEP_EMAIL}. Nothing to reset.`,
+    `WARNING: ${jamesRows.length} rows for James — keeping newest, deleting extras`,
   );
-} else {
-  const james = jamesRows[0];
-  if (jamesRows.length > 1) {
-    console.warn(
-      `WARNING: ${jamesRows.length} rows for James — resetting the newest and deleting extras`,
-    );
-    const sorted = [...jamesRows].sort((a, b) =>
-      String(b.id).localeCompare(String(a.id)),
-    );
-    const keep = sorted[0];
-    const extras = sorted.slice(1);
-    await deleteByIds(
-      "beta_code_requests",
-      extras.map((r) => r.id),
-    );
-    jamesRows.length = 0;
-    jamesRows.push(keep);
-  }
-
-  const patch = {
-    status: "pending",
-    invite_code_id: null,
-    processed_at: null,
-    processed_by: null,
-    email_sent_at: null,
-    rejection_reason: null,
-    future_category: null,
-    rejection_email_sent_at: null,
-    agreement_sign_token: null,
-    agreement_email_sent_at: null,
-    agreement_signed_at: null,
-    zoom_invite_sent_at: null,
-    program_starts_at: null,
-    program_ends_at: null,
-    discontinued_at: null,
-    discontinued_by: null,
-    discontinued_reason: null,
-    continued_at: null,
-    admin_notes: dryRun
-      ? james.admin_notes
-      : "Reset for launch — ready to resend thank-you / Zoom / agreement / invite",
-  };
-
-  if (jamesBooking) {
-    patch.intro_booking_id = jamesBooking.id;
-    patch.intro_call_booked_at = jamesBooking.starts_at;
-  }
-
-  console.log(`\nReset James ${james.email} (${james.id}) → pending`);
-  console.log(
-    `  kickoff: ${patch.intro_call_booked_at || james.intro_call_booked_at || "(none)"}`,
+  const sorted = [...jamesRows].sort((a, b) =>
+    String(b.id).localeCompare(String(a.id)),
   );
-  if (!dryRun) {
+  await deleteByIds(
+    "beta_code_requests",
+    sorted.slice(1).map((r) => r.id),
+  );
+  jamesRows = [sorted[0]];
+}
+
+const cadFromWarm = Array.isArray(jamesWarm?.cad_softwares)
+  ? jamesWarm.cad_softwares
+  : [];
+const verFromWarm = Array.isArray(jamesWarm?.versioning_tools)
+  ? jamesWarm.versioning_tools
+  : [];
+
+const jamesPayload = {
+  email: KEEP_EMAIL,
+  name:
+    (jamesWarm?.name || jamesRows[0]?.name || JAMES_FALLBACK.name || "").trim() ||
+    JAMES_FALLBACK.name,
+  phone:
+    (jamesWarm?.phone || jamesRows[0]?.phone || JAMES_FALLBACK.phone || "").trim() ||
+    JAMES_FALLBACK.phone,
+  status: "pending",
+  intro_booking_id: jamesBooking?.id || jamesWarm?.intro_booking_id || null,
+  intro_call_booked_at:
+    jamesBooking?.starts_at ||
+    jamesWarm?.kickoff_starts_at ||
+    JAMES_KICKOFF_START_UTC,
+  intro_host_email: jamesBooking?.host_email || null,
+  warm_join_id: jamesWarm?.id || null,
+  cad_softwares:
+    cadFromWarm.length > 0
+      ? cadFromWarm
+      : Array.isArray(jamesRows[0]?.cad_softwares) &&
+          jamesRows[0].cad_softwares.length
+        ? jamesRows[0].cad_softwares
+        : JAMES_FALLBACK.cad_softwares,
+  versioning_tools:
+    verFromWarm.length > 0
+      ? verFromWarm
+      : Array.isArray(jamesRows[0]?.versioning_tools) &&
+          jamesRows[0].versioning_tools.length
+        ? jamesRows[0].versioning_tools
+        : JAMES_FALLBACK.versioning_tools,
+  tools_other: jamesWarm?.tools_other || jamesRows[0]?.tools_other || null,
+  invite_code_id: null,
+  processed_at: null,
+  processed_by: null,
+  email_sent_at: null,
+  rejection_reason: null,
+  future_category: null,
+  rejection_email_sent_at: null,
+  agreement_sign_token: null,
+  agreement_email_sent_at: null,
+  agreement_signed_at: null,
+  zoom_invite_sent_at: null,
+  program_starts_at: null,
+  program_ends_at: null,
+  discontinued_at: null,
+  discontinued_by: null,
+  discontinued_reason: null,
+  continued_at: null,
+  admin_notes:
+    "Reset for launch — ready to resend thank-you / Zoom / agreement / invite",
+};
+
+async function upsertJamesBetaRequest() {
+  if (jamesRows[0]) {
+    console.log(
+      `\nReset James beta_code_requests ${jamesRows[0].id} → pending`,
+    );
+    console.log(`  kickoff: ${jamesPayload.intro_call_booked_at}`);
+    console.log(`  CAD: ${(jamesPayload.cad_softwares || []).join(", ")}`);
+    if (dryRun) {
+      summary.james_beta_request_id = jamesRows[0].id;
+      summary.james_reset = true;
+      return jamesRows[0].id;
+    }
     const { error } = await sb
       .from("beta_code_requests")
-      .update(patch)
-      .eq("id", james.id);
+      .update(jamesPayload)
+      .eq("id", jamesRows[0].id);
     if (error) {
-      // Older DBs may lack some columns — retry with a minimal patch
       console.warn(`  full reset failed (${error.message}); trying minimal patch`);
       const minimal = {
         status: "pending",
+        name: jamesPayload.name,
+        phone: jamesPayload.phone,
         invite_code_id: null,
         processed_at: null,
         processed_by: null,
         email_sent_at: null,
-        rejection_reason: null,
-        rejection_email_sent_at: null,
+        intro_booking_id: jamesPayload.intro_booking_id,
+        intro_call_booked_at: jamesPayload.intro_call_booked_at,
+        cad_softwares: jamesPayload.cad_softwares,
+        versioning_tools: jamesPayload.versioning_tools,
+        warm_join_id: jamesPayload.warm_join_id,
       };
-      if (jamesBooking) {
-        minimal.intro_booking_id = jamesBooking.id;
-        minimal.intro_call_booked_at = jamesBooking.starts_at;
-      }
       const { error: err2 } = await sb
         .from("beta_code_requests")
         .update(minimal)
-        .eq("id", james.id);
+        .eq("id", jamesRows[0].id);
       if (err2) throw new Error(`reset James: ${err2.message}`);
     }
+    summary.james_beta_request_id = jamesRows[0].id;
+    summary.james_reset = true;
+    return jamesRows[0].id;
   }
-  summary.james_reset = true;
+
+  console.log(
+    `\nNo beta_code_requests for James — creating pending row from warm join / booking`,
+  );
+  console.log(`  kickoff: ${jamesPayload.intro_call_booked_at}`);
+  console.log(`  CAD: ${(jamesPayload.cad_softwares || []).join(", ")}`);
+  if (dryRun) {
+    summary.james_created = true;
+    return null;
+  }
+
+  const insertPayloads = [
+    jamesPayload,
+    {
+      email: jamesPayload.email,
+      name: jamesPayload.name,
+      phone: jamesPayload.phone,
+      status: "pending",
+      intro_booking_id: jamesPayload.intro_booking_id,
+      intro_call_booked_at: jamesPayload.intro_call_booked_at,
+      warm_join_id: jamesPayload.warm_join_id,
+      cad_softwares: jamesPayload.cad_softwares,
+      versioning_tools: jamesPayload.versioning_tools,
+      tools_other: jamesPayload.tools_other,
+      admin_notes: jamesPayload.admin_notes,
+    },
+    {
+      email: jamesPayload.email,
+      name: jamesPayload.name,
+      phone: jamesPayload.phone,
+      status: "pending",
+      intro_booking_id: jamesPayload.intro_booking_id,
+      intro_call_booked_at: jamesPayload.intro_call_booked_at,
+      cad_softwares: jamesPayload.cad_softwares,
+      versioning_tools: jamesPayload.versioning_tools,
+    },
+    {
+      email: jamesPayload.email,
+      status: "pending",
+      intro_booking_id: jamesPayload.intro_booking_id,
+      intro_call_booked_at: jamesPayload.intro_call_booked_at,
+    },
+  ];
+
+  let lastErr = "";
+  for (const payload of insertPayloads) {
+    const cleaned = {};
+    for (const [k, v] of Object.entries(payload)) {
+      if (v !== undefined) cleaned[k] = v;
+    }
+    const { data, error } = await sb
+      .from("beta_code_requests")
+      .insert(cleaned)
+      .select("id")
+      .maybeSingle();
+    if (!error) {
+      summary.james_beta_request_id = data?.id || null;
+      summary.james_created = true;
+      console.log(`  created id=${data?.id}`);
+      return data?.id || null;
+    }
+    lastErr = error.message;
+  }
+  throw new Error(`create James beta request failed: ${lastErr}`);
 }
 
-// --- 3) Head lead applications ---
+await upsertJamesBetaRequest();
+
+// --- 4) Head lead applications ---
 const headApps = await listAll(
   "head_lead_applications",
   "id, email, name, status",
@@ -325,18 +462,8 @@ await deleteByIds(
   headDelete.map((a) => a.id),
 );
 
-// --- 4) Warm joins ---
-const warms = await listAll("beta_warm_joins", "id, email, name");
-const warmDelete = warms.filter((w) => !isKeep(w.email));
-summary.beta_warm_joins_deleted = warmDelete.length;
-console.log(`\nbeta_warm_joins: delete ${warmDelete.length}`);
-await deleteByIds(
-  "beta_warm_joins",
-  warmDelete.map((w) => w.id),
-);
-
 // --- 5) Sales inquiries ---
-const sales = await listAll("sales_inquiries", "id, email, name, status");
+const sales = await listAll("sales_inquiries", "id, email, company, status");
 const salesDelete = sales.filter((s) => !isKeep(s.email));
 summary.sales_inquiries_deleted = salesDelete.length;
 console.log(`\nsales_inquiries: delete ${salesDelete.length}`);
@@ -415,15 +542,13 @@ if (!dryRun && leadIds.length) {
   if (error) throw new Error(`delete smoke leads: ${error.message}`);
 }
 
-// --- 8) Optional: resend thank-you + Zoom via public admin helper path ---
-if (doResend && !dryRun && jamesRows[0] && jamesBooking) {
+// --- 8) Optional: tip for resend ---
+if (doResend && !dryRun) {
   console.log("\n--resend requested: use admin UI 'Resend thank-you + Zoom' or");
   console.log(
     "  POST /api/admin/beta-requests/:id { action: 'resend_onboarding' }",
   );
-  console.log(
-    `  james request id: ${jamesRows[0].id}`,
-  );
+  console.log(`  james request id: ${summary.james_beta_request_id}`);
   console.log(
     "  (script does not call Resend directly — keeps email send path identical to admin.)",
   );
@@ -433,7 +558,7 @@ console.log("\n==== RESET SUMMARY ====");
 console.log(JSON.stringify(summary, null, 2));
 if (dryRun) console.log("Dry-run only — no rows changed.");
 else {
-  console.log("Done. Inbox should show only James (pending).");
+  console.log("Done. Inbox should show only James (pending beta_code row).");
   console.log(
     "Next: open /admin/application → Resend thank-you + Zoom → later Send agreement → Accept for beta invite.",
   );
