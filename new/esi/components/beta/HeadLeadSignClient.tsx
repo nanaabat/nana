@@ -5,9 +5,13 @@ import Link from "next/link";
 import { formatUsdCents } from "@/lib/db/head-lead-payouts";
 import { HEAD_LEAD_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
-type Props = { token: string };
+type Props = {
+  token: string;
+  /** On the full contract page — skip “review the agreement” intro. */
+  embedded?: boolean;
+};
 
-export function HeadLeadSignClient({ token }: Props) {
+export function HeadLeadSignClient({ token, embedded = false }: Props) {
   const [name, setName] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [payCents, setPayCents] = useState<number | null>(null);
@@ -17,7 +21,7 @@ export function HeadLeadSignClient({ token }: Props) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
-  const agreementHref = `${HEAD_LEAD_AGREEMENT.href}?token=${encodeURIComponent(token)}`;
+  const agreementHref = `${HEAD_LEAD_AGREEMENT.href}?token=${encodeURIComponent(token)}#acceptance`;
 
   const load = useCallback(async () => {
     setError(null);
@@ -95,33 +99,53 @@ export function HeadLeadSignClient({ token }: Props) {
             {` (e.g. 10 → ${formatUsdCents(payCents * 10)}/mo)`}.
           </p>
         ) : null}
-        <p>
-          <Link href={agreementHref}>Read the full contract →</Link>
-        </p>
+        {!embedded ? (
+          <p>
+            <Link href={agreementHref}>Read the full contract →</Link>
+          </p>
+        ) : null}
       </div>
     );
   }
 
   return (
-    <div className="esi-head-lead-apply">
-      <p>
-        {name ? `Hi ${name}. ` : null}
-        Review the <Link href={agreementHref}>Head Beta Lead payment agreement / contract</Link>
-        , then accept and submit below. We provision your portal and invite codes only after you
-        sign.
-      </p>
-      <ul className="esi-head-lead__rules">
-        <li>Independent contractor, not an employee.</li>
-        {payCents != null && payCents > 0 ? (
-          <li>
-            Pay: <strong>{formatUsdCents(payCents)}</strong> / month per tester you recruit and
-            manage. Example: 10 testers → <strong>{formatUsdCents(payCents * 10)}</strong> / month.
-          </li>
-        ) : (
-          <li>Pay: the monthly rate per managed tester stated in this agreement.</li>
-        )}
-        <li>Confidential product, roster, and invite codes.</li>
-      </ul>
+    <div className="esi-head-lead-apply esi-legal-accept">
+      {!embedded ? (
+        <>
+          <p>
+            {name ? `Hi ${name}. ` : null}
+            Review the <Link href={agreementHref}>Head Beta Lead payment agreement / contract</Link>
+            , then accept and submit below. We provision your portal and invite codes only after you
+            sign.
+          </p>
+          <ul className="esi-head-lead__rules">
+            <li>Independent contractor, not an employee.</li>
+            {payCents != null && payCents > 0 ? (
+              <li>
+                Pay: <strong>{formatUsdCents(payCents)}</strong> / month per tester you recruit and
+                manage. Example: 10 testers → <strong>{formatUsdCents(payCents * 10)}</strong> /
+                month.
+              </li>
+            ) : (
+              <li>Pay: the monthly rate per managed tester stated in this agreement.</li>
+            )}
+            <li>Confidential product, roster, and invite codes.</li>
+          </ul>
+        </>
+      ) : (
+        <>
+          {name ? (
+            <p className="esi-head-lead-apply__hint">
+              Hi {name} — accept and submit below to record your signature.
+            </p>
+          ) : null}
+          {payCents != null && payCents > 0 ? (
+            <p className="esi-head-lead-apply__hint">
+              Agreed pay: <strong>{formatUsdCents(payCents)}</strong> / month per managed tester.
+            </p>
+          ) : null}
+        </>
+      )}
       {status ? <p className="esi-head-lead-apply__hint">Status: {status}</p> : null}
       <label className="esi-careers-field esi-head-lead-apply__check">
         <input
