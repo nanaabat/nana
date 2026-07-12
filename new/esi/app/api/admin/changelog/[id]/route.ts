@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   deleteChangelogEntry,
   updateChangelogEntry,
@@ -9,10 +9,8 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: Props) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "changelog_publish");
+  if (!gate.ok) return gate.response;
 
   const { id } = await params;
   let body: Partial<ChangelogInput>;
@@ -34,10 +32,8 @@ export async function PATCH(request: Request, { params }: Props) {
 }
 
 export async function DELETE(request: Request, { params }: Props) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "changelog_publish");
+  if (!gate.ok) return gate.response;
 
   const { id } = await params;
   try {

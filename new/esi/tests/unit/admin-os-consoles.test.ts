@@ -32,6 +32,7 @@ describe("Admin OS consoles registry", () => {
     expect(consoleVisible(getConsole("finance"), ["admin_console"])).toBe(false);
     expect(consoleVisible(getConsole("finance"), ["company_finance"])).toBe(true);
     expect(consoleVisible(getConsole("people"), ["people_ops"])).toBe(true);
+    expect(consoleVisible(getConsole("people"), [])).toBe(false);
   });
 
   it("redirects legacy ?tab= URLs to console routes", () => {

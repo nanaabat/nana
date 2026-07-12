@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import { env } from "@/config/env";
 import {
   formatToolLabels,
@@ -126,6 +127,20 @@ export async function POST(request: Request) {
       return jsonError(request, 400, {
         code: "email_required",
         message: "Email is required",
+      });
+    }
+    if (
+      !assertPublicIntakeRateLimit({
+        request,
+        email,
+        kind: "beta-request-code",
+        ipMaxPerMinute: 8,
+        emailMaxPerMinute: 3,
+      })
+    ) {
+      return jsonError(request, 429, {
+        code: "rate_limited",
+        message: "Too many applications from this network. Try again shortly.",
       });
     }
 

@@ -1,12 +1,10 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { fetchBetaMetricsSummary } from "@/lib/db/analytics";
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "beta_program");
+  if (!gate.ok) return gate.response;
 
   const metrics = await fetchBetaMetricsSummary();
   if (!metrics) {

@@ -1,6 +1,8 @@
 import { after } from "next/server";
 import { NextResponse } from "next/server";
 import { env } from "@/config/env";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
+import { createCareersBookToken } from "@/lib/careers/book-token";
 import { getCareersRole } from "@/lib/careers/careers";
 import {
   insertCareersApplication,
@@ -51,6 +53,21 @@ export async function POST(request: Request) {
     const referral = String(form.get("referral") ?? "").trim();
     const gender = String(form.get("gender") ?? "").trim();
     const veteran = String(form.get("veteran") ?? "").trim();
+
+    if (
+      !assertPublicIntakeRateLimit({
+        request,
+        email,
+        kind: "careers-apply",
+        ipMaxPerMinute: 8,
+        emailMaxPerMinute: 3,
+      })
+    ) {
+      return NextResponse.json(
+        { error: "Too many applications from this network. Try again shortly." },
+        { status: 429 },
+      );
+    }
 
     const role = getCareersRole(roleSlug);
     if (!role || role.title !== roleTitle) {
@@ -157,7 +174,13 @@ export async function POST(request: Request) {
     }
 
     const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-    const scheduleUrl = `${base}/careers/${encodeURIComponent(roleSlug)}/apply?applicationId=${encodeURIComponent(inserted.id)}&email=${encodeURIComponent(email)}#schedule`;
+    const bookToken = createCareersBookToken({
+      applicationId: inserted.id,
+      email,
+    });
+    const scheduleUrl = bookToken
+      ? `${base}/careers/${encodeURIComponent(roleSlug)}/apply?applicationId=${encodeURIComponent(inserted.id)}&email=${encodeURIComponent(email)}&bookToken=${encodeURIComponent(bookToken)}#schedule`
+      : `${base}/careers/${encodeURIComponent(roleSlug)}/apply?applicationId=${encodeURIComponent(inserted.id)}&email=${encodeURIComponent(email)}#schedule`;
     const applicationId = inserted.id;
     const slotsForEmail = earliestSlots;
 
@@ -205,6 +228,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       applicationId,
+      bookToken: bookToken ?? undefined,
       notifications_queued: true,
       earliestSlots,
     });

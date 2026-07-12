@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   addMiniappGrant,
   listAccessibleMiniapps,
@@ -9,14 +9,13 @@ import {
 import { PROGRAM_MINIAPPS, VISIBILITY_COPY } from "@/lib/beta/program-miniapps";
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "beta_program");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   try {
     const grants = await listMiniappGrants();
-    const accessible = await listAccessibleMiniapps(admin.email);
+    const accessible = await listAccessibleMiniapps(admin.email!);
     return jsonOk(request, {
       miniapps: PROGRAM_MINIAPPS,
       visibility_copy: VISIBILITY_COPY,
@@ -32,10 +31,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "beta_program");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   let body: {
     action?: "grant" | "revoke";

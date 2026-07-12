@@ -12,6 +12,7 @@ const TEAM_ALLOWED = new Set<AdminCapability>(
   accessProfileForSource("db").capabilities,
 );
 
+/** Keep only known capabilities. Empty after sanitize stays empty (deny), never expands to full access. */
 function sanitizeTeamCapabilities(raw: string[]): AdminCapability[] {
   const out: AdminCapability[] = [];
   for (const c of raw) {
@@ -19,7 +20,7 @@ function sanitizeTeamCapabilities(raw: string[]): AdminCapability[] {
       out.push(c as AdminCapability);
     }
   }
-  return out.length ? out : accessProfileForSource("db").capabilities;
+  return out;
 }
 
 export async function resolveAdminCapabilities(
@@ -29,7 +30,8 @@ export async function resolveAdminCapabilities(
     return accessProfileForSource("env").capabilities;
   }
   const override = await getTeamAdminCapabilities(email);
-  if (override?.length) return sanitizeTeamCapabilities(override);
+  // Explicit DB override (including []) must not silently expand to full team defaults.
+  if (override !== null) return sanitizeTeamCapabilities(override);
   return accessProfileForSource("db").capabilities;
 }
 

@@ -1,13 +1,12 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { markChatFeedRead } from "@/lib/db/chat-social";
 import { formatTeamChatDbError } from "@/lib/db/team-chat";
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "admin_console");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   let body: { feed_key?: string };
   try {

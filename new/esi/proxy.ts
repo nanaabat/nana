@@ -130,7 +130,12 @@ export async function proxy(request: NextRequest) {
         return NextResponse.redirect(login);
       }
     } catch {
-      // fall through
+      // Fail closed on auth errors for the beta-preview host.
+      if (!pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+        const login = new URL("/login", request.url);
+        login.searchParams.set("next", pathWithSearch);
+        return NextResponse.redirect(login);
+      }
     }
   }
 
@@ -220,7 +225,14 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL(safe, request.url));
     }
   } catch {
-    // Allow request to continue rather than 500.
+    // Fail closed for app routes when session lookup errors (timeout / auth down).
+    if (isAppRoute(pathname) && !pathname.startsWith("/login") && !pathname.startsWith("/signup")) {
+      const returning = isReturningVisitor(
+        request.cookies.get(RETURNING_VISITOR_COOKIE)?.value,
+      );
+      const authPath = authEntryPath(pathWithSearch, returning);
+      return NextResponse.redirect(new URL(authPath, request.url));
+    }
   }
 
   return response;

@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { NextResponse } from "next/server";
 import { env } from "@/config/env";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import { isContactSalesTopicId } from "@/lib/contact-sales/contact-sales-content";
 import { loadBlockingBookings } from "@/lib/scheduling/slot-service";
 import {
@@ -48,6 +49,20 @@ export async function POST(request: Request) {
 
     if (!isValidEmail(email)) {
       return NextResponse.json({ error: "A valid work email is required" }, { status: 400 });
+    }
+    if (
+      !assertPublicIntakeRateLimit({
+        request,
+        email,
+        kind: "contact-sales",
+        ipMaxPerMinute: 10,
+        emailMaxPerMinute: 4,
+      })
+    ) {
+      return NextResponse.json(
+        { error: "Too many messages from this network. Try again shortly." },
+        { status: 429 },
+      );
     }
     if (!isContactSalesTopicId(topic)) {
       return NextResponse.json({ error: "Select what we can help with" }, { status: 400 });

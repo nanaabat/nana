@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { isTeamChatFeedKey } from "@/lib/admin/team-chat-channels";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   assertFeedAccess,
   fetchTeamChatFeed,
@@ -11,10 +11,9 @@ import {
 } from "@/lib/db/team-chat";
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "admin_console");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   const url = new URL(request.url);
   const channel = url.searchParams.get("channel")?.trim() ?? "general";

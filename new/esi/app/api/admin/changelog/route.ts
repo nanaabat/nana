@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   createChangelogEntry,
   fetchAdminChangelog,
@@ -7,20 +7,17 @@ import {
 } from "@/lib/db/team-content";
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "changelog_publish");
+  if (!gate.ok) return gate.response;
 
   const items = await fetchAdminChangelog();
   return jsonOk(request, { items });
 }
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "changelog_publish");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   let body: ChangelogInput;
   try {

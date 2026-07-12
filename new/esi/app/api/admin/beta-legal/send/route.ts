@@ -1,15 +1,13 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { isResendConfigured } from "@/lib/email/resend";
 import { sendBetaAgreementEmail } from "@/lib/email/send-beta-agreement-email";
 import { sendHeadLeadAgreementEmail } from "@/lib/email/send-head-lead-agreement-email";
 import type { BetaLegalDocId } from "@/lib/legal/beta-program-agreements";
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "beta_program");
+  if (!gate.ok) return gate.response;
 
   if (!isResendConfigured()) {
     return jsonError(request, 503, {

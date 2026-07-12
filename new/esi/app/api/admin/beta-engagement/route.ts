@@ -14,7 +14,7 @@ import {
 } from "@/lib/issues/manual-prompt";
 
 export async function GET(request: Request) {
-  const gate = await requireAdminCapability(request, "issue_care");
+  const gate = await requireAdminCapability(request, "beta_testers");
   if (!gate.ok) return gate.response;
   const { admin } = gate;
 
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const gate = await requireAdminCapability(request, "issue_care");
+  const gate = await requireAdminCapability(request, "beta_testers");
   if (!gate.ok) return gate.response;
   const { admin } = gate;
 

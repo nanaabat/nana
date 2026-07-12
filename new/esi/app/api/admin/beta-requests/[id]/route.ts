@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { env } from "@/config/env";
 import {
   getRejectionReason,
@@ -40,10 +40,9 @@ import { isResendConfigured } from "@/lib/email/resend";
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, context: RouteContext) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "beta_invites");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   const { id } = await context.params;
   let body: { action?: string; notes?: string; rejectionReason?: string; name?: string };

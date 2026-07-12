@@ -1,6 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { customTeamChannelKey } from "@/lib/admin/team-chat-channels";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   createTeamCustomChannel,
   formatTeamChatDbError,
@@ -10,10 +10,9 @@ import {
 } from "@/lib/db/team-chat";
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "admin_console");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   try {
     const channels = await listTeamCustomChannels();
@@ -32,10 +31,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "admin_console");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   const dbStatus = await getTeamChatDbStatus();
   if (dbStatus !== "ready") {

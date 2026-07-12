@@ -42,6 +42,7 @@ export function CareersApplyForm({ role }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [applicationId, setApplicationId] = useState<string | null>(null);
+  const [bookToken, setBookToken] = useState<string | null>(null);
   const [slots, setSlots] = useState<InterviewSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [bookingBusy, setBookingBusy] = useState(false);
@@ -82,9 +83,11 @@ export function CareersApplyForm({ role }: Props) {
   useEffect(() => {
     const qId = readQueryParam("applicationId");
     const qEmail = readQueryParam("email");
+    const qToken = readQueryParam("bookToken");
     if (qId && qEmail) {
       setApplicationId(qId);
       setEmail(qEmail);
+      if (qToken) setBookToken(qToken);
       setSubmitted(true);
       void loadSlots();
     }
@@ -130,6 +133,7 @@ export function CareersApplyForm({ role }: Props) {
         error?: string;
         message?: string;
         applicationId?: string;
+        bookToken?: string;
         earliestSlots?: InterviewSlot[];
       }>(res);
       if (!parsed.ok) {
@@ -139,6 +143,9 @@ export function CareersApplyForm({ role }: Props) {
       setApplicationId(
         typeof parsed.data.applicationId === "string" ? parsed.data.applicationId : null,
       );
+      if (typeof parsed.data.bookToken === "string" && parsed.data.bookToken) {
+        setBookToken(parsed.data.bookToken);
+      }
       if (Array.isArray(parsed.data.earliestSlots) && parsed.data.earliestSlots.length) {
         setSlots(parsed.data.earliestSlots);
       }
@@ -237,6 +244,7 @@ export function CareersApplyForm({ role }: Props) {
           email: email.trim().toLowerCase(),
           startsAt: held.startsAt,
           bookingId: held.id || undefined,
+          bookToken: bookToken || undefined,
         }),
       });
       const parsed = await readApiJson<{ error?: string; message?: string }>(res);

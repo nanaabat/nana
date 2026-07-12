@@ -1,6 +1,6 @@
 import { env } from "@/config/env";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { listConfirmedIntroBookings, createIntroBooking } from "@/lib/db/beta-intro-bookings";
 import { loadBlockingBookings } from "@/lib/scheduling/slot-service";
 import {
@@ -82,10 +82,9 @@ Esi`);
 }
 
 export async function POST(request: Request, context: RouteContext) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "admin_console");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   const { id } = await context.params;
   let body: {

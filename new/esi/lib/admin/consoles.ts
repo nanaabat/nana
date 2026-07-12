@@ -119,7 +119,7 @@ export function consoleVisible(
   capabilities: AdminCapability[] | undefined,
 ): boolean {
   if (!console.capability) return true;
-  if (!capabilities?.length) return true;
+  if (!capabilities?.length) return false;
   return capabilities.includes(console.capability);
 }
 
