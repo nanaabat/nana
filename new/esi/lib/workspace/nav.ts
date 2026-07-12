@@ -93,17 +93,15 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
   }
   if (pathname === "/studio" || pathname.startsWith("/studio/")) {
     return {
-      eyebrow: "Work",
-      title: "Chronicle",
-      chromeMode: "work",
+      title: "Time Machine",
+      chromeMode: "standard",
       primaryAction: { label: "Link vault", href: "/projects/new" },
     };
   }
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
     return {
-      eyebrow: "Work",
       title: "Portfolio",
-      chromeMode: "work",
+      chromeMode: "standard",
     };
   }
   if (
@@ -113,16 +111,14 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     pathname === "/get-ooo"
   ) {
     return {
-      eyebrow: "Work",
-      title: "Echo",
-      chromeMode: "work",
-      primaryAction: { label: "Open Chronicle", href: "/studio" },
+      title: "Models",
+      chromeMode: "standard",
+      primaryAction: { label: "Open Time Machine", href: "/studio" },
     };
   }
   if (pathname === "/projects" || pathname === "/projects/new") {
     return {
-      eyebrow: "Vaults",
-      title: pathname === "/projects/new" ? "Link vault" : "All vaults",
+      title: pathname === "/projects/new" ? "Link vault" : "Vault",
       chromeMode: "standard",
       primaryAction:
         pathname === "/projects"
@@ -131,7 +127,7 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     };
   }
   if (pathname.startsWith("/projects/")) {
-    return { eyebrow: "Vaults", title: "Vault", chromeMode: "standard" };
+    return { title: "Vault", chromeMode: "standard" };
   }
   if (pathname === "/activity" || pathname.startsWith("/activity/")) {
     return { eyebrow: "Rhythm", title: "Pulse", chromeMode: "standard" };

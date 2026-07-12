@@ -10,6 +10,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
 import { getBetaMembershipForUser } from "@/lib/beta/membership";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
+import packageJson from "../../package.json";
 
 export const metadata: Metadata = {
   robots: {
@@ -71,6 +72,7 @@ export default async function AppLayout({
       userDisplayName={displayName}
       userEmail={email}
       planLabel={planLabel}
+      appVersion={packageJson.version}
       isAdmin={isAdmin}
       isBetaEngineer={isBetaEngineer}
     >

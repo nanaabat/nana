@@ -16,6 +16,7 @@ interface AppLayoutClientProps {
   userDisplayName: string;
   userEmail: string;
   planLabel: string;
+  appVersion: string;
   isAdmin?: boolean;
   isBetaEngineer?: boolean;
 }
@@ -25,6 +26,7 @@ export function AppLayoutClient({
   userDisplayName,
   userEmail,
   planLabel,
+  appVersion,
   isAdmin = false,
   isBetaEngineer = false,
 }: AppLayoutClientProps) {
@@ -56,6 +58,7 @@ export function AppLayoutClient({
         userDisplayName={userDisplayName}
         userEmail={userEmail}
         planLabel={planLabel}
+        appVersion={appVersion}
         isAdmin={isAdmin}
         isBetaEngineer={isBetaEngineer}
         chromeMode={meta.chromeMode}
