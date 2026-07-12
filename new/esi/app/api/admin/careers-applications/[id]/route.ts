@@ -16,14 +16,17 @@ import {
   markCareersHired,
   markCareersRoundCompleted,
 } from "@/lib/db/careers-applications";
-import { insertBetaCodeRequest } from "@/lib/db/beta-code-requests";
+import { insertBetaCodeRequest, ensureBetaAgreementSignReady, getBetaCodeRequestById } from "@/lib/db/beta-code-requests";
 import { acceptRequestWithInviteCode, getInviteCodeById } from "@/lib/db/invite-codes";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { sendCareersApplicationReceivedEmail } from "@/lib/email/send-careers-application-received";
 import { sendCareersInterviewInvite } from "@/lib/email/send-careers-application-received";
 import { sendBetaIntroBookingNotify } from "@/lib/email/send-beta-intro-booking-notify";
 import { sendBetaInviteEmail } from "@/lib/email/send-beta-invite-email";
-import { sendBetaAgreementEmail } from "@/lib/email/send-beta-agreement-email";
+import {
+  betaAgreementSignUrl,
+  sendBetaAgreementEmail,
+} from "@/lib/email/send-beta-agreement-email";
 import { isResendConfigured, sendResendEmail } from "@/lib/email/resend";
 import {
   ESI_EMAIL,
@@ -529,7 +532,6 @@ export async function POST(request: Request, context: RouteContext) {
         });
         if (invite) {
           await sendBetaInviteEmail({ to: application.email, inviteCode: invite.code });
-          await sendBetaAgreementEmail({ to: application.email });
         }
         return jsonOk(request, {
           ok: true,
@@ -541,18 +543,57 @@ export async function POST(request: Request, context: RouteContext) {
       }
     }
 
-    // Ensure pending so accept can claim a code.
-    const adminDb = createSupabaseServiceRoleClient();
-    if (adminDb && requestId) {
-      await adminDb
-        .from("beta_code_requests")
-        .update({
-          status: "pending",
-          name: application.name,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", requestId)
-        .neq("status", "accepted");
+    const betaRequest = await getBetaCodeRequestById(requestId!);
+    if (!betaRequest) {
+      return jsonError(request, 404, {
+        code: "beta_request_missing",
+        message: "Beta request not found",
+      });
+    }
+
+    // Sign-first: do not issue invite code until agreement is signed.
+    if (betaRequest.status !== "signed" && betaRequest.status !== "accepted") {
+      const ready = await ensureBetaAgreementSignReady({
+        email: application.email,
+        name: application.name,
+      });
+      if (!ready.ok) {
+        return jsonError(request, 502, {
+          code: ready.reason,
+          message: ready.detail ?? "Could not prepare agreement sign link",
+        });
+      }
+      const signUrl = betaAgreementSignUrl(ready.signToken);
+      const emailResult = await sendBetaAgreementEmail({
+        to: application.email,
+        name: application.name,
+        signUrl,
+      });
+      if (!emailResult.ok) {
+        return jsonError(request, 502, {
+          code: "email_send_failed",
+          message: "Could not send Beta Program Agreement",
+          details: emailResult.detail,
+        });
+      }
+      const adminDb = createSupabaseServiceRoleClient();
+      if (adminDb) {
+        await adminDb
+          .from("careers_applications")
+          .update({
+            beta_request_id: ready.request.id,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", id);
+      }
+      return jsonOk(request, {
+        ok: true,
+        agreement_sent: true,
+        sign_url: signUrl,
+        request_id: ready.request.id,
+        message:
+          "Agreement emailed. After they sign, run Issue beta again (or Accept in beta inbox) to send the invite code.",
+      });
     }
 
     const accepted = await acceptRequestWithInviteCode({
@@ -579,7 +620,6 @@ export async function POST(request: Request, context: RouteContext) {
       to: application.email,
       inviteCode: accepted.invite.code,
     });
-    await sendBetaAgreementEmail({ to: application.email });
 
     const checkout = `${ESI_EMAIL.siteUrl.replace(/\/$/, "")}${buildCheckoutPath({
       invite: accepted.invite.code,

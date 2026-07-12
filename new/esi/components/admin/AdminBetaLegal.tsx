@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { HEAD_LEAD_PAY_PER_RECRUIT } from "@/lib/beta/head-lead-program";
 import {
   BETA_AGREEMENT,
   HEAD_LEAD_AGREEMENT,
@@ -10,6 +11,16 @@ import {
 
 type Props = {
   adminEmail: string;
+};
+
+type AcceptanceRow = {
+  id: string;
+  email: string | null;
+  doc_slug: string;
+  doc_version: string;
+  source: string;
+  accepted_at: string;
+  ip: string | null;
 };
 
 const DOCS: {
@@ -24,25 +35,71 @@ const DOCS: {
     title: BETA_AGREEMENT.title,
     meta: BETA_AGREEMENT.meta,
     href: BETA_AGREEMENT.href,
-    when: "Sent automatically when you accept a beta applicant (with their invite code).",
+    when: "Emailed with a personal sign link from Applications → Send agreement (before invite code).",
   },
   {
     id: "head_lead_agreement",
     title: HEAD_LEAD_AGREEMENT.title,
     meta: HEAD_LEAD_AGREEMENT.meta,
     href: HEAD_LEAD_AGREEMENT.href,
-    when: "Sent automatically when you add a Head Lead to the roster (Create lead).",
+    when: "Emailed with a personal sign link after screening / before provision.",
   },
 ];
+
+function formatWhen(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
 
 export function AdminBetaLegal({ adminEmail }: Props) {
   const [doc, setDoc] = useState<BetaLegalDocId>("head_lead_agreement");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [cohortId, setCohortId] = useState("");
+  const [payDollars, setPayDollars] = useState(String(HEAD_LEAD_PAY_PER_RECRUIT));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [okMsg, setOkMsg] = useState<string | null>(null);
+  const [acceptances, setAcceptances] = useState<AcceptanceRow[]>([]);
+  const [acceptancesError, setAcceptancesError] = useState<string | null>(null);
+  const [acceptancesLoading, setAcceptancesLoading] = useState(false);
+  const [filterEmail, setFilterEmail] = useState("");
+
+  const loadAcceptances = useCallback(async () => {
+    setAcceptancesLoading(true);
+    setAcceptancesError(null);
+    try {
+      const qs = new URLSearchParams({ limit: "80" });
+      if (filterEmail.trim()) qs.set("email", filterEmail.trim());
+      const res = await fetch(`/api/admin/legal-acceptances?${qs}`, {
+        credentials: "include",
+      });
+      const json = (await res.json()) as {
+        acceptances?: AcceptanceRow[];
+        error?: string;
+        message?: string;
+      };
+      if (!res.ok) throw new Error(json.error ?? json.message ?? "Could not load");
+      setAcceptances(json.acceptances ?? []);
+    } catch (err) {
+      setAcceptancesError(err instanceof Error ? err.message : "Could not load");
+    } finally {
+      setAcceptancesLoading(false);
+    }
+  }, [filterEmail]);
+
+  useEffect(() => {
+    void loadAcceptances();
+  }, [loadAcceptances]);
 
   async function sendContract(e: React.FormEvent) {
     e.preventDefault();
@@ -50,6 +107,7 @@ export function AdminBetaLegal({ adminEmail }: Props) {
     setError(null);
     setOkMsg(null);
     try {
+      const pay = Number(payDollars);
       const res = await fetch("/api/admin/beta-legal/send", {
         method: "POST",
         credentials: "include",
@@ -59,19 +117,27 @@ export function AdminBetaLegal({ adminEmail }: Props) {
           to: email.trim(),
           name: name.trim() || undefined,
           cohort_id: cohortId.trim() || undefined,
+          pay_dollars:
+            doc === "head_lead_agreement" && Number.isFinite(pay) && pay > 0
+              ? pay
+              : undefined,
         }),
       });
       const json = (await res.json()) as {
         error?: string;
         message?: string;
         email_id?: string;
+        sign_url?: string;
       };
       if (!res.ok) {
         throw new Error(json.error ?? json.message ?? "Send failed");
       }
-      setOkMsg(`Sent to ${email.trim()}${json.email_id ? ` · ${json.email_id}` : ""}`);
+      setOkMsg(
+        `Sent sign link to ${email.trim()}${json.email_id ? ` · ${json.email_id}` : ""}`,
+      );
       setEmail("");
       setName("");
+      void loadAcceptances();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Send failed");
     } finally {
@@ -88,9 +154,8 @@ export function AdminBetaLegal({ adminEmail }: Props) {
         <p className="esi-admin__panel-note">
           Invite-only contracts for the paid beta and Head Leads (not listed on the public legal
           hub). Full text is available to admins here and to invitees via their personal sign link.
-          Strong confidentiality and trade-secret language covers product details that may not be
-          patentable. Signed-onboarding emails go out when you send an agreement — or send manually
-          below. Signed in as {adminEmail}.
+          Every send includes an accept &amp; submit link so we keep a record. Signed in as{" "}
+          {adminEmail}.
         </p>
 
         <ul className="esi-admin-finance__ladder" style={{ marginTop: "1rem" }}>
@@ -114,11 +179,11 @@ export function AdminBetaLegal({ adminEmail }: Props) {
 
       <section className="esi-admin__panel" aria-labelledby="bp-legal-send">
         <h2 id="bp-legal-send" className="esi-admin__panel-title">
-          Email agreement
+          Email agreement (sign link)
         </h2>
         <p className="esi-admin__panel-note">
-          Use when you agree to have someone on board and need to resend, or send before roster
-          create. Sent via Resend from your configured ESI_EMAIL_FROM.
+          Creates or reuses their application/request row, emails a personal sign URL, and records
+          acceptance when they submit.
         </p>
 
         <form onSubmit={sendContract} className="esi-admin-finance__form">
@@ -151,17 +216,30 @@ export function AdminBetaLegal({ adminEmail }: Props) {
             />
           </label>
           {doc === "head_lead_agreement" ? (
-            <label>
-              Cohort ID (optional)
-              <input
-                value={cohortId}
-                onChange={(e) => setCohortId(e.target.value)}
-                placeholder="HBL-01"
-              />
-            </label>
+            <>
+              <label>
+                Pay $ / managed tester / month
+                <input
+                  type="number"
+                  min={0.01}
+                  step={0.01}
+                  value={payDollars}
+                  onChange={(e) => setPayDollars(e.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Cohort ID (optional)
+                <input
+                  value={cohortId}
+                  onChange={(e) => setCohortId(e.target.value)}
+                  placeholder="HBL-01"
+                />
+              </label>
+            </>
           ) : null}
           <button type="submit" className="esi-admin__btn" disabled={busy}>
-            {busy ? "Sending…" : "Send by email"}
+            {busy ? "Sending…" : "Send sign link"}
           </button>
         </form>
 
@@ -175,6 +253,58 @@ export function AdminBetaLegal({ adminEmail }: Props) {
             {okMsg}
           </p>
         ) : null}
+      </section>
+
+      <section className="esi-admin__panel" aria-labelledby="bp-legal-records">
+        <h2 id="bp-legal-records" className="esi-admin__panel-title">
+          Acceptance records
+        </h2>
+        <p className="esi-admin__panel-note">
+          Per-person submissions (Terms, Privacy, Beta Agreement, Head Lead contract) with version
+          and source.
+        </p>
+        <form
+          className="esi-admin-finance__form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void loadAcceptances();
+          }}
+          style={{ marginBottom: "0.75rem" }}
+        >
+          <label>
+            Filter email
+            <input
+              type="email"
+              value={filterEmail}
+              onChange={(e) => setFilterEmail(e.target.value)}
+              placeholder="optional"
+            />
+          </label>
+          <button type="submit" className="esi-admin__btn" disabled={acceptancesLoading}>
+            {acceptancesLoading ? "Loading…" : "Refresh"}
+          </button>
+        </form>
+        {acceptancesError ? (
+          <p className="esi-admin__panel-note" role="alert" style={{ color: "var(--esi-danger, #b33)" }}>
+            {acceptancesError}
+          </p>
+        ) : null}
+        {acceptances.length === 0 && !acceptancesLoading ? (
+          <p className="esi-admin__panel-note">No acceptance records yet.</p>
+        ) : (
+          <ul className="esi-admin-finance__ladder">
+            {acceptances.map((row) => (
+              <li key={row.id}>
+                <strong>{row.email || "—"}</strong>
+                <span>
+                  {" "}
+                  · {row.doc_slug} v{row.doc_version} · {row.source} · {formatWhen(row.accepted_at)}
+                  {row.ip ? ` · ${row.ip}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
