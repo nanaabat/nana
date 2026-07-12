@@ -27,6 +27,7 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
   const [email, setEmail] = useState("");
   const [cohort, setCohort] = useState("HBL-01");
   const [policy, setPolicy] = useState<HeadLeadPayoutPolicy>("as_you_go");
+  const [payDollars, setPayDollars] = useState("5");
   const [sendAgreement, setSendAgreement] = useState(true);
   const [lastAgreementNote, setLastAgreementNote] = useState<string | null>(null);
 
@@ -55,6 +56,12 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
     setBusy(true);
     setError(null);
     setLastAgreementNote(null);
+    const dollars = Number(payDollars);
+    if (!Number.isFinite(dollars) || dollars <= 0) {
+      setError("Enter pay $ per managed tester / month");
+      setBusy(false);
+      return;
+    }
     try {
       const res = await fetch("/api/admin/head-leads", {
         method: "POST",
@@ -66,6 +73,7 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
             email: email.trim(),
             cohort_id: cohort.trim(),
             payout_policy: policy,
+            pay_cents_per_recruit: Math.round(dollars * 100),
           },
           send_agreement: sendAgreement,
         }),
@@ -106,6 +114,40 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
       setData(json.dashboard as HeadLeadPayoutDashboard);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Accrue failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setLeadPay(leadId: string, currentCents: number) {
+    const raw = window.prompt(
+      "Pay $ per managed tester / month (e.g. 5 → $50 for 10 testers):",
+      String((currentCents / 100).toFixed(2)),
+    );
+    if (raw == null) return;
+    const dollars = Number(raw);
+    if (!Number.isFinite(dollars) || dollars <= 0) {
+      setError("Enter a positive dollar amount");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/head-leads", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update",
+          id: leadId,
+          patch: { pay_cents_per_recruit: Math.round(dollars * 100) },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? json.message ?? "Update failed");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Update failed");
     } finally {
       setBusy(false);
     }
@@ -153,8 +195,8 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
           Head Lead payouts
         </h2>
         <p className="esi-admin__panel-note">
-          Earn <strong>${((data?.pay_cents_per_recruit ?? 250) / 100).toFixed(2)}</strong> from
-          each recruit&apos;s <strong>$20</strong>. Accrue monthly from active attributed seats,
+          Earn the <strong>admin-set rate</strong> per tester they recruit and manage each month
+          (enter amount below — e.g. $5 → $50 for 10 testers). Accrue monthly,
           then pay when releasable (as-you-go) or when the pod hits 100 (pod-complete). Marking
           paid posts a <strong>payroll</strong> expense to Finance / OPEX.
         </p>
@@ -244,6 +286,18 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
               <option value="pod_complete">Pod complete — hold until 100 recruits</option>
             </select>
           </label>
+          <label>
+            Pay $ / managed tester / mo
+            <input
+              type="number"
+              min={0.01}
+              step={0.01}
+              value={payDollars}
+              onChange={(e) => setPayDollars(e.target.value)}
+              placeholder="e.g. 5"
+              required
+            />
+          </label>
           <label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <input
               type="checkbox"
@@ -287,13 +341,23 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
                 </strong>
                 <span>
                   {" "}
-                  {row.active_recruits}/{row.lead.pod_size} · {money(row.monthly_owed_cents)}/mo ·{" "}
+                  {money(row.lead.pay_cents_per_recruit)}/tester · {row.active_recruits}/
+                  {row.lead.pod_size} · {money(row.monthly_owed_cents)}/mo ·{" "}
                   {row.lead.payout_policy === "as_you_go" ? "as-you-go" : "pod-complete"} ·{" "}
                   {row.pod_complete ? "pod full" : `${row.pod_progress_pct}%`}
                   {row.existing_payout
                     ? ` · payout ${row.existing_payout.status} (${money(row.existing_payout.amount_cents)})`
                     : " · not accrued yet"}
                 </span>
+                <button
+                  type="button"
+                  className="esi-admin__btn esi-admin__btn--ghost"
+                  style={{ marginLeft: "0.5rem" }}
+                  disabled={busy}
+                  onClick={() => void setLeadPay(row.lead.id, row.lead.pay_cents_per_recruit)}
+                >
+                  Set pay $
+                </button>
               </li>
             ))}
           </ul>
@@ -306,8 +370,8 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
         </h2>
         {!data?.payouts.length ? (
           <p className="esi-admin__panel-note">
-            No accruals yet. Click <strong>Accrue this month</strong> after leads have paying
-            recruits.
+            No accruals yet. Click <strong>Accrue this month</strong> after leads have
+            managed testers.
           </p>
         ) : (
           <ul className="esi-admin-finance__ladder">
@@ -321,6 +385,7 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
                   </strong>
                   <span>
                     {" "}
+                    {p.notes ? `${p.notes} · ` : ""}
                     {p.active_recruits} recruits · {money(p.amount_cents)} · {p.status}
                     {p.expense_id ? ` · expense ${p.expense_id.slice(0, 8)}…` : ""}
                   </span>

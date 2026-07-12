@@ -263,6 +263,18 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
         </p>
       ) : null}
 
+      {!canSubmit && !loading && !submitted ? (
+        <p className="esi-head-lead-apply__hint">
+          {!booking
+            ? "Pick a screening time above, then confirm both commitments to enable Send."
+            : !commitSixMonths || !understandCompAfterCommit
+              ? "Check both commitments below to enable Send application."
+              : whyYou.trim().length < 20 || networks.trim().length < 10
+                ? "Finish Why you and Networks (a few sentences each)."
+                : null}
+        </p>
+      ) : null}
+
       <button type="submit" className="esi-careers-hero-grid__cta" disabled={!canSubmit}>
         {loading ? "Sending…" : "Send application"}
         {!loading ? <span aria-hidden> →</span> : null}

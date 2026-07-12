@@ -36,12 +36,15 @@ Both still **earn** $2.50 per active recruit every month. The policy only contro
 1. Apply migrations: `head_lead_payouts`, `head_lead_applications`, `head_lead_screening_booking`, `head_lead_accept_provision`
 2. Applicants apply on `/beta-leads` (screening slot on the in-house calendar + commitments)
 3. Admin → **Applications → Head Leads** → Mark reviewing / Accept / Decline
-4. **Accept** auto-provisions: next free `HBL-01`…`HBL-10` roster row, 100 invite codes, contract + codes emails
+4. **Accept** auto-provisions: next free `HBL-01`…`HBL-10` roster row, invite **pool** (100 codes), contract email. Leads send codes **one at a time** from `/lead` (recruit email → we email that person one code). Bulk list email is admin opt-in only.
 5. Members checkout with those codes (existing Stripe flow) → attribution via `invite_codes.cohort_id`
-6. Weekly: **Accrue this month** → **Mark paid** for releasable rows (paste receipt URL when prompted)
-7. `/q8n4x2` shows **Revenue** (Stripe) and **payroll Expenses** (mark paid) automatically
+6. Lead or admin can **revoke** unused codes; redeemed seats stay.
+7. Weekly: **Accrue this month** → **Mark paid** for releasable rows (paste receipt URL when prompted)
+8. `/q8n4x2` shows **Revenue** (Stripe) and **payroll Expenses** (mark paid) automatically
 
 Manual `POST /api/admin/head-leads` create remains for edge cases (no application row).
+
+Pay framing: public sells “get paid to train a pod of testers.” Private portal: `$2.50` is coaching-time pay per person managed / month — not a cut of their $20.
 
 ## APIs
 
@@ -50,7 +53,8 @@ Manual `POST /api/admin/head-leads` create remains for edge cases (no applicatio
 | GET | `/api/admin/head-leads` | Dashboard (live pods + ledger + budget totals) |
 | POST | `/api/admin/head-leads` | `{ lead: {...} }` create · `{ action: "accrue" }` · `{ action: "update", id, patch }` |
 | POST | `/api/admin/head-leads/payouts/:id/pay` | Mark paid + post payroll expense (`force: true` overrides held) |
-| POST | `/api/admin/head-lead-applications/:id` | `{ action: "mark_reviewing" \| "accept" \| "decline" \| "resend_onboarding" \| "resend_agreement" \| "resend_codes" }` |
+| POST | `/api/admin/head-lead-applications/:id` | `{ action: "mark_reviewing" \| "accept" \| "decline" \| "resend_onboarding" \| "resend_agreement" \| "resend_codes" \| "revoke_unused_codes" }` |
+| GET/POST | `/api/lead/invites` | List sent codes · `{ action: "send", email }` · `{ action: "revoke", invite_id }` |
 
 ## Budget / OPEX link
 

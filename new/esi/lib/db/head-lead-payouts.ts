@@ -2,7 +2,7 @@
  * Head Beta Lead payout engine.
  *
  * Earn: each active paid recruit attributed via invite_codes.cohort_id
- *       → lead.pay_cents_per_recruit / month (default $2.50).
+ *       → lead.pay_cents_per_recruit / month (admin-set; not hardcoded).
  * Receive:
  *   as_you_go     → accrual becomes releasable immediately
  *   pod_complete  → held until active_recruits >= pod_size, then releasable
@@ -17,6 +17,7 @@ import {
   MEMBER_PRICE,
 } from "@/lib/beta/head-lead-program";
 import { ACTIVE_SUBSCRIPTION_STATUSES, BETA_PRICE_USD } from "@/types/billing";
+import { sumHoursForLeadMonth } from "@/lib/db/head-lead-hours";
 
 export type HeadLeadPayoutPolicy = "as_you_go" | "pod_complete";
 export type HeadLeadStatus = "invited" | "active" | "paused" | "ended";
@@ -35,6 +36,8 @@ export type HeadBetaLead = {
   cohort_id: string;
   payout_policy: HeadLeadPayoutPolicy;
   pay_cents_per_recruit: number;
+  /** Coaching rate; null → app default ($2.50/hr). */
+  pay_cents_per_hour: number | null;
   pod_size: number;
   status: HeadLeadStatus;
   notes: string | null;
@@ -63,6 +66,8 @@ export type HeadLeadPayout = {
 export type HeadLeadLiveStats = {
   lead: HeadBetaLead;
   active_recruits: number;
+  /** Hours logged this calendar month (UTC). */
+  hours_logged: number;
   monthly_owed_cents: number;
   pod_progress_pct: number;
   pod_complete: boolean;
@@ -135,6 +140,8 @@ function rowToLead(row: Record<string, unknown>): HeadBetaLead {
     cohort_id: String(row.cohort_id),
     payout_policy: String(row.payout_policy) as HeadLeadPayoutPolicy,
     pay_cents_per_recruit: Number(row.pay_cents_per_recruit ?? PAY_CENTS),
+    pay_cents_per_hour:
+      row.pay_cents_per_hour == null ? null : Number(row.pay_cents_per_hour),
     pod_size: Number(row.pod_size ?? HEAD_LEAD_POD_SIZE),
     status: String(row.status) as HeadLeadStatus,
     notes: row.notes ? String(row.notes) : null,
@@ -357,7 +364,8 @@ function resolvePayoutStatus(
 }
 
 /**
- * Snapshot current active recruits into a monthly payout row for each active lead.
+ * Snapshot active managed testers into a monthly payout row for each active lead.
+ * Pay = active_recruits × pay_cents_per_recruit (admin-set rate on the lead).
  * Idempotent per (lead_id, period_month) — refreshes amount if still unpaid.
  */
 export async function accrueCurrentMonthPayouts(
@@ -373,8 +381,6 @@ export async function accrueCurrentMonthPayouts(
     let active = counts.get(lead.cohort_id) ?? 0;
     // Exclude lead's own seat if we know their user_id.
     if (lead.user_id) {
-      // Re-check: if their own sub is in this cohort, subtract one.
-      // Cheap path: query their subscription invite cohort.
       const { data: ownSub } = await admin
         .from("user_subscriptions")
         .select("invite_code_id, status")
@@ -398,8 +404,10 @@ export async function accrueCurrentMonthPayouts(
       }
     }
 
-    const amount = active * lead.pay_cents_per_recruit;
+    const rate = lead.pay_cents_per_recruit;
+    const amount = active * rate;
     const status = resolvePayoutStatus(lead.payout_policy, active, lead.pod_size);
+    const note = `${active} testers × $${(rate / 100).toFixed(2)}`;
 
     const { data: existing } = await admin
       .from("head_lead_payouts")
@@ -418,10 +426,11 @@ export async function accrueCurrentMonthPayouts(
         .from("head_lead_payouts")
         .update({
           active_recruits: active,
-          pay_cents_per_recruit: lead.pay_cents_per_recruit,
+          pay_cents_per_recruit: rate,
           amount_cents: amount,
           status,
           payout_policy: lead.payout_policy,
+          notes: note,
           updated_by: actorId,
           updated_at: new Date().toISOString(),
         })
@@ -439,10 +448,11 @@ export async function accrueCurrentMonthPayouts(
         lead_id: lead.id,
         period_month: periodMonth,
         active_recruits: active,
-        pay_cents_per_recruit: lead.pay_cents_per_recruit,
+        pay_cents_per_recruit: rate,
         amount_cents: amount,
         status,
         payout_policy: lead.payout_policy,
+        notes: note,
         created_by: actorId,
         updated_by: actorId,
       })
@@ -558,9 +568,7 @@ export async function fetchHeadLeadPayoutDashboard(): Promise<HeadLeadPayoutDash
 
   for (const lead of leads) {
     let n = counts.get(lead.cohort_id) ?? 0;
-    if (lead.status !== "active" && lead.status !== "invited") {
-      // still show paused/ended with zero contribution to totals
-    }
+    const hours = await sumHoursForLeadMonth(lead.id, period);
     const monthly = n * lead.pay_cents_per_recruit;
     if (lead.status === "active") {
       activeRecruits += n;
@@ -569,6 +577,7 @@ export async function fetchHeadLeadPayoutDashboard(): Promise<HeadLeadPayoutDash
     live.push({
       lead,
       active_recruits: n,
+      hours_logged: hours,
       monthly_owed_cents: monthly,
       pod_progress_pct: Math.min(100, Math.round((n / lead.pod_size) * 100)),
       pod_complete: n >= lead.pod_size,

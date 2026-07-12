@@ -14,6 +14,7 @@ function emptyStats(lead: HeadBetaLead): HeadLeadLiveStats {
   return {
     lead,
     active_recruits: 0,
+    hours_logged: 0,
     monthly_owed_cents: 0,
     pod_progress_pct: 0,
     pod_complete: false,
@@ -56,6 +57,7 @@ export async function GET(request: Request) {
         cohort_id: "—",
         payout_policy: "as_you_go",
         pay_cents_per_recruit: 250,
+        pay_cents_per_hour: 250,
         pod_size: 100,
         status: "invited",
         notes: "Allowlisted without Head Lead roster row",
@@ -87,6 +89,7 @@ export async function GET(request: Request) {
         payout_policy: lead.payout_policy,
         pod_size: lead.pod_size,
         status: lead.status,
+        pay_cents_per_recruit: lead.pay_cents_per_recruit,
       },
       stats: statsFromDash ?? emptyStats(lead),
       training: headLeadSchedule.phase1.days,

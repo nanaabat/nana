@@ -236,7 +236,11 @@ Host: ${host || "(none)"}
 Commit 6 months: ${commitSix ? "yes" : "no"}
 Understands comp on call: ${understandComp ? "yes" : "no"}
 Status: ${status}
-${leadId ? `Lead roster id: ${leadId}\n` : ""}${codesSeeded ? `Codes seeded: ${codesSeeded}\n` : ""}
+${leadId ? `Lead roster id: ${leadId}\n` : ""}${codesSeeded ? `Codes seeded: ${codesSeeded}\n` : ""}${
+      row.agreed_pay_cents_per_recruit != null
+        ? `Agreed pay: $${(Number(row.agreed_pay_cents_per_recruit) / 100).toFixed(2)} / managed tester / mo\n`
+        : ""
+    }
 Why you:
 ${why}
 
@@ -271,6 +275,11 @@ Submitted: ${formatWhen(createdAt)}
 <p><strong>Status:</strong> ${esc(status)}</p>
 ${leadId ? `<p><strong>Lead roster id:</strong> ${esc(leadId)}</p>` : ""}
 ${codesSeeded ? `<p><strong>Codes seeded:</strong> ${codesSeeded}</p>` : ""}
+${
+  row.agreed_pay_cents_per_recruit != null
+    ? `<p><strong>Agreed pay:</strong> $${(Number(row.agreed_pay_cents_per_recruit) / 100).toFixed(2)} / managed tester / mo (e.g. 10 → $${((Number(row.agreed_pay_cents_per_recruit) * 10) / 100).toFixed(2)})</p>`
+    : ""
+}
 <p><strong>Why you</strong></p>
 <p style="white-space:pre-wrap;">${esc(why)}</p>
 <p><strong>Networks</strong></p>
