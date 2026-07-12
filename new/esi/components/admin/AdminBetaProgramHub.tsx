@@ -297,7 +297,15 @@ export function AdminBetaProgramHub({
         <AdminBetaRequests adminEmail={adminEmail} embedded />
       ) : null}
 
-      {panel === "legal" ? <AdminBetaLegal adminEmail={adminEmail} /> : null}
+      {panel === "legal" ? (
+        <>
+          <p className="esi-admin__panel-note" style={{ marginBottom: "0.75rem" }}>
+            Full Legal console:{" "}
+            <Link href="/admin/legal">Admin OS → Legal</Link>
+          </p>
+          <AdminBetaLegal adminEmail={adminEmail} />
+        </>
+      ) : null}
 
       {panel === "calendar" ? (
         isHost ? (

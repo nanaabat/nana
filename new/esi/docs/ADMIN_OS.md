@@ -21,11 +21,16 @@ Legacy `/admin?tab=…` URLs redirect into the matching console (see `lib/admin/
 | Testers | `/admin/testers` | `beta_testers` | Live — beta roster |
 | Issues | `/admin/issues` | `issue_care` | Live — bug queue |
 | Growth | `/admin/growth` | `beta_program` | Live — Head Leads, payouts, invites |
+| Legal | `/admin/legal` | `beta_program` | Live — agreements & acceptances |
 | Landing | `/admin/landing` | analytics / publish | Live — analytics, changelog, blog |
 | Products | `/admin/products` | `beta_program` | Shell — grants live under Growth for now |
+| R&D | `/admin/rd` | any admin | Live — experiments & research tracks |
 | Access | `/admin/access` | `view_team_roster` | Live — admin roster |
+| Studio | `/admin/studio` | any admin | Live — add consoles + design launcher |
 
 **Intake** stays at `/admin/application` (linked from Ops / Growth / HR).
+
+**Custom consoles** created in Studio live at `/admin/c/{slug}`. Apply migration `20260715170000_admin_os_studio.sql`.
 
 ## Separation rules
 
@@ -33,6 +38,8 @@ Legacy `/admin?tab=…` URLs redirect into the matching console (see `lib/admin/
 - Finance ≠ Growth unit economics
 - Issues ≠ Testers
 - HR ≠ People (hire creates a People row)
+- Legal ≠ Growth (Growth may deep-link; Legal is the home)
+- R&D ≠ Products (early tracks vs shipped surfaces)
 
 ## Code map
 

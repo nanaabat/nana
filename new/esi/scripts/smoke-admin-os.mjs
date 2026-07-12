@@ -15,9 +15,12 @@ const CONSOLES = [
   "/admin/testers",
   "/admin/issues",
   "/admin/growth",
+  "/admin/legal",
   "/admin/landing",
   "/admin/products",
+  "/admin/rd",
   "/admin/access",
+  "/admin/studio",
   "/admin/application",
 ];
 

@@ -1,6 +1,6 @@
 import type { AdminCapability } from "@/lib/admin/team-access";
 
-/** Admin OS console bodies — separate routes, not tabs on one page. */
+/** Built-in Admin OS console bodies — separate routes, not tabs on one page. */
 export type AdminConsoleId =
   | "ops"
   | "finance"
@@ -11,9 +11,20 @@ export type AdminConsoleId =
   | "growth"
   | "landing"
   | "products"
-  | "access";
+  | "access"
+  | "legal"
+  | "rd"
+  | "studio";
 
 export type AdminConsoleStatus = "live" | "shell";
+
+export type AdminConsoleCategory =
+  | "run"
+  | "people"
+  | "growth"
+  | "product"
+  | "company"
+  | "design";
 
 export type AdminConsoleDef = {
   id: AdminConsoleId;
@@ -23,6 +34,18 @@ export type AdminConsoleDef = {
   /** Capability required to open. null = any admin. */
   capability: AdminCapability | null;
   status: AdminConsoleStatus;
+  category: AdminConsoleCategory;
+  /** Optional card accent (CSS color). Overridable in Studio prefs. */
+  accent?: string;
+};
+
+export const ADMIN_CONSOLE_CATEGORY_LABELS: Record<AdminConsoleCategory, string> = {
+  run: "Run the day",
+  people: "People & program",
+  growth: "Growth",
+  product: "Product & R&D",
+  company: "Company",
+  design: "Design Admin OS",
 };
 
 export const ADMIN_CONSOLES: AdminConsoleDef[] = [
@@ -30,9 +53,11 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     id: "ops",
     path: "/admin/ops",
     label: "Operations",
-    blurb: "Calendar, team chat, and applications inbox — day-to-day run",
+    blurb: "Calendar, testing station, todos, team chat — day-to-day run",
     capability: null,
     status: "live",
+    category: "run",
+    accent: "#fb923c",
   },
   {
     id: "finance",
@@ -41,6 +66,8 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     blurb: "Burn, runway, dues, and the company ledger",
     capability: "company_finance",
     status: "live",
+    category: "company",
+    accent: "#4ade80",
   },
   {
     id: "people",
@@ -49,6 +76,8 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     blurb: "Employees and contractors — who works for Esi",
     capability: "people_ops",
     status: "live",
+    category: "people",
+    accent: "#60a5fa",
   },
   {
     id: "hr",
@@ -57,6 +86,8 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     blurb: "Hire pipeline before employment — careers ATS intake",
     capability: null,
     status: "shell",
+    category: "people",
+    accent: "#a78bfa",
   },
   {
     id: "testers",
@@ -65,6 +96,8 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     blurb: "Accepted beta tester roster, engagement, program windows",
     capability: "beta_testers",
     status: "live",
+    category: "people",
+    accent: "#f472b6",
   },
   {
     id: "issues",
@@ -73,14 +106,28 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     blurb: "Bug / UX queue and fix loop",
     capability: "issue_care",
     status: "live",
+    category: "run",
+    accent: "#f87171",
   },
   {
     id: "growth",
     path: "/admin/growth",
     label: "Growth",
-    blurb: "Head Leads, payouts, invites, legal, program miniapps",
+    blurb: "Head Leads, payouts, invites, program miniapps",
     capability: "beta_program",
     status: "live",
+    category: "growth",
+    accent: "#38bdf8",
+  },
+  {
+    id: "legal",
+    path: "/admin/legal",
+    label: "Legal",
+    blurb: "Agreements, acceptances, and invite-only contracts",
+    capability: "beta_program",
+    status: "live",
+    category: "company",
+    accent: "#c4b5fd",
   },
   {
     id: "landing",
@@ -89,6 +136,8 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     blurb: "Landing analytics, changelog, and team blog",
     capability: "landing_analytics",
     status: "live",
+    category: "growth",
+    accent: "#fbbf24",
   },
   {
     id: "products",
@@ -97,6 +146,18 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     blurb: "Product surfaces and restricted miniapp access grants",
     capability: "beta_program",
     status: "shell",
+    category: "product",
+    accent: "#2dd4bf",
+  },
+  {
+    id: "rd",
+    path: "/admin/rd",
+    label: "R&D",
+    blurb: "Experiments, research notes, and early product tracks",
+    capability: null,
+    status: "live",
+    category: "product",
+    accent: "#e879f9",
   },
   {
     id: "access",
@@ -105,6 +166,18 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     blurb: "Who can open Admin OS and what they can do",
     capability: "view_team_roster",
     status: "live",
+    category: "company",
+    accent: "#94a3b8",
+  },
+  {
+    id: "studio",
+    path: "/admin/studio",
+    label: "Studio",
+    blurb: "Add consoles, reorder the launcher, and design Admin OS yourself",
+    capability: null,
+    status: "live",
+    category: "design",
+    accent: "#f5f5f7",
   },
 ];
 
@@ -112,6 +185,10 @@ export function getConsole(id: AdminConsoleId): AdminConsoleDef {
   const found = ADMIN_CONSOLES.find((c) => c.id === id);
   if (!found) throw new Error(`Unknown admin console: ${id}`);
   return found;
+}
+
+export function isBuiltInConsoleId(id: string): id is AdminConsoleId {
+  return ADMIN_CONSOLES.some((c) => c.id === id);
 }
 
 export function consoleVisible(
@@ -133,10 +210,21 @@ export function redirectPathForLegacyTab(
   if (tab === "people") return "/admin/people";
   if (tab === "beta_testers") return "/admin/testers";
   if (tab === "issue_care") return "/admin/issues";
+  if (tab === "legal") return "/admin/legal";
+  if (tab === "rd" || tab === "research") return "/admin/rd";
+  if (tab === "studio") return "/admin/studio";
   if (tab === "beta_program" || tab === "lead_pay" || tab === "beta" || tab === "host_calendar") {
     const p =
       panel ||
-      (tab === "lead_pay" ? "payouts" : tab === "beta" ? "invites" : tab === "host_calendar" ? "calendar" : null);
+      (tab === "lead_pay"
+        ? "payouts"
+        : tab === "beta"
+          ? "invites"
+          : tab === "host_calendar"
+            ? "calendar"
+            : null);
+    // Legal moved to its own console; keep deep-link friendly.
+    if (p === "legal") return "/admin/legal";
     return p ? `/admin/growth?panel=${encodeURIComponent(p)}` : "/admin/growth";
   }
   if (tab === "analytics" || tab === "changelog" || tab === "team_news") {
