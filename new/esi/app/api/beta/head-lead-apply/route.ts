@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import { env } from "@/config/env";
 import { insertHeadLeadApplication } from "@/lib/db/head-lead-applications";
 import { confirmIntroBookingOnSubmit } from "@/lib/db/beta-intro-bookings";
@@ -60,6 +61,20 @@ export async function POST(request: Request) {
     return jsonError(request, 400, {
       code: "invalid_contact",
       message: "Name and a valid email are required",
+    });
+  }
+  if (
+    !assertPublicIntakeRateLimit({
+      request,
+      email,
+      kind: "head-lead-apply",
+      ipMaxPerMinute: 8,
+      emailMaxPerMinute: 3,
+    })
+  ) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many applications from this network. Try again shortly.",
     });
   }
   if (!bookingId && !startsAt) {

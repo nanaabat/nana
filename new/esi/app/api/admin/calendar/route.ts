@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   listInHouseCalendarEvents,
   resolveAdminCalendarIcsUrl,
@@ -34,10 +34,9 @@ function parseKinds(raw: string | null): InHouseBookingKind[] | undefined {
 }
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "admin_console");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   const url = new URL(request.url);
   const monthRaw = url.searchParams.get("month"); // YYYY-MM
@@ -83,10 +82,8 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "admin_console");
+  if (!gate.ok) return gate.response;
 
   let body: {
     bookingId?: string;

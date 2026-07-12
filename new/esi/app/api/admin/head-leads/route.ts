@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   accrueCurrentMonthPayouts,
   createHeadLead,
@@ -13,10 +13,8 @@ import { sendHeadLeadAgreementEmail } from "@/lib/email/send-head-lead-agreement
 import { isResendConfigured } from "@/lib/email/resend";
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "beta_program");
+  if (!gate.ok) return gate.response;
 
   try {
     const dashboard = await fetchHeadLeadPayoutDashboard();
@@ -30,10 +28,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "beta_program");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   let body: {
     action?: "create" | "update" | "accrue";

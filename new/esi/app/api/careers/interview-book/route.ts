@@ -1,7 +1,9 @@
 import { after } from "next/server";
 import { jsonError, jsonOk, getOrCreateRequestId } from "@/lib/api/http-error";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import { withApiHandler } from "@/lib/api/with-api-handler";
 import { logBookingEvent } from "@/lib/api/log-api-failure";
+import { verifyCareersBookToken } from "@/lib/careers/book-token";
 import {
   attachCareersInterviewBooking,
   createCareersInterviewRound,
@@ -19,7 +21,13 @@ import { createIntroBooking } from "@/lib/db/beta-intro-bookings";
 export const maxDuration = 60;
 
 export const POST = withApiHandler("careers/interview-book", async (request) => {
-  let body: { applicationId?: string; startsAt?: string; email?: string; bookingId?: string };
+  let body: {
+    applicationId?: string;
+    startsAt?: string;
+    email?: string;
+    bookingId?: string;
+    bookToken?: string;
+  };
   try {
     body = await request.json();
   } catch {
@@ -30,12 +38,37 @@ export const POST = withApiHandler("careers/interview-book", async (request) => 
   const startsAt = body.startsAt?.trim() ?? "";
   const bookingId = body.bookingId?.trim() ?? "";
   const email = (body.email?.trim() ?? "").toLowerCase();
+  const bookToken = body.bookToken?.trim() ?? "";
   const requestId = getOrCreateRequestId(request);
+
+  if (!assertPublicIntakeRateLimit({ request, email, kind: "careers-interview-book" })) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many booking attempts. Try again shortly.",
+    });
+  }
 
   if (!applicationId || !email || (!startsAt && !bookingId)) {
     return jsonError(request, 400, {
       code: "missing_fields",
       message: "applicationId, email, and startsAt are required",
+    });
+  }
+
+  const verified = bookToken ? verifyCareersBookToken(bookToken) : null;
+  const tokenOk =
+    verified &&
+    verified.applicationId === applicationId &&
+    verified.email === email;
+  // Production (and any env with a form/cron secret) requires a signed bookToken.
+  // Local/dev without secrets may fall back to applicationId+email match.
+  const secretConfigured = Boolean(
+    process.env.ESI_ISSUE_FORM_SECRET?.trim() || process.env.ESI_CRON_SECRET?.trim(),
+  );
+  if (secretConfigured && !tokenOk) {
+    return jsonError(request, 403, {
+      code: "invalid_book_token",
+      message: "Invalid or missing booking token",
     });
   }
 

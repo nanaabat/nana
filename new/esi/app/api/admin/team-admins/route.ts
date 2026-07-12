@@ -3,8 +3,11 @@ import {
   accessProfileForSource,
   type AdminCapability,
 } from "@/lib/admin/team-access";
-import { getAdminUserOrNull, isOgAdminEmail } from "@/lib/auth/require-admin";
-import { resolveAdminCapabilities } from "@/lib/auth/require-capability";
+import { isOgAdminEmail } from "@/lib/auth/require-admin";
+import {
+  requireAdminCapability,
+  resolveAdminCapabilities,
+} from "@/lib/auth/require-capability";
 import {
   addTeamAdminEmail,
   fetchTeamAdminRoster,
@@ -34,13 +37,12 @@ async function rosterWithAccess(
 }
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "view_team_roster");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   const roster = await fetchTeamAdminRoster();
-  const capabilities = await resolveAdminCapabilities(admin.email);
+  const capabilities = await resolveAdminCapabilities(admin.email!);
   const base = accessProfileForSource(isOgAdminEmail(admin.email) ? "env" : "db");
   return jsonOk(request, {
     admins: await rosterWithAccess(roster),
@@ -53,8 +55,10 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email || !isOgAdminEmail(admin.email)) {
+  const gate = await requireAdminCapability(request, "manage_team_roster");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
+  if (!isOgAdminEmail(admin.email)) {
     return jsonError(request, 403, {
       code: "forbidden",
       message: "Only OG admins (ESI_ADMIN_EMAILS) can add team members",
@@ -94,8 +98,10 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email || !isOgAdminEmail(admin.email)) {
+  const gate = await requireAdminCapability(request, "manage_team_roster");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
+  if (!isOgAdminEmail(admin.email)) {
     return jsonError(request, 403, {
       code: "forbidden",
       message: "Only OG admins can set team capabilities",
@@ -149,8 +155,10 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin?.email || !isOgAdminEmail(admin.email)) {
+  const gate = await requireAdminCapability(request, "manage_team_roster");
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
+  if (!isOgAdminEmail(admin.email)) {
     return jsonError(request, 403, {
       code: "forbidden",
       message: "Only OG admins (ESI_ADMIN_EMAILS) can remove team members",

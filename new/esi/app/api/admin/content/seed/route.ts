@@ -1,13 +1,8 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { seedBundledChangelog, seedBundledTeamNews } from "@/lib/db/team-content";
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
-
   let body: { kind?: string };
   try {
     body = await request.json();
@@ -22,6 +17,13 @@ export async function POST(request: Request) {
       message: 'kind must be "changelog" or "team_news"',
     });
   }
+
+  const gate = await requireAdminCapability(
+    request,
+    kind === "changelog" ? "changelog_publish" : "team_blog_publish",
+  );
+  if (!gate.ok) return gate.response;
+  const { admin } = gate;
 
   try {
     const created =
