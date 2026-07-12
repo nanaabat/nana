@@ -733,10 +733,10 @@ export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
                   >
                     <td style={{ padding: "10px 12px" }}>{p.display_name}</td>
                     <td style={{ padding: "10px 12px" }}>{p.email}</td>
-                    <td style={{ padding: "10px 12px" }}>{p.title || "—"}</td>
+                    <td style={{ padding: "10px 12px" }}>{p.title || "–"}</td>
                     <td style={{ padding: "10px 12px" }}>{REL_LABELS[p.relationship]}</td>
                     <td style={{ padding: "10px 12px" }}>{STATUS_LABELS[p.status]}</td>
-                    <td style={{ padding: "10px 12px" }}>{p.department || "—"}</td>
+                    <td style={{ padding: "10px 12px" }}>{p.department || "–"}</td>
                   </tr>
                 ))}
                 {!people.length ? (

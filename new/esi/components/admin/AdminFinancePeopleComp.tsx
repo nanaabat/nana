@@ -151,31 +151,31 @@ export function AdminFinancePeopleComp({
                     <div style={{ opacity: 0.6, fontSize: 11 }}>{person.email}</div>
                   </td>
                   <td style={{ padding: "6px" }}>{person.relationship}</td>
-                  <td style={{ padding: "6px" }}>{c?.employment_class ?? "—"}</td>
+                  <td style={{ padding: "6px" }}>{c?.employment_class ?? "–"}</td>
                   <td style={{ padding: "6px" }}>
                     {formatUsdFromCents(c?.base_salary_cents)}
                   </td>
                   <td style={{ padding: "6px" }}>
-                    {c?.bonus_target_percent != null ? `${c.bonus_target_percent}%` : "—"}
+                    {c?.bonus_target_percent != null ? `${c.bonus_target_percent}%` : "–"}
                   </td>
                   <td style={{ padding: "6px" }}>
                     {c?.equity_percent != null
                       ? `${c.equity_percent}% (${c.equity_type})`
                       : c?.equity_type && c.equity_type !== "none"
                         ? c.equity_type
-                        : "—"}
+                        : "–"}
                   </td>
                   <td style={{ padding: "6px" }}>
                     {c
                       ? `${c.vesting_months}m / ${c.cliff_months}m cliff`
-                      : "—"}
+                      : "–"}
                   </td>
                 </tr>
               ))}
               {!rows.length ? (
                 <tr>
                   <td colSpan={7} style={{ padding: "8px 6px", opacity: 0.7 }}>
-                    No employees/founders yet — add them under People.
+                    No employees/founders yet: add them under People.
                   </td>
                 </tr>
               ) : null}

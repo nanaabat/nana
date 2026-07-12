@@ -359,7 +359,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
       applyDashboard(data);
       const result = data.refresh_month as { created?: number; skipped?: number } | undefined;
       setNotice(
-        `Monthly OPEX refresh: +${result?.created ?? 0} new lines this month (${result?.skipped ?? 0} skipped — already present or non-monthly).`
+        `Monthly OPEX refresh: +${result?.created ?? 0} new lines this month (${result?.skipped ?? 0} skipped: already present or non-monthly).`
       );
       setPanel("expenses");
     } catch (e) {
@@ -391,7 +391,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
         invoice_url: url,
         payment_method: f.payment_method || "venmo",
       }));
-      setNotice("Receipt image uploaded — save the expense to keep it on this row.");
+      setNotice("Receipt image uploaded: save the expense to keep it on this row.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -561,7 +561,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
             <p className="esi-ops-ledger__eyebrow">Internal · burn · revenue · raise</p>
             <h1 className="esi-ops-ledger__title">Company ledger</h1>
             <p className="esi-ops-ledger__lede">
-              Track expenses, beta revenue, YC SAFE seed terms, and fundraising — live source of
+              Track expenses, beta revenue, YC SAFE seed terms, and fundraising: live source of
               truth for deck numbers. Signed in as {adminEmail}.
             </p>
           <div className="esi-ops-ledger__actions">
@@ -718,7 +718,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                           {SAFE_STATUS_LABELS[
                             (summary?.seed_safe_status as SafeStatus) || seedPrep.yc_safe.status
                           ]}{" "}
-                          — edit on the Seed milestone
+                         : edit on the Seed milestone
                         </li>
                       </ul>
                       <p className="esi-ops-ledger__meta">{seedPrep.yc_safe.notes}</p>
@@ -963,7 +963,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
               <h2 className="esi-ops-ledger__section-title">Load seed-prep defaults</h2>
               <p className="esi-ops-ledger__empty">
                 Applies realistic burn for domain, Supabase, Vercel, AI, Stripe, Resend, Workspace,
-                legal, and Head Lead share — plus bootstrap / F&amp;F / <strong>$2.0M seed</strong>{" "}
+                legal, and Head Lead share: plus bootstrap / F&amp;F / <strong>$2.0M seed</strong>{" "}
                 milestones with use-of-funds. Then replace estimates with your real invoices.
               </p>
               <button
@@ -1131,7 +1131,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                       onChange={(e) =>
                         setExpenseForm((f) => ({ ...f, description: e.target.value }))
                       }
-                      placeholder="Pro plan — production project"
+                      placeholder="Pro plan: production project"
                     />
                   </label>
                   <div className="esi-ops-ledger__row2">
@@ -1261,7 +1261,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                 <h2 className="esi-ops-ledger__section-title">Beta &amp; other revenue</h2>
                 <p className="esi-ops-ledger__meta">
                   Stripe <code>invoice.paid</code> auto-posts here when beta seats pay. Head Lead
-                  mark-paid posts payroll on the Expenses tab at the same time — attach receipts
+                  mark-paid posts payroll on the Expenses tab at the same time: attach receipts
                   there.
                 </p>
                 {revenue.length === 0 ? (
@@ -1477,7 +1477,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                           }))
                         }
                       >
-                        <option value="">—</option>
+                        <option value="">–</option>
                         {SAFE_INSTRUMENTS.map((i) => (
                           <option key={i} value={i}>
                             {INSTRUMENT_LABELS[i]}
@@ -1496,7 +1496,7 @@ export function OpsLedgerClient({ adminEmail }: Props) {
                           }))
                         }
                       >
-                        <option value="">—</option>
+                        <option value="">–</option>
                         {SAFE_STATUSES.map((s) => (
                           <option key={s} value={s}>
                             {SAFE_STATUS_LABELS[s]}

@@ -185,7 +185,7 @@ export function AdminTesterCareCards({
                 }}
               >
                 <div>
-                  <div style={{ fontWeight: 600 }}>{t.name || "—"}</div>
+                  <div style={{ fontWeight: 600 }}>{t.name || "–"}</div>
                   <a
                     href={`/admin/application?q=${encodeURIComponent(t.email)}`}
                     style={{ fontSize: 12 }}
@@ -294,23 +294,23 @@ export function AdminTesterCareCards({
                     Windows:{" "}
                     {t.testWindows.length
                       ? t.testWindows.map(formatTestWindow).join("; ")
-                      : "—"}
+                      : "–"}
                   </div>
                   <div>
                     Ends:{" "}
                     {t.programEndsAt
                       ? new Date(t.programEndsAt).toLocaleDateString()
-                      : "—"}
+                      : "–"}
                     {t.subscriptionStatus ? ` · sub ${t.subscriptionStatus}` : ""}
                   </div>
                   <div>
                     Identity:{" "}
                     {t.identityLinked
                       ? `linked (${t.userId?.slice(0, 8)}…)`
-                      : "not linked — sign-in required for product/web/memory"}
+                      : "not linked: sign-in required for product/web/memory"}
                   </div>
                   <div>
-                    Loves: {t.lovesMost?.length ? t.lovesMost.join(" · ") : "—"}
+                    Loves: {t.lovesMost?.length ? t.lovesMost.join(" · ") : "–"}
                   </div>
                   <div>
                     Memory: {t.memorySaving ? "saving" : "no"} ·{" "}
@@ -331,7 +331,7 @@ export function AdminTesterCareCards({
                     Last active:{" "}
                     {t.lastActiveAt
                       ? new Date(t.lastActiveAt).toLocaleString()
-                      : "—"}
+                      : "–"}
                   </div>
                 </div>
               ) : null}

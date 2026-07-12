@@ -295,7 +295,7 @@ export function AdminBetaLegal({ adminEmail }: Props) {
           <ul className="esi-admin-finance__ladder">
             {acceptances.map((row) => (
               <li key={row.id}>
-                <strong>{row.email || "—"}</strong>
+                <strong>{row.email || "–"}</strong>
                 <span>
                   {" "}
                   · {row.doc_slug} v{row.doc_version} · {row.source} · {formatWhen(row.accepted_at)}

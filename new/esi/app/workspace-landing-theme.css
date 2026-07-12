@@ -2,13 +2,13 @@
  * Signed-in workspace theme single source of truth for .esi-workspace light/dark.
  *
  * PRINCIPLES
- * 1. Flat field: light #fff, dark charcoal grey (login #1a1a1c) no pure black, no glass.
+ * 1. Flat field: light off-white, dark charcoal (Cursor-like #121212) no glass/glow.
  * 2. All copy uses --esi-text / --esi-text-muted (never hardcoded #fff ink on panels).
- * 3. No-boundary structure: shade + spacing over hard rules; soft radius tokens.
+ * 3. Structure: soft shade + hairline --esi-border-subtle where rows need definition.
  * 4. Primary CTA: --esi-accent fill + --esi-on-accent label (inverts per theme).
  * 5. Chronograph SVG: --esi-tm-ink-* + tmInk() helper.
  * 6. Billing/pricing inside workspace inherits --esi-pricing-* from here.
- * 7. One time-machine universe: Settings-like type, soft edges, monochrome.
+ * 7. One monochrome universe: system type, soft edges, no decorative color.
  *
  * See .cursor/rules/workspace-theme.mdc for contributor rules.
  */
@@ -17,21 +17,20 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
   --esi-bg: #f5f5f7;
   --esi-surface: #ffffff;
   --esi-surface-elevated: #ffffff;
-  --esi-border: transparent;
+  --esi-rail: #efeff1;
+  --esi-border: rgba(0, 0, 0, 0.08);
   --esi-border-subtle: rgba(0, 0, 0, 0.1);
   --esi-text: #1d1d1f;
-  /* Stronger than Apple grey #6e6e73 — small Pulse labels need ~7:1 on #f5f5f7 */
   --esi-text-muted: #48484a;
   --esi-accent: #1d1d1f;
   --esi-accent-hover: #000000;
   --esi-on-accent: #ffffff;
   --esi-pricing-card: #ffffff;
-  --esi-pricing-card-border: transparent;
+  --esi-pricing-card-border: rgba(0, 0, 0, 0.08);
   --esi-pricing-cycle-bg: #ffffff;
-  --esi-pricing-cycle-border: transparent;
+  --esi-pricing-cycle-border: rgba(0, 0, 0, 0.08);
   --esi-pricing-cycle-active: #ffffff;
   --esi-pricing-muted: #48484a;
-  /* Pulse heatmap: dark ink on light needs a high floor so the year grid reads */
   --esi-heat-empty: color-mix(in srgb, var(--esi-text) 14%, var(--esi-bg));
   --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 24%, transparent);
   --esi-heat-1: color-mix(in srgb, var(--esi-text) 38%, transparent);
@@ -51,23 +50,23 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
 }
 
 html[data-esi-theme="dark"]:has(.esi-workspace) {
-  /* Match login / auth charcoal not pure black */
-  --esi-bg: #1a1a1c;
-  --esi-surface: #222224;
-  --esi-surface-elevated: #2a2a2c;
-  --esi-border: transparent;
-  --esi-border-subtle: rgba(255, 255, 255, 0.06);
+  --esi-bg: #121212;
+  --esi-surface: #1c1c1e;
+  --esi-surface-elevated: #262628;
+  --esi-rail: #161616;
+  --esi-border: rgba(255, 255, 255, 0.08);
+  --esi-border-subtle: rgba(255, 255, 255, 0.1);
   --esi-text: #f5f5f7;
-  --esi-text-muted: rgba(245, 245, 247, 0.58);
+  --esi-text-muted: rgba(245, 245, 247, 0.62);
   --esi-accent: #f5f5f7;
   --esi-accent-hover: #ffffff;
-  --esi-on-accent: #1a1a1c;
-  --esi-pricing-card: #222224;
-  --esi-pricing-card-border: transparent;
-  --esi-pricing-cycle-bg: #222224;
-  --esi-pricing-cycle-border: transparent;
-  --esi-pricing-cycle-active: #222224;
-  --esi-pricing-muted: rgba(245, 245, 247, 0.55);
+  --esi-on-accent: #121212;
+  --esi-pricing-card: #1c1c1e;
+  --esi-pricing-card-border: rgba(255, 255, 255, 0.08);
+  --esi-pricing-cycle-bg: #1c1c1e;
+  --esi-pricing-cycle-border: rgba(255, 255, 255, 0.08);
+  --esi-pricing-cycle-active: #1c1c1e;
+  --esi-pricing-muted: rgba(245, 245, 247, 0.58);
   --esi-heat-empty: color-mix(in srgb, var(--esi-text) 8%, var(--esi-bg));
   --esi-heat-empty-ring: color-mix(in srgb, var(--esi-text) 14%, transparent);
   --esi-heat-1: color-mix(in srgb, var(--esi-text) 22%, transparent);
@@ -79,7 +78,7 @@ html[data-esi-theme="dark"]:has(.esi-workspace) {
   --esi-tm-ink-g: 245;
   --esi-tm-ink-b: 247;
   --esi-tm-ink-solid: #f5f5f7;
-  --esi-tm-stamp-bg: rgba(26, 26, 28, 0.96);
+  --esi-tm-stamp-bg: rgba(18, 18, 18, 0.96);
   --esi-tm-stamp-fg: #f5f5f7;
   --esi-tm-hub-fill: #f5f5f7;
   --esi-tm-glyph-stroke: rgba(245, 245, 247, 0.88);
@@ -87,11 +86,11 @@ html[data-esi-theme="dark"]:has(.esi-workspace) {
 }
 
 
-/* Soft edges + Settings-like system type whole signed-in universe */
+/* Soft edges + readable system type scale for signed-in universe */
 html:has(.esi-workspace) {
-  --esi-workspace-radius-sm: 0.55rem;
-  --esi-workspace-radius: 0.75rem;
-  --esi-workspace-radius-lg: 0.9rem;
+  --esi-workspace-radius-sm: 0.5rem;
+  --esi-workspace-radius: 0.65rem;
+  --esi-workspace-radius-lg: 0.85rem;
   --esi-workspace-radius-pill: 9999px;
   --esi-billing-radius: var(--esi-workspace-radius-lg);
   --esi-billing-radius-sm: var(--esi-workspace-radius-sm);
@@ -101,10 +100,15 @@ html:has(.esi-workspace) {
   --esi-success: var(--esi-text);
   --esi-error: var(--esi-text-muted);
   --esi-warning: var(--esi-text-muted);
-  /* Native app Settings type not Inter */
+  --esi-type-page: 1.75rem;
+  --esi-type-section: 1.05rem;
+  --esi-type-body: 0.9375rem;
+  --esi-type-meta: 0.75rem;
   --esi-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", sans-serif;
   --esi-font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   font-family: var(--esi-font-sans);
+  font-size: var(--esi-type-body);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -121,23 +125,18 @@ html[data-esi-theme="light"] .esi-workspace__rail,
 html[data-esi-theme="light"] .esi-workspace__header,
 html[data-esi-theme="dark"] .esi-workspace__rail,
 html[data-esi-theme="dark"] .esi-workspace__header {
-  background: var(--esi-bg);
-  border-color: transparent;
+  background: var(--esi-rail, var(--esi-bg));
+  border-color: var(--esi-border);
   backdrop-filter: none;
 }
 
-/* No-boundary chrome shade, not hairlines — light needs a stronger tint than dark */
 html:has(.esi-workspace) .esi-workspace__rail {
-  border-right: 0;
-  background: color-mix(in srgb, var(--esi-text) 7%, var(--esi-bg));
-}
-
-html[data-esi-theme="dark"]:has(.esi-workspace) .esi-workspace__rail {
-  background: color-mix(in srgb, var(--esi-text) 3.5%, var(--esi-bg));
+  border-right: 1px solid var(--esi-border);
+  background: var(--esi-rail, var(--esi-bg));
 }
 
 html:has(.esi-workspace) .esi-workspace__header {
-  border-bottom: 0;
+  border-bottom: 1px solid var(--esi-border);
   background: var(--esi-bg);
 }
 
@@ -147,8 +146,9 @@ html:has(.esi-workspace) .esi-workspace__canvas {
 
 html:has(.esi-workspace) .esi-workspace__rail-link.is-active,
 html:has(.esi-workspace) .esi-workspace__rail-link[aria-current="page"] {
-  background: color-mix(in srgb, var(--esi-text) 8%, transparent);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
   border-color: transparent;
+  box-shadow: none;
 }
 
 html:has(.esi-workspace) .esi-workspace-vault-card,
@@ -159,9 +159,10 @@ html:has(.esi-workspace) .esi-billing-panel__shell,
 html:has(.esi-workspace) .esi-beta-slack,
 html:has(.esi-workspace) .esi-tm-opening,
 html:has(.esi-workspace) .esi-admin__panel {
-  border-color: transparent;
+  border: 1px solid var(--esi-border);
   background: var(--esi-surface);
   box-shadow: none;
+  border-radius: var(--esi-workspace-radius, 0.65rem);
 }
 
 html:has(.esi-workspace) .esi-workspace__cta,

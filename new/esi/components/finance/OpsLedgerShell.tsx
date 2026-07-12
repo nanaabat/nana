@@ -13,7 +13,7 @@ type Props = {
 /** Careers-surface shell for the internal ops ledger. */
 export function OpsLedgerShell({ children, adminEmail }: Props) {
   return (
-    <div className="esi-careers-page esi-ops-ledger min-h-screen">
+    <div className="esi-workspace esi-careers-page esi-ops-ledger min-h-screen">
       <header className="esi-careers-page__header">
         <div className="esi-careers-page__header-inner">
           <EsiHomeLink className="esi-careers-page__logo" aria-label="Esi home">

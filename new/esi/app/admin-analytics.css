@@ -4,7 +4,7 @@
    ============================================================ */
 
 .esi-admin {
-  --admin-surface: var(--esi-bg);
+  --admin-surface: var(--esi-surface);
   --admin-surface-2: var(--esi-bg);
   --admin-border: var(--esi-border);
   --admin-border-strong: var(--esi-text);
@@ -12,7 +12,7 @@
   --admin-muted: var(--esi-text-muted);
   --admin-faint: var(--esi-text-muted);
   --admin-live: var(--esi-text);
-  --admin-draft: #c77800;
+  --admin-draft: var(--esi-text-muted);
   max-width: 74rem;
   margin: 0 auto;
   padding: 0 0 3.5rem;
@@ -43,18 +43,18 @@
 
 .esi-admin__eyebrow {
   margin: 0 0 0.4rem;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--admin-faint);
 }
 
 .esi-admin__title {
   margin: 0;
-  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  font-size: clamp(1.55rem, 2.8vw, 2rem);
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   color: var(--admin-text);
 }
 
@@ -87,7 +87,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--admin-live);
-  box-shadow: 0 0 0 3px rgba(98, 211, 154, 0.15);
+  box-shadow: none;
   flex-shrink: 0;
 }
 
@@ -1409,4 +1409,85 @@
   font-size: 0.78rem;
   line-height: 1.55;
   color: var(--admin-muted);
+}
+
+/* ----------------------------- Admin OS launcher ----------------------------- */
+
+.esi-admin-os-group {
+  padding: 0 0 1.75rem;
+}
+
+.esi-admin-os-group__label {
+  margin: 0 0 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--admin-muted);
+}
+
+.esi-admin-os-grid {
+  display: grid;
+}
+
+.esi-admin-os-empty {
+  padding: 0 0 2rem;
+}
+
+.esi-admin-os-card {
+  display: block;
+  padding: 1.05rem 1.15rem;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--esi-workspace-radius, 0.65rem);
+  background: var(--esi-surface);
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.esi-admin-os-card:hover {
+  border-color: color-mix(in srgb, var(--admin-text) 28%, var(--admin-border));
+  background: var(--esi-surface-elevated, var(--esi-surface));
+}
+
+.esi-admin-os-card--dense {
+  padding: 0.7rem 0.85rem;
+  opacity: 0.95;
+}
+
+.esi-admin-os-card__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.esi-admin-os-card__title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.esi-admin-os-card--dense .esi-admin-os-card__title {
+  font-size: 0.9rem;
+}
+
+.esi-admin-os-card__status {
+  font-size: 0.6875rem;
+  color: var(--admin-muted);
+  white-space: nowrap;
+}
+
+.esi-admin-os-card__blurb {
+  margin: 0.4rem 0 0;
+  font-size: 0.875rem;
+}
+
+.esi-admin-os-card__path {
+  margin: 0.6rem 0 0;
+  font-size: 0.75rem;
+  color: var(--admin-muted);
+  font-family: var(--esi-font-mono);
+}
+
+.esi-admin-os-card--dense .esi-admin-os-card__path {
+  margin-top: 0.35rem;
 }
