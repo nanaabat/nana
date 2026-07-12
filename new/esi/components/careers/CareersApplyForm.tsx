@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { readApiJson } from "@/lib/api/read-api-json";
 import type { CareersRole } from "@/lib/careers/careers-content";
 import { formatRoleMeta } from "@/lib/careers/careers";
 
@@ -113,21 +114,27 @@ export function CareersApplyForm({ role }: Props) {
       if (resume) body.set("resume", resume);
 
       const res = await fetch("/api/careers/apply", { method: "POST", body });
-      const data = (await res.json()) as {
+      const parsed = await readApiJson<{
         error?: string;
         message?: string;
         applicationId?: string;
         earliestSlots?: InterviewSlot[];
-      };
-      if (!res.ok) {
-        setError(data.error ?? data.message ?? "Could not submit application");
+      }>(res);
+      if (!parsed.ok) {
+        setError(parsed.error || "Could not submit application");
         return;
       }
-      setApplicationId(data.applicationId ?? null);
-      if (data.earliestSlots?.length) setSlots(data.earliestSlots);
+      setApplicationId(
+        typeof parsed.data.applicationId === "string" ? parsed.data.applicationId : null,
+      );
+      if (Array.isArray(parsed.data.earliestSlots) && parsed.data.earliestSlots.length) {
+        setSlots(parsed.data.earliestSlots);
+      }
       setSubmitted(true);
     } catch {
-      setError("Network error. Try again.");
+      setError(
+        "Could not reach the server. Check your connection and try again — your application may already be saved.",
+      );
     } finally {
       setLoading(false);
     }
@@ -149,12 +156,15 @@ export function CareersApplyForm({ role }: Props) {
           durationMinutes,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const parsed = await readApiJson<{
+        booking?: { id?: string; startsAt?: string; endsAt?: string };
+        error?: string;
+        message?: string;
+      }>(res);
+      if (!parsed.ok) {
         setError(
-          data.message ??
-            data.error ??
-            (res.status === 409
+          parsed.error ||
+            (parsed.status === 409
               ? "That time was just taken. Pick another slot."
               : "Could not reserve that time."),
         );
@@ -163,14 +173,14 @@ export function CareersApplyForm({ role }: Props) {
         return;
       }
       setHeld({
-        id: data.booking?.id ?? "",
-        startsAt: data.booking?.startsAt ?? slot.startsAt,
-        endsAt: data.booking?.endsAt ?? slot.endsAt,
+        id: parsed.data.booking?.id ?? "",
+        startsAt: parsed.data.booking?.startsAt ?? slot.startsAt,
+        endsAt: parsed.data.booking?.endsAt ?? slot.endsAt,
         label: slot.label,
       });
       setSlots((prev) => prev.filter((s) => s.startsAt !== slot.startsAt));
     } catch {
-      setError("Network error reserving interview.");
+      setError("Could not reserve that interview time. Try again.");
     } finally {
       setBookingBusy(false);
     }
@@ -206,12 +216,11 @@ export function CareersApplyForm({ role }: Props) {
           bookingId: held.id || undefined,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const parsed = await readApiJson<{ error?: string; message?: string }>(res);
+      if (!parsed.ok) {
         setError(
-          data.message ??
-            data.error ??
-            (res.status === 409
+          parsed.error ||
+            (parsed.status === 409
               ? "That time was just taken. Pick another slot."
               : "Could not book that time. Try another."),
         );
@@ -222,7 +231,7 @@ export function CareersApplyForm({ role }: Props) {
       setBookedLabel(held.label);
       setHeld(null);
     } catch {
-      setError("Network error booking interview.");
+      setError("Could not book that interview. Try again.");
     } finally {
       setBookingBusy(false);
     }

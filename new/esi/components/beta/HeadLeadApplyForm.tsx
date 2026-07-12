@@ -5,6 +5,7 @@ import {
   BetaIntroScheduler,
   type IntroBooking,
 } from "@/components/pricing/BetaIntroScheduler";
+import { readApiJson } from "@/lib/api/read-api-json";
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -89,22 +90,28 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
           understandCompAfterCommit,
         }),
       });
-      const data = (await res.json()) as { error?: string; code?: string; message?: string };
-      if (!res.ok) {
-        if (res.status === 409 || data.code === "slot_unavailable") {
+      const parsed = await readApiJson<{
+        error?: string;
+        code?: string;
+        message?: string;
+      }>(res);
+      if (!parsed.ok) {
+        if (parsed.status === 409 || parsed.code === "slot_unavailable") {
           setError(
-            data.message ??
+            parsed.error ||
               "That screening time was just taken. Pick another open slot and submit again.",
           );
           setBooking(null);
           return;
         }
-        setError(data.error ?? data.message ?? "Could not submit application");
+        setError(parsed.error || "Could not submit application");
         return;
       }
       setSubmitted(true);
     } catch {
-      setError("Network error. Try again.");
+      setError(
+        "Could not reach the server. Check your connection and try again — your application may already be saved.",
+      );
     } finally {
       setLoading(false);
     }

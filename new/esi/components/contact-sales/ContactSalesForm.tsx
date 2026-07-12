@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { readApiJson } from "@/lib/api/read-api-json";
 import {
   contactSalesForm,
   contactSalesTopics,
@@ -42,14 +43,16 @@ export function ContactSalesForm() {
           message: message.trim(),
         }),
       });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(data.error ?? "Could not send message");
+      const parsed = await readApiJson<{ error?: string }>(res);
+      if (!parsed.ok) {
+        setError(parsed.error || "Could not send message");
         return;
       }
       setSubmitted(true);
     } catch {
-      setError("Network error. Try again.");
+      setError(
+        "Could not reach the server. Check your connection and try again — your message may already be saved.",
+      );
     } finally {
       setLoading(false);
     }

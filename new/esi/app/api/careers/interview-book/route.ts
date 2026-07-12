@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { jsonError, jsonOk, getOrCreateRequestId } from "@/lib/api/http-error";
 import { withApiHandler } from "@/lib/api/with-api-handler";
 import { logBookingEvent } from "@/lib/api/log-api-failure";
@@ -14,6 +15,8 @@ import { isResendConfigured } from "@/lib/email/resend";
 import { getCareersInterviewDurationMinutes } from "@/lib/scheduling/careers-interview";
 import { confirmSlotOnSubmit } from "@/lib/scheduling/slot-service";
 import { createIntroBooking } from "@/lib/db/beta-intro-bookings";
+
+export const maxDuration = 60;
 
 export const POST = withApiHandler("careers/interview-book", async (request) => {
   let body: { applicationId?: string; startsAt?: string; email?: string; bookingId?: string };
@@ -189,34 +192,37 @@ export const POST = withApiHandler("careers/interview-book", async (request) => 
     extra: { applicationId, bookingId: booking.id, roundNumber },
   });
 
-  let inviteSent = false;
-  let adminNotified = false;
   if (isResendConfigured()) {
-    const invite = await sendCareersInterviewInvite({
-      name: application.name,
-      email: application.email,
-      roleTitle: application.role_title,
-      startsAt: booking.startsAt,
-      endsAt: booking.endsAt,
-      bookingId: booking.id,
-    });
-    inviteSent = invite.ok;
-    if (!invite.ok) {
-      console.error("[careers-interview-book] invite failed", invite.reason, invite.detail);
-    }
+    const roundLabel = `Careers interview · round ${roundNumber}`;
+    after(async () => {
+      try {
+        const invite = await sendCareersInterviewInvite({
+          name: application.name,
+          email: application.email,
+          roleTitle: application.role_title,
+          startsAt: booking.startsAt,
+          endsAt: booking.endsAt,
+          bookingId: booking.id,
+        });
+        if (!invite.ok) {
+          console.error("[careers-interview-book] invite failed", invite.reason, invite.detail);
+        }
 
-    const adminNotify = await sendBetaIntroBookingNotify({
-      applicantEmail: application.email,
-      startsAt: booking.startsAt,
-      endsAt: booking.endsAt,
-      hostEmail: booking.hostEmail,
-      bookingId: booking.id,
-      kindLabel: `Careers interview · round ${roundNumber}`,
+        const adminNotify = await sendBetaIntroBookingNotify({
+          applicantEmail: application.email,
+          startsAt: booking.startsAt,
+          endsAt: booking.endsAt,
+          hostEmail: booking.hostEmail,
+          bookingId: booking.id,
+          kindLabel: roundLabel,
+        });
+        if (!adminNotify.ok) {
+          console.error("[careers-interview-book] admin notify failed", adminNotify.reason);
+        }
+      } catch (err) {
+        console.error("[careers-interview-book] background notify failed", err);
+      }
     });
-    adminNotified = adminNotify.ok;
-    if (!adminNotify.ok) {
-      console.error("[careers-interview-book] admin notify failed", adminNotify.reason);
-    }
   }
 
   return jsonOk(request, {
@@ -227,7 +233,6 @@ export const POST = withApiHandler("careers/interview-book", async (request) => 
     durationMinutes,
     startsAt: booking.startsAt,
     endsAt: booking.endsAt,
-    inviteSent,
-    adminNotified,
+    notifications_queued: true,
   });
 });
