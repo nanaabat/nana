@@ -16,6 +16,7 @@ import {
   listActiveTestersForStation,
   listTestStationMarks,
 } from "@/lib/beta/test-station";
+import { testerColorFromEmail } from "@/lib/beta/tester-color";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { getSalesInquiryByBookingId } from "@/lib/db/sales-inquiries";
 import { etParts } from "@/lib/issues/et-time";
@@ -31,9 +32,15 @@ export type InHouseCalendarEvent = {
   ends_at: string;
   host_email: string;
   member_email: string;
+  /** Display name when known (testers / applicants). */
+  member_name?: string | null;
+  /** Stable color for testing-station identity chips. */
+  member_color?: { bg: string; fg: string; border: string } | null;
   status: string;
   /** Testing station only: scheduled vs marked done (color). */
   testStationStatus?: "scheduled" | "done";
+  /** How many testers share this same ET weekday+hour in the loaded range (overlap count). */
+  slot_overlap_count?: number;
   prep: {
     checklist: PrepChecklistItem[];
     host_notes: string;
@@ -150,37 +157,56 @@ async function listTestingStationCalendarEvents(params: {
     marks,
   });
 
-  return sessions.map((s) => ({
-    id: s.id,
-    kind: "test_station" as const,
-    kindLabel: s.done ? "Testing station · done" : "Testing station",
-    starts_at: s.startsAt,
-    ends_at: s.endsAt,
-    host_email: "testing-station@tryesi.com",
-    member_email: s.email,
-    status: s.done ? "done" : "scheduled",
-    testStationStatus: s.done ? ("done" as const) : ("scheduled" as const),
-    prep: {
-      checklist: [
-        {
-          id: "mark-done",
-          label: s.done
-            ? "Tester marked this block done"
-            : "Waiting for tester to mark done from email",
-          done: s.done,
+  // Count unique testers per recurring weekday+hour across the loaded range.
+  const weeklySlotCounts = new Map<string, Set<string>>();
+  for (const s of sessions) {
+    const p = etParts(new Date(s.startsAt));
+    const key = `${p.weekday}|${s.hour}`;
+    const set = weeklySlotCounts.get(key) ?? new Set<string>();
+    set.add(s.email);
+    weeklySlotCounts.set(key, set);
+  }
+
+  return sessions.map((s) => {
+    const p = etParts(new Date(s.startsAt));
+    const overlap = weeklySlotCounts.get(`${p.weekday}|${s.hour}`)?.size ?? 1;
+    const color = testerColorFromEmail(s.email);
+    return {
+      id: s.id,
+      kind: "test_station" as const,
+      kindLabel: s.done ? "Testing station · done" : "Testing station",
+      starts_at: s.startsAt,
+      ends_at: s.endsAt,
+      host_email: "testing-station@tryesi.com",
+      member_email: s.email,
+      member_name: s.name,
+      member_color: { bg: color.bg, fg: color.fg, border: color.border },
+      status: s.done ? "done" : "scheduled",
+      testStationStatus: s.done ? ("done" as const) : ("scheduled" as const),
+      slot_overlap_count: overlap,
+      prep: {
+        checklist: [
+          {
+            id: "mark-done",
+            label: s.done
+              ? "Tester marked this block done"
+              : "Waiting for tester to mark done from email",
+            done: s.done,
+          },
+        ],
+        host_notes: "",
+        member_context: {
+          email: s.email,
+          name: s.name,
+          et_date: s.etDate,
+          hour: s.hour,
+          beta_request_id: s.betaRequestId,
+          overlap_ok: true,
+          slot_overlap_count: overlap,
         },
-      ],
-      host_notes: "",
-      member_context: {
-        email: s.email,
-        name: s.name,
-        et_date: s.etDate,
-        hour: s.hour,
-        beta_request_id: s.betaRequestId,
-        overlap_ok: true,
       },
-    },
-  }));
+    };
+  });
 }
 
 async function buildInHouseEvents(
