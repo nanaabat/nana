@@ -186,8 +186,8 @@ async function pickAndHoldSlot(forEmail) {
     await fetch(`${BASE}/api/beta/intro-slots?bookingKind=head_lead_screen`)
   ).json();
   const candidates = (slotsJson.slots || [])
-    .filter((s) => new Date(s.startsAt || s.starts_at).getTime() > Date.now() + 3600_000)
-    .slice(0, 6);
+    .filter((s) => new Date(s.startsAt || s.starts_at).getTime() > Date.now() + 5 * 60_000)
+    .slice(0, 12);
   if (!candidates.length) return { error: "no open head_lead_screen slots" };
 
   for (const slot of candidates) {
