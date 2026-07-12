@@ -15,14 +15,6 @@ export default function TermsPage() {
       <header className="esi-careers-role__header">
         <h1 className="esi-careers-role__title">Terms of Service</h1>
         <p className="esi-careers-role__meta">Last updated: {LAST_UPDATED}</p>
-        <p className="esi-beta-program__alert">
-          <strong>Invite-only beta · use at your own risk.</strong> tryesi.com and related Esi surfaces may be
-          publicly reachable for information, but the product is <strong>not</strong> a generally available public
-          service yet. Paid features, Echo cloud sync, Studio vaults, and similar capabilities require an authorized
-          invite or approval. Pre-release software can break, lose data, change, or stop without notice. If you use
-          Esi during beta, you do so at your own risk, subject to these Terms (including the AS IS disclaimer and
-          liability limits below). Have counsel review for your situation before a wide commercial launch.
-        </p>
       </header>
 
       <div className="esi-careers-role__prose">
@@ -32,24 +24,6 @@ export default function TermsPage() {
           creating an account, using Esi, or subscribing, you agree to these Terms and our{" "}
           <Link href="/legal/privacy">Privacy Policy</Link>. If you do not agree, do not use the service.
         </p>
-
-        <section id="invite-only">
-          <h2>Invite-only beta (not public GA)</h2>
-          <p>
-            The website at tryesi.com (and related hosts) may be visible on the public internet for marketing,
-            documentation, and account flows. That does <strong>not</strong> mean Esi is offered for unrestricted
-            public use. Access to paid beta, Echo cloud sync, private timelines, and other product features is limited
-            to people we invite or approve (for example via invite code, beta agreement, or Head Lead attribution).
-            We may refuse, revoke, or limit access at any time. Browsing public pages does not create a right to
-            product access, uptime, or support beyond what these Terms and your plan expressly provide.
-          </p>
-          <p>
-            <strong>Use at your own risk.</strong> During beta you acknowledge that the service is experimental,
-            may be unreliable, and may result in loss of work or data. Keep local backups of your design files
-            (including usual .3dm and other CAD saves). Our liability remains limited as stated in the Disclaimer
-            section below.
-          </p>
-        </section>
 
         <section id="eligibility">
           <h2>Eligibility</h2>
@@ -68,17 +42,6 @@ export default function TermsPage() {
             non-payment, security risk, lack of authorization, or violation of these Terms. Plan-specific capacity is
             described in <Link href="/legal/usage-limits">Usage limits</Link>.
           </p>
-        </section>
-
-        <section id="acceptable-use">
-          <h2>Acceptable use</h2>
-          <ul>
-            <li>Do not break the law, infringe others&apos; rights, or upload unlawful or unauthorized content.</li>
-            <li>Do not attempt unauthorized access, probe, scrape, overload, or disrupt the service or other users.</li>
-            <li>Do not resell access, share accounts, or misuse invite codes.</li>
-            <li>Do not reverse engineer the service except where applicable law forbids that restriction.</li>
-            <li>Follow fair-use and capacity rules in <Link href="/legal/usage-limits">Usage limits</Link>.</li>
-          </ul>
         </section>
 
         <section id="echo">
@@ -111,14 +74,13 @@ export default function TermsPage() {
               at checkout.
             </li>
             <li>
-              <strong>Cancel anytime:</strong> Billing → Manage billing (Stripe Customer Portal) → cancel. Cancellation
-              stops future charges; it does not automatically delete your account or project data.
+              Cancel anytime: Billing → Manage billing (Stripe Customer Portal) → cancel. Cancellation stops future
+              charges; it does not automatically delete your account or project data.
             </li>
             <li>
-              <strong>When subscription ends:</strong> Echo in Rhino disconnects within about 15 minutes and will not
-              reconnect until you resubscribe. New plugin downloads and cloud sync are blocked. Existing timeline data on
-              Esi generally remains accessible according to your plan and retention settings, but live Echo capture
-              stops immediately.
+              When subscription ends: Echo in Rhino disconnects within about 15 minutes and will not reconnect until you
+              resubscribe. New plugin downloads and cloud sync are blocked. Existing timeline data on Esi generally
+              remains accessible according to your plan and retention settings, but live Echo capture stops immediately.
             </li>
             <li>
               Optional local cleanup: delete <code>%USERPROFILE%\.esi\config.json</code> and remove the plugin in Rhino
@@ -141,14 +103,48 @@ export default function TermsPage() {
           </p>
         </section>
 
+        <section id="acceptable-use">
+          <h2>Acceptable use</h2>
+          <ul>
+            <li>Do not break the law, infringe others&apos; rights, or upload unlawful or unauthorized content.</li>
+            <li>Do not attempt unauthorized access, probe, scrape, overload, or disrupt the service or other users.</li>
+            <li>Do not resell access, share accounts, or misuse invite codes.</li>
+            <li>Do not reverse engineer the service except where applicable law forbids that restriction.</li>
+            <li>Follow fair-use and capacity rules in <Link href="/legal/usage-limits">Usage limits</Link>.</li>
+          </ul>
+        </section>
+
         <section id="beta-programs">
           <h2>Beta &amp; program agreements</h2>
           <p>
-            Paid beta participants and Head Beta Leads may also be bound by separate program
-            agreements we send privately (sign-to-accept). Those documents are not published on the
-            public legal hub. Where those agreements conflict with these Terms on confidentiality,
-            Feedback IP, or contractor pay, the more specific agreement controls. We keep a record of
-            each person&apos;s acceptance when they submit.
+            Paid beta participants and Head Beta Leads may also be bound by separate program agreements we send
+            privately (sign-to-accept). Those documents are not published on the public legal hub. Where those
+            agreements conflict with these Terms on confidentiality, Feedback IP, or contractor pay, the more specific
+            agreement controls. We keep a record of each person&apos;s acceptance when they submit.
+          </p>
+        </section>
+
+        <section id="invite-only">
+          <h2>Invite-only beta (not public GA)</h2>
+          <p>
+            tryesi.com and related Esi surfaces may be publicly reachable for information, but the product is not a
+            generally available public service yet. Paid features, Echo cloud sync, Studio vaults, and similar
+            capabilities require an authorized invite or approval. Pre-release software can break, lose data, change, or
+            stop without notice. If you use Esi during beta, you do so at your own risk, subject to these Terms
+            (including the AS IS disclaimer and liability limits below).
+          </p>
+          <p>
+            The website at tryesi.com (and related hosts) may be visible on the public internet for marketing,
+            documentation, and account flows. That does not mean Esi is offered for unrestricted public use. Access to
+            paid beta, Echo cloud sync, private timelines, and other product features is limited to people we invite or
+            approve (for example via invite code, beta agreement, or Head Lead attribution). We may refuse, revoke, or
+            limit access at any time. Browsing public pages does not create a right to product access, uptime, or
+            support beyond what these Terms and your plan expressly provide.
+          </p>
+          <p>
+            Use at your own risk. During beta you acknowledge that the service is experimental, may be unreliable, and
+            may result in loss of work or data. Keep local backups of your design files (including usual .3dm and other
+            CAD saves). Our liability remains limited as stated in the Disclaimer section below.
           </p>
         </section>
 
@@ -203,8 +199,14 @@ export default function TermsPage() {
           <ul>
             <li>If a provision is unenforceable, the rest remains in effect.</li>
             <li>Failure to enforce a provision is not a waiver.</li>
-            <li>You may not assign these Terms without our consent; we may assign them in connection with a corporate transaction.</li>
-            <li>These Terms, the Privacy Policy, Usage limits, and any applicable program agreement are the entire agreement between you and us regarding the service.</li>
+            <li>
+              You may not assign these Terms without our consent; we may assign them in connection with a corporate
+              transaction.
+            </li>
+            <li>
+              These Terms, the Privacy Policy, Usage limits, and any applicable program agreement are the entire
+              agreement between you and us regarding the service.
+            </li>
           </ul>
         </section>
 
