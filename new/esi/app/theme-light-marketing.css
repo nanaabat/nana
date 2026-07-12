@@ -383,6 +383,56 @@ html[data-esi-theme="light"] {
     border-color: rgba(0, 0, 0, 0.08);
   }
 
+  /* Head Lead apply: checkboxes + submit were near-invisible on white */
+  .esi-head-lead-apply__check {
+    color: #1d1d1f;
+  }
+
+  .esi-head-lead-apply__check span {
+    color: #1d1d1f;
+  }
+
+  .esi-head-lead-apply__hint {
+    color: rgba(29, 29, 31, 0.62);
+  }
+
+  .esi-head-lead-apply__error {
+    color: #b42318;
+  }
+
+  .esi-head-lead-apply__success-title {
+    color: #1d1d1f;
+  }
+
+  .esi-head-lead-apply .esi-careers-hero-grid__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.35rem;
+    padding: 0.7rem 1.15rem;
+    border-radius: 8px;
+    border: none;
+    background: #1d1d1f;
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .esi-head-lead-apply .esi-careers-hero-grid__cta:hover:not(:disabled) {
+    background: #000000;
+    text-decoration: none;
+    color: #ffffff;
+  }
+
+  .esi-head-lead-apply .esi-careers-hero-grid__cta:disabled {
+    opacity: 1;
+    background: #e4e4e7;
+    color: rgba(29, 29, 31, 0.45);
+    cursor: not-allowed;
+  }
+
   .esi-logo,
   .esi-logo__wordmark {
     color: #1d1d1f;

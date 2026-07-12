@@ -62,7 +62,7 @@ export const PROGRAM_HUB_PANELS: {
   {
     id: "payouts",
     label: "Payouts",
-    blurb: "Accrue $2.50 shares and post payroll OPEX",
+    blurb: "Accrue agreed per-tester shares and post payroll OPEX",
   },
   {
     id: "invites",

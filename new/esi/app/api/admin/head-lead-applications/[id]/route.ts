@@ -15,6 +15,7 @@ import { sendHeadLeadAgreementEmail } from "@/lib/email/send-head-lead-agreement
 import { sendHeadLeadApplicationReceivedEmail } from "@/lib/email/send-head-lead-application-received";
 import { sendHeadLeadCodesEmail } from "@/lib/email/send-head-lead-codes-email";
 import { sendHeadLeadDeclineEmail } from "@/lib/email/send-head-lead-decline-email";
+import { revokeUnusedCohortCodes } from "@/lib/db/lead-invites";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -28,6 +29,27 @@ function formatSlot(iso: string | null | undefined): string | null {
     minute: "2-digit",
     timeZone: env.ESI_BETA_SCHEDULER_TIMEZONE?.trim() || "America/New_York",
   });
+}
+
+function resolvePayCents(body: {
+  pay_dollars_per_tester?: number;
+  pay_cents_per_recruit?: number;
+}): number | null {
+  if (
+    typeof body.pay_cents_per_recruit === "number" &&
+    Number.isFinite(body.pay_cents_per_recruit) &&
+    body.pay_cents_per_recruit > 0
+  ) {
+    return Math.round(body.pay_cents_per_recruit);
+  }
+  if (
+    typeof body.pay_dollars_per_tester === "number" &&
+    Number.isFinite(body.pay_dollars_per_tester) &&
+    body.pay_dollars_per_tester > 0
+  ) {
+    return Math.round(body.pay_dollars_per_tester * 100);
+  }
+  return null;
 }
 
 export async function POST(request: Request, context: RouteContext) {
@@ -44,14 +66,19 @@ export async function POST(request: Request, context: RouteContext) {
   let body: {
     action?:
       | "mark_reviewing"
+      | "send_agreement"
       | "accept"
       | "decline"
       | "resend_onboarding"
       | "resend_agreement"
-      | "resend_codes";
+      | "resend_codes"
+      | "revoke_unused_codes";
     note?: string;
     payout_policy?: "as_you_go" | "pod_complete";
     send_codes?: boolean;
+    /** Dollars per managed tester / month (e.g. 5 → $50 for 10 testers). */
+    pay_dollars_per_tester?: number;
+    pay_cents_per_recruit?: number;
   };
   try {
     body = await request.json();
@@ -88,6 +115,83 @@ export async function POST(request: Request, context: RouteContext) {
       });
     }
     return jsonOk(request, { ok: true, application: result.application });
+  }
+
+  if (action === "send_agreement" || action === "resend_agreement") {
+    if (application.status === "declined") {
+      return jsonError(request, 409, {
+        code: "already_processed",
+        message: "Application already declined",
+      });
+    }
+    if (application.status === "accepted") {
+      // After provision: resend welcome/contract reminder (handled below).
+      if (action === "send_agreement") {
+        return jsonError(request, 409, {
+          code: "already_processed",
+          message: "Already provisioned — use Resend agreement if needed",
+        });
+      }
+    } else if (application.status === "signed") {
+      return jsonError(request, 409, {
+        code: "already_signed",
+        message: "Already signed — use Accept · provision",
+      });
+    } else {
+      // pending | reviewing | agreement_sent — email contract with sign link
+      if (!isResendConfigured()) {
+        return jsonError(request, 503, {
+          code: "email_not_configured",
+          message: "Email is not configured",
+        });
+      }
+      const payCents =
+        resolvePayCents(body) ??
+        (application.agreed_pay_cents_per_recruit &&
+        application.agreed_pay_cents_per_recruit > 0
+          ? application.agreed_pay_cents_per_recruit
+          : null);
+      if (!payCents) {
+        return jsonError(request, 400, {
+          code: "missing_pay_rate",
+          message:
+            "Enter pay dollars per managed tester / month (e.g. 5.00 → $50 if they manage 10).",
+        });
+      }
+      const marked = await markHeadLeadAgreementSent({
+        applicationId: id,
+        agreedPayCentsPerRecruit: payCents,
+      });
+      if (!marked?.agreement_sign_token) {
+        return jsonError(request, 502, {
+          code: "token_failed",
+          message:
+            "Could not prepare sign token — apply migrations head_lead_sign_and_hours + head_lead_agreed_pay",
+        });
+      }
+      const signUrl = `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/legal/head-lead-sign?token=${encodeURIComponent(marked.agreement_sign_token)}`;
+      const emailResult = await sendHeadLeadAgreementEmail({
+        to: application.email,
+        name: application.name,
+        signUrl,
+        payCentsPerRecruit: payCents,
+      });
+      if (!emailResult.ok) {
+        return jsonError(request, 502, {
+          code: "email_send_failed",
+          message: "Could not send payment agreement email",
+          details: emailResult,
+        });
+      }
+      return jsonOk(request, {
+        ok: true,
+        application: marked,
+        agreement_sent: true,
+        email_id: emailResult.id,
+        sign_url: signUrl,
+        pay_cents_per_recruit: payCents,
+      });
+    }
   }
 
   if (action === "decline") {
@@ -159,11 +263,11 @@ export async function POST(request: Request, context: RouteContext) {
     });
   }
 
-  if (action === "resend_agreement" || action === "resend_codes") {
+  if (action === "resend_agreement" || action === "resend_codes" || action === "revoke_unused_codes") {
     if (application.status !== "accepted" || !application.head_beta_lead_id) {
       return jsonError(request, 409, {
         code: "not_accepted",
-        message: "Accept the application before resending agreement or codes",
+        message: "Accept the application before resending or revoking codes",
       });
     }
     // Resolve cohort from linked lead.
@@ -173,11 +277,26 @@ export async function POST(request: Request, context: RouteContext) {
     }
     const { data: lead } = await sb
       .from("head_beta_leads")
-      .select("id, display_name, email, cohort_id, payout_policy")
+      .select("id, display_name, email, cohort_id, payout_policy, pay_cents_per_recruit")
       .eq("id", application.head_beta_lead_id)
       .maybeSingle();
     if (!lead) {
       return jsonError(request, 404, { code: "lead_missing", message: "Linked Head Lead roster row missing" });
+    }
+
+    if (action === "revoke_unused_codes") {
+      const revoked = await revokeUnusedCohortCodes(String(lead.cohort_id));
+      if (!revoked.ok) {
+        return jsonError(request, 502, {
+          code: revoked.reason,
+          message: revoked.detail ?? "Could not revoke unused codes",
+        });
+      }
+      return jsonOk(request, {
+        ok: true,
+        cohort_id: lead.cohort_id,
+        revoked: revoked.revoked,
+      });
     }
 
     if (!isResendConfigured()) {
@@ -189,12 +308,16 @@ export async function POST(request: Request, context: RouteContext) {
 
     if (action === "resend_agreement") {
       const codes = await listInviteCodesForCohort(String(lead.cohort_id));
+      const payCents = Number(
+        (lead as { pay_cents_per_recruit?: number }).pay_cents_per_recruit ?? 0,
+      );
       const emailResult = await sendHeadLeadAgreementEmail({
         to: String(lead.email),
         name: String(lead.display_name),
         cohortId: String(lead.cohort_id),
         payoutPolicy: String(lead.payout_policy),
         codesSeeded: codes.length || application.invite_codes_seeded,
+        payCentsPerRecruit: payCents > 0 ? payCents : null,
       });
       if (!emailResult.ok) {
         return jsonError(request, 502, {
@@ -203,7 +326,6 @@ export async function POST(request: Request, context: RouteContext) {
           details: emailResult,
         });
       }
-      await markHeadLeadAgreementSent({ applicationId: id });
       return jsonOk(request, {
         ok: true,
         agreement_sent: true,
@@ -247,6 +369,7 @@ export async function POST(request: Request, context: RouteContext) {
       adminUserId: admin.id,
       payoutPolicy: body.payout_policy,
       note: body.note,
+      payCentsPerRecruit: resolvePayCents(body) ?? undefined,
     });
 
     if (!accepted.ok) {
@@ -254,6 +377,14 @@ export async function POST(request: Request, context: RouteContext) {
         return jsonError(request, 409, {
           code: "already_processed",
           message: "Application already accepted or declined. Use Resend agreement / codes if needed.",
+        });
+      }
+      if (accepted.reason === "not_signed") {
+        return jsonError(request, 409, {
+          code: "not_signed",
+          message:
+            accepted.detail ??
+            "Send payment agreement first and wait until they sign, then Accept / provision.",
         });
       }
       if (accepted.reason === "no_seats") {
@@ -274,58 +405,26 @@ export async function POST(request: Request, context: RouteContext) {
       });
     }
 
-    const sendCodes = body.send_codes !== false;
+    // Already signed — welcome / portal note only (no re-sign). Personal code emailed via sendInviteToRecruit.
     let agreement_email_id: string | null = null;
     let agreement_email_error: string | null = null;
-    let codes_email_id: string | null = null;
-    let codes_email_error: string | null = null;
 
-    if (!isResendConfigured()) {
-      agreement_email_error = "email_not_configured";
-      codes_email_error = "email_not_configured";
-    } else {
+    if (isResendConfigured()) {
       const agreementResult = await sendHeadLeadAgreementEmail({
         to: accepted.lead.email,
         name: accepted.lead.display_name,
         cohortId: accepted.cohortId,
         payoutPolicy: accepted.lead.payout_policy,
         codesSeeded: accepted.codesSeeded,
+        payCentsPerRecruit: accepted.lead.pay_cents_per_recruit,
       });
       if (agreementResult.ok) {
         agreement_email_id = agreementResult.id;
-        await markHeadLeadAgreementSent({ applicationId: id });
       } else {
         agreement_email_error = agreementResult.detail ?? agreementResult.reason;
       }
-
-      if (sendCodes) {
-        const codesResult = await sendHeadLeadCodesEmail({
-          to: accepted.lead.email,
-          name: accepted.lead.display_name,
-          cohortId: accepted.cohortId,
-          codes: accepted.codes,
-        });
-        if (codesResult.ok) {
-          codes_email_id = codesResult.id;
-        } else {
-          codes_email_error = codesResult.detail ?? codesResult.reason;
-        }
-      }
-    }
-
-    // Accept succeeded even if email failed — admin uses resend_* (parity with beta invite).
-    if (agreement_email_error && !agreement_email_id) {
-      return jsonError(request, 502, {
-        code: "email_send_failed",
-        message: `Lead ${accepted.cohortId} provisioned (${accepted.codesSeeded} codes) but agreement email failed. Use Resend agreement — do not Accept again.`,
-        details: {
-          cohort_id: accepted.cohortId,
-          lead_id: accepted.lead.id,
-          codes_seeded: accepted.codesSeeded,
-          agreement_email_error,
-          codes_email_error,
-        },
-      });
+    } else {
+      agreement_email_error = "email_not_configured";
     }
 
     return jsonOk(request, {
@@ -334,11 +433,11 @@ export async function POST(request: Request, context: RouteContext) {
       lead: accepted.lead,
       cohort_id: accepted.cohortId,
       codes_seeded: accepted.codesSeeded,
+      personal_code: accepted.personalCode,
+      personal_code_emailed: Boolean(accepted.personalCode),
       agreement_sent: Boolean(agreement_email_id),
       agreement_email_id,
-      codes_sent: Boolean(codes_email_id),
-      codes_email_id,
-      codes_email_error,
+      agreement_email_error,
       portal_url: `${(env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(/\/$/, "")}/lead`,
     });
   }

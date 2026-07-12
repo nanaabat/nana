@@ -32,7 +32,7 @@ export const HEAD_LEAD_AGREEMENT = {
   version: "2026-07-11",
   emailSubject: "Esi Head Beta Lead Agreement — contract & confidentiality",
   summary:
-    "Independent contractor agreement for Head Beta Leads: scope, $2.50/mo per active attributed seat, one-level referral only, IP assignment, and strict confidentiality of non-public product and program information.",
+    "Independent contractor agreement for Head Beta Leads: scope, agreed monthly pay per managed tester (rate set in your signed offer), one-level only, IP assignment, and confidentiality.",
 } as const;
 
 export type BetaLegalDocId = "beta_agreement" | "head_lead_agreement";

@@ -14,10 +14,7 @@ export const metadata: Metadata = {
   description: HEAD_LEAD_AGREEMENT.meta,
 };
 
-const LEAD_SHARE = "2.50";
-const COMPANY_KEEP = "17.50";
 const POD_SIZE = 100;
-const FULL_POD_PAY = "250";
 
 export default function HeadLeadAgreementPage() {
   return (
@@ -100,16 +97,20 @@ export default function HeadLeadAgreementPage() {
               states otherwise.
             </li>
             <li>
-              <strong>Lead share:</strong> ${LEAD_SHARE} per month per <strong>active</strong>{" "}
-              paying member attributed to your invite code(s).
+              <strong>Lead share:</strong> the monthly dollar amount per <strong>active</strong>{" "}
+              paying member attributed to your invite code(s), as stated in your signed payment
+              agreement / offer email (the &quot;Agreed Rate&quot;). Example: if the Agreed Rate is
+              $5 and you recruit and manage 10 testers, you earn $50 that month while those seats
+              stay active.
             </li>
             <li>
-              Company share of that subscription: ${COMPANY_KEEP}/month (before payment-processor
-              fees).
+              Company keeps the remainder of each attributed subscription (before payment-processor
+              fees). Lead share is not a cut you set yourself — it is the Agreed Rate we confirm
+              with you before provision.
             </li>
             <li>
-              Full pod ({POD_SIZE} active attributed seats): up to ${FULL_POD_PAY}/month to you while
-              those seats remain active.
+              Full pod ({POD_SIZE} active attributed seats): Agreed Rate × {POD_SIZE} while those
+              seats remain active.
             </li>
             <li>
               Enterprise finder (optional): 5% of the first invoice on intros you originated and the

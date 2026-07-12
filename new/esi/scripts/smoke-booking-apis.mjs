@@ -87,6 +87,8 @@ try {
   await expectNot404("GET /contact-sales", "/contact-sales");
   await expectNot404("GET /contact-sales/book", "/contact-sales/book");
   await expectNot404("GET /beta", "/beta");
+  await expectNot404("GET /beta-leads", "/beta-leads");
+  await expectNot404("GET /admin/application", "/admin/application");
 
   await expectJsonError(
     "GET /api/contact-sales/slots (no token)",
@@ -145,6 +147,44 @@ try {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: "smoke@example.com" }),
     },
+  );
+
+  await expectJsonError(
+    "POST /api/beta/head-lead-apply (missing fields)",
+    "/api/beta/head-lead-apply",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "smoke-head-lead@example.com" }),
+    },
+  );
+
+  await expectJsonError(
+    "POST /api/beta/head-lead-apply (no screening / commits)",
+    "/api/beta/head-lead-apply",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Smoke Head Lead",
+        email: "smoke-head-lead@example.com",
+        whyYou: "Smoke test why you text that is long enough for validation.",
+        networks: "Smoke test networks list here.",
+        commitSixMonths: false,
+        understandCompAfterCommit: false,
+      }),
+    },
+  );
+
+  await expectJsonError(
+    "POST /api/admin/head-lead-applications/00000000-0000-4000-8000-000000000000 (no auth)",
+    "/api/admin/head-lead-applications/00000000-0000-4000-8000-000000000000",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "accept" }),
+    },
+    401,
   );
 
   // Slots list should be JSON (200) or JSON error if scheduler unset — never HTML.

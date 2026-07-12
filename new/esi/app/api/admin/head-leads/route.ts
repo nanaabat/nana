@@ -95,6 +95,7 @@ export async function POST(request: Request) {
           name: item.display_name,
           cohortId: item.cohort_id,
           payoutPolicy: item.payout_policy,
+          payCentsPerRecruit: item.pay_cents_per_recruit,
         });
         if (emailResult.ok) {
           agreement_email_id = emailResult.id;

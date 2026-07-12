@@ -11,7 +11,13 @@ import {
 } from "@/lib/db/head-lead-payouts";
 import { seedInviteCodesForCohort } from "@/lib/db/invite-codes";
 
-export type HeadLeadApplicationStatus = "pending" | "reviewing" | "accepted" | "declined";
+export type HeadLeadApplicationStatus =
+  | "pending"
+  | "reviewing"
+  | "agreement_sent"
+  | "signed"
+  | "accepted"
+  | "declined";
 
 export type HeadLeadApplicationInsert = {
   name: string;
@@ -47,6 +53,10 @@ export type HeadLeadApplicationRow = {
   processed_by: string | null;
   invite_codes_seeded: number;
   agreement_email_sent_at: string | null;
+  agreement_signed_at: string | null;
+  agreement_sign_token: string | null;
+  agreed_pay_cents_per_recruit: number | null;
+  personal_invite_code_id: string | null;
   decline_email_sent_at: string | null;
   created_at: string;
   updated_at: string;
@@ -73,6 +83,13 @@ function mapApplication(row: Record<string, unknown>): HeadLeadApplicationRow {
     processed_by: (row.processed_by as string | null) ?? null,
     invite_codes_seeded: Number(row.invite_codes_seeded ?? 0),
     agreement_email_sent_at: (row.agreement_email_sent_at as string | null) ?? null,
+    agreement_signed_at: (row.agreement_signed_at as string | null) ?? null,
+    agreement_sign_token: (row.agreement_sign_token as string | null) ?? null,
+    agreed_pay_cents_per_recruit:
+      row.agreed_pay_cents_per_recruit == null
+        ? null
+        : Number(row.agreed_pay_cents_per_recruit),
+    personal_invite_code_id: (row.personal_invite_code_id as string | null) ?? null,
     decline_email_sent_at: (row.decline_email_sent_at as string | null) ?? null,
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
@@ -229,16 +246,88 @@ export async function markHeadLeadApplicationDeclined(params: {
 export async function markHeadLeadAgreementSent(params: {
   applicationId: string;
   sentAt?: string;
-}): Promise<void> {
+  signToken?: string;
+  /** Monthly cents per managed tester — locked into the agreement they sign. */
+  agreedPayCentsPerRecruit: number;
+}): Promise<HeadLeadApplicationRow | null> {
   const admin = createSupabaseServiceRoleClient();
-  if (!admin) return;
-  await admin
+  if (!admin) return null;
+  if (
+    !Number.isFinite(params.agreedPayCentsPerRecruit) ||
+    params.agreedPayCentsPerRecruit <= 0
+  ) {
+    return null;
+  }
+  const now = params.sentAt ?? new Date().toISOString();
+  const token = params.signToken ?? crypto.randomUUID();
+  const { data, error } = await admin
     .from("head_lead_applications")
     .update({
-      agreement_email_sent_at: params.sentAt ?? new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      status: "agreement_sent",
+      agreement_email_sent_at: now,
+      agreement_sign_token: token,
+      agreed_pay_cents_per_recruit: Math.round(params.agreedPayCentsPerRecruit),
+      updated_at: now,
     })
-    .eq("id", params.applicationId);
+    .eq("id", params.applicationId)
+    .in("status", ["pending", "reviewing", "agreement_sent"])
+    .select("*")
+    .maybeSingle();
+  if (error || !data) {
+    if (error) console.error("[head-lead-applications] agreement sent", error.message);
+    return null;
+  }
+  return mapApplication(data as Record<string, unknown>);
+}
+
+export async function getHeadLeadApplicationBySignToken(
+  token: string,
+): Promise<HeadLeadApplicationRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin || !token.trim()) return null;
+  const { data, error } = await admin
+    .from("head_lead_applications")
+    .select("*")
+    .eq("agreement_sign_token", token.trim())
+    .maybeSingle();
+  if (error || !data) return null;
+  return mapApplication(data as Record<string, unknown>);
+}
+
+export async function markHeadLeadAgreementSigned(params: {
+  token: string;
+}): Promise<
+  | { ok: true; application: HeadLeadApplicationRow }
+  | { ok: false; reason: "not_found" | "already_signed" | "invalid_status" | "not_configured" | "db_error"; detail?: string }
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "not_configured" };
+
+  const existing = await getHeadLeadApplicationBySignToken(params.token);
+  if (!existing) return { ok: false, reason: "not_found" };
+  if (existing.status === "signed" || existing.status === "accepted") {
+    return { ok: false, reason: "already_signed" };
+  }
+  if (existing.status !== "agreement_sent" && existing.status !== "reviewing") {
+    return { ok: false, reason: "invalid_status" };
+  }
+
+  const now = new Date().toISOString();
+  const { data, error } = await admin
+    .from("head_lead_applications")
+    .update({
+      status: "signed",
+      agreement_signed_at: now,
+      updated_at: now,
+    })
+    .eq("id", existing.id)
+    .in("status", ["agreement_sent", "reviewing"])
+    .select("*")
+    .maybeSingle();
+
+  if (error) return { ok: false, reason: "db_error", detail: error.message };
+  if (!data) return { ok: false, reason: "invalid_status" };
+  return { ok: true, application: mapApplication(data as Record<string, unknown>) };
 }
 
 async function nextAvailableHeadLeadCohort(): Promise<string | null> {
@@ -268,12 +357,14 @@ export type AcceptHeadLeadResult =
       cohortId: string;
       codesSeeded: number;
       codes: string[];
+      personalCode: string | null;
     }
   | {
       ok: false;
       reason:
         | "not_found"
         | "already_processed"
+        | "not_signed"
         | "no_seats"
         | "not_configured"
         | "db_error"
@@ -282,8 +373,8 @@ export type AcceptHeadLeadResult =
     };
 
 /**
- * Accept a Head Lead application:
- * next free HBL-0N cohort → create head_beta_leads → seed pod invite codes → link rows.
+ * Accept only after contract signed:
+ * next free HBL-0N → roster → seed pool → personal checkout code for the lead.
  */
 export async function acceptHeadLeadApplication(params: {
   applicationId: string;
@@ -291,6 +382,8 @@ export async function acceptHeadLeadApplication(params: {
   payoutPolicy?: HeadLeadPayoutPolicy;
   codeCount?: number;
   note?: string | null;
+  /** Fallback if application has no agreed_pay yet (legacy). */
+  payCentsPerRecruit?: number;
 }): Promise<AcceptHeadLeadResult> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false, reason: "not_configured" };
@@ -303,8 +396,26 @@ export async function acceptHeadLeadApplication(params: {
   if (existing.status === "declined") {
     return { ok: false, reason: "already_processed" };
   }
-  if (existing.status !== "pending" && existing.status !== "reviewing") {
-    return { ok: false, reason: "already_processed" };
+  if (existing.status !== "signed") {
+    return {
+      ok: false,
+      reason: "not_signed",
+      detail: "Send the payment agreement and wait until they sign before Accept / provision.",
+    };
+  }
+
+  const payCents =
+    existing.agreed_pay_cents_per_recruit && existing.agreed_pay_cents_per_recruit > 0
+      ? existing.agreed_pay_cents_per_recruit
+      : params.payCentsPerRecruit && params.payCentsPerRecruit > 0
+        ? Math.round(params.payCentsPerRecruit)
+        : null;
+  if (!payCents) {
+    return {
+      ok: false,
+      reason: "not_signed",
+      detail: "Set agreed pay ($ per managed tester / month) when sending the agreement.",
+    };
   }
 
   const cohortId = await nextAvailableHeadLeadCohort();
@@ -318,6 +429,7 @@ export async function acceptHeadLeadApplication(params: {
         email: existing.email,
         cohort_id: cohortId,
         payout_policy: params.payoutPolicy ?? "as_you_go",
+        pay_cents_per_recruit: payCents,
         status: "invited",
         notes: params.note?.trim() || `Accepted from application ${existing.id}`,
         application_id: existing.id,
@@ -339,10 +451,21 @@ export async function acceptHeadLeadApplication(params: {
     note: `Head Lead ${existing.name} · ${cohortId}`,
   });
   if (!seeded.ok) {
-    // Best-effort rollback of the roster row so accept can be retried.
     await admin.from("head_beta_leads").delete().eq("id", lead.id);
     return { ok: false, reason: "seed_failed", detail: seeded.detail };
   }
+
+  // Personal checkout code for the lead (so they can join beta themselves).
+  const { sendInviteToRecruit } = await import("@/lib/db/lead-invites");
+  const personal = await sendInviteToRecruit({
+    leadId: lead.id,
+    cohortId,
+    leadName: "Esi",
+    recruitEmail: existing.email,
+    recruitName: existing.name,
+  });
+  const personalCode = personal.ok ? personal.invite.code : null;
+  const personalInviteId = personal.ok ? personal.invite.id : null;
 
   const now = new Date().toISOString();
   const { data: updated, error: updErr } = await admin
@@ -353,16 +476,16 @@ export async function acceptHeadLeadApplication(params: {
       processed_at: now,
       processed_by: params.adminUserId,
       invite_codes_seeded: seeded.codes.length,
+      personal_invite_code_id: personalInviteId,
       admin_note: params.note?.trim() || existing.admin_note,
       updated_at: now,
     })
     .eq("id", existing.id)
-    .in("status", ["pending", "reviewing"])
+    .eq("status", "signed")
     .select("*")
     .maybeSingle();
 
   if (updErr || !updated) {
-    // Lead + codes exist; surface as already needing resend path rather than duplicate.
     console.error(
       "[head-lead-applications] accept link failed",
       updErr?.message ?? "no_row",
@@ -375,6 +498,7 @@ export async function acceptHeadLeadApplication(params: {
         status: "accepted",
         head_beta_lead_id: lead.id,
         invite_codes_seeded: seeded.codes.length,
+        personal_invite_code_id: personalInviteId,
         processed_at: now,
         processed_by: params.adminUserId,
       },
@@ -382,6 +506,7 @@ export async function acceptHeadLeadApplication(params: {
       cohortId,
       codesSeeded: seeded.codes.length,
       codes: seeded.codes,
+      personalCode,
     };
   }
 
@@ -392,6 +517,7 @@ export async function acceptHeadLeadApplication(params: {
     cohortId,
     codesSeeded: seeded.codes.length,
     codes: seeded.codes,
+    personalCode,
   };
 }
 
