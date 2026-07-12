@@ -15,26 +15,23 @@ export default function UsageLimitsPage() {
       <header className="esi-careers-role__header">
         <h1 className="esi-careers-role__title">Usage limits</h1>
         <p className="esi-careers-role__meta">Last updated: {LAST_UPDATED}</p>
-        <p className="esi-careers-role__meta">
-          Esi is in an <strong>invite-only paid beta</strong>. tryesi.com may be publicly reachable, but product
-          features (Echo cloud sync, private vaults, and similar) are not offered for unrestricted public use. Limits
-          below keep the service reliable for authorized participants while we scale. We update this page when limits
-          change. Use during beta is at your own risk; see{" "}
-          <Link href="/legal/terms#invite-only">Terms → Invite-only beta</Link>.
-        </p>
       </header>
 
       <div className="esi-careers-role__prose">
+        <p>
+          These limits keep the service reliable for authorized participants while we scale. We update this page when
+          limits change.
+        </p>
+
         <section>
           <h2>Plans (beta)</h2>
           <ul>
             <li>
-              <strong>Free</strong> public profile, explore feed, messaging. No Echo cloud sync or private vault
-              timeline.
+              Free: public profile, explore feed, messaging. No Echo cloud sync or private vault timeline.
             </li>
             <li>
-              <strong>Pro (beta)</strong> ${BETA_PRICE_USD}/month + tax. Web workspace, Esi desk, Echo for Rhino,
-              hosted timeline sync, branch &amp; merge workflows. Invite code required during beta.
+              Pro (beta): ${BETA_PRICE_USD}/month + tax. Web workspace, Esi desk, Echo for Rhino, hosted timeline sync,
+              branch &amp; merge workflows. Invite code required during beta.
             </li>
             <li>
               Higher tiers (Pro+, Teams, Enterprise) are listed on <Link href="/pricing">pricing</Link> as coming soon.
@@ -58,6 +55,14 @@ export default function UsageLimitsPage() {
         </section>
 
         <section>
+          <h2>Cancellation</h2>
+          <p>
+            Cancel anytime from <Link href="/billing">billing</Link>. Access continues through the paid period. See{" "}
+            <Link href="/legal/terms#subscription">Terms → Subscription</Link>.
+          </p>
+        </section>
+
+        <section>
           <h2>Fair use (beta)</h2>
           <ul>
             <li>Reasonable personal or studio use no automated scraping or abuse of APIs.</li>
@@ -70,11 +75,12 @@ export default function UsageLimitsPage() {
           </ul>
         </section>
 
-        <section>
-          <h2>Cancellation</h2>
+        <section id="invite-only">
+          <h2>Invite-only product access</h2>
           <p>
-            Cancel anytime from <Link href="/billing">billing</Link>. Access continues through the paid period. See{" "}
-            <Link href="/legal/terms#subscription">Terms → Subscription</Link>.
+            tryesi.com may be publicly reachable, but product features (Echo cloud sync, private vaults, and similar)
+            are not offered for unrestricted public use. Use during beta is at your own risk; see{" "}
+            <Link href="/legal/terms#invite-only">Terms → Invite-only beta</Link>.
           </p>
         </section>
 
