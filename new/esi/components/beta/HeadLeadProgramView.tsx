@@ -173,9 +173,9 @@ export function HeadLeadProgramView({
           Apply
         </h2>
         <p className="esi-head-lead__lede">
-          Tell us who you are and who you can reach. Help grow the community that ends lost designs
-          and restarts — collaboration across design, accessible for everyone. We will follow up with
-          a short screening call.
+          Tell us who you are and who you can reach. Book a screening call on our calendar, confirm
+          the commitments, and submit. Help grow the community that ends lost designs and restarts —
+          collaboration across design, accessible for everyone.
         </p>
         <HeadLeadApplyForm schedulerConfigured={schedulerConfigured} />
       </section>

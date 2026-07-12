@@ -21,6 +21,8 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
   const [portfolioUrl, setPortfolioUrl] = useState("");
   const [whyYou, setWhyYou] = useState("");
   const [networks, setNetworks] = useState("");
+  const [commitSixMonths, setCommitSixMonths] = useState(false);
+  const [understandCompAfterCommit, setUnderstandCompAfterCommit] = useState(false);
   const [booking, setBooking] = useState<IntroBooking | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +34,8 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
     emailValid &&
     whyYou.trim().length >= 20 &&
     networks.trim().length >= 10 &&
+    commitSixMonths &&
+    understandCompAfterCommit &&
     Boolean(booking) &&
     schedulerConfigured &&
     !loading &&
@@ -81,6 +85,8 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
           networks: networks.trim(),
           bookingId: booking.id || undefined,
           startsAt: booking.startsAt,
+          commitSixMonths,
+          understandCompAfterCommit,
         }),
       });
       const data = (await res.json()) as { error?: string; code?: string; message?: string };
@@ -216,6 +222,32 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
           placeholder="Studios, schools, communities"
           required
         />
+      </label>
+
+      <label className="esi-careers-field esi-head-lead-apply__check">
+        <input
+          type="checkbox"
+          checked={commitSixMonths}
+          onChange={(e) => setCommitSixMonths(e.target.checked)}
+          required
+        />
+        <span>
+          I can commit to the 6-month Head Beta Lead program if accepted.{" "}
+          <span className="esi-careers-field__req">*</span>
+        </span>
+      </label>
+
+      <label className="esi-careers-field esi-head-lead-apply__check">
+        <input
+          type="checkbox"
+          checked={understandCompAfterCommit}
+          onChange={(e) => setUnderstandCompAfterCommit(e.target.checked)}
+          required
+        />
+        <span>
+          I understand pay and contract details are shared on the screening call / when we move
+          forward. <span className="esi-careers-field__req">*</span>
+        </span>
       </label>
 
       {error ? (

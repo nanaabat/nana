@@ -43,6 +43,12 @@ export type AdminApplicationEmail = {
   cadSoftwares?: string[];
   /** Present for beta_code rows so admin can accept/reject. */
   betaRequestId?: string;
+  /** Present for head_lead rows so admin can accept/decline/provision. */
+  headLeadApplicationId?: string;
+  headLeadCohortId?: string | null;
+  headLeadCodesSeeded?: number;
+  commitSixMonths?: boolean;
+  understandCompAfterCommit?: boolean;
   /** Present for sales inquiry rows. */
   salesInquiryId?: string;
   salesTopic?: string;
@@ -202,6 +208,12 @@ ${other ? `<p><strong>Other tools:</strong> ${esc(other)}</p>` : ""}
     const createdAt = String(row.created_at);
     const why = String(row.why_you ?? "");
     const networks = String(row.networks ?? "");
+    const screening = (row.screening_starts_at as string | null) ?? null;
+    const host = (row.screening_host_email as string | null) ?? null;
+    const commitSix = Boolean(row.commit_six_months);
+    const understandComp = Boolean(row.understand_comp_after_commit);
+    const codesSeeded = Number(row.invite_codes_seeded ?? 0);
+    const leadId = (row.head_beta_lead_id as string | null) ?? null;
     const subject = `Head Beta Lead application · ${name}`;
     const bodyText = `New Head Beta Lead application
 
@@ -209,13 +221,12 @@ Name: ${name}
 Email: ${email}
 City / timezone: ${(row.city_timezone as string | null) || "(none)"}
 Portfolio: ${(row.portfolio_url as string | null) || "(none)"}
-Screening: ${
-      (row.screening_starts_at as string | null)
-        ? formatWhen(String(row.screening_starts_at))
-        : "(not booked)"
-    }
+Screening: ${screening ? formatWhen(String(screening)) : "(not booked)"}
+Host: ${host || "(none)"}
+Commit 6 months: ${commitSix ? "yes" : "no"}
+Understands comp on call: ${understandComp ? "yes" : "no"}
 Status: ${status}
-
+${leadId ? `Lead roster id: ${leadId}\n` : ""}${codesSeeded ? `Codes seeded: ${codesSeeded}\n` : ""}
 Why you:
 ${why}
 
@@ -231,18 +242,25 @@ Submitted: ${formatWhen(createdAt)}
       fromEmail: email,
       fromName: name || email,
       subject,
-      preview: why.slice(0, 100) || `Head Lead · ${status}`,
+      preview: [
+        screening ? `Screening ${formatWhen(String(screening))}` : null,
+        why.slice(0, 80) || null,
+        status,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       bodyText,
       bodyHtml: `<p><strong>Name:</strong> ${esc(name)}</p>
 <p><strong>Email:</strong> <a href="mailto:${esc(email)}">${esc(email)}</a></p>
 <p><strong>City / timezone:</strong> ${esc((row.city_timezone as string | null) || "(none)")}</p>
 <p><strong>Portfolio:</strong> ${esc((row.portfolio_url as string | null) || "(none)")}</p>
-<p><strong>Screening:</strong> ${esc(
-        (row.screening_starts_at as string | null)
-          ? formatWhen(String(row.screening_starts_at))
-          : "(not booked)",
-      )}</p>
+<p><strong>Screening:</strong> ${esc(screening ? formatWhen(String(screening)) : "(not booked)")}</p>
+<p><strong>Host:</strong> ${esc(host || "(none)")}</p>
+<p><strong>Commit 6 months:</strong> ${commitSix ? "yes" : "no"}</p>
+<p><strong>Understands comp on call:</strong> ${understandComp ? "yes" : "no"}</p>
 <p><strong>Status:</strong> ${esc(status)}</p>
+${leadId ? `<p><strong>Lead roster id:</strong> ${esc(leadId)}</p>` : ""}
+${codesSeeded ? `<p><strong>Codes seeded:</strong> ${codesSeeded}</p>` : ""}
 <p><strong>Why you</strong></p>
 <p style="white-space:pre-wrap;">${esc(why)}</p>
 <p><strong>Networks</strong></p>
@@ -250,6 +268,11 @@ Submitted: ${formatWhen(createdAt)}
 <p style="color:#888;margin-top:24px;">Submitted ${esc(formatWhen(createdAt))}</p>`,
       status,
       createdAt,
+      headLeadApplicationId: String(row.id),
+      headLeadCodesSeeded: codesSeeded,
+      commitSixMonths: commitSix,
+      understandCompAfterCommit: understandComp,
+      kickoffStartsAt: screening,
     });
   }
 

@@ -100,6 +100,8 @@ export type CreateHeadLeadInput = {
   pod_size?: number;
   status?: HeadLeadStatus;
   notes?: string | null;
+  /** Optional link back to head_lead_applications. */
+  application_id?: string | null;
 };
 
 const PAY_CENTS = Math.round(HEAD_LEAD_PAY_PER_RECRUIT * 100);
@@ -277,13 +279,38 @@ export async function createHeadLead(
       pod_size: input.pod_size ?? HEAD_LEAD_POD_SIZE,
       status: input.status ?? "active",
       notes: clip(input.notes, 2000),
+      application_id: input.application_id ?? null,
       created_by: actorId,
       updated_by: actorId,
     })
     .select("*")
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    // Pre-migration: application_id column missing.
+    if (/application_id|column|does not exist/i.test(error.message)) {
+      const { data: lean, error: leanErr } = await admin
+        .from("head_beta_leads")
+        .insert({
+          display_name,
+          email,
+          cohort_id,
+          user_id: input.user_id ?? null,
+          payout_policy: input.payout_policy ?? "as_you_go",
+          pay_cents_per_recruit: input.pay_cents_per_recruit ?? PAY_CENTS,
+          pod_size: input.pod_size ?? HEAD_LEAD_POD_SIZE,
+          status: input.status ?? "active",
+          notes: clip(input.notes, 2000),
+          created_by: actorId,
+          updated_by: actorId,
+        })
+        .select("*")
+        .single();
+      if (leanErr) throw new Error(leanErr.message);
+      return rowToLead(lean as Record<string, unknown>);
+    }
+    throw new Error(error.message);
+  }
   return rowToLead(data as Record<string, unknown>);
 }
 
