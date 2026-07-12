@@ -206,11 +206,65 @@ export async function insertBetaCodeRequest(params: {
         console.error("[beta_code_requests] duplicate update", updErr.message);
         return { ok: false, reason: "duplicate" };
       }
-      return {
-        ok: true,
-        updated: true,
-        id: updated?.id ? String(updated.id) : undefined,
+
+      if (updated?.id) {
+        return {
+          ok: true,
+          updated: true,
+          id: String(updated.id),
+        };
+      }
+
+      // Rejected applicants may re-apply: reopen the same row as pending.
+      const reopenPatch: Record<string, unknown> = {
+        ...patch,
+        status: "pending",
+        processed_at: null,
+        processed_by: null,
+        rejection_reason: null,
+        future_category: null,
+        rejection_email_sent_at: null,
+        invite_code_id: null,
+        email_sent_at: null,
       };
+
+      let { data: reopened, error: reopenErr } = await admin
+        .from("beta_code_requests")
+        .update(reopenPatch)
+        .eq("email", email)
+        .eq("status", "rejected")
+        .select("id")
+        .maybeSingle();
+
+      if (reopenErr && /column .*name|name.*does not exist|warm_join_id|rejection_|future_category/i.test(reopenErr.message)) {
+        delete reopenPatch.name;
+        delete reopenPatch.warm_join_id;
+        delete reopenPatch.rejection_reason;
+        delete reopenPatch.future_category;
+        delete reopenPatch.rejection_email_sent_at;
+        ({ data: reopened, error: reopenErr } = await admin
+          .from("beta_code_requests")
+          .update(reopenPatch)
+          .eq("email", email)
+          .eq("status", "rejected")
+          .select("id")
+          .maybeSingle());
+      }
+
+      if (reopenErr) {
+        console.error("[beta_code_requests] reopen rejected", reopenErr.message);
+        return { ok: false, reason: "duplicate" };
+      }
+      if (reopened?.id) {
+        return {
+          ok: true,
+          updated: true,
+          id: String(reopened.id),
+        };
+      }
+
+      // Accepted (or other non-pending) — do not overwrite.
+      return { ok: false, reason: "duplicate" };
     }
 
     // Missing column — try a leaner payload.

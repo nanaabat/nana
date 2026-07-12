@@ -209,6 +209,11 @@ Name: ${name}
 Email: ${email}
 City / timezone: ${(row.city_timezone as string | null) || "(none)"}
 Portfolio: ${(row.portfolio_url as string | null) || "(none)"}
+Screening: ${
+      (row.screening_starts_at as string | null)
+        ? formatWhen(String(row.screening_starts_at))
+        : "(not booked)"
+    }
 Status: ${status}
 
 Why you:
@@ -232,6 +237,11 @@ Submitted: ${formatWhen(createdAt)}
 <p><strong>Email:</strong> <a href="mailto:${esc(email)}">${esc(email)}</a></p>
 <p><strong>City / timezone:</strong> ${esc((row.city_timezone as string | null) || "(none)")}</p>
 <p><strong>Portfolio:</strong> ${esc((row.portfolio_url as string | null) || "(none)")}</p>
+<p><strong>Screening:</strong> ${esc(
+        (row.screening_starts_at as string | null)
+          ? formatWhen(String(row.screening_starts_at))
+          : "(not booked)",
+      )}</p>
 <p><strong>Status:</strong> ${esc(status)}</p>
 <p><strong>Why you</strong></p>
 <p style="white-space:pre-wrap;">${esc(why)}</p>

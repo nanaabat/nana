@@ -177,3 +177,5 @@ jobs:
               echo "OK: ${base}${path} returned $code"
             done
           done
+          echo "=== Contact-sales booking smoke ==="
+          node scripts/smoke-contact-sales-booking.mjs --base "$PREVIEW_BASE"

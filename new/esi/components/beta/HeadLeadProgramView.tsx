@@ -7,7 +7,11 @@ import {
   headLeadSchedule,
 } from "@/lib/beta/head-lead-program";
 
-export function HeadLeadProgramView() {
+export function HeadLeadProgramView({
+  schedulerConfigured = true,
+}: {
+  schedulerConfigured?: boolean;
+}) {
   const c = headLeadCommitment;
   const s = headLeadSchedule;
   const p = headLeadProgram;
@@ -173,7 +177,7 @@ export function HeadLeadProgramView() {
           and restarts — collaboration across design, accessible for everyone. We will follow up with
           a short screening call.
         </p>
-        <HeadLeadApplyForm />
+        <HeadLeadApplyForm schedulerConfigured={schedulerConfigured} />
       </section>
     </>
   );

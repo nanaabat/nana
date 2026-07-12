@@ -64,7 +64,7 @@ Local webhooks: `stripe listen --forward-to localhost:3000/api/billing/webhooks/
 Use **`ESI-PILOT-TEST`** to activate beta without Stripe for testing subscription gating and Rhino connect before live billing:
 
 1. Set `ESI_BETA_COMPLIMENTARY_CODES=ESI-PILOT-TEST` in `.env.local` (or seed via complimentary migration)
-2. Visit `/beta?code=ESI-PILOT-TEST` → sign in → **Activate beta access (no charge)**
+2. Visit `/checkout?invite=ESI-PILOT-TEST` → sign in → **Activate beta access (no charge)**
 3. Studio and OOO connect unlock without a Stripe subscription
 
 Paid testers need a valid invite code (e.g. `BETA-001`) on `/checkout`, then pay at **$20/mo + Stripe fees/taxes**.
