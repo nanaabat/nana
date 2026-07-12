@@ -1,4 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import {
   getProfileByHandle,
   listPublicMomentsForUser,
@@ -9,6 +10,19 @@ import {
 type RouteContext = { params: Promise<{ handle: string }> };
 
 export async function GET(request: Request, context: RouteContext) {
+  if (
+    !assertPublicIntakeRateLimit({
+      request,
+      kind: "public-profile",
+      ipMaxPerMinute: 90,
+    })
+  ) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many requests",
+    });
+  }
+
   const { handle } = await context.params;
   if (!handle?.trim()) {
     return jsonError(request, 400, { code: "handle_required", message: "Handle required" });

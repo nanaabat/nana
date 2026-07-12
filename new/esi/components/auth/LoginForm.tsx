@@ -236,6 +236,13 @@ export function LoginForm({
   }
 
   if (!configured) {
+    if (process.env.NODE_ENV !== "development") {
+      return (
+        <div className="esi-auth__not-configured">
+          <p className="esi-auth__hint">Sign-in is temporarily unavailable. Try again later.</p>
+        </div>
+      );
+    }
     return (
       <div className="esi-auth__not-configured">
         <p className="esi-auth__hint">

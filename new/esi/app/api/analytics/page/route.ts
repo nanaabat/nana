@@ -72,8 +72,5 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  return jsonOk(
-    new Request("http://local"),
-    { ok: true, endpoint: "app-page-analytics-ingest", session_key: SESSION_KEY }
-  );
+  return jsonOk(new Request("http://local"), { ok: true });
 }

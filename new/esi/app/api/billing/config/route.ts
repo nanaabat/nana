@@ -1,20 +1,12 @@
 import { jsonOk } from "@/lib/api/http-error";
-import {
-  assertBillingEnvForCheckout,
-  isProductionBillingHost,
-  stripeKeyMode,
-} from "@/lib/billing/checkout-guards";
+import { assertBillingEnvForCheckout, isProductionBillingHost } from "@/lib/billing/checkout-guards";
 import { isStripeConfigured } from "@/lib/billing/stripe";
-import { env } from "@/config/env";
 
+/** Public checkout probe — no Stripe key modes or env fingerprinting. */
 export async function GET(request: Request) {
   const guard = assertBillingEnvForCheckout();
   return jsonOk(request, {
-    stripeConfigured: isStripeConfigured(),
-    keyMode: stripeKeyMode(env.STRIPE_SECRET_KEY),
-    publishableMode: stripeKeyMode(env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY),
+    stripeConfigured: isStripeConfigured() && guard.ok,
     productionHost: isProductionBillingHost(),
-    billingEnvOk: guard.ok,
-    ...(guard.ok ? {} : { billingEnvCode: guard.code }),
   });
 }

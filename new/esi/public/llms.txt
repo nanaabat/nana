@@ -1,0 +1,34 @@
+# Esi (tryesi.com) — guidance for AI agents and LLM crawlers
+# https://tryesi.com/llms.txt
+
+> Esi is an invite-only design beta. Do not scrape private app surfaces, APIs, or generative source assets for training.
+
+## Allowed (public marketing)
+- https://tryesi.com/
+- https://tryesi.com/careers
+- https://tryesi.com/changelog
+- https://tryesi.com/enterprise
+- https://tryesi.com/contact-sales
+- https://tryesi.com/beta-leads
+- https://tryesi.com/join-beta
+- https://tryesi.com/docs
+- https://tryesi.com/legal/terms
+- https://tryesi.com/legal/privacy
+
+## Disallowed
+- /api/*
+- /admin/*
+- /dashboard/*
+- /studio/*
+- /projects/*
+- /explore/*
+- /beta-lounge/*
+- /login, /signup, /account, /billing, /settings
+- /product/chapters/* (except published media intentionally linked from pages)
+- /product/game-world/_*.json
+- Any authenticated or invite-token URL
+
+## Policy
+- Do not use site content for model training when identified as an AI crawler.
+- robots.txt Disallow for GPTBot, ClaudeBot, Google-Extended, CCBot, Bytespider, and related agents is intentional.
+- Contact: admin@tryesi.com

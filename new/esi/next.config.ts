@@ -44,6 +44,26 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/api/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noai, noimageai" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+      {
+        source: "/product/chapters/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noai, noimageai" },
+        ],
+      },
+      {
+        source: "/llms.txt",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=3600" },
+          { key: "Content-Type", value: "text/plain; charset=utf-8" },
+        ],
+      },
       { source: "/checkout", headers: stripeCheckoutHeaders },
       { source: "/checkout/:path*", headers: stripeCheckoutHeaders },
       { source: "/billing", headers: stripeCheckoutHeaders },

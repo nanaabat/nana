@@ -1,18 +1,32 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
 
 export async function GET(request: Request) {
+  if (
+    !assertPublicIntakeRateLimit({
+      request,
+      kind: "explore-feed",
+      ipMaxPerMinute: 60,
+    })
+  ) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many requests",
+    });
+  }
+
   const url = new URL(request.url);
   const raw = url.searchParams.get("limit");
-  const limit = raw ? Math.min(96, Math.max(1, Number(raw) || 64)) : 64;
+  const limit = raw ? Math.min(48, Math.max(1, Number(raw) || 32)) : 32;
 
   try {
     const items = await listExploreFeedItems(limit);
     return jsonOk(request, { items });
-  } catch (e) {
+  } catch {
     return jsonError(request, 503, {
       code: "explore_feed_failed",
-      message: e instanceof Error ? e.message : "Could not load explore feed",
+      message: "Could not load explore feed",
     });
   }
 }
