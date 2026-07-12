@@ -55,7 +55,36 @@ type TesterRow = {
   moments7d: number;
   topSurfaces7d: { surface: string; feature: string | null; views: number }[];
   subscriptionStatus: string | null;
+  webViews7d: number;
+  productViews7d: Record<string, number>;
+  lovesMost: string[];
+  echoEvents7d: Record<string, number>;
+  vaultCount: number;
+  commitCount: number;
+  storageBytes: number;
+  lastMemoryAt: string | null;
+  memorySaving: boolean;
+  momentsAllTime: number;
+  loungeThreads: number;
+  loungeReplies: number;
+  identityLinked: boolean;
 };
+
+function fmtBytes(n: number): string {
+  if (!n) return "0 B";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function productLine(pv: Record<string, number> | undefined): string {
+  const keys = ["echo", "inum", "orwrd", "mist"];
+  const parts = keys
+    .map((k) => `${k[0]!.toUpperCase()}:${pv?.[k] ?? 0}`)
+    .join(" ");
+  return parts;
+}
 
 type Panel = "queue" | "testers";
 
@@ -252,7 +281,9 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                   <th align="left">Email</th>
                   <th align="left">Last active</th>
                   <th align="left">Prompt / reports</th>
-                  <th align="right">Echo 7d</th>
+                  <th align="left">Products 7d</th>
+                  <th align="right">Web 7d</th>
+                  <th align="left">Memory</th>
                   <th align="right">Reports</th>
                   <th align="left">Status</th>
                   <th align="left">Actions</th>
@@ -262,6 +293,11 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                 {testers.map((t) => {
                   const open = expandedTester === t.requestId;
                   const silent = !t.reportsThisWeek && !t.lastCheckinAt;
+                  const memLabel = t.memorySaving
+                    ? `${t.vaultCount}v · ${t.commitCount}c · ${fmtBytes(t.storageBytes)}`
+                    : t.identityLinked
+                      ? "not saving"
+                      : "unlinked";
                   return (
                     <Fragment key={t.requestId}>
                       <tr
@@ -295,14 +331,21 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                           {t.reportsThisWeek} rpt/wk
                           {t.reportsToday ? ` · ${t.reportsToday} today` : ""}
                         </td>
-                        <td align="right" style={{ fontSize: 12 }}>
-                          {t.echoConnects7d}c / {t.echoRecords7d}r / {t.moments7d}m
+                        <td style={{ fontSize: 11, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+                          {productLine(t.productViews7d)}
+                          <div style={{ opacity: 0.7, marginTop: 2 }}>
+                            Echo {t.echoConnects7d}c/{t.echoRecords7d}r · {t.moments7d}m
+                          </div>
                         </td>
-                        <td align="right">
+                        <td align="right" style={{ fontSize: 12 }}>
+                          {t.webViews7d ?? 0}
+                        </td>
+                        <td style={{ fontSize: 12 }}>{memLabel}</td>
+                        <td align="right" style={{ minWidth: 56 }}>
                           {t.reportCount}
                           {t.openCount ? ` (${t.openCount} open)` : ""}
                         </td>
-                        <td>
+                        <td style={{ minWidth: 88 }}>
                           {t.discontinuedAt ? "Discontinued" : silent ? "Silent" : "Active"}
                         </td>
                         <td onClick={(e) => e.stopPropagation()}>
@@ -336,47 +379,135 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                       </tr>
                       {open ? (
                         <tr>
-                          <td colSpan={8} style={{ padding: "0.75rem 1rem", fontSize: 13 }}>
-                            <div style={{ display: "grid", gap: 6 }}>
-                              <div>
-                                <strong>Windows:</strong>{" "}
-                                {t.testWindows.length ?
-                                  t.testWindows.map(formatTestWindow).join("; ")
-                                : "—"}
+                          <td colSpan={10} style={{ padding: "0.85rem 1rem", fontSize: 13 }}>
+                            <div
+                              style={{
+                                display: "grid",
+                                gap: "0.85rem",
+                                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                              }}
+                            >
+                              <div style={{ display: "grid", gap: 6 }}>
+                                <div>
+                                  <strong>Program</strong>
+                                </div>
+                                <div>
+                                  Windows:{" "}
+                                  {t.testWindows.length ?
+                                    t.testWindows.map(formatTestWindow).join("; ")
+                                  : "—"}
+                                </div>
+                                <div>
+                                  Ends:{" "}
+                                  {t.programEndsAt ?
+                                    new Date(t.programEndsAt).toLocaleDateString()
+                                  : "—"}
+                                  {t.subscriptionStatus ?
+                                    ` · sub: ${t.subscriptionStatus}`
+                                  : ""}
+                                </div>
+                                <div>
+                                  Identity:{" "}
+                                  {t.identityLinked ?
+                                    `linked (${t.userId?.slice(0, 8)}…)`
+                                  : "not linked — product/web/memory stay empty until they sign in"}
+                                </div>
                               </div>
-                              <div>
-                                <strong>Program ends:</strong>{" "}
-                                {t.programEndsAt ?
-                                  new Date(t.programEndsAt).toLocaleDateString()
-                                : "—"}
-                                {t.subscriptionStatus ?
-                                  ` · sub: ${t.subscriptionStatus}`
-                                : ""}
+
+                              <div style={{ display: "grid", gap: 6 }}>
+                                <div>
+                                  <strong>What they use most</strong>
+                                </div>
+                                <div>
+                                  {t.lovesMost?.length ? t.lovesMost.join(" · ") : "—"}
+                                </div>
+                                <div>
+                                  Products 7d:{" "}
+                                  {Object.keys(t.productViews7d || {}).length ?
+                                    Object.entries(t.productViews7d)
+                                      .sort((a, b) => b[1] - a[1])
+                                      .map(([p, n]) => `${p}×${n}`)
+                                      .join(", ")
+                                  : "none"}
+                                </div>
+                                <div>
+                                  Website views 7d: {t.webViews7d ?? 0}
+                                </div>
+                                <div>
+                                  Top surfaces:{" "}
+                                  {t.topSurfaces7d?.length ?
+                                    t.topSurfaces7d
+                                      .map(
+                                        (s) =>
+                                          `${s.surface}${s.feature ? `/${s.feature}` : ""}×${s.views}`,
+                                      )
+                                      .join(", ")
+                                  : "none"}
+                                </div>
                               </div>
-                              <div>
-                                <strong>Reports by product:</strong>{" "}
-                                {Object.keys(t.reportsByProduct || {}).length ?
-                                  Object.entries(t.reportsByProduct)
-                                    .map(([p, n]) => `${p}:${n}`)
-                                    .join(", ")
-                                : "none"}
+
+                              <div style={{ display: "grid", gap: 6 }}>
+                                <div>
+                                  <strong>Echo / models (7d)</strong>
+                                </div>
+                                <div>
+                                  Connects {t.echoConnects7d} · Records {t.echoRecords7d} ·
+                                  Moments {t.moments7d}
+                                </div>
+                                <div>
+                                  Events:{" "}
+                                  {Object.keys(t.echoEvents7d || {}).length ?
+                                    Object.entries(t.echoEvents7d)
+                                      .sort((a, b) => b[1] - a[1])
+                                      .slice(0, 8)
+                                      .map(([e, n]) => `${e}×${n}`)
+                                      .join(", ")
+                                  : "none"}
+                                </div>
                               </div>
-                              <div>
-                                <strong>Check-in:</strong>{" "}
-                                {t.lastCheckinResponse ?
-                                  `${t.lastCheckinResponse}${t.lastCheckinAt ? ` · ${new Date(t.lastCheckinAt).toLocaleDateString()}` : ""}`
-                                : "none"}
+
+                              <div style={{ display: "grid", gap: 6 }}>
+                                <div>
+                                  <strong>Memory / process</strong>
+                                </div>
+                                <div>
+                                  Saving: {t.memorySaving ? "yes" : "no"} · Vaults{" "}
+                                  {t.vaultCount} · Commits {t.commitCount} ·{" "}
+                                  {fmtBytes(t.storageBytes ?? 0)}
+                                </div>
+                                <div>
+                                  Last memory:{" "}
+                                  {t.lastMemoryAt ?
+                                    new Date(t.lastMemoryAt).toLocaleString()
+                                  : "—"}
+                                </div>
+                                <div>
+                                  Moments all-time: {t.momentsAllTime ?? 0}
+                                </div>
                               </div>
-                              <div>
-                                <strong>Top surfaces (7d):</strong>{" "}
-                                {t.topSurfaces7d?.length ?
-                                  t.topSurfaces7d
-                                    .map(
-                                      (s) =>
-                                        `${s.surface}${s.feature ? `/${s.feature}` : ""}×${s.views}`,
-                                    )
-                                    .join(", ")
-                                : "none (needs signed-in usage)"}
+
+                              <div style={{ display: "grid", gap: 6 }}>
+                                <div>
+                                  <strong>Reports & lounge</strong>
+                                </div>
+                                <div>
+                                  By product:{" "}
+                                  {Object.keys(t.reportsByProduct || {}).length ?
+                                    Object.entries(t.reportsByProduct)
+                                      .map(([p, n]) => `${p}:${n}`)
+                                      .join(", ")
+                                  : "none"}
+                                </div>
+                                <div>
+                                  Check-in:{" "}
+                                  {t.lastCheckinResponse ?
+                                    `${t.lastCheckinResponse}${t.lastCheckinAt ? ` · ${new Date(t.lastCheckinAt).toLocaleDateString()}` : ""}`
+                                  : "none"}
+                                </div>
+                                <div>
+                                  Lounge: {t.loungeThreads ?? 0} threads ·{" "}
+                                  {t.loungeReplies ?? 0} replies
+                                </div>
                               </div>
                             </div>
                           </td>
@@ -387,7 +518,7 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                 })}
                 {!testers.length ? (
                   <tr>
-                    <td colSpan={8}>No accepted testers yet.</td>
+                    <td colSpan={10}>No accepted testers yet.</td>
                   </tr>
                 ) : null}
               </tbody>

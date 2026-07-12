@@ -3,6 +3,21 @@ import { listAcceptedTestersWithReportCounts } from "@/lib/db/beta-tester-profil
 import { etWeekStart } from "@/lib/issues/et-time";
 import type { TestWindow } from "@/lib/beta/join-beta-program";
 
+const PRODUCT_SURFACES = new Set(["echo", "inum", "orwrd", "mist"]);
+const WEB_SURFACES = new Set([
+  "dashboard",
+  "studio",
+  "vaults",
+  "vault",
+  "pulse",
+  "billing",
+  "settings",
+  "beta_lounge",
+  "beta",
+  "pricing",
+  "checkout",
+]);
+
 export type TesterEngagement = {
   requestId: string;
   email: string;
@@ -23,11 +38,31 @@ export type TesterEngagement = {
   lastCheckinAt: string | null;
   lastCheckinResponse: string | null;
   lastActiveAt: string | null;
+  /** @deprecated use productUsage7d.echo — kept for older UI */
   echoConnects7d: number;
   echoRecords7d: number;
   moments7d: number;
   topSurfaces7d: { surface: string; feature: string | null; views: number }[];
   subscriptionStatus: string | null;
+  /** Website + product page views in 7d */
+  webViews7d: number;
+  productViews7d: Record<string, number>;
+  /** What they use most (ranked labels) */
+  lovesMost: string[];
+  /** Echo / Rhino event breakdown 7d */
+  echoEvents7d: Record<string, number>;
+  /** Memory / process saved */
+  vaultCount: number;
+  commitCount: number;
+  storageBytes: number;
+  lastMemoryAt: string | null;
+  memorySaving: boolean;
+  momentsAllTime: number;
+  /** Community */
+  loungeThreads: number;
+  loungeReplies: number;
+  /** Signed in identity linked? */
+  identityLinked: boolean;
 };
 
 function maxIso(dates: (string | null | undefined)[]): string | null {
@@ -39,29 +74,46 @@ function maxIso(dates: (string | null | undefined)[]): string | null {
   return best;
 }
 
+function emptyEngagement(
+  t: Awaited<ReturnType<typeof listAcceptedTestersWithReportCounts>>[number],
+): TesterEngagement {
+  return {
+    ...t,
+    userId: null,
+    reportsByProduct: {},
+    reportsThisWeek: 0,
+    reportsToday: 0,
+    lastPromptAt: null,
+    lastPromptStage: null,
+    promptsThisWeek: 0,
+    lastCheckinAt: null,
+    lastCheckinResponse: null,
+    lastActiveAt: null,
+    echoConnects7d: 0,
+    echoRecords7d: 0,
+    moments7d: 0,
+    topSurfaces7d: [],
+    subscriptionStatus: null,
+    webViews7d: 0,
+    productViews7d: {},
+    lovesMost: [],
+    echoEvents7d: {},
+    vaultCount: 0,
+    commitCount: 0,
+    storageBytes: 0,
+    lastMemoryAt: null,
+    memorySaving: false,
+    momentsAllTime: 0,
+    loungeThreads: 0,
+    loungeReplies: 0,
+    identityLinked: false,
+  };
+}
+
 export async function listTesterEngagement(limit = 300): Promise<TesterEngagement[]> {
   const admin = createSupabaseServiceRoleClient();
   const base = await listAcceptedTestersWithReportCounts(limit);
-  if (!admin || !base.length) {
-    return base.map((t) => ({
-      ...t,
-      userId: null,
-      reportsByProduct: {},
-      reportsThisWeek: 0,
-      reportsToday: 0,
-      lastPromptAt: null,
-      lastPromptStage: null,
-      promptsThisWeek: 0,
-      lastCheckinAt: null,
-      lastCheckinResponse: null,
-      lastActiveAt: null,
-      echoConnects7d: 0,
-      echoRecords7d: 0,
-      moments7d: 0,
-      topSurfaces7d: [],
-      subscriptionStatus: null,
-    }));
-  }
+  if (!admin || !base.length) return base.map(emptyEngagement);
 
   const emails = base.map((t) => t.email);
   const weekStart = etWeekStart();
@@ -81,6 +133,8 @@ export async function listTesterEngagement(limit = 300): Promise<TesterEngagemen
   );
   const userIds = [...userIdByEmail.values()].filter(Boolean) as string[];
 
+  const emptyUser = <T,>(v: T) => Promise.resolve({ data: v });
+
   const [
     { data: issues },
     { data: checkins },
@@ -88,8 +142,12 @@ export async function listTesterEngagement(limit = 300): Promise<TesterEngagemen
     { data: events },
     { data: views },
     { data: moments },
+    { data: momentsAll },
     { data: desktop },
     { data: subs },
+    { data: projects },
+    { data: loungeThreads },
+    { data: loungeReplies },
   ] = await Promise.all([
     admin
       .from("program_issues")
@@ -98,7 +156,7 @@ export async function listTesterEngagement(limit = 300): Promise<TesterEngagemen
       .limit(5000),
     admin
       .from("program_checkins")
-      .select("email, response, created_at, week_start")
+      .select("email, response, created_at")
       .in("email", emails)
       .order("created_at", { ascending: false })
       .limit(2000),
@@ -109,58 +167,87 @@ export async function listTesterEngagement(limit = 300): Promise<TesterEngagemen
       .eq("status", "sent")
       .order("created_at", { ascending: false })
       .limit(3000),
-    userIds.length ?
-      admin
-        .from("analytics_events")
-        .select("user_id, event, created_at")
-        .in("user_id", userIds)
-        .gte("created_at", since7d)
-        .limit(5000)
-    : Promise.resolve({ data: [] as { user_id: string; event: string; created_at: string }[] }),
-    userIds.length ?
-      admin
-        .from("app_page_views")
-        .select("user_id, surface, feature, created_at")
-        .in("user_id", userIds)
-        .gte("created_at", since7d)
-        .limit(5000)
-    : Promise.resolve({
-        data: [] as {
-          user_id: string;
-          surface: string;
-          feature: string | null;
-          created_at: string;
-        }[],
-      }),
-    userIds.length ?
-      admin
-        .from("ooo_moments")
-        .select("owner_id, recorded_at")
-        .in("owner_id", userIds)
-        .gte("recorded_at", since7d)
-        .limit(5000)
-    : Promise.resolve({ data: [] as { owner_id: string; recorded_at: string }[] }),
-    userIds.length ?
-      admin
-        .from("desktop_auth_requests")
-        .select("user_id, user_email, exchanged_at, authenticated_at")
-        .in("user_id", userIds)
-        .order("exchanged_at", { ascending: false })
-        .limit(500)
-    : Promise.resolve({
-        data: [] as {
-          user_id: string;
-          user_email: string | null;
-          exchanged_at: string | null;
-          authenticated_at: string | null;
-        }[],
-      }),
-    userIds.length ?
-      admin
-        .from("user_subscriptions")
-        .select("user_id, status")
-        .in("user_id", userIds)
-    : Promise.resolve({ data: [] as { user_id: string; status: string }[] }),
+    userIds.length
+      ? admin
+          .from("analytics_events")
+          .select("user_id, event, created_at")
+          .in("user_id", userIds)
+          .gte("created_at", since7d)
+          .limit(8000)
+      : emptyUser([] as { user_id: string; event: string; created_at: string }[]),
+    userIds.length
+      ? admin
+          .from("app_page_views")
+          .select("user_id, surface, feature, path, created_at")
+          .in("user_id", userIds)
+          .gte("created_at", since7d)
+          .limit(8000)
+      : emptyUser(
+          [] as {
+            user_id: string;
+            surface: string;
+            feature: string | null;
+            path: string | null;
+            created_at: string;
+          }[],
+        ),
+    userIds.length
+      ? admin
+          .from("ooo_moments")
+          .select("owner_id, recorded_at")
+          .in("owner_id", userIds)
+          .gte("recorded_at", since7d)
+          .limit(5000)
+      : emptyUser([] as { owner_id: string; recorded_at: string }[]),
+    userIds.length
+      ? admin
+          .from("ooo_moments")
+          .select("owner_id")
+          .in("owner_id", userIds)
+          .limit(8000)
+      : emptyUser([] as { owner_id: string }[]),
+    userIds.length
+      ? admin
+          .from("desktop_auth_requests")
+          .select("user_id, user_email, exchanged_at, authenticated_at")
+          .in("user_id", userIds)
+          .order("exchanged_at", { ascending: false })
+          .limit(500)
+      : emptyUser(
+          [] as {
+            user_id: string;
+            user_email: string | null;
+            exchanged_at: string | null;
+            authenticated_at: string | null;
+          }[],
+        ),
+    userIds.length
+      ? admin.from("user_subscriptions").select("user_id, status").in("user_id", userIds)
+      : emptyUser([] as { user_id: string; status: string }[]),
+    userIds.length
+      ? admin
+          .from("projects")
+          .select("owner_id, state_count, storage_bytes, last_state_at")
+          .in("owner_id", userIds)
+          .limit(3000)
+      : emptyUser(
+          [] as {
+            owner_id: string;
+            state_count: number | null;
+            storage_bytes: number | null;
+            last_state_at: string | null;
+          }[],
+        ),
+    admin
+      .from("beta_lounge_threads")
+      .select("author_email, created_at")
+      .in("author_email", emails)
+      .limit(3000),
+    admin
+      .from("beta_lounge_replies")
+      .select("author_email, created_at")
+      .in("author_email", emails)
+      .limit(5000),
   ]);
 
   const emailByUser = new Map<string, string>();
@@ -218,33 +305,43 @@ export async function listTesterEngagement(limit = 300): Promise<TesterEngagemen
     }
   }
 
-  const echoConnect = new Map<string, number>();
-  const echoRecord = new Map<string, number>();
+  const echoEvents = new Map<string, Record<string, number>>();
   const lastEvent = new Map<string, string>();
   for (const row of events ?? []) {
     const email = emailByUser.get(String(row.user_id));
     if (!email) continue;
     const ev = String(row.event);
-    if (ev === "connect.succeeded") {
-      echoConnect.set(email, (echoConnect.get(email) ?? 0) + 1);
-    }
-    if (ev === "record.submitted") {
-      echoRecord.set(email, (echoRecord.get(email) ?? 0) + 1);
-    }
+    const bag = echoEvents.get(email) ?? {};
+    bag[ev] = (bag[ev] ?? 0) + 1;
+    echoEvents.set(email, bag);
     const created = String(row.created_at);
     const prev = lastEvent.get(email);
     if (!prev || created > prev) lastEvent.set(email, created);
   }
 
   const surfaceCounts = new Map<string, Map<string, number>>();
+  const productViews = new Map<string, Record<string, number>>();
+  const webViews = new Map<string, number>();
   const lastView = new Map<string, string>();
   for (const row of views ?? []) {
     const email = emailByUser.get(String(row.user_id));
     if (!email) continue;
-    const key = `${row.surface}|${row.feature ?? ""}`;
+    const surface = String(row.surface || "other");
+    const feature = row.feature ? String(row.feature) : null;
+    const key = `${surface}|${feature ?? ""}`;
     const m = surfaceCounts.get(email) ?? new Map();
     m.set(key, (m.get(key) ?? 0) + 1);
     surfaceCounts.set(email, m);
+
+    if (PRODUCT_SURFACES.has(surface)) {
+      const pv = productViews.get(email) ?? {};
+      pv[surface] = (pv[surface] ?? 0) + 1;
+      productViews.set(email, pv);
+    }
+    if (WEB_SURFACES.has(surface) || PRODUCT_SURFACES.has(surface)) {
+      webViews.set(email, (webViews.get(email) ?? 0) + 1);
+    }
+
     const created = String(row.created_at);
     const prev = lastView.get(email);
     if (!prev || created > prev) lastView.set(email, created);
@@ -259,6 +356,13 @@ export async function listTesterEngagement(limit = 300): Promise<TesterEngagemen
     const at = String(row.recorded_at);
     const prev = lastMoment.get(email);
     if (!prev || at > prev) lastMoment.set(email, at);
+  }
+
+  const momentsAllCount = new Map<string, number>();
+  for (const row of momentsAll ?? []) {
+    const email = emailByUser.get(String(row.owner_id));
+    if (!email) continue;
+    momentsAllCount.set(email, (momentsAllCount.get(email) ?? 0) + 1);
   }
 
   const lastDesktop = new Map<string, string>();
@@ -277,32 +381,98 @@ export async function listTesterEngagement(limit = 300): Promise<TesterEngagemen
     (subs ?? []).map((s) => [String(s.user_id), String(s.status)]),
   );
 
+  type Mem = {
+    vaults: number;
+    commits: number;
+    bytes: number;
+    lastAt: string | null;
+  };
+  const memory = new Map<string, Mem>();
+  for (const row of projects ?? []) {
+    const email = emailByUser.get(String(row.owner_id));
+    if (!email) continue;
+    const cur = memory.get(email) ?? { vaults: 0, commits: 0, bytes: 0, lastAt: null };
+    cur.vaults += 1;
+    cur.commits += Number(row.state_count ?? 0);
+    cur.bytes += Number(row.storage_bytes ?? 0);
+    const last = row.last_state_at ? String(row.last_state_at) : null;
+    if (last && (!cur.lastAt || last > cur.lastAt)) cur.lastAt = last;
+    memory.set(email, cur);
+  }
+
+  const threadsByEmail = new Map<string, number>();
+  for (const row of loungeThreads ?? []) {
+    const email = String(row.author_email).toLowerCase();
+    threadsByEmail.set(email, (threadsByEmail.get(email) ?? 0) + 1);
+  }
+  const repliesByEmail = new Map<string, number>();
+  for (const row of loungeReplies ?? []) {
+    const email = String(row.author_email).toLowerCase();
+    repliesByEmail.set(email, (repliesByEmail.get(email) ?? 0) + 1);
+  }
+
   const out: TesterEngagement[] = [];
   for (const t of base) {
     const uid = userIdByEmail.get(t.email) ?? null;
     const surfaces = surfaceCounts.get(t.email);
-    const topSurfaces7d = surfaces ?
-      [...surfaces.entries()]
-        .map(([k, views]) => {
-          const [surface, feature] = k.split("|");
-          return { surface, feature: feature || null, views };
-        })
-        .sort((a, b) => b.views - a.views)
-        .slice(0, 5)
-    : [];
+    const topSurfaces7d = surfaces
+      ? [...surfaces.entries()]
+          .map(([k, views]) => {
+            const [surface, feature] = k.split("|");
+            return { surface, feature: feature || null, views };
+          })
+          .sort((a, b) => b.views - a.views)
+          .slice(0, 8)
+      : [];
 
     const checkin = checkinByEmail.get(t.email);
     const promptMeta = lastPrompt.get(t.email);
     const issueMeta = issueAcc.get(t.email);
+    const mem = memory.get(t.email);
+    const echoBag = echoEvents.get(t.email) ?? {};
+    const pv = productViews.get(t.email) ?? {};
+
+    // Rank what they "love" / use most: product views + echo events + report products + top surfaces
+    const loveScores = new Map<string, number>();
+    for (const [p, n] of Object.entries(pv)) {
+      loveScores.set(p, (loveScores.get(p) ?? 0) + n * 3);
+    }
+    for (const [p, n] of Object.entries(issueMeta?.byProduct ?? {})) {
+      if (PRODUCT_SURFACES.has(p) || p === "system" || p === "network") {
+        loveScores.set(p, (loveScores.get(p) ?? 0) + n * 2);
+      }
+    }
+    for (const s of topSurfaces7d.slice(0, 5)) {
+      const label = s.feature ? `${s.surface}/${s.feature}` : s.surface;
+      loveScores.set(label, (loveScores.get(label) ?? 0) + s.views);
+    }
+    if ((echoBag["record.submitted"] ?? 0) > 0) {
+      loveScores.set("echo/record", (loveScores.get("echo/record") ?? 0) + echoBag["record.submitted"]! * 4);
+    }
+    if ((echoBag["connect.succeeded"] ?? 0) > 0) {
+      loveScores.set("echo/connect", (loveScores.get("echo/connect") ?? 0) + echoBag["connect.succeeded"]! * 2);
+    }
+    const lovesMost = [...loveScores.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([k]) => k);
+
     const lastActiveAt = maxIso([
       lastEvent.get(t.email),
       lastView.get(t.email),
       lastMoment.get(t.email),
       lastDesktop.get(t.email),
+      mem?.lastAt,
       issueMeta?.lastIssueAt,
       checkin?.at,
       promptMeta?.at,
     ]);
+
+    const moments7d = momentsCount.get(t.email) ?? 0;
+    const momentsAllTime = momentsAllCount.get(t.email) ?? 0;
+    const memorySaving = Boolean(
+      (mem?.commits ?? 0) > 0 || (mem?.bytes ?? 0) > 0 || momentsAllTime > 0,
+    );
 
     out.push({
       requestId: t.requestId,
@@ -324,11 +494,24 @@ export async function listTesterEngagement(limit = 300): Promise<TesterEngagemen
       lastCheckinAt: checkin?.at ?? null,
       lastCheckinResponse: checkin?.response ?? null,
       lastActiveAt,
-      echoConnects7d: echoConnect.get(t.email) ?? 0,
-      echoRecords7d: echoRecord.get(t.email) ?? 0,
-      moments7d: momentsCount.get(t.email) ?? 0,
+      echoConnects7d: echoBag["connect.succeeded"] ?? 0,
+      echoRecords7d: echoBag["record.submitted"] ?? 0,
+      moments7d,
       topSurfaces7d,
       subscriptionStatus: uid ? subByUser.get(uid) ?? null : null,
+      webViews7d: webViews.get(t.email) ?? 0,
+      productViews7d: pv,
+      lovesMost,
+      echoEvents7d: echoBag,
+      vaultCount: mem?.vaults ?? 0,
+      commitCount: mem?.commits ?? 0,
+      storageBytes: mem?.bytes ?? 0,
+      lastMemoryAt: mem?.lastAt ?? null,
+      memorySaving,
+      momentsAllTime,
+      loungeThreads: threadsByEmail.get(t.email) ?? 0,
+      loungeReplies: repliesByEmail.get(t.email) ?? 0,
+      identityLinked: Boolean(uid),
     });
   }
 
@@ -352,7 +535,16 @@ export async function stitchTesterUserId(input: {
     .maybeSingle();
 
   if (existing?.id) {
-    if (existing.user_id === input.userId) return;
+    // Never re-link an already-stitched profile to a different auth user.
+    if (existing.user_id) {
+      if (existing.user_id !== input.userId) {
+        console.warn(
+          "[beta-engagement] stitch skipped: profile already linked to another user",
+          email,
+        );
+      }
+      return;
+    }
     await admin
       .from("beta_tester_profiles")
       .update({ user_id: input.userId, updated_at: new Date().toISOString() })
@@ -360,12 +552,12 @@ export async function stitchTesterUserId(input: {
     return;
   }
 
-  // Only create a thin profile if they have an accepted beta request
   const { data: req } = await admin
     .from("beta_code_requests")
-    .select("id, name")
+    .select("id, name, discontinued_at")
     .eq("email", email)
     .eq("status", "accepted")
+    .is("discontinued_at", null)
     .maybeSingle();
   if (!req) return;
 
