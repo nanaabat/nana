@@ -176,7 +176,7 @@ function buildSalesDemoIcs(input: ContactSalesDemoInviteInput): string {
       `DESCRIPTION:${esc(description)}`,
       `LOCATION:${esc(ESI_BETA_ZOOM.joinUrl)}`,
       `URL:${ESI_BETA_ZOOM.joinUrl}`,
-      "ORGANIZER;CN=Esi:mailto:admin@tryesi.com",
+      "ORGANIZER;CN=Esi:mailto:calendar@tryesi.com",
       `ATTENDEE;RSVP=TRUE:mailto:${input.email}`,
       "STATUS:CONFIRMED",
       "SEQUENCE:0",
