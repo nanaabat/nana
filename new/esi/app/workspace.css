@@ -5,12 +5,20 @@
 html:has(.esi-workspace) body {
   background: var(--esi-bg);
   color: var(--esi-text);
+  overflow: hidden;
+  height: 100%;
+}
+
+html:has(.esi-workspace) {
+  height: 100%;
+  overflow: hidden;
 }
 
 .esi-workspace {
   position: relative;
   display: flex;
-  min-height: 100svh;
+  height: 100svh;
+  max-height: 100svh;
   overflow: hidden;
   background: var(--esi-bg);
   color: var(--esi-text);
@@ -21,12 +29,16 @@ html:has(.esi-workspace) body {
 }
 
 .esi-workspace__rail {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 2;
   display: flex;
   width: 14rem;
+  height: 100svh;
+  max-height: 100svh;
   flex-shrink: 0;
   flex-direction: column;
+  overflow: hidden;
   border-right: 1px solid var(--esi-border);
   background: var(--esi-rail, var(--esi-bg));
 }
@@ -35,6 +47,7 @@ html:has(.esi-workspace) body {
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  flex-shrink: 0;
   padding: 1.15rem 1rem 0.85rem;
   text-decoration: none;
 }
@@ -57,9 +70,13 @@ html:has(.esi-workspace) body {
 }
 
 .esi-workspace__rail-nav {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 0.25rem 0.55rem;
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .esi-workspace__rail-link {
@@ -109,6 +126,7 @@ html:has(.esi-workspace) body {
 }
 
 .esi-workspace__rail-footer {
+  flex-shrink: 0;
   padding: 0.75rem 0.8rem 1rem;
   border-top: 1px solid var(--esi-border);
 }
@@ -160,10 +178,15 @@ html:has(.esi-workspace) body {
   min-width: 0;
   flex: 1;
   flex-direction: column;
+  height: 100svh;
+  max-height: 100svh;
   overflow: hidden;
 }
 
 .esi-workspace__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   flex-shrink: 0;
   align-items: center;
@@ -275,8 +298,12 @@ html:has(.esi-workspace) body {
 }
 
 .esi-workspace__content {
-  flex: 1;
-  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 1.75rem 1.75rem 3rem;
 }
 
