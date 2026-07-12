@@ -1,5 +1,4 @@
 import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
-import { getConfiguredFromEmail } from "@/lib/email/resend";
 
 function icsDate(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
@@ -34,7 +33,6 @@ export function buildKickoffIcs(input: {
     `Join by SIP: ${ESI_BETA_ZOOM.sip}`,
     `Meeting chat: ${ESI_BETA_ZOOM.chatUrl}`,
   ].join("\n");
-  const organizer = getConfiguredFromEmail();
 
   const lines = [
     "BEGIN:VCALENDAR",
@@ -51,7 +49,7 @@ export function buildKickoffIcs(input: {
     `DESCRIPTION:${icsEscape(description)}`,
     `LOCATION:${icsEscape(ESI_BETA_ZOOM.joinUrl)}`,
     `URL:${ESI_BETA_ZOOM.joinUrl}`,
-    ...(organizer ? [`ORGANIZER;CN=Esi:mailto:${organizer}`] : []),
+    "ORGANIZER;CN=Esi:mailto:calendar@tryesi.com",
     `ATTENDEE;CN=${icsEscape(input.name)};RSVP=TRUE:mailto:${input.email}`,
     "STATUS:CONFIRMED",
     "SEQUENCE:0",
