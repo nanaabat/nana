@@ -120,41 +120,6 @@ html:has(.esi-workspace) {
   opacity: 1;
 }
 
-.esi-workspace__rail-block {
-  margin-bottom: 0.1rem;
-}
-
-.esi-workspace__rail-subs {
-  display: flex;
-  flex-direction: column;
-  gap: 0.05rem;
-  margin: 0.05rem 0 0.35rem 0.35rem;
-  padding-left: 1.15rem;
-  border-left: 1px solid var(--esi-border);
-}
-
-.esi-workspace__rail-sub {
-  display: block;
-  padding: 0.4rem 0.55rem;
-  border-radius: var(--esi-workspace-radius-sm, 0.5rem);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--esi-text-muted);
-  text-decoration: none;
-  transition: color 0.12s ease, background 0.12s ease;
-}
-
-.esi-workspace__rail-sub:hover {
-  color: var(--esi-text);
-  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
-}
-
-.esi-workspace__rail-sub.is-active {
-  color: var(--esi-text);
-  font-weight: 600;
-  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
-}
-
 .esi-workspace__rail-divider {
   height: 1px;
   margin: 0.55rem 0.55rem;
