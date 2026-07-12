@@ -12,13 +12,20 @@ type Props = {
 
 type ViewMode = "month" | "week" | "day";
 
-const KIND_FILTERS: { id: InHouseBookingKind | "all"; label: string }[] = [
+const KIND_FILTERS: { id: InHouseBookingKind | "all" | "beta"; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "intro", label: "Beta intros" },
+  { id: "beta", label: "Beta intros" },
   { id: "sales_demo", label: "Sales" },
   { id: "office", label: "Office" },
   { id: "careers_interview", label: "Careers" },
 ];
+
+function kindsQueryParam(filter: InHouseBookingKind | "all" | "beta"): string | null {
+  if (filter === "all") return null;
+  // Beta lane includes member intros + Head Lead screens.
+  if (filter === "beta") return "intro,head_lead_screen";
+  return filter;
+}
 
 function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -65,7 +72,7 @@ function kindClass(kind: string): string {
 export function AdminInHouseCalendar({ adminEmail }: Props) {
   const [view, setView] = useState<ViewMode>("month");
   const [cursor, setCursor] = useState(() => new Date());
-  const [kindFilter, setKindFilter] = useState<InHouseBookingKind | "all">("all");
+  const [kindFilter, setKindFilter] = useState<InHouseBookingKind | "all" | "beta">("all");
   const [events, setEvents] = useState<InHouseCalendarEvent[]>([]);
   const [icsUrl, setIcsUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -78,7 +85,8 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
     setError(null);
     try {
       const params = new URLSearchParams({ month: monthKey(cursor) });
-      if (kindFilter !== "all") params.set("kinds", kindFilter);
+      const kinds = kindsQueryParam(kindFilter);
+      if (kinds) params.set("kinds", kinds);
       const res = await fetch(`/api/admin/calendar?${params}`, { credentials: "include" });
       const data = await res.json();
       if (!res.ok) {
