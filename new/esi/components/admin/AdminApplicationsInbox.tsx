@@ -567,7 +567,12 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? data.message ?? "Could not update careers application");
+        const msg = data.error ?? data.message ?? "Could not update careers application";
+        setError(msg);
+        if (action === "book_interview") {
+          alert(`Could not book that time: ${msg}\nTry Refresh calendar slots and pick another open time.`);
+          void openCareersSlotPicker();
+        }
         return;
       }
       if (action === "send_interview_slots") {

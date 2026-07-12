@@ -137,7 +137,10 @@ async function resolveOpenHost(params: {
 
   const overlapsExisting = existing.some((b) => {
     const bStart = new Date(b.starts_at).getTime();
-    const bEnd = new Date(b.ends_at).getTime();
+    const rawEnd = new Date(b.ends_at).getTime();
+    const bEnd = Number.isFinite(rawEnd)
+      ? rawEnd
+      : bStart + getBetaIntroSchedulerConfig().slotMinutes * 60 * 1000;
     return startMs < bEnd && endMs > bStart;
   });
   if (overlapsExisting) return null;
@@ -164,12 +167,23 @@ async function resolveOpenHost(params: {
 
   const config = getBetaIntroSchedulerConfig();
   const open = listAvailableIntroSlots(
-    existing.map((b) => ({ host_email: b.host_email, starts_at: b.starts_at })),
+    existing.map((b) => ({
+      host_email: b.host_email,
+      starts_at: b.starts_at,
+      ends_at: b.ends_at,
+    })),
     new Date(),
     { startOffsetDays: 0, horizonDays: Math.max(21, config.horizonDays + 14) },
   );
   if (!open.some((s) => s.startsAt === startsIso)) return null;
-  return resolveHostForSlot(startsIso, existing);
+  return resolveHostForSlot(
+    startsIso,
+    existing.map((b) => ({
+      host_email: b.host_email,
+      starts_at: b.starts_at,
+      ends_at: b.ends_at,
+    })),
+  );
 }
 
 /**

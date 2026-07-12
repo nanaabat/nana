@@ -66,8 +66,9 @@ function isWithinHours(
 }
 
 /**
- * Open careers interview slots with configurable duration and overlap-aware
- * conflict checks against existing bookings (including longer careers blocks).
+ * Open careers interview slots with configurable duration.
+ * Conflicts match booking: shared Zoom room → any overlapping hold/confirmed
+ * booking (any host) blocks the window. Then pick a free host for assignment.
  */
 export function listAvailableCareersInterviewSlots(
   existingBookings: BookingSpan[],
@@ -115,7 +116,8 @@ export function listAvailableCareersInterviewSlots(
   }
 
   const slots: BetaIntroSlot[] = [];
-  const claimed: Array<{ host: string; start: number; end: number }> = [];
+  /** Globally claimed windows in this pass (shared room). */
+  const claimedWindows: Array<{ start: number; end: number }> = [];
 
   for (; t < horizonEnd.getTime(); t += stepMs) {
     const instant = new Date(t);
@@ -126,35 +128,29 @@ export function listAvailableCareersInterviewSlots(
     const startMs = instant.getTime();
     const endMs = startMs + durationMs;
 
-    const availableHosts = config.hosts
-      .filter((host) => {
-        const hostLower = host.toLowerCase();
-        for (const b of existingBookings) {
-          if (b.host_email.toLowerCase() !== hostLower) continue;
-          const bStart = new Date(b.starts_at).getTime();
-          const bEnd = bookingEndMs(b, fallbackExistingMinutes);
-          if (overlaps(startMs, endMs, bStart, bEnd)) return false;
-        }
-        for (const c of claimed) {
-          if (c.host !== hostLower) continue;
-          if (overlaps(startMs, endMs, c.start, c.end)) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        const diff =
-          (hostBookingCounts.get(a.toLowerCase()) ?? 0) -
-          (hostBookingCounts.get(b.toLowerCase()) ?? 0);
-        if (diff !== 0) return diff;
-        return a.localeCompare(b);
-      });
+    // Shared Zoom: block if ANY existing booking overlaps this window.
+    const blockedGlobally = existingBookings.some((b) => {
+      const bStart = new Date(b.starts_at).getTime();
+      const bEnd = bookingEndMs(b, fallbackExistingMinutes);
+      return overlaps(startMs, endMs, bStart, bEnd);
+    });
+    if (blockedGlobally) continue;
+    if (claimedWindows.some((c) => overlaps(startMs, endMs, c.start, c.end))) continue;
+
+    const availableHosts = [...config.hosts].sort((a, b) => {
+      const diff =
+        (hostBookingCounts.get(a.toLowerCase()) ?? 0) -
+        (hostBookingCounts.get(b.toLowerCase()) ?? 0);
+      if (diff !== 0) return diff;
+      return a.localeCompare(b);
+    });
 
     const hostEmail = availableHosts[0];
     if (!hostEmail) continue;
 
     const hostLower = hostEmail.toLowerCase();
     hostBookingCounts.set(hostLower, (hostBookingCounts.get(hostLower) ?? 0) + 1);
-    claimed.push({ host: hostLower, start: startMs, end: endMs });
+    claimedWindows.push({ start: startMs, end: endMs });
 
     slots.push({
       startsAt: instant.toISOString(),
