@@ -9,6 +9,10 @@ export type WorkspaceChromeMode =
   | "dashboard"
   | "admin"
   | "lounge"
+  | "chronicle"
+  | "vault"
+  | "portfolio"
+  | "models"
   | "nested";
 
 export type WorkspacePageMeta = {
@@ -52,9 +56,38 @@ export function isLoungeFolderPath(pathname: string): boolean {
   return pathname.startsWith("/beta-lounge");
 }
 
-/** Any Cursor-style mini-folder chrome (Dashboard, Admin, Lounge). */
+export function isChronicleFolderPath(pathname: string): boolean {
+  return pathname === "/studio" || pathname.startsWith("/studio/");
+}
+
+export function isVaultFolderPath(pathname: string): boolean {
+  return pathname === "/projects" || pathname.startsWith("/projects/");
+}
+
+export function isPortfolioFolderPath(pathname: string): boolean {
+  return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+}
+
+export function isModelsFolderPath(pathname: string): boolean {
+  return (
+    pathname === "/echo" ||
+    pathname.startsWith("/echo/") ||
+    pathname === "/connect/rhino" ||
+    pathname === "/get-ooo"
+  );
+}
+
+/** Any Cursor-style mini-folder chrome. */
 export function isFolderPath(pathname: string): boolean {
-  return isDashboardPath(pathname) || isAdminFolderPath(pathname) || isLoungeFolderPath(pathname);
+  return (
+    isDashboardPath(pathname) ||
+    isAdminFolderPath(pathname) ||
+    isLoungeFolderPath(pathname) ||
+    isChronicleFolderPath(pathname) ||
+    isVaultFolderPath(pathname) ||
+    isPortfolioFolderPath(pathname) ||
+    isModelsFolderPath(pathname)
+  );
 }
 
 export function dashboardNavActive(pathname: string, id: DashboardNavId): boolean {
@@ -82,14 +115,9 @@ export function dashboardNavActive(pathname: string, id: DashboardNavId): boolea
 
 export function isWorkPath(pathname: string): boolean {
   return (
-    pathname === "/studio" ||
-    pathname.startsWith("/studio/") ||
-    pathname === "/dashboard" ||
-    pathname.startsWith("/dashboard/") ||
-    pathname === "/echo" ||
-    pathname.startsWith("/echo/") ||
-    pathname === "/connect/rhino" ||
-    pathname === "/get-ooo"
+    isChronicleFolderPath(pathname) ||
+    isPortfolioFolderPath(pathname) ||
+    isModelsFolderPath(pathname)
   );
 }
 
@@ -102,16 +130,9 @@ export function isNestedPath(pathname: string): boolean {
 }
 
 export function workTabActive(pathname: string, href: string): boolean {
-  if (href === "/studio") return pathname === "/studio" || pathname.startsWith("/studio/");
-  if (href === "/dashboard") return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
-  if (href === "/echo") {
-    return (
-      pathname === "/echo" ||
-      pathname.startsWith("/echo/") ||
-      pathname === "/connect/rhino" ||
-      pathname === "/get-ooo"
-    );
-  }
+  if (href === "/studio") return isChronicleFolderPath(pathname);
+  if (href === "/dashboard") return isPortfolioFolderPath(pathname);
+  if (href === "/echo") return isModelsFolderPath(pathname);
   return pathname === href;
 }
 
@@ -161,43 +182,37 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
   if (isAdminFolderPath(pathname)) {
     return { title: adminTitleForPath(pathname), chromeMode: "admin" };
   }
-  if (pathname === "/studio" || pathname.startsWith("/studio/")) {
+  if (isChronicleFolderPath(pathname)) {
     return {
-      title: "Time Machine",
-      chromeMode: "standard",
+      title: "Chronicle",
+      chromeMode: "chronicle",
       primaryAction: { label: "Link vault", href: "/projects/new" },
     };
   }
-  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
+  if (isPortfolioFolderPath(pathname)) {
+    return { title: "Portfolio", chromeMode: "portfolio" };
+  }
+  if (isModelsFolderPath(pathname)) {
+    if (pathname === "/connect/rhino") return { title: "Rhino", chromeMode: "models" };
+    if (pathname === "/get-ooo") return { title: "OOO", chromeMode: "models" };
     return {
-      title: "Portfolio",
-      chromeMode: "standard",
+      title: "Echo",
+      chromeMode: "models",
+      primaryAction: { label: "Open Chronicle", href: "/studio" },
     };
   }
-  if (
-    pathname === "/echo" ||
-    pathname.startsWith("/echo/") ||
-    pathname === "/connect/rhino" ||
-    pathname === "/get-ooo"
-  ) {
-    return {
-      title: "Models",
-      chromeMode: "standard",
-      primaryAction: { label: "Open Time Machine", href: "/studio" },
-    };
+  if (pathname === "/projects/new") {
+    return { title: "Link vault", chromeMode: "vault" };
   }
-  if (pathname === "/projects" || pathname === "/projects/new") {
+  if (pathname === "/projects") {
     return {
-      title: pathname === "/projects/new" ? "Link vault" : "Vault",
-      chromeMode: "standard",
-      primaryAction:
-        pathname === "/projects"
-          ? { label: "Link vault", href: "/projects/new" }
-          : undefined,
+      title: "Vault",
+      chromeMode: "vault",
+      primaryAction: { label: "Link vault", href: "/projects/new" },
     };
   }
   if (pathname.startsWith("/projects/")) {
-    return { title: "Vault", chromeMode: "standard" };
+    return { title: "Vault", chromeMode: "vault" };
   }
   if (pathname === "/activity" || pathname.startsWith("/activity/")) {
     return { title: "Overview", chromeMode: "dashboard" };
