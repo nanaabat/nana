@@ -97,7 +97,7 @@ export function HeadLeadProgramView({
         </h2>
         <p className="esi-head-lead__lede">
           Book a screening slot, tell us who you can reach, and submit. We send the payment
-          agreement after screening — you sign before we provision.
+          agreement after screening. You sign before we provision.
         </p>
         <HeadLeadApplyForm schedulerConfigured={schedulerConfigured} />
       </section>

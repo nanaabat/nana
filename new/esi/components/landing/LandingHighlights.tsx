@@ -31,7 +31,7 @@ export const HIGHLIGHTS: Highlight[] = [
   {
     id: "capture",
     headline: "Every save becomes a moment.",
-    fine: "Captured automatically. Keep working",
+    fine: "Captured on the timeline. Keep working",
   },
   {
     id: "collaborate",

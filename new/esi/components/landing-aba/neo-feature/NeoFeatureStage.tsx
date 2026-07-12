@@ -120,7 +120,7 @@ export function NeoFeatureStage({ progress }: Props) {
           <span className="esi-neo-feature__accent">
             {isDark ? "Golden hour or snow." : "Purple hour or snow."}
           </span>{" "}
-          <span className="esi-neo-feature__soft">Both are finished — choose the world you ship.</span>
+          <span className="esi-neo-feature__soft">Both are finished. Choose the world you ship.</span>
         </p>
       </div>
 

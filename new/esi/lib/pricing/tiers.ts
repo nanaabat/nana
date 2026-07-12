@@ -163,7 +163,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     features: [
       "Web workspace & version timeline",
       "Desktop app: pair a project folder",
-      "Every save captured automatically",
+      "Meaningful saves captured on the timeline",
       "Restore any moment on the timeline",
       "Echo for Rhino: design history in Rhino 7/8",
       "Branch, compare & merge workflows",
@@ -220,8 +220,8 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     status: "coming_soon",
     includesLabel: "Everything in Teams Standard, plus:",
     features: [
-      "SSO / SAML",
-      "Admin controls & audit trail",
+      "SSO / SAML (planned)",
+      "Admin controls & audit trail (planned)",
       "Priority support lane",
       "Details coming soon. Join the waitlist",
     ],
@@ -235,7 +235,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     features: [
       "Custom deployment options",
       "Dedicated support contact",
-      "Security review & DPA",
+      "Security review & DPA discussion",
       "Volume licensing conversation",
     ],
   },

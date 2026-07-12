@@ -14,11 +14,12 @@ export const betaProgramCopy = {
   contactNeedPhone: "Enter a valid mobile number with country code.",
   emailCta: "Send application",
   emailSuccess:
-    "Application received. Check your email for the Zoom invite and calendar file. We also text the Zoom link when SMS is configured. If we move you forward, we email the Beta Program Agreement to sign; your invite code comes after that. As a beta member, you get a discount after product release.",
+    "Application received. Check your email for the Zoom invite and calendar file. We also text the Zoom link when SMS is configured. If we move you forward, we email the Beta Program Agreement to sign; your invite code comes after that. We may share early pricing offers with beta members before general availability; details will be confirmed in writing if offered.",
   calendarTitle: "Intro call this week",
   calendarLede:
     "One-hour slots, 9am-9pm ET. Pick an open time with the Esi team. Choosing a time reserves it across our calendar while you finish applying.",
-  betaDiscountNote: "As a beta member, you get a discount after product release.",
+  betaDiscountNote:
+    "We may share early pricing offers with beta members before general availability. Details will be confirmed in writing if offered.",
   calendarBooked: "Time reserved. Finish and submit your application below.",
   calendarSelectedHint:
     "This time is held for you while you finish. If the hold expires or someone else confirms first, you will pick a new slot.",

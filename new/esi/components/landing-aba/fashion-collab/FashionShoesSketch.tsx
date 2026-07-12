@@ -19,7 +19,7 @@ type Props = {
   style?: CSSProperties;
 };
 
-/** James sketches couture shoes — large hero stilettos / platforms / pumps. v2 */
+/** James sketches couture shoes: large hero stilettos / platforms / pumps. v2 */
 export function FashionShoesSketch({
   scrollProgress = 0,
   fit = false,

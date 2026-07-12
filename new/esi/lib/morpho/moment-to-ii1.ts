@@ -158,7 +158,7 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
         "COMPLETE",
       ),
     ],
-    caption: "Upload a PDF portfolio — it flips like a book on II.I. Scrub BTS at each stamp.",
+    caption: "Upload a PDF portfolio: it flips like a book on II.I. Scrub BTS at each stamp.",
     createdAt: new Date(Date.now() - 3600000).toISOString(),
     author: {
       handle: "nanaabat",
@@ -260,7 +260,7 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
         "REJOIN",
       ),
     ],
-    caption: "Higgsfield process motion — fork the chapter, then rejoin the line.",
+    caption: "Higgsfield process motion: fork the chapter, then rejoin the line.",
     createdAt: new Date(Date.now() - 4 * 3600000).toISOString(),
     author: {
       handle: "studioii",
@@ -317,7 +317,7 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
         "COMPLETE",
       ),
     ],
-    caption: "Atelier merge — dresses meet shoes on one Morphline.",
+    caption: "Atelier merge: dresses meet shoes on one Morphline.",
     createdAt: new Date(Date.now() - 86400000).toISOString(),
     author: {
       handle: "ateliermora",
@@ -370,7 +370,7 @@ export const II1_DEMO_POSTS: Ii1Post[] = [
         "COMPLETE",
       ),
     ],
-    caption: "Story format — scrub the process under the frame.",
+    caption: "Story format: scrub the process under the frame.",
     createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
     author: { handle: "studioii", displayName: "Studio II.I", avatarUrl: "/product/chapters/fork.png" },
     likes: 204,

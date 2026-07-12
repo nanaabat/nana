@@ -64,7 +64,7 @@ Esi`);
   <strong>Your kickoff:</strong> ${escHtml(when)} ET</p>
   <p style="margin:0 0 16px;">${emailCta(z.joinUrl, "Join Zoom Meeting")}</p>
   <p style="margin:0 0 16px;"><strong>Meeting ID:</strong> ${escHtml(z.meetingIdDisplay)}</p>
-  <p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">A calendar file is attached — open it to add this kickoff.</p>
+  <p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">A calendar file is attached. Open it to add this kickoff.</p>
   ${
     input.phone
       ? `<p style="margin:0;font-size:14px;color:#9a9a9a;">We'll use ${escHtml(input.phone)} for text reminders before the call.</p>`

@@ -130,7 +130,7 @@ function buildSet(
   };
 }
 
-/** Dark / iPad — warm golden-hour finals */
+/** Dark / iPad: warm golden-hour finals */
 export const GAME_WORLD_MEDIA = buildSet(
   {
     storyboard: "/product/game-world/prog-01-storyboard.png",
@@ -143,7 +143,7 @@ export const GAME_WORLD_MEDIA = buildSet(
   { warm: "Golden hour", cold: "Snow pass" },
 );
 
-/** Light / laptop — purple-vibe set for the lavender screen */
+/** Light / laptop: purple-vibe set for the lavender screen */
 export const GAME_WORLD_MEDIA_LIGHT = buildSet(
   {
     storyboard: "/product/game-world/light-01-storyboard.png",

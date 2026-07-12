@@ -69,7 +69,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
   {
     id: "pin-fda",
     name: "march-fda-portfolio",
-    description: "MArch I FDA book — flip spreads, scrub process stamps",
+    description: "MArch I FDA book: flip spreads, scrub process stamps",
     kind: "Portfolio",
     accent: "#f5f5f5",
     meta: "40 pages",
@@ -85,7 +85,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
   {
     id: "pin-atelier",
     name: "atelier-morphline",
-    description: "Couture merge — dresses × shoes on one line",
+    description: "Couture merge: dresses × shoes on one line",
     kind: "Fashion",
     accent: "#f5f5f5",
     meta: "4 stamps",
@@ -93,7 +93,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
   {
     id: "pin-game",
     name: "neo-world-scrub",
-    description: "Rewind v40 → v80 without losing the line",
+    description: "Rewind v40 → v80 while keeping the line readable",
     kind: "Game",
     accent: "#f5f5f5",
     meta: "scrub",
@@ -109,7 +109,7 @@ export const II1_PINNED_PROJECTS: Ii1PinnedProject[] = [
   {
     id: "pin-process",
     name: "public-process",
-    description: "II.I process board — horizontal time, vertical BTS",
+    description: "II.I process board: horizontal time, vertical BTS",
     kind: "Process",
     accent: "#f5f5f5",
     meta: "12 process",
@@ -135,7 +135,7 @@ export const II1_CHRONICLE_YEARS: Ii1ChronicleYear[] = [
         kind: "publish",
         summary: "Uploaded portfolio PDF · book flip live",
         title: "Turkson · MArch I FDA Portfolio",
-        body: "Spread view with scrub — click a page or drag to flip the book on II.I.",
+        body: "Spread view with scrub: click a page or drag to flip the book on II.I.",
         delta: "+40 pages",
       },
       {

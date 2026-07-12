@@ -83,7 +83,7 @@ const ICONS = {
   ),
 } as const;
 
-/** Desktop left rail — full set */
+/** Desktop left rail: full set */
 const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },
@@ -93,7 +93,7 @@ const DESKTOP_LINKS: { id: Ii1NavId; href: string; label: string; icon: ReactNod
   { id: "create", href: "/explore/create", label: "Create", icon: ICONS.create },
 ];
 
-/** iPhone bottom tabs — Instagram-style 5 */
+/** iPhone bottom tabs: Instagram-style 5 */
 const PHONE_TABS: { id: Ii1NavId; href: string; label: string; icon: ReactNode }[] = [
   { id: "home", href: "/explore", label: "Home", icon: ICONS.home },
   { id: "search", href: "/explore/search", label: "Search", icon: ICONS.search },

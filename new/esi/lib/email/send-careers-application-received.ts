@@ -25,7 +25,7 @@ export async function sendCareersApplicationReceivedEmail(
   const firstName = firstNameForGreeting(input.name, input.email);
   const slotsText = input.earliestSlots.length
     ? input.earliestSlots.map((s) => `- ${s.label} ET`).join("\n")
-    : "- (no open slots right now — reply to this email and we will find a time)";
+    : "- (no open slots right now; reply to this email and we will find a time)";
 
   const subject = `Thank you for your Esi application · ${input.roleTitle}`;
   const text = withEmailSocialText(`Hi ${firstName},
@@ -47,7 +47,7 @@ Esi`);
 
   const slotsHtml = input.earliestSlots.length
     ? `<ul style="margin:0 0 16px;padding-left:20px;">${input.earliestSlots.map((s) => `<li style="margin:0 0 4px;">${escHtml(s.label)} ET</li>`).join("")}</ul>`
-    : `<p style="margin:0 0 16px;">No open slots right now — reply to this email and we will find a time.</p>`;
+    : `<p style="margin:0 0 16px;">No open slots right now; reply to this email and we will find a time.</p>`;
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>
@@ -153,7 +153,7 @@ Esi`);
   <p style="margin:0 0 16px;"><strong>When:</strong> ${escHtml(when)} ET</p>
   <p style="margin:0 0 16px;">${emailCta(z.joinUrl, "Join Zoom Meeting")}</p>
   <p style="margin:0 0 16px;"><strong>Meeting ID:</strong> ${escHtml(z.meetingIdDisplay)}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">A calendar file is attached — open it to add this to your calendar.</p>`;
+  <p style="margin:0;font-size:14px;color:#9a9a9a;">A calendar file is attached. Open it to add this to your calendar.</p>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Interview",

@@ -109,7 +109,7 @@ export default function BetaAgreementPage() {
             <li>
               Do not disclose Confidential Information to anyone outside your immediate need-to-know
               colleagues who are bound by written confidentiality obligations at least as protective
-              as this Agreement — and only with our prior written consent for external sharing.
+              as this Agreement, and only with our prior written consent for external sharing.
             </li>
             <li>
               Do not post, publish, livestream, or otherwise make public demos, deep feature

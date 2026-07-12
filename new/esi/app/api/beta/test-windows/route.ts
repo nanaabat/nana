@@ -28,7 +28,7 @@ function parseWindows(raw: unknown): TestWindow[] | null {
   return out;
 }
 
-/** Identity from form token or session only — never trust body.email. */
+/** Identity from form token or session only: never trust body.email. */
 async function resolveEmail(body: Record<string, unknown>) {
   const token = typeof body.token === "string" ? body.token : "";
   const tokenPayload = token ? verifyIssueFormToken(token) : null;
@@ -59,7 +59,7 @@ export async function PATCH(request: Request) {
   if (!assertIssueCareWriteRateLimit({ request, kind: "hours", ipMaxPerMinute: 30 })) {
     return jsonError(request, 429, {
       code: "rate_limited",
-      message: "Too many requests — try again shortly",
+      message: "Too many requests: try again shortly",
     });
   }
 
@@ -95,7 +95,7 @@ export async function PATCH(request: Request) {
   ) {
     return jsonError(request, 429, {
       code: "rate_limited",
-      message: "Too many hour updates — try again shortly",
+      message: "Too many hour updates: try again shortly",
     });
   }
 
@@ -143,7 +143,7 @@ export async function POST(request: Request) {
   if (!assertIssueCareWriteRateLimit({ request, kind: "checkin", ipMaxPerMinute: 20 })) {
     return jsonError(request, 429, {
       code: "rate_limited",
-      message: "Too many check-ins — try again shortly",
+      message: "Too many check-ins: try again shortly",
     });
   }
 
@@ -186,7 +186,7 @@ export async function POST(request: Request) {
   ) {
     return jsonError(request, 429, {
       code: "rate_limited",
-      message: "Too many check-ins for this email — try again shortly",
+      message: "Too many check-ins for this email: try again shortly",
     });
   }
 

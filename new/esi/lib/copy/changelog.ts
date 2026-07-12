@@ -76,7 +76,7 @@ export const ESI_CHANGELOG: readonly ChangelogEntry[] = [
     title: "Every version, saved.",
     teaser: "Each commit lands on the rail. Jump back to any checkpoint on the same 2D line.",
     whatItIs:
-      "Nothing you make disappears. Every commit is a bookmark on one timeline scrub backward through v01 to v12 without losing direction.",
+      "Every commit is a bookmark on one timeline. Scrub backward through v01 to v12 without losing direction.",
     howToUse: [
       "Work normally in your CAD tool Esi tracks the paired folder.",
       "Commit when you reach a moment worth remembering.",

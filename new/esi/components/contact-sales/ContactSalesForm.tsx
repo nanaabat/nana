@@ -51,7 +51,7 @@ export function ContactSalesForm() {
       setSubmitted(true);
     } catch {
       setError(
-        "Could not reach the server. Check your connection and try again — your message may already be saved.",
+        "Could not reach the server. Check your connection and try again. Your message may already be saved.",
       );
     } finally {
       setLoading(false);

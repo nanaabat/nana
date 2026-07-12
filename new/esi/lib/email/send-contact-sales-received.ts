@@ -20,7 +20,7 @@ export async function sendContactSalesReceivedEmail(input: ContactSalesReceivedI
   const topicLabel = contactSalesTopicLabel(input.topic);
   const slotsText = input.earliestSlots.length
     ? input.earliestSlots.map((s) => `- ${s.label} ET`).join("\n")
-    : "- (no open slots right now — we will follow up with times)";
+    : "- (no open slots right now; we will follow up with times)";
 
   const subject = `We received your Esi enquiry · ${topicLabel}`;
   const text = withEmailSocialText(`Hi,
@@ -46,7 +46,7 @@ Esi`);
     ? `<ul style="margin:0 0 16px;padding-left:20px;">${input.earliestSlots
         .map((s) => `<li style="margin:0 0 4px;">${escHtml(s.label)} ET</li>`)
         .join("")}</ul>`
-    : `<p style="margin:0 0 16px;">No open slots right now — we will follow up with times.</p>`;
+    : `<p style="margin:0 0 16px;">No open slots right now; we will follow up with times.</p>`;
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">Thanks for reaching out about <strong>${escHtml(topicLabel)}</strong>. We received your message${
@@ -78,7 +78,7 @@ export async function sendContactSalesSlotsEmail(input: ContactSalesReceivedInpu
   const topicLabel = contactSalesTopicLabel(input.topic);
   const slotsText = input.earliestSlots.length
     ? input.earliestSlots.map((s) => `- ${s.label} ET`).join("\n")
-    : "- (no open slots right now — reply and we will find a time)";
+    : "- (no open slots right now; reply and we will find a time)";
 
   const subject = `Open times for your Esi call · ${topicLabel}`;
   const text = withEmailSocialText(`Hi,
@@ -97,7 +97,7 @@ Esi`);
     ? `<ul style="margin:0 0 16px;padding-left:20px;">${input.earliestSlots
         .map((s) => `<li style="margin:0 0 4px;">${escHtml(s.label)} ET</li>`)
         .join("")}</ul>`
-    : `<p style="margin:0 0 16px;">No open slots right now — reply and we will find a time.</p>`;
+    : `<p style="margin:0 0 16px;">No open slots right now; reply and we will find a time.</p>`;
 
   const bodyHtml = `
   <p style="margin:0 0 16px;">Here are current open times for your <strong>${escHtml(topicLabel)}</strong> conversation.</p>
@@ -210,7 +210,7 @@ Esi`);
   <p style="margin:0 0 16px;"><strong>When:</strong> ${escHtml(when)} ET</p>
   <p style="margin:0 0 16px;">${emailCta(z.joinUrl, "Join Zoom Meeting")}</p>
   <p style="margin:0 0 16px;"><strong>Meeting ID:</strong> ${escHtml(z.meetingIdDisplay)}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">A calendar file is attached — open it to add this to your calendar.</p>`;
+  <p style="margin:0;font-size:14px;color:#9a9a9a;">A calendar file is attached. Open it to add this to your calendar.</p>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Sales",

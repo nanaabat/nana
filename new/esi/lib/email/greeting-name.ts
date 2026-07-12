@@ -1,6 +1,6 @@
 /**
  * Greeting helpers for outbound ESI emails.
- * Prefer a real given name — never the raw email local-part (e.g. "nturkson").
+ * Prefer a real given name: never the raw email local-part (e.g. "nturkson").
  */
 
 export function titleCaseWord(word: string): string {
@@ -39,7 +39,7 @@ export function firstNameFromDisplayName(name: string): string | null {
   return firstToken(raw);
 }
 
-/** Only when local-part is clearly first.last / first_last — not initials mashups. */
+/** Only when local-part is clearly first.last / first_last: not initials mashups. */
 export function firstNameGuessFromEmail(email?: string | null): string | null {
   const local = (email?.split("@")[0] ?? "").trim().toLowerCase();
   if (!local) return null;

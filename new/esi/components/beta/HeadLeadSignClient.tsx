@@ -103,7 +103,7 @@ export function HeadLeadSignClient({ token }: Props) {
         , then confirm below. We provision your portal and invite codes only after you sign.
       </p>
       <ul className="esi-head-lead__rules">
-        <li>Independent contractor — not an employee.</li>
+        <li>Independent contractor, not an employee.</li>
         {payCents != null && payCents > 0 ? (
           <li>
             Pay: <strong>{formatUsdCents(payCents)}</strong> / month per tester you recruit and
@@ -126,7 +126,7 @@ export function HeadLeadSignClient({ token }: Props) {
         disabled={busy || already}
         onClick={() => void sign()}
       >
-        {busy ? "Signing…" : "I agree — sign payment agreement"}
+        {busy ? "Signing…" : "I agree: sign payment agreement"}
       </button>
     </div>
   );

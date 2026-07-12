@@ -53,9 +53,9 @@ export async function sendHeadLeadAgreementEmail(input: HeadLeadAgreementEmailIn
   const cohort = input.cohortId?.trim();
   const policy =
     input.payoutPolicy === "pod_complete"
-      ? "Pod complete — hold until 100 recruits"
+      ? "Pod complete: hold until 100 recruits"
       : input.payoutPolicy === "as_you_go"
-        ? "As you go — pay each month accrued"
+        ? "As you go: pay each month accrued"
         : null;
   const codesLine =
     typeof input.codesSeeded === "number" && input.codesSeeded > 0
@@ -81,7 +81,7 @@ ${cohort ? `\nYour cohort (after provision): ${cohort}` : ""}${policy ? `\nPayou
 Lead portal (after you sign + we provision): ${portalUrl}
 
 Key terms:
-- Independent contractor — not an employee. You handle your own taxes.
+- Independent contractor, not an employee. You handle your own taxes.
 ${pay.text}
 - Product, roster, invite codes, and metrics are confidential.
 - Either party: 7 days notice. Immediate termination for fraud, harassment, or material breach.
@@ -118,7 +118,7 @@ admin@tryesi.com`);
   }
   <p style="margin:0 0 8px;"><strong>Key terms</strong></p>
   <ul style="margin:0 0 16px;padding-left:20px;">
-    <li style="margin:0 0 4px;">Independent contractor — not an employee.</li>
+    <li style="margin:0 0 4px;">Independent contractor, not an employee.</li>
     ${pay.html}
     <li style="margin:0 0 4px;">Product, roster, invite codes, and metrics are confidential.</li>
     <li style="margin:0 0 4px;">7 days notice; immediate termination for material breach.</li>
@@ -134,7 +134,7 @@ admin@tryesi.com`);
   return sendResendEmail({
     to: [input.to],
     subject: signUrl
-      ? "Esi Head Beta Lead — sign payment agreement"
+      ? "Esi Head Beta Lead: sign payment agreement"
       : HEAD_LEAD_AGREEMENT.emailSubject,
     html,
     text,

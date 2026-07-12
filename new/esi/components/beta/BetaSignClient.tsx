@@ -106,7 +106,7 @@ export function BetaSignClient({ token }: Props) {
         disabled={busy || already}
         onClick={() => void sign()}
       >
-        {busy ? "Signing…" : "I agree — sign Beta Program Agreement"}
+        {busy ? "Signing…" : "I agree: sign Beta Program Agreement"}
       </button>
     </div>
   );

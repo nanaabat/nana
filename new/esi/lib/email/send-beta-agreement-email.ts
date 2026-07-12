@@ -18,7 +18,7 @@ import { sendResendEmail } from "@/lib/email/resend";
 export type BetaAgreementEmailInput = {
   to: string;
   name?: string | null;
-  /** Signing link — required before we email an invite code. */
+  /** Signing link: required before we email an invite code. */
   signUrl?: string | null;
   /** @deprecated Prefer sign-first flow; code is emailed only after signature + admin approve. */
   inviteCode?: string | null;
@@ -66,7 +66,7 @@ admin@tryesi.com`);
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0 0 16px;">Welcome to the ${escHtml(COMPANY_DBA)} paid beta. Please read and ${
     signUrl ? "<strong>sign</strong>" : "keep"
-  } this agreement — it protects confidential product information and trade secrets.</p>
+  } this agreement. It protects confidential product information and trade secrets.</p>
   <p style="margin:0 0 16px;">${escHtml(BETA_AGREEMENT.summary)}</p>
   ${
     signUrl
@@ -98,7 +98,7 @@ admin@tryesi.com`);
   return sendResendEmail({
     to: [input.to],
     subject: signUrl
-      ? "Esi Beta — sign the Beta Program Agreement"
+      ? "Esi Beta: sign the Beta Program Agreement"
       : BETA_AGREEMENT.emailSubject,
     html,
     text,

@@ -1,5 +1,5 @@
 /**
- * Parse API JSON without throwing — avoids false "Network error" when the
+ * Parse API JSON without throwing: avoids false "Network error" when the
  * gateway returns HTML/empty on 502/504.
  */
 export async function readApiJson<T extends Record<string, unknown> = Record<string, unknown>>(
@@ -29,7 +29,7 @@ export async function readApiJson<T extends Record<string, unknown> = Record<str
       return {
         ok: false,
         status: res.status,
-        error: "The server took too long. Your slot may still be reserved — wait a moment and try again.",
+        error: "The server took too long. Your slot may still be reserved: wait a moment and try again.",
         code: "timeout",
       };
     }

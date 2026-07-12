@@ -87,7 +87,7 @@ export function IssueReportForm() {
       <p className="esi-report__eyebrow">Esi · Beta Issue Care</p>
       <h1>Report what you found</h1>
       <p className="esi-report__lede">
-        Industry-standard detail helps us prioritize — especially production and system/network
+        Industry-standard detail helps us prioritize: especially production and system/network
         issues.
       </p>
 

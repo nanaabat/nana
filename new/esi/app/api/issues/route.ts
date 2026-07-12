@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   if (!assertIssueCareWriteRateLimit({ request, kind: "issues", ipMaxPerMinute: 20 })) {
     return jsonError(request, 429, {
       code: "rate_limited",
-      message: "Too many report submissions — try again shortly",
+      message: "Too many report submissions: try again shortly",
     });
   }
 
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   const userEmail = user?.email?.trim().toLowerCase() || "";
 
-  // Identity only from signed form token or authenticated session — never body.email.
+  // Identity only from signed form token or authenticated session: never body.email.
   const reporterEmail = tokenPayload?.email || userEmail;
 
   if (!reporterEmail) {
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   ) {
     return jsonError(request, 429, {
       code: "rate_limited",
-      message: "Too many report submissions for this email — try again shortly",
+      message: "Too many report submissions for this email: try again shortly",
     });
   }
 

@@ -33,7 +33,7 @@ export function Ii1ActivityView({ items = [] }: Props) {
         <p>Your publishes, saves, and likes on II.I.</p>
       </header>
       {items.length === 0 ? (
-        <p className="ii1-search__empty">No activity yet — publish or save a process to start the trail.</p>
+        <p className="ii1-search__empty">No activity yet. Publish or save a process to start the trail.</p>
       ) : (
         <ul className="ii1-activity__list">
           {items.map((item) => (

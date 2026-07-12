@@ -24,7 +24,7 @@ export const LANDING_CHAPTERS: ChapterStory[] = [
     tone: "green",
     railLabel: "Inherit",
     headline: "Inherit.",
-    body: "Branch from the parent and you inherit their CAD files — geometry, materials, intent. Your branch opens with their work already loaded, not a blank page.",
+    body: "Branch from the parent and you inherit their CAD files: geometry, materials, intent. Your branch opens with their work already loaded, not a blank page.",
   },
   {
     id: "rejoin",
@@ -38,6 +38,6 @@ export const LANDING_CHAPTERS: ChapterStory[] = [
     tone: "violet",
     railLabel: "Fork",
     headline: "Fork.",
-    body: "Fork someone else's vault — contents and all — then build on top. License stays clear. Attribution travels with the branch.",
+    body: "Fork someone else's vault, contents and all, then build on top. Attribution stays with the branch.",
   },
 ];

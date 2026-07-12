@@ -152,7 +152,7 @@ export function CareersApplyForm({ role }: Props) {
       setSubmitted(true);
     } catch {
       setError(
-        "Could not reach the server. Check your connection and try again — your application may already be saved.",
+        "Could not reach the server. Check your connection and try again. Your application may already be saved.",
       );
     } finally {
       setLoading(false);

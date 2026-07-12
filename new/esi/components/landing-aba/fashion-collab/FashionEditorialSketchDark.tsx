@@ -21,7 +21,7 @@ function smoothstep(t: number): number {
   return x * x * (3 - 2 * x);
 }
 
-/** Three-figure haute couture editorial — stroke-by-stroke pencil. v2 */
+/** Three-figure haute couture editorial: stroke-by-stroke pencil. v2 */
 export function FashionEditorialSketchDark({ className = "" }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pencilRef = useRef<HTMLSpanElement>(null);

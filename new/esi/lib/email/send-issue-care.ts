@@ -35,13 +35,13 @@ export async function sendIssueReportPromptEmail(input: {
   const copy =
     input.stage === "morning"
       ? {
-          subject: "Today is your Esi test day — report what you find",
+          subject: "Today is your Esi test day: report what you find",
           title: "Your test day",
           lead: `Today includes ${windowsLabel}. After you test, take a few minutes to report what broke, felt off, or worked well.`,
         }
       : input.stage === "during"
         ? {
-            subject: "You're in your Esi test window — file anything you hit",
+            subject: "You're in your Esi test window: file anything you hit",
             title: "Test window reminder",
             lead: `You're in ${windowsLabel}. If something breaks or feels wrong, report it while it's fresh.`,
           }
@@ -49,12 +49,12 @@ export async function sendIssueReportPromptEmail(input: {
           ? {
               subject: "Esi beta: please report what you found while testing",
               title: "Report prompt from the Esi team",
-              lead: `We're following up on your beta testing (${windowsLabel}). Please take a few minutes to report what broke, felt off, or worked well — or mark “Nothing to report” if today was clean.`,
+              lead: `We're following up on your beta testing (${windowsLabel}). Please take a few minutes to report what broke, felt off, or worked well, or mark “Nothing to report” if today was clean.`,
             }
         : {
             subject: "Still open: report from today's Esi test",
             title: "End of day check-in",
-            lead: `We didn't get a report from today's test (${windowsLabel}). If something broke — or nothing notable happened — tell us so we can close the loop.`,
+            lead: `We didn't get a report from today's test (${windowsLabel}). If something broke, or nothing notable happened, tell us so we can close the loop.`,
           };
 
   const text = withEmailSocialText(`Hi ${name},
@@ -110,7 +110,7 @@ export async function sendWeeklyCheckinEmail(input: {
   const subject = "Quick check-in: how did your Esi test week go?";
   const text = withEmailSocialText(`Hi ${name},
 
-We didn't see a test report from you this week. Are you alright — and did testing happen?
+We didn't see a test report from you this week. Are you alright, and did testing happen?
 
 Tell us what fits:
 • All good / nothing notable
@@ -156,12 +156,12 @@ export async function sendIssueReceivedEmail(input: {
   const subject = `We got your report: ${input.title.slice(0, 60)}`;
   const text = withEmailSocialText(`Hi ${name},
 
-Thanks — we received your report (“${input.title}”). The team will triage it in Issue Care.
+Thanks, we received your report (“${input.title}”). The team will triage it in Issue Care.
 
 Esi · admin@tryesi.com`);
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
-  <p style="margin:0;">Thanks — we received your report (<strong>${escHtml(input.title)}</strong>). The team will triage it in Issue Care.</p>`;
+  <p style="margin:0;">Thanks, we received your report (<strong>${escHtml(input.title)}</strong>). The team will triage it in Issue Care.</p>`;
   const html = renderEsiEmail({
     eyebrow: "Esi · Issue Care",
     title: "Report received",

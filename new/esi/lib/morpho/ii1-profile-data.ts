@@ -160,7 +160,7 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
     {
       id: "pin-fda",
       name: "march-fda-portfolio",
-      description: "MArch I FDA book — flip spreads, scrub process stamps",
+      description: "MArch I FDA book: flip spreads, scrub process stamps",
       kind: "Portfolio",
       accent: ACCENT,
       meta: "40 pages",
@@ -176,7 +176,7 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
     {
       id: "pin-atelier",
       name: "atelier-morphline",
-      description: "Couture merge — dresses × shoes on one line",
+      description: "Couture merge: dresses × shoes on one line",
       kind: "Fashion",
       accent: ACCENT,
       meta: "4 stamps",
@@ -184,7 +184,7 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
     {
       id: "pin-game",
       name: "neo-world-scrub",
-      description: "Rewind v40 → v80 without losing the line",
+      description: "Rewind v40 → v80 while keeping the line readable",
       kind: "Game",
       accent: ACCENT,
       meta: "scrub",
@@ -200,7 +200,7 @@ export function demoPinsNeutral(): Ii1PinnedProject[] {
     {
       id: "pin-process",
       name: "public-process",
-      description: "II.I process board — horizontal time, vertical BTS",
+      description: "II.I process board: horizontal time, vertical BTS",
       kind: "Process",
       accent: ACCENT,
       meta: "12 process",

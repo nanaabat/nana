@@ -272,7 +272,7 @@ export function HeadLeadPortalClient({ email }: { email: string }) {
       <section className="esi-admin__panel">
         <h2 className="esi-admin__panel-title">Log hours (optional)</h2>
         <p className="esi-admin__panel-note">
-          Time log for your records — pay is based on managed testers, not hours.
+          Time log for your records. Pay is based on managed testers, not hours.
         </p>
         <form onSubmit={(e) => void submitHours(e)} className="esi-admin-finance__seed-grid">
           <label className="esi-careers-field">
@@ -323,7 +323,7 @@ export function HeadLeadPortalClient({ email }: { email: string }) {
             {hoursData.logs.slice(0, 12).map((row) => (
               <li key={row.id}>
                 <strong>{row.work_date}</strong> · {row.hours} h
-                {row.note ? ` — ${row.note}` : ""}
+                {row.note ? `: ${row.note}` : ""}
               </li>
             ))}
           </ul>
@@ -395,7 +395,7 @@ export function HeadLeadPortalClient({ email }: { email: string }) {
                 <strong>
                   <code>{row.code}</code>
                 </strong>{" "}
-                → {row.email ?? "—"}
+                → {row.email ?? "-"}
                 {row.redeemed ? " · redeemed" : row.revoked ? " · revoked" : " · pending checkout"}
                 {!row.redeemed && !row.revoked ? (
                   <>

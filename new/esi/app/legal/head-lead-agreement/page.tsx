@@ -84,7 +84,7 @@ export default function HeadLeadAgreementPage() {
             </li>
           </ol>
           <p>
-            Hours expectations support quality. <strong>Pay is not an hourly wage</strong> — it is
+            Hours expectations support quality. <strong>Pay is not an hourly wage</strong>; it is
             results-based referral compensation as set out below.
           </p>
         </section>
@@ -105,7 +105,7 @@ export default function HeadLeadAgreementPage() {
             </li>
             <li>
               Company keeps the remainder of each attributed subscription (before payment-processor
-              fees). Lead share is not a cut you set yourself — it is the Agreed Rate we confirm
+              fees). Lead share is not a cut you set yourself; it is the Agreed Rate we confirm
               with you before provision.
             </li>
             <li>
@@ -124,7 +124,7 @@ export default function HeadLeadAgreementPage() {
             <li>Pay only while the attributed subscription status is active.</li>
             <li>No pay on your own seat.</li>
             <li>
-              <strong>One-level only</strong> — no compensation on other Leads&apos; recruits or any
+              <strong>One-level only</strong>: no compensation on other Leads&apos; recruits or any
               multi-level downline. Multi-level / MLM schemes are prohibited.
             </li>
             <li>Payout cadence: weekly or biweekly in arrears, or as shown in the Lead portal.</li>

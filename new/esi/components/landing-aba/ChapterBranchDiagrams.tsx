@@ -1,5 +1,5 @@
 /**
- * Three chapter canvases — white line art on black, one story per beat.
+ * Three chapter canvases: white line art on black, one story per beat.
  * Inherit = branch copies parent CAD files
  * Rejoin  = solo window work merges back into the house
  * Fork    = fork another vault's contents and build on top
@@ -116,7 +116,7 @@ function VaultIcon({ cx, cy, muted = false }: { cx: number; cy: number; muted?: 
   );
 }
 
-/** Ch 1 — branch from parent → you inherit their CAD files (not a blank page). */
+/** Ch 1: branch from parent → you inherit their CAD files (not a blank page). */
 export function InheritDiagram({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const w = 800;
@@ -161,13 +161,13 @@ export function InheritDiagram({ drawProgress }: ProgressProps) {
       </g>
 
       <text x={w / 2} y={h - 28} textAnchor="middle" fontSize={8} letterSpacing="2.5" fill={DIM}>
-        BRANCH FROM PARENT. YOU INHERIT THEIR CAD FILES — NOT A BLANK PAGE.
+        BRANCH FROM PARENT. YOU INHERIT THEIR CAD FILES, NOT A BLANK PAGE.
       </text>
     </svg>
   );
 }
 
-/** Ch 2 — work a window on your branch, then rejoin it into the main house. */
+/** Ch 2: work a window on your branch, then rejoin it into the main house. */
 export function RejoinDiagram({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const w = 800;
@@ -221,7 +221,7 @@ export function RejoinDiagram({ drawProgress }: ProgressProps) {
   );
 }
 
-/** Ch 3 — fork another person's vault + contents, then build on top. */
+/** Ch 3: fork another person's vault + contents, then build on top. */
 export function ForkDiagram({ drawProgress }: ProgressProps) {
   const p = drawProgress ?? 1;
   const w = 800;

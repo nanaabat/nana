@@ -60,8 +60,8 @@ export const joinBetaProgram = {
   roleLede: "Select a path. Hover for details on the right.",
   betaRoleTitle: "Beta member",
   betaRoleBody:
-    "Use Esi on real work so you never lose the line. Give feedback, collaborate easily, and help grow the community that makes design memory accessible for all.",
-  headLeadRoleTitle: "Head Beta Lead — Get paid",
+    "Use Esi on real work and keep more of the line from past to present. Give feedback, collaborate easily, and help grow the community that makes design memory accessible for all.",
+  headLeadRoleTitle: "Head Beta Lead: Get paid",
   headLeadRoleBody:
     "Own a pod and get paid leading it. Recruit designers, coach your testers, and grow the community that takes us one step closer to design for everyone.",
   betaTestTitle: "When will you test?",
@@ -69,9 +69,9 @@ export const joinBetaProgram = {
     "Pick the weekly hours that work for you. Commit to at least one hour. More is better.",
   inviteTitle: "Do you have a beta invite code?",
   inviteLede:
-    "If you already have a code, go straight to checkout. If not, request one — we email the Beta Program Agreement to sign first; your invite code comes after you sign and we approve.",
+    "If you already have a code, go straight to checkout. If not, request one. We email the Beta Program Agreement to sign first; your invite code comes after you sign and we approve.",
   inviteHaveYes: "Yes, I have a code",
-  inviteHaveNo: "No — request a beta code",
+  inviteHaveNo: "No, request a beta code",
   inviteCodeLabel: "Your invite code",
   inviteCodePlaceholder: "Paste your invite code",
   inviteCheckoutCta: "Continue to checkout",
@@ -84,7 +84,7 @@ export const joinBetaProgram = {
   submitHintHeadLead: "This submits your Head Lead application and commitment.",
   successTitle: "You are in",
   successBodyBeta:
-    "Application received. Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. If we move you forward, we email the Beta Program Agreement to sign — your invite code comes after you sign and we approve.",
+    "Application received. Commitment and Zoom invite sent (calendar file attached). We also queued your beta code request. If we move you forward, we email the Beta Program Agreement to sign. Your invite code comes after you sign and we approve.",
   successBodyHeadLead:
     "Application received. Commitment and Zoom invite sent (calendar file attached). We will see you at the kickoff hour you booked.",
   successBody:
@@ -99,24 +99,24 @@ export const joinBetaRoleDetails: Record<
     title: "Beta member",
     points: [
       "Book a one-hour kickoff, then commit to weekly test hours that fit you.",
-      "Use Esi on real design work: keep every save, collaborate without restarting from zero, and send clear feedback.",
-      "Help prove that design memory can be accessible for everyone — this community is the first step.",
+      "Use Esi on real design work: keep more of every save, collaborate without restarting from zero, and send clear feedback.",
+      "Help prove that design memory can be accessible for everyone. This community is the first step.",
       "Apply for a beta code here. If we move you forward, you sign the Beta Program Agreement, then we email your invite code.",
       "Activate with that code at checkout ($20/mo during beta).",
-      "As a beta member, you get a discount after product release.",
+      "We may share early pricing offers with beta members before general availability. Details will be confirmed in writing if offered.",
     ],
-    note: "Best if you want to use the product and help us ship, without running a pod.",
+    note: "A good fit if you want to use the product and help us ship, without running a pod.",
   },
   head_lead: {
-    title: "Head Beta Lead — Get paid",
+    title: "Head Beta Lead: Get paid",
     points: [
-      "Own a pod and get paid leading it — recruit, onboard, and coach.",
-      "Get paid for the hours you log coaching your pod (details after screening).",
+      "Own a pod and get paid leading it: recruit, onboard, and coach.",
+      "Get paid for each tester you recruit and manage (rate set in your agreement after screening).",
       "Work directly with the founder. Pod of up to 100 members.",
       "Training first, then you bring people in and keep them active.",
-      "Grow a community that collaborates across design — so work stops disappearing and restarting.",
+      "Grow a community that collaborates across design, so work stops disappearing and restarting.",
     ],
-    note: "Best if you can reach studios and schools and want to own a pod.",
+    note: "A good fit if you can reach studios and schools and want to own a pod.",
   },
 };
 
@@ -124,7 +124,7 @@ export const joinBetaRoleDetails: Record<
 export const betaMemberCommitment = {
   title: "Esi beta member commitment",
   summary:
-    "You are joining Esi as a beta member. You help us end the cycle of lost designs and restarts by using the product on real work, collaborating across design, and telling us what breaks — so design memory can become accessible for everyone.",
+    "You are joining Esi as a beta member. You help us end the cycle of lost designs and restarts by using the product on real work, collaborating across design, and telling us what breaks, so design memory can become accessible for everyone.",
   pledges: [
     "Show up for your booked one-hour kickoff.",
     "Use Esi on real design work during the test hours you pick.",
@@ -135,7 +135,7 @@ export const betaMemberCommitment = {
   hoursNote:
     "Your test schedule is the weekly hours you chose above. Start with at least one focused hour.",
   priceNote:
-    "If we move you forward, you sign the Beta Program Agreement first. After that, your beta invite code is emailed to you. Activate at checkout ($20/mo during beta). As a beta member, you get a discount after product release.",
+    "If we move you forward, you sign the Beta Program Agreement first. After that, your beta invite code is emailed to you. Activate at checkout ($20/mo during beta). We may share early pricing offers with beta members before general availability. Details will be confirmed in writing if offered.",
   closing: "Reply to the commitment email if you need to change your kickoff or test hours.",
 } as const;
 
@@ -151,7 +151,8 @@ export const headLeadJoinCommitment = {
     "File weekly feedback from your pod.",
     "Represent Esi honestly on product status, fair use, and support.",
   ],
-  hoursNote: "Training comes first. After that you run your pod part-time and get paid for hours you log.",
-  payNote: "This is a paid role. You earn for the people you bring and keep active.",
+  hoursNote:
+    "Training comes first. After that you run your pod part-time and earn based on testers you recruit and manage.",
+  payNote: "This is a paid role. You earn for the people you bring and keep active, per your signed agreement.",
   closing: "Reply to the commitment email if you need to change your kickoff time.",
 } as const;

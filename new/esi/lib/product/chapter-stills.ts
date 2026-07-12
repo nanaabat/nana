@@ -1,5 +1,5 @@
 /**
- * Higgsfield chapter media — Inherit · Rejoin · Fork.
+ * Higgsfield chapter media: Inherit · Rejoin · Fork.
  * Stills + short Seedance explain loops for the iPad Time Machine screen.
  * Assets: /public/product/chapters/
  */
@@ -18,7 +18,7 @@ export const CHAPTER_STILLS: Record<ChapterId, ChapterStill> = {
     src: "/product/chapters/inherit.png",
     video: "/product/chapters/inherit.mp4",
     headline: "Inherit.",
-    caption: "Branch from parent — you inherit their CAD files.",
+    caption: "Branch from parent: you inherit their CAD files.",
   },
   rejoin: {
     src: "/product/chapters/rejoin.png",
