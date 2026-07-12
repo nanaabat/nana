@@ -44,7 +44,7 @@ export async function adminHasCapability(
 }
 
 export type AdminCapabilityGate =
-  | { ok: true; admin: User; capabilities: AdminCapability[] }
+  | { ok: true; admin: User & { email: string }; capabilities: AdminCapability[] }
   | { ok: false; response: NextResponse };
 
 /** Require signed-in admin with a specific capability. */
@@ -62,7 +62,8 @@ export async function requireAdminCapability(
       }),
     };
   }
-  const capabilities = await resolveAdminCapabilities(admin.email);
+  const email = admin.email;
+  const capabilities = await resolveAdminCapabilities(email);
   if (!capabilities.includes(cap)) {
     return {
       ok: false,
@@ -72,5 +73,5 @@ export async function requireAdminCapability(
       }),
     };
   }
-  return { ok: true, admin, capabilities };
+  return { ok: true, admin: { ...admin, email }, capabilities };
 }
