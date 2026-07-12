@@ -32,8 +32,21 @@ function monthKey(d: Date): string {
 }
 
 function dayKey(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}
+
+function dateKey(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
 }
 
 function formatTime(iso: string): string {
@@ -151,10 +164,8 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
   }, [cursor]);
 
   const dayEvents = useMemo(() => {
-    const key = dayKey(cursor.toISOString());
-    // Prefer local calendar day key
-    const localKey = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}-${String(cursor.getDate()).padStart(2, "0")}`;
-    return eventsByDay.get(localKey) ?? eventsByDay.get(key) ?? [];
+    const key = dateKey(cursor);
+    return eventsByDay.get(key) ?? [];
   }, [cursor, eventsByDay]);
 
   const dayTodos = useMemo(() => {
@@ -306,13 +317,13 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                   </div>
                 ))}
                 {monthCells.map((d) => {
-                  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                  const key = dateKey(d);
                   const dayEvs = eventsByDay.get(key) ?? [];
                   const inMonth = d.getMonth() === cursor.getMonth();
-                  const isToday = dayKey(new Date().toISOString()) === key;
+                  const isToday = dateKey(new Date()) === key;
                   return (
                     <button
-                      key={key}
+                      key={`${key}-${d.getMonth()}`}
                       type="button"
                       className={`esi-admin-cal__cell${!inMonth ? " is-muted" : ""}${isToday ? " is-today" : ""}`}
                       onClick={() => {
@@ -342,7 +353,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
             {view === "week" ? (
               <div className="esi-admin-cal__week">
                 {weekDays.map((d) => {
-                  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                  const key = dateKey(d);
                   const dayEvs = eventsByDay.get(key) ?? [];
                   return (
                     <div key={key} className="esi-admin-cal__week-col">
@@ -358,6 +369,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
                           weekday: "short",
                           month: "short",
                           day: "numeric",
+                          timeZone: "America/New_York",
                         })}
                       </button>
                       <ul className="esi-admin-cal__agenda">
@@ -394,9 +406,16 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
               <div className="esi-admin-cal__day">
                 <section>
                   <h3 className="esi-admin-cal__section-title">Meetings</h3>
+                  <p className="esi-admin-cal__count">
+                    {dayEvents.length} meeting{dayEvents.length === 1 ? "" : "s"} · {events.length}{" "}
+                    loaded this month
+                  </p>
                   <ul className="esi-admin-cal__agenda">
                     {!dayEvents.length ? (
-                      <li className="esi-admin-cal__empty">No meetings this day.</li>
+                      <li className="esi-admin-cal__empty">
+                        No meetings this day. If you expected one, click Refresh or check Month for
+                        blue dots.
+                      </li>
                     ) : (
                       dayEvents.map((ev) => (
                         <li key={ev.id}>

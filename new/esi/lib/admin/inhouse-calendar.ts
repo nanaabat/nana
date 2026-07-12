@@ -113,7 +113,22 @@ async function buildInHouseEvents(
       status: String(row.status),
     };
 
-    const prep = await getOrCreateInHousePrep(booking);
+    let prep: {
+      checklist: PrepChecklistItem[];
+      host_notes: string;
+      member_context: Record<string, unknown>;
+    };
+    try {
+      prep = await getOrCreateInHousePrep(booking);
+    } catch (err) {
+      console.error("[inhouse-calendar] prep failed", booking.id, err);
+      prep = {
+        checklist: defaultChecklist(kind),
+        host_notes: "",
+        member_context: { email: booking.member_email },
+      };
+    }
+
     events.push({
       ...booking,
       kindLabel:
@@ -192,7 +207,8 @@ async function getOrCreateInHousePrep(booking: {
   });
 
   if (insertError && !/beta_booking_prep|relation|does not exist/i.test(insertError.message)) {
-    throw new Error(insertError.message);
+    // Still show the meeting — prep is best-effort.
+    console.error("[inhouse-calendar] prep insert", insertError.message);
   }
 
   return { checklist, host_notes: "", member_context };
