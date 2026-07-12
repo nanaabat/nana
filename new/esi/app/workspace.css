@@ -132,6 +132,46 @@ html:has(.esi-workspace) {
   border-top: 1px solid var(--esi-border);
 }
 
+.esi-workspace__rail-brand--back {
+  padding: 0.85rem 0.55rem 0.35rem;
+}
+
+.esi-workspace__rail-back {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.5rem);
+  color: var(--esi-text-muted);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.esi-workspace__rail-back:hover {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+}
+
+.esi-workspace__rail-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.esi-workspace__rail-user-card--static {
+  cursor: default;
+  pointer-events: none;
+}
+
+.esi-workspace--dashboard .esi-workspace__content {
+  padding-top: 1.5rem;
+}
+
+.esi-workspace--dashboard .esi-workspace__canvas {
+  max-width: 56rem;
+}
+
 .esi-workspace__rail-user-card {
   display: flex;
   align-items: center;

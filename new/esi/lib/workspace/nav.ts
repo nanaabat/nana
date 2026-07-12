@@ -2,7 +2,7 @@
  * Signed-in workspace navigation — single source of truth for rail + section tabs.
  */
 
-export type WorkspaceChromeMode = "standard" | "work" | "account" | "nested";
+export type WorkspaceChromeMode = "standard" | "work" | "account" | "dashboard" | "nested";
 
 export type WorkspacePageMeta = {
   eyebrow?: string;
@@ -24,6 +24,42 @@ export const ACCOUNT_TABS = [
   { href: "/account/desktop", label: "Desktop" },
 ] as const;
 
+export type DashboardNavId = "overview" | "settings" | "plan" | "desktop" | "billing";
+
+/** Paths that use the Cursor-style Dashboard sidebar. */
+export function isDashboardPath(pathname: string): boolean {
+  return (
+    pathname === "/activity" ||
+    pathname.startsWith("/activity/") ||
+    pathname.startsWith("/account") ||
+    pathname === "/settings" ||
+    pathname === "/billing"
+  );
+}
+
+export function dashboardNavActive(pathname: string, id: DashboardNavId): boolean {
+  if (id === "overview") {
+    return pathname === "/activity" || pathname.startsWith("/activity/");
+  }
+  if (id === "settings") {
+    return (
+      pathname === "/account" ||
+      pathname === "/account/profile" ||
+      pathname === "/settings"
+    );
+  }
+  if (id === "plan") {
+    return pathname === "/account/plan";
+  }
+  if (id === "desktop") {
+    return pathname === "/account/desktop";
+  }
+  if (id === "billing") {
+    return pathname === "/billing";
+  }
+  return false;
+}
+
 export function isWorkPath(pathname: string): boolean {
   return (
     pathname === "/studio" ||
@@ -38,11 +74,7 @@ export function isWorkPath(pathname: string): boolean {
 }
 
 export function isAccountPath(pathname: string): boolean {
-  return (
-    pathname.startsWith("/account") ||
-    pathname === "/settings" ||
-    pathname === "/billing"
-  );
+  return isDashboardPath(pathname);
 }
 
 export function isNestedPath(pathname: string): boolean {
@@ -130,20 +162,23 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     return { title: "Vault", chromeMode: "standard" };
   }
   if (pathname === "/activity" || pathname.startsWith("/activity/")) {
-    return { eyebrow: "Rhythm", title: "Pulse", chromeMode: "standard" };
+    return { title: "Overview", chromeMode: "dashboard" };
   }
-  if (pathname === "/account/plan" || pathname === "/billing") {
-    return { eyebrow: "Account", title: "Plan", chromeMode: "account" };
+  if (pathname === "/account/plan") {
+    return { title: "Plan", chromeMode: "dashboard" };
+  }
+  if (pathname === "/billing") {
+    return { title: "Billing", chromeMode: "dashboard" };
   }
   if (pathname === "/account/desktop") {
-    return { eyebrow: "Account", title: "Desktop", chromeMode: "account" };
+    return { title: "Desktop", chromeMode: "dashboard" };
   }
   if (
     pathname === "/account" ||
     pathname === "/account/profile" ||
     pathname === "/settings"
   ) {
-    return { eyebrow: "Account", title: "Profile", chromeMode: "account" };
+    return { title: "Settings", chromeMode: "dashboard" };
   }
   return { title: "Esi", chromeMode: "standard" };
 }

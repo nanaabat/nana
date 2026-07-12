@@ -12,6 +12,7 @@ const PRIMARY = [
   { href: "/projects", label: "Vault", icon: "vaults", match: "projects" },
   { href: "/dashboard", label: "Portfolio", icon: "portfolio", match: "dashboard" },
   { href: "/echo", label: "Models", icon: "models", match: "echo" },
+  { href: "/activity", label: "Dashboard", icon: "dash", match: "dash" },
 ] as const;
 
 function RailIcon({ name }: { name: string }) {
@@ -50,6 +51,12 @@ function RailIcon({ name }: { name: string }) {
           <path d="M8 2.5v11M3 5.5l5 3 5-3" stroke="currentColor" strokeWidth="1.2" />
         </svg>
       );
+    case "dash":
+      return (
+        <svg {...common}>
+          <path d="M2.5 6.5 8 2.5l5.5 4V13a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V6.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+        </svg>
+      );
     case "account":
       return (
         <svg {...common}>
@@ -79,6 +86,7 @@ function isActive(pathname: string, match: string): boolean {
   if (match === "studio") return pathname === "/studio" || pathname.startsWith("/studio/");
   if (match === "projects") return pathname === "/projects" || pathname.startsWith("/projects/");
   if (match === "dashboard") return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  if (match === "dash") return isAccountPath(pathname);
   if (match === "echo") {
     return (
       pathname === "/echo" ||
@@ -180,7 +188,7 @@ export function WorkspaceRail({
 
       <div className="esi-workspace__rail-footer">
         <Link
-          href="/account/profile"
+          href="/activity"
           className={`esi-workspace__rail-user-card${accountActive ? " is-active" : ""}`}
           aria-current={accountActive ? "page" : undefined}
         >
