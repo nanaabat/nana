@@ -235,10 +235,11 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
       ) : null}
 
       <section className="esi-admin__panel" style={{ margin: "0 1.25rem 1rem", padding: "1.15rem" }}>
-        <p className="esi-admin__panel-title">How Esi runs reviews</p>
+        <p className="esi-admin__panel-title">Esi Laws</p>
         <p className="esi-admin__lede">
-          Open a cycle → write the packet → mark checklist → second reader calibrates → rewards
-          follow the published ladder ({ladderVersion}). Bands stay provisional until calibrated.
+          How we work. Open a cycle, write the packet, mark the checklist, second reader
+          calibrates, rewards follow the published ladder ({ladderVersion}). Bands stay
+          provisional until calibrated.
         </p>
         <ol style={{ margin: "0.75rem 0 0", paddingLeft: 18 }}>
           {laws.map((law) => (

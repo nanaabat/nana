@@ -2,21 +2,24 @@
 
 **Route:** `/admin/performance`  
 **Migrations:** `20260715180000_performance_console.sql`, `20260715200000_performance_calibration.sql`  
-**Framework code:** `lib/performance/frameworks.ts` (laws + ladder version in git)
+**Framework code:** `lib/performance/frameworks.ts` (Esi Laws + ladder version in git)
 
 ## Why this exists
 
-People Ops needs a system of record for **cycles, written packets, checklists, calibration, bands, and tester discount entitlements**. Reviews are Esi-owned — the product enforces the workflow, not vibes.
+People Ops needs a system of record for **cycles, written packets, checklists, calibration, bands, and tester discount entitlements**. Reviews enforce **Esi Laws**, not vibes.
 
-## Operating system (enforced)
+## Esi Laws (company-wide)
 
 | Law | What the product does |
 |-----|------------------------|
-| Impact over activity | Packet prompts ask for outcomes / hard artifacts, not activity lists |
-| Written evidence | Required narrative fields before calibration |
-| Calibrate before labels stick | Bands stay provisional until a second-reader email is recorded (must differ from author) |
-| First-principles outputs | Checklists prefer ship logs, reproducible bugs, signed docs, finance glance |
-| No surprise rewards | Tester discounts map to published ladder `TESTER_DISCOUNT_LADDER_VERSION`; entitlements only after calibration |
+| Great product | Packets ask for outcomes that change the product, not busywork |
+| Simple, not complex | Employee/founder prompts require "what we said no to" |
+| Own the core | Ownership checklist + "what I own" required before calibration |
+| Stewards + rest | Capacity honesty on employee/founder checklists |
+| Truth in writing | Required narrative fields before calibration |
+| Impact, not activity | Hard-artifact prompts (ship, bugs, raises, intros) |
+| Neighbors + rewards | Second reader (`calibrated_by`) + published ladder; no surprise discounts |
+| Admit and follow | Founder "doors opened / closed"; VC honest miss; kill stuck bets |
 
 ## Subject lenses
 
@@ -61,13 +64,13 @@ Ladder `2026-07-v1`:
 
 ## Data model
 
-- `esi_performance_cycles` — open / calibrating / closed
-- `esi_performance_reviews` — unique (cycle, kind, subject_key); checklist + submission jsonb; band; calibrated; calibrated_by
-- `esi_tester_discount_entitlements` — earned → offered → redeemed / void (+ ladder_version)
+- `esi_performance_cycles`: open / calibrating / closed
+- `esi_performance_reviews`: unique (cycle, kind, subject_key); checklist + submission jsonb; band; calibrated; calibrated_by
+- `esi_tester_discount_entitlements`: earned → offered → redeemed / void (+ ladder_version)
 
 ## APIs
 
-- `GET /api/admin/performance` — frameworks, laws, ladder, ladder_version, cycles, reviews, entitlements
+- `GET /api/admin/performance`: frameworks, laws, ladder, ladder_version, cycles, reviews, entitlements
 - `POST` actions: `create_cycle`, `upsert_review`, `set_cycle_status`, `delete_review`, `suggest_tester_band`
 
 `upsert_review` rejects calibration / discount recording when the packet is incomplete or second reader is missing / same as author.
@@ -82,3 +85,18 @@ Capability: any admin (`admin_console`) can open; writes go through the same gat
 | DB | `lib/db/performance.ts` |
 | API | `app/api/admin/performance/route.ts` |
 | UI | `components/admin/AdminPerformanceConsole.tsx` |
+
+## Founder sources appendix (private)
+
+Not shown in Admin. Internal map only:
+
+| Esi Law | Vocation theme | Craft theme |
+|---------|----------------|-------------|
+| Great product | Work as stewardship / fruit | Product over process |
+| Simple, not complex | Wisdom, few priorities | Focus / say no |
+| Own the core | Faithful with what is entrusted | Clear ownership |
+| Stewards + rest | Excellence with Sabbath limits | No burnout theater |
+| Truth in writing | Let your yes be yes | Written packets |
+| Impact, not activity | Fruit of the tree | Hard artifacts |
+| Neighbors + rewards | Golden Rule; just wages | Calibration + published ladder |
+| Admit and follow | Humility; open and closed doors | Self-honesty + change |
