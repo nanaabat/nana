@@ -10,5 +10,5 @@ export default async function AdminFinancePage() {
   const denied = denyIfMissingCapability(gate.capabilities, console.capability, console.label);
   if (denied) return denied;
 
-  return <AdminFinanceConsole adminEmail={gate.adminEmail} />;
+  return <AdminFinanceConsole adminEmail={gate.adminEmail} capabilities={gate.capabilities} />;
 }

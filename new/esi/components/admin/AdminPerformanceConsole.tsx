@@ -264,6 +264,36 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
               </option>
             ))}
           </select>
+          {cycleId ? (
+            <select
+              disabled={busy}
+              value={cycles.find((c) => c.id === cycleId)?.status ?? "open"}
+              onChange={(e) => {
+                void (async () => {
+                  setBusy(true);
+                  try {
+                    await fetch("/api/admin/performance", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      credentials: "include",
+                      body: JSON.stringify({
+                        action: "set_cycle_status",
+                        cycle_id: cycleId,
+                        status: e.target.value,
+                      }),
+                    });
+                    await load(cycleId);
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
+              }}
+            >
+              <option value="open">open</option>
+              <option value="calibrating">calibrating</option>
+              <option value="closed">closed</option>
+            </select>
+          ) : null}
           <Link href="/admin/people" className="esi-admin__refresh">
             People →
           </Link>
@@ -510,6 +540,29 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
                   onClick={() => loadReviewIntoForm(r)}
                 >
                   Edit
+                </button>
+                <button
+                  type="button"
+                  className="esi-admin__refresh"
+                  disabled={busy}
+                  onClick={() => {
+                    void (async () => {
+                      setBusy(true);
+                      try {
+                        await fetch("/api/admin/performance", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          credentials: "include",
+                          body: JSON.stringify({ action: "delete_review", id: r.id }),
+                        });
+                        await load(cycleId);
+                      } finally {
+                        setBusy(false);
+                      }
+                    })();
+                  }}
+                >
+                  Delete
                 </button>
               </li>
             ))}

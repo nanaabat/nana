@@ -1,6 +1,11 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
-export type PersonRelationship = "employee" | "contractor" | "intern" | "advisor";
+export type PersonRelationship =
+  | "employee"
+  | "contractor"
+  | "intern"
+  | "advisor"
+  | "founder";
 
 export type PersonStatus =
   | "offer_accepted"
@@ -93,6 +98,26 @@ const DEFAULT_CONTRACTOR_ONBOARDING: {
   { kind: "beta_tester", label: "Product access as head_lead cohort", sort_order: 30 },
 ];
 
+const DEFAULT_FOUNDER_ONBOARDING: {
+  kind: OnboardingItemKind;
+  label: string;
+  sort_order: number;
+}[] = [
+  { kind: "legal_docs", label: "Founder / IP agreements signed", sort_order: 10 },
+  { kind: "start_date_set", label: "Vesting start / incorporation dates set", sort_order: 20 },
+  { kind: "tools_accounts", label: "Admin + banking / payroll access", sort_order: 30 },
+  { kind: "admin_access", label: "Full Admin OS access", sort_order: 40 },
+];
+
+const DEFAULT_ADVISOR_ONBOARDING: {
+  kind: OnboardingItemKind;
+  label: string;
+  sort_order: number;
+}[] = [
+  { kind: "legal_docs", label: "Advisor agreement + COI on file", sort_order: 10 },
+  { kind: "tools_accounts", label: "Light access / email alias if needed", sort_order: 20 },
+];
+
 function mapPerson(raw: Record<string, unknown>): PersonRow {
   return {
     id: String(raw.id),
@@ -155,7 +180,13 @@ async function seedOnboarding(
   if ((count ?? 0) > 0) return;
 
   const defaults =
-    relationship === "contractor" ? DEFAULT_CONTRACTOR_ONBOARDING : DEFAULT_EMPLOYEE_ONBOARDING;
+    relationship === "contractor"
+      ? DEFAULT_CONTRACTOR_ONBOARDING
+      : relationship === "founder"
+        ? DEFAULT_FOUNDER_ONBOARDING
+        : relationship === "advisor"
+          ? DEFAULT_ADVISOR_ONBOARDING
+          : DEFAULT_EMPLOYEE_ONBOARDING;
 
   await admin.from("esi_people_onboarding_items").insert(
     defaults.map((d) => ({

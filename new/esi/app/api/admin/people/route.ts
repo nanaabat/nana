@@ -12,12 +12,20 @@ import {
   type PersonRelationship,
   type PersonStatus,
 } from "@/lib/db/people";
+import {
+  getPersonCompensation,
+  upsertPersonCompensation,
+  type EmploymentClass,
+  type EquityType,
+} from "@/lib/db/people-compensation";
+import { checklistForRelationship } from "@/lib/people/us-employment";
 
 const RELATIONSHIPS = new Set<PersonRelationship>([
   "employee",
   "contractor",
   "intern",
   "advisor",
+  "founder",
 ]);
 
 const STATUSES = new Set<PersonStatus>([
@@ -47,11 +55,19 @@ export async function GET(request: Request) {
     if (!person) {
       return jsonError(request, 404, { code: "not_found", message: "Person not found" });
     }
-    const [onboarding, events] = await Promise.all([
+    const [onboarding, events, compensation] = await Promise.all([
       listOnboardingItems(id),
       listPersonEvents(id),
+      getPersonCompensation(id),
     ]);
-    return jsonOk(request, { ok: true, person, onboarding, events });
+    return jsonOk(request, {
+      ok: true,
+      person,
+      onboarding,
+      events,
+      compensation,
+      usa_checklist_template: checklistForRelationship(person.relationship),
+    });
   }
 
   const relationship = url.searchParams.get("relationship") ?? "all";
@@ -170,6 +186,90 @@ export async function POST(request: Request) {
       return jsonError(request, 502, { code: "onboarding_failed", message: "Update failed" });
     }
     return jsonOk(request, { ok: true, item });
+  }
+
+  if (action === "upsert_compensation") {
+    const id = typeof body.id === "string" ? body.id : "";
+    if (!id) {
+      return jsonError(request, 400, { code: "missing_id", message: "id required" });
+    }
+    const patch = (body.patch ?? {}) as Record<string, unknown>;
+    const employmentClass =
+      typeof patch.employment_class === "string"
+        ? (patch.employment_class as EmploymentClass)
+        : undefined;
+    const equityType =
+      typeof patch.equity_type === "string" ? (patch.equity_type as EquityType) : undefined;
+    const comp = await upsertPersonCompensation({
+      personId: id,
+      updatedBy: gate.admin.email,
+      patch: {
+        employment_class: employmentClass,
+        work_country:
+          typeof patch.work_country === "string" ? patch.work_country : undefined,
+        work_state:
+          patch.work_state === null || typeof patch.work_state === "string"
+            ? (patch.work_state as string | null)
+            : undefined,
+        currency: typeof patch.currency === "string" ? patch.currency : undefined,
+        base_salary_cents:
+          patch.base_salary_cents === null || typeof patch.base_salary_cents === "number"
+            ? (patch.base_salary_cents as number | null)
+            : undefined,
+        bonus_target_percent:
+          patch.bonus_target_percent === null ||
+          typeof patch.bonus_target_percent === "number"
+            ? (patch.bonus_target_percent as number | null)
+            : undefined,
+        bonus_target_cents:
+          patch.bonus_target_cents === null || typeof patch.bonus_target_cents === "number"
+            ? (patch.bonus_target_cents as number | null)
+            : undefined,
+        equity_type: equityType,
+        equity_percent:
+          patch.equity_percent === null || typeof patch.equity_percent === "number"
+            ? (patch.equity_percent as number | null)
+            : undefined,
+        equity_shares:
+          patch.equity_shares === null || typeof patch.equity_shares === "number"
+            ? (patch.equity_shares as number | null)
+            : undefined,
+        strike_price_cents:
+          patch.strike_price_cents === null || typeof patch.strike_price_cents === "number"
+            ? (patch.strike_price_cents as number | null)
+            : undefined,
+        vesting_months:
+          typeof patch.vesting_months === "number" ? patch.vesting_months : undefined,
+        cliff_months:
+          typeof patch.cliff_months === "number" ? patch.cliff_months : undefined,
+        vesting_start:
+          patch.vesting_start === null || typeof patch.vesting_start === "string"
+            ? (patch.vesting_start as string | null)
+            : undefined,
+        offer_letter_url:
+          patch.offer_letter_url === null || typeof patch.offer_letter_url === "string"
+            ? (patch.offer_letter_url as string | null)
+            : undefined,
+        usa_checklist:
+          patch.usa_checklist &&
+          typeof patch.usa_checklist === "object" &&
+          !Array.isArray(patch.usa_checklist)
+            ? (patch.usa_checklist as Record<string, boolean>)
+            : undefined,
+        notes:
+          patch.notes === null || typeof patch.notes === "string"
+            ? (patch.notes as string | null)
+            : undefined,
+      },
+    });
+    if (!comp) {
+      return jsonError(request, 502, {
+        code: "comp_failed",
+        message:
+          "Could not save compensation. Apply migration 20260715190000_people_compensation_founder.sql if missing.",
+      });
+    }
+    return jsonOk(request, { ok: true, compensation: comp });
   }
 
   const email = typeof body.email === "string" ? body.email.trim() : "";

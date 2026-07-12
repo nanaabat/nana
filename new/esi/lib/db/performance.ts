@@ -257,3 +257,94 @@ export async function upsertPerformanceReview(input: {
 
   return review;
 }
+
+export async function listTesterDiscountEntitlements(limit = 100): Promise<
+  Array<{
+    id: string;
+    email: string;
+    band: string;
+    discount_percent: number;
+    status: string;
+    cycle_id: string | null;
+    created_at: string;
+  }>
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const { data, error } = await admin
+    .from("esi_tester_discount_entitlements")
+    .select("id, email, band, discount_percent, status, cycle_id, created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    if (/esi_tester_discount_entitlements|relation|does not exist/i.test(error.message)) {
+      return [];
+    }
+    console.error("[performance] list entitlements", error.message);
+    return [];
+  }
+  return (data ?? []).map((r) => ({
+    id: String(r.id),
+    email: String(r.email),
+    band: String(r.band),
+    discount_percent: Number(r.discount_percent),
+    status: String(r.status),
+    cycle_id: (r.cycle_id as string | null) ?? null,
+    created_at: String(r.created_at),
+  }));
+}
+
+export async function updatePerformanceCycleStatus(input: {
+  id: string;
+  status: "open" | "calibrating" | "closed";
+}): Promise<PerformanceCycle | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("esi_performance_cycles")
+    .update({ status: input.status, updated_at: new Date().toISOString() })
+    .eq("id", input.id)
+    .select("*")
+    .maybeSingle();
+  if (error) {
+    console.error("[performance] update cycle", error.message);
+    return null;
+  }
+  return data ? mapCycle(data as Record<string, unknown>) : null;
+}
+
+export async function deletePerformanceReview(id: string): Promise<boolean> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return false;
+  const { error } = await admin.from("esi_performance_reviews").delete().eq("id", id);
+  if (error) {
+    console.error("[performance] delete review", error.message);
+    return false;
+  }
+  return true;
+}
+
+/** Ensure at least one open cycle exists for the current quarter. */
+export async function ensureDefaultPerformanceCycle(
+  createdBy: string,
+): Promise<PerformanceCycle | null> {
+  const cycles = await listPerformanceCycles();
+  const open = cycles.find((c) => c.status === "open");
+  if (open) return open;
+  if (cycles[0]) return cycles[0];
+
+  const now = new Date();
+  const y = now.getUTCFullYear();
+  const q = Math.floor(now.getUTCMonth() / 3) + 1;
+  const startMonth = (q - 1) * 3;
+  const starts = new Date(Date.UTC(y, startMonth, 1));
+  const ends = new Date(Date.UTC(y, startMonth + 3, 0));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return createPerformanceCycle({
+    label: `${y} Q${q}`,
+    startsOn: `${starts.getUTCFullYear()}-${pad(starts.getUTCMonth() + 1)}-${pad(starts.getUTCDate())}`,
+    endsOn: `${ends.getUTCFullYear()}-${pad(ends.getUTCMonth() + 1)}-${pad(ends.getUTCDate())}`,
+    notes: "Auto-opened by Performance console",
+    createdBy,
+  });
+}
