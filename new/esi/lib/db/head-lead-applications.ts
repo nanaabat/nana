@@ -393,11 +393,6 @@ export async function ensureHeadLeadAgreementSignReady(params: {
         agreement_email_sent_at: now,
         agreed_pay_cents_per_recruit: Math.round(params.agreedPayCentsPerRecruit),
         updated_at: now,
-        ...(application.status === "agreement_sent" ||
-        application.status === "pending" ||
-        application.status === "reviewing"
-          ? { status: "agreement_sent" }
-          : {}),
       })
       .eq("id", application.id)
       .select("*")
