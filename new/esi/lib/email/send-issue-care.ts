@@ -275,7 +275,7 @@ export async function sendIssueCommentEmail(input: {
     /\/$/,
     "",
   );
-  const url = `${base}/report?issue=${encodeURIComponent(input.issueId)}`;
+  const url = `${base}/report/status?issue=${encodeURIComponent(input.issueId)}`;
   const subject = `Update on your report: ${input.title.slice(0, 50)}`;
   const text = withEmailSocialText(`Hi ${name},
 
@@ -290,10 +290,51 @@ Esi · admin@tryesi.com`);
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0 0 16px;">Update on <strong>${escHtml(input.title)}</strong>:</p>
   <p style="margin:0 0 16px;white-space:pre-wrap;">${escHtml(input.comment)}</p>
-  <p style="margin:0;">${emailCta(url, "View report")}</p>`;
+  <p style="margin:0;">${emailCta(url, "View your reports")}</p>`;
   const html = renderEsiEmail({
     eyebrow: "Esi · Issue Care",
     title: "Comment on your report",
+    bodyHtml,
+  });
+  return sendResendEmail({
+    to: [input.email],
+    subject,
+    html,
+    text,
+    replyTo: "admin@tryesi.com",
+  });
+}
+
+/** Nudge unlinked testers to sign in so product/web/memory analytics can attach. */
+export async function sendLinkIdentityEmail(input: {
+  email: string;
+  name?: string | null;
+}) {
+  const name = firstNameForGreeting(input.name, input.email);
+  const base = (process.env.NEXT_PUBLIC_APP_URL || "https://tryesi.com").replace(
+    /\/$/,
+    "",
+  );
+  const next = encodeURIComponent("/report/status");
+  const loginUrl = `${base}/login?next=${next}`;
+  const subject = "One sign-in unlocks your Esi beta tracking";
+  const text = withEmailSocialText(`Hi ${name},
+
+To track which products you use (Echo, Inum, Orwrd, Mist), website activity, and whether process/memory is saving, please sign in once with this same email:
+
+${loginUrl}
+
+After you sign in, open your report status anytime at ${base}/report/status
+
+Esi · admin@tryesi.com`);
+  const bodyHtml = `
+  <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
+  <p style="margin:0 0 16px;">To track which products you use, website activity, and whether process/memory is saving, please sign in once with <strong>this same email</strong>.</p>
+  <p style="margin:0 0 16px;">${emailCta(loginUrl, "Sign in to unlock tracking")}</p>
+  <p style="margin:0;font-size:14px;color:#9a9a9a;">Then you can see your reports at /report/status.</p>`;
+  const html = renderEsiEmail({
+    eyebrow: "Esi · Issue Care",
+    title: "Unlock tracking",
     bodyHtml,
   });
   return sendResendEmail({

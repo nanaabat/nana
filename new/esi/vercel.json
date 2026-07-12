@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/issue-prompts",
       "schedule": "5 * * * *"
+    },
+    {
+      "path": "/api/cron/engagement-refresh",
+      "schedule": "20 * * * *"
     }
   ]
 }

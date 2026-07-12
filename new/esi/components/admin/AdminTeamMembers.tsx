@@ -11,12 +11,37 @@ import {
   SECURITY_AFTER_ADD,
   SECURITY_BEFORE_ADD,
   SECURITY_DURING_ADD,
+  type AdminCapability,
 } from "@/lib/admin/team-access";
+
+type RosterAdmin = TeamAdminRow & {
+  access?: {
+    level: string;
+    label: string;
+    short: string;
+    capabilities: AdminCapability[];
+  };
+};
 
 type Props = {
   adminEmail: string;
   isOgAdmin: boolean;
 };
+
+const EDITABLE_CAPS: AdminCapability[] = [
+  "admin_console",
+  "landing_analytics",
+  "app_analytics",
+  "company_finance",
+  "beta_program",
+  "beta_invites",
+  "beta_testers",
+  "issue_care",
+  "people_ops",
+  "changelog_publish",
+  "team_blog_publish",
+  "view_team_roster",
+];
 
 function SecurityChecklist({
   title,
@@ -44,16 +69,25 @@ function SecurityChecklist({
   );
 }
 
-function AccessBadges({ source }: { source: "env" | "db" }) {
+function AccessBadges({
+  source,
+  capabilities,
+}: {
+  source: "env" | "db";
+  capabilities?: AdminCapability[];
+}) {
   const profile = accessProfileForSource(source);
+  const caps = capabilities?.length ? capabilities : profile.capabilities;
   return (
     <div className="esi-admin-access">
       <p className="esi-admin-access__level">
         <span className={`esi-admin-access__badge is-${profile.level}`}>{profile.label}</span>
-        <span className="esi-admin-access__short">{profile.short}</span>
+        <span className="esi-admin-access__short">
+          {capabilities?.length ? `Custom (${caps.length} caps)` : profile.short}
+        </span>
       </p>
       <ul className="esi-admin-access__caps" aria-label={`Access for ${profile.label}`}>
-        {profile.capabilities.map((cap) => (
+        {caps.map((cap) => (
           <li key={cap}>{capabilityLabel(cap)}</li>
         ))}
       </ul>
@@ -67,17 +101,19 @@ function AccessBadges({ source }: { source: "env" | "db" }) {
 }
 
 export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
-  const [admins, setAdmins] = useState<TeamAdminRow[]>([]);
+  const [admins, setAdmins] = useState<RosterAdmin[]>([]);
   const [email, setEmail] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draftCaps, setDraftCaps] = useState<AdminCapability[]>([]);
 
   const viewerProfile = useMemo(
     () => accessProfileForSource(isOgAdmin ? "env" : "db"),
-    [isOgAdmin]
+    [isOgAdmin],
   );
 
   const load = useCallback(async () => {
@@ -143,7 +179,7 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
     try {
       const res = await fetch(
         `/api/admin/team-admins?email=${encodeURIComponent(target)}`,
-        { method: "DELETE", credentials: "include" }
+        { method: "DELETE", credentials: "include" },
       );
       const data = await res.json();
       if (!res.ok) {
@@ -154,6 +190,66 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
       await load();
     } catch {
       setError("Network error removing admin");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startEditCaps(row: RosterAdmin) {
+    const caps =
+      row.access?.capabilities?.length ?
+        row.access.capabilities
+      : accessProfileForSource("db").capabilities;
+    setEditing(row.email);
+    setDraftCaps(caps.filter((c) => EDITABLE_CAPS.includes(c)));
+  }
+
+  async function saveCaps(target: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/admin/team-admins", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: target, capabilities: draftCaps }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not update capabilities");
+        return;
+      }
+      setNotice(`Updated capabilities for ${target}.`);
+      setEditing(null);
+      await load();
+    } catch {
+      setError("Network error updating capabilities");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resetCaps(target: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/team-admins", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: target, capabilities: null }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not reset capabilities");
+        return;
+      }
+      setNotice(`Reset ${target} to default team capabilities.`);
+      setEditing(null);
+      await load();
+    } catch {
+      setError("Network error resetting capabilities");
     } finally {
       setBusy(false);
     }
@@ -220,18 +316,87 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
                       )}
                     </p>
                   </div>
-                  {row.source === "db" && isOgAdmin ? (
-                    <button
-                      type="button"
-                      className="esi-admin-beta-btn is-reject"
-                      disabled={busy}
-                      onClick={() => void removeAdmin(row.email)}
-                    >
-                      Remove access
-                    </button>
-                  ) : null}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {row.source === "db" && isOgAdmin ? (
+                      <>
+                        <button
+                          type="button"
+                          className="esi-admin__refresh"
+                          disabled={busy}
+                          onClick={() => startEditCaps(row)}
+                        >
+                          Edit capabilities
+                        </button>
+                        <button
+                          type="button"
+                          className="esi-admin-beta-btn is-reject"
+                          disabled={busy}
+                          onClick={() => void removeAdmin(row.email)}
+                        >
+                          Remove access
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
-                <AccessBadges source={row.source} />
+                <AccessBadges
+                  source={row.source}
+                  capabilities={row.access?.capabilities}
+                />
+                {editing === row.email ? (
+                  <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
+                    <p className="esi-admin__panel-note" style={{ margin: 0 }}>
+                      Toggle Issue Care and other capabilities for this team admin.
+                    </p>
+                    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+                      {EDITABLE_CAPS.map((cap) => {
+                        const on = draftCaps.includes(cap);
+                        return (
+                          <li key={cap}>
+                            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+                              <input
+                                type="checkbox"
+                                checked={on}
+                                onChange={() =>
+                                  setDraftCaps((prev) =>
+                                    on ? prev.filter((c) => c !== cap) : [...prev, cap],
+                                  )
+                                }
+                              />
+                              {capabilityLabel(cap)}
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="esi-btn esi-btn--primary"
+                        disabled={busy}
+                        onClick={() => void saveCaps(row.email)}
+                      >
+                        Save capabilities
+                      </button>
+                      <button
+                        type="button"
+                        className="esi-admin__refresh"
+                        disabled={busy}
+                        onClick={() => void resetCaps(row.email)}
+                      >
+                        Reset to defaults
+                      </button>
+                      <button
+                        type="button"
+                        className="esi-admin__refresh"
+                        disabled={busy}
+                        onClick={() => setEditing(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </article>
             ))}
           </div>
