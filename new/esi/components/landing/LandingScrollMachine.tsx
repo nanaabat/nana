@@ -72,7 +72,7 @@ const PANELS: Panel[] = [
     phase: 2,
   },
   { id: "draft", position: "tl", tag: "v05 · DRAFT", highlight: "Mass locks.", rest: "Glass, wheels, stance all versioned.", phase: 3 },
-  { id: "dimension", position: "tr", tag: "v06 · 3D", highlight: "Depth reads instantly.", rest: "Scrub any angle; nothing is thrown away.", phase: 4 },
+  { id: "dimension", position: "tr", tag: "v06 · 3D", highlight: "Depth reads clearly.", rest: "Scrub any angle; prior versions stay on the line.", phase: 4 },
   { id: "sam", position: "tl", tag: "v06.1 · SAM", highlight: "First collaborator.", rest: "Front aero moves the rest of your surface stays true.", phase: 5 },
   { id: "alex", position: "br", tag: "v06.2 · ALEX", highlight: "Second thread before you merge.", rest: "Illustration pass lands on the same commit stream. You see both deltas before one line wins.", phase: 6 },
   {

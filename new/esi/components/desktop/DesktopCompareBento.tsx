@@ -226,7 +226,7 @@ export function DesktopCompareBento() {
         <footer className="esi-desk-bento__footer">
           <p className="esi-desk-bento__footer-brand">Your time machine</p>
           <p className="esi-desk-bento__footer-copy">
-            Pair once on disk. Every save remembered on the web Chronicle and in {ESI_DESK}.
+            Pair once on disk. Meaningful saves can land on the web Chronicle and in {ESI_DESK}.
           </p>
           <DesktopDownloadExperience variant="compact" />
         </footer>

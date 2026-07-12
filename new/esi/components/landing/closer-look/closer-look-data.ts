@@ -41,7 +41,7 @@ export const CLOSER_FEATURES: CloserFeature[] = [
     id: "capture",
     label: "Capture",
     title: "Capture.",
-    body: "Every save lands on one timeline, v01 through v12, kept in order so exports are easier to follow.",
+    body: "Saves land on one timeline, v01 through v12, kept in order so exports are easier to follow.",
     focus: "timeline",
     layout: "framed",
     tone: "light",

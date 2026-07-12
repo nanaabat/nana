@@ -14,7 +14,7 @@ export const productNavLinks: readonly ProductNavLink[] = [
   {
     label: "ECHO",
     href: "/product/echo",
-    blurb: "Past → present. Every save becomes a moment.",
+    blurb: "Past → present. Meaningful saves become moments.",
   },
   {
     label: "ORWRD",

@@ -414,7 +414,7 @@ const PANELS = [
     phase: 2,
     tag: "CONNECT",
     title: "CAD connects to ESI.",
-    text: "The line completes CAD syncs to Esi. Every save lands on the time machine.",
+    text: "The line completes CAD syncs to Esi. Meaningful saves can land on the time machine.",
     pos: "tl",
   },
   {
@@ -2454,7 +2454,7 @@ export function LandingScrollMachineRebuilt() {
                       </text>
                       <line x1={412} y1={342} x2={788} y2={342} stroke="rgba(255,255,255,0.1)" strokeWidth={0.8} />
                       <text className="esi-sm-cad-save-esi-line" x={600} y={362} textAnchor="middle" fontSize={9.5} fontWeight={600} letterSpacing={2} fill="rgba(255,255,255,0.78)">
-                        Every save stacks on one clock reopen anytime
+                        Meaningful saves stack on one clock you can reopen
                       </text>
                     </g>
                   </g>
@@ -2509,7 +2509,7 @@ export function LandingScrollMachineRebuilt() {
                     <Car3D x={200} y={148} scale={0.88} yaw={0.48} />
                   </g>
                   <text className="esi-sm-hero-tag" x="600" y="532" textAnchor="middle" fontSize="12" letterSpacing="4">
-                    ONE TIMELINE · EVERY VERSION ACCOUNTED FOR
+                    ONE TIMELINE · VERSIONS YOU SAVED
                   </text>
                 </svg>
               </SceneFrame>

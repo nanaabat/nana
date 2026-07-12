@@ -41,7 +41,7 @@ type Chip = {
 };
 
 const CHIPS: Chip[] = [
-  { id: "capture",  label: "Capture",      caption: "Every save becomes a moment." },
+  { id: "capture",  label: "Capture",      caption: "A save becomes a moment." },
   { id: "machine",  label: "Time machine", caption: "Scrub through every version." },
   { id: "branch",   label: "Branch",       caption: "Try the bold one. Keep the safe one." },
   { id: "compare",  label: "Compare",      caption: "See what changed. And what didn't." },

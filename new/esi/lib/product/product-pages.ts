@@ -68,11 +68,11 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   echo: {
     slug: "echo",
     name: "Echo",
-    subhead: "Past → present. Every save becomes a moment you can return to on the timeline.",
+    subhead: "Past → present. A save becomes a moment you can return to on the timeline.",
     hero: {
       axis: "Past → present",
       hook: "Your work, remembered.",
-      lede: "Starting over after a lost save or a buried folder. Echo captures every meaningful save as a moment on one timeline. Branch. Merge. Land any checkpoint. Collaborate on the line from past to present, the first step toward design memory accessible for everyone.",
+      lede: "Starting over after a lost save or a buried folder. Echo records meaningful saves as moments on one timeline. Branch. Merge. Land a checkpoint. Collaborate on the line from past to present, the first step toward design memory more people can reach.",
       visualCaption: "History · past → present",
       visual: "timeline",
     },
@@ -189,14 +189,14 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "suggest",
         strong: "OOO intelligence.",
         soft: "Autocomplete from your past.",
-        body: "OOO intelligence learns from your history and helps with autocomplete. It proposes directions that fit how you already work, while you stay in control of every choice.",
+        body: "OOO intelligence can suggest autocomplete from patterns in your history. It proposes directions that fit how you already work, while you stay in control of every choice. Features may change during beta.",
         visual: "suggest",
       },
       {
         id: "forward",
         strong: "Present to future.",
         soft: "Rejoin or fork.",
-        body: "Merge when the direction is clear. Or publish a fork with license and attribution: lineage that travels with the work into the future, design that stays accessible beyond one person’s machine.",
+        body: "Merge when the direction is clear. Or publish a fork with attribution so lineage can travel with the work.",
         visual: "dial",
       },
     ],
@@ -247,7 +247,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       axis: "Multiverse · CAD",
       hook: "Minimize one. Dock another. Export. Switch.",
       lede: "Too many CAD tools to keep track of, and the same dance every time you move work between them. Yeah, we feel that way too. Inum is the multiverse for your CAD files: Rhino, AutoCAD, Illustrator, and more on one timeline, so the design isn’t trapped in a pile of dated exports.",
-      visualCaption: "Multiverse · no manual export",
+      visualCaption: "Multiverse · fewer export loops",
       visual: "cad",
     },
     chapters: [
@@ -267,7 +267,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
       {
         id: "restore",
-        strong: "Land any checkpoint.",
+        strong: "Land a checkpoint.",
         soft: "Across tools.",
         body: "When a version breaks in one app, restore the moment that still worked. Files and previews come back together, not as orphaned exports, so design stays accessible across the stack.",
         visual: "dial",
@@ -312,7 +312,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     hero: {
       axis: "Inside Echo · collaboration",
       hook: "Work on the same file.",
-      lede: "Mist is Echo’s collaboration layer. The pain is emailed finals, overwritten folders, and restarting when someone else’s version wins. Alex updates the file. You see it right away, in the same window, on the same Chronicle. So teams can collaborate on one line instead of restarting from scattered copies.",
+      lede: "Mist is Echo’s collaboration layer. The pain is emailed finals, overwritten folders, and restarting when someone else’s version wins. When a teammate updates the file, their save can land on the same Chronicle you scrub. So teams can collaborate on one line instead of restarting from scattered copies.",
       visualCaption: "Mist · lives in Echo",
       visual: "collab",
     },
@@ -365,7 +365,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Collaborate on Echo’s line.",
-      body: "Invite your team. Work on the same file. Keep every moment shared inside Echo. Stay on one line together, and help make durable collaboration accessible for all.",
+      body: "Invite your team. Work on the same file. Keep moments shared inside Echo. Stay on one line together, and help make durable collaboration easier to reach.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
       secondaryCta: { label: "Explore Echo", href: "/product/echo" },
     },

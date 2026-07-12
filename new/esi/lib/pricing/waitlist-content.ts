@@ -10,15 +10,15 @@ export type WaitlistVisual =
 
 export const waitlistBetaBlock = {
   kicker: "Pro beta",
-  line: "Pro beta is invite-only. Request a code and we'll email you when a spot opens.",
+  line: "Pro beta is invite-only. Request a code and we email you if a spot opens.",
   panelNote: "Pro beta is invite-only.",
   tryLabel: "Join beta program",
   applyHref: "/beta",
   checkoutHref: "/checkout",
   ctaLabel: "Request beta code",
-  hint: "We'll email you a code when a spot opens.",
+  hint: "We email a code if a spot opens and you are approved.",
   haveCodeLabel: "Already have a code?",
-  successMessage: "Request received. Check your inbox for a beta code soon.",
+  successMessage: "Request received. We will email you if a beta spot opens and next steps are ready.",
 } as const;
 
 export const waitlistPageCopy = {
@@ -62,7 +62,7 @@ export const waitlistByTier: Record<
       "Restore the assembly. Skip the zip archaeology",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge. We'll ping you when Pro+ opens.",
+    legalNote: "No charge. We email you if Pro+ opens.",
   },
   plus: {
     tierId: "plus",
@@ -75,7 +75,7 @@ export const waitlistByTier: Record<
       "Compare moments side by side before you commit",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge. We'll ping you when Plus opens.",
+    legalNote: "No charge. We email you if Plus opens.",
   },
   "teams-standard": {
     tierId: "teams-standard",
@@ -88,7 +88,7 @@ export const waitlistByTier: Record<
       "Restore their last moment. Don't chase the file",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge. We'll ping you when Teams opens.",
+    legalNote: "No charge. We email you if Teams opens.",
   },
   "teams-premium": {
     tierId: "teams-premium",
@@ -97,24 +97,24 @@ export const waitlistByTier: Record<
     tagline: "Audit who scrubbed where, without slowing the time machine.",
     visual: "governed-chronicle",
     perks: [
-      "SSO into every vault, one sign-in",
-      "Log every restore for admin review, without copy-paste hell",
+      "SSO into every vault, one sign-in (planned)",
+      "Restore logs for admin review, without copy-paste hell (planned)",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge. We'll ping you when Premium opens.",
+    legalNote: "No charge. We email you if Premium opens.",
   },
   enterprise: {
     tierId: "enterprise",
     kicker: "Enterprise · org Chronicle",
     hook: "Stop losing studio memory.",
-    tagline: "Every office, one design timeline. Restore any campus, any moment.",
+    tagline: "Every office, one design timeline. Campuses stay connected on the Chronicle.",
     visual: "org-chronicle",
     perks: [
-      "Chronicle runs inside your boundary",
+      "Chronicle deployment options inside your boundary (planned)",
       "Org-wide memory, not siloed project folders",
     ],
     ctaLabel: "Hold my spot",
-    legalNote: "No charge. We'll reach out when Enterprise opens.",
+    legalNote: "No charge. We reach out if Enterprise opens.",
   },
 };
 

@@ -276,7 +276,7 @@ export const pricingFaq = [
     id: "what-for",
     question: "What should I use Esi for?",
     answer:
-      "Any creative work that evolves over time: architecture, industrial design, automotive surfacing, robotics, animation, and more. If you iterate in Rhino, Illustrator, AutoCAD, SketchUp, or similar tools, Esi keeps every moment.",
+      "Any creative work that evolves over time: architecture, industrial design, automotive surfacing, robotics, animation, and more. If you iterate in Rhino, Illustrator, AutoCAD, SketchUp, or similar tools, Esi helps keep moments on a timeline.",
   },
   {
     id: "cost",
@@ -287,7 +287,7 @@ export const pricingFaq = [
     id: "desktop-free",
     question: "Can I use the desktop app on Free?",
     answer:
-      "Yes. Download Esi desk, sign in with the same account, pair a project folder once, and commits sync to your web timeline, on every plan.",
+      "Yes. Download Esi desk and sign in with the same account. Pair a project folder once. Cloud timeline sync and private vault features depend on your plan; see usage limits for what Free includes.",
   },
   {
     id: "formats",

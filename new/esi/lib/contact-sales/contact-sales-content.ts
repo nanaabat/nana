@@ -2,12 +2,12 @@ export const CONTACT_SALES_PATH = "/contact-sales";
 
 export const contactSalesHero = {
   line: "Design memory for the whole organization",
-  body: "Enterprise puts every studio on a shared Chronicle: SSO, roles, and a path to humans when the org needs more than self-serve.",
+  body: "Enterprise is built around a shared Chronicle for the organization. SSO, roles, and human support are available to discuss when the org needs more than self-serve.",
 } as const;
 
 export const contactSalesProof = {
   quote:
-    "When a studio becomes an organization, memory should travel with it. Restore any campus, any moment, without asking people to change how they create.",
+    "When a studio becomes an organization, memory should travel with it. Bring campuses onto one line without asking people to change how they create.",
   attribution: "Esi Enterprise",
   storyHref: "/enterprise",
   storyLabel: "Read the Enterprise story",
