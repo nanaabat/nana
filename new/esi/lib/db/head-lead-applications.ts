@@ -328,6 +328,9 @@ export async function getHeadLeadApplicationBySignToken(
 
 export async function markHeadLeadAgreementSigned(params: {
   token: string;
+  agreementVersion?: string | null;
+  ip?: string | null;
+  userAgent?: string | null;
 }): Promise<
   | { ok: true; application: HeadLeadApplicationRow }
   | { ok: false; reason: "not_found" | "already_signed" | "invalid_status" | "not_configured" | "db_error"; detail?: string }
@@ -350,6 +353,10 @@ export async function markHeadLeadAgreementSigned(params: {
     .update({
       status: "signed",
       agreement_signed_at: now,
+      agreement_version: params.agreementVersion?.trim() || null,
+      agreement_signed_ip: params.ip?.trim() || null,
+      agreement_signed_user_agent: params.userAgent?.trim().slice(0, 512) || null,
+      agreement_sign_token: null,
       updated_at: now,
     })
     .eq("id", existing.id)

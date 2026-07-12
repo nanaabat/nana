@@ -17,6 +17,8 @@ export const BETA_AGREEMENT = {
   meta: "Confidentiality, trade secrets, IP, and participation rules for paid beta",
   lastUpdated: "July 12, 2026",
   version: "2026-07-12",
+  /** Not listed on the public legal hub; full text via sign token or admin. */
+  visibility: "invite_only" as const,
   emailSubject: "Esi Beta Program Agreement: please read and keep",
   summary:
     "Invite-only confidential paid beta. Product details, feedback, and access are trade secrets of Aba, Inc (Esi). Use at your own risk. This agreement protects that information because much of what we ship may not be patentable.",
@@ -30,6 +32,8 @@ export const HEAD_LEAD_AGREEMENT = {
   meta: "Independent contractor terms, referral pay, confidentiality, and IP assignment",
   lastUpdated: "July 12, 2026",
   version: "2026-07-12",
+  /** Not listed on the public legal hub; full text via sign token or admin. */
+  visibility: "invite_only" as const,
   emailSubject: "Esi Head Beta Lead Agreement: contract & confidentiality",
   summary:
     "Independent contractor agreement for Head Beta Leads: scope, agreed monthly pay per managed tester (rate set in your signed offer), one-level only, IP assignment, and confidentiality.",

@@ -80,6 +80,6 @@ Review in admin: ${adminUrl}
     subject,
     html,
     text,
-    ...(input.applicantEmail.trim() ? { replyTo: input.applicantEmail.trim() } : {}),
+    replyTo: "admin@tryesi.com",
   });
 }

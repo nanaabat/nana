@@ -27,7 +27,8 @@ export async function POST(
 
   const { error } = await supabase.rpc("increment_project_public_views", { pid: id });
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("[public/projects/view] rpc failed", error.message);
+    return NextResponse.json({ error: "Unable to record view" }, { status: 500 });
   }
   return NextResponse.json({ ok: true });
 }

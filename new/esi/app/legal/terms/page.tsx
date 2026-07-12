@@ -144,10 +144,11 @@ export default function TermsPage() {
         <section id="beta-programs">
           <h2>Beta &amp; program agreements</h2>
           <p>
-            Paid beta participants may also be bound by the{" "}
-            <Link href="/legal/beta-agreement">Beta Program Agreement</Link>. Head Beta Leads are also bound by the{" "}
-            <Link href="/legal/head-lead-agreement">Head Beta Lead Agreement</Link>. Where those agreements conflict
-            with these Terms on confidentiality, Feedback IP, or contractor pay, the more specific agreement controls.
+            Paid beta participants and Head Beta Leads may also be bound by separate program
+            agreements we send privately (sign-to-accept). Those documents are not published on the
+            public legal hub. Where those agreements conflict with these Terms on confidentiality,
+            Feedback IP, or contractor pay, the more specific agreement controls. We keep a record of
+            each person&apos;s acceptance when they submit.
           </p>
         </section>
 

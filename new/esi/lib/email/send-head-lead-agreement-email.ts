@@ -1,6 +1,5 @@
 import { env } from "@/config/env";
 import {
-  absoluteLegalUrl,
   BETA_AGREEMENT,
   COMPANY_DBA,
   COMPANY_LEGAL_NAME,
@@ -45,8 +44,6 @@ function payLines(payCents: number | null | undefined) {
 }
 
 export async function sendHeadLeadAgreementEmail(input: HeadLeadAgreementEmailInput) {
-  const contractUrl = absoluteLegalUrl(HEAD_LEAD_AGREEMENT.href, env.NEXT_PUBLIC_APP_URL);
-  const betaUrl = absoluteLegalUrl(BETA_AGREEMENT.href, env.NEXT_PUBLIC_APP_URL);
   const portalUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/lead`;
   const signUrl = input.signUrl?.trim() || null;
   const name = firstNameForGreeting(input.name, input.to);
@@ -65,7 +62,7 @@ export async function sendHeadLeadAgreementEmail(input: HeadLeadAgreementEmailIn
 
   const signBlock = signUrl
     ? `\nSign the payment agreement / contract (required before we provision):\n${signUrl}\n`
-    : `\nRead the contract: ${contractUrl}\n`;
+    : `\nReply to this email — we will send your personal sign link.\n`;
 
   const text = withEmailSocialText(`${HEAD_LEAD_AGREEMENT.title}
 
@@ -75,8 +72,8 @@ Please review and sign the Head Beta Lead payment agreement / contract for ${COM
 ${signBlock}
 ${HEAD_LEAD_AGREEMENT.summary}
 ${pay.summary ? `\nAgreed pay: ${pay.summary}\n` : ""}
-Full contract text: ${contractUrl}
-Also required: ${betaUrl}
+This contract is private (not published on the public legal hub). Full text opens from your personal sign link.
+You are also bound by the ${BETA_AGREEMENT.title} (sent privately for beta participation).
 ${cohort ? `\nYour cohort (after provision): ${cohort}` : ""}${policy ? `\nPayout policy: ${policy}` : ""}${codesLine}
 Lead portal (after you sign + we provision): ${portalUrl}
 
@@ -100,13 +97,10 @@ admin@tryesi.com`);
   }
   ${
     signUrl
-      ? `<p style="margin:0 0 16px;">${emailCta(signUrl, "Sign payment agreement →")}</p>`
-      : `<p style="margin:0 0 16px;">${emailCta(contractUrl, "Read Head Lead contract →")}</p>`
+      ? `<p style="margin:0 0 16px;">${emailCta(signUrl, "Sign payment agreement →")}</p>
+  <p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">Full contract text opens from that link. Acceptance is recorded when you submit.</p>`
+      : `<p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">Reply to this email for your personal contract sign link (required).</p>`
   }
-  <p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">
-    Full text: <a href="${escHtml(contractUrl)}" style="color:#bdbdbd;">${escHtml(HEAD_LEAD_AGREEMENT.title)}</a><br/>
-    Also required: <a href="${escHtml(betaUrl)}" style="color:#bdbdbd;">${escHtml(BETA_AGREEMENT.title)}</a>
-  </p>
   ${
     cohort || policy || (typeof input.codesSeeded === "number" && input.codesSeeded > 0)
       ? `<p style="margin:0 0 16px;">${cohort ? `<strong>Cohort:</strong> ${escHtml(cohort)}` : ""}${cohort && policy ? "<br/>" : ""}${policy ? `<strong>Payout policy:</strong> ${escHtml(policy)}` : ""}${

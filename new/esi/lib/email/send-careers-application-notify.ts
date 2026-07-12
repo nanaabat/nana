@@ -72,7 +72,7 @@ ${input.projectNote}
     subject,
     html,
     text,
-    replyTo: input.email,
+    replyTo: "admin@tryesi.com",
     attachments,
   });
 }

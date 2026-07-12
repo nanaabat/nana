@@ -228,6 +228,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       applicationId,
+      // Same-session schedule UI needs the token; also emailed in scheduleUrl.
       bookToken: bookToken ?? undefined,
       notifications_queued: true,
       earliestSlots,

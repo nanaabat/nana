@@ -465,6 +465,9 @@ export async function getBetaCodeRequestBySignToken(
 
 export async function markBetaAgreementSigned(params: {
   token: string;
+  agreementVersion?: string | null;
+  ip?: string | null;
+  userAgent?: string | null;
 }): Promise<
   | { ok: true; request: BetaCodeRequestRow }
   | { ok: false; reason: "not_found" | "already_signed" | "db_error"; detail?: string }
@@ -487,6 +490,10 @@ export async function markBetaAgreementSigned(params: {
     .update({
       status: "signed",
       agreement_signed_at: now,
+      agreement_version: params.agreementVersion?.trim() || null,
+      agreement_signed_ip: params.ip?.trim() || null,
+      agreement_signed_user_agent: params.userAgent?.trim().slice(0, 512) || null,
+      agreement_sign_token: null,
     })
     .eq("id", existing.id)
     .in("status", ["pending", "agreement_sent"])

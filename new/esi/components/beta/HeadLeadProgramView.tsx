@@ -85,9 +85,9 @@ export function HeadLeadProgramView({
         <p className="esi-head-lead__legal-links">
           <Link href="/legal/terms">Terms</Link>
           {" · "}
-          <Link href="/legal/head-lead-agreement">Head Lead contract</Link>
-          {" · "}
           <Link href="/beta">Join paid beta</Link>
+          {" · "}
+          Payment contract emailed after screening
         </p>
       </section>
 

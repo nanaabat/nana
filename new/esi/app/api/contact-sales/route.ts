@@ -144,7 +144,6 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       inquiryId,
-      bookToken: inserted.inquiry.book_token,
       scheduleUrl,
       notifications_queued: true,
     });

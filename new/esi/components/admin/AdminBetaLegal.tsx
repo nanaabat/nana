@@ -86,9 +86,11 @@ export function AdminBetaLegal({ adminEmail }: Props) {
           Beta legal &amp; contracts
         </h2>
         <p className="esi-admin__panel-note">
-          Public legal pages for the paid beta and Head Leads. Strong confidentiality and trade-secret
-          language covers product details that may not be patentable. Signed-onboarding emails go out
-          when you accept someone — or send manually below. Signed in as {adminEmail}.
+          Invite-only contracts for the paid beta and Head Leads (not listed on the public legal
+          hub). Full text is available to admins here and to invitees via their personal sign link.
+          Strong confidentiality and trade-secret language covers product details that may not be
+          patentable. Signed-onboarding emails go out when you send an agreement — or send manually
+          below. Signed in as {adminEmail}.
         </p>
 
         <ul className="esi-admin-finance__ladder" style={{ marginTop: "1rem" }}>

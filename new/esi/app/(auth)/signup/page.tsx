@@ -62,9 +62,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           <LoginForm variant="signup" authNext={safeNext} />
         </Suspense>
         <p className="esi-auth__legal">
-          By continuing, you agree to our{" "}
-          <Link href="/legal/terms">Terms</Link> and{" "}
-          <Link href="/legal/privacy">Privacy Policy</Link>.
+          We keep a record of Terms and Privacy acceptance when you create an account.
         </p>
         <p className="esi-auth__signin-link">
           Already on Esi? <Link href="/login">Sign in</Link>

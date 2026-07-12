@@ -63,6 +63,6 @@ Review in Applications (Sales): ${inboxUrl}
     subject,
     html,
     text,
-    replyTo: input.email,
+    replyTo: "admin@tryesi.com",
   });
 }

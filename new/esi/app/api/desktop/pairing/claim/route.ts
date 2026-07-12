@@ -30,8 +30,9 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (error) {
+    console.error("[desktop/pairing/claim] select failed", error.message);
     return NextResponse.json(
-      { error: "Failed to load pairing session", details: error.message },
+      { error: "Failed to load pairing session" },
       { status: 500 }
     );
   }

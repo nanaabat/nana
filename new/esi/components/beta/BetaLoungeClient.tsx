@@ -69,7 +69,7 @@ type UnreadSummary = {
 
 type DmThread = {
   id: string;
-  peer_email: string;
+  peer_key: string;
   peer_name: string;
   last_preview: string | null;
 };
@@ -81,7 +81,13 @@ type CustomChannel = {
   feed_key: string;
 };
 
-type RosterMember = { email: string; name: string; group: "team" | "beta" };
+type RosterMember = {
+  peer_key: string;
+  name: string;
+  group: "team" | "beta";
+  handles: string[];
+  email?: string;
+};
 
 type SideView = "chat" | "book" | "kit";
 
@@ -168,7 +174,12 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
   const builtInChannels = BETA_LOUNGE_CHANNELS.filter((c) => !c.staffOnly || isStaff);
   const feedKey = chatNav.kind === "feed" ? chatNav.key : null;
   const mentionRoster = useMemo(
-    () => [...teamRoster, ...betaRoster].map((m) => ({ email: m.email, name: m.name })),
+    () =>
+      [...teamRoster, ...betaRoster].map((m) => ({
+        email: m.email ?? m.peer_key,
+        name: m.name,
+        handles: m.handles,
+      })),
     [teamRoster, betaRoster]
   );
 
@@ -357,14 +368,14 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
     openFeed(key as BetaLoungeFeedKey, custom?.label ?? key, custom?.description ?? "");
   }
 
-  async function startDm(peerEmail: string, peerName: string) {
+  async function startDm(peerKey: string, peerName: string) {
     setSending(true);
     try {
       const res = await fetch("/api/beta/lounge/dms", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ peer_email: peerEmail }),
+        body: JSON.stringify({ peer_key: peerKey }),
       });
       const data = await readJsonResponse(res);
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not start DM"));
@@ -560,11 +571,11 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
           {showNewDm === "team"
             ? teamRoster.map((m) => (
                 <button
-                  key={m.email}
+                  key={m.peer_key}
                   type="button"
                   className="esi-beta-slack__channel esi-beta-slack__channel--indent"
                   disabled={sending}
-                  onClick={() => void startDm(m.email, m.name)}
+                  onClick={() => void startDm(m.peer_key, m.name)}
                 >
                   @{m.name}
                 </button>
@@ -580,11 +591,11 @@ export function BetaLoungeClient({ userEmail, isStaff }: Props) {
           {showNewDm === "beta"
             ? betaRoster.map((m) => (
                 <button
-                  key={m.email}
+                  key={m.peer_key}
                   type="button"
                   className="esi-beta-slack__channel esi-beta-slack__channel--indent"
                   disabled={sending}
-                  onClick={() => void startDm(m.email, m.name)}
+                  onClick={() => void startDm(m.peer_key, m.name)}
                 >
                   @{m.name}
                 </button>

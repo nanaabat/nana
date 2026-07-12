@@ -1,6 +1,5 @@
 import { env } from "@/config/env";
 import {
-  absoluteLegalUrl,
   BETA_AGREEMENT,
   COMPANY_DBA,
   COMPANY_LEGAL_NAME,
@@ -25,7 +24,6 @@ export type BetaAgreementEmailInput = {
 };
 
 export async function sendBetaAgreementEmail(input: BetaAgreementEmailInput) {
-  const url = absoluteLegalUrl(BETA_AGREEMENT.href, ESI_EMAIL.siteUrl);
   const name = firstNameForGreeting(input.name, input.to);
   const signUrl = input.signUrl?.trim() || null;
   const codeLine =
@@ -35,17 +33,17 @@ export async function sendBetaAgreementEmail(input: BetaAgreementEmailInput) {
 
   const signBlock = signUrl
     ? `\nSign the Beta Program Agreement (required before we email your invite code):\n${signUrl}\n`
-    : `\nFull agreement: ${url}\n`;
+    : `\nReply to this email — we will send your personal sign link.\n`;
 
   const text = withEmailSocialText(`${BETA_AGREEMENT.title}
 
 Hi ${name},
 
-Welcome to the ${COMPANY_DBA} paid beta. Please read and ${signUrl ? "sign" : "keep"} this agreement.
+Welcome to the ${COMPANY_DBA} paid beta. Please read and ${signUrl ? "sign" : "request"} this agreement.
 
 ${BETA_AGREEMENT.summary}
 ${signBlock}${codeLine}
-Full agreement text: ${url}
+This agreement is private (not published on the public legal hub). Full text opens from your personal sign link.
 
 Key points:
 - Everything non-public about the product is Confidential Information and may be a trade secret.
@@ -56,7 +54,7 @@ Key points:
 ${
   signUrl
     ? "After you sign, we review and email your invite code for checkout."
-    : "By using the beta after receiving this email, you accept the agreement."
+    : "Ask us for your personal sign link before using the beta."
 }
 
 ${COMPANY_DBA} · ${COMPANY_LEGAL_NAME}
@@ -65,19 +63,17 @@ admin@tryesi.com`);
   const bodyHtml = `
   <p style="margin:0 0 16px;">Hi ${escHtml(name)},</p>
   <p style="margin:0 0 16px;">Welcome to the ${escHtml(COMPANY_DBA)} paid beta. Please read and ${
-    signUrl ? "<strong>sign</strong>" : "keep"
+    signUrl ? "<strong>sign</strong>" : "request"
   } this agreement. It protects confidential product information and trade secrets.</p>
   <p style="margin:0 0 16px;">${escHtml(BETA_AGREEMENT.summary)}</p>
   ${
     signUrl
       ? `<p style="margin:0 0 16px;">${emailCta(signUrl, "Sign Beta Program Agreement →")}</p>
-  <p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">After you sign, we approve and email your invite code for checkout.</p>`
+  <p style="margin:0 0 16px;font-size:14px;color:#9a9a9a;">After you sign, we approve and email your invite code for checkout. Full agreement text opens from that link.</p>`
       : input.inviteCode?.trim()
         ? `<p style="margin:0 0 16px;font-size:18px;font-weight:600;letter-spacing:0.04em;color:#ffffff;">Invite code: ${escHtml(input.inviteCode.trim())}</p>
-  <p style="margin:0 0 16px;">${emailCta(url, "Read full agreement →")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">By using the beta after receiving this email, you accept the agreement.</p>`
-        : `<p style="margin:0 0 16px;">${emailCta(url, "Read full agreement →")}</p>
-  <p style="margin:0;font-size:14px;color:#9a9a9a;">By using the beta after receiving this email, you accept the agreement.</p>`
+  <p style="margin:0;font-size:14px;color:#9a9a9a;">Reply to this email for your personal agreement sign link (required).</p>`
+        : `<p style="margin:0;font-size:14px;color:#9a9a9a;">Reply to this email for your personal agreement sign link (required).</p>`
   }
   <p style="margin:16px 0 8px;"><strong>Key points</strong></p>
   <ul style="margin:0 0 16px;padding-left:20px;">
@@ -86,7 +82,7 @@ admin@tryesi.com`);
     <li style="margin:0 0 4px;">Feedback you send is assigned to ${escHtml(COMPANY_LEGAL_NAME)}.</li>
     <li style="margin:0 0 4px;">Obligations last 5 years after access ends (longer for trade secrets).</li>
   </ul>
-  <p style="margin:0;font-size:13px;color:#9a9a9a;">Full text: <a href="${escHtml(url)}" style="color:#bdbdbd;">${escHtml(BETA_AGREEMENT.title)}</a></p>
+  <p style="margin:0;font-size:13px;color:#9a9a9a;">This agreement is private. Full text opens from your personal sign link.</p>
   <p style="margin:16px 0 0;font-size:13px;color:#9a9a9a;">${escHtml(COMPANY_DBA)} · ${escHtml(COMPANY_LEGAL_NAME)} · <a href="mailto:admin@tryesi.com" style="color:#bdbdbd;">admin@tryesi.com</a></p>`;
 
   const html = renderEsiEmail({

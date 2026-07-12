@@ -173,7 +173,7 @@ for (const p of ["/beta-leads", "/legal/head-lead-agreement", "/legal/head-lead-
     await fetch(`${BASE}/api/beta/head-lead-sign`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ token: "00000000-0000-4000-8000-000000000000" }),
+      body: JSON.stringify({ token: "00000000-0000-4000-8000-000000000000", accepted: true }),
     }),
   );
   if (body.status >= 400 && body.ctype.includes("json")) {
@@ -341,7 +341,7 @@ if (hasAdminAuth && applicationId) {
         await fetch(`${BASE}/api/beta/head-lead-sign`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ token }),
+          body: JSON.stringify({ token, accepted: true }),
         }),
       );
       if (signed.status === 200 && (signed.json?.ok || signed.json?.status === "signed")) {
