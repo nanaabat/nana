@@ -45,11 +45,8 @@ function dueVendorHint(vendors: DueVendorSummary[]): string {
 
 export function AdminFinanceSummary({
   adminEmail,
-  variant = "admin",
 }: {
   adminEmail: string;
-  /** `dashboard` = portfolio /dashboard; `admin` = Admin OS strip. */
-  variant?: "admin" | "dashboard";
 }) {
   const [summary, setSummary] = useState<FinanceSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,13 +81,12 @@ export function AdminFinanceSummary({
 
   const dueVendors = summary?.due_vendors ?? [];
   const resend = dueVendors.find((v) => v.vendor.toLowerCase() === "resend");
-  const sectionClass =
-    variant === "dashboard"
-      ? "esi-admin__panel esi-admin-finance-summary esi-portfolio-finance"
-      : "esi-admin__panel esi-admin-finance-summary";
 
   return (
-    <section className={sectionClass} aria-label="Company finance">
+    <section
+      className="esi-admin__panel esi-admin-finance-summary"
+      aria-label="Company finance"
+    >
       <div className="esi-admin-finance-summary__head">
         <div>
           <p className="esi-admin__panel-note">Company finance · OPEX · Admins only</p>
@@ -103,11 +99,6 @@ export function AdminFinanceSummary({
           <button type="button" className="esi-admin__refresh" onClick={() => void load()} disabled={loading}>
             {loading ? "Loading…" : "Refresh"}
           </button>
-          {variant === "dashboard" ? (
-            <Link href="/admin/finance" className="esi-admin__refresh">
-              Finance →
-            </Link>
-          ) : null}
           <Link href={OPS_LEDGER_PATH} className="esi-admin__refresh">
             Open ledger →
           </Link>
