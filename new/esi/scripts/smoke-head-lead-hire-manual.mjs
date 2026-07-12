@@ -180,58 +180,69 @@ for (const p of ["/beta-leads", "/legal/head-lead-agreement", "/legal/head-lead-
 // --- Live apply (creates a real screening + application on prod) ---
 const stamp = Date.now();
 const email = `smoke.hl.pay.${stamp}@example.com`;
-const slotsJson = await (
-  await fetch(`${BASE}/api/beta/intro-slots?bookingKind=head_lead_screen`)
-).json();
-const slot = (slotsJson.slots || []).find(
-  (s) => new Date(s.startsAt || s.starts_at).getTime() > Date.now() + 3600_000,
-);
 
-let applicationId = null;
+async function pickAndHoldSlot(forEmail) {
+  const slotsJson = await (
+    await fetch(`${BASE}/api/beta/intro-slots?bookingKind=head_lead_screen`)
+  ).json();
+  const candidates = (slotsJson.slots || [])
+    .filter((s) => new Date(s.startsAt || s.starts_at).getTime() > Date.now() + 3600_000)
+    .slice(0, 6);
+  if (!candidates.length) return { error: "no open head_lead_screen slots" };
 
-if (!slot) {
-  fail("pick future screening slot", "no open head_lead_screen slots");
-} else {
-  const startsAt = slot.startsAt || slot.starts_at;
-  ok("picked screening slot", startsAt);
-
-  const hold = await readJson(
-    await fetch(`${BASE}/api/beta/intro-book`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ email, startsAt, bookingKind: "head_lead_screen" }),
-    }),
-  );
-  const bookingId =
-    hold.json?.bookingId || hold.json?.id || hold.json?.booking?.id || hold.json?.hold?.id;
-  if (hold.status === 200 && bookingId) ok("hold screening slot", String(bookingId));
-  else fail("hold screening slot", `${hold.status} ${hold.text.slice(0, 220)}`);
-
-  if (bookingId) {
-    const apply = await readJson(
-      await fetch(`${BASE}/api/beta/head-lead-apply`, {
+  for (const slot of candidates) {
+    const startsAt = slot.startsAt || slot.starts_at;
+    const hold = await readJson(
+      await fetch(`${BASE}/api/beta/intro-book`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          name: "Smoke Head Lead Pay",
-          email,
-          cityTimezone: "Boston, ET",
-          portfolioUrl: "https://example.com/portfolio",
-          whyYou: "Smoke test for agreed pay per managed tester flow — long enough why.",
-          networks: "Smoke studios network list for Head Lead hire path.",
-          bookingId,
-          startsAt,
-          commitSixMonths: true,
-          understandCompAfterCommit: true,
-        }),
+        body: JSON.stringify({ email: forEmail, startsAt, bookingKind: "head_lead_screen" }),
       }),
     );
-    applicationId = apply.json?.id || apply.json?.application?.id || null;
-    if (apply.status === 200 && (apply.json?.ok || applicationId)) {
-      ok("head-lead-apply submit", applicationId || JSON.stringify(apply.json).slice(0, 160));
-    } else {
-      fail("head-lead-apply submit", `${apply.status} ${apply.text.slice(0, 280)}`);
+    const bookingId =
+      hold.json?.bookingId || hold.json?.id || hold.json?.booking?.id || hold.json?.hold?.id;
+    if (hold.status === 200 && bookingId) {
+      return { startsAt, bookingId };
     }
+    if (hold.status === 409 || hold.json?.code === "slot_unavailable") {
+      continue;
+    }
+    return { error: `${hold.status} ${hold.text.slice(0, 220)}` };
+  }
+  return { error: "all candidate slots unavailable" };
+}
+
+let applicationId = null;
+const held = await pickAndHoldSlot(email);
+
+if (held.error) {
+  fail("hold screening slot", held.error);
+} else {
+  ok("picked + held screening slot", `${held.startsAt} · ${held.bookingId}`);
+
+  const apply = await readJson(
+    await fetch(`${BASE}/api/beta/head-lead-apply`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        name: "Smoke Head Lead Pay",
+        email,
+        cityTimezone: "Boston, ET",
+        portfolioUrl: "https://example.com/portfolio",
+        whyYou: "Smoke test for agreed pay per managed tester flow — long enough why.",
+        networks: "Smoke studios network list for Head Lead hire path.",
+        bookingId: held.bookingId,
+        startsAt: held.startsAt,
+        commitSixMonths: true,
+        understandCompAfterCommit: true,
+      }),
+    }),
+  );
+  applicationId = apply.json?.id || apply.json?.application?.id || null;
+  if (apply.status === 200 && (apply.json?.ok || applicationId)) {
+    ok("head-lead-apply submit", applicationId || JSON.stringify(apply.json).slice(0, 160));
+  } else {
+    fail("head-lead-apply submit", `${apply.status} ${apply.text.slice(0, 280)}`);
   }
 }
 
