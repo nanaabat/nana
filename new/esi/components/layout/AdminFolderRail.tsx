@@ -58,8 +58,8 @@ export function AdminFolderRail(props: AdminFolderRailProps) {
   return (
     <FolderRail
       ariaLabel="Admin OS"
-      backHref="/studio"
-      backLabel="Back to Chronicle"
+      backFallbackHref="/workspace"
+      backLabel="Back"
       groups={groups}
       userName={props.userName}
       userEmail={props.userEmail}

@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SignOutButton } from "@/components/auth/SignOutButton";
+import { RailBackLink } from "@/components/layout/RailBackLink";
+import { RailProfileDock } from "@/components/layout/RailProfileDock";
 
 export type FolderNavItem = {
   href: string;
   label: string;
+  /** Short hover hint for what this option opens. */
+  hint?: string;
   /** Return true when this item should show active. Defaults to href prefix match. */
   isActive?: (pathname: string) => boolean;
 };
@@ -18,34 +21,16 @@ export type FolderNavGroup = {
 
 type FolderRailProps = {
   ariaLabel: string;
-  backHref: string;
-  backLabel: string;
+  /** Fallback when history cannot go back. */
+  backFallbackHref?: string;
+  backLabel?: string;
   groups: FolderNavGroup[];
   userName: string;
   userEmail: string;
   planLabel: string;
-  appVersion: string;
+  appVersion?: string;
   isAdmin?: boolean;
 };
-
-function BackIcon() {
-  return (
-    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" aria-hidden>
-      <path
-        d="M10 3 5 8l5 5"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function initialFor(name: string, email: string): string {
-  const source = (name || email || "E").trim();
-  return source.charAt(0).toUpperCase() || "E";
-}
 
 function itemActive(pathname: string, item: FolderNavItem): boolean {
   if (item.isActive) return item.isActive(pathname);
@@ -58,33 +43,24 @@ function itemActive(pathname: string, item: FolderNavItem): boolean {
 }
 
 /**
- * Cursor-style mini-folder sidebar: Back link + grouped nav, stagnant while content scrolls.
- * Used by Dashboard, Admin OS, Lounge, and any future nested folder.
+ * Cursor-style mini-folder sidebar: history Back + grouped nav, stagnant while content scrolls.
  */
 export function FolderRail({
   ariaLabel,
-  backHref,
-  backLabel,
+  backFallbackHref = "/workspace",
+  backLabel = "Back",
   groups,
   userName,
   userEmail,
   planLabel,
-  appVersion,
   isAdmin = false,
 }: FolderRailProps) {
   const pathname = usePathname() ?? "/";
-  const displayName = userName || userEmail;
-  const initial = initialFor(userName, userEmail);
 
   return (
     <aside className="esi-workspace__rail esi-workspace__rail--folder" aria-label={ariaLabel}>
       <div className="esi-workspace__rail-brand esi-workspace__rail-brand--back">
-        <Link href={backHref} className="esi-workspace__rail-back">
-          <span className="esi-workspace__rail-icon">
-            <BackIcon />
-          </span>
-          <span>{backLabel}</span>
-        </Link>
+        <RailBackLink fallbackHref={backFallbackHref} label={backLabel} />
       </div>
 
       <nav className="esi-workspace__rail-nav" aria-label={ariaLabel}>
@@ -102,8 +78,12 @@ export function FolderRail({
                   href={item.href}
                   className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
                   aria-current={active ? "page" : undefined}
+                  title={item.hint ?? item.label}
                 >
                   <span>{item.label}</span>
+                  {item.hint ? (
+                    <span className="esi-workspace__rail-hint">{item.hint}</span>
+                  ) : null}
                 </Link>
               );
             })}
@@ -112,28 +92,12 @@ export function FolderRail({
       </nav>
 
       <div className="esi-workspace__rail-footer">
-        <div className="esi-workspace__rail-user-card esi-workspace__rail-user-card--static">
-          <span className="esi-workspace__rail-avatar" aria-hidden>
-            {initial}
-          </span>
-          <span className="esi-workspace__rail-user">
-            <span className="esi-workspace__rail-user-name">{displayName}</span>
-            <span className="esi-workspace__rail-user-meta">
-              <span>v{appVersion}</span>
-              <span aria-hidden>·</span>
-              <span>{planLabel}</span>
-              {isAdmin ? (
-                <>
-                  <span aria-hidden>·</span>
-                  <span className="esi-workspace__rail-admin">Admin</span>
-                </>
-              ) : null}
-            </span>
-          </span>
-        </div>
-        <div className="esi-workspace__rail-meta">
-          <SignOutButton />
-        </div>
+        <RailProfileDock
+          userName={userName}
+          userEmail={userEmail}
+          planLabel={planLabel}
+          isAdmin={isAdmin}
+        />
       </div>
     </aside>
   );

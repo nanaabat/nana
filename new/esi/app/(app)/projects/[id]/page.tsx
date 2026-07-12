@@ -8,6 +8,7 @@ import { ProjectMemoryPanel } from "@/components/projects/ProjectMemoryPanel";
 import { VaultConnectBanner } from "@/components/projects/VaultConnectBanner";
 import { VaultQuickSetup } from "@/components/projects/VaultQuickSetup";
 import { VaultLinkStrip } from "@/components/projects/VaultLinkStrip";
+import { VaultAccessControls } from "@/components/projects/VaultAccessControls";
 import type { ProjectWithMeta } from "@/types/project";
 
 export default function ProjectPage() {
@@ -151,6 +152,9 @@ export default function ProjectPage() {
               </>
             )}
           </p>
+          <div className="mt-3">
+            <VaultAccessControls project={project} onUpdated={setProject} />
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button

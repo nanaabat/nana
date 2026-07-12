@@ -65,13 +65,20 @@ export function isVaultFolderPath(pathname: string): boolean {
 }
 
 export function isPortfolioFolderPath(pathname: string): boolean {
-  return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  return (
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/portfolio" ||
+    pathname.startsWith("/portfolio/")
+  );
 }
 
 export function isModelsFolderPath(pathname: string): boolean {
   return (
     pathname === "/echo" ||
     pathname.startsWith("/echo/") ||
+    pathname === "/models" ||
+    pathname.startsWith("/models/") ||
     pathname === "/connect/rhino" ||
     pathname === "/get-ooo"
   );
@@ -189,29 +196,45 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     return {
       title: "Chronicle",
       chromeMode: "chronicle",
-      primaryAction: { label: "Link vault", href: "/projects/new" },
     };
   }
-  if (isPortfolioFolderPath(pathname)) {
+  if (pathname.startsWith("/portfolio/")) {
+    if (pathname.startsWith("/portfolio/profile")) {
+      return { title: "Profile", chromeMode: "portfolio" };
+    }
+    if (pathname.startsWith("/portfolio/post")) {
+      return { title: "Post", chromeMode: "portfolio" };
+    }
+    if (pathname.startsWith("/portfolio/search")) {
+      return { title: "Search", chromeMode: "portfolio" };
+    }
+    if (pathname.startsWith("/portfolio/design")) {
+      return { title: "Design profile", chromeMode: "portfolio" };
+    }
     return { title: "Portfolio", chromeMode: "portfolio" };
+  }
+  if (isPortfolioFolderPath(pathname)) {
+    return { title: "Feed", chromeMode: "portfolio" };
   }
   if (isModelsFolderPath(pathname)) {
     if (pathname === "/connect/rhino") return { title: "Rhino", chromeMode: "models" };
     if (pathname === "/get-ooo") return { title: "OOO", chromeMode: "models" };
+    if (pathname.startsWith("/models/orwrd")) return { title: "Orwrd", chromeMode: "models" };
+    if (pathname.startsWith("/models/mist")) return { title: "Mist", chromeMode: "models" };
+    if (pathname.startsWith("/models/inum")) return { title: "Inum", chromeMode: "models" };
     return {
       title: "Echo",
       chromeMode: "models",
-      primaryAction: { label: "Open Chronicle", href: "/studio" },
     };
   }
   if (pathname === "/projects/new") {
-    return { title: "Link vault", chromeMode: "vault" };
+    return { title: "New vault", chromeMode: "vault" };
   }
   if (pathname === "/projects") {
     return {
       title: "Vault",
       chromeMode: "vault",
-      primaryAction: { label: "Link vault", href: "/projects/new" },
+      primaryAction: { label: "New vault", href: "/projects/new" },
     };
   }
   if (pathname.startsWith("/projects/")) {

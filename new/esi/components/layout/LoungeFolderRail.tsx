@@ -15,8 +15,8 @@ export function LoungeFolderRail(props: LoungeFolderRailProps) {
   return (
     <FolderRail
       ariaLabel="Beta Lounge"
-      backHref="/studio"
-      backLabel="Back to Chronicle"
+      backFallbackHref="/workspace"
+      backLabel="Back"
       groups={[
         {
           items: [
