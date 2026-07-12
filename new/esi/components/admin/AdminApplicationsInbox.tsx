@@ -34,6 +34,8 @@ type CareersCalendarSlot = {
   hostName?: string;
 };
 
+const CALENDAR_FOCUS_KEY = "esi.inhouseCalendar.focusBookingId";
+
 function formatListTime(iso: string) {
   return new Date(iso).toLocaleString("en-US", {
     month: "short",
@@ -73,6 +75,9 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
   const [calendarSlots, setCalendarSlots] = useState<CareersCalendarSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [slotDurationMinutes, setSlotDurationMinutes] = useState<number | null>(null);
+  /** Starts that were chosen or reported taken — faded + non-clickable until refreshed away. */
+  const [takenSlotStarts, setTakenSlotStarts] = useState<string[]>([]);
+  const [choosingSlotStart, setChoosingSlotStart] = useState<string | null>(null);
 
   useEffect(() => {
     if (laneFromUrl) setFilter(laneFromUrl);
@@ -571,6 +576,13 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
         setError(msg);
         if (action === "book_interview") {
           alert(`Could not book that time: ${msg}\nTry Refresh calendar slots and pick another open time.`);
+          setChoosingSlotStart(null);
+          const failedStart = extra?.startsAt;
+          const taken =
+            data.code === "slot_unavailable" || /unavailable|taken/i.test(msg);
+          if (failedStart && !taken) {
+            setTakenSlotStarts((prev) => prev.filter((s) => s !== failedStart));
+          }
           void openCareersSlotPicker();
         }
         return;
@@ -581,11 +593,29 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
         );
       }
       if (action === "book_interview") {
+        const bookingId =
+          typeof data.bookingId === "string" && data.bookingId ? data.bookingId : "";
+        if (bookingId && typeof window !== "undefined") {
+          try {
+            sessionStorage.setItem(CALENDAR_FOCUS_KEY, bookingId);
+          } catch {
+            /* ignore */
+          }
+        }
+        const calendarHref = bookingId
+          ? `/admin?tab=calendar&focus=${encodeURIComponent(bookingId)}`
+          : "/admin?tab=calendar";
         alert(
-          `Interview booked for ${formatListTime(String(data.startsAt))} (${data.durationMinutes ?? slotDurationMinutes ?? "?"} min). Calendar invite sent.`,
+          `Interview booked for ${formatListTime(String(data.startsAt))} (${data.durationMinutes ?? slotDurationMinutes ?? "?"} min). Calendar invite sent.\n\nIt is on the in-house calendar (Careers). Open Admin → Calendar to view it.`,
         );
         setSlotPickerOpen(false);
         setCalendarSlots([]);
+        setTakenSlotStarts([]);
+        setChoosingSlotStart(null);
+        if (typeof window !== "undefined" && confirm("Open in-house calendar now?")) {
+          window.location.href = calendarHref;
+          return;
+        }
       }
       if (action === "issue_beta") {
         alert(
@@ -626,7 +656,10 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
       setSlotDurationMinutes(
         typeof data.durationMinutes === "number" ? data.durationMinutes : null,
       );
-      setCalendarSlots((data.slots as CareersCalendarSlot[]) ?? []);
+      const next = (data.slots as CareersCalendarSlot[]) ?? [];
+      setCalendarSlots(next);
+      // Drop taken marks that are no longer in the list (already removed server-side).
+      setTakenSlotStarts((prev) => prev.filter((s) => next.some((slot) => slot.startsAt === s)));
     } catch {
       setError("Network error loading calendar slots");
       setCalendarSlots([]);
@@ -635,7 +668,36 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     }
   }
 
+  // Keep the picker honest while open: used holds/bookings drop out of the list.
+  useEffect(() => {
+    if (!slotPickerOpen || !selected?.careersApplicationId) return;
+    const round = Math.max(1, selected.careersCurrentRound || 1);
+    const id = window.setInterval(() => {
+      void (async () => {
+        try {
+          const res = await fetch(`/api/careers/interview-slots?round=${round}`, {
+            credentials: "include",
+          });
+          const data = await res.json();
+          if (!res.ok) return;
+          const next = (data.slots as CareersCalendarSlot[]) ?? [];
+          setCalendarSlots(next);
+          if (typeof data.durationMinutes === "number") {
+            setSlotDurationMinutes(data.durationMinutes);
+          }
+          setTakenSlotStarts((prev) =>
+            prev.filter((s) => next.some((slot) => slot.startsAt === s)),
+          );
+        } catch {
+          /* ignore poll errors */
+        }
+      })();
+    }, 25_000);
+    return () => window.clearInterval(id);
+  }, [slotPickerOpen, selected?.careersApplicationId, selected?.careersCurrentRound]);
+
   async function bookCareersSlot(slot: CareersCalendarSlot) {
+    if (takenSlotStarts.includes(slot.startsAt)) return;
     if (
       !confirm(
         `Book ${slot.label} ET${slotDurationMinutes ? ` (${slotDurationMinutes} min)` : ""} for ${selected?.fromName ?? "candidate"}? They will get a calendar invite.`,
@@ -643,7 +705,12 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
     ) {
       return;
     }
+    setChoosingSlotStart(slot.startsAt);
+    setTakenSlotStarts((prev) =>
+      prev.includes(slot.startsAt) ? prev : [...prev, slot.startsAt],
+    );
     await careersAction("book_interview", { startsAt: slot.startsAt });
+    setChoosingSlotStart(null);
   }
 
   return (
@@ -1189,6 +1256,8 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                           onClick={() => {
                             setSlotPickerOpen(false);
                             setCalendarSlots([]);
+                            setTakenSlotStarts([]);
+                            setChoosingSlotStart(null);
                           }}
                         >
                           Close
@@ -1206,21 +1275,29 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
                         </p>
                       ) : null}
                       <ul className="esi-admin-mail__slot-list">
-                        {calendarSlots.map((slot) => (
-                          <li key={slot.startsAt}>
-                            <button
-                              type="button"
-                              className="esi-admin-mail__slot-btn"
-                              disabled={busy}
-                              onClick={() => void bookCareersSlot(slot)}
-                            >
-                              <span>{slot.label} ET</span>
-                              {slot.hostName ? (
-                                <span className="esi-admin-mail__slot-host">{slot.hostName}</span>
-                              ) : null}
-                            </button>
-                          </li>
-                        ))}
+                        {calendarSlots.map((slot) => {
+                          const taken = takenSlotStarts.includes(slot.startsAt);
+                          const choosing = choosingSlotStart === slot.startsAt;
+                          return (
+                            <li key={slot.startsAt}>
+                              <button
+                                type="button"
+                                className={`esi-admin-mail__slot-btn${taken ? " is-taken" : ""}${choosing ? " is-choosing" : ""}`}
+                                disabled={busy || taken}
+                                onClick={() => void bookCareersSlot(slot)}
+                              >
+                                <span>{slot.label} ET</span>
+                                {taken ? (
+                                  <span className="esi-admin-mail__slot-host">
+                                    {choosing ? "Booking…" : "Taken"}
+                                  </span>
+                                ) : slot.hostName ? (
+                                  <span className="esi-admin-mail__slot-host">{slot.hostName}</span>
+                                ) : null}
+                              </button>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
                   ) : null}

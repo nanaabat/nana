@@ -663,6 +663,12 @@
   padding: 0.55rem 0.9rem;
 }
 
+.esi-careers-apply__slot-list .esi-careers-submit.is-taken {
+  opacity: 0.42;
+  text-decoration: line-through;
+  pointer-events: none;
+}
+
 /* Beta program /beta (careers marketing surface) */
 
 .esi-beta-program__kicker {
@@ -1668,6 +1674,13 @@
   font-size: 0.95rem;
   line-height: 1.45;
   color: rgba(245, 245, 247, 0.82);
+}
+
+.esi-head-lead-apply__hint {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: rgba(245, 245, 247, 0.55);
 }
 
 .esi-head-lead-apply__check input {

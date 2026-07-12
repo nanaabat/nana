@@ -82,6 +82,20 @@ function kindClass(kind: string): string {
   return "is-intro";
 }
 
+const FOCUS_BOOKING_KEY = "esi.inhouseCalendar.focusBookingId";
+
+function readFocusBookingId(): string | null {
+  if (typeof window === "undefined") return null;
+  const fromUrl = new URLSearchParams(window.location.search).get("focus");
+  if (fromUrl?.trim()) return fromUrl.trim();
+  try {
+    const stored = sessionStorage.getItem(FOCUS_BOOKING_KEY);
+    return stored?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 export function AdminInHouseCalendar({ adminEmail }: Props) {
   const [view, setView] = useState<ViewMode>("month");
   const [cursor, setCursor] = useState(() => new Date());
@@ -92,6 +106,7 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingFocusId, setPendingFocusId] = useState<string | null>(() => readFocusBookingId());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -124,6 +139,36 @@ export function AdminInHouseCalendar({ adminEmail }: Props) {
     void load();
   }, [load]);
 
+  // After a careers (or other) book from Applications, jump to that event.
+  useEffect(() => {
+    if (!pendingFocusId || loading) return;
+    const match = events.find((e) => e.id === pendingFocusId);
+    if (!match) {
+      if (kindFilter !== "all") {
+        setKindFilter("all");
+        return;
+      }
+      // Outside this month range or already gone — stop retrying.
+      setPendingFocusId(null);
+      return;
+    }
+    setSelectedId(match.id);
+    setCursor(new Date(match.starts_at));
+    setView("day");
+    setPendingFocusId(null);
+    try {
+      sessionStorage.removeItem(FOCUS_BOOKING_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("focus")) {
+        url.searchParams.delete("focus");
+        window.history.replaceState({}, "", url.toString());
+      }
+    }
+  }, [pendingFocusId, events, loading, kindFilter]);
   const selected = useMemo(
     () => events.find((e) => e.id === selectedId) ?? null,
     [events, selectedId],

@@ -48,6 +48,7 @@ export function CareersApplyForm({ role }: Props) {
   const [held, setHeld] = useState<HeldSlot | null>(null);
   const [bookedLabel, setBookedLabel] = useState<string | null>(null);
   const [durationMinutes, setDurationMinutes] = useState(120);
+  const [takenStarts, setTakenStarts] = useState<string[]>([]);
 
   const canSubmit =
     name.trim().length > 0 &&
@@ -64,7 +65,9 @@ export function CareersApplyForm({ role }: Props) {
       const res = await fetch("/api/careers/interview-slots");
       const data = await res.json();
       if (res.ok) {
-        setSlots((data.slots as InterviewSlot[]) ?? []);
+        const next = (data.slots as InterviewSlot[]) ?? [];
+        setSlots(next);
+        setTakenStarts((prev) => prev.filter((s) => next.some((slot) => slot.startsAt === s)));
         if (typeof data.durationMinutes === "number") {
           setDurationMinutes(data.durationMinutes);
         }
@@ -88,8 +91,17 @@ export function CareersApplyForm({ role }: Props) {
   }, [loadSlots]);
 
   useEffect(() => {
-    if (submitted && applicationId) void loadSlots();
-  }, [submitted, applicationId, loadSlots]);
+    if (submitted && applicationId && !bookedLabel) void loadSlots();
+  }, [submitted, applicationId, bookedLabel, loadSlots]);
+
+  // Drop taken times while the candidate is still choosing.
+  useEffect(() => {
+    if (!submitted || bookedLabel || held) return;
+    const id = window.setInterval(() => {
+      void loadSlots();
+    }, 25_000);
+    return () => window.clearInterval(id);
+  }, [submitted, bookedLabel, held, loadSlots]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -141,9 +153,12 @@ export function CareersApplyForm({ role }: Props) {
   }
 
   async function holdSlot(slot: InterviewSlot) {
-    if (!email.trim()) return;
+    if (!email.trim() || takenStarts.includes(slot.startsAt)) return;
     setBookingBusy(true);
     setError(null);
+    setTakenStarts((prev) =>
+      prev.includes(slot.startsAt) ? prev : [...prev, slot.startsAt],
+    );
     try {
       const res = await fetch("/api/beta/intro-book", {
         method: "POST",
@@ -169,6 +184,9 @@ export function CareersApplyForm({ role }: Props) {
               : "Could not reserve that time."),
         );
         setHeld(null);
+        if (parsed.status !== 409) {
+          setTakenStarts((prev) => prev.filter((s) => s !== slot.startsAt));
+        }
         void loadSlots();
         return;
       }
@@ -181,6 +199,7 @@ export function CareersApplyForm({ role }: Props) {
       setSlots((prev) => prev.filter((s) => s.startsAt !== slot.startsAt));
     } catch {
       setError("Could not reserve that interview time. Try again.");
+      setTakenStarts((prev) => prev.filter((s) => s !== slot.startsAt));
     } finally {
       setBookingBusy(false);
     }
@@ -197,7 +216,11 @@ export function CareersApplyForm({ role }: Props) {
         }),
       }).catch(() => undefined);
     }
+    const released = held?.startsAt;
     setHeld(null);
+    if (released) {
+      setTakenStarts((prev) => prev.filter((s) => s !== released));
+    }
     void loadSlots();
   }
 
@@ -230,6 +253,8 @@ export function CareersApplyForm({ role }: Props) {
       }
       setBookedLabel(held.label);
       setHeld(null);
+      setSlots([]);
+      setTakenStarts([]);
     } catch {
       setError("Could not book that interview. Try again.");
     } finally {
@@ -237,7 +262,7 @@ export function CareersApplyForm({ role }: Props) {
     }
   }
 
-  const earliestHint = useMemo(() => slots.slice(0, 5), [slots]);
+  const earliestHint = useMemo(() => slots.slice(0, 8), [slots]);
 
   if (submitted) {
     return (
@@ -293,18 +318,21 @@ export function CareersApplyForm({ role }: Props) {
                 <p>No open slots right now. Reply to the thank-you email and we will find a time.</p>
               ) : null}
               <ul className="esi-careers-apply__slot-list">
-                {earliestHint.map((slot) => (
-                  <li key={slot.startsAt}>
-                    <button
-                      type="button"
-                      className="esi-careers-submit"
-                      disabled={bookingBusy}
-                      onClick={() => void holdSlot(slot)}
-                    >
-                      {slot.label} ET
-                    </button>
-                  </li>
-                ))}
+                {earliestHint.map((slot) => {
+                  const taken = takenStarts.includes(slot.startsAt);
+                  return (
+                    <li key={slot.startsAt}>
+                      <button
+                        type="button"
+                        className={`esi-careers-submit${taken ? " is-taken" : ""}`}
+                        disabled={bookingBusy || taken}
+                        onClick={() => void holdSlot(slot)}
+                      >
+                        {taken ? `${slot.label} ET · Taken` : `${slot.label} ET`}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </>
           )}
