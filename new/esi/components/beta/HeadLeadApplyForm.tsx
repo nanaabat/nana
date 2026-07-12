@@ -1,33 +1,70 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import {
+  BetaIntroScheduler,
+  type IntroBooking,
+} from "@/components/pricing/BetaIntroScheduler";
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-export function HeadLeadApplyForm() {
+type Props = {
+  schedulerConfigured?: boolean;
+};
+
+export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [cityTimezone, setCityTimezone] = useState("");
   const [portfolioUrl, setPortfolioUrl] = useState("");
   const [whyYou, setWhyYou] = useState("");
   const [networks, setNetworks] = useState("");
+  const [booking, setBooking] = useState<IntroBooking | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
+  const emailValid = isValidEmail(email);
   const canSubmit =
     name.trim().length > 0 &&
-    isValidEmail(email) &&
+    emailValid &&
     whyYou.trim().length >= 20 &&
     networks.trim().length >= 10 &&
+    Boolean(booking) &&
+    schedulerConfigured &&
     !loading &&
     !submitted;
 
+  const onBooked = useCallback((next: IntroBooking) => {
+    setBooking(next);
+    setError(null);
+  }, []);
+
+  const onClearBooking = useCallback(() => {
+    setBooking(null);
+  }, []);
+
+  async function handleEmailChange(next: string) {
+    if (booking?.id && isValidEmail(email)) {
+      await fetch("/api/beta/intro-book", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingId: booking.id,
+          email: email.trim().toLowerCase(),
+        }),
+      }).catch(() => undefined);
+    }
+    setEmail(next);
+    setBooking(null);
+    setError(null);
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || !booking) return;
 
     setError(null);
     setLoading(true);
@@ -42,11 +79,21 @@ export function HeadLeadApplyForm() {
           portfolioUrl: portfolioUrl.trim(),
           whyYou: whyYou.trim(),
           networks: networks.trim(),
+          bookingId: booking.id || undefined,
+          startsAt: booking.startsAt,
         }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; code?: string; message?: string };
       if (!res.ok) {
-        setError(data.error ?? "Could not submit application");
+        if (res.status === 409 || data.code === "slot_unavailable") {
+          setError(
+            data.message ??
+              "That screening time was just taken. Pick another open slot and submit again.",
+          );
+          setBooking(null);
+          return;
+        }
+        setError(data.error ?? data.message ?? "Could not submit application");
         return;
       }
       setSubmitted(true);
@@ -62,8 +109,8 @@ export function HeadLeadApplyForm() {
       <div className="esi-head-lead-apply__success" role="status">
         <h3 className="esi-head-lead-apply__success-title">Application received</h3>
         <p>
-          Thanks, {name.trim()}. We will review and follow up at {email.trim().toLowerCase()} about
-          a short screening call.
+          Thanks, {name.trim()}. Your screening call is reserved. Check {email.trim().toLowerCase()}{" "}
+          for the Zoom details.
         </p>
       </div>
     );
@@ -92,7 +139,7 @@ export function HeadLeadApplyForm() {
           className="esi-careers-field__input"
           type="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => void handleEmailChange(e.target.value)}
           autoComplete="email"
           required
         />
@@ -118,6 +165,31 @@ export function HeadLeadApplyForm() {
           placeholder="https://"
         />
       </label>
+
+      <div className="esi-careers-field">
+        <span className="esi-careers-field__label">
+          Screening call <span className="esi-careers-field__req">*</span>
+        </span>
+        <p className="esi-beta-program__hint">
+          Pick an open time with the Esi team. Choosing a slot reserves it on our calendar while you
+          finish.
+        </p>
+        {!schedulerConfigured ? (
+          <p className="esi-beta-program__alert" role="alert">
+            Scheduling is not set up on this environment yet.
+          </p>
+        ) : !emailValid ? (
+          <p className="esi-beta-program__hint">Enter a valid email above to see open times.</p>
+        ) : (
+          <BetaIntroScheduler
+            email={email.trim().toLowerCase()}
+            booking={booking}
+            onBooked={onBooked}
+            onClear={onClearBooking}
+            bookingKind="head_lead_screen"
+          />
+        )}
+      </div>
 
       <label className="esi-careers-field">
         <span className="esi-careers-field__label">

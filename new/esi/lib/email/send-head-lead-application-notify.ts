@@ -1,7 +1,7 @@
 import { getApplicationNotifyRecipients } from "@/lib/billing/admin";
-import { env } from "@/config/env";
-import { emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
+import { ESI_EMAIL, emailCta, escHtml, renderEsiEmail } from "@/lib/email/layout";
 import { sendResendEmail } from "@/lib/email/resend";
+import { env } from "@/config/env";
 
 export type HeadLeadApplicationNotifyInput = {
   name: string;
@@ -11,6 +11,8 @@ export type HeadLeadApplicationNotifyInput = {
   whyYou: string;
   networks: string;
   applicationId?: string;
+  screeningStartsAt?: string | null;
+  screeningHostName?: string | null;
 };
 
 export async function sendHeadLeadApplicationNotify(input: HeadLeadApplicationNotifyInput) {
@@ -19,7 +21,14 @@ export async function sendHeadLeadApplicationNotify(input: HeadLeadApplicationNo
     return { ok: false as const, reason: "no_admins" as const };
   }
 
-  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin/application`;
+  const adminUrl = `${ESI_EMAIL.siteUrl.replace(/\/$/, "")}/admin/application?lane=head_lead`;
+  const when = input.screeningStartsAt
+    ? new Date(input.screeningStartsAt).toLocaleString("en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: env.ESI_BETA_SCHEDULER_TIMEZONE?.trim() || "America/New_York",
+      })
+    : null;
   const subject = `Head Beta Lead application: ${input.name}`;
 
   const text = `New Head Beta Lead application
@@ -28,7 +37,9 @@ Name: ${input.name}
 Email: ${input.email}
 City / timezone: ${input.cityTimezone || "(none)"}
 Portfolio: ${input.portfolioUrl || "(none)"}
-${input.applicationId ? `Application id: ${input.applicationId}\n` : ""}
+${when ? `Screening call: ${when}\n` : ""}${
+    input.screeningHostName ? `Host: ${input.screeningHostName}\n` : ""
+  }${input.applicationId ? `Application id: ${input.applicationId}\n` : ""}
 Why you:
 ${input.whyYou}
 
@@ -43,11 +54,13 @@ Review in admin: ${adminUrl}
   <p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${escHtml(input.email)}" style="color:#f2f2f2;">${escHtml(input.email)}</a></p>
   ${input.cityTimezone ? `<p style="margin:0 0 12px;"><strong>City / timezone:</strong> ${escHtml(input.cityTimezone)}</p>` : ""}
   ${input.portfolioUrl ? `<p style="margin:0 0 12px;"><strong>Portfolio:</strong> <a href="${escHtml(input.portfolioUrl)}" style="color:#bdbdbd;">${escHtml(input.portfolioUrl)}</a></p>` : ""}
+  ${when ? `<p style="margin:0 0 12px;"><strong>Screening call:</strong> ${escHtml(when)}</p>` : ""}
+  ${input.screeningHostName ? `<p style="margin:0 0 12px;"><strong>Host:</strong> ${escHtml(input.screeningHostName)}</p>` : ""}
   <p style="margin:16px 0 8px;"><strong>Why you</strong></p>
   <p style="margin:0 0 16px;white-space:pre-wrap;">${escHtml(input.whyYou)}</p>
   <p style="margin:0 0 8px;"><strong>Networks</strong></p>
   <p style="margin:0 0 16px;white-space:pre-wrap;">${escHtml(input.networks)}</p>
-  <p style="margin:0;">${emailCta(adminUrl, "Open admin")}</p>`;
+  <p style="margin:0;">${emailCta(adminUrl, "Open applications")}</p>`;
 
   const html = renderEsiEmail({
     eyebrow: "Esi · Head Beta Lead",
