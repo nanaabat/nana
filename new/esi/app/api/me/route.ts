@@ -5,11 +5,16 @@ import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { listProjectsForUser } from "@/lib/db/projects";
 import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { planStorageBytes } from "@/lib/constants/plans";
+import { stitchTesterUserId } from "@/lib/db/beta-engagement";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
+  }
+
+  if (user.email) {
+    void stitchTesterUserId({ email: user.email, userId: user.id });
   }
 
   const entitlements = await getEffectiveOOOEntitlements(user.id);

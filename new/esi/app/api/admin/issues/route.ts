@@ -1,15 +1,13 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
 import {
-  listAcceptedTestersWithReportCounts,
-} from "@/lib/db/beta-tester-profiles";
-import {
   addProgramIssueComment,
   getProgramIssueById,
   listIssueComments,
   listProgramIssues,
   updateProgramIssueStatus,
 } from "@/lib/db/program-issues";
+import { listTesterEngagement } from "@/lib/db/beta-engagement";
 import { isIssueStatus } from "@/lib/issues/types";
 import {
   sendIssueCommentEmail,
@@ -37,7 +35,7 @@ export async function GET(request: Request) {
   }
 
   if (view === "testers") {
-    const testers = await listAcceptedTestersWithReportCounts();
+    const testers = await listTesterEngagement();
     return jsonOk(request, { ok: true, testers });
   }
 

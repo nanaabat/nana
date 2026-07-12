@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, Fragment } from "react";
 import {
   ISSUE_PRODUCT_LABELS,
   ISSUE_SEVERITY_LABELS,
@@ -34,12 +34,27 @@ type TesterRow = {
   requestId: string;
   email: string;
   name: string | null;
+  userId: string | null;
   programStartsAt: string | null;
   programEndsAt: string | null;
   discontinuedAt: string | null;
   reportCount: number;
   openCount: number;
   testWindows: TestWindow[];
+  reportsByProduct: Record<string, number>;
+  reportsThisWeek: number;
+  reportsToday: number;
+  lastPromptAt: string | null;
+  lastPromptStage: string | null;
+  promptsThisWeek: number;
+  lastCheckinAt: string | null;
+  lastCheckinResponse: string | null;
+  lastActiveAt: string | null;
+  echoConnects7d: number;
+  echoRecords7d: number;
+  moments7d: number;
+  topSurfaces7d: { surface: string; feature: string | null; views: number }[];
+  subscriptionStatus: string | null;
 };
 
 type Panel = "queue" | "testers";
@@ -48,6 +63,7 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
   const [panel, setPanel] = useState<Panel>("queue");
   const [issues, setIssues] = useState<IssueRow[]>([]);
   const [testers, setTesters] = useState<TesterRow[]>([]);
+  const [expandedTester, setExpandedTester] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selected, setSelected] = useState<IssueRow | null>(null);
   const [comments, setComments] = useState<
@@ -170,6 +186,29 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
     }
   }
 
+  async function sendTesterPrompt(
+    requestId: string,
+    action: "send_report_prompt" | "send_weekly_checkin",
+  ) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/beta-engagement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, betaRequestId: requestId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || data.code || "Send failed");
+        return;
+      }
+      await loadTesters();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="esi-admin__panel" style={{ padding: "1.25rem" }}>
       <div className="esi-admin__controls" style={{ marginBottom: "1rem" }}>
@@ -211,40 +250,144 @@ export function AdminIssueCare({ adminEmail }: { adminEmail: string }) {
                 <tr>
                   <th align="left">Name</th>
                   <th align="left">Email</th>
-                  <th align="left">Program ends</th>
-                  <th align="left">Windows</th>
+                  <th align="left">Last active</th>
+                  <th align="left">Prompt / reports</th>
+                  <th align="right">Echo 7d</th>
                   <th align="right">Reports</th>
-                  <th align="right">Open</th>
                   <th align="left">Status</th>
+                  <th align="left">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {testers.map((t) => (
-                  <tr key={t.requestId}>
-                    <td>{t.name || "—"}</td>
-                    <td>
-                      <a href={`/admin/application?q=${encodeURIComponent(t.email)}`}>
-                        {t.email}
-                      </a>
-                    </td>
-                    <td>
-                      {t.programEndsAt ?
-                        new Date(t.programEndsAt).toLocaleDateString()
-                      : "—"}
-                    </td>
-                    <td style={{ fontSize: 12, maxWidth: 220 }}>
-                      {t.testWindows.length ?
-                        t.testWindows.map(formatTestWindow).join("; ")
-                      : "—"}
-                    </td>
-                    <td align="right">{t.reportCount}</td>
-                    <td align="right">{t.openCount}</td>
-                    <td>{t.discontinuedAt ? "Discontinued" : "Active"}</td>
-                  </tr>
-                ))}
+                {testers.map((t) => {
+                  const open = expandedTester === t.requestId;
+                  const silent = !t.reportsThisWeek && !t.lastCheckinAt;
+                  return (
+                    <Fragment key={t.requestId}>
+                      <tr
+                        style={{
+                          cursor: "pointer",
+                          background: silent && !t.discontinuedAt ? "rgba(180,80,40,0.06)" : undefined,
+                        }}
+                        onClick={() =>
+                          setExpandedTester(open ? null : t.requestId)
+                        }
+                      >
+                        <td>{t.name || "—"}</td>
+                        <td>
+                          <a
+                            href={`/admin/application?q=${encodeURIComponent(t.email)}`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {t.email}
+                          </a>
+                        </td>
+                        <td style={{ fontSize: 12 }}>
+                          {t.lastActiveAt ?
+                            new Date(t.lastActiveAt).toLocaleString()
+                          : "—"}
+                        </td>
+                        <td style={{ fontSize: 12 }}>
+                          {t.lastPromptStage ?
+                            `${t.lastPromptStage}${t.lastPromptAt ? ` · ${new Date(t.lastPromptAt).toLocaleDateString()}` : ""}`
+                          : "no prompt yet"}
+                          {" · "}
+                          {t.reportsThisWeek} rpt/wk
+                          {t.reportsToday ? ` · ${t.reportsToday} today` : ""}
+                        </td>
+                        <td align="right" style={{ fontSize: 12 }}>
+                          {t.echoConnects7d}c / {t.echoRecords7d}r / {t.moments7d}m
+                        </td>
+                        <td align="right">
+                          {t.reportCount}
+                          {t.openCount ? ` (${t.openCount} open)` : ""}
+                        </td>
+                        <td>
+                          {t.discontinuedAt ? "Discontinued" : silent ? "Silent" : "Active"}
+                        </td>
+                        <td onClick={(e) => e.stopPropagation()}>
+                          {!t.discontinuedAt ? (
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                              <button
+                                type="button"
+                                className="esi-admin__refresh"
+                                disabled={busy}
+                                onClick={() =>
+                                  void sendTesterPrompt(t.requestId, "send_report_prompt")
+                                }
+                              >
+                                Send report prompt
+                              </button>
+                              <button
+                                type="button"
+                                className="esi-admin__refresh"
+                                disabled={busy}
+                                onClick={() =>
+                                  void sendTesterPrompt(t.requestId, "send_weekly_checkin")
+                                }
+                              >
+                                Weekly check-in
+                              </button>
+                            </div>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      </tr>
+                      {open ? (
+                        <tr>
+                          <td colSpan={8} style={{ padding: "0.75rem 1rem", fontSize: 13 }}>
+                            <div style={{ display: "grid", gap: 6 }}>
+                              <div>
+                                <strong>Windows:</strong>{" "}
+                                {t.testWindows.length ?
+                                  t.testWindows.map(formatTestWindow).join("; ")
+                                : "—"}
+                              </div>
+                              <div>
+                                <strong>Program ends:</strong>{" "}
+                                {t.programEndsAt ?
+                                  new Date(t.programEndsAt).toLocaleDateString()
+                                : "—"}
+                                {t.subscriptionStatus ?
+                                  ` · sub: ${t.subscriptionStatus}`
+                                : ""}
+                              </div>
+                              <div>
+                                <strong>Reports by product:</strong>{" "}
+                                {Object.keys(t.reportsByProduct || {}).length ?
+                                  Object.entries(t.reportsByProduct)
+                                    .map(([p, n]) => `${p}:${n}`)
+                                    .join(", ")
+                                : "none"}
+                              </div>
+                              <div>
+                                <strong>Check-in:</strong>{" "}
+                                {t.lastCheckinResponse ?
+                                  `${t.lastCheckinResponse}${t.lastCheckinAt ? ` · ${new Date(t.lastCheckinAt).toLocaleDateString()}` : ""}`
+                                : "none"}
+                              </div>
+                              <div>
+                                <strong>Top surfaces (7d):</strong>{" "}
+                                {t.topSurfaces7d?.length ?
+                                  t.topSurfaces7d
+                                    .map(
+                                      (s) =>
+                                        `${s.surface}${s.feature ? `/${s.feature}` : ""}×${s.views}`,
+                                    )
+                                    .join(", ")
+                                : "none (needs signed-in usage)"}
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
                 {!testers.length ? (
                   <tr>
-                    <td colSpan={7}>No accepted testers yet.</td>
+                    <td colSpan={8}>No accepted testers yet.</td>
                   </tr>
                 ) : null}
               </tbody>

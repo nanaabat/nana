@@ -54,7 +54,14 @@ export type IssueSource = (typeof ISSUE_SOURCES)[number];
 export const ISSUE_COHORTS = ["invited", "applied", "beta", "head_lead", "team"] as const;
 export type IssueCohort = (typeof ISSUE_COHORTS)[number];
 
-export const PROMPT_STAGES = ["morning", "during", "eod", "weekly"] as const;
+export const PROMPT_STAGES = [
+  "morning",
+  "during",
+  "eod",
+  "weekly",
+  "manual",
+  "manual_weekly",
+] as const;
 export type PromptStage = (typeof PROMPT_STAGES)[number];
 
 export const CHECKIN_RESPONSES = [

@@ -15,7 +15,7 @@ import {
 export async function sendIssueReportPromptEmail(input: {
   email: string;
   name?: string | null;
-  stage: "morning" | "during" | "eod";
+  stage: "morning" | "during" | "eod" | "manual";
   betaRequestId?: string | null;
   day: string;
   windows?: TestWindow[];
@@ -45,6 +45,12 @@ export async function sendIssueReportPromptEmail(input: {
             title: "Test window reminder",
             lead: `You're in ${windowsLabel}. If something breaks or feels wrong, report it while it's fresh.`,
           }
+        : input.stage === "manual"
+          ? {
+              subject: "Esi beta: please report what you found while testing",
+              title: "Report prompt from the Esi team",
+              lead: `We're following up on your beta testing (${windowsLabel}). Please take a few minutes to report what broke, felt off, or worked well — or mark “Nothing to report” if today was clean.`,
+            }
         : {
             subject: "Still open: report from today's Esi test",
             title: "End of day check-in",

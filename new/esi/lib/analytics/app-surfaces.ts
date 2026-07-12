@@ -17,6 +17,10 @@ export type AppSurface =
   | "checkout"
   | "beta_lounge"
   | "beta"
+  | "echo"
+  | "inum"
+  | "orwrd"
+  | "mist"
   | "waitlist"
   | "download"
   | "docs"
@@ -58,6 +62,20 @@ export function surfaceForPath(pathname: string): SurfaceMatch {
   if (normalized === "/checkout") return { surface: "checkout" };
   if (normalized === "/beta-lounge") return { surface: "beta_lounge", feature: "community" };
   if (normalized === "/beta") return { surface: "beta" };
+  if (normalized === "/echo" || normalized.startsWith("/echo/")) {
+    return { surface: "echo", feature: "workspace" };
+  }
+  if (normalized === "/product/echo") return { surface: "echo", feature: "product_page" };
+  if (normalized === "/product/inum" || normalized === "/product/tinum") {
+    return { surface: "inum", feature: "product_page" };
+  }
+  if (normalized === "/product/orwrd" || normalized === "/product/orward") {
+    return { surface: "orwrd", feature: "product_page" };
+  }
+  if (normalized === "/product/mist") return { surface: "mist", feature: "product_page" };
+  if (normalized === "/report" || normalized.startsWith("/report/")) {
+    return { surface: "beta", feature: "issue_care" };
+  }
   if (normalized.startsWith("/waitlist")) return { surface: "waitlist" };
   if (normalized.startsWith("/download")) return { surface: "download" };
   if (normalized.startsWith("/docs")) return { surface: "docs" };
@@ -83,6 +101,10 @@ export const APP_SURFACE_LABELS: Record<AppSurface, string> = {
   checkout: "Checkout",
   beta_lounge: "Beta lounge",
   beta: "Beta program",
+  echo: "Echo",
+  inum: "Inum",
+  orwrd: "Orwrd",
+  mist: "Mist",
   waitlist: "Waitlist",
   download: "Download",
   docs: "Docs",
