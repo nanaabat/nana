@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EsiLogo } from "@/components/brand/EsiLogo";
-import { SignOutButton } from "@/components/auth/SignOutButton";
+import { RailProfileDock } from "@/components/layout/RailProfileDock";
 import { isAccountPath } from "@/lib/workspace/nav";
 
 const PRIMARY = [
-  { href: "/studio", label: "Chronicle", icon: "time", match: "studio" },
-  { href: "/projects", label: "Vault", icon: "vaults", match: "projects" },
-  { href: "/dashboard", label: "Portfolio", icon: "portfolio", match: "dashboard" },
-  { href: "/echo", label: "Models", icon: "models", match: "echo" },
-  { href: "/activity", label: "Dashboard", icon: "dash", match: "dash" },
+  { href: "/studio", label: "Chronicle", icon: "time", match: "studio", hint: "Time machine" },
+  { href: "/projects", label: "Vault", icon: "vaults", match: "projects", hint: "Public or private vaults" },
+  { href: "/dashboard", label: "Portfolio", icon: "portfolio", match: "dashboard", hint: "Profile, feed, post, search" },
+  { href: "/echo", label: "Models", icon: "models", match: "echo", hint: "Echo, Orwrd, Mist, Inum" },
+  { href: "/activity", label: "Dashboard", icon: "dash", match: "dash", hint: "Overview and settings" },
 ] as const;
 
 function RailIcon({ name }: { name: string }) {
@@ -82,22 +82,25 @@ function RailIcon({ name }: { name: string }) {
 function isActive(pathname: string, match: string): boolean {
   if (match === "studio") return pathname === "/studio" || pathname.startsWith("/studio/");
   if (match === "projects") return pathname === "/projects" || pathname.startsWith("/projects/");
-  if (match === "dashboard") return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  if (match === "dashboard") {
+    return (
+      pathname === "/dashboard" ||
+      pathname.startsWith("/dashboard/") ||
+      pathname === "/portfolio" ||
+      pathname.startsWith("/portfolio/")
+    );
+  }
   if (match === "dash") return isAccountPath(pathname);
   if (match === "echo") {
     return (
       pathname === "/echo" ||
       pathname.startsWith("/echo/") ||
+      pathname.startsWith("/models/") ||
       pathname === "/connect/rhino" ||
       pathname === "/get-ooo"
     );
   }
   return false;
-}
-
-function initialFor(name: string, email: string): string {
-  const source = (name || email || "E").trim();
-  return source.charAt(0).toUpperCase() || "E";
 }
 
 type WorkspaceRailProps = {
@@ -117,14 +120,10 @@ export function WorkspaceRail({
   userName,
   userEmail,
   planLabel,
-  appVersion,
   isAdmin = false,
   isBetaEngineer = false,
 }: WorkspaceRailProps) {
   const pathname = usePathname() ?? "/studio";
-  const accountActive = isAccountPath(pathname);
-  const displayName = userName || userEmail;
-  const initial = initialFor(userName, userEmail);
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
@@ -141,6 +140,7 @@ export function WorkspaceRail({
               href={item.href}
               className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
               aria-current={active ? "page" : undefined}
+              title={item.hint}
             >
               <span className="esi-workspace__rail-icon">
                 <RailIcon name={item.icon} />
@@ -161,6 +161,7 @@ export function WorkspaceRail({
               pathname.startsWith("/beta-lounge") ? " is-active" : ""
             }`}
             aria-current={pathname.startsWith("/beta-lounge") ? "page" : undefined}
+            title="Beta Lounge"
           >
             <span className="esi-workspace__rail-icon">
               <RailIcon name="beta" />
@@ -178,6 +179,7 @@ export function WorkspaceRail({
             aria-current={
               pathname.startsWith("/admin") || pathname.startsWith("/team-chat") ? "page" : undefined
             }
+            title="Admin OS"
           >
             <span className="esi-workspace__rail-icon">
               <RailIcon name="analytics" />
@@ -188,32 +190,12 @@ export function WorkspaceRail({
       </nav>
 
       <div className="esi-workspace__rail-footer">
-        <Link
-          href="/activity"
-          className={`esi-workspace__rail-user-card${accountActive ? " is-active" : ""}`}
-          aria-current={accountActive ? "page" : undefined}
-        >
-          <span className="esi-workspace__rail-avatar" aria-hidden>
-            {initial}
-          </span>
-          <span className="esi-workspace__rail-user">
-            <span className="esi-workspace__rail-user-name">{displayName}</span>
-            <span className="esi-workspace__rail-user-meta">
-              <span>v{appVersion}</span>
-              <span aria-hidden>·</span>
-              <span>{planLabel}</span>
-              {isAdmin ? (
-                <>
-                  <span aria-hidden>·</span>
-                  <span className="esi-workspace__rail-admin">Admin</span>
-                </>
-              ) : null}
-            </span>
-          </span>
-        </Link>
-        <div className="esi-workspace__rail-meta">
-          <SignOutButton />
-        </div>
+        <RailProfileDock
+          userName={userName}
+          userEmail={userEmail}
+          planLabel={planLabel}
+          isAdmin={isAdmin}
+        />
       </div>
     </aside>
   );
