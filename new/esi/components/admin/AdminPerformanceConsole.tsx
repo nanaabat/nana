@@ -8,6 +8,7 @@ import type { PerformanceCycle, PerformanceReview } from "@/lib/db/performance";
 import {
   SUBJECT_FRAMEWORKS,
   TESTER_DISCOUNT_LADDER,
+  TESTER_DISCOUNT_LADDER_VERSION,
   PERFORMANCE_LAWS_GLOBAL,
   bandLabel,
   discountForBand,
@@ -34,6 +35,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
   const [reviews, setReviews] = useState<PerformanceReview[]>([]);
   const [laws, setLaws] = useState(PERFORMANCE_LAWS_GLOBAL);
   const [ladder, setLadder] = useState(TESTER_DISCOUNT_LADDER);
+  const [ladderVersion, setLadderVersion] = useState(TESTER_DISCOUNT_LADDER_VERSION);
   const [frameworks, setFrameworks] =
     useState<Record<PerformanceSubjectKind, SubjectFramework>>(SUBJECT_FRAMEWORKS);
   const [loading, setLoading] = useState(true);
@@ -50,6 +52,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
   const [checklist, setChecklist] = useState<Record<string, boolean>>({});
   const [submission, setSubmission] = useState<Record<string, string>>({});
   const [calibrated, setCalibrated] = useState(false);
+  const [calibratedBy, setCalibratedBy] = useState("");
 
   const framework = frameworks[panel];
 
@@ -67,6 +70,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
       if (data.frameworks) setFrameworks(data.frameworks);
       if (data.laws) setLaws(data.laws);
       if (data.discount_ladder) setLadder(data.discount_ladder);
+      if (typeof data.ladder_version === "string") setLadderVersion(data.ladder_version);
       setCycles((data.cycles as PerformanceCycle[]) ?? []);
       setCycleId((data.active_cycle_id as string | null) ?? null);
       setReviews((data.reviews as PerformanceReview[]) ?? []);
@@ -99,10 +103,10 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
       sub[p.id] = submission[p.id] ?? "";
     }
     setSubmission(sub);
-    // reset subject fields when switching lens
     setSubjectKey("");
     setSubjectLabel("");
     setCalibrated(false);
+    setCalibratedBy("");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional panel switch reset
   }, [panel]);
 
@@ -174,6 +178,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
           checklist,
           submission,
           calibrated,
+          calibrated_by: calibrated ? calibratedBy : null,
           record_discount: recordDiscount && panel === "tester",
         }),
       });
@@ -197,6 +202,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
     setChecklist(r.checklist ?? {});
     setSubmission(r.submission ?? {});
     setCalibrated(r.calibrated);
+    setCalibratedBy(r.calibrated_by ?? "");
   }
 
   const discount = discountForBand(band);
@@ -229,20 +235,20 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
       ) : null}
 
       <section className="esi-admin__panel" style={{ margin: "0 1.25rem 1rem", padding: "1.15rem" }}>
-        <p className="esi-admin__panel-title">Laws (company-wide)</p>
+        <p className="esi-admin__panel-title">How Esi runs reviews</p>
         <p className="esi-admin__lede">
-          Patterns adapted from Google OKRs / calibration, Meta narratives, Amazon written
-          principles, Tesla output urgency — rewritten for Esi.
+          Open a cycle → write the packet → mark checklist → second reader calibrates → rewards
+          follow the published ladder ({ladderVersion}). Bands stay provisional until calibrated.
         </p>
-        <ul style={{ margin: "0.75rem 0 0", paddingLeft: 18 }}>
+        <ol style={{ margin: "0.75rem 0 0", paddingLeft: 18 }}>
           {laws.map((law) => (
             <li key={law.id} style={{ marginBottom: 8 }}>
               <strong>{law.title}</strong>{" "}
-              <span style={{ opacity: 0.55, fontSize: 12 }}>({law.sourceHint})</span>
+              <span style={{ opacity: 0.55, fontSize: 12 }}>· {law.practice}</span>
               <div style={{ fontSize: 14, opacity: 0.85 }}>{law.body}</div>
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
 
       <section className="esi-admin__panel" style={{ margin: "0 1.25rem 1rem", padding: "1.15rem" }}>
@@ -358,7 +364,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
           {framework.laws.map((law) => (
             <li key={law.id} style={{ marginBottom: 6 }}>
               <strong>{law.title}</strong>{" "}
-              <span style={{ opacity: 0.55, fontSize: 12 }}>({law.sourceHint})</span>
+              <span style={{ opacity: 0.55, fontSize: 12 }}>· {law.practice}</span>
               <div style={{ fontSize: 14 }}>{law.body}</div>
             </li>
           ))}
@@ -366,7 +372,9 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
 
         {panel === "tester" ? (
           <div style={{ marginTop: 14 }}>
-            <p className="esi-admin__panel-note">Future discount ladder (not live Stripe yet)</p>
+            <p className="esi-admin__panel-note">
+              Published discount ladder · {ladderVersion} (not live Stripe yet)
+            </p>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 8 }}>
               <thead>
                 <tr style={{ textAlign: "left", opacity: 0.7 }}>
@@ -417,7 +425,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
             />
           </label>
           <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-            Band
+            Band {calibrated ? "" : "(provisional until calibrated)"}
             <select
               value={band}
               disabled={busy}
@@ -462,6 +470,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
           {framework.submissionPrompts.map((p) => (
             <label key={p.id} style={{ display: "grid", gap: 4, fontSize: 13 }}>
               {p.label}
+              {p.required ? " *" : ""}
               <textarea
                 rows={3}
                 value={submission[p.id] ?? ""}
@@ -481,8 +490,19 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
               disabled={busy}
               onChange={(e) => setCalibrated(e.target.checked)}
             />
-            Calibrated (second reader)
+            Calibrated — band sticks (requires second reader)
           </label>
+          {calibrated ? (
+            <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+              Second reader email *
+              <input
+                value={calibratedBy}
+                placeholder="peer-admin@tryesi.com"
+                disabled={busy}
+                onChange={(e) => setCalibratedBy(e.target.value)}
+              />
+            </label>
+          ) : null}
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <button
@@ -497,7 +517,7 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
               <button
                 type="button"
                 className="esi-admin__refresh"
-                disabled={busy || loading}
+                disabled={busy || loading || !calibrated}
                 onClick={() => void saveReview(true)}
               >
                 Save + record discount entitlement
@@ -532,7 +552,9 @@ export function AdminPerformanceConsole({ adminEmail }: Props) {
                 <span style={{ fontSize: 12 }}>
                   {r.band ? bandLabel(r.band) : "—"}
                   {r.discount_percent != null ? ` · ${r.discount_percent}%` : ""}
-                  {r.calibrated ? " · calibrated" : ""}
+                  {r.calibrated
+                    ? ` · calibrated${r.calibrated_by ? ` by ${r.calibrated_by}` : ""}`
+                    : " · provisional"}
                 </span>
                 <button
                   type="button"

@@ -3,8 +3,10 @@ import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   SUBJECT_FRAMEWORKS,
   TESTER_DISCOUNT_LADDER,
+  TESTER_DISCOUNT_LADDER_VERSION,
   PERFORMANCE_LAWS_GLOBAL,
   deriveTesterBand,
+  validateReviewPacket,
   type PerformanceBand,
   type PerformanceSubjectKind,
 } from "@/lib/performance/frameworks";
@@ -58,6 +60,7 @@ export async function GET(request: Request) {
     frameworks: SUBJECT_FRAMEWORKS,
     laws: PERFORMANCE_LAWS_GLOBAL,
     discount_ladder: TESTER_DISCOUNT_LADDER,
+    ladder_version: TESTER_DISCOUNT_LADDER_VERSION,
     cycles,
     active_cycle_id: active?.id ?? null,
     reviews,
@@ -84,6 +87,7 @@ export async function POST(request: Request) {
     checklist?: Record<string, boolean>;
     submission?: Record<string, string>;
     calibrated?: boolean;
+    calibrated_by?: string | null;
     record_discount?: boolean;
     care_stage?: string | null;
     reports_this_week?: number;
@@ -154,6 +158,21 @@ export async function POST(request: Request) {
         : bandRaw === null
           ? null
           : undefined;
+    const issues = validateReviewPacket({
+      kind,
+      submission: body.submission,
+      checklist: body.checklist,
+      calibrated: Boolean(body.calibrated),
+      calibratedBy: body.calibrated_by,
+      actorEmail: admin.email,
+      recordTesterDiscount: Boolean(body.record_discount),
+    });
+    if (issues.length) {
+      return jsonError(request, 400, {
+        code: issues[0]!.code,
+        message: issues.map((i) => i.message).join(" "),
+      });
+    }
     const review = await upsertPerformanceReview({
       cycleId,
       subjectKind: kind,
@@ -163,6 +182,7 @@ export async function POST(request: Request) {
       checklist: body.checklist,
       submission: body.submission,
       calibrated: body.calibrated,
+      calibratedBy: body.calibrated_by,
       actor: admin.email,
       recordTesterDiscount: Boolean(body.record_discount),
     });

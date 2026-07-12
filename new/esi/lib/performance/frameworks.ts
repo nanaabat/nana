@@ -1,14 +1,6 @@
 /**
- * Esi Performance frameworks — laws, checklists, bands.
- *
- * Inspired by (not copied from) how large companies evaluate people:
- * - Google: OKRs + calibration + impact over activity
- * - Meta: written narratives + peer signal + stack-rank discipline historically
- * - Amazon: Leadership Principles as a shared rubric + narrative packets
- * - Tesla: first-principles outputs, hard shipping targets, urgency
- *
- * Esi adapts those patterns to five lenses: employees, testers (+ future discount),
- * founders, advisors, and a VC diligence checklist.
+ * Esi Performance operating system — laws, packets, calibration, reward ladder.
+ * Rubrics and copy are Esi-owned. Ladder version lives in git + entitlements.
  */
 
 export type PerformanceSubjectKind =
@@ -31,10 +23,12 @@ export type ChecklistItemDef = {
   required?: boolean;
 };
 
+/** Which Esi system backs this law (shown in Admin — never external brands). */
 export type PerformanceLaw = {
   id: string;
   title: string;
-  sourceHint: string;
+  /** Short tag for the workflow that enforces it. */
+  practice: string;
   body: string;
 };
 
@@ -44,10 +38,12 @@ export type SubjectFramework = {
   blurb: string;
   laws: PerformanceLaw[];
   checklist: ChecklistItemDef[];
-  submissionPrompts: { id: string; label: string; hint: string }[];
+  submissionPrompts: { id: string; label: string; hint: string; required?: boolean }[];
 };
 
-/** Future paid-product discount ladder for beta testers (entitlement, not live Stripe coupons yet). */
+/** Published reward ladder for testers. Bump this when rules change. */
+export const TESTER_DISCOUNT_LADDER_VERSION = "2026-07-v1";
+
 export type TesterDiscountTier = {
   band: PerformanceBand;
   discountPercent: number;
@@ -86,31 +82,31 @@ export const PERFORMANCE_LAWS_GLOBAL: PerformanceLaw[] = [
   {
     id: "impact-over-activity",
     title: "Impact over activity",
-    sourceHint: "Google / Meta",
+    practice: "Outcomes packet",
     body: "Count outcomes that changed the product or company — not meetings attended or tickets touched without signal.",
   },
   {
     id: "written-evidence",
     title: "Written evidence",
-    sourceHint: "Amazon narratives",
+    practice: "Cycle packet",
     body: "Every cycle needs a short written packet: what shipped, what failed, what you will do next. Calibrate from text + data, not vibes alone.",
   },
   {
     id: "calibrate",
     title: "Calibrate before labels stick",
-    sourceHint: "Google / Meta",
-    body: "Bands are provisional until a second reader (founder or peer admin) checks for inflation and unfairness.",
+    practice: "Second reader",
+    body: "Performance bands are provisional until a second reader (founder or peer admin) checks for inflation and unfairness.",
   },
   {
     id: "first-principles-outputs",
     title: "First-principles outputs",
-    sourceHint: "Tesla",
+    practice: "Hard artifacts",
     body: "Prefer hard artifacts: shipped code, reproducible bugs, signed agreements, closed raises — over status theater.",
   },
   {
     id: "no-surprise-rewards",
     title: "No surprise rewards",
-    sourceHint: "Esi",
+    practice: `Ladder ${TESTER_DISCOUNT_LADDER_VERSION}`,
     body: "Tester discounts and employee outcomes must map to a published ladder. If we change the ladder, we version it and tell people.",
   },
 ];
@@ -119,18 +115,19 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
   employee: {
     kind: "employee",
     label: "Employees & contractors",
-    blurb: "OKR + principle rubric + written narrative. Links to People directory.",
+    blurb:
+      "Few owned objectives, written packet, checklist, then second-reader calibration. Links to People directory.",
     laws: [
       {
-        id: "emp-okr",
+        id: "emp-objectives",
         title: "Objectives are few and owned",
-        sourceHint: "Google OKRs",
+        practice: "Goals",
         body: "1–3 objectives per cycle. Key results must be measurable without a meeting.",
       },
       {
         id: "emp-scope",
         title: "Scope matches level",
-        sourceHint: "Meta leveling",
+        practice: "Role lens",
         body: "Judge relative to role: IC craft depth vs lead coordination. Do not punish ICs for missing org-wide KPIs they do not own.",
       },
     ],
@@ -169,17 +166,20 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
       {
         id: "shipped",
         label: "What shipped",
-        hint: "Links to PRs, designs, launches.",
+        hint: "Links to PRs, designs, launches — outcomes, not activity lists.",
+        required: true,
       },
       {
         id: "missed",
         label: "What missed",
         hint: "Honest misses — no blame theater.",
+        required: true,
       },
       {
         id: "next",
         label: "Next cycle bet",
         hint: "One clear bet.",
+        required: true,
       },
     ],
   },
@@ -187,19 +187,19 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
     kind: "tester",
     label: "Testers",
     blurb:
-      "Engagement + report quality + hours → performance band → future discount entitlement.",
+      "Engagement + report quality + hours → provisional band → calibration → published discount entitlement.",
     laws: [
       {
         id: "tester-signal",
         title: "Signal beats presence",
-        sourceHint: "Amazon / Esi",
+        practice: "Reports",
         body: "A reproducible bug or crisp UX write-up beats silent Zoom attendance.",
       },
       {
         id: "tester-ladder",
         title: "Discount follows the ladder",
-        sourceHint: "Esi",
-        body: "Bands map to TESTER_DISCOUNT_LADDER. Entitlements are recorded; Stripe coupons apply only when we launch GA offers in writing.",
+        practice: `Ladder ${TESTER_DISCOUNT_LADDER_VERSION}`,
+        body: "Bands map to the published tester ladder. Entitlements are recorded; pricing offers apply only when we confirm them in writing.",
       },
     ],
     checklist: [
@@ -230,7 +230,8 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
       {
         id: "best_catch",
         label: "Best catch this cycle",
-        hint: "Link to issue id.",
+        hint: "Link to issue id — hard artifact.",
+        required: true,
       },
       {
         id: "product_love",
@@ -242,25 +243,26 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
   founder: {
     kind: "founder",
     label: "Founders",
-    blurb: "Company OKRs, runway discipline, shipping cadence, fundraising readiness.",
+    blurb:
+      "Company objectives, runway glance, public ship log, hiring truth — same packet discipline as everyone else.",
     laws: [
       {
         id: "fnd-runway",
-        title: "Runway is a first-class KR",
-        sourceHint: "Tesla urgency + finance",
+        title: "Runway is a first-class result",
+        practice: "Finance",
         body: "Burn and cash decisions show up in the same packet as product.",
       },
       {
         id: "fnd-ship",
         title: "Ship cadence is public to the team",
-        sourceHint: "Meta / Google",
+        practice: "Ship log",
         body: "What landed this cycle is listed — no private mythology.",
       },
     ],
     checklist: [
       {
-        id: "company_okrs",
-        label: "Company OKRs current",
+        id: "company_objectives",
+        label: "Company objectives current",
         detail: "Posted and dated.",
         required: true,
       },
@@ -286,12 +288,14 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
       {
         id: "north_star",
         label: "North-star metric move",
-        hint: "What moved and why.",
+        hint: "What moved and why — outcome, not activity.",
+        required: true,
       },
       {
         id: "risk",
         label: "Top risk",
         hint: "One sentence.",
+        required: true,
       },
     ],
   },
@@ -303,7 +307,7 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
       {
         id: "adv-action",
         title: "Advice must convert",
-        sourceHint: "Amazon ownership",
+        practice: "Outcomes",
         body: "Score advisors on decisions unblocked and intros closed — not calendar density.",
       },
     ],
@@ -335,25 +339,26 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
       {
         id: "unblocked",
         label: "What you unblocked",
-        hint: "Decision or intro.",
+        hint: "Decision or intro — hard outcome.",
+        required: true,
       },
     ],
   },
   vc_lens: {
     kind: "vc_lens",
     label: "VC lens",
-    blurb: "What diligence looks for — map evidence from Finance, Growth, Testers, Legal.",
+    blurb: "Diligence checklist mapped to Finance, Growth, Testers, Legal evidence.",
     laws: [
       {
         id: "vc-retention",
         title: "Retention > vanity growth",
-        sourceHint: "Investor diligence",
+        practice: "Evidence",
         body: "Show who stays and why (tester engaged band, paid beta MRR quality).",
       },
       {
         id: "vc-team",
         title: "Team can execute",
-        sourceHint: "Investor diligence",
+        practice: "Calibration",
         body: "Founder packet + employee calibration prove the org can ship under constraint.",
       },
     ],
@@ -393,6 +398,7 @@ export const SUBJECT_FRAMEWORKS: Record<PerformanceSubjectKind, SubjectFramework
         id: "investor_one_pager",
         label: "Investor one-pager link",
         hint: "Internal doc URL.",
+        required: true,
       },
     ],
   },
@@ -442,4 +448,72 @@ export function deriveTesterBand(input: {
     return "developing";
   }
   return "needs_focus";
+}
+
+export type PacketValidationIssue = { code: string; message: string };
+
+/** Enforce written evidence + calibration before a band sticks or rewards record. */
+export function validateReviewPacket(input: {
+  kind: PerformanceSubjectKind;
+  submission?: Record<string, string> | null;
+  checklist?: Record<string, boolean> | null;
+  calibrated?: boolean;
+  calibratedBy?: string | null;
+  actorEmail?: string | null;
+  recordTesterDiscount?: boolean;
+}): PacketValidationIssue[] {
+  const fw = SUBJECT_FRAMEWORKS[input.kind];
+  const issues: PacketValidationIssue[] = [];
+  const submission = input.submission ?? {};
+  const checklist = input.checklist ?? {};
+  const locking = Boolean(input.calibrated) || Boolean(input.recordTesterDiscount);
+
+  if (!locking) return issues;
+
+  for (const prompt of fw.submissionPrompts) {
+    if (!prompt.required) continue;
+    if (!(submission[prompt.id] ?? "").trim()) {
+      issues.push({
+        code: "missing_written_evidence",
+        message: `Written packet incomplete: “${prompt.label}” is required before calibration.`,
+      });
+    }
+  }
+
+  for (const item of fw.checklist) {
+    if (!item.required || item.id === "calibrated") continue;
+    if (!checklist[item.id]) {
+      issues.push({
+        code: "checklist_incomplete",
+        message: `Checklist incomplete: “${item.label}” is required before calibration.`,
+      });
+    }
+  }
+
+  if (input.calibrated) {
+    const by = (input.calibratedBy ?? "").trim().toLowerCase();
+    if (!by || !by.includes("@")) {
+      issues.push({
+        code: "calibrator_required",
+        message: "Second reader email is required before a band sticks.",
+      });
+    } else if (
+      input.actorEmail &&
+      by === input.actorEmail.trim().toLowerCase()
+    ) {
+      issues.push({
+        code: "calibrator_must_differ",
+        message: "Second reader must be a different admin than the packet author.",
+      });
+    }
+  }
+
+  if (input.recordTesterDiscount && !input.calibrated) {
+    issues.push({
+      code: "discount_needs_calibration",
+      message: "Discount entitlements only record after second-reader calibration.",
+    });
+  }
+
+  return issues;
 }
