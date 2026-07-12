@@ -317,6 +317,10 @@
   color: var(--esi-on-accent);
 }
 
+.esi-portfolio-finance {
+  margin: 0 0 1.25rem;
+}
+
 @media (max-width: 720px) {
   .esi-portfolio__intro {
     flex-direction: column;

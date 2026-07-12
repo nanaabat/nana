@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { EchoCard } from "@/components/dashboard/EchoCard";
+import { AdminFinanceSummary } from "@/components/admin/AdminFinanceSummary";
 import { MomentComposer } from "@/components/feed/MomentComposer";
 import { PortfolioExperience } from "@/components/feed/PortfolioExperience";
 import { useWorkspaceData } from "@/hooks/useWorkspaceData";
@@ -11,7 +12,16 @@ import { DEFAULT_PUBLIC_PROFILE } from "@/lib/client/profile-store";
 import type { PublicPulseSummary } from "@/types/profile";
 import { useEffect, useState } from "react";
 
-export function PortfolioDashboard({ signedIn = false }: { signedIn?: boolean }) {
+export function PortfolioDashboard({
+  signedIn = false,
+  showCompanyFinance = false,
+  adminEmail,
+}: {
+  signedIn?: boolean;
+  /** Server-gated: admin with company_finance only. Never true for regular users. */
+  showCompanyFinance?: boolean;
+  adminEmail?: string;
+}) {
   const { projects, activityStats, activityTotal, activityDays } = useWorkspaceData();
   const { profile, privateProfile, publicUrl, apiMoments, postMoment, deleteMoment, meHandle } =
     useEsiProfile(projects);
@@ -76,6 +86,10 @@ export function PortfolioDashboard({ signedIn = false }: { signedIn?: boolean })
           </Link>
         </div>
       </div>
+
+      {showCompanyFinance && adminEmail ? (
+        <AdminFinanceSummary adminEmail={adminEmail} variant="dashboard" />
+      ) : null}
 
       <Suspense fallback={<EchoCard signedIn={signedIn} />}>
         <EchoCard signedIn={signedIn} />
