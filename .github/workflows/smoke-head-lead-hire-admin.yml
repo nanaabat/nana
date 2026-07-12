@@ -31,6 +31,13 @@ jobs:
       - name: Install deps
         run: npm ci --ignore-scripts
 
+      - name: Cleanup prior smoke residue
+        env:
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/cleanup-smoke-data.mjs
+
       - name: Run admin hire smoke
         env:
           SMOKE_BASE: ${{ inputs.base_url || 'https://tryesi.com' }}
@@ -40,3 +47,11 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
           ESI_ADMIN_EMAILS: ${{ secrets.ESI_MAIN_ESI_ADMIN_EMAILS }}
         run: node scripts/smoke-head-lead-hire-manual.mjs --admin --base "$SMOKE_BASE"
+
+      - name: Cleanup after smoke
+        if: always()
+        env:
+          SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESI_MAIN_NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ESI_MAIN_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/cleanup-smoke-data.mjs
