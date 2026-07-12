@@ -8,8 +8,12 @@
  *   node scripts/smoke-head-lead-hire-manual.mjs
  *   node scripts/smoke-head-lead-hire-manual.mjs --base https://tryesi.com
  *
- * Optional (full admin path — needs a logged-in admin session cookie):
+ * Optional (full admin path):
  *   SMOKE_ADMIN_COOKIE="sb-...=..." node scripts/smoke-head-lead-hire-manual.mjs --admin
+ *   SMOKE_ADMIN_BEARER="<access_token>" node scripts/smoke-head-lead-hire-manual.mjs --admin
+ *   Or mint bearer from service role:
+ *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... ESI_ADMIN_EMAILS=you@... \
+ *     node scripts/smoke-head-lead-hire-manual.mjs --admin
  */
 
 const args = process.argv.slice(2);
@@ -19,8 +23,46 @@ const BASE = (
   process.env.SMOKE_BASE ||
   "https://tryesi.com"
 ).replace(/\/$/, "");
-const WITH_ADMIN = args.includes("--admin") || process.env.SMOKE_ADMIN_COOKIE;
+const WITH_ADMIN = args.includes("--admin") || Boolean(process.env.SMOKE_ADMIN_COOKIE) || Boolean(process.env.SMOKE_ADMIN_BEARER) || Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 const ADMIN_COOKIE = process.env.SMOKE_ADMIN_COOKIE || "";
+let ADMIN_BEARER = process.env.SMOKE_ADMIN_BEARER || "";
+
+async function mintAdminBearerFromServiceRole() {
+  if (ADMIN_BEARER) return ADMIN_BEARER;
+  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const adminEmails = (process.env.ESI_ADMIN_EMAILS || "")
+    .split(/[,;\s]+/)
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  if (!url || !serviceKey || !adminEmails.length) return "";
+
+  const { createClient } = await import("@supabase/supabase-js");
+  const admin = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const email = adminEmails[0];
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: "magiclink",
+    email,
+  });
+  if (error || !data?.properties?.hashed_token) {
+    throw new Error(`generateLink failed: ${error?.message || "no hashed_token"}`);
+  }
+  const anon = createClient(
+    url,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || serviceKey,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const verified = await anon.auth.verifyOtp({
+    token_hash: data.properties.hashed_token,
+    type: "email",
+  });
+  if (verified.error || !verified.data.session?.access_token) {
+    throw new Error(`verifyOtp failed: ${verified.error?.message || "no session"}`);
+  }
+  return verified.data.session.access_token;
+}
 
 const results = [];
 
@@ -51,12 +93,25 @@ function adminHeaders(extra = {}) {
     Accept: "application/json",
     "Content-Type": "application/json",
     ...(ADMIN_COOKIE ? { Cookie: ADMIN_COOKIE } : {}),
+    ...(ADMIN_BEARER ? { Authorization: `Bearer ${ADMIN_BEARER}` } : {}),
     ...extra,
   };
 }
 
 console.log(`Head Lead hire manual smoke against ${BASE}`);
-console.log(WITH_ADMIN && ADMIN_COOKIE ? "Admin cookie: set" : "Admin cookie: none (auth gates only)");
+if (WITH_ADMIN) {
+  try {
+    ADMIN_BEARER = await mintAdminBearerFromServiceRole();
+  } catch (e) {
+    console.error("WARN mint admin bearer:", e instanceof Error ? e.message : e);
+  }
+}
+console.log(
+  ADMIN_COOKIE || ADMIN_BEARER
+    ? `Admin auth: ${ADMIN_COOKIE ? "cookie" : "bearer"}`
+    : "Admin auth: none (auth gates only)",
+);
+const hasAdminAuth = Boolean(ADMIN_COOKIE || ADMIN_BEARER);
 
 // --- Public pages ---
 for (const p of ["/beta-leads", "/legal/head-lead-agreement", "/legal/head-lead-sign"]) {
@@ -152,11 +207,11 @@ for (const p of ["/beta-leads", "/legal/head-lead-agreement", "/legal/head-lead-
       }),
     }),
   );
-  if (!ADMIN_COOKIE && (body.status === 401 || body.status === 403)) {
+  if (!hasAdminAuth && (body.status === 401 || body.status === 403)) {
     ok("send_agreement requires admin", String(body.status));
-  } else if (ADMIN_COOKIE && body.status === 404) {
+  } else if (hasAdminAuth && body.status === 404) {
     ok("send_agreement with admin (fake id → 404)", body.json?.code || "");
-  } else if (ADMIN_COOKIE && body.status >= 400) {
+  } else if (hasAdminAuth && body.status >= 400) {
     ok("send_agreement with admin (expected error)", `${body.status} ${body.json?.code || ""}`);
   } else fail("send_agreement auth gate", `${body.status} ${body.text.slice(0, 160)}`);
 }
@@ -247,7 +302,7 @@ if (held.error) {
 }
 
 // --- Optional admin path: send agreement @ $5, sign, verify pay on token ---
-if (ADMIN_COOKIE && applicationId) {
+if (hasAdminAuth && applicationId) {
   const send = await readJson(
     await fetch(`${BASE}/api/admin/head-lead-applications/${applicationId}`, {
       method: "POST",
@@ -317,12 +372,12 @@ if (ADMIN_COOKIE && applicationId) {
   } else {
     fail("admin send_agreement", `${send.status} ${send.text.slice(0, 280)}`);
   }
-} else if (WITH_ADMIN && !ADMIN_COOKIE) {
-  fail("admin path skipped", "set SMOKE_ADMIN_COOKIE to run send→sign→accept");
+} else if (WITH_ADMIN && !hasAdminAuth) {
+  fail("admin path skipped", "could not mint admin bearer / no SMOKE_ADMIN_COOKIE");
 } else {
   ok(
     "admin hire path skipped",
-    "set SMOKE_ADMIN_COOKIE + --admin to exercise send_agreement → sign → accept",
+    "set SMOKE_ADMIN_COOKIE / SMOKE_ADMIN_BEARER or service-role env + --admin",
   );
 }
 
