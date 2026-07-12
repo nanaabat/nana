@@ -61,9 +61,9 @@ export const joinBetaProgram = {
   betaRoleTitle: "Beta member",
   betaRoleBody:
     "Use Esi on real work so you never lose the line. Give feedback, collaborate easily, and help grow the community that makes design memory accessible for all.",
-  headLeadRoleTitle: "Paid Head Beta Lead",
+  headLeadRoleTitle: "Head Beta Lead — Get paid",
   headLeadRoleBody:
-    "Own a pod, bring designers in, and get paid for results. Grow the community that takes us one step closer to design for everyone.",
+    "Own a pod and get paid leading it. Recruit designers, coach your testers, and grow the community that takes us one step closer to design for everyone.",
   betaTestTitle: "When will you test?",
   betaTestLede:
     "Pick the weekly hours that work for you. Commit to at least one hour. More is better.",
@@ -108,15 +108,15 @@ export const joinBetaRoleDetails: Record<
     note: "Best if you want to use the product and help us ship, without running a pod.",
   },
   head_lead: {
-    title: "Paid Head Beta Lead",
+    title: "Head Beta Lead — Get paid",
     points: [
-      "This is the paid field role: you earn for people you bring and keep active.",
-      "Own a pod of up to 100 members and work directly with the founder.",
-      "Grow a community that collaborates across design — so people stop losing work and starting over.",
-      "Training week first, then you recruit, onboard, and coach.",
-      "You get paid for results. We cover the details when you are ready to start.",
+      "Own a pod and get paid leading it — recruit, onboard, and coach.",
+      "Get paid for the hours you log coaching your pod (details after screening).",
+      "Work directly with the founder. Pod of up to 100 members.",
+      "Training first, then you bring people in and keep them active.",
+      "Grow a community that collaborates across design — so work stops disappearing and restarting.",
     ],
-    note: "Best if you can reach studios and schools and want ownership of a pod.",
+    note: "Best if you can reach studios and schools and want to own a pod.",
   },
 };
 
@@ -141,17 +141,17 @@ export const betaMemberCommitment = {
 
 /** Commitment for Head Lead path (sell first). */
 export const headLeadJoinCommitment = {
-  title: "Esi Paid Head Beta Lead commitment",
+  title: "Esi Head Beta Lead commitment",
   summary:
-    "You are joining as a Paid Head Beta Lead. You own a pod, bring designers and studios into Esi, grow the community that makes collaboration and durable design memory possible, get paid for results, and work directly with the founder.",
+    "You are joining as a Head Beta Lead. You own a pod and get paid leading it: bring designers and studios into Esi, coach your testers, grow the community that makes durable design memory possible, and work directly with the founder.",
   pledges: [
     "Show up for your booked one-hour kickoff.",
-    "Complete training week so you can pitch, onboard, and run a pod.",
+    "Complete training so you can pitch, onboard, and run a pod.",
     "Recruit and coach the members you bring in.",
     "File weekly feedback from your pod.",
     "Represent Esi honestly on product status, fair use, and support.",
   ],
-  hoursNote: "Training week is intensive. After that you run your pod part-time at a pace we set together.",
+  hoursNote: "Training comes first. After that you run your pod part-time and get paid for hours you log.",
   payNote: "This is a paid role. You earn for the people you bring and keep active.",
   closing: "Reply to the commitment email if you need to change your kickoff time.",
 } as const;
