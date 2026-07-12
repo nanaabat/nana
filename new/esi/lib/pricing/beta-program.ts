@@ -19,7 +19,7 @@ export const betaProgramCopy = {
   calendarLede:
     "One-hour slots, 9am-9pm ET. Pick an open time with the Esi team. Choosing a time reserves it across our calendar while you finish applying.",
   betaDiscountNote:
-    "We may share early pricing offers with beta members before general availability. Details will be confirmed in writing if offered.",
+    "Beta performance can earn early pricing offers (see Admin → Performance tester ladder). Details are confirmed in writing before any discount is applied at checkout.",
   calendarBooked: "Time reserved. Finish and submit your application below.",
   calendarSelectedHint:
     "This time is held for you while you finish. If the hold expires or someone else confirms first, you will pick a new slot.",

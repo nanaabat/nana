@@ -14,7 +14,8 @@ export type AdminConsoleId =
   | "access"
   | "legal"
   | "rd"
-  | "studio";
+  | "studio"
+  | "performance";
 
 export type AdminConsoleStatus = "live" | "shell";
 
@@ -98,6 +99,16 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     status: "live",
     category: "people",
     accent: "#f472b6",
+  },
+  {
+    id: "performance",
+    path: "/admin/performance",
+    label: "Performance",
+    blurb: "Employees, testers (discount ladder), founders, advisors, VC lens",
+    capability: null,
+    status: "live",
+    category: "people",
+    accent: "#f59e0b",
   },
   {
     id: "issues",
@@ -213,6 +224,7 @@ export function redirectPathForLegacyTab(
   if (tab === "legal") return "/admin/legal";
   if (tab === "rd" || tab === "research") return "/admin/rd";
   if (tab === "studio") return "/admin/studio";
+  if (tab === "performance" || tab === "perf") return "/admin/performance";
   if (tab === "beta_program" || tab === "lead_pay" || tab === "beta" || tab === "host_calendar") {
     const p =
       panel ||
