@@ -9,6 +9,7 @@ import {
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { TestWindow } from "@/lib/beta/join-beta-program";
 import { verifyIssueFormToken } from "@/lib/issues/form-token";
+import { assertIssueCareWriteRateLimit } from "@/lib/issues/rate-limit";
 import { insertCheckin } from "@/lib/db/program-issues";
 import { isCheckinResponse } from "@/lib/issues/types";
 
@@ -55,6 +56,13 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  if (!assertIssueCareWriteRateLimit({ request, kind: "hours", ipMaxPerMinute: 30 })) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many requests — try again shortly",
+    });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -73,6 +81,21 @@ export async function PATCH(request: Request) {
     return jsonError(request, 403, {
       code: "email_mismatch",
       message: "Sign in with the same email as your report link",
+    });
+  }
+
+  if (
+    !assertIssueCareWriteRateLimit({
+      request,
+      kind: "hours",
+      email,
+      emailOnly: true,
+      emailMaxPerMinute: 15,
+    })
+  ) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many hour updates — try again shortly",
     });
   }
 
@@ -117,6 +140,13 @@ export async function PATCH(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!assertIssueCareWriteRateLimit({ request, kind: "checkin", ipMaxPerMinute: 20 })) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many check-ins — try again shortly",
+    });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -142,6 +172,21 @@ export async function POST(request: Request) {
     return jsonError(request, 401, {
       code: "auth_required",
       message: "Valid link or sign-in required",
+    });
+  }
+
+  if (
+    !assertIssueCareWriteRateLimit({
+      request,
+      kind: "checkin",
+      email,
+      emailOnly: true,
+      emailMaxPerMinute: 10,
+    })
+  ) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many check-ins for this email — try again shortly",
     });
   }
 

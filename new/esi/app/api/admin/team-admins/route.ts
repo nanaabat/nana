@@ -1,32 +1,53 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { accessProfileForSource } from "@/lib/admin/team-access";
+import {
+  accessProfileForSource,
+  type AdminCapability,
+} from "@/lib/admin/team-access";
 import { getAdminUserOrNull, isOgAdminEmail } from "@/lib/auth/require-admin";
+import { resolveAdminCapabilities } from "@/lib/auth/require-capability";
 import {
   addTeamAdminEmail,
   fetchTeamAdminRoster,
   removeTeamAdminEmail,
+  setTeamAdminCapabilities,
 } from "@/lib/db/team-admins";
 
-function rosterWithAccess(admins: Awaited<ReturnType<typeof fetchTeamAdminRoster>>) {
-  return admins.map((row) => ({
-    ...row,
-    access: accessProfileForSource(row.source),
-  }));
+async function rosterWithAccess(
+  admins: Awaited<ReturnType<typeof fetchTeamAdminRoster>>,
+) {
+  return Promise.all(
+    admins.map(async (row) => {
+      const capabilities = await resolveAdminCapabilities(row.email);
+      const base = accessProfileForSource(row.source);
+      return {
+        ...row,
+        access: {
+          ...base,
+          capabilities,
+          short: row.capabilities?.length
+            ? `Custom capabilities (${capabilities.length})`
+            : base.short,
+        },
+      };
+    }),
+  );
 }
 
 export async function GET(request: Request) {
   const admin = await getAdminUserOrNull();
-  if (!admin) {
+  if (!admin?.email) {
     return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
   }
 
   const roster = await fetchTeamAdminRoster();
+  const capabilities = await resolveAdminCapabilities(admin.email);
+  const base = accessProfileForSource(isOgAdminEmail(admin.email) ? "env" : "db");
   return jsonOk(request, {
-    admins: rosterWithAccess(roster),
+    admins: await rosterWithAccess(roster),
     viewer: {
       email: admin.email,
       is_og: isOgAdminEmail(admin.email),
-      access: accessProfileForSource(isOgAdminEmail(admin.email) ? "env" : "db"),
+      access: { ...base, capabilities },
     },
   });
 }
@@ -62,12 +83,67 @@ export async function POST(request: Request) {
           access: accessProfileForSource(row.source),
         },
       },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (e) {
     return jsonError(request, 400, {
       code: "add_failed",
       message: e instanceof Error ? e.message : "Could not add admin",
+    });
+  }
+}
+
+export async function PATCH(request: Request) {
+  const admin = await getAdminUserOrNull();
+  if (!admin?.email || !isOgAdminEmail(admin.email)) {
+    return jsonError(request, 403, {
+      code: "forbidden",
+      message: "Only OG admins can set team capabilities",
+    });
+  }
+
+  let body: { email?: string; capabilities?: string[] | null };
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
+  }
+
+  const email = body.email?.trim();
+  if (!email) {
+    return jsonError(request, 400, { code: "invalid_email", message: "Email required" });
+  }
+
+  const allowed = new Set<string>(accessProfileForSource("db").capabilities);
+  let caps: string[] | null = null;
+  if (body.capabilities != null) {
+    if (!Array.isArray(body.capabilities)) {
+      return jsonError(request, 400, {
+        code: "invalid_capabilities",
+        message: "capabilities must be an array or null",
+      });
+    }
+    caps = body.capabilities
+      .map((c) => String(c))
+      .filter((c) => allowed.has(c)) as AdminCapability[];
+  }
+
+  try {
+    const row = await setTeamAdminCapabilities(email, caps);
+    const capabilities = await resolveAdminCapabilities(row.email);
+    return jsonOk(request, {
+      admin: {
+        ...row,
+        access: {
+          ...accessProfileForSource("db"),
+          capabilities,
+        },
+      },
+    });
+  } catch (e) {
+    return jsonError(request, 400, {
+      code: "update_failed",
+      message: e instanceof Error ? e.message : "Could not update capabilities",
     });
   }
 }
@@ -84,7 +160,10 @@ export async function DELETE(request: Request) {
   const url = new URL(request.url);
   const email = url.searchParams.get("email")?.trim();
   if (!email) {
-    return jsonError(request, 400, { code: "invalid_email", message: "Email query param required" });
+    return jsonError(request, 400, {
+      code: "invalid_email",
+      message: "Email query param required",
+    });
   }
 
   try {

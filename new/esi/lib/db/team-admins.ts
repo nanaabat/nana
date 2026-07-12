@@ -6,6 +6,7 @@ export type TeamAdminRow = {
   source: "env" | "db";
   added_by: string | null;
   created_at: string | null;
+  capabilities: string[] | null;
 };
 
 function normalizeEmail(email: string): string | null {
@@ -52,28 +53,53 @@ export async function fetchTeamAdminRoster(): Promise<TeamAdminRow[]> {
     source: "env" as const,
     added_by: null,
     created_at: null,
+    capabilities: null,
   }));
 
   if (!admin) return roster;
 
   const { data, error } = await admin
     .from("esi_team_admins")
-    .select("email, added_by, created_at")
+    .select("email, added_by, created_at, capabilities")
     .order("created_at", { ascending: true });
 
   if (error) {
     if (isMissingTable(error.message)) return roster;
+    // capabilities column may be missing pre-migration
+    if (/capabilities/i.test(error.message)) {
+      const fallback = await admin
+        .from("esi_team_admins")
+        .select("email, added_by, created_at")
+        .order("created_at", { ascending: true });
+      if (fallback.error) throw new Error(fallback.error.message);
+      for (const row of fallback.data ?? []) {
+        const email = String(row.email).toLowerCase();
+        if (envSet.has(email)) continue;
+        roster.push({
+          email,
+          source: "db",
+          added_by: row.added_by ? String(row.added_by) : null,
+          created_at: String(row.created_at),
+          capabilities: null,
+        });
+      }
+      return roster;
+    }
     throw new Error(error.message);
   }
 
   for (const row of data ?? []) {
     const email = String(row.email).toLowerCase();
     if (envSet.has(email)) continue;
+    const caps = Array.isArray(row.capabilities)
+      ? (row.capabilities as string[])
+      : null;
     roster.push({
       email,
       source: "db",
       added_by: row.added_by ? String(row.added_by) : null,
       created_at: String(row.created_at),
+      capabilities: caps,
     });
   }
 
@@ -107,6 +133,56 @@ export async function addTeamAdminEmail(email: string, addedByUserId: string): P
     source: "db",
     added_by: data.added_by ? String(data.added_by) : null,
     created_at: String(data.created_at),
+    capabilities: null,
+  };
+}
+
+/** Capability override for a DB team admin, or null for defaults. */
+export async function getTeamAdminCapabilities(
+  email: string,
+): Promise<string[] | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("esi_team_admins")
+    .select("capabilities")
+    .eq("email", normalized)
+    .maybeSingle();
+  if (error || !data) return null;
+  return Array.isArray(data.capabilities) ? (data.capabilities as string[]) : null;
+}
+
+export async function setTeamAdminCapabilities(
+  email: string,
+  capabilities: string[] | null,
+): Promise<TeamAdminRow> {
+  const normalized = normalizeEmail(email);
+  if (!normalized) throw new Error("Invalid email");
+  if (parseAdminEmails().includes(normalized)) {
+    throw new Error("Cannot override OG admin capabilities via DB");
+  }
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
+
+  const { data, error } = await admin
+    .from("esi_team_admins")
+    .update({ capabilities })
+    .eq("email", normalized)
+    .select("email, added_by, created_at, capabilities")
+    .single();
+
+  if (error) throw new Error(error.message);
+
+  return {
+    email: String(data.email),
+    source: "db",
+    added_by: data.added_by ? String(data.added_by) : null,
+    created_at: String(data.created_at),
+    capabilities: Array.isArray(data.capabilities)
+      ? (data.capabilities as string[])
+      : null,
   };
 }
 
