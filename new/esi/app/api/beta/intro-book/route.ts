@@ -1,4 +1,6 @@
-import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { jsonError, jsonOk, getOrCreateRequestId } from "@/lib/api/http-error";
+import { withApiHandler } from "@/lib/api/with-api-handler";
+import { logBookingEvent } from "@/lib/api/log-api-failure";
 import { isBetaIntroSchedulerConfigured } from "@/lib/scheduling/beta-intro-config";
 import { holdSlot, releaseSlot } from "@/lib/scheduling/slot-service";
 
@@ -6,7 +8,7 @@ import { holdSlot, releaseSlot } from "@/lib/scheduling/slot-service";
  * Soft-hold (POST) / release (DELETE) for shared Slot Service.
  * /beta and /join-beta call this on pick so the slot disappears from every surface.
  */
-export async function POST(request: Request) {
+export const POST = withApiHandler("beta/intro-book", async (request) => {
   let body: {
     email?: string;
     startsAt?: string;
@@ -22,6 +24,8 @@ export async function POST(request: Request) {
 
   const email = body.email?.trim().toLowerCase();
   const startsAt = body.startsAt?.trim();
+  const requestId = getOrCreateRequestId(request);
+
   if (!email) {
     return jsonError(request, 400, { code: "email_required", message: "Email is required" });
   }
@@ -58,6 +62,13 @@ export async function POST(request: Request) {
     durationMinutes,
   });
   if (!result.ok) {
+    logBookingEvent({
+      route: "beta/intro-book",
+      event: "hold_rejected",
+      requestId,
+      code: result.reason,
+      extra: { bookingKind: kind },
+    });
     if (result.reason === "slot_unavailable") {
       return jsonError(request, 409, {
         code: "slot_unavailable",
@@ -73,6 +84,13 @@ export async function POST(request: Request) {
     });
   }
 
+  logBookingEvent({
+    route: "beta/intro-book",
+    event: "held",
+    requestId,
+    extra: { bookingId: result.booking.id, bookingKind: kind },
+  });
+
   return jsonOk(request, {
     booking: {
       id: result.booking.id,
@@ -83,9 +101,9 @@ export async function POST(request: Request) {
       holdExpiresAt: result.booking.holdExpiresAt,
     },
   });
-}
+});
 
-export async function DELETE(request: Request) {
+export const DELETE = withApiHandler("beta/intro-book:delete", async (request) => {
   let body: { bookingId?: string; email?: string };
   try {
     body = await request.json();
@@ -96,7 +114,10 @@ export async function DELETE(request: Request) {
   const bookingId = body.bookingId?.trim();
   const email = body.email?.trim().toLowerCase();
   if (!bookingId || !email) {
-    return jsonError(request, 400, { code: "invalid_request", message: "bookingId and email required" });
+    return jsonError(request, 400, {
+      code: "invalid_request",
+      message: "bookingId and email required",
+    });
   }
 
   const result = await releaseSlot({ bookingId, applicantEmail: email });
@@ -111,4 +132,4 @@ export async function DELETE(request: Request) {
   }
 
   return jsonOk(request, { ok: true });
-}
+});

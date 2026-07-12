@@ -16,18 +16,11 @@ export async function readApiJson<T extends Record<string, unknown> = Record<str
   }
 
   if (!res.ok) {
-    const fromBody =
-      data && typeof data === "object"
-        ? String(
-            (data as { error?: unknown; message?: unknown }).error ??
-              (data as { message?: unknown }).message ??
-              "",
-          ).trim()
-        : "";
-    const code =
-      data && typeof data === "object" && typeof (data as { code?: unknown }).code === "string"
-        ? String((data as unknown as { code: string }).code)
-        : undefined;
+    const body = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+    const fromBody = body
+      ? String(body.error ?? body.message ?? "").trim()
+      : "";
+    const code = typeof body?.code === "string" ? body.code : undefined;
 
     if (fromBody) {
       return { ok: false, status: res.status, error: fromBody, code };

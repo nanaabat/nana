@@ -1,4 +1,6 @@
-import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { jsonError, jsonOk, getOrCreateRequestId } from "@/lib/api/http-error";
+import { withApiHandler } from "@/lib/api/with-api-handler";
+import { logBookingEvent } from "@/lib/api/log-api-failure";
 import {
   attachSalesDemoBooking,
   getSalesInquiryByToken,
@@ -9,128 +11,146 @@ import { isResendConfigured } from "@/lib/email/resend";
 import { isContactSalesTopicId } from "@/lib/contact-sales/contact-sales-content";
 import { confirmSlotOnSubmit } from "@/lib/scheduling/slot-service";
 
-export async function POST(request: Request) {
+export const POST = withApiHandler("contact-sales/book", async (request) => {
+  let body: { token?: string; startsAt?: string; bookingId?: string };
   try {
-    let body: { token?: string; startsAt?: string; bookingId?: string };
-    try {
-      body = await request.json();
-    } catch {
-      return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
-    }
+    body = await request.json();
+  } catch {
+    return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
+  }
 
-    const token = body.token?.trim() ?? "";
-    const startsAt = body.startsAt?.trim() ?? "";
-    const bookingId = body.bookingId?.trim() ?? "";
+  const token = body.token?.trim() ?? "";
+  const startsAt = body.startsAt?.trim() ?? "";
+  const bookingId = body.bookingId?.trim() ?? "";
+  const requestId = getOrCreateRequestId(request);
 
-    if (!token || (!startsAt && !bookingId)) {
-      return jsonError(request, 400, {
-        code: "missing_fields",
-        message: "token and startsAt are required",
-      });
-    }
-
-    const inquiry = await getSalesInquiryByToken(token);
-    if (!inquiry) {
-      return jsonError(request, 404, { code: "not_found", message: "Inquiry not found" });
-    }
-
-    if (inquiry.status === "declined" || inquiry.status === "closed") {
-      return jsonError(request, 410, {
-        code: "inquiry_closed",
-        message: "This inquiry is no longer open for booking",
-      });
-    }
-
-    if (inquiry.booking_id || inquiry.status === "booked") {
-      return jsonError(request, 409, {
-        code: "already_booked",
-        message: "A demo is already booked for this inquiry",
-      });
-    }
-
-    const booked = await confirmSlotOnSubmit({
-      applicantEmail: inquiry.email,
-      bookingId: bookingId || null,
-      startsAt: startsAt || null,
-      bookingKind: "sales_demo",
-    });
-
-    if (!booked.ok) {
-      return jsonError(request, booked.reason === "not_configured" ? 503 : 409, {
-        code: booked.reason,
-        message:
-          booked.reason === "slot_unavailable"
-            ? "That time was just taken or the hold expired. Pick another open slot."
-            : booked.reason === "kickoff_required"
-              ? "Pick a time slot first."
-              : "Scheduling is not configured yet",
-      });
-    }
-
-    const attached = await attachSalesDemoBooking({
-      inquiryId: inquiry.id,
-      bookingId: booked.booking.id,
-    });
-    if (!attached.ok) {
-      console.error("[contact-sales/book] attach failed", attached.reason);
-      return jsonError(request, 502, {
-        code: "attach_failed",
-        message: "Booked the time but could not link it to your enquiry. Contact us.",
-      });
-    }
-
-    let inviteSent = false;
-    let adminNotified = false;
-    if (isResendConfigured()) {
-      const topic = isContactSalesTopicId(inquiry.topic) ? inquiry.topic : "other";
-      try {
-        const invite = await sendContactSalesDemoInvite({
-          email: inquiry.email,
-          company: inquiry.company,
-          topic,
-          startsAt: booked.booking.startsAt,
-          endsAt: booked.booking.endsAt,
-          bookingId: booked.booking.id,
-        });
-        inviteSent = invite.ok;
-        if (!invite.ok) {
-          console.error("[contact-sales/book] invite failed", invite.reason, invite.detail);
-        }
-      } catch (e) {
-        console.error("[contact-sales/book] invite threw", e);
-      }
-
-      try {
-        const admin = await sendBetaIntroBookingNotify({
-          applicantEmail: inquiry.email,
-          startsAt: booked.booking.startsAt,
-          endsAt: booked.booking.endsAt,
-          hostEmail: booked.booking.hostEmail,
-          bookingId: booked.booking.id,
-          kindLabel: "Sales demo",
-        });
-        adminNotified = admin.ok;
-        if (!admin.ok) {
-          console.error("[contact-sales/book] admin notify failed", admin.reason);
-        }
-      } catch (e) {
-        console.error("[contact-sales/book] admin notify threw", e);
-      }
-    }
-
-    return jsonOk(request, {
-      ok: true,
-      bookingId: booked.booking.id,
-      startsAt: booked.booking.startsAt,
-      endsAt: booked.booking.endsAt,
-      invite_sent: inviteSent,
-      admin_notified: adminNotified,
-    });
-  } catch (e) {
-    console.error("[contact-sales/book] unexpected", e);
-    return jsonError(request, 500, {
-      code: "server_error",
-      message: e instanceof Error ? e.message.slice(0, 200) : "Could not book that time",
+  if (!token || (!startsAt && !bookingId)) {
+    return jsonError(request, 400, {
+      code: "missing_fields",
+      message: "token and startsAt are required",
     });
   }
-}
+
+  const inquiry = await getSalesInquiryByToken(token);
+  if (!inquiry) {
+    return jsonError(request, 404, { code: "not_found", message: "Inquiry not found" });
+  }
+
+  if (inquiry.status === "declined" || inquiry.status === "closed") {
+    return jsonError(request, 410, {
+      code: "inquiry_closed",
+      message: "This inquiry is no longer open for booking",
+    });
+  }
+
+  if (inquiry.booking_id || inquiry.status === "booked") {
+    return jsonError(request, 409, {
+      code: "already_booked",
+      message: "A demo is already booked for this inquiry",
+    });
+  }
+
+  const booked = await confirmSlotOnSubmit({
+    applicantEmail: inquiry.email,
+    bookingId: bookingId || null,
+    startsAt: startsAt || null,
+    bookingKind: "sales_demo",
+  });
+
+  if (!booked.ok) {
+    logBookingEvent({
+      route: "contact-sales/book",
+      event: "confirm_rejected",
+      requestId,
+      code: booked.reason,
+      extra: { inquiryId: inquiry.id },
+    });
+    return jsonError(request, booked.reason === "not_configured" ? 503 : 409, {
+      code: booked.reason,
+      message:
+        booked.reason === "slot_unavailable"
+          ? "That time was just taken or the hold expired. Pick another open slot."
+          : booked.reason === "kickoff_required"
+            ? "Pick a time slot first."
+            : "Scheduling is not configured yet",
+    });
+  }
+
+  const attached = await attachSalesDemoBooking({
+    inquiryId: inquiry.id,
+    bookingId: booked.booking.id,
+  });
+  if (!attached.ok) {
+    logBookingEvent({
+      route: "contact-sales/book",
+      event: "attach_failed",
+      requestId,
+      code: attached.reason,
+      extra: { inquiryId: inquiry.id, bookingId: booked.booking.id },
+    });
+    return jsonError(request, 502, {
+      code: "attach_failed",
+      message: "Booked the time but could not link it to your enquiry. Contact us.",
+    });
+  }
+
+  let inviteSent = false;
+  let adminNotified = false;
+  if (isResendConfigured()) {
+    const topic = isContactSalesTopicId(inquiry.topic) ? inquiry.topic : "other";
+    try {
+      const invite = await sendContactSalesDemoInvite({
+        email: inquiry.email,
+        company: inquiry.company,
+        topic,
+        startsAt: booked.booking.startsAt,
+        endsAt: booked.booking.endsAt,
+        bookingId: booked.booking.id,
+      });
+      inviteSent = invite.ok;
+      if (!invite.ok) {
+        console.error("[contact-sales/book] invite failed", invite.reason, invite.detail);
+      }
+    } catch (e) {
+      console.error("[contact-sales/book] invite threw", e);
+    }
+
+    try {
+      const admin = await sendBetaIntroBookingNotify({
+        applicantEmail: inquiry.email,
+        startsAt: booked.booking.startsAt,
+        endsAt: booked.booking.endsAt,
+        hostEmail: booked.booking.hostEmail,
+        bookingId: booked.booking.id,
+        kindLabel: "Sales demo",
+      });
+      adminNotified = admin.ok;
+      if (!admin.ok) {
+        console.error("[contact-sales/book] admin notify failed", admin.reason);
+      }
+    } catch (e) {
+      console.error("[contact-sales/book] admin notify threw", e);
+    }
+  }
+
+  logBookingEvent({
+    route: "contact-sales/book",
+    event: "confirmed",
+    requestId,
+    extra: {
+      inquiryId: inquiry.id,
+      bookingId: booked.booking.id,
+      inviteSent,
+      adminNotified,
+    },
+  });
+
+  return jsonOk(request, {
+    ok: true,
+    bookingId: booked.booking.id,
+    startsAt: booked.booking.startsAt,
+    endsAt: booked.booking.endsAt,
+    invite_sent: inviteSent,
+    admin_notified: adminNotified,
+  });
+});
