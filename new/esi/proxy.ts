@@ -190,14 +190,15 @@ export async function proxy(request: NextRequest) {
       try {
         const { hasPendingDesktopExchange } = await import("@/lib/desktop/pending-exchange");
         if (await hasPendingDesktopExchange(normalized)) {
+          const {
+            DESKTOP_EXCHANGE_COOKIE,
+            desktopExchangeCookieOptions,
+            isDesktopExchangeCookieSecure,
+          } = await import("@/lib/desktop/exchange-cookie");
           response.cookies.set({
-            name: "esi_desktop_exchange_key_hash",
+            name: DESKTOP_EXCHANGE_COOKIE,
             value: normalized,
-            path: "/",
-            maxAge: 30 * 60,
-            sameSite: "lax",
-            secure: process.env.NODE_ENV === "production",
-            httpOnly: true,
+            ...desktopExchangeCookieOptions(isDesktopExchangeCookieSecure(request.url)),
           });
         }
       } catch {
@@ -265,9 +266,10 @@ export async function proxy(request: NextRequest) {
     if ((isLoginPage || isSignupPage) && isLoggedIn) {
       const desktopHash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
       if (desktopHash) {
-        const finalize = new URL("/api/desktop/auth/finalize", request.url);
-        finalize.searchParams.set("exchange_key_hash", desktopHash);
-        return NextResponse.redirect(finalize);
+        // Never auto-finalize; require explicit confirm on desktop-link (POST + cookie).
+        const link = new URL("/login/desktop-link", request.url);
+        link.searchParams.set("exchange_key_hash", desktopHash.trim().toLowerCase());
+        return NextResponse.redirect(link);
       }
       const after =
         request.nextUrl.searchParams.get("redirect")?.trim() ||

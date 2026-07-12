@@ -54,7 +54,7 @@ export function EsiAskPanel({ open, onClose, projectId = ESI_GLOBAL_VAULT_ID }: 
           Ask your project
         </h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          {OOO_MVP1_SHIP.label} on Esi AI over Chronicle ships later. Engine:{" "}
+          {OOO_MVP1_SHIP.label} · Chronicle AI is off by default (no LLM, tools, or RAG). Engine:{" "}
           <strong className="text-[var(--esi-text)]">{profileLabel}</strong>
         </p>
       </div>
@@ -71,8 +71,8 @@ export function EsiAskPanel({ open, onClose, projectId = ESI_GLOBAL_VAULT_ID }: 
           className="mt-2 w-full resize-none rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-sm text-[var(--esi-text-muted)] placeholder:text-[var(--esi-text-muted)]/70"
         />
         <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
-          Use the Time machine dial and Chronicle Timeline to travel history today. Ask will use the
-          same memory layer when AI ships.
+          Use the Time machine dial and Chronicle Timeline today. Ask over memory stays disabled until
+          prompt/data isolation and tool allowlists ship.
         </p>
       </div>
 

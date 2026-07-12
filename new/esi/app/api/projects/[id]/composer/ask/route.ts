@@ -2,6 +2,7 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { buildDesktopHelpReply } from "@/lib/composer/esi-local-ask";
 import { getProjectById } from "@/lib/db/projects";
+import { sanitizeUserPromptText } from "@/lib/security/chronicle-ai-guardrails";
 import {
   isProjectMemorySchemaRelatedError,
   projectMemorySchemaErrorUserMessage,
@@ -38,12 +39,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return jsonError(request, 400, { code: "bad_request", message: "Invalid JSON body" });
   }
 
-  const message = String(body?.message ?? "").trim();
-  if (!message) {
+  const sanitized = sanitizeUserPromptText(String(body?.message ?? ""));
+  if (!sanitized.text) {
     return jsonError(request, 400, { code: "bad_request", message: "Message is required" });
-  }
-  if (message.length > 12000) {
-    return jsonError(request, 400, { code: "bad_request", message: "Message is too long" });
   }
 
   try {
@@ -53,15 +51,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
 
     const oooLabel = String(body?.ooo_version ?? "auto").trim() || "auto";
+    const safeEcho =
+      sanitized.text.length > 280 ? `${sanitized.text.slice(0, 280)}…` : sanitized.text;
 
     const reply = buildDesktopHelpReply({
-      userMessage: message,
+      userMessage: safeEcho,
       projectTitle: project.title || projectId,
       projectId,
       oooVersionLabel: oooLabel,
     });
 
-    return jsonOk(request, { reply, kind: "desktop_help" as const });
+    return jsonOk(request, {
+      reply,
+      kind: "desktop_help" as const,
+      ai_enabled: false,
+    });
   } catch (e) {
     const raw = e instanceof Error ? e.message : "Composer ask failed";
     const messageOut = isProjectMemorySchemaRelatedError(raw)

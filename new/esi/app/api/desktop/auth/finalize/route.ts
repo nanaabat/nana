@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { env } from "@/config/env";
+import { checkLandingRateLimit, clientIpKey } from "@/lib/analytics/landing-security";
+import { DESKTOP_EXCHANGE_COOKIE } from "@/lib/desktop/exchange-cookie";
 import { finalizeDesktopAuthRequest } from "@/lib/desktop/finalize-desktop-auth";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
@@ -16,7 +18,7 @@ function normalizeOrigin(requestUrl: string): string {
 
 async function cookieMatchesHash(exchangeKeyHash: string): Promise<boolean> {
   const cookieStore = await cookies();
-  const raw = cookieStore.get("esi_desktop_exchange_key_hash")?.value ?? "";
+  const raw = cookieStore.get(DESKTOP_EXCHANGE_COOKIE)?.value ?? "";
   if (!raw) return false;
   let decoded = raw;
   try {
@@ -30,6 +32,11 @@ async function cookieMatchesHash(exchangeKeyHash: string): Promise<boolean> {
 type FinalizeInput = { exchange_key_hash?: string } | null;
 
 export async function POST(request: Request) {
+  const ip = clientIpKey(request);
+  if (!checkLandingRateLimit(`desktop-finalize:ip:${ip}`, 20)) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const body = (await request.json().catch(() => null)) as FinalizeInput;
   const exchangeKeyHash = body?.exchange_key_hash
     ? normalizeDesktopExchangeKeyHash(String(body.exchange_key_hash))
@@ -55,7 +62,7 @@ export async function POST(request: Request) {
   }
 
   const cookieStore = await cookies();
-  cookieStore.delete("esi_desktop_exchange_key_hash");
+  cookieStore.delete(DESKTOP_EXCHANGE_COOKIE);
 
   return NextResponse.json({ ok: true });
 }
