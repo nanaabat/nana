@@ -1,7 +1,10 @@
+/* In-house admin calendar — light surfaces (matches admin inbox). */
+
 .esi-admin-cal {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  color: #1a1a1a;
 }
 
 .esi-admin-cal__header {
@@ -33,6 +36,7 @@
 .esi-admin-cal__cursor-label {
   margin-left: 0.35rem;
   font-size: 0.95rem;
+  color: #1a1a1a;
 }
 
 .esi-admin-cal__layout {
@@ -50,85 +54,94 @@
 .esi-admin-cal__month {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
+  gap: 1px;
+  background: #d8d8d8;
+  border: 1px solid #c8c8c8;
+  border-radius: 12px;
   overflow: hidden;
 }
 
 .esi-admin-cal__dow {
-  padding: 0.45rem;
+  padding: 0.5rem;
   text-align: center;
   font-size: 0.7rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(245, 245, 247, 0.45);
-  background: rgba(0, 0, 0, 0.25);
+  color: #4a4a4a;
+  background: #efefef;
+  font-weight: 600;
 }
 
 .esi-admin-cal__cell {
-  min-height: 4.5rem;
-  padding: 0.4rem;
+  min-height: 4.75rem;
+  padding: 0.45rem;
   text-align: left;
-  background: rgba(12, 12, 14, 0.85);
+  background: #ffffff;
   border: 0;
-  color: inherit;
+  color: #1a1a1a;
   cursor: pointer;
 }
 
 .esi-admin-cal__cell:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: #f3f6fa;
 }
 
 .esi-admin-cal__cell.is-muted {
-  opacity: 0.4;
+  background: #f4f4f4;
+  color: #8a8a8a;
+}
+
+.esi-admin-cal__cell.is-muted .esi-admin-cal__cell-day {
+  color: #8a8a8a;
 }
 
 .esi-admin-cal__cell.is-today {
-  outline: 1px solid rgba(245, 245, 247, 0.35);
-  outline-offset: -1px;
+  background: #eef5ff;
+  box-shadow: inset 0 0 0 2px #3b82f6;
 }
 
 .esi-admin-cal__cell-day {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 650;
   margin-bottom: 0.35rem;
+  color: #111111;
 }
 
 .esi-admin-cal__dots {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 4px;
   align-items: center;
 }
 
 .esi-admin-cal__dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: #8ec8ff;
+  background: #2563eb;
 }
 
 .esi-admin-cal__dot.is-sales {
-  background: #f0c674;
+  background: #d97706;
 }
 
 .esi-admin-cal__dot.is-office {
-  background: #9ad6b5;
+  background: #059669;
 }
 
 .esi-admin-cal__dot.is-careers {
-  background: #d4a5ff;
+  background: #7c3aed;
 }
 
 .esi-admin-cal__dot.is-intro {
-  background: #8ec8ff;
+  background: #2563eb;
 }
 
 .esi-admin-cal__more {
-  font-size: 0.65rem;
-  color: rgba(245, 245, 247, 0.5);
+  font-size: 0.7rem;
+  color: #555555;
+  font-weight: 600;
 }
 
 .esi-admin-cal__week {
@@ -144,10 +157,10 @@
 }
 
 .esi-admin-cal__week-col {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: 0.5rem;
-  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid #d0d0d0;
+  border-radius: 12px;
+  padding: 0.55rem;
+  background: #ffffff;
   min-height: 8rem;
 }
 
@@ -155,11 +168,12 @@
   display: block;
   width: 100%;
   margin-bottom: 0.5rem;
-  padding: 0.25rem;
+  padding: 0.3rem;
   border: 0;
   background: transparent;
-  color: rgba(245, 245, 247, 0.85);
+  color: #1a1a1a;
   font-size: 0.8rem;
+  font-weight: 650;
   text-align: left;
   cursor: pointer;
 }
@@ -179,6 +193,8 @@
 .esi-admin-cal__section-title {
   margin: 0 0 0.75rem;
   font-size: 0.95rem;
+  color: #1a1a1a;
+  font-weight: 650;
 }
 
 .esi-admin-cal__agenda,
@@ -188,12 +204,16 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.45rem;
 }
 
 .esi-admin-cal__empty {
-  color: rgba(245, 245, 247, 0.45);
-  font-size: 0.85rem;
+  color: #555555;
+  font-size: 0.9rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px dashed #c8c8c8;
+  border-radius: 10px;
+  background: #fafafa;
 }
 
 .esi-admin-cal__event {
@@ -202,62 +222,66 @@
   gap: 0.15rem;
   width: 100%;
   text-align: left;
-  padding: 0.55rem 0.65rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
-  color: inherit;
+  padding: 0.6rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid #d4d4d4;
+  background: #ffffff;
+  color: #1a1a1a;
   cursor: pointer;
 }
 
 .esi-admin-cal__event.is-selected,
 .esi-admin-cal__event:hover {
-  border-color: rgba(245, 245, 247, 0.28);
-  background: rgba(255, 255, 255, 0.07);
+  border-color: #94a3b8;
+  background: #f8fafc;
 }
 
 .esi-admin-cal__event.is-sales {
-  border-left: 3px solid #f0c674;
+  border-left: 4px solid #d97706;
 }
 
 .esi-admin-cal__event.is-intro {
-  border-left: 3px solid #8ec8ff;
+  border-left: 4px solid #2563eb;
 }
 
 .esi-admin-cal__event.is-office {
-  border-left: 3px solid #9ad6b5;
+  border-left: 4px solid #059669;
 }
 
 .esi-admin-cal__event.is-careers {
-  border-left: 3px solid #d4a5ff;
+  border-left: 4px solid #7c3aed;
 }
 
 .esi-admin-cal__event-time {
   font-size: 0.75rem;
-  color: rgba(245, 245, 247, 0.55);
+  color: #4b5563;
+  font-weight: 600;
 }
 
 .esi-admin-cal__event-title {
-  font-size: 0.85rem;
+  font-size: 0.88rem;
+  color: #111111;
+  font-weight: 600;
 }
 
 .esi-admin-cal__event-host {
   font-size: 0.75rem;
-  color: rgba(245, 245, 247, 0.45);
+  color: #6b7280;
 }
 
 .esi-admin-cal__detail {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
+  border: 1px solid #d0d0d0;
+  border-radius: 12px;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.22);
+  background: #ffffff;
   min-height: 12rem;
+  color: #1a1a1a;
 }
 
 .esi-admin-cal__detail-meta {
   margin: 0 0 1rem;
   font-size: 0.85rem;
-  color: rgba(245, 245, 247, 0.7);
+  color: #4b5563;
   line-height: 1.45;
 }
 
@@ -265,6 +289,7 @@
   margin-bottom: 1rem;
   font-size: 0.85rem;
   line-height: 1.45;
+  color: #1a1a1a;
 }
 
 .esi-admin-cal__todo {
@@ -274,11 +299,18 @@
   font-size: 0.85rem;
   line-height: 1.35;
   cursor: pointer;
+  color: #1a1a1a;
 }
 
 .esi-admin-cal__notes {
   margin-top: 1rem;
   font-size: 0.85rem;
-  color: rgba(245, 245, 247, 0.65);
+  color: #4b5563;
   white-space: pre-wrap;
+}
+
+.esi-admin-cal__count {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: #4b5563;
 }
