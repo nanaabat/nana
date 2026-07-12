@@ -4,9 +4,7 @@ import { usePathname } from "next/navigation";
 import { OooSessionProvider } from "@/components/ooo/OooSessionProvider";
 import { AppShell } from "./AppShell";
 import {
-  ACCOUNT_TABS,
   WORK_TABS,
-  accountTabActive,
   metaForWorkspacePath,
   workTabActive,
 } from "@/lib/workspace/nav";
@@ -40,13 +38,7 @@ export function AppLayoutClient({
           label: tab.label,
           active: workTabActive(pathname, tab.href),
         }))
-      : meta.chromeMode === "account"
-        ? ACCOUNT_TABS.map((tab) => ({
-            href: tab.href,
-            label: tab.label,
-            active: accountTabActive(pathname, tab.href),
-          }))
-        : undefined;
+      : undefined;
 
   return (
     <OooSessionProvider>
@@ -63,7 +55,7 @@ export function AppLayoutClient({
         isBetaEngineer={isBetaEngineer}
         chromeMode={meta.chromeMode}
         sectionTabs={sectionTabs}
-        sectionTabsLabel={meta.chromeMode === "account" ? "Account" : "Work"}
+        sectionTabsLabel="Work"
       >
         {children}
       </AppShell>
