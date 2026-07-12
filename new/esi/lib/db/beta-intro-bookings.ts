@@ -34,6 +34,13 @@ function isActiveHold(row: { status: string; hold_expires_at?: string | null }, 
   return new Date(row.hold_expires_at).getTime() > nowMs;
 }
 
+/** Compare timestamptz strings even when one is `…Z` and the other is `…+00:00`. */
+function sameInstant(a: string, b: string): boolean {
+  const am = new Date(a).getTime();
+  const bm = new Date(b).getTime();
+  return Number.isFinite(am) && Number.isFinite(bm) && am === bm;
+}
+
 /** Confirmed bookings only (admin calendar, legacy callers). */
 export async function listConfirmedIntroBookings(
   from?: string
@@ -395,7 +402,7 @@ export async function upsertIntroHold(params: {
   // Same applicant already owns this start (hold or confirmed soft-reserve): refresh / reuse.
   const mine = existing.find(
     (b) =>
-      b.starts_at === startsIso &&
+      sameInstant(b.starts_at, startsIso) &&
       b.applicant_email.toLowerCase() === applicantEmail &&
       (b.status === "hold" || b.status === "confirmed"),
   );
@@ -607,7 +614,7 @@ export async function createIntroBooking(params: {
   // Same applicant already confirmed this slot on a prior submit attempt.
   const mineConfirmed = existing.find(
     (b) =>
-      b.starts_at === startsIso &&
+      sameInstant(b.starts_at, startsIso) &&
       b.applicant_email.toLowerCase() === applicantEmail &&
       b.status === "confirmed",
   );
@@ -616,7 +623,7 @@ export async function createIntroBooking(params: {
   // Promote own active hold at this time.
   const mineHold = existing.find(
     (b) =>
-      b.starts_at === startsIso &&
+      sameInstant(b.starts_at, startsIso) &&
       b.applicant_email.toLowerCase() === applicantEmail &&
       b.status === "hold",
   );
@@ -789,7 +796,7 @@ export async function createOfficeBooking(params: {
   if (!existing) return { ok: false, reason: "not_configured" };
 
   const startsIso = startsAt.toISOString();
-  if (existing.some((b) => b.starts_at === startsIso)) {
+  if (existing.some((b) => sameInstant(b.starts_at, startsIso))) {
     return { ok: false, reason: "slot_unavailable" };
   }
 

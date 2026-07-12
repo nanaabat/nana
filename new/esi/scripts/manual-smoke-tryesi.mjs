@@ -228,17 +228,17 @@ async function uiJoinBeta(page) {
   await slot.waitFor({ state: "visible", timeout: 20000 });
   await slot.click();
   await page.waitForTimeout(2500);
-  const booked = page.locator(".esi-beta-scheduler--booked, .esi-beta-program__booked");
-  const slotErr = await page.locator("#join [role='alert'], .esi-beta-scheduler .esi-beta-program__error").textContent().catch(() => "");
+  const booked = page.locator(".esi-beta-scheduler--booked").first();
+  const slotErr = await page.locator("#join [role='alert']").first().textContent().catch(() => "");
   if (!(await booked.count())) {
     record("UI join-beta slot hold", false, slotErr || "no booked state after pick");
     await page.screenshot({ path: path.join(__dirname, `smoke-join-slot-fail-${stamp}.png`), fullPage: true });
     return;
   }
-  record("UI join-beta slot hold", true, (await booked.textContent())?.trim()?.slice(0, 80) || "booked");
+  record("UI join-beta slot hold", true, ((await booked.textContent()) || "").trim().slice(0, 80) || "booked");
 
   // Role
-  await page.locator("button, [role='button']").filter({ hasText: /^Beta member$/i }).first().click();
+  await page.locator(".esi-join-beta__role").filter({ hasText: /Beta member/i }).first().click();
   await page.waitForTimeout(400);
 
   // Tools — click labels
@@ -246,25 +246,25 @@ async function uiJoinBeta(page) {
   await page.locator("label, button").filter({ hasText: /Dropbox/i }).first().click();
   await page.waitForTimeout(300);
 
-  // Invite: No
-  const noInvite = page.locator("button, label").filter({ hasText: /don.?t have|no invite|need an invite|No,/i }).first();
+  // Invite: No — request a beta code
+  const noInvite = page
+    .locator("#join button.esi-beta-program__choice, #join button")
+    .filter({ hasText: /request a beta code|No —/i })
+    .first();
   if (await noInvite.count()) {
     await noInvite.click();
   } else {
-    // try radio-like choices
-    await page.getByText(/I don.?t have/i).first().click().catch(() => undefined);
-    await page.getByRole("button", { name: /^No\b/i }).first().click().catch(() => undefined);
+    await page.getByRole("button", { name: /request a beta code/i }).click();
   }
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(600);
 
-  // Weekly test hour — pick first available window button after tools
-  const winBtn = page.locator("button").filter({ hasText: /\b(Mon|Tue|Wed|Thu|Fri)\b/i }).first();
+  // Weekly test hour — only in the test-windows step (not kickoff scheduler)
+  const winBtn = page
+    .locator(".esi-join-beta__day button")
+    .filter({ hasText: /^\s*\d{1,2}:\d{2}\s*(AM|PM)\s*$/i })
+    .first();
   if (await winBtn.count()) {
     await winBtn.click();
-  } else {
-    // hour chips
-    const chip = page.locator(".esi-beta-program__step.is-active button, #join button").filter({ hasText: /\d{1,2}:\d{2}/ }).nth(2);
-    if (await chip.count()) await chip.click();
   }
   await page.waitForTimeout(500);
 
@@ -294,12 +294,24 @@ async function uiHeadLead(page) {
   const email = `esi.smoke.ui.lead.${stamp}@example.com`;
   await page.goto(`${BASE}/beta-leads`, { waitUntil: "networkidle", timeout: 90000 });
   await page.locator("#apply").scrollIntoViewIfNeeded();
-  await page.locator("#apply input").nth(0).fill("Esi Smoke Lead");
+  await page.getByLabel(/full name/i).fill("Esi Smoke Lead").catch(async () => {
+    await page.locator("#apply input").nth(0).fill("Esi Smoke Lead");
+  });
   await page.locator("#apply input[type='email']").fill(email);
+  await page.getByLabel(/city|timezone/i).fill("New York, ET").catch(async () => {
+    await page.locator("#apply input").nth(2).fill("New York, ET");
+  });
   await page.waitForTimeout(1500);
-  const slot = page.locator("#apply button").filter({ hasText: /\d{1,2}:\d{2}/ }).first();
+  const slot = page.locator("#apply .esi-beta-scheduler button, #apply button").filter({ hasText: /^\s*\d{1,2}:\d{2}\s*(AM|PM)\s*$/i }).first();
   await slot.click({ timeout: 15000 });
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(2500);
+  const booked = page.locator("#apply .esi-beta-scheduler--booked").first();
+  if (!(await booked.count())) {
+    const hint = await page.locator("#apply [role='alert'], #apply .esi-head-lead-apply__hint").first().textContent().catch(() => "no hold");
+    record("UI head-lead slot hold", false, hint);
+    return;
+  }
+  record("UI head-lead slot hold", true, ((await booked.textContent()) || "").trim().slice(0, 60));
   const areas = page.locator("#apply textarea");
   await areas.nth(0).fill("Smoke why you — detailed enough for validation requirements here.");
   await areas.nth(1).fill("Smoke networks — studios, schools, and local design communities.");
@@ -343,8 +355,8 @@ async function uiCareers(page) {
   const pdfPath = path.join(__dirname, `smoke-ui-resume-${stamp}.pdf`);
   fs.writeFileSync(pdfPath, Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"));
 
+  await page.getByRole("textbox", { name: /Email \*/i }).fill(`esi.smoke.ui.job.${stamp}@example.com`);
   await page.locator('input[autocomplete="name"], .esi-careers-apply input').first().fill("Esi Smoke Career");
-  await page.locator('input[type="email"]').fill(`esi.smoke.ui.job.${stamp}@example.com`);
   await page.locator("textarea").first().fill("Smoke project note with enough detail for careers form validation.");
   // visa
   const visaSelect = page.locator("select").first();

@@ -190,6 +190,8 @@ export async function confirmSlotOnSubmit(params: {
       } else {
         await cancelIntroBooking({ bookingId, applicantEmail: email }).catch(() => undefined);
       }
+    } else if (existing.status === "cancelled" && startsAtRaw) {
+      // Stale client id after a re-hold — recover via startsAt below.
     }
   }
 
