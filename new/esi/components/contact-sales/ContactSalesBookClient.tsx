@@ -60,6 +60,7 @@ export function ContactSalesBookClient() {
           id?: string;
           startsAt?: string;
           endsAt?: string;
+          hostName?: string;
           hostEmail?: string;
         };
         message?: string;
@@ -84,7 +85,9 @@ export function ContactSalesBookClient() {
           id: parsed.data.booking.id ?? "",
           startsAt: parsed.data.booking.startsAt,
           endsAt: parsed.data.booking.endsAt ?? "",
-          hostEmail: parsed.data.booking.hostEmail ?? "",
+          hostName:
+            parsed.data.booking.hostName ??
+            (parsed.data.booking.hostEmail ? "Esi Team" : "Esi Team"),
         });
       }
     } catch {
@@ -128,7 +131,7 @@ export function ContactSalesBookClient() {
         id: parsed.data.bookingId ?? selection.id,
         startsAt: parsed.data.startsAt ?? selection.startsAt,
         endsAt: parsed.data.endsAt ?? selection.endsAt,
-        hostEmail: selection.hostEmail,
+        hostName: selection.hostName || "Esi Team",
       });
       setSelection(null);
     } catch {

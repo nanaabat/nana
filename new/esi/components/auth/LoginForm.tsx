@@ -99,7 +99,6 @@ export function LoginForm({
 }) {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
-  const desktopExchangeKeyHash = searchParams.get("desktop_exchange_key_hash");
 
   const [mounted, setMounted] = useState(false);
   const [callbackUrl, setCallbackUrl] = useState<string | null>(null);
@@ -142,20 +141,6 @@ export function LoginForm({
     );
   }, [mounted, isSignup]);
 
-  useEffect(() => {
-    if (!mounted) return;
-    if (!desktopExchangeKeyHash) return;
-
-    const maxAgeSeconds = 30 * 60;
-    const secure =
-      typeof window !== "undefined" && window.location.protocol === "https:"
-        ? "; Secure"
-        : "";
-    document.cookie = `esi_desktop_exchange_key_hash=${encodeURIComponent(
-      desktopExchangeKeyHash,
-    )}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax${secure}`;
-  }, [mounted, desktopExchangeKeyHash]);
-
   const configured =
     mounted &&
     Boolean(
@@ -186,7 +171,7 @@ export function LoginForm({
         email: email.trim(),
         options: {
           emailRedirectTo: callbackUrl,
-          // Login must not auto-create accounts — signup is the only entry.
+          // Login must not auto-create accounts: signup is the only entry.
           shouldCreateUser: isSignup,
         },
       });

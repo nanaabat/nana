@@ -9,7 +9,6 @@ import type { User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
-import { finalizeDesktopAuthRequest } from "@/lib/desktop/finalize-desktop-auth";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { ensureProfileForUser, getProfileByUserId } from "@/lib/db/profiles";
 import {
@@ -115,14 +114,11 @@ export async function GET(request: Request) {
 
         if (desktopExchangeKeyHash) {
           cookieStore.delete("esi_desktop_exchange_key_hash");
-
-          const fin = await finalizeDesktopAuthRequest(supabase, desktopExchangeKeyHash);
-          if (!fin.ok && fin.status !== 409) {
-            const normalized = normalizeDesktopExchangeKeyHash(desktopExchangeKeyHash);
-            return NextResponse.redirect(
-              `${origin}/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(normalized)}`,
-            );
-          }
+          // Require explicit confirm — do not auto-bind tokens from a stuffed cookie/query.
+          const normalized = normalizeDesktopExchangeKeyHash(desktopExchangeKeyHash);
+          return NextResponse.redirect(
+            `${origin}/login/desktop-link?exchange_key_hash=${encodeURIComponent(normalized)}`,
+          );
         }
 
         await clearLoginNextCookie();

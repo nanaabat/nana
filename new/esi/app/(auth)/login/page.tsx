@@ -12,6 +12,8 @@ import {
   resolveLoginDestination,
   sanitizeLoginNext,
 } from "@/lib/auth/login-next-cookie";
+import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
+import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
 
 /**
  * Sign-in page for returning members. New visitors: use /signup or /begin.
@@ -27,30 +29,35 @@ type LoginPageProps = {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const next = resolveLoginDestination(params.next, params.redirect);
-  const desktopExchangeKeyHash = params.desktop_exchange_key_hash ?? "";
+  const rawDesktopHash = params.desktop_exchange_key_hash ?? "";
+  const desktopExchangeKeyHash = rawDesktopHash
+    ? normalizeDesktopExchangeKeyHash(rawDesktopHash)
+    : "";
+  const pendingDesktop =
+    Boolean(desktopExchangeKeyHash) &&
+    (await hasPendingDesktopExchange(desktopExchangeKeyHash));
   const user = await getCurrentUser();
 
   if (user) {
-    if (desktopExchangeKeyHash) {
+    // Never auto-finalize from a query string (cookie-stuffing / phishing).
+    if (pendingDesktop) {
       redirect(
-        `/api/desktop/auth/finalize?exchange_key_hash=${encodeURIComponent(
-          desktopExchangeKeyHash,
-        )}`,
+        `/login/desktop-link?exchange_key_hash=${encodeURIComponent(desktopExchangeKeyHash)}`,
       );
     }
-
     redirect(next);
   }
 
   const safeNext = sanitizeLoginNext(params.next ?? params.redirect);
 
-  if (desktopExchangeKeyHash) {
+  if (pendingDesktop) {
     const cookieStore = await cookies();
     cookieStore.set("esi_desktop_exchange_key_hash", desktopExchangeKeyHash, {
       path: "/",
       maxAge: 30 * 60,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
+      httpOnly: true,
     });
   }
 
@@ -76,6 +83,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         >
           <LoginForm variant="login" returning={returning} authNext={safeNext ?? undefined} />
         </Suspense>
+        {pendingDesktop ? (
+          <p className="esi-auth__legal">
+            After you sign in, you’ll confirm linking this session to Esi Desktop.
+          </p>
+        ) : null}
         <p className="esi-auth__legal">
           By continuing, you agree to our{" "}
           <Link href="/legal/terms">Terms</Link> and{" "}

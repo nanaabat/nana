@@ -3,6 +3,7 @@ import { getSalesInquiryByToken } from "@/lib/db/sales-inquiries";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
 import { isBetaIntroSchedulerConfigured } from "@/lib/scheduling/beta-intro-config";
 import { listOpenSlots } from "@/lib/scheduling/slot-service";
+import { toPublicSlots } from "@/lib/scheduling/public-slot-view";
 
 export async function GET(request: Request) {
   if (!isBetaIntroSchedulerConfigured()) {
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
             id: booking.id,
             startsAt: booking.starts_at,
             endsAt: booking.ends_at,
-            hostEmail: booking.host_email,
+            hostName: "Esi Team",
           }
         : null,
     });
@@ -62,7 +63,7 @@ export async function GET(request: Request) {
     }
 
     return jsonOk(request, {
-      slots: open.slots,
+      slots: toPublicSlots(open.slots),
       inquiry: {
         id: inquiry.id,
         email: inquiry.email,

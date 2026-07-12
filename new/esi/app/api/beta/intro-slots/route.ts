@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { listOpenSlots } from "@/lib/scheduling/slot-service";
+import { toPublicSlots } from "@/lib/scheduling/public-slot-view";
 
 function parseNonNegInt(value: string | null, fallback: number): number {
   if (value == null || value === "") return fallback;
@@ -28,5 +29,5 @@ export async function GET(request: Request) {
     });
   }
 
-  return jsonOk(request, { slots: result.slots });
+  return jsonOk(request, { slots: toPublicSlots(result.slots) });
 }
