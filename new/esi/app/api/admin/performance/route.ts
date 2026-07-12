@@ -10,8 +10,12 @@ import {
 } from "@/lib/performance/frameworks";
 import {
   createPerformanceCycle,
+  deletePerformanceReview,
+  ensureDefaultPerformanceCycle,
   listPerformanceCycles,
   listReviewsForCycle,
+  listTesterDiscountEntitlements,
+  updatePerformanceCycleStatus,
   upsertPerformanceReview,
 } from "@/lib/db/performance";
 
@@ -37,11 +41,18 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const cycleId = url.searchParams.get("cycle_id")?.trim() || "";
 
-  const cycles = await listPerformanceCycles();
+  let cycles = await listPerformanceCycles();
+  if (!cycles.length) {
+    const created = await ensureDefaultPerformanceCycle(gate.admin.email);
+    if (created) cycles = [created];
+  }
   const active = cycleId
     ? cycles.find((c) => c.id === cycleId) ?? cycles[0] ?? null
-    : cycles[0] ?? null;
-  const reviews = active ? await listReviewsForCycle(active.id) : [];
+    : cycles.find((c) => c.status === "open") ?? cycles[0] ?? null;
+  const [reviews, entitlements] = await Promise.all([
+    active ? listReviewsForCycle(active.id) : Promise.resolve([]),
+    listTesterDiscountEntitlements(),
+  ]);
 
   return jsonOk(request, {
     frameworks: SUBJECT_FRAMEWORKS,
@@ -50,6 +61,7 @@ export async function GET(request: Request) {
     cycles,
     active_cycle_id: active?.id ?? null,
     reviews,
+    entitlements,
   });
 }
 
@@ -77,6 +89,8 @@ export async function POST(request: Request) {
     reports_this_week?: number;
     hours_logged_minutes_7d?: number;
     open_count?: number;
+    status?: string;
+    id?: string;
   };
   try {
     body = await request.json();
@@ -159,6 +173,40 @@ export async function POST(request: Request) {
       });
     }
     return jsonOk(request, { ok: true, review });
+  }
+
+  if (action === "set_cycle_status") {
+    const id = body.cycle_id?.trim() || "";
+    const status = body.status as "open" | "calibrating" | "closed" | undefined;
+    if (!id || !status || !["open", "calibrating", "closed"].includes(status)) {
+      return jsonError(request, 400, {
+        code: "invalid_status",
+        message: "cycle_id and status required",
+      });
+    }
+    const cycle = await updatePerformanceCycleStatus({ id, status });
+    if (!cycle) {
+      return jsonError(request, 502, {
+        code: "status_failed",
+        message: "Could not update cycle",
+      });
+    }
+    return jsonOk(request, { ok: true, cycle });
+  }
+
+  if (action === "delete_review") {
+    const id = typeof body.id === "string" ? body.id.trim() : "";
+    if (!id) {
+      return jsonError(request, 400, { code: "missing_id", message: "id required" });
+    }
+    const ok = await deletePerformanceReview(id);
+    if (!ok) {
+      return jsonError(request, 502, {
+        code: "delete_failed",
+        message: "Could not delete review",
+      });
+    }
+    return jsonOk(request, { ok: true });
   }
 
   return jsonError(request, 400, { code: "invalid_action", message: "Unknown action" });

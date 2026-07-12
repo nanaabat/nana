@@ -9,8 +9,11 @@ import type {
   PersonRow,
   PersonStatus,
 } from "@/lib/db/people";
+import type { PersonCompensation } from "@/lib/db/people-compensation";
+import { formatUsdFromCents } from "@/lib/db/people-compensation";
+import type { UsaEmploymentChecklistItem } from "@/lib/people/us-employment";
 
-type Panel = "directory" | "employees" | "contractors" | "detail";
+type Panel = "directory" | "employees" | "founders" | "contractors" | "detail";
 
 const STATUS_LABELS: Record<PersonStatus, string> = {
   offer_accepted: "Offer accepted",
@@ -26,6 +29,7 @@ const REL_LABELS: Record<PersonRelationship, string> = {
   contractor: "Contractor",
   intern: "Intern",
   advisor: "Advisor",
+  founder: "Founder",
 };
 
 export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
@@ -35,6 +39,17 @@ export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
   const [selected, setSelected] = useState<PersonRow | null>(null);
   const [onboarding, setOnboarding] = useState<PersonOnboardingItem[]>([]);
   const [events, setEvents] = useState<PersonEvent[]>([]);
+  const [compensation, setCompensation] = useState<PersonCompensation | null>(null);
+  const [usaTemplate, setUsaTemplate] = useState<UsaEmploymentChecklistItem[]>([]);
+  const [salaryUsd, setSalaryUsd] = useState("");
+  const [bonusPct, setBonusPct] = useState("");
+  const [equityPct, setEquityPct] = useState("");
+  const [workState, setWorkState] = useState("");
+  const [empClass, setEmpClass] = useState("w2");
+  const [equityType, setEquityType] = useState("none");
+  const [vestingMonths, setVestingMonths] = useState("48");
+  const [cliffMonths, setCliffMonths] = useState("12");
+  const [usaChecks, setUsaChecks] = useState<Record<string, boolean>>({});
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [busy, setBusy] = useState(false);
@@ -51,7 +66,13 @@ export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
   const loadList = useCallback(async () => {
     setError(null);
     const relationship =
-      panel === "employees" ? "employee" : panel === "contractors" ? "contractor" : "all";
+      panel === "employees"
+        ? "employee"
+        : panel === "founders"
+          ? "founder"
+          : panel === "contractors"
+            ? "contractor"
+            : "all";
     const params = new URLSearchParams();
     if (relationship !== "all") params.set("relationship", relationship);
     if (statusFilter !== "all") params.set("status", statusFilter);
@@ -78,6 +99,22 @@ export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
     setSelected(data.person);
     setOnboarding(data.onboarding ?? []);
     setEvents(data.events ?? []);
+    const comp = (data.compensation as PersonCompensation | null) ?? null;
+    setCompensation(comp);
+    setUsaTemplate((data.usa_checklist_template as UsaEmploymentChecklistItem[]) ?? []);
+    setSalaryUsd(
+      comp?.base_salary_cents != null ? String(Math.round(comp.base_salary_cents / 100)) : "",
+    );
+    setBonusPct(
+      comp?.bonus_target_percent != null ? String(comp.bonus_target_percent) : "",
+    );
+    setEquityPct(comp?.equity_percent != null ? String(comp.equity_percent) : "");
+    setWorkState(comp?.work_state ?? "");
+    setEmpClass(comp?.employment_class ?? "w2");
+    setEquityType(comp?.equity_type ?? "none");
+    setVestingMonths(String(comp?.vesting_months ?? 48));
+    setCliffMonths(String(comp?.cliff_months ?? 12));
+    setUsaChecks(comp?.usa_checklist ?? {});
     setPanel("detail");
   }, []);
 
@@ -88,11 +125,58 @@ export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
   const counts = useMemo(() => {
     const employees = people.filter((p) => p.relationship === "employee").length;
     const contractors = people.filter((p) => p.relationship === "contractor").length;
+    const founders = people.filter((p) => p.relationship === "founder").length;
     const onboardingN = people.filter((p) =>
       ["offer_accepted", "onboarding"].includes(p.status),
     ).length;
-    return { employees, contractors, onboardingN, total: people.length };
+    return { employees, contractors, founders, onboardingN, total: people.length };
   }, [people]);
+
+  async function saveCompensation() {
+    if (!selected) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const salaryNum = salaryUsd.trim() === "" ? null : Number(salaryUsd);
+      const bonusNum = bonusPct.trim() === "" ? null : Number(bonusPct);
+      const equityNum = equityPct.trim() === "" ? null : Number(equityPct);
+      const res = await fetch("/api/admin/people", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "upsert_compensation",
+          id: selected.id,
+          patch: {
+            employment_class: empClass,
+            work_country: "US",
+            work_state: workState.trim() || null,
+            base_salary_cents:
+              salaryNum == null || Number.isNaN(salaryNum)
+                ? null
+                : Math.round(salaryNum * 100),
+            bonus_target_percent:
+              bonusNum == null || Number.isNaN(bonusNum) ? null : bonusNum,
+            equity_type: equityType,
+            equity_percent:
+              equityNum == null || Number.isNaN(equityNum) ? null : equityNum,
+            vesting_months: Number(vestingMonths) || 48,
+            cliff_months: Number(cliffMonths) || 12,
+            usa_checklist: usaChecks,
+          },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message || "Could not save compensation");
+        return;
+      }
+      setCompensation(data.compensation);
+      setMsg("Compensation saved");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function syncHeadLeads() {
     setBusy(true);
@@ -205,6 +289,7 @@ export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
             [
               ["directory", "Directory"],
               ["employees", "Employees"],
+              ["founders", "Founders"],
               ["contractors", "Contractors"],
             ] as const
           ).map(([id, label]) => (
@@ -255,12 +340,14 @@ export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
 
       {panel !== "detail" ? (
         <p className="esi-admin__lede" style={{ marginBottom: "1rem" }}>
-          Company directory for employees and contractors. Head Leads sync here as contractors;
-          payouts stay under Beta program. Admin keys stay under Team access.
+          Company directory for employees, founders, contractors, and advisors. Compensation
+          (salary, bonus, equity) lives on each person and rolls into Finance. Head Leads sync as
+          contractors; payouts stay under Growth.
           {counts.total ? (
             <>
               {" "}
-              · {counts.total} shown · {counts.onboardingN} in onboarding
+              · {counts.total} shown · {counts.founders} founders · {counts.onboardingN} in
+              onboarding
             </>
           ) : null}
         </p>
@@ -383,6 +470,150 @@ export function AdminPeopleOps({ adminEmail }: { adminEmail: string }) {
             {selected.notes ? (
               <p style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>{selected.notes}</p>
             ) : null}
+
+            <div style={{ marginTop: 20 }}>
+              <p className="esi-admin__panel-title">US compensation &amp; equity</p>
+              <p className="esi-admin__lede" style={{ fontSize: 13 }}>
+                Salary, bonus target, equity vesting. Also rolls into Finance payroll view.
+                {compensation?.base_salary_cents != null
+                  ? ` Currently ${formatUsdFromCents(compensation.base_salary_cents)} base.`
+                  : ""}
+              </p>
+              <div
+                style={{
+                  display: "grid",
+                  gap: 8,
+                  maxWidth: 520,
+                  marginTop: 10,
+                }}
+              >
+                <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                  Employment class
+                  <select
+                    className="esi-admin__input"
+                    value={empClass}
+                    disabled={busy}
+                    onChange={(e) => setEmpClass(e.target.value)}
+                  >
+                    <option value="w2">W-2 employee</option>
+                    <option value="1099">1099 contractor</option>
+                    <option value="founder_equity">Founder (equity + optional draw)</option>
+                    <option value="advisor_equity">Advisor equity</option>
+                  </select>
+                </label>
+                <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                  Work state (US)
+                  <input
+                    className="esi-admin__input"
+                    value={workState}
+                    placeholder="CA"
+                    disabled={busy}
+                    onChange={(e) => setWorkState(e.target.value)}
+                  />
+                </label>
+                <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                  Base salary (USD / year)
+                  <input
+                    className="esi-admin__input"
+                    value={salaryUsd}
+                    placeholder="120000"
+                    disabled={busy}
+                    onChange={(e) => setSalaryUsd(e.target.value)}
+                  />
+                </label>
+                <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                  Bonus target (%)
+                  <input
+                    className="esi-admin__input"
+                    value={bonusPct}
+                    placeholder="10"
+                    disabled={busy}
+                    onChange={(e) => setBonusPct(e.target.value)}
+                  />
+                </label>
+                <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                  Equity type
+                  <select
+                    className="esi-admin__input"
+                    value={equityType}
+                    disabled={busy}
+                    onChange={(e) => setEquityType(e.target.value)}
+                  >
+                    <option value="none">None</option>
+                    <option value="options">Options</option>
+                    <option value="rsu">RSU</option>
+                    <option value="shares">Shares</option>
+                    <option value="percent">Ownership %</option>
+                  </select>
+                </label>
+                <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                  Equity % (fully diluted)
+                  <input
+                    className="esi-admin__input"
+                    value={equityPct}
+                    placeholder="1.5"
+                    disabled={busy}
+                    onChange={(e) => setEquityPct(e.target.value)}
+                  />
+                </label>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <label style={{ display: "grid", gap: 4, fontSize: 13, flex: 1 }}>
+                    Vesting months
+                    <input
+                      className="esi-admin__input"
+                      value={vestingMonths}
+                      disabled={busy}
+                      onChange={(e) => setVestingMonths(e.target.value)}
+                    />
+                  </label>
+                  <label style={{ display: "grid", gap: 4, fontSize: 13, flex: 1 }}>
+                    Cliff months
+                    <input
+                      className="esi-admin__input"
+                      value={cliffMonths}
+                      disabled={busy}
+                      onChange={(e) => setCliffMonths(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <p className="esi-admin__panel-note">US onboarding docs checklist</p>
+                <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                  {usaTemplate.map((item) => (
+                    <li key={item.id} style={{ marginBottom: 6 }}>
+                      <label style={{ display: "flex", gap: 8, fontSize: 13 }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(usaChecks[item.id])}
+                          disabled={busy}
+                          onChange={(e) =>
+                            setUsaChecks((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.checked,
+                            }))
+                          }
+                        />
+                        <span>
+                          <strong>{item.label}</strong>
+                          <br />
+                          <span style={{ opacity: 0.75 }}>{item.detail}</span>
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  className="esi-admin__refresh"
+                  disabled={busy}
+                  onClick={() => void saveCompensation()}
+                >
+                  Save compensation
+                </button>
+                <Link href="/admin/finance" className="esi-admin__refresh">
+                  View Finance payroll rollup →
+                </Link>
+              </div>
+            </div>
           </div>
 
           <div className="esi-admin__panel" style={{ padding: "1rem" }}>
