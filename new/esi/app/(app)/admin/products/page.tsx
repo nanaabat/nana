@@ -14,7 +14,7 @@ export default async function AdminProductsPage() {
     <AdminShellStub
       consoleId="products"
       adminEmail={gate.adminEmail}
-      title="Products — surfaces & access"
+      title="Products: surfaces & access"
       body="Restricted miniapp grants and the program catalog currently live under Growth → Access / Miniapps. This console will own product-surface grants and feature flags without mixing field-lead payouts."
       links={[
         { href: "/admin/growth?panel=access", label: "Growth → Access →" },

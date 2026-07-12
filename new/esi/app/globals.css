@@ -188,7 +188,38 @@ body {
 
 /* ─── Esi logo lockup ─────────────────────────────────────────────── */
 .esi-logo__mark {
+  position: relative;
+  display: inline-block;
   color: var(--esi-text);
+  line-height: 0;
+}
+
+.esi-logo__mark-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* White mark on dark UI; black mark on light UI */
+.esi-logo__mark-img--dark {
+  display: none;
+}
+
+html[data-esi-theme="light"] .esi-logo__mark-img--light {
+  display: none;
+}
+
+html[data-esi-theme="light"] .esi-logo__mark-img--dark {
+  display: block;
+}
+
+html[data-esi-theme="dark"] .esi-logo__mark-img--light {
+  display: block;
+}
+
+html[data-esi-theme="dark"] .esi-logo__mark-img--dark {
+  display: none;
 }
 
 .esi-logo__wordmark {

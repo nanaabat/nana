@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { EsiWordmark } from "@/components/brand/EsiWordmark";
+import { EsiLogo } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { isAccountPath, isWorkPath } from "@/lib/workspace/nav";
@@ -94,7 +94,7 @@ export function WorkspaceRail({
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
       <EsiHomeLink className="esi-workspace__rail-brand">
-        <EsiWordmark className="esi-wordmark" />
+        <EsiLogo markSize={26} />
         <span className="esi-workspace__rail-tier">{planLabel}</span>
       </EsiHomeLink>
 

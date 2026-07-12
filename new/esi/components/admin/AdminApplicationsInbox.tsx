@@ -69,13 +69,13 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
   const [rejectNotes, setRejectNotes] = useState("");
   const [headLeadDeclineOpen, setHeadLeadDeclineOpen] = useState(false);
   const [headLeadDeclineNote, setHeadLeadDeclineNote] = useState("");
-  /** Dollars per managed tester / month — set before Send agreement. */
+  /** Dollars per managed tester / month: set before Send agreement. */
   const [headLeadPayDollars, setHeadLeadPayDollars] = useState("5");
   const [slotPickerOpen, setSlotPickerOpen] = useState(false);
   const [calendarSlots, setCalendarSlots] = useState<CareersCalendarSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [slotDurationMinutes, setSlotDurationMinutes] = useState<number | null>(null);
-  /** Starts that were chosen or reported taken — faded + non-clickable until refreshed away. */
+  /** Starts that were chosen or reported taken: faded + non-clickable until refreshed away. */
   const [takenSlotStarts, setTakenSlotStarts] = useState<string[]>([]);
   const [choosingSlotStart, setChoosingSlotStart] = useState<string | null>(null);
 
@@ -210,7 +210,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
         setError(data.error ?? "Could not send agreement");
         return;
       }
-      alert("Agreement emailed — wait until status is signed, then Approve & email beta code.");
+      alert("Agreement emailed: wait until status is signed, then Approve & email beta code.");
       await load();
     } catch {
       setError("Network error sending agreement");
@@ -452,17 +452,17 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
         setError(data.error ?? data.message ?? "Could not update Head Lead application");
         if (data.details?.cohort_id) {
           alert(
-            `Provisioned ${data.details.cohort_id} (${data.details.codes_seeded ?? "?"} codes) but email failed. Use Resend — do not Accept again.`,
+            `Provisioned ${data.details.cohort_id} (${data.details.codes_seeded ?? "?"} codes) but email failed. Use Resend: do not Accept again.`,
           );
         }
         return;
       }
       if (action === "send_agreement" || (action === "resend_agreement" && !data.cohort_id)) {
-        alert(`Payment agreement emailed — wait until status is signed, then Accept · provision.`);
+        alert(`Payment agreement emailed: wait until status is signed, then Accept · provision.`);
       }
       if (action === "accept") {
         alert(
-          `Provisioned · cohort ${data.cohort_id}\n${data.codes_seeded ?? 0} codes in pool\nPersonal checkout code: ${data.personal_code ?? "(email to lead)"}\nWelcome email: ${data.agreement_sent ? "sent" : "failed — use Resend"}`,
+          `Provisioned · cohort ${data.cohort_id}\n${data.codes_seeded ?? 0} codes in pool\nPersonal checkout code: ${data.personal_code ?? "(email to lead)"}\nWelcome email: ${data.agreement_sent ? "sent" : "failed: use Resend"}`,
         );
       }
       if (action === "resend_onboarding") {
@@ -619,7 +619,7 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
       }
       if (action === "hire") {
         const personHint = data.person_id
-          ? "\n\nPeople record ready — open Admin → People to onboard."
+          ? "\n\nPeople record ready: open Admin → People to onboard."
           : "";
         alert(
           data.already

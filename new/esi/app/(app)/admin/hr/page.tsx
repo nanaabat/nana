@@ -14,7 +14,7 @@ export default async function AdminHrPage() {
     <AdminShellStub
       consoleId="hr"
       adminEmail={gate.adminEmail}
-      title="HR — hire pipeline"
+      title="HR: hire pipeline"
       body="Careers ATS lives in the Applications inbox careers lane today. Mark hired creates a People record. Full HR console (scorecards, offer packs) comes next."
       links={[
         { href: "/admin/application?lane=careers", label: "Careers inbox →" },

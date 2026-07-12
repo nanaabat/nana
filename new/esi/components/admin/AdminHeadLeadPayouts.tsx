@@ -155,7 +155,7 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
 
   async function payPayout(payout: HeadLeadPayout, force = false) {
       const receipt = window.prompt(
-      "Most payouts are Venmo/ACH — paste receipt / proof-of-payment URL (optional, stored on payroll OPEX):",
+      "Most payouts are Venmo/ACH: paste receipt / proof-of-payment URL (optional, stored on payroll OPEX):",
       ""
     );
     setBusy(true);
@@ -196,7 +196,7 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
         </h2>
         <p className="esi-admin__panel-note">
           Earn the <strong>admin-set rate</strong> per tester they recruit and manage each month
-          (enter amount below — e.g. $5 → $50 for 10 testers). Accrue monthly,
+          (enter amount below: e.g. $5 → $50 for 10 testers). Accrue monthly,
           then pay when releasable (as-you-go) or when the pod hits 100 (pod-complete). Marking
           paid posts a <strong>payroll</strong> expense to Finance / OPEX.
         </p>
@@ -282,8 +282,8 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
               value={policy}
               onChange={(e) => setPolicy(e.target.value as HeadLeadPayoutPolicy)}
             >
-              <option value="as_you_go">As you go — pay each month accrued</option>
-              <option value="pod_complete">Pod complete — hold until 100 recruits</option>
+              <option value="as_you_go">As you go: pay each month accrued</option>
+              <option value="pod_complete">Pod complete: hold until 100 recruits</option>
             </select>
           </label>
           <label>
@@ -319,7 +319,7 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
           Accepting a Head Lead in{" "}
           <a href="/admin/application?lane=head_lead">Applications</a> creates the roster, seeds{" "}
           <code>HBL-01</code>…<code>HBL-10</code> invite codes (100 each), and emails the contract.
-          Manual create below is for edge cases — match <code>cohort_id</code> so attribution stays
+          Manual create below is for edge cases: match <code>cohort_id</code> so attribution stays
           correct. Attribution flows from checkout →{" "}
           <code>user_subscriptions.invite_code_id</code>. Resend contracts from{" "}
           <strong>Beta program → Legal</strong>.
@@ -398,7 +398,7 @@ export function AdminHeadLeadPayouts({ adminEmail }: Props) {
                         onClick={() => void payPayout(p, false)}
                         title={
                           p.status === "held"
-                            ? "Held until pod complete — use Force pay if needed"
+                            ? "Held until pod complete: use Force pay if needed"
                             : "Mark paid + post payroll expense"
                         }
                       >

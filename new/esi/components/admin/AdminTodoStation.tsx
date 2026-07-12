@@ -153,7 +153,7 @@ export function AdminTodoStation({ adminEmail }: Props) {
           <h2 className="esi-admin__panel-title">To-do station</h2>
           <p className="esi-admin__lede">
             Track meetings prep, ops, engineering, MVP today, people/testers, issues, and anything
-            else — separate from calendars.
+            else. Separate from calendars.
           </p>
         </div>
         <div className="esi-todo-station__header-actions">
