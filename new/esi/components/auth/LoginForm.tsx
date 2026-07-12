@@ -99,6 +99,7 @@ export function LoginForm({
 }) {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
+  const desktopExchangeKeyHash = searchParams.get("desktop_exchange_key_hash");
 
   const [mounted, setMounted] = useState(false);
   const [callbackUrl, setCallbackUrl] = useState<string | null>(null);
@@ -278,8 +279,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         <div className="esi-auth__handoff">
           <p className="esi-auth__handoff-title">Signing in for Esi desk</p>
           <p className="esi-auth__hint">
-            Complete Google or email sign-in below. When you’re done, the desktop app connects
-            automatically.
+            Complete Google or email sign-in below. You’ll then confirm linking this computer — we
+            never connect Desktop without that step.
           </p>
         </div>
       )}
