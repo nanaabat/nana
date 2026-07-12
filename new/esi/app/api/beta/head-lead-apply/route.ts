@@ -35,6 +35,8 @@ export async function POST(request: Request) {
     networks?: string;
     bookingId?: string;
     startsAt?: string;
+    commitSixMonths?: boolean;
+    understandCompAfterCommit?: boolean;
   };
 
   try {
@@ -51,6 +53,8 @@ export async function POST(request: Request) {
   const networks = body.networks?.trim() ?? "";
   const bookingId = body.bookingId?.trim() ?? "";
   const startsAt = body.startsAt?.trim() ?? "";
+  const commitSixMonths = body.commitSixMonths === true;
+  const understandCompAfterCommit = body.understandCompAfterCommit === true;
 
   if (!name || !isValidEmail(email)) {
     return jsonError(request, 400, {
@@ -74,6 +78,12 @@ export async function POST(request: Request) {
     return jsonError(request, 400, {
       code: "networks_too_short",
       message: "Describe the networks you can reach",
+    });
+  }
+  if (!commitSixMonths || !understandCompAfterCommit) {
+    return jsonError(request, 400, {
+      code: "commitment_required",
+      message: "Confirm the commitment checkboxes before submitting",
     });
   }
 
@@ -116,8 +126,8 @@ export async function POST(request: Request) {
     portfolioUrl,
     whyYou,
     networks,
-    commitSixMonths: false,
-    understandCompAfterCommit: false,
+    commitSixMonths,
+    understandCompAfterCommit,
     screeningBookingId: booking.id,
     screeningStartsAt: booking.starts_at,
     screeningHostEmail: booking.host_email,
