@@ -53,7 +53,7 @@ export function DashboardRail(props: DashboardRailProps) {
     <FolderRail
       ariaLabel="Dashboard"
       backHref="/studio"
-      backLabel="Back to Time Machine"
+      backLabel="Back to Chronicle"
       groups={GROUPS}
       userName={props.userName}
       userEmail={props.userEmail}

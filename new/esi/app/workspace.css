@@ -175,16 +175,24 @@ html:has(.esi-workspace) {
 .esi-workspace--dashboard .esi-workspace__content,
 .esi-workspace--admin .esi-workspace__content,
 .esi-workspace--lounge .esi-workspace__content,
-.esi-workspace--nested .esi-workspace__content {
+.esi-workspace--nested .esi-workspace__content,
+.esi-workspace--chronicle .esi-workspace__content,
+.esi-workspace--vault .esi-workspace__content,
+.esi-workspace--portfolio .esi-workspace__content,
+.esi-workspace--models .esi-workspace__content {
   padding-top: 1.25rem;
 }
 
-.esi-workspace--dashboard .esi-workspace__canvas {
+.esi-workspace--dashboard .esi-workspace__canvas,
+.esi-workspace--portfolio .esi-workspace__canvas {
   max-width: 56rem;
 }
 
 .esi-workspace--admin .esi-workspace__canvas,
-.esi-workspace--nested .esi-workspace__canvas {
+.esi-workspace--nested .esi-workspace__canvas,
+.esi-workspace--chronicle .esi-workspace__canvas,
+.esi-workspace--vault .esi-workspace__canvas,
+.esi-workspace--models .esi-workspace__canvas {
   max-width: none;
   margin-inline: 0;
 }
