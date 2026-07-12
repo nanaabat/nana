@@ -96,13 +96,45 @@ function mapApplication(row: Record<string, unknown>): HeadLeadApplicationRow {
   };
 }
 
+const OPEN_HEAD_LEAD_STATUSES = [
+  "pending",
+  "reviewing",
+  "agreement_sent",
+  "signed",
+  "accepted",
+] as const;
+
 export async function insertHeadLeadApplication(input: HeadLeadApplicationInsert) {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false as const, reason: "not_configured" as const };
 
+  const email = input.email.toLowerCase();
+
+  // One open application per email (declined can re-apply).
+  const { data: openRow, error: openErr } = await admin
+    .from("head_lead_applications")
+    .select("id, status")
+    .eq("email", email)
+    .in("status", [...OPEN_HEAD_LEAD_STATUSES])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (openErr) {
+    console.error("[head-lead-applications] open check", openErr.message);
+    return { ok: false as const, reason: "db_error" as const };
+  }
+  if (openRow?.id) {
+    return {
+      ok: false as const,
+      reason: "duplicate" as const,
+      id: openRow.id as string,
+      status: String(openRow.status),
+    };
+  }
+
   const fullRow = {
     name: input.name,
-    email: input.email.toLowerCase(),
+    email,
     city_timezone: input.cityTimezone?.trim() || null,
     portfolio_url: input.portfolioUrl?.trim() || null,
     why_you: input.whyYou,
