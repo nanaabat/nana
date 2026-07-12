@@ -176,12 +176,173 @@
   background: #60a5fa;
 }
 
-.esi-admin-cal__dot.is-test-station {
+.esi-admin-cal__dot.is-test-station,
+.esi-admin-cal__dot.is-ts-waiting {
+  background: #94a3b8;
+}
+
+.esi-admin-cal__dot.is-ts-due,
+.esi-admin-cal__dot.is-ts-missed {
+  background: #f87171;
+}
+
+.esi-admin-cal__dot.is-ts-sent {
+  background: #60a5fa;
+}
+
+.esi-admin-cal__dot.is-ts-soon {
   background: #fb923c;
 }
 
-.esi-admin-cal__dot.is-test-done {
+.esi-admin-cal__dot.is-ts-live {
+  background: #f97316;
+}
+
+.esi-admin-cal__dot.is-ts-awaiting {
+  background: #fbbf24;
+}
+
+.esi-admin-cal__dot.is-test-done,
+.esi-admin-cal__dot.is-ts-done {
   background: #4ade80;
+}
+
+.esi-admin-cal__event.is-test-station,
+.esi-admin-cal__event.is-ts-waiting {
+  border-left: 3px solid #94a3b8;
+}
+
+.esi-admin-cal__event.is-ts-due,
+.esi-admin-cal__event.is-ts-missed {
+  border-left: 3px solid #f87171;
+}
+
+.esi-admin-cal__event.is-ts-sent {
+  border-left: 3px solid #60a5fa;
+}
+
+.esi-admin-cal__event.is-ts-soon {
+  border-left: 3px solid #fb923c;
+}
+
+.esi-admin-cal__event.is-ts-live {
+  border-left: 3px solid #f97316;
+}
+
+.esi-admin-cal__event.is-ts-awaiting {
+  border-left: 3px solid #fbbf24;
+}
+
+.esi-admin-cal__event.is-test-done,
+.esi-admin-cal__event.is-ts-done {
+  border-left: 3px solid #4ade80;
+}
+
+.esi-admin-cal__ops-strip {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-surface, #222224);
+}
+
+.esi-admin-cal__ops-list {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.esi-admin-cal__ops-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.esi-admin-cal__ops-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.esi-admin-cal__status-pill {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border-radius: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: rgba(148, 163, 184, 0.25);
+  color: var(--esi-text, #f5f5f7);
+}
+
+.esi-admin-cal__status-pill.is-ts-missed,
+.esi-admin-cal__status-pill.is-ts-due {
+  background: rgba(248, 113, 113, 0.28);
+}
+
+.esi-admin-cal__status-pill.is-ts-soon,
+.esi-admin-cal__status-pill.is-ts-live {
+  background: rgba(249, 115, 22, 0.28);
+}
+
+.esi-admin-cal__status-pill.is-ts-awaiting {
+  background: rgba(251, 191, 36, 0.28);
+}
+
+.esi-admin-cal__status-pill.is-ts-done {
+  background: rgba(74, 222, 128, 0.28);
+}
+
+.esi-admin-cal__status-pill.is-ts-sent {
+  background: rgba(96, 165, 250, 0.28);
+}
+
+.esi-admin-cal__missing {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.esi-admin-cal__windows-editor {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.esi-admin-cal__windows-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-height: 10rem;
+  overflow: auto;
+}
+
+.esi-admin-cal__window-chip {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.15));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.esi-admin-cal__window-chip.is-on {
+  background: rgba(96, 165, 250, 0.25);
+  border-color: #60a5fa;
+}
+
+.esi-admin-cal__action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
 }
 
 .esi-admin-cal__more {
@@ -309,8 +470,8 @@
 }
 
 .esi-admin-cal__event.is-test-station {
-  border-left: 4px solid #fb923c;
-  background: color-mix(in srgb, #fb923c 12%, var(--esi-surface, #222224));
+  /* fallback; specific is-ts-* statuses override border */
+  border-left: 3px solid #94a3b8;
 }
 
 .esi-admin-cal__tester-chip {

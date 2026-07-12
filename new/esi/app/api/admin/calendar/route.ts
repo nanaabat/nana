@@ -2,6 +2,7 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   listInHouseCalendarEvents,
+  listTestingStationMeta,
   resolveAdminCalendarIcsUrl,
   type InHouseBookingKind,
 } from "@/lib/admin/inhouse-calendar";
@@ -67,12 +68,17 @@ export async function GET(request: Request) {
   try {
     const events = await listInHouseCalendarEvents({ from, to, kinds });
     const icsUrl = await resolveAdminCalendarIcsUrl(admin.email);
+    const includeStation = kinds?.includes("test_station");
+    const missing_windows = includeStation
+      ? (await listTestingStationMeta()).missing_windows
+      : [];
     return jsonOk(request, {
       events,
       from,
       to,
       ics_url: icsUrl,
       admin_email: admin.email,
+      missing_windows,
     });
   } catch (e) {
     return jsonError(request, 500, {

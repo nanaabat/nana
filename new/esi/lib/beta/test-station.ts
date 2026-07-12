@@ -16,6 +16,9 @@ export type TestStationMark = {
   hour: number;
   pre_test_sent_at: string | null;
   marked_done_at: string | null;
+  about_to_start_sent_at: string | null;
+  last_admin_action_at: string | null;
+  last_admin_action: string | null;
 };
 
 export type TestStationTokenPayload = {
@@ -135,6 +138,9 @@ function mapMark(raw: Record<string, unknown>): TestStationMark {
     hour: Number(raw.hour),
     pre_test_sent_at: (raw.pre_test_sent_at as string | null) ?? null,
     marked_done_at: (raw.marked_done_at as string | null) ?? null,
+    about_to_start_sent_at: (raw.about_to_start_sent_at as string | null) ?? null,
+    last_admin_action_at: (raw.last_admin_action_at as string | null) ?? null,
+    last_admin_action: (raw.last_admin_action as string | null) ?? null,
   };
 }
 
@@ -276,6 +282,7 @@ export async function markPreTestSent(input: {
   etDate: string;
   hours: number[];
   betaRequestId?: string | null;
+  adminAction?: string | null;
 }): Promise<void> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return;
@@ -287,14 +294,194 @@ export async function markPreTestSent(input: {
       hour,
       betaRequestId: input.betaRequestId,
     });
-    await admin
+    const patch: Record<string, string> = { pre_test_sent_at: now };
+    if (input.adminAction) {
+      patch.last_admin_action = input.adminAction;
+      patch.last_admin_action_at = now;
+    }
+    const { error } = await admin
       .from("beta_test_session_marks")
-      .update({ pre_test_sent_at: now })
+      .update(patch)
       .eq("email", input.email.trim().toLowerCase())
       .eq("et_date", input.etDate)
       .eq("hour", hour)
       .is("pre_test_sent_at", null);
+    if (error && /last_admin_action|column/i.test(error.message) && input.adminAction) {
+      await admin
+        .from("beta_test_session_marks")
+        .update({ pre_test_sent_at: now })
+        .eq("email", input.email.trim().toLowerCase())
+        .eq("et_date", input.etDate)
+        .eq("hour", hour)
+        .is("pre_test_sent_at", null);
+    } else if (error) {
+      console.error("[test-station] mark pretest", error.message);
+    }
   }
+}
+
+export async function recordTestStationAdminAction(input: {
+  email: string;
+  etDate: string;
+  hours: number[];
+  action: string;
+  betaRequestId?: string | null;
+}): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+  const now = new Date().toISOString();
+  for (const hour of input.hours) {
+    await ensureTestStationMark({
+      email: input.email,
+      etDate: input.etDate,
+      hour,
+      betaRequestId: input.betaRequestId,
+    });
+    const { error } = await admin
+      .from("beta_test_session_marks")
+      .update({
+        last_admin_action: input.action,
+        last_admin_action_at: now,
+      })
+      .eq("email", input.email.trim().toLowerCase())
+      .eq("et_date", input.etDate)
+      .eq("hour", hour);
+    if (error && !/last_admin_action|column/i.test(error.message)) {
+      console.error("[test-station] admin action", error.message);
+    }
+  }
+}
+
+export type AcceptedTesterWindowsRow = {
+  email: string;
+  name: string | null;
+  betaRequestId: string;
+  testWindows: TestWindow[];
+  missingWindows: boolean;
+};
+
+/** Accepted, active testers — including those with empty test_windows. */
+export async function listAcceptedTestersWithWindows(): Promise<
+  AcceptedTesterWindowsRow[]
+> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  const { data: requests, error } = await admin
+    .from("beta_code_requests")
+    .select("id, email, name, program_ends_at, discontinued_at, status")
+    .eq("status", "accepted")
+    .is("discontinued_at", null)
+    .limit(500);
+  if (error || !requests?.length) return [];
+
+  const emails = requests.map((r) => String(r.email).toLowerCase());
+  const { data: profiles } = await admin
+    .from("beta_tester_profiles")
+    .select("email, name, test_windows, beta_request_id")
+    .in("email", emails);
+
+  const byEmail = new Map(
+    (profiles ?? []).map((p) => [String(p.email).toLowerCase(), p]),
+  );
+
+  const now = Date.now();
+  const out: AcceptedTesterWindowsRow[] = [];
+  for (const r of requests) {
+    const email = String(r.email).toLowerCase();
+    const ends = r.program_ends_at
+      ? new Date(String(r.program_ends_at)).getTime()
+      : null;
+    if (ends && ends < now) continue;
+    const profile = byEmail.get(email);
+    const windowsRaw = profile?.test_windows;
+    const testWindows: TestWindow[] = [];
+    if (Array.isArray(windowsRaw)) {
+      for (const item of windowsRaw) {
+        if (!item || typeof item !== "object") continue;
+        const w = item as { weekday?: unknown; hour?: unknown };
+        const weekday = Number(w.weekday);
+        const hour = Number(w.hour);
+        if (!Number.isInteger(weekday) || weekday < 1 || weekday > 5) continue;
+        if (!Number.isInteger(hour) || hour < 9 || hour > 20) continue;
+        testWindows.push({ weekday, hour });
+      }
+    }
+    out.push({
+      email,
+      name: (profile?.name as string | null) ?? (r.name as string | null) ?? null,
+      betaRequestId: String(r.id),
+      testWindows,
+      missingWindows: testWindows.length === 0,
+    });
+  }
+  return out;
+}
+
+export async function updateTesterTestWindows(input: {
+  email: string;
+  testWindows: TestWindow[];
+  name?: string | null;
+  betaRequestId?: string | null;
+}): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return { ok: false, reason: "not_configured" };
+
+  const email = input.email.trim().toLowerCase();
+  const { data: request } = await admin
+    .from("beta_code_requests")
+    .select("id, email, name, status, discontinued_at, program_ends_at")
+    .eq("email", email)
+    .eq("status", "accepted")
+    .is("discontinued_at", null)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!request) {
+    return { ok: false, reason: "not_accepted_tester" };
+  }
+
+  const betaRequestId = input.betaRequestId ?? String(request.id);
+  const name =
+    input.name?.trim() ||
+    (request.name as string | null) ||
+    email.split("@")[0] ||
+    email;
+
+  const { data: existing } = await admin
+    .from("beta_tester_profiles")
+    .select("email")
+    .eq("email", email)
+    .maybeSingle();
+
+  if (existing) {
+    const { error } = await admin
+      .from("beta_tester_profiles")
+      .update({
+        test_windows: input.testWindows,
+        beta_request_id: betaRequestId,
+        name,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("email", email);
+    if (error) {
+      console.error("[test-station] update windows", error.message);
+      return { ok: false, reason: error.message };
+    }
+  } else {
+    const { error } = await admin.from("beta_tester_profiles").insert({
+      email,
+      name,
+      beta_request_id: betaRequestId,
+      test_windows: input.testWindows,
+    });
+    if (error) {
+      console.error("[test-station] insert windows", error.message);
+      return { ok: false, reason: error.message };
+    }
+  }
+  return { ok: true };
 }
 
 export type ActiveTesterForStation = {
