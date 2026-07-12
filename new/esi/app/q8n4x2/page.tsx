@@ -1,6 +1,7 @@
 import { OpsLedgerShell } from "@/components/finance/OpsLedgerShell";
 import { OpsLedgerClient } from "@/components/finance/OpsLedgerClient";
 import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { adminHasCapability } from "@/lib/auth/require-capability";
 import { getCurrentUser } from "@/lib/auth/session";
 import { OPS_LEDGER_PATH } from "@/lib/finance/ops-ledger-path";
 import type { Metadata } from "next";
@@ -19,7 +20,7 @@ export default async function OpsLedgerPage() {
   }
 
   const admin = await getAdminUserOrNull();
-  if (!admin) {
+  if (!admin?.email) {
     return (
       <OpsLedgerShell adminEmail={user.email ?? undefined}>
         <header className="esi-ops-ledger__hero">
@@ -27,6 +28,22 @@ export default async function OpsLedgerPage() {
           <h1 className="esi-ops-ledger__title">Company ledger</h1>
           <p className="esi-ops-ledger__lede">
             This surface is only for team admins. Signed in as <strong>{user.email}</strong>.
+          </p>
+        </header>
+      </OpsLedgerShell>
+    );
+  }
+
+  const allowed = await adminHasCapability(admin.email, "company_finance");
+  if (!allowed) {
+    return (
+      <OpsLedgerShell adminEmail={admin.email}>
+        <header className="esi-ops-ledger__hero">
+          <p className="esi-ops-ledger__eyebrow">Capability required</p>
+          <h1 className="esi-ops-ledger__title">Company ledger</h1>
+          <p className="esi-ops-ledger__lede">
+            Your admin account is missing <strong>company_finance</strong>. Ask an OG admin to grant
+            it under Team access.
           </p>
         </header>
       </OpsLedgerShell>

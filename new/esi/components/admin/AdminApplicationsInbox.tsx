@@ -617,6 +617,16 @@ export function AdminApplicationsInbox({ adminEmail }: Props) {
           return;
         }
       }
+      if (action === "hire") {
+        const personHint = data.person_id
+          ? "\n\nPeople record ready — open Admin → People to onboard."
+          : "";
+        alert(
+          data.already
+            ? `Already marked hired.${personHint}`
+            : `Marked hired.${personHint}`,
+        );
+      }
       if (action === "issue_beta") {
         alert(
           `Beta invite${data.already ? " already" : ""}: ${data.invite_code ?? ""}\n${data.checkout_url ?? ""}`,

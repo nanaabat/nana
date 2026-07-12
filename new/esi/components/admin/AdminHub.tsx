@@ -9,6 +9,7 @@ import { AdminTeamChat } from "@/components/admin/AdminTeamChat";
 import { AdminBetaProgramHub } from "@/components/admin/AdminBetaProgramHub";
 import { AdminInHouseCalendar } from "@/components/admin/AdminInHouseCalendar";
 import { AdminIssueCare } from "@/components/admin/AdminIssueCare";
+import { AdminFinanceSummary } from "@/components/admin/AdminFinanceSummary";
 import type { ProgramHubPanelId } from "@/lib/beta/program-miniapps";
 import type { AdminCapability } from "@/lib/admin/team-access";
 import { OPS_LEDGER_PATH } from "@/lib/finance/ops-ledger-path";
@@ -192,6 +193,8 @@ export function AdminHub({
     });
   }, [capabilities]);
 
+  const canSeeFinance = !capabilities?.length || capabilities.includes("company_finance");
+
   const [tab, setTab] = useState<AdminTab>("analytics");
   const [programPanel, setProgramPanel] = useState<ProgramHubPanelId>("overview");
   const active = visibleTabs.find((t) => t.id === tab) ?? visibleTabs[0] ?? TABS[0];
@@ -232,9 +235,11 @@ export function AdminHub({
             <Link href="/admin/application" className="esi-admin__refresh">
               Applications inbox →
             </Link>
-            <Link href={OPS_LEDGER_PATH} className="esi-admin__refresh">
-              Open ledger →
-            </Link>
+            {canSeeFinance ? (
+              <Link href={OPS_LEDGER_PATH} className="esi-admin__refresh">
+                Open ledger →
+              </Link>
+            ) : null}
             <span className="esi-admin__whoami" title={adminEmail}>
               <span className="esi-admin__whoami-dot" aria-hidden />
               {adminEmail}
@@ -258,6 +263,8 @@ export function AdminHub({
           ))}
         </nav>
       </header>
+
+      {canSeeFinance ? <AdminFinanceSummary adminEmail={adminEmail} /> : null}
 
       {tab === "analytics" ? (
         <LandingAnalyticsDashboard adminEmail={adminEmail} embedded />

@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   createFinanceReceiptSignedUrl,
   sanitizeReceiptPath,
 } from "@/lib/db/admin-finance-receipts";
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "company_finance");
+  if (!gate.ok) return gate.response;
 
   const url = new URL(request.url);
   const path = sanitizeReceiptPath(url.searchParams.get("path") ?? "");

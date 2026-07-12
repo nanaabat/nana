@@ -1,15 +1,13 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   RECEIPT_MAX_BYTES,
   uploadFinanceReceipt,
 } from "@/lib/db/admin-finance-receipts";
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "company_finance");
+  if (!gate.ok) return gate.response;
 
   let form: FormData;
   try {

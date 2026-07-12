@@ -37,7 +37,7 @@ Planning defaults in the ledger (refresh monthly; paste **invoice / receipt URLs
 | GitHub Actions | monthly | **$20.00** budget / spending limit |
 | Cloud authentication | monthly | **$10.00** |
 | Stripe fees | usage | ~$120 early (scales with MRR) |
-| Resend | monthly | ~$20 planned |
+| Resend | monthly | **$20.00** Transactional Pro · 50k emails (cancels Aug 12, 2026) |
 | Google Workspace | monthly | ~$14 planned |
 | Code signing (OV) | yearly | ~$300 planned |
 | Legal / contractor pack | one-time | ~$2,500 planned |
@@ -46,6 +46,8 @@ Planning defaults in the ledger (refresh monthly; paste **invoice / receipt URLs
 Most stack lines are **Venmo/card payments** — paste the receipt URL on each paid expense (and when marking Head Leads paid). The reminder is intentional.
 
 Use **Refresh this month** on `/q8n4x2` to add current-month OPEX lines without overwriting vendors that already have a receipt this month.
+
+**Architecture (APIs, network, Admin OS strip, all use cases):** [`COMPANY_FINANCE_ARCHITECTURE.md`](COMPANY_FINANCE_ARCHITECTURE.md).
 
 ### 2. July unit economics (proof, not the raise)
 

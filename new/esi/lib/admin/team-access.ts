@@ -29,7 +29,7 @@ const CAPABILITY_LABELS: Record<AdminCapability, string> = {
   admin_console: "Admin console (/admin)",
   landing_analytics: "Landing analytics (aggregate, no PII)",
   app_analytics: "App & pricing analytics (surfaces, features)",
-  company_finance: "Company ledger (/q8n4x2) — expenses & fundraising",
+  company_finance: "Company finance — Admin OS burn strip + ledger (/q8n4x2)",
   beta_program: "July Beta program hub (leads, payouts, miniapps, access)",
   beta_invites: "Beta invites accept/reject & email codes",
   issue_care: "Issue Care queue, accepted testers, fix emails",
@@ -173,13 +173,13 @@ export const SECURITY_AFTER_ADD: SecurityChecklistItem[] = [
     id: "signin",
     title: "They sign in and verify",
     detail:
-      "Ask them to sign in, open /admin (and /q8n4x2), and confirm they see Analytics, Changelog, Team blog, Beta invites, and the company ledger.",
+      "Ask them to sign in, open /admin (and /q8n4x2), and confirm they see Analytics, the company finance strip, Changelog, Team blog, Beta invites, and the company ledger.",
   },
   {
     id: "finance",
     title: "Ledger is company-confidential",
     detail:
-      "Expenses and fundraising milestones live at /q8n4x2. Only grant admin access to people who should see burn and raise targets.",
+      "Company finance strip on /admin plus expenses and fundraising at /q8n4x2. Only grant company_finance to people who should see burn and raise targets.",
   },
   {
     id: "publish",
