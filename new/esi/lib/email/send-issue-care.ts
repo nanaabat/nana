@@ -198,7 +198,7 @@ export async function sendIssueAdminNotifyEmail(input: {
       "[HIGH] "
     : "";
   const subject = `${prefix}Issue Care: ${input.title.slice(0, 80)}`;
-  const url = `${base}/admin?tab=issue_care&issue=${input.issueId}`;
+  const url = `${base}/admin/issues?issue=${input.issueId}`;
   const text = withEmailSocialText(`New issue
 
 ${input.title}

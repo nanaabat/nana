@@ -161,7 +161,7 @@ export function AdminTeamMembers({ adminEmail, isOgAdmin }: Props) {
       setEmail("");
       setAcknowledged(false);
       setNotice(
-        `Added ${next}. They should sign in with that exact email, open /admin, and confirm Analytics + publishing tabs. Remove access here when they offboard.`
+        `Added ${next}. They should sign in with that exact email, open /admin, and confirm the consoles they need. Remove access here when they offboard.`
       );
       await load();
     } catch {

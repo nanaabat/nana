@@ -21,7 +21,7 @@ export async function sendBetaIntroBookingNotify(input: BetaIntroBookingNotifyIn
   if (!to.length) {
     return { ok: false as const, reason: "no_admins" as const };
   }
-  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin?tab=beta_program`;
+  const adminUrl = `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "")}/admin/growth`;
   const timeZone = env.ESI_BETA_SCHEDULER_TIMEZONE?.trim() || "America/New_York";
   const when = new Date(input.startsAt).toLocaleString("en-US", {
     weekday: "long",

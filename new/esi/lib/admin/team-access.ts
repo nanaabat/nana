@@ -28,7 +28,7 @@ export type AdminAccessProfile = {
 };
 
 const CAPABILITY_LABELS: Record<AdminCapability, string> = {
-  admin_console: "Admin console (/admin)",
+  admin_console: "Admin OS launcher (/admin) and Operations",
   landing_analytics: "Landing analytics (aggregate, no PII)",
   app_analytics: "App & pricing analytics (surfaces, features)",
   company_finance: "Company finance — Admin OS burn strip + ledger (/q8n4x2)",

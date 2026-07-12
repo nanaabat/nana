@@ -1,17 +1,23 @@
 # Beta program hub & miniapp visibility
 
-Everything for the July Head Lead / paid beta campaign lives under one admin tab:
+July Head Lead / paid beta campaign field ops live under the **Growth** Admin OS console:
 
-**Admin → Beta program** (`/admin?tab=beta_program`)
+**Admin OS → Growth** (`/admin/growth`)
 
-Sub-panels: Overview · Miniapps · Head Leads · Payouts · Invites · Calendar · Access
+Sub-panels: Overview · Miniapps · Head Leads · Payouts · Invites · Legal · Calendar · Access
+
+Related consoles (separate bodies): [ADMIN_OS.md](./ADMIN_OS.md)
+
+- **Testers** `/admin/testers` — accepted roster + engagement
+- **Issues** `/admin/issues` — bug queue only
+- **People** `/admin/people` — Head Leads also listed as contractors
 
 ## Visibility model
 
 | Level | Who | Examples |
 |-------|-----|----------|
 | **Public** | Anyone | `/beta-leads`, `/beta`, `/waitlist` |
-| **Private** | Company admins (`/admin`) | Payouts, invites, overview, access grants |
+| **Private** | Company admins (`/admin/*`) | Payouts, invites, overview, access grants |
 | **Restricted** | Specific people | `/lead` (Head Leads), host calendar, lounge |
 
 Restricted access is granted by:

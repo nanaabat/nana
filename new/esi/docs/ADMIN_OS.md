@@ -1,0 +1,47 @@
+# Admin OS — separate console bodies
+
+Admin is no longer one mega-tab strip. **`/admin` is a launcher**; each company system is its own console route.
+
+## Launcher
+
+| Path | Job |
+|------|-----|
+| `/admin` | Admin OS home — capability-gated console cards |
+
+Legacy `/admin?tab=…` URLs redirect into the matching console (see `lib/admin/consoles.ts` → `redirectPathForLegacyTab`).
+
+## Consoles
+
+| Body | Route | Capability | Status |
+|------|-------|------------|--------|
+| Operations | `/admin/ops` | any admin | Live — calendar + team chat; inbox link |
+| Finance | `/admin/finance` | `company_finance` | Live — summary + `/q8n4x2` ledger |
+| People | `/admin/people` | `people_ops` | Live — employees / contractors |
+| HR | `/admin/hr` | any admin | Shell — careers inbox deep-link |
+| Testers | `/admin/testers` | `beta_testers` | Live — beta roster |
+| Issues | `/admin/issues` | `issue_care` | Live — bug queue |
+| Growth | `/admin/growth` | `beta_program` | Live — Head Leads, payouts, invites |
+| Landing | `/admin/landing` | analytics / publish | Live — analytics, changelog, blog |
+| Products | `/admin/products` | `beta_program` | Shell — grants live under Growth for now |
+| Access | `/admin/access` | `view_team_roster` | Live — admin roster |
+
+**Intake** stays at `/admin/application` (linked from Ops / Growth / HR).
+
+## Separation rules
+
+- People ≠ Testers ≠ Access
+- Finance ≠ Growth unit economics
+- Issues ≠ Testers
+- HR ≠ People (hire creates a People row)
+
+## Code map
+
+| Piece | Path |
+|-------|------|
+| Registry | `lib/admin/consoles.ts` |
+| Auth gate | `lib/admin/require-admin-page.tsx` |
+| Launcher | `components/admin/AdminOsHome.tsx` |
+| Shell chrome | `components/admin/AdminConsoleShell.tsx` |
+| Body pages | `app/(app)/admin/*/page.tsx` |
+
+Related: [PEOPLE_AND_BETA_OPS.md](./PEOPLE_AND_BETA_OPS.md), [COMPANY_FINANCE_ARCHITECTURE.md](./COMPANY_FINANCE_ARCHITECTURE.md), [BETA_PROGRAM_HUB.md](./BETA_PROGRAM_HUB.md).
