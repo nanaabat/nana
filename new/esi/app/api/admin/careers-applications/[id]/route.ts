@@ -450,6 +450,7 @@ export async function POST(request: Request, context: RouteContext) {
       applicationId: id,
       adminUserId: admin.id,
       notes: body.notes,
+      actorEmail: admin.email,
     });
     if (!result.ok) {
       if (result.reason === "not_ready") {
@@ -461,7 +462,11 @@ export async function POST(request: Request, context: RouteContext) {
       }
       return jsonError(request, 502, { code: "hire_failed", message: "Could not mark hired" });
     }
-    return jsonOk(request, { ok: true, already: result.already });
+    return jsonOk(request, {
+      ok: true,
+      already: result.already,
+      person_id: result.personId,
+    });
   }
 
   if (action === "issue_beta") {

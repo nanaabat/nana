@@ -206,11 +206,12 @@ export const SEED_PREP_EXPENSES = [
   {
     vendor: "Resend",
     category: "email" as const,
-    description: "Transactional + beta invite email",
+    description: "Transactional Pro · 50k emails / mo",
     amount_cents: usd(20),
     billing_cycle: "monthly" as const,
-    status: "planned" as const,
-    notes: "Not on Venmo yet. When billed, mark paid and paste receipt URL.",
+    status: "due" as const,
+    notes:
+      "Resend billing: Transactional Pro $20.00/mo (50k emails). Cancels Aug 12, 2026. Paste receipt URL when charged; after cancel mark canceled.",
   },
   {
     vendor: "Google Workspace",
@@ -352,7 +353,7 @@ export function getSeedPrepPlan(): SeedPrepPlan {
     usd(19) + // higgsfield
     usd(20) + // github actions budget
     usd(120) + // stripe est
-    usd(20) + // resend planned
+    usd(20) + // resend Transactional Pro (cancels Aug 12)
     usd(14) + // workspace planned
     Math.round(usd(38.8) / 12) + // godaddy yearly
     Math.round(usd(300) / 12) + // signing

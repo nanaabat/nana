@@ -141,8 +141,12 @@ describe("admin capability sanitization", () => {
     const team = accessProfileForSource("db");
     const og = accessProfileForSource("env");
     expect(team.capabilities).toContain("issue_care");
+    expect(team.capabilities).toContain("people_ops");
+    expect(team.capabilities).toContain("beta_testers");
     expect(team.capabilities).not.toContain("manage_team_roster");
     expect(og.capabilities).toContain("manage_team_roster");
     expect(og.capabilities).toContain("issue_care");
+    expect(og.capabilities).toContain("people_ops");
+    expect(og.capabilities).toContain("beta_testers");
   });
 });

@@ -314,11 +314,29 @@ export async function createHeadLead(
         .select("*")
         .single();
       if (leanErr) throw new Error(leanErr.message);
-      return rowToLead(lean as Record<string, unknown>);
+      const lead = rowToLead(lean as Record<string, unknown>);
+      void import("@/lib/db/people").then(({ upsertPersonFromHeadLead }) =>
+        upsertPersonFromHeadLead({
+          headLeadId: lead.id,
+          email: lead.email,
+          displayName: lead.display_name,
+          adminUserId: actorId,
+        }),
+      );
+      return lead;
     }
     throw new Error(error.message);
   }
-  return rowToLead(data as Record<string, unknown>);
+  const lead = rowToLead(data as Record<string, unknown>);
+  void import("@/lib/db/people").then(({ upsertPersonFromHeadLead }) =>
+    upsertPersonFromHeadLead({
+      headLeadId: lead.id,
+      email: lead.email,
+      displayName: lead.display_name,
+      adminUserId: actorId,
+    }),
+  );
+  return lead;
 }
 
 export async function updateHeadLead(

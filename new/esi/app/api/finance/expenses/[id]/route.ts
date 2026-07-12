@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   deleteCompanyExpense,
   updateCompanyExpense,
@@ -9,10 +9,8 @@ import {
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, context: Ctx) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "company_finance");
+  if (!gate.ok) return gate.response;
 
   const { id } = await context.params;
   if (!id) {
@@ -27,7 +25,7 @@ export async function PATCH(request: Request, context: Ctx) {
   }
 
   try {
-    const item = await updateCompanyExpense(id, body, admin.id);
+    const item = await updateCompanyExpense(id, body, gate.admin.id);
     return jsonOk(request, { item });
   } catch (e) {
     return jsonError(request, 400, {
@@ -38,10 +36,8 @@ export async function PATCH(request: Request, context: Ctx) {
 }
 
 export async function DELETE(request: Request, context: Ctx) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "company_finance");
+  if (!gate.ok) return gate.response;
 
   const { id } = await context.params;
   if (!id) {

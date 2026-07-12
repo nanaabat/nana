@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
-import { getAdminUserOrNull } from "@/lib/auth/require-admin";
+import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
   createCompanyExpense,
   createCompanyRevenue,
@@ -13,13 +13,18 @@ import {
 } from "@/lib/db/company-finance";
 
 export async function GET(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "company_finance");
+  if (!gate.ok) return gate.response;
 
   try {
     const dashboard = await fetchFinanceDashboard();
+    const view = new URL(request.url).searchParams.get("view");
+    if (view === "summary") {
+      return jsonOk(request, {
+        summary: dashboard.summary,
+        due_vendors: dashboard.summary.due_vendors,
+      });
+    }
     return jsonOk(request, dashboard);
   } catch (e) {
     return jsonError(request, 500, {
@@ -30,10 +35,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const admin = await getAdminUserOrNull();
-  if (!admin) {
-    return jsonError(request, 403, { code: "forbidden", message: "Admin access required" });
-  }
+  const gate = await requireAdminCapability(request, "company_finance");
+  if (!gate.ok) return gate.response;
+  const admin = gate.admin;
 
   let body: {
     kind?: "expense" | "milestone" | "seed" | "refresh_month" | "revenue";

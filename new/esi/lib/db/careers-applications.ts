@@ -471,6 +471,7 @@ export async function markCareersHired(params: {
   applicationId: string;
   adminUserId: string;
   notes?: string | null;
+  actorEmail?: string | null;
 }) {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return { ok: false as const, reason: "not_configured" as const };
@@ -478,7 +479,22 @@ export async function markCareersHired(params: {
   const app = await getCareersApplicationById(params.applicationId);
   if (!app) return { ok: false as const, reason: "not_found" as const };
   if (app.status === "hired" || app.pipeline_stage === "hired") {
-    return { ok: true as const, already: true as const };
+    // Still ensure a People record exists for legacy hires.
+    const { upsertPersonFromHire, departmentForRoleSlug } = await import("@/lib/db/people");
+    const personResult = await upsertPersonFromHire({
+      email: app.email,
+      displayName: app.name,
+      title: app.role_title,
+      department: departmentForRoleSlug(app.role_slug),
+      careersApplicationId: app.id,
+      adminUserId: params.adminUserId,
+      actorEmail: params.actorEmail,
+    });
+    return {
+      ok: true as const,
+      already: true as const,
+      personId: personResult.ok ? personResult.person.id : null,
+    };
   }
   if (app.pipeline_stage !== "offer" && app.status !== "offer" && app.status !== "interview_completed") {
     return { ok: false as const, reason: "not_ready" as const };
@@ -500,7 +516,23 @@ export async function markCareersHired(params: {
   if (error) {
     return { ok: false as const, reason: "db_error" as const, detail: error.message };
   }
-  return { ok: true as const, already: false as const };
+
+  const { upsertPersonFromHire, departmentForRoleSlug } = await import("@/lib/db/people");
+  const personResult = await upsertPersonFromHire({
+    email: app.email,
+    displayName: app.name,
+    title: app.role_title,
+    department: departmentForRoleSlug(app.role_slug),
+    careersApplicationId: app.id,
+    adminUserId: params.adminUserId,
+    actorEmail: params.actorEmail,
+  });
+
+  return {
+    ok: true as const,
+    already: false as const,
+    personId: personResult.ok ? personResult.person.id : null,
+  };
 }
 
 export async function markCareersDeclined(params: {

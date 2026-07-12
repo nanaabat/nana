@@ -171,6 +171,14 @@ export type CompanyRevenueInput = {
   notes?: string | null;
 };
 
+export type DueVendorSummary = {
+  vendor: string;
+  category: ExpenseCategory;
+  amount_cents: number;
+  billing_cycle: ExpenseBillingCycle;
+  notes: string | null;
+};
+
 export type FinanceSummary = {
   total_spent_cents: number;
   paid_cents: number;
@@ -178,6 +186,8 @@ export type FinanceSummary = {
   planned_cents: number;
   monthly_burn_cents: number;
   by_category: { category: ExpenseCategory; amount_cents: number; count: number }[];
+  /** Top due vendors for Admin OS strip (Resend, Actions, etc.). */
+  due_vendors: DueVendorSummary[];
   expense_count: number;
   fundraising_target_cents: number;
   fundraising_raised_cents: number;
@@ -492,6 +502,31 @@ export function summarizeFinance(
     )
     .reduce((sum, r) => sum + r.amount_cents, 0);
 
+  const dueByVendor = new Map<string, DueVendorSummary>();
+  for (const e of expenses) {
+    if (e.status !== "due") continue;
+    const key = e.vendor.toLowerCase();
+    const prev = dueByVendor.get(key);
+    if (!prev) {
+      dueByVendor.set(key, {
+        vendor: e.vendor,
+        category: e.category,
+        amount_cents: e.amount_cents,
+        billing_cycle: e.billing_cycle,
+        notes: e.notes,
+      });
+      continue;
+    }
+    dueByVendor.set(key, {
+      ...prev,
+      amount_cents: prev.amount_cents + e.amount_cents,
+      notes: prev.notes ?? e.notes,
+    });
+  }
+  const due_vendors = [...dueByVendor.values()]
+    .sort((a, b) => b.amount_cents - a.amount_cents)
+    .slice(0, 8);
+
   return {
     total_spent_cents: paid + due,
     paid_cents: paid,
@@ -499,6 +534,7 @@ export function summarizeFinance(
     planned_cents: planned,
     monthly_burn_cents: monthlyBurn,
     by_category,
+    due_vendors,
     expense_count: expenses.filter((e) => e.status !== "canceled").length,
     fundraising_target_cents: milestones.reduce((sum, m) => sum + m.target_amount_cents, 0),
     fundraising_raised_cents: milestones.reduce((sum, m) => sum + m.raised_amount_cents, 0),
