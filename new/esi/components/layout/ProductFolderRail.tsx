@@ -23,12 +23,8 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
             {
               href: "/studio",
               label: "Time machine",
+              hint: "Scrub and restore saved moments",
               isActive: (p) => p === "/studio" || p.startsWith("/studio/"),
-            },
-            {
-              href: "/projects/new",
-              label: "Link vault",
-              isActive: (p) => p === "/projects/new",
             },
           ],
         },
@@ -40,12 +36,14 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
             {
               href: "/projects",
               label: "All vaults",
+              hint: "Browse your vaults",
               isActive: (p) =>
                 p === "/projects" || (p.startsWith("/projects/") && p !== "/projects/new"),
             },
             {
               href: "/projects/new",
-              label: "Link vault",
+              label: "New vault",
+              hint: "Create a public or private vault",
               isActive: (p) => p === "/projects/new",
             },
           ],
@@ -56,9 +54,34 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
         {
           items: [
             {
+              href: "/portfolio/profile",
+              label: "Profile",
+              hint: "Your public portfolio profile",
+              isActive: (p) => p === "/portfolio/profile" || p.startsWith("/portfolio/profile/"),
+            },
+            {
               href: "/dashboard",
               label: "Feed",
+              hint: "Posts and moments on your Chronicle",
               isActive: (p) => p === "/dashboard" || p.startsWith("/dashboard/"),
+            },
+            {
+              href: "/portfolio/post",
+              label: "Post",
+              hint: "Publish a new moment",
+              isActive: (p) => p === "/portfolio/post",
+            },
+            {
+              href: "/portfolio/search",
+              label: "Search",
+              hint: "Find designers and work",
+              isActive: (p) => p === "/portfolio/search",
+            },
+            {
+              href: "/portfolio/design",
+              label: "Design profile",
+              hint: "How people see your vaults and posts",
+              isActive: (p) => p === "/portfolio/design",
             },
           ],
         },
@@ -70,20 +93,26 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
             {
               href: "/echo",
               label: "Echo",
+              hint: "CAD connect and sync (Pro)",
               isActive: (p) => p === "/echo" || p.startsWith("/echo/"),
             },
-            { href: "/product/orwrd", label: "Orwrd" },
-            { href: "/product/inum", label: "Inum" },
-            { href: "/product/mist", label: "Mist" },
             {
-              href: "/connect/rhino",
-              label: "Rhino",
-              isActive: (p) => p === "/connect/rhino",
+              href: "/models/orwrd",
+              label: "Orwrd",
+              hint: "Language model setup (Pro)",
+              isActive: (p) => p === "/models/orwrd",
             },
             {
-              href: "/get-ooo",
-              label: "OOO",
-              isActive: (p) => p === "/get-ooo",
+              href: "/models/mist",
+              label: "Mist",
+              hint: "Visual model setup (Pro)",
+              isActive: (p) => p === "/models/mist",
+            },
+            {
+              href: "/models/inum",
+              label: "Inum",
+              hint: "Numeric model setup (Pro)",
+              isActive: (p) => p === "/models/inum",
             },
           ],
         },
@@ -111,7 +140,7 @@ export function ProductFolderRail({
   return (
     <FolderRail
       ariaLabel={LABELS[folder]}
-      backHref="/workspace"
+      backFallbackHref="/workspace"
       backLabel="Back"
       groups={folderGroups(folder)}
       userName={userName}
