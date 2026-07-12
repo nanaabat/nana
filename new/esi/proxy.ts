@@ -1,6 +1,6 @@
 /**
  * Next.js Proxy (replaces deprecated middleware).
- * Refresh Supabase session, protect app routes, and resolve landing theme.
+ * Refresh Supabase session, protect app routes, block AI scrapers, and resolve landing theme.
  */
 
 import { NextResponse, type NextRequest } from "next/server";
@@ -21,6 +21,12 @@ import {
   isReturningVisitor,
   RETURNING_VISITOR_COOKIE,
 } from "@/lib/auth/returning-visitor";
+import {
+  isAiTrainingCrawler,
+  isBlockedProductSourcePath,
+  isNonProductionIndexHost,
+  pathNeedsNoIndex,
+} from "@/lib/security/ai-crawlers";
 
 const APP_ROUTES = [
   "/dashboard",
@@ -64,6 +70,17 @@ function isBetaPublicPath(pathname: string): boolean {
   );
 }
 
+function applyCrawlHeaders(request: NextRequest, response: NextResponse) {
+  const pathname = request.nextUrl.pathname;
+  const host = request.nextUrl.hostname;
+  if (isNonProductionIndexHost(host) || pathNeedsNoIndex(pathname)) {
+    response.headers.set(
+      "X-Robots-Tag",
+      "noindex, nofollow, noarchive, nosnippet, noai, noimageai",
+    );
+  }
+}
+
 function applyEsiTheme(
   request: NextRequest,
   requestHeaders: Headers,
@@ -90,12 +107,39 @@ function applyEsiTheme(
 }
 
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const ua = request.headers.get("user-agent");
+
+  // Block AI training / aggressive scrapers before any app work.
+  if (isAiTrainingCrawler(ua)) {
+    return new NextResponse("Crawling disallowed", {
+      status: 403,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow, noai, noimageai",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
+
+  // Hide generative prompts / job JSON from public URL space.
+  if (isBlockedProductSourcePath(pathname)) {
+    return new NextResponse("Not found", {
+      status: 404,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow, noai, noimageai",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  requestHeaders.set("x-pathname", pathname);
   const pathWithSearch =
     request.nextUrl.search && request.nextUrl.search !== "?"
-      ? `${request.nextUrl.pathname}${request.nextUrl.search}`
-      : request.nextUrl.pathname;
+      ? `${pathname}${request.nextUrl.search}`
+      : pathname;
   requestHeaders.set("x-esi-next", pathWithSearch);
 
   const response = NextResponse.next({
@@ -103,8 +147,8 @@ export async function proxy(request: NextRequest) {
   });
 
   applyEsiTheme(request, requestHeaders, response);
+  applyCrawlHeaders(request, response);
 
-  const pathname = request.nextUrl.pathname;
   const host = request.nextUrl.hostname;
   const isAdminBetaHost = host === ESI_BETA_PREVIEW_HOST;
 
@@ -249,38 +293,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/",
-    "/join/:path*",
-    "/careers/:path*",
-    "/changelog",
-    "/time-travel",
-    "/dashboard/:path*",
-    "/studio",
-    "/studio/:path*",
-    "/projects/:path*",
-    "/activity",
-    "/account",
-    "/account/:path*",
-    "/billing",
-    "/settings",
-    "/admin",
-    "/admin/:path*",
-    "/finance",
-    "/q8n4x2",
-    "/beta-lounge",
-    "/team-chat",
-    "/connect",
-    "/connect/:path*",
-    "/get-ooo",
-    "/echo",
-    "/login",
-    "/signup",
-    "/begin",
-    "/welcome",
-    "/choose-plan",
-    "/explore",
-    "/u/:path*",
-    "/auth/:path*",
-    "/admin-preview-denied",
+    /*
+     * Run on all app routes except Next static assets and common image/font files.
+     * Needed so AI crawler blocks + product source 404s apply outside the old app-only list.
+     */
+    "/((?!_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|woff2)$).*)",
   ],
 };
