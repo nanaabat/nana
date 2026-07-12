@@ -9,11 +9,13 @@ const GROUPS: FolderNavGroup[] = [
       {
         href: "/activity",
         label: "Overview",
+        hint: "Activity and pulse",
         isActive: (p) => dashboardNavActive(p, "overview"),
       },
       {
         href: "/account/profile",
-        label: "Settings",
+        label: "General",
+        hint: "Profile and preferences",
         isActive: (p) => dashboardNavActive(p, "settings"),
       },
     ],
@@ -22,18 +24,15 @@ const GROUPS: FolderNavGroup[] = [
     items: [
       {
         href: "/account/plan",
-        label: "Plan",
-        isActive: (p) => dashboardNavActive(p, "plan"),
+        label: "Plan & usage",
+        hint: "Upgrade or manage billing",
+        isActive: (p) => dashboardNavActive(p, "plan") || dashboardNavActive(p, "billing"),
       },
       {
         href: "/account/desktop",
         label: "Desktop",
+        hint: "Esi desk download",
         isActive: (p) => dashboardNavActive(p, "desktop"),
-      },
-      {
-        href: "/billing",
-        label: "Billing",
-        isActive: (p) => dashboardNavActive(p, "billing"),
       },
     ],
   },
@@ -47,13 +46,13 @@ type DashboardRailProps = {
   isAdmin?: boolean;
 };
 
-/** Cursor-style dashboard mini-folder. */
+/** Settings-style account folder (gear opens here). */
 export function DashboardRail(props: DashboardRailProps) {
   return (
     <FolderRail
-      ariaLabel="Dashboard"
-      backHref="/studio"
-      backLabel="Back to Chronicle"
+      ariaLabel="Settings"
+      backFallbackHref="/workspace"
+      backLabel="Back"
       groups={GROUPS}
       userName={props.userName}
       userEmail={props.userEmail}
