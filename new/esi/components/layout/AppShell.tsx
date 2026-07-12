@@ -3,7 +3,7 @@ import { WorkspaceRail } from "./WorkspaceRail";
 import { DashboardRail } from "./DashboardRail";
 import { AdminFolderRail } from "./AdminFolderRail";
 import { LoungeFolderRail } from "./LoungeFolderRail";
-import { ProductFolderRail, type ProductFolderId } from "./ProductFolderRail";
+import { ProductFolderRail } from "./ProductFolderRail";
 import type { WorkspaceSectionTab } from "./WorkspaceSectionTabs";
 import type { WorkspaceChromeMode } from "@/lib/workspace/nav";
 
@@ -23,13 +23,6 @@ interface AppShellProps {
   sectionTabs?: WorkspaceSectionTab[];
   sectionTabsLabel?: string;
 }
-
-const PRODUCT_MODES: Partial<Record<WorkspaceChromeMode, ProductFolderId>> = {
-  chronicle: "chronicle",
-  vault: "vault",
-  portfolio: "portfolio",
-  models: "models",
-};
 
 function isFolderChrome(mode: WorkspaceChromeMode): boolean {
   return (
@@ -61,22 +54,9 @@ export function AppShell({
   sectionTabsLabel,
 }: AppShellProps) {
   const folder = isFolderChrome(chromeMode);
-  const productFolder = PRODUCT_MODES[chromeMode];
 
   let rail: React.ReactNode;
-  if (productFolder) {
-    rail = (
-      <ProductFolderRail
-        folder={productFolder}
-        userName={userDisplayName}
-        userEmail={userEmail}
-        planLabel={planLabel}
-        appVersion={appVersion}
-        isAdmin={isAdmin}
-        isBetaEngineer={isBetaEngineer}
-      />
-    );
-  } else if (chromeMode === "dashboard") {
+  if (chromeMode === "dashboard") {
     rail = (
       <DashboardRail
         userName={userDisplayName}
@@ -98,6 +78,22 @@ export function AppShell({
   } else if (chromeMode === "lounge") {
     rail = (
       <LoungeFolderRail
+        userName={userDisplayName}
+        userEmail={userEmail}
+        planLabel={planLabel}
+        appVersion={appVersion}
+        isAdmin={isAdmin}
+      />
+    );
+  } else if (
+    chromeMode === "chronicle" ||
+    chromeMode === "vault" ||
+    chromeMode === "portfolio" ||
+    chromeMode === "models"
+  ) {
+    rail = (
+      <ProductFolderRail
+        folder={chromeMode}
         userName={userDisplayName}
         userEmail={userEmail}
         planLabel={planLabel}

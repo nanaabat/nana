@@ -11,64 +11,37 @@ type ProductFolderRailProps = {
   planLabel: string;
   appVersion: string;
   isAdmin?: boolean;
-  isBetaEngineer?: boolean;
 };
 
-const PRODUCT_SWITCHER: FolderNavGroup = {
-  items: [
-    {
-      href: "/studio",
-      label: "Chronicle",
-      isActive: (p) => p === "/studio" || p.startsWith("/studio/"),
-    },
-    {
-      href: "/projects",
-      label: "Vault",
-      isActive: (p) => p === "/projects" || p.startsWith("/projects/"),
-    },
-    {
-      href: "/dashboard",
-      label: "Portfolio",
-      isActive: (p) => p === "/dashboard" || p.startsWith("/dashboard/"),
-    },
-    {
-      href: "/echo",
-      label: "Models",
-      isActive: (p) =>
-        p === "/echo" ||
-        p.startsWith("/echo/") ||
-        p === "/connect/rhino" ||
-        p === "/get-ooo" ||
-        p.startsWith("/product/"),
-    },
-  ],
-};
-
-function folderExtras(folder: ProductFolderId): FolderNavGroup[] {
+/** Dashboard-style folder: Back to workspace + only this product's options. */
+function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
   switch (folder) {
     case "chronicle":
       return [
         {
-          label: "Chronicle",
           items: [
             {
               href: "/studio",
               label: "Time machine",
               isActive: (p) => p === "/studio" || p.startsWith("/studio/"),
             },
-            { href: "/projects/new", label: "Link vault" },
+            {
+              href: "/projects/new",
+              label: "Link vault",
+              isActive: (p) => p === "/projects/new",
+            },
           ],
         },
       ];
     case "vault":
       return [
         {
-          label: "Vault",
           items: [
             {
               href: "/projects",
               label: "All vaults",
-              isActive: (p) => p === "/projects" || (p.startsWith("/projects/") && p !== "/projects/new"),
+              isActive: (p) =>
+                p === "/projects" || (p.startsWith("/projects/") && p !== "/projects/new"),
             },
             {
               href: "/projects/new",
@@ -81,7 +54,6 @@ function folderExtras(folder: ProductFolderId): FolderNavGroup[] {
     case "portfolio":
       return [
         {
-          label: "Portfolio",
           items: [
             {
               href: "/dashboard",
@@ -94,16 +66,11 @@ function folderExtras(folder: ProductFolderId): FolderNavGroup[] {
     case "models":
       return [
         {
-          label: "Models",
           items: [
             {
               href: "/echo",
               label: "Echo",
-              isActive: (p) =>
-                p === "/echo" ||
-                p.startsWith("/echo/") ||
-                p === "/connect/rhino" ||
-                p === "/get-ooo",
+              isActive: (p) => p === "/echo" || p.startsWith("/echo/"),
             },
             { href: "/product/orwrd", label: "Orwrd" },
             { href: "/product/inum", label: "Inum" },
@@ -131,16 +98,6 @@ function folderExtras(folder: ProductFolderId): FolderNavGroup[] {
   }
 }
 
-function moreGroup(isAdmin: boolean, isBetaEngineer: boolean): FolderNavGroup | null {
-  const items = [
-    { href: "/activity", label: "Dashboard" },
-    ...(isBetaEngineer ? [{ href: "/beta-lounge", label: "Lounge" }] : []),
-    ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
-  ];
-  if (!items.length) return null;
-  return { label: "More", items };
-}
-
 const LABELS: Record<ProductFolderId, string> = {
   chronicle: "Chronicle",
   vault: "Vault",
@@ -148,7 +105,6 @@ const LABELS: Record<ProductFolderId, string> = {
   models: "Models",
 };
 
-/** Product mini-folders: Chronicle, Vault, Portfolio, Models. */
 export function ProductFolderRail({
   folder,
   userName,
@@ -156,17 +112,13 @@ export function ProductFolderRail({
   planLabel,
   appVersion,
   isAdmin = false,
-  isBetaEngineer = false,
 }: ProductFolderRailProps) {
-  const more = moreGroup(isAdmin, isBetaEngineer);
-  const groups = [PRODUCT_SWITCHER, ...folderExtras(folder), ...(more ? [more] : [])];
-
   return (
     <FolderRail
       ariaLabel={LABELS[folder]}
-      backHref="/studio"
-      backLabel="Back to Chronicle"
-      groups={groups}
+      backHref="/workspace"
+      backLabel="Back to workspace"
+      groups={folderGroups(folder)}
       userName={userName}
       userEmail={userEmail}
       planLabel={planLabel}

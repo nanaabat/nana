@@ -9,11 +9,11 @@ export type WorkspaceChromeMode =
   | "dashboard"
   | "admin"
   | "lounge"
+  | "nested"
   | "chronicle"
   | "vault"
   | "portfolio"
-  | "models"
-  | "nested";
+  | "models";
 
 export type WorkspacePageMeta = {
   eyebrow?: string;
@@ -77,7 +77,7 @@ export function isModelsFolderPath(pathname: string): boolean {
   );
 }
 
-/** Any Cursor-style mini-folder chrome. */
+/** Any path that replaces the main product rail with a mini-folder. */
 export function isFolderPath(pathname: string): boolean {
   return (
     isDashboardPath(pathname) ||
@@ -176,6 +176,9 @@ function adminTitleForPath(pathname: string): string {
 }
 
 export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
+  if (pathname === "/workspace" || pathname.startsWith("/workspace/")) {
+    return { title: "Workspace", chromeMode: "standard" };
+  }
   if (isLoungeFolderPath(pathname)) {
     return { title: "Lounge", chromeMode: "lounge" };
   }
