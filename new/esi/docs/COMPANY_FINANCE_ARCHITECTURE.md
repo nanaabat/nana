@@ -12,8 +12,7 @@ This is the single map of how company money moves through Esi: what to think abo
 
 | Surface | URL | Job |
 |---------|-----|-----|
-| **Portfolio dashboard strip** | `/dashboard` (admins with `company_finance` only) | Same burn/runway/dues glance on the main app dashboard. Regular users never see it (server-gated). |
-| **Finance console** | `/admin/finance` | Admin OS Finance body — summary + link to ledger. |
+| **Finance console** | `/admin/finance` | Admin OS Finance body — summary + link to ledger. Work/Portfolio never shows company finance. |
 | **Ops ledger** | `/q8n4x2` (legacy `/finance` redirects here) | Full CRUD: expenses, revenue, fundraising, receipts, seed-prep seed/refresh. |
 | **Growth overview** | `/admin/growth` | *Program* unit economics (MRR, lead share) — **not** company OPEX. Payroll still posts into the ledger when marked paid. |
 
@@ -146,7 +145,7 @@ All routes: **admin session + `company_finance`**. Base: same origin as the app 
 
 | Component | Path | Role |
 |-----------|------|------|
-| `AdminFinanceSummary` | `components/admin/AdminFinanceSummary.tsx` | Finance console + dashboard strip |
+| `AdminFinanceSummary` | `components/admin/AdminFinanceSummary.tsx` | Finance console strip (`/admin/finance`) |
 | `AdminFinanceConsole` | `components/admin/AdminFinanceConsole.tsx` | `/admin/finance` body |
 | `OpsLedgerClient` | `components/finance/OpsLedgerClient.tsx` | Full ledger |
 | `OpsLedgerShell` | `components/finance/OpsLedgerShell.tsx` | Nav shell |
@@ -166,12 +165,12 @@ Styles: strip uses `esi-admin__stats` / `esi-admin-stat` in `admin-analytics.css
 5. When card/Venmo charges: set `paid`, paste receipt URL or upload.
 6. OS strip shows vendor under **Due vendors** until paid.
 
-### UC-2 — Glance burn on dashboard / Admin OS without opening ledger
+### UC-2 — Glance burn on Admin Finance without opening ledger
 
 1. Sign in as admin with `company_finance`.
-2. Open `/dashboard` or `/admin` (any tab).
+2. Open **Admin → Finance** (`/admin/finance`).
 3. Strip loads `GET /api/finance?view=summary` (403 if capability missing — UI never mounts for non-admins).
-4. Click **Open ledger →** for CRUD (dashboard also links **Admin OS →**).
+4. Click **Open ledger →** for CRUD.
 
 ### UC-3 — Monthly OPEX rollover
 
