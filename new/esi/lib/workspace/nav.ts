@@ -2,7 +2,14 @@
  * Signed-in workspace navigation — single source of truth for rail + section tabs.
  */
 
-export type WorkspaceChromeMode = "standard" | "work" | "account" | "dashboard" | "nested";
+export type WorkspaceChromeMode =
+  | "standard"
+  | "work"
+  | "account"
+  | "dashboard"
+  | "admin"
+  | "lounge"
+  | "nested";
 
 export type WorkspacePageMeta = {
   eyebrow?: string;
@@ -35,6 +42,19 @@ export function isDashboardPath(pathname: string): boolean {
     pathname === "/settings" ||
     pathname === "/billing"
   );
+}
+
+export function isAdminFolderPath(pathname: string): boolean {
+  return pathname.startsWith("/admin") || pathname.startsWith("/team-chat");
+}
+
+export function isLoungeFolderPath(pathname: string): boolean {
+  return pathname.startsWith("/beta-lounge");
+}
+
+/** Any Cursor-style mini-folder chrome (Dashboard, Admin, Lounge). */
+export function isFolderPath(pathname: string): boolean {
+  return isDashboardPath(pathname) || isAdminFolderPath(pathname) || isLoungeFolderPath(pathname);
 }
 
 export function dashboardNavActive(pathname: string, id: DashboardNavId): boolean {
@@ -78,11 +98,7 @@ export function isAccountPath(pathname: string): boolean {
 }
 
 export function isNestedPath(pathname: string): boolean {
-  return (
-    pathname.startsWith("/beta-lounge") ||
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/team-chat")
-  );
+  return isAdminFolderPath(pathname) || isLoungeFolderPath(pathname);
 }
 
 export function workTabActive(pathname: string, href: string): boolean {
@@ -116,12 +132,34 @@ export function accountTabActive(pathname: string, href: string): boolean {
   return pathname === href;
 }
 
+function adminTitleForPath(pathname: string): string {
+  if (pathname.startsWith("/team-chat")) return "Team chat";
+  if (pathname === "/admin" || pathname === "/admin/") return "Admin OS";
+  if (pathname.startsWith("/admin/application")) return "Applications";
+  if (pathname.startsWith("/admin/ops")) return "Operations";
+  if (pathname.startsWith("/admin/finance")) return "Finance";
+  if (pathname.startsWith("/admin/people")) return "People";
+  if (pathname.startsWith("/admin/hr")) return "HR";
+  if (pathname.startsWith("/admin/testers")) return "Testers";
+  if (pathname.startsWith("/admin/performance")) return "Performance";
+  if (pathname.startsWith("/admin/issues")) return "Issues";
+  if (pathname.startsWith("/admin/growth")) return "Growth";
+  if (pathname.startsWith("/admin/legal")) return "Legal";
+  if (pathname.startsWith("/admin/landing")) return "Landing";
+  if (pathname.startsWith("/admin/products")) return "Products";
+  if (pathname.startsWith("/admin/rd")) return "R&D";
+  if (pathname.startsWith("/admin/access")) return "Access";
+  if (pathname.startsWith("/admin/studio")) return "Studio";
+  if (pathname.startsWith("/admin/c/")) return "Custom console";
+  return "Admin";
+}
+
 export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
-  if (pathname.startsWith("/beta-lounge")) {
-    return { title: "Beta lounge", chromeMode: "nested" };
+  if (isLoungeFolderPath(pathname)) {
+    return { title: "Lounge", chromeMode: "lounge" };
   }
-  if (pathname.startsWith("/admin") || pathname.startsWith("/team-chat")) {
-    return { title: "Admin", chromeMode: "nested" };
+  if (isAdminFolderPath(pathname)) {
+    return { title: adminTitleForPath(pathname), chromeMode: "admin" };
   }
   if (pathname === "/studio" || pathname.startsWith("/studio/")) {
     return {
