@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { readApiJson } from "@/lib/api/read-api-json";
 import { BetaIntroScheduler, type IntroBooking } from "@/components/pricing/BetaIntroScheduler";
 import {
   contactSalesTopicLabel,
@@ -48,33 +49,42 @@ export function ContactSalesBookClient() {
     setError(null);
     try {
       const res = await fetch(slotsUrl);
-      const data = await res.json();
-      if (res.status === 410) {
-        setClosed(true);
-        setError(data.message ?? "This inquiry is closed.");
+      const parsed = await readApiJson<{
+        inquiry?: {
+          email?: string;
+          company?: string | null;
+          topic?: string;
+          status?: string;
+        };
+        booking?: {
+          id?: string;
+          startsAt?: string;
+          endsAt?: string;
+          hostEmail?: string;
+        };
+        message?: string;
+      }>(res);
+      if (!parsed.ok) {
+        if (parsed.status === 410) {
+          setClosed(true);
+          setError(parsed.error);
+          return;
+        }
+        setError(parsed.error);
         return;
       }
-      if (!res.ok) {
-        setError(data.message ?? data.error ?? "Could not load booking");
-        return;
-      }
-      const inquiry = data.inquiry as {
-        email?: string;
-        company?: string | null;
-        topic?: string;
-        status?: string;
-      };
+      const inquiry = parsed.data.inquiry ?? {};
       setEmail(inquiry.email ?? "");
       setCompany(inquiry.company ?? null);
       if (inquiry.topic && isContactSalesTopicId(inquiry.topic)) {
         setTopicLabel(contactSalesTopicLabel(inquiry.topic));
       }
-      if (data.booking?.startsAt) {
+      if (parsed.data.booking?.startsAt) {
         setConfirmed({
-          id: data.booking.id ?? "",
-          startsAt: data.booking.startsAt,
-          endsAt: data.booking.endsAt,
-          hostEmail: data.booking.hostEmail ?? "",
+          id: parsed.data.booking.id ?? "",
+          startsAt: parsed.data.booking.startsAt,
+          endsAt: parsed.data.booking.endsAt ?? "",
+          hostEmail: parsed.data.booking.hostEmail ?? "",
         });
       }
     } catch {
@@ -102,41 +112,22 @@ export function ContactSalesBookClient() {
           bookingId: selection.id || undefined,
         }),
       });
-      let data: {
-        message?: string;
-        error?: string;
+      const parsed = await readApiJson<{
         bookingId?: string;
         startsAt?: string;
         endsAt?: string;
-      } = {};
-      try {
-        data = (await res.json()) as typeof data;
-      } catch {
-        setError(
-          res.ok
-            ? "Booked, but the response was unclear. Check your email."
-            : `Could not book that time (HTTP ${res.status}). Try again or pick another slot.`,
-        );
-        return;
-      }
-      if (!res.ok) {
-        setError(
-          data.message ??
-            data.error ??
-            (res.status === 409
-              ? "That time was just taken. Pick another open slot."
-              : "Could not book that time"),
-        );
-        // Hold may have expired — clear so they can re-pick.
-        if (res.status === 409 || res.status === 410) {
+      }>(res);
+      if (!parsed.ok) {
+        setError(parsed.error);
+        if (parsed.status === 409 || parsed.status === 410) {
           setSelection(null);
         }
         return;
       }
       setConfirmed({
-        id: data.bookingId ?? selection.id,
-        startsAt: data.startsAt ?? selection.startsAt,
-        endsAt: data.endsAt ?? selection.endsAt,
+        id: parsed.data.bookingId ?? selection.id,
+        startsAt: parsed.data.startsAt ?? selection.startsAt,
+        endsAt: parsed.data.endsAt ?? selection.endsAt,
         hostEmail: selection.hostEmail,
       });
       setSelection(null);

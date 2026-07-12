@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { readApiJson } from "@/lib/api/read-api-json";
 import { betaProgramCopy } from "@/lib/pricing/beta-program";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 
@@ -75,13 +76,13 @@ export function BetaIntroScheduler({
     setError(null);
     try {
       const res = await fetch(slotsUrl);
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.message ?? data.error ?? betaProgramCopy.calendarLoadError);
+      const parsed = await readApiJson<{ slots?: Slot[] }>(res);
+      if (!parsed.ok) {
+        setError(parsed.error || betaProgramCopy.calendarLoadError);
         setSlots([]);
         return;
       }
-      setSlots(data.slots ?? []);
+      setSlots(parsed.data.slots ?? []);
     } catch {
       setError(betaProgramCopy.calendarLoadError);
       setSlots([]);
@@ -114,37 +115,27 @@ export function BetaIntroScheduler({
           bookingKind,
         }),
       });
-      let data: {
-        message?: string;
-        error?: string;
-        code?: string;
+      const parsed = await readApiJson<{
         booking?: {
           id?: string;
           startsAt?: string;
           endsAt?: string;
           hostEmail?: string;
         };
-      } = {};
-      try {
-        data = (await res.json()) as typeof data;
-      } catch {
-        setError(`Could not reserve that time (HTTP ${res.status}). Try another slot.`);
-        return;
-      }
-      if (!res.ok) {
+      }>(res);
+      if (!parsed.ok) {
         setError(
-          data.message ??
-            data.error ??
-            (res.status === 409
+          parsed.error ||
+            (parsed.status === 409
               ? "That time was just taken. Pick another open slot."
               : "Could not reserve that time. Try another slot."),
         );
-        if (res.status === 409) {
+        if (parsed.status === 409) {
           onClear();
           await loadSlots();
         }
         // Pre-migration / misconfig: allow soft-select so apply can still confirm at submit.
-        if (res.status === 503 && data.code === "not_configured") {
+        if (parsed.status === 503 && parsed.code === "not_configured") {
           onBooked({
             id: "",
             startsAt: slot.startsAt,
@@ -156,10 +147,10 @@ export function BetaIntroScheduler({
         return;
       }
       onBooked({
-        id: data.booking?.id ?? "",
-        startsAt: data.booking?.startsAt ?? slot.startsAt,
-        endsAt: data.booking?.endsAt ?? slot.endsAt,
-        hostEmail: data.booking?.hostEmail ?? slot.hostEmail,
+        id: parsed.data.booking?.id ?? "",
+        startsAt: parsed.data.booking?.startsAt ?? slot.startsAt,
+        endsAt: parsed.data.booking?.endsAt ?? slot.endsAt,
+        hostEmail: parsed.data.booking?.hostEmail ?? slot.hostEmail,
       });
       // Drop the reserved time from the local list immediately.
       setSlots((prev) => prev.filter((s) => s.startsAt !== slot.startsAt));

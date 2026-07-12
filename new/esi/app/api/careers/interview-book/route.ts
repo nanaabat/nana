@@ -1,4 +1,6 @@
-import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { jsonError, jsonOk, getOrCreateRequestId } from "@/lib/api/http-error";
+import { withApiHandler } from "@/lib/api/with-api-handler";
+import { logBookingEvent } from "@/lib/api/log-api-failure";
 import {
   attachCareersInterviewBooking,
   createCareersInterviewRound,
@@ -13,7 +15,7 @@ import { getCareersInterviewDurationMinutes } from "@/lib/scheduling/careers-int
 import { confirmSlotOnSubmit } from "@/lib/scheduling/slot-service";
 import { createIntroBooking } from "@/lib/db/beta-intro-bookings";
 
-export async function POST(request: Request) {
+export const POST = withApiHandler("careers/interview-book", async (request) => {
   let body: { applicationId?: string; startsAt?: string; email?: string; bookingId?: string };
   try {
     body = await request.json();
@@ -25,6 +27,7 @@ export async function POST(request: Request) {
   const startsAt = body.startsAt?.trim() ?? "";
   const bookingId = body.bookingId?.trim() ?? "";
   const email = (body.email?.trim() ?? "").toLowerCase();
+  const requestId = getOrCreateRequestId(request);
 
   if (!applicationId || !email || (!startsAt && !bookingId)) {
     return jsonError(request, 400, {
@@ -120,6 +123,13 @@ export async function POST(request: Request) {
       bookingKind: "careers_interview",
     });
     if (!confirmed.ok) {
+      logBookingEvent({
+        route: "careers/interview-book",
+        event: "confirm_rejected",
+        requestId,
+        code: confirmed.reason,
+        extra: { applicationId },
+      });
       return jsonError(request, confirmed.reason === "not_configured" ? 503 : 409, {
         code: confirmed.reason,
         message:
@@ -142,6 +152,13 @@ export async function POST(request: Request) {
       durationMinutes,
     });
     if (!created.ok) {
+      logBookingEvent({
+        route: "careers/interview-book",
+        event: "create_rejected",
+        requestId,
+        code: created.reason,
+        extra: { applicationId },
+      });
       return jsonError(request, created.reason === "not_configured" ? 503 : 409, {
         code: created.reason,
         message:
@@ -163,6 +180,13 @@ export async function POST(request: Request) {
     bookingId: booking.id,
     roundId,
     roundNumber,
+  });
+
+  logBookingEvent({
+    route: "careers/interview-book",
+    event: "booked",
+    requestId,
+    extra: { applicationId, bookingId: booking.id, roundNumber },
   });
 
   let inviteSent = false;
@@ -206,4 +230,4 @@ export async function POST(request: Request) {
     inviteSent,
     adminNotified,
   });
-}
+});

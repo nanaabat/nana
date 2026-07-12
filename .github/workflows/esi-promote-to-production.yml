@@ -85,5 +85,7 @@ jobs:
             if [ "$code" = "404" ]; then exit 1; fi
           done
           node scripts/promote-parity-check.mjs --preview "$PROD_BASE"
+          echo "=== Booking API smoke matrix ==="
+          node scripts/smoke-booking-apis.mjs --base "$PROD_BASE"
           echo "=== Contact-sales booking smoke ==="
           node scripts/smoke-contact-sales-booking.mjs --base "$PROD_BASE"
