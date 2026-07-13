@@ -107,7 +107,12 @@ export async function listFollowingUsers(userId: string, limit = 100): Promise<F
     ]),
   );
 
-  return ids.map((id) => byId.get(id)).filter((u): u is FollowingUser => u != null);
+  const out: FollowingUser[] = [];
+  for (const id of ids) {
+    const user = byId.get(id);
+    if (user) out.push(user);
+  }
+  return out;
 }
 
 export async function getEdgesFromUser(
