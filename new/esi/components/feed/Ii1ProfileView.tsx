@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
+import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
 import { II1_DEMO_POSTS } from "@/lib/morpho/moment-to-ii1";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
 import { II1_CHRONICLE_YEARS } from "@/lib/morpho/ii1-profile-chronicle";
@@ -16,6 +17,7 @@ import {
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
+import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
 type Tab = "feed" | "process" | "saved";
@@ -37,6 +39,11 @@ export type Ii1ProfileViewProps = {
   pinnedProjectIds?: string[];
   /** Owner CTA for creating a post (Portfolio vs Explore). */
   createHref?: string;
+  socialCounts?: SocialCounts;
+  viewerFollowing?: boolean;
+  viewerStance?: SocialStanceType | null;
+  /** Signed-in viewer who is not the owner can set edges. */
+  canRelate?: boolean;
 };
 
 function Heatmap({
@@ -95,6 +102,10 @@ export function Ii1ProfileView({
   initialLikedIds = [],
   pinnedProjectIds: initialPinned = [],
   createHref = "/explore/create",
+  socialCounts = { friends: 0, haters: 0, lovers: 0, following: 0 },
+  viewerFollowing = false,
+  viewerStance = null,
+  canRelate = false,
 }: Ii1ProfileViewProps) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("feed");
@@ -371,6 +382,20 @@ export function Ii1ProfileView({
                   <strong>{chronicle.contributions}</strong> contributions
                 </span>
               </div>
+              {profile.handle ? (
+                <Ii1SocialGraph
+                  handle={profile.handle}
+                  counts={
+                    demo
+                      ? { friends: 12, haters: 3, lovers: 8, following: 24 }
+                      : socialCounts
+                  }
+                  isOwner={isOwner}
+                  viewerFollowing={viewerFollowing}
+                  viewerStance={viewerStance}
+                  canRelate={canRelate || demo}
+                />
+              ) : null}
               <div className="ii1-profile__actions">
                 {isOwner || demo ? (
                   <>

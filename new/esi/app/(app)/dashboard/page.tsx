@@ -11,7 +11,7 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/dashboard");
 
-  const feedItems = await listExploreFeedItems(48);
+  const feedItems = await listExploreFeedItems(48, { viewerUserId: user.id });
 
   return (
     <PortfolioIi1Frame>

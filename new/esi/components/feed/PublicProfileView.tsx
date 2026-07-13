@@ -1,6 +1,7 @@
 import { Ii1DesktopShell } from "@/components/feed/Ii1DesktopShell";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import type { PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
+import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
 type PublicProfileViewProps = {
@@ -15,6 +16,10 @@ type PublicProfileViewProps = {
   initialSavedIds?: string[];
   initialLikedIds?: string[];
   pinnedProjectIds?: string[];
+  socialCounts?: SocialCounts;
+  viewerFollowing?: boolean;
+  viewerStance?: SocialStanceType | null;
+  canRelate?: boolean;
 };
 
 /** Every account (free or paid) gets the GitHub × Instagram hybrid profile. */
@@ -29,6 +34,10 @@ export function PublicProfileView({
   initialSavedIds,
   initialLikedIds,
   pinnedProjectIds,
+  socialCounts,
+  viewerFollowing,
+  viewerStance,
+  canRelate,
 }: PublicProfileViewProps) {
   return (
     <Ii1DesktopShell active={isOwner ? "profile" : "explore"}>
@@ -43,6 +52,10 @@ export function PublicProfileView({
         initialSavedIds={initialSavedIds}
         initialLikedIds={initialLikedIds}
         pinnedProjectIds={pinnedProjectIds}
+        socialCounts={socialCounts}
+        viewerFollowing={viewerFollowing}
+        viewerStance={viewerStance}
+        canRelate={canRelate}
       />
     </Ii1DesktopShell>
   );

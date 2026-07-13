@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
+import { getCurrentUser } from "@/lib/auth/session";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
 
 export async function GET(request: Request) {
@@ -21,7 +22,8 @@ export async function GET(request: Request) {
   const limit = raw ? Math.min(48, Math.max(1, Number(raw) || 32)) : 32;
 
   try {
-    const items = await listExploreFeedItems(limit);
+    const user = await getCurrentUser();
+    const items = await listExploreFeedItems(limit, { viewerUserId: user?.id ?? null });
     return jsonOk(request, { items });
   } catch {
     return jsonError(request, 503, {

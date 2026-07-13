@@ -221,6 +221,26 @@ export async function getProfileByHandle(handle: string): Promise<ProfileRow | n
   return data ? mapRow(data as Record<string, unknown>) : null;
 }
 
+/** Handle lookup without onboarding gate (social edges, owner tooling). */
+export async function getProfileByHandleAny(handle: string): Promise<ProfileRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+
+  const normalized = normalizeProfileHandle(handle);
+  const { data, error } = await admin
+    .from("esi_profiles")
+    .select("*")
+    .ilike("handle", normalized)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTable(error.message)) return null;
+    throw new Error(error.message);
+  }
+
+  return data ? mapRow(data as Record<string, unknown>) : null;
+}
+
 export async function updateProfileForUser(
   userId: string,
   patch: Partial<{

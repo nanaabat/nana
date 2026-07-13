@@ -3,7 +3,9 @@ import { getCurrentUser } from "@/lib/auth/session";
 import {
   createProfileMoment,
   ensureProfileForUser,
+  getProfileByUserId,
   listMomentsForUser,
+  updateProfileForUser,
 } from "@/lib/db/profiles";
 
 export async function GET(request: Request) {
@@ -59,16 +61,26 @@ export async function POST(request: Request) {
       mediaKind = mime.startsWith("video/") ? "video" : "photo";
     }
 
+    const resolvedVisibility = visibility === "private" ? "private" : "public";
+
     const moment = await createProfileMoment({
       userId: user.id,
       kind: mediaUrl ? "media" : (kind as "media" | "project" | "live" | "behind"),
-      visibility: visibility === "private" ? "private" : "public",
+      visibility: resolvedVisibility,
       caption,
       projectId,
       mediaUrl,
       mediaKind,
       mediaObjectPosition,
     });
+
+    // Public posts must appear on Explore/Portfolio feeds (onboarded authors only).
+    if (resolvedVisibility === "public") {
+      const profile = await getProfileByUserId(user.id);
+      if (profile && !profile.onboarding_complete) {
+        await updateProfileForUser(user.id, { onboarding_complete: true });
+      }
+    }
 
     return jsonOk(request, { moment }, { status: 201 });
   } catch (e) {

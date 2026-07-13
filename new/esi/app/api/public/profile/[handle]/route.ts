@@ -6,6 +6,7 @@ import {
   listPublicProjectsForUser,
   toProfileApiResponse,
 } from "@/lib/db/profiles";
+import { getSocialCountsForUser } from "@/lib/db/social-edges";
 
 type RouteContext = { params: Promise<{ handle: string }> };
 
@@ -34,15 +35,28 @@ export async function GET(request: Request, context: RouteContext) {
       return jsonError(request, 404, { code: "not_found", message: "Profile not found" });
     }
 
-    const [moments, publicProjects] = await Promise.all([
+    const [moments, publicProjects, socialCounts] = await Promise.all([
       listPublicMomentsForUser(row.user_id),
       listPublicProjectsForUser(row.user_id),
+      getSocialCountsForUser(row.user_id).catch(() => ({
+        friends: 0,
+        haters: 0,
+        lovers: 0,
+        following: 0,
+      })),
     ]);
 
     return jsonOk(request, {
       profile: toProfileApiResponse(row).public,
       moments,
       publicProjects,
+      socialCounts,
+      socialLists: {
+        friends: "counts_only",
+        haters: "counts_only",
+        lovers: "counts_only",
+        following: "usernames_allowed",
+      },
     });
   } catch (e) {
     return jsonError(request, 503, {
