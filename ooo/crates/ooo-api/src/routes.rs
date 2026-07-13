@@ -12,6 +12,7 @@ use ooo_replay::{
 use ooo_types::{content_hash, Configuration, ProjectId, Record, RecordId, TimelineId};
 use serde::{Deserialize, Serialize};
 
+use crate::auth::CoreAuth;
 use crate::error::{ApiError, ApiResult};
 use crate::AppState;
 
@@ -93,6 +94,7 @@ pub struct SubmitRecordResponse {
 
 pub async fn submit_record(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path(project_id): Path<String>,
     Json(record): Json<Record>,
 ) -> ApiResult<(StatusCode, Json<SubmitRecordResponse>)> {
@@ -100,6 +102,13 @@ pub async fn submit_record(
         return Err(ApiError(ooo_types::OooError::ProjectIdMismatch));
     }
     let timeline_id = record.timeline_id.clone();
+    if !auth.allow_write(&project_id, &timeline_id) {
+        return Err(ApiError(ooo_types::OooError::Forbidden));
+    }
+    // Mist: only owner/maintainer may advance tl_main (set main / merge land).
+    if timeline_id == "tl_main" && !auth.allow_set_main(&project_id) {
+        return Err(ApiError(ooo_types::OooError::Forbidden));
+    }
     let record_id = state.data.with_project(&project_id, |store| store.append(record))?;
     let head = state
         .data
@@ -400,9 +409,14 @@ pub struct PoolPutBody {
 
 pub async fn pool_put(
     State(state): State<AppState>,
+    axum::Extension(auth): axum::Extension<CoreAuth>,
     Path((project_id, pool_path)): Path<(String, String)>,
     Json(body): Json<PoolPutBody>,
 ) -> ApiResult<(StatusCode, Json<serde_json::Value>)> {
+    // Any write-capable Mist role may upload blobs (contributor+ on branch path).
+    if !auth.allow_write(&project_id, "tl_collab") {
+        return Err(ApiError(ooo_types::OooError::Forbidden));
+    }
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(&body.bytes_base64)
         .map_err(|e| {

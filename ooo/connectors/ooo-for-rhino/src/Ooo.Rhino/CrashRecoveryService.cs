@@ -58,6 +58,7 @@ internal static class CrashRecoveryService
         if (plugin.Client is null) return;
 
         var land = LandService.ReturnToLatest(doc, session, plugin.Client);
+        HistoryPanelHost.RefreshAll();
         if (!land.Ok)
         {
             RhinoApp.WriteLine($"OOO: connected to recovered vault, but land failed — {land.Error}");
@@ -65,9 +66,14 @@ internal static class CrashRecoveryService
             return;
         }
 
+        var merged = RecoverHistory.LoadMerged(plugin.Client, candidate.ProjectId, session.TimelineId);
         RhinoApp.WriteLine(
-            $"OOO: recovered {land.Applied} object(s) from {docLabel}. Save the .3dm to keep this identity.");
-        HistoryPanelHost.RefreshAll();
+            $"OOO: recovered {land.Applied} object(s) from {docLabel} ({merged.Entries.Length} history row(s)). Save the .3dm to keep this identity.");
+        if (land.Applied == 0 && merged.Entries.Length > 1)
+        {
+            RhinoApp.WriteLine(
+                "OOO: history restored from Esi/local memory; geometry pool was empty on Core — scrub History for labels.");
+        }
     }
 
     private static bool IsRecoverableCandidate(SessionJournal.Entry e)

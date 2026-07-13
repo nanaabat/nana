@@ -20,8 +20,7 @@ const footerSections = {
       { label: "ECHO", href: "/product/echo" },
       { label: "ORWRD", href: "/product/orwrd" },
       { label: "INUM", href: "/product/inum" },
-      { label: "MIST", href: "/product/mist" },
-      { label: "Contact sales", href: "/contact-sales" },
+      { label: "Enterprise", href: "/enterprise" },
       { label: "Echo setup", href: "/echo" },
       { label: "Pricing", href: "/pricing" },
       { label: ESI_DESK, href: "/download/desktop" },
@@ -31,11 +30,11 @@ const footerSections = {
   features: {
     title: "Features",
     links: [
-      { label: "Past → present", href: "/product/echo" },
-      { label: "Present → future", href: "/product/orwrd" },
-      { label: "CAD multiverse", href: "/product/inum" },
-      { label: "Collaboration", href: "/product/mist" },
-      { label: "Restore any moment", href: "/product/echo" },
+      { label: "Version timeline", href: "/product/inum" },
+      { label: "Inherit", href: "/product/orwrd" },
+      { label: "Rejoin", href: "/#story-rejoin" },
+      { label: "Fork", href: "/#story-fork" },
+      { label: "Restore any moment", href: "/product/inum" },
     ],
   },
   resources: {
@@ -96,7 +95,7 @@ export function getEsiSiteFooterSections(variant: SiteFooterVariant = "login"): 
   }));
 }
 
-/** @deprecated Use getEsiSiteFooterSections kept for any legacy callers */
+/** @deprecated Use getEsiSiteFooterSections — kept for any legacy callers */
 export function getEsiSiteFooterTracks(variant: SiteFooterVariant = "login") {
   const sections = getEsiSiteFooterSections(variant);
   return [{ sections }];

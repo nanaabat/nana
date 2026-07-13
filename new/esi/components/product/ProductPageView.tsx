@@ -9,60 +9,6 @@ type Props = {
   product: ProductPageData;
 };
 
-/** Monochrome product marks — stroke uses currentColor so light/dark both read. */
-function ProductStripIcon({ slug }: { slug: string }) {
-  const common = {
-    width: 18,
-    height: 18,
-    viewBox: "0 0 18 18",
-    fill: "none",
-    "aria-hidden": true as const,
-    className: "esi-ps__strip-icon",
-  };
-
-  if (slug === "echo") {
-    return (
-      <svg {...common}>
-        <circle cx="3.5" cy="9" r="1.35" fill="currentColor" opacity="0.45" />
-        <circle cx="7.25" cy="9" r="1.35" fill="currentColor" opacity="0.65" />
-        <circle cx="11" cy="9" r="1.35" fill="currentColor" opacity="0.85" />
-        <circle cx="14.75" cy="9" r="1.55" fill="currentColor" />
-        <path d="M3.5 9h11.25" stroke="currentColor" strokeWidth="1.2" opacity="0.35" />
-      </svg>
-    );
-  }
-
-  if (slug === "orwrd") {
-    return (
-      <svg {...common}>
-        <path
-          d="M5 15.5V4.5M5 8.5h5.5a2.5 2.5 0 0 0 2.5-2.5V4.5M5 11.5h4.5a2.5 2.5 0 0 1 2.5 2.5v1.5"
-          stroke="currentColor"
-          strokeWidth="1.35"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  if (slug === "inum") {
-    return (
-      <svg {...common}>
-        <rect x="2.5" y="4.5" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.25" opacity="0.55" />
-        <rect x="7.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.25" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg {...common}>
-      <circle cx="6.5" cy="9" r="3.1" stroke="currentColor" strokeWidth="1.25" />
-      <circle cx="11.5" cy="9" r="3.1" stroke="currentColor" strokeWidth="1.25" opacity="0.7" />
-    </svg>
-  );
-}
-
 function SceneVisual({ visual }: { visual: ProductChapter["visual"] | ProductPageData["hero"]["visual"] }) {
   return (
     <div className={`esi-ps__visual esi-ps__visual--${visual}`} aria-hidden>
@@ -249,11 +195,8 @@ export function ProductPageView({ product }: Props) {
               aria-current={active ? "page" : undefined}
               data-product={slug}
             >
-              <ProductStripIcon slug={slug} />
-              <span className="esi-ps__strip-copy">
-                <span className="esi-ps__strip-name">{link.label}</span>
-                <span className="esi-ps__strip-blurb">{link.blurb}</span>
-              </span>
+              <span className="esi-ps__strip-name">{link.label}</span>
+              <span className="esi-ps__strip-blurb">{link.blurb}</span>
             </Link>
           );
         })}
@@ -351,7 +294,6 @@ export function ProductPageView({ product }: Props) {
                 className="esi-ps__next-card"
                 data-product={link.href.replace("/product/", "")}
               >
-                <ProductStripIcon slug={link.href.replace("/product/", "")} />
                 <span className="esi-ps__next-name">{link.label}</span>
                 <span className="esi-ps__next-blurb">{link.blurb}</span>
               </Link>

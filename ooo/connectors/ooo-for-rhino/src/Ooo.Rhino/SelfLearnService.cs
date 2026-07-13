@@ -205,4 +205,111 @@ internal static class SelfLearnService
         var path = OooLocalStore.PathFor(StoreFile);
         File.WriteAllText(path, JsonSerializer.Serialize(all));
     }
+
+    /// <summary>Record ids with a non-empty local ground-truth snapshot (newest last).</summary>
+    internal static IReadOnlyList<string> ListRecordIds(string projectId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord) || byRecord.Count == 0)
+                    return Array.Empty<string>();
+                return byRecord
+                    .Where(kvp => kvp.Value.Alive.Count > 0 || kvp.Value.Removed.Count > 0)
+                    .Select(kvp => kvp.Key)
+                    .OrderBy(id => id, StringComparer.Ordinal)
+                    .ToList();
+            }
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    /// <summary>Richest local ground-truth head (most alive nodes; ties → newest record id).</summary>
+    internal static string? BestLocalHead(string projectId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord) || byRecord.Count == 0)
+                    return null;
+
+                string? best = null;
+                var bestAlive = -1;
+                foreach (var kvp in byRecord)
+                {
+                    var alive = kvp.Value.Alive.Count;
+                    if (alive <= 0) continue;
+                    if (alive > bestAlive
+                        || (alive == bestAlive
+                            && string.CompareOrdinal(kvp.Key, best ?? "") > 0))
+                    {
+                        bestAlive = alive;
+                        best = kvp.Key;
+                    }
+                }
+                return best;
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal static bool HasLocalGeometry(string projectId, string recordId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                return LoadAll().TryGetValue(projectId, out var byRecord)
+                       && byRecord.TryGetValue(recordId, out var snap)
+                       && snap.Alive.Count > 0;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>History rows from local ground truth when Core is empty/wiped.</summary>
+    internal static HistoryEntry[] HistoryFromLocal(string projectId, string timelineId = "tl_main")
+    {
+        var ids = ListRecordIds(projectId);
+        if (ids.Count == 0) return Array.Empty<HistoryEntry>();
+
+        return ids.Select(id => new HistoryEntry
+        {
+            RecordId = id,
+            TimelineId = timelineId,
+            Timestamp = TimestampFromRecordId(id),
+            Label = "Recovered moment",
+            Actor = System.Environment.UserName,
+            Tool = "rhino",
+        }).ToArray();
+    }
+
+    internal static string TimestampFromRecordId(string recordId)
+    {
+        // rec_202607100348394275 → 2026-07-10T03:48:39.4275Z (best-effort)
+        if (recordId.Length >= 18 && recordId.StartsWith("rec_", StringComparison.Ordinal))
+        {
+            var d = recordId.Substring(4);
+            if (d.Length >= 14
+                && int.TryParse(d.Substring(0, 4), out _)
+                && int.TryParse(d.Substring(4, 2), out _)
+                && int.TryParse(d.Substring(6, 2), out _))
+            {
+                return $"{d.Substring(0, 4)}-{d.Substring(4, 2)}-{d.Substring(6, 2)}"
+                       + $"T{d.Substring(8, 2)}:{d.Substring(10, 2)}:{d.Substring(12, 2)}Z";
+            }
+        }
+        return DateTime.UtcNow.ToString("o");
+    }
 }

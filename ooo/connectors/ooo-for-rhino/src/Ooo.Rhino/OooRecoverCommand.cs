@@ -8,7 +8,8 @@ namespace Ooo.Rhino;
 /// <summary>
 /// Recover OOO history when the file binding is gone — e.g. a crash reopened the CAD as Untitled, or a
 /// saved file lost its sidecar anchor. Lists recent OOO sessions from the local journal, lets you attach
-/// the current document to one, and lands the latest state (rebuilding geometry from the Core pool).
+/// the current document to one, and lands the richest recoverable state (Core + Esi moments + local
+/// ground truth / pool mirror).
 /// </summary>
 [Guid("2F6A9C44-7B11-4D8E-9A2F-1B3C5D7E9F00")]
 public class OooRecoverCommand : Command
@@ -28,8 +29,10 @@ public class OooRecoverCommand : Command
         for (var i = 0; i < entries.Count; i++)
         {
             var e = entries[i];
+            var localN = SelfLearnService.ListRecordIds(e.ProjectId).Count;
+            var localNote = localN > 0 ? $", {localN} local snapshot(s)" : "";
             RhinoApp.WriteLine(
-                $"  [{i + 1}] {e.DocName} — {e.RecordCount} record(s), last {e.UpdatedAt} — {e.ProjectId}");
+                $"  [{i + 1}] {e.DocName} — {e.RecordCount} record(s){localNote}, last {e.UpdatedAt} — {e.ProjectId}");
         }
 
         var index = 1;
@@ -52,15 +55,40 @@ public class OooRecoverCommand : Command
         if (plugin.Client is null)
             return Result.Failure;
 
-        var land = LandService.ReturnToLatest(doc, session, plugin.Client);
+        // Prefer local/Esi-rich head over empty Core genesis after a hosted wipe.
+        var target = RecoverHistory.ResolveRecoverLandTarget(plugin.Client, session, chosen.ProjectId);
+        if (string.IsNullOrEmpty(target))
+        {
+            RhinoApp.WriteLine("OOO: attached, but no recoverable head found.");
+            HistoryPanelHost.RefreshAll();
+            return Result.Failure;
+        }
+
+        RhinoApp.WriteLine($"OOO: recovering to {target} …");
+        var land = LandService.ApplySpatial(doc, session, plugin.Client, target, force: true, previewOnly: false);
+        HistoryPanelHost.RefreshAll();
+
         if (!land.Ok)
         {
             RhinoApp.WriteLine($"OOO: attached, but land failed — {land.Error}");
             return Result.Failure;
         }
 
+        var merged = RecoverHistory.LoadMerged(plugin.Client, chosen.ProjectId, session.TimelineId);
         RhinoApp.WriteLine(
-            $"OOO: recovered to latest — {land.Applied} object(s) restored. Save the file to keep this identity.");
+            $"OOO: recovered — {land.Applied} object(s) restored, {merged.Entries.Length} history row(s) available.");
+        if (land.Applied == 0 && merged.Entries.Length > 1)
+        {
+            RhinoApp.WriteLine(
+                "OOO: history labels restored from Esi/local memory, but geometry pool blobs are missing on Core.");
+            RhinoApp.WriteLine(
+                "OOO: open OOO History to scrub moments. New sessions now keep a local pool mirror for crash recovery.");
+        }
+        else
+        {
+            RhinoApp.WriteLine("OOO: Save the file to keep this identity.");
+        }
+
         return Result.Success;
     }
 }

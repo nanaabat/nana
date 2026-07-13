@@ -46,6 +46,16 @@ public class HistoryPanel : Panel, IPanel
 
     private readonly Button _renameBranch = new() { Text = "Rename", ToolTip = "Give this branch a creative name (or OooRenameBranch in the command line)." };
     private readonly Button _mergeBranch = new() { Text = "Merge ↑", ToolTip = "Fold this branch into its parent (OooMergeBranch)." };
+    private readonly Button _newExplore = new() { Text = "New explore", ToolTip = "ORWD 2A — branch from main Now (OooNewExplore)." };
+    private readonly Button _returnToMain = new() { Text = "Return to main", ToolTip = "Exit explore — restore main latest (OooReturnToMain)." };
+    private readonly Button _refreshSuggest = new() { Text = "CAD next moves", ToolTip = "ORWD 2E — preview-only suggestions from Echo patterns." };
+    private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
+    private readonly Label _suggestHint = new()
+    {
+        Text = "ORWD CAD suggestions (preview only — not applied).",
+        TextColor = Colors.Gray,
+        Visible = false,
+    };
 
     private bool _suppressPreview;
 
@@ -67,6 +77,11 @@ public class HistoryPanel : Panel, IPanel
 
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
+        _newExplore.Visible = OooRhinoFeature.ForwardEnabled;
+        _returnToMain.Visible = OooRhinoFeature.ForwardEnabled;
+        _refreshSuggest.Visible = OooRhinoFeature.ForwardEnabled;
+        _suggestGrid.Visible = OooRhinoFeature.ForwardEnabled;
+        _suggestHint.Visible = OooRhinoFeature.ForwardEnabled;
 
         _hint = new Label
         {
@@ -130,6 +145,29 @@ public class HistoryPanel : Panel, IPanel
         _branch.SelectedKeyChanged += (_, _) => OnBranchChanged();
         _renameBranch.Click += (_, _) => OnRenameBranch();
         _mergeBranch.Click += (_, _) => OnMergeBranch();
+        _newExplore.Click += (_, _) => OnNewExplore();
+        _returnToMain.Click += (_, _) => OnReturnToMain();
+        _refreshSuggest.Click += (_, _) => RefreshOrwdSuggestions();
+
+        _suggestGrid.Columns.Add(new GridColumn
+        {
+            HeaderText = "Next move",
+            DataCell = new TextBoxCell { Binding = Binding.Property<SuggestRow, string>(r => r.Label) },
+            Width = 220,
+        });
+        _suggestGrid.Columns.Add(new GridColumn
+        {
+            HeaderText = "CAD",
+            DataCell = new TextBoxCell { Binding = Binding.Property<SuggestRow, string>(r => r.Cad) },
+            Width = 120,
+        });
+        _suggestGrid.Columns.Add(new GridColumn
+        {
+            HeaderText = "Hint",
+            DataCell = new TextBoxCell { Binding = Binding.Property<SuggestRow, string>(r => r.Hint) },
+            Width = 180,
+        });
+        _suggestGrid.SelectionChanged += (_, _) => OnSuggestSelected();
 
         var branchRow = new StackLayout
         {
@@ -137,6 +175,15 @@ public class HistoryPanel : Panel, IPanel
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
             Items = { new Label { Text = "Branch:" }, _branch, _renameBranch, _mergeBranch },
+        };
+
+        var forwardRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Visible = OooRhinoFeature.ForwardEnabled,
+            Items = { _newExplore, _returnToMain, _refreshSuggest },
         };
 
 
@@ -165,34 +212,26 @@ public class HistoryPanel : Panel, IPanel
 
 
 
+        // Grid must Expand+Stretch so it gets a bounded height; otherwise StackLayout
+        // sizes it to all rows and Rhino clips the panel with no scrollbar.
         Content = new StackLayout
-
         {
-
             Orientation = Orientation.Vertical,
-
             Padding = 8,
-
             Spacing = 6,
-
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Items =
-
             {
-
                 new Label { Text = "OOO History", Font = SystemFonts.Bold() },
-
                 _hint,
-
                 _status,
-
                 branchRow,
-
-                _grid,
-
+                forwardRow,
+                _suggestHint,
+                _suggestGrid,
+                new StackLayoutItem(_grid, VerticalAlignment.Stretch) { Expand = true },
                 actionRow,
-
             },
-
         };
 
 
@@ -397,6 +436,11 @@ public class HistoryPanel : Panel, IPanel
             _mergeBranch.Visible = tree.Count > 1;
             _mergeBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
                                    && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
+            if (OooRhinoFeature.ForwardEnabled)
+            {
+                _newExplore.Enabled = !string.IsNullOrEmpty(session.ProjectId);
+                _returnToMain.Enabled = !TimelineFamily.IsRoot(session.TimelineId);
+            }
             _suppressBranch = false;
         }
         catch
@@ -449,6 +493,48 @@ public class HistoryPanel : Panel, IPanel
         _status.Text = result.Ok
             ? $"Married into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} — {result.MomentsFolded} moment(s)"
             : $"Merge failed: {result.Error}";
+        if (result.Ok)
+            RefreshHistory();
+    }
+
+    private void OnReturnToMain()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        var result = ExploreService.ReturnToMain(doc, session, plugin.Client);
+        _status.Text = result.Ok
+            ? "Returned to main timeline latest."
+            : $"Return to main failed: {result.Error}";
+        if (result.Ok)
+            RefreshHistory();
+    }
+
+    private void OnNewExplore()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        var result = ExploreService.CreateFromCurrent(doc, session, plugin.Client, interactiveName: true);
+        _status.Text = result.Ok
+            ? $"Explore \"{result.DisplayName}\" — edit here; main stays safe."
+            : $"New explore failed: {result.Error}";
         if (result.Ok)
             RefreshHistory();
     }
@@ -592,6 +678,7 @@ public class HistoryPanel : Panel, IPanel
             _status.Text = "Not connected — run OooConnect";
 
             _grid.DataStore = Array.Empty<HistoryRow>();
+            _suggestGrid.DataStore = Array.Empty<SuggestRow>();
 
             _land.Enabled = false;
 
@@ -611,7 +698,7 @@ public class HistoryPanel : Panel, IPanel
 
             PopulateBranches(plugin.Client, session);
 
-            var history = BranchHistory.LoadForDisplay(plugin.Client, session.ProjectId!, session.TimelineId);
+            var history = RecoverHistory.LoadMerged(plugin.Client, session.ProjectId!, session.TimelineId);
 
             session.TimelineHead = history.TimelineHead;
 
@@ -692,7 +779,8 @@ public class HistoryPanel : Panel, IPanel
                 };
             }).ToList();
 
-
+            if (OooRhinoFeature.ForwardEnabled)
+                RefreshOrwdSuggestions();
 
             if (!string.IsNullOrEmpty(viewing))
 
@@ -719,6 +807,91 @@ public class HistoryPanel : Panel, IPanel
     }
 
 
+
+    private void OnSuggestSelected()
+    {
+        if (_suggestGrid.SelectedItem is not SuggestRow row) return;
+        var evidence = row.Evidence.Length > 0 ? row.Evidence[0] : null;
+        _status.Text = string.IsNullOrEmpty(evidence)
+            ? $"ORWD preview: {row.Label} — not applied"
+            : $"ORWD preview: {row.Label} — evidence {evidence} (not applied)";
+        if (!string.IsNullOrEmpty(row.Hint))
+            RhinoApp.WriteLine($"OOO ORWD: {row.Hint}");
+    }
+
+    /// <summary>ORWD 2E — load CAD next-move candidates from Esi (preview only).</summary>
+    private void RefreshOrwdSuggestions()
+    {
+        if (!OooRhinoFeature.ForwardEnabled)
+        {
+            _suggestGrid.DataStore = Array.Empty<SuggestRow>();
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.IsNullOrEmpty(session.ProjectId))
+        {
+            _suggestGrid.DataStore = Array.Empty<SuggestRow>();
+            return;
+        }
+
+        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
+        if (string.IsNullOrWhiteSpace(esiProjectId) || !EsiPlatformClient.IsConfigured)
+        {
+            _suggestHint.Text = "ORWD CAD suggestions need Echo + ORWD Setup and a linked vault.";
+            _suggestGrid.DataStore = Array.Empty<SuggestRow>();
+            return;
+        }
+
+        var branch = BranchService.ChronicleBranchLabel(session.ProjectId!, session.TimelineId);
+        var capturedEsi = esiProjectId;
+        _suggestHint.Text = "Loading CAD next moves…";
+
+        _ = System.Threading.Tasks.Task.Run(async () =>
+        {
+            try
+            {
+                var candidates = await EsiPlatformClient
+                    .FetchOrwdSuggestAsync(capturedEsi, branch, CadHostTool.Rhino)
+                    .ConfigureAwait(false);
+                var rows = candidates.Select(c => new SuggestRow
+                {
+                    Id = c.Id,
+                    Label = c.Label,
+                    Cad = string.IsNullOrWhiteSpace(c.ProposedChangeClass)
+                        ? (c.Tool ?? CadHostTool.Rhino)
+                        : $"{c.Tool ?? CadHostTool.Rhino} · {c.ProposedChangeClass}",
+                    Hint = c.PreviewHint ?? c.Rationale ?? "",
+                    Evidence = c.EvidenceRecordIds ?? Array.Empty<string>(),
+                }).ToList();
+
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                {
+                    _suggestGrid.DataStore = rows;
+                    _suggestHint.Text = rows.Count == 0
+                        ? "No CAD suggestions yet — keep modeling so Echo can learn patterns."
+                        : $"ORWD CAD suggestions ({rows.Count}) — preview only, not applied.";
+                }));
+            }
+            catch (Exception ex)
+            {
+                RhinoApp.InvokeOnUiThread(new Action(() =>
+                {
+                    _suggestHint.Text = $"ORWD suggest failed: {ex.Message}";
+                    _suggestGrid.DataStore = Array.Empty<SuggestRow>();
+                }));
+            }
+        });
+    }
+
+    private sealed class SuggestRow
+    {
+        public string Id { get; set; } = "";
+        public string Label { get; set; } = "";
+        public string Cad { get; set; } = "";
+        public string Hint { get; set; } = "";
+        public string[] Evidence { get; set; } = Array.Empty<string>();
+    }
 
     private sealed class HistoryRow
 

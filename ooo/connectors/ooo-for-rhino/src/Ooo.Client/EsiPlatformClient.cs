@@ -77,6 +77,35 @@ public static class EsiPlatformClient
 
     public static string ConfigFilePath() => Path.Combine(ConfigDir(), "config.json");
 
+    public static string OrwdSetupFilePath() => Path.Combine(ConfigDir(), "orwd-setup.json");
+
+    /// <summary>Legacy path from early Forward Setup builds.</summary>
+    public static string ForwardSetupFilePath() => Path.Combine(ConfigDir(), "forward-setup.json");
+
+    /// <summary>True when ORWD Setup wrote ~/.esi/orwd-setup.json (or legacy forward-setup.json).</summary>
+    public static bool IsOrwdConfigured
+    {
+        get
+        {
+            foreach (var path in new[] { OrwdSetupFilePath(), ForwardSetupFilePath() })
+            {
+                try
+                {
+                    if (File.Exists(path) && new FileInfo(path).Length > 10)
+                        return true;
+                }
+                catch
+                {
+                    // ignore
+                }
+            }
+            return false;
+        }
+    }
+
+    /// <summary>@deprecated Prefer <see cref="IsOrwdConfigured"/>.</summary>
+    public static bool IsForwardConfigured => IsOrwdConfigured;
+
     public static string TokenFilePath() => Path.Combine(ConfigDir(), "access_token");
 
     public static string? AccessToken
@@ -351,24 +380,50 @@ public static class EsiPlatformClient
             var label = !string.IsNullOrWhiteSpace(entry.Label)
                 ? entry.Label
                 : (!string.IsNullOrWhiteSpace(entry.Tool) ? entry.Tool : "History step");
+            var hostTool = CadHostTool.Normalize(
+                !string.IsNullOrWhiteSpace(entry.HostTool) ? entry.HostTool : null);
+            var eventName = !string.IsNullOrWhiteSpace(entry.Tool)
+                ? entry.Tool
+                : $"{hostTool}_action";
+            var payload = new Dictionary<string, object?>
+            {
+                ["actor_label"] = string.IsNullOrWhiteSpace(entry.Actor) ? "Owner" : entry.Actor,
+                ["record_id"] = entry.RecordId,
+                ["timeline_id"] = entry.TimelineId,
+                ["host_tool"] = hostTool,
+                ["branch_kind"] = string.IsNullOrEmpty(entry.TimelineId)
+                    || string.Equals(entry.TimelineId, "tl_main", StringComparison.Ordinal)
+                    ? "main"
+                    : entry.TimelineId.StartsWith("tl_explore_", StringComparison.Ordinal)
+                        ? "orwd_explore"
+                        : "branch",
+            };
+            if (entry.ChangeClasses is { Length: > 0 })
+                payload["change_classes"] = entry.ChangeClasses;
+            if (entry.Channels is { Length: > 0 })
+                payload["channels"] = entry.Channels;
+            if (entry.ChangeClasses is { Length: > 0 } || entry.Channels is { Length: > 0 })
+            {
+                payload["change_summary"] = new Dictionary<string, object?>
+                {
+                    ["classes"] = entry.ChangeClasses ?? Array.Empty<string>(),
+                    ["channels"] = entry.Channels ?? Array.Empty<string>(),
+                };
+            }
+
             events.Add(new Dictionary<string, object?>
             {
                 ["client_event_id"] = entry.RecordId,
                 ["event_kind"] = "action",
-                ["event_name"] = !string.IsNullOrWhiteSpace(entry.Tool) ? entry.Tool : "rhino_action",
+                ["event_name"] = eventName,
                 ["change_unit_label"] = label,
                 ["branch_name"] = branchLabel ?? "main",
-                ["source_tool"] = "rhino",
+                ["source_tool"] = hostTool,
                 ["actor_type"] = "human",
                 ["happened_at"] = string.IsNullOrWhiteSpace(entry.Timestamp)
                     ? DateTime.UtcNow.ToString("o")
                     : entry.Timestamp,
-                ["payload"] = new Dictionary<string, object?>
-                {
-                    ["actor_label"] = string.IsNullOrWhiteSpace(entry.Actor) ? "Owner" : entry.Actor,
-                    ["record_id"] = entry.RecordId,
-                    ["timeline_id"] = entry.TimelineId,
-                },
+                ["payload"] = payload,
             });
         }
 
@@ -497,6 +552,107 @@ public static class EsiPlatformClient
         var resp = await http.PostAsJsonAsync("api/ooo/chronicle/moments", body, JsonOptions, ct)
             .ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>List mirrored chronicle moments for a vault (survives Core wipes).</summary>
+    public static async Task<EsiMomentDto[]> FetchMomentsAsync(
+        string vaultId,
+        string? timelineId = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)
+            || string.IsNullOrWhiteSpace(vaultId))
+            return Array.Empty<EsiMomentDto>();
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return Array.Empty<EsiMomentDto>();
+
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        var url = $"api/ooo/chronicle/moments?vault_id={Uri.EscapeDataString(vaultId)}";
+        if (!string.IsNullOrWhiteSpace(timelineId))
+            url += $"&timeline_id={Uri.EscapeDataString(timelineId)}";
+
+        var resp = await http.GetAsync(url, ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) return Array.Empty<EsiMomentDto>();
+
+        var payload = await resp.Content.ReadFromJsonAsync<EsiMomentsResponse>(JsonOptions, ct)
+            .ConfigureAwait(false);
+        return payload?.Moments ?? Array.Empty<EsiMomentDto>();
+    }
+
+    /// <summary>ORWD 2E — preview-only CAD next-move candidates for a linked Esi project.</summary>
+    public static async Task<OrwdSuggestCandidateDto[]> FetchOrwdSuggestAsync(
+        string esiProjectId,
+        string? branch = null,
+        string? hostTool = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)
+            || string.IsNullOrWhiteSpace(esiProjectId))
+            return Array.Empty<OrwdSuggestCandidateDto>();
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return Array.Empty<OrwdSuggestCandidateDto>();
+
+        var tool = CadHostTool.Normalize(hostTool);
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        var qs = tool != CadHostTool.Unknown
+            ? $"tool={Uri.EscapeDataString(tool)}"
+            : "";
+        if (!string.IsNullOrWhiteSpace(branch))
+            qs += (qs.Length > 0 ? "&" : "") + $"branch={Uri.EscapeDataString(branch)}";
+        var url = $"api/projects/{Uri.EscapeDataString(esiProjectId)}/orwd/suggest"
+            + (qs.Length > 0 ? $"?{qs}" : "");
+
+        var resp = await http.GetAsync(url, ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) return Array.Empty<OrwdSuggestCandidateDto>();
+
+        var payload = await resp.Content.ReadFromJsonAsync<OrwdSuggestResponseDto>(JsonOptions, ct)
+            .ConfigureAwait(false);
+        return payload?.Candidates ?? Array.Empty<OrwdSuggestCandidateDto>();
+    }
+
+    public sealed class OrwdSuggestCandidateDto
+    {
+        [JsonPropertyName("id")] public string Id { get; set; } = "";
+        [JsonPropertyName("label")] public string Label { get; set; } = "";
+        [JsonPropertyName("rationale")] public string? Rationale { get; set; }
+        [JsonPropertyName("evidence_record_ids")] public string[]? EvidenceRecordIds { get; set; }
+        [JsonPropertyName("source")] public string? Source { get; set; }
+        [JsonPropertyName("preview_only")] public bool PreviewOnly { get; set; } = true;
+        [JsonPropertyName("tool")] public string? Tool { get; set; }
+        [JsonPropertyName("proposed_change_class")] public string? ProposedChangeClass { get; set; }
+        [JsonPropertyName("channels")] public string[]? Channels { get; set; }
+        [JsonPropertyName("preview_hint")] public string? PreviewHint { get; set; }
+        [JsonPropertyName("pattern_probability")] public double? PatternProbability { get; set; }
+    }
+
+    private sealed class OrwdSuggestResponseDto
+    {
+        [JsonPropertyName("candidates")] public OrwdSuggestCandidateDto[]? Candidates { get; set; }
+        [JsonPropertyName("learning_lane")] public string? LearningLane { get; set; }
+    }
+
+    public sealed class EsiMomentDto
+    {
+        [JsonPropertyName("record_id")] public string RecordId { get; set; } = "";
+        [JsonPropertyName("timeline_id")] public string TimelineId { get; set; } = "tl_main";
+        [JsonPropertyName("label")] public string? Label { get; set; }
+        [JsonPropertyName("actor")] public string? Actor { get; set; }
+        [JsonPropertyName("command")] public string? Command { get; set; }
+        [JsonPropertyName("branch_label")] public string? BranchLabel { get; set; }
+        [JsonPropertyName("recorded_at")] public string? RecordedAt { get; set; }
+    }
+
+    private sealed class EsiMomentsResponse
+    {
+        [JsonPropertyName("moments")] public EsiMomentDto[]? Moments { get; set; }
     }
 
     public static void EmitDisconnect()

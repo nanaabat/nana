@@ -1,5 +1,5 @@
 /**
- * OOO Chronicle identity one vault, any machine, history = time machine.
+ * OOO Chronicle identity — one vault, any machine, history = time machine.
  *
  * Connect binds a local folder (.ooo/config.json) to a cloud vault (projects.id).
  * OOO History rows are ooo_events; the spindle scrubs the same timeline on web + Rhino.
@@ -9,7 +9,7 @@ export type OooVaultConfig = {
   schema_version?: number;
   vocabulary?: string;
   vault: {
-    /** Must equal ESI projects.id the only cross-device anchor. */
+    /** Must equal ESI projects.id — the only cross-device anchor. */
     id: string | null;
     title?: string | null;
     slug?: string | null;
@@ -43,9 +43,9 @@ export function isValidVaultBinding(config: OooVaultConfig | null, projectId: st
   return Boolean(config?.vault?.id && config.vault.id === projectId);
 }
 
-/** Ingest payload one Rhino OOO History row. */
+/** Ingest payload — one Echo History row from any CAD host connector. */
 export type OooHistoryIngestRow = {
-  /** Required for idempotent sync (Rhino row id or hash). */
+  /** Required for idempotent sync (host record id or hash). */
   client_event_id: string;
   event_kind?: "intent" | "action" | "artifact" | "review" | "decision" | "merge" | "replay_marker" | "agent_task";
   event_name: string;
@@ -55,6 +55,10 @@ export type OooHistoryIngestRow = {
   lane_key?: "model" | "drawings" | "presentation" | "other";
   branch_name?: string;
   parent_client_event_id?: string;
+  /**
+   * CAD host ToolRef — required for ORWD training (`rhino` | `revit` | `illustrator` | …).
+   * Do not default to rhino in connectors; set the host that produced the event.
+   */
   source_tool?: string;
   source_tool_version?: string;
   adapter_version?: string;
@@ -67,13 +71,13 @@ export type OooHistoryIngestRow = {
 
 export const OOO_CONNECT_COPY = {
   lede: "Connect binds this folder to one vault id. OOO History on any PC with the same id continues the same timeline.",
-  resume: "Open the project on another machine use the same vault.id in .ooo/config.json and sync history.",
+  resume: "Open the project on another machine — use the same vault.id in .ooo/config.json and sync history.",
   offline: "Actions queue locally when offline; flush on reconnect using the same client_event_id.",
   genesis: "Project genesis",
-  /** Primary path no separate folder pairing step. */
-  bind: "OooConnect writes .ooo/config.json in your project folder. That is the bind. History syncs to this vault when you are connected.",
-  viewport: "Each Rhino action uploads a viewport PNG scrub the time machine to see how the model looked.",
+  /** Primary path — no separate folder pairing step. */
+  bind: "OooConnect writes .ooo/config.json in your project folder. That is the bind — History syncs to this vault automatically.",
+  viewport: "Each Rhino action uploads a viewport PNG — scrub the time machine to see how the model looked.",
   /** Only when the work never had OOO History (e.g. importing old files on web). */
   legacyUpload:
-    "No OOO History yet? Upload a file below to seed the vault. Otherwise use OooConnect in Rhino it handles folder binding.",
+    "No OOO History yet? Upload a file below to seed the vault. Otherwise use OooConnect in Rhino — it handles folder binding.",
 } as const;

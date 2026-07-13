@@ -804,13 +804,17 @@ public static class CaptureService
             ["record_id"] = recordId,
         });
 
+        var (orwdClasses, orwdChannels) = BuildOrwdChangeSummary(
+            moves.Count, creates.Count, removedNodeIds.Count, materials.Count, modifies.Count);
         EsiRecordSyncService.AfterRecord(
             doc,
             session,
             projectId,
             recordId,
             recordLabel,
-            observedCommand ?? commandName);
+            observedCommand ?? commandName,
+            orwdClasses,
+            orwdChannels);
 
         LearningJournal.RecordCapture(observedCommand, moves.Count, creates.Count, removedNodeIds.Count);
         if (modifies.Count > 0)
@@ -831,6 +835,45 @@ public static class CaptureService
             names += $" (+{labels.Count - 3} more)";
 
         return $"{action} ({labels.Count} objects): {names}";
+    }
+
+    /// <summary>Compact ChangeClass + channel lists for ORWD chronicle / pattern learning.</summary>
+    internal static (string[] Classes, string[] Channels) BuildOrwdChangeSummary(
+        int moveCount,
+        int createCount,
+        int removeCount,
+        int materialCount,
+        int reshapeCount)
+    {
+        var classes = new List<string>(5);
+        var channels = new HashSet<string>(StringComparer.Ordinal);
+        if (moveCount > 0)
+        {
+            classes.Add("MOVED");
+            channels.Add("spatial");
+        }
+        if (createCount > 0)
+        {
+            classes.Add("CREATED");
+            channels.Add("geometry");
+            channels.Add("spatial");
+        }
+        if (removeCount > 0)
+        {
+            classes.Add("REMOVED");
+            channels.Add("geometry");
+        }
+        if (reshapeCount > 0)
+        {
+            classes.Add("REPLACED");
+            channels.Add("geometry");
+        }
+        if (materialCount > 0)
+        {
+            classes.Add("MATERIAL_ONLY");
+            channels.Add("material");
+        }
+        return (classes.ToArray(), channels.ToArray());
     }
 
     private static string DescribeCommand(string commandName) =>
