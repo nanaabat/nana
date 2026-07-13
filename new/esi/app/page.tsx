@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { EsiWordmark } from "@/components/brand/EsiWordmark";
@@ -19,8 +20,19 @@ import { getEffectiveOOOEntitlements } from "@/lib/ooo/entitlements";
 import { AbaLanding } from "@/components/landing-aba/AbaLanding";
 import { LandingThemeSync } from "@/components/landing/LandingThemeSync";
 import { BEGIN_PATH } from "@/lib/auth/returning-visitor";
+import {
+  DEFAULT_SITE_DESCRIPTION,
+  DEFAULT_SITE_TITLE,
+  buildPageMetadata,
+} from "@/lib/seo/site-metadata";
 import { getServerLandingTheme } from "@/lib/theme/resolve-server-landing-theme";
 import { hostFollowsOs } from "@/lib/theme/resolve-esi-theme";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: DEFAULT_SITE_TITLE,
+  description: landing.meta.subtitle || DEFAULT_SITE_DESCRIPTION,
+  path: "/",
+});
 
 type LandingPageProps = {
   searchParams: Promise<{ "esi-theme"?: string }>;

@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import { LandingPricing } from "@/components/landing/LandingPricing";
 import { LandingSiteHeader } from "@/components/landing-aba/LandingSiteHeader";
 import { LandingMeProvider } from "@/components/landing-aba/LandingMeProvider";
 import { EsiSiteFooter } from "@/components/site/EsiSiteFooter";
 import { getCurrentUser } from "@/lib/auth/session";
+import { buildPageMetadata } from "@/lib/seo/site-metadata";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "Pricing · Esi",
+  description: "Plans for the Esi design time machine — personal, studio, and enterprise.",
+  path: "/pricing",
+});
 
 export default async function PricingPage() {
   const user = await getCurrentUser();
