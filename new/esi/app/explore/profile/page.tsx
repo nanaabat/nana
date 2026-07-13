@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Ii1DesktopShell } from "@/components/feed/Ii1DesktopShell";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -15,13 +14,29 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Explore Profile tab: same II.I profile UI inside the Explore icon shell.
- * Does not redirect to /u/[handle].
+ * Explore Profile tab always stays inside the icon shell.
+ * No redirects to /login or /u/[handle] — show in-tab prompts instead.
  */
 export default async function ExploreProfilePage() {
   const user = await getCurrentUser();
+
   if (!user) {
-    redirect("/login?next=/explore/profile");
+    return (
+      <Ii1DesktopShell active="profile">
+        <div className="ii1-profile ii1-profile--setup">
+          <h1 className="ii1-profile__setup-title">Your profile</h1>
+          <p className="ii1-profile__setup-lede">
+            Sign in to see your posts, pulse, and pins here — without leaving Explore.
+          </p>
+          <Link
+            href="/login?next=/explore/profile"
+            className="ii1-profile__btn ii1-profile__btn--primary"
+          >
+            Sign in
+          </Link>
+        </div>
+      </Ii1DesktopShell>
+    );
   }
 
   await ensureProfileForUser(user);
