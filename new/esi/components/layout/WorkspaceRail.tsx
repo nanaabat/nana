@@ -190,15 +190,15 @@ export function WorkspaceRail({
 
         {isBetaEngineer || isAdmin ? (
           <a
-            href="/beta"
+            href="/beta-hub"
             className={`esi-workspace__rail-link${
-              pathname === "/beta" || pathname.startsWith("/beta/") ? " is-active" : ""
+              pathname === "/beta-hub" || pathname.startsWith("/beta-hub/") ? " is-active" : ""
             }`}
             aria-current={
-              pathname === "/beta" || pathname.startsWith("/beta/") ? "page" : undefined
+              pathname === "/beta-hub" || pathname.startsWith("/beta-hub/") ? "page" : undefined
             }
             title="Beta tester home"
-            onClick={(e) => onHardNavClick("/beta", e)}
+            onClick={(e) => onHardNavClick("/beta-hub", e)}
           >
             <span className="esi-workspace__rail-icon">
               <RailIcon name="flask" />

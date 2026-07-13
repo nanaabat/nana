@@ -41,7 +41,7 @@ const APP_ROUTES = [
   "/finance",
   "/q8n4x2",
   "/beta-lounge",
-  "/beta",
+  "/beta-hub",
   "/team-chat",
   "/connect",
   "/get-ooo",
