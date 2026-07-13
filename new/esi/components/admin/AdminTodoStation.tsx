@@ -15,12 +15,23 @@ import {
   type OpsProductStageId,
 } from "@/lib/db/ops-targets";
 import type { OpsTodoFeedItem } from "@/lib/admin/ops-todo-types";
+import {
+  formatOpsTodoPeriodLabel,
+  isOpsTodoUndated,
+  normalizeAnchorDate,
+  opsTodoPeriodRange,
+  shiftOpsTodoAnchor,
+  type OpsTodoPeriod,
+} from "@/lib/admin/ops-todo-period";
 import "@/app/admin-analytics.css";
 import "@/app/admin-todo-station.css";
+import "@/app/admin-calendar.css";
 
 type Props = {
   adminEmail: string;
 };
+
+const PERIOD_VIEWS: OpsTodoPeriod[] = ["day", "week", "month"];
 
 const STATUS_LABEL: Record<OpsTodoStatus, string> = {
   todo: "To do",
@@ -123,6 +134,8 @@ export function AdminTodoStation({ adminEmail }: Props) {
   const [todos, setTodos] = useState<OpsTodoFeedItem[]>([]);
   const [targets, setTargets] = useState<OpsCompanyTargets | null>(null);
   const [includeDone, setIncludeDone] = useState(false);
+  const [period, setPeriod] = useState<OpsTodoPeriod>("day");
+  const [anchor, setAnchor] = useState(() => normalizeAnchorDate());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,6 +154,12 @@ export function AdminTodoStation({ adminEmail }: Props) {
   const [customersTarget, setCustomersTarget] = useState("0");
   const [customersCurrent, setCustomersCurrent] = useState("0");
 
+  const periodRange = useMemo(() => opsTodoPeriodRange(period, anchor), [period, anchor]);
+  const periodLabel = useMemo(
+    () => formatOpsTodoPeriodLabel(period, periodRange),
+    [period, periodRange],
+  );
+
   const applyTargets = useCallback((t: OpsCompanyTargets) => {
     setTargets(t);
     setExpandedStage(t.current_stage);
@@ -158,6 +177,8 @@ export function AdminTodoStation({ adminEmail }: Props) {
     try {
       const q = new URLSearchParams();
       if (includeDone) q.set("include_done", "1");
+      q.set("period", period);
+      q.set("anchor", anchor);
       const res = await fetch(`/api/admin/ops-todos?${q}`, {
         credentials: "include",
       });
@@ -174,22 +195,32 @@ export function AdminTodoStation({ adminEmail }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [includeDone, applyTargets]);
+  }, [includeDone, period, anchor, applyTargets]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  const { datedTodos, undatedTodos } = useMemo(() => {
+    const dated: OpsTodoFeedItem[] = [];
+    const undated: OpsTodoFeedItem[] = [];
+    for (const t of todos) {
+      if (isOpsTodoUndated(t)) undated.push(t);
+      else dated.push(t);
+    }
+    return { datedTodos: dated, undatedTodos: undated };
+  }, [todos]);
+
   const byCategory = useMemo(() => {
     const map = new Map<OpsTodoCategory, OpsTodoFeedItem[]>();
     for (const c of OPS_TODO_CATEGORIES) map.set(c.id, []);
-    for (const t of todos) {
+    for (const t of datedTodos) {
       const list = map.get(t.category) ?? [];
       list.push(t);
       map.set(t.category, list);
     }
     return map;
-  }, [todos]);
+  }, [datedTodos]);
 
   async function createTodo(e: FormEvent) {
     e.preventDefault();
@@ -341,7 +372,8 @@ export function AdminTodoStation({ adminEmail }: Props) {
     await saveTargets({ current_stage: stage });
   }
 
-  const openCount = todos.filter((t) => t.status !== "done").length;
+  const openCount = datedTodos.filter((t) => t.status !== "done").length;
+  const undatedOpen = undatedTodos.filter((t) => t.status !== "done").length;
   const currentStageId = targets?.current_stage ?? "mvp";
 
   return (
@@ -353,7 +385,8 @@ export function AdminTodoStation({ adminEmail }: Props) {
           <p className="esi-admin__lede">
             Aggregates calendar meetings and prep, Issue Care opens, and manual todos. Product
             stages (MVP, Beta, Final ready) track per-host checks. Set funding, monthly income,
-            and customer targets below. Dated todos sync to the in-house calendar.
+            and customer targets below. Dated todos sync to the in-house calendar. Scope the feed
+            by day, week, or month (America/New_York).
           </p>
         </div>
         <div className="esi-todo-station__header-actions">
@@ -379,6 +412,49 @@ export function AdminTodoStation({ adminEmail }: Props) {
           </span>
         </div>
       </header>
+
+      <div className="esi-todo-station__period" aria-label="Todo period">
+        <div className="esi-admin-cal__toolbar-row">
+          <div className="esi-admin-cal__nav">
+            <button
+              type="button"
+              className="esi-admin__refresh"
+              onClick={() => setAnchor((a) => shiftOpsTodoAnchor(period, a, -1))}
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="esi-admin__refresh"
+              onClick={() => setAnchor(normalizeAnchorDate())}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              className="esi-admin__refresh"
+              onClick={() => setAnchor((a) => shiftOpsTodoAnchor(period, a, 1))}
+            >
+              →
+            </button>
+            <strong className="esi-admin-cal__cursor-label">{periodLabel}</strong>
+          </div>
+        </div>
+        <div className="esi-admin-cal__toolbar-row" role="tablist" aria-label="Period view">
+          {PERIOD_VIEWS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={period === id}
+              className={`esi-admin-cal__chip${period === id ? " is-active" : ""}`}
+              onClick={() => setPeriod(id)}
+            >
+              {id[0]!.toUpperCase() + id.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <section className="esi-todo-station__targets" aria-label="Company targets">
         <div className="esi-todo-station__targets-head">
@@ -451,7 +527,8 @@ export function AdminTodoStation({ adminEmail }: Props) {
       </section>
 
       <p className="esi-admin-cal__count">
-        {openCount} open · {todos.length} shown · current stage{" "}
+        {openCount} open in period · {datedTodos.length} dated shown · {undatedOpen} undated open
+        · current stage{" "}
         <strong>
           {OPS_PRODUCT_STAGES.find((s) => s.id === currentStageId)?.label ?? "MVP"}
         </strong>
@@ -643,6 +720,31 @@ export function AdminTodoStation({ adminEmail }: Props) {
               );
             })}
           </div>
+
+          <section className="esi-todo-station__undated" aria-label="Undated todos">
+            <h3 className="esi-todo-station__section-title">
+              Undated
+              <span className="esi-todo-station__undated-count">{undatedOpen} open</span>
+            </h3>
+            <p className="esi-admin__lede">
+              Items with no due date or start time stay visible in every period.
+            </p>
+            {!undatedTodos.length ? (
+              <p className="esi-todo-station__empty">No undated items</p>
+            ) : (
+              <ul className="esi-todo-station__list">
+                {undatedTodos.map((item) => (
+                  <TodoItemCard
+                    key={item.id}
+                    item={item}
+                    busy={busy}
+                    onStatus={(it, s) => void setStatus(it, s)}
+                    onDelete={(it) => void removeTodo(it)}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
         </>
       )}
     </div>
