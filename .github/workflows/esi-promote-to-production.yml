@@ -89,3 +89,7 @@ jobs:
           node scripts/smoke-booking-apis.mjs --base "$PROD_BASE"
           echo "=== Contact-sales booking smoke ==="
           node scripts/smoke-contact-sales-booking.mjs --base "$PROD_BASE"
+          echo "=== Chronicle schema fallbacks (static) ==="
+          node scripts/assert-chronicle-schema-fallbacks.mjs
+          echo "=== Studio Chronicle API smoke ==="
+          node scripts/smoke-studio-chronicle.mjs --base "$PROD_BASE"
