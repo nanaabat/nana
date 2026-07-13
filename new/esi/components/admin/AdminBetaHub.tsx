@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  ISSUE_CATEGORY_LABELS,
   ISSUE_PRODUCT_LABELS,
   ISSUE_SEVERITY_LABELS,
   ISSUE_STATUS_LABELS,
@@ -13,6 +14,7 @@ type IssueRow = {
   status: string;
   severity: string;
   product: string;
+  category: string;
   environment: string;
   reporter_email: string;
   reporter_name: string | null;
@@ -23,6 +25,10 @@ type IssueRow = {
   actual: string | null;
   feedback_note: string | null;
   sentiment: string | null;
+  platform: string | null;
+  os: string | null;
+  app_version: string | null;
+  route_or_screen: string | null;
   attachment_count?: number;
 };
 
@@ -139,7 +145,18 @@ export function AdminBetaHub({ adminEmail }: { adminEmail: string }) {
                       ·{" "}
                       {ISSUE_SEVERITY_LABELS[
                         issue.severity as keyof typeof ISSUE_SEVERITY_LABELS
-                      ] ?? issue.severity}
+                      ] ?? issue.severity}{" "}
+                      ·{" "}
+                      {ISSUE_PRODUCT_LABELS[
+                        issue.product as keyof typeof ISSUE_PRODUCT_LABELS
+                      ] ?? issue.product}
+                      {issue.category
+                        ? ` · ${
+                            ISSUE_CATEGORY_LABELS[
+                              issue.category as keyof typeof ISSUE_CATEGORY_LABELS
+                            ] ?? issue.category
+                          }`
+                        : ""}
                       {issue.attachment_count ? ` · ${issue.attachment_count} files` : ""}
                     </div>
                   </button>
@@ -156,6 +173,10 @@ export function AdminBetaHub({ adminEmail }: { adminEmail: string }) {
                   {selected.reporter_name || selected.reporter_email} ·{" "}
                   {ISSUE_PRODUCT_LABELS[selected.product as keyof typeof ISSUE_PRODUCT_LABELS] ??
                     selected.product}{" "}
+                  ·{" "}
+                  {ISSUE_CATEGORY_LABELS[
+                    selected.category as keyof typeof ISSUE_CATEGORY_LABELS
+                  ] ?? selected.category}{" "}
                   · {selected.environment} · {new Date(selected.created_at).toLocaleString()}
                 </p>
                 {selected.summary ? <p>{selected.summary}</p> : null}
@@ -172,6 +193,14 @@ export function AdminBetaHub({ adminEmail }: { adminEmail: string }) {
                 {selected.actual ? (
                   <p>
                     <strong>Actual:</strong> {selected.actual}
+                  </p>
+                ) : null}
+                {selected.platform || selected.os || selected.app_version || selected.route_or_screen ? (
+                  <p>
+                    <strong>Environment detail:</strong>{" "}
+                    {[selected.platform, selected.os, selected.app_version, selected.route_or_screen]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 ) : null}
                 {selected.sentiment || selected.feedback_note ? (
