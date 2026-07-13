@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RailBackLink } from "@/components/layout/RailBackLink";
 import { RailProfileDock } from "@/components/layout/RailProfileDock";
+import { onHardNavClick } from "@/lib/nav/hard-navigate";
 
 export type FolderNavItem = {
   href: string;
@@ -43,7 +43,8 @@ function itemActive(pathname: string, item: FolderNavItem): boolean {
 }
 
 /**
- * Cursor-style mini-folder sidebar: history Back + grouped nav, stagnant while content scrolls.
+ * Cursor-style mini-folder sidebar: Back + grouped nav, stagnant while content scrolls.
+ * Portfolio / Chronicle / Vault / Models / Admin / Lounge all use this.
  */
 export function FolderRail({
   ariaLabel,
@@ -73,18 +74,19 @@ export function FolderRail({
             {group.items.map((item) => {
               const active = itemActive(pathname, item);
               return (
-                <Link
+                <a
                   key={`${item.href}:${item.label}`}
                   href={item.href}
                   className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
                   aria-current={active ? "page" : undefined}
                   title={item.hint ?? item.label}
+                  onClick={(e) => onHardNavClick(item.href, e)}
                 >
                   <span>{item.label}</span>
                   {item.hint ? (
                     <span className="esi-workspace__rail-hint">{item.hint}</span>
                   ) : null}
-                </Link>
+                </a>
               );
             })}
           </div>

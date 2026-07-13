@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { createSupabaseBrowserClient } from "@/lib/db/client";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
+import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 
 export type Ii1NavId = "home" | "search" | "explore" | "activity" | "profile" | "create";
@@ -264,23 +265,25 @@ export function Ii1DesktopShell({ children, active, phonePreview = false }: Prop
 
         <nav className="ii1-nav__links">
           {DESKTOP_LINKS.map((link) => (
-            <Link
+            <a
               key={link.id}
               href={link.href}
               className={`ii1-nav__link${resolved === link.id ? " is-active" : ""}`}
               aria-label={link.label}
               aria-current={resolved === link.id ? "page" : undefined}
+              onClick={(e) => onHardNavClick(link.href, e)}
             >
               <NavIcon label={link.label}>{link.icon}</NavIcon>
-            </Link>
+            </a>
           ))}
         </nav>
 
         <div className="ii1-nav__footer">
-          <Link
+          <a
             href="/dashboard"
             className={`ii1-nav__link${pathname?.startsWith("/dashboard") ? " is-active" : ""}`}
             aria-label="Dashboard"
+            onClick={(e) => onHardNavClick("/dashboard", e)}
           >
             <NavIcon label="Dashboard">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -290,13 +293,18 @@ export function Ii1DesktopShell({ children, active, phonePreview = false }: Prop
                 <rect x="4" y="13" width="7" height="7" rx="1.25" stroke="currentColor" strokeWidth="1.5" />
               </svg>
             </NavIcon>
-          </Link>
+          </a>
 
-          <Link href="/" className="ii1-nav__link" aria-label="Esi landing page">
+          <a
+            href="/"
+            className="ii1-nav__link"
+            aria-label="Esi landing page"
+            onClick={(e) => onHardNavClick("/", e)}
+          >
             <NavIcon label="Esi">
               <EsiLogoMark size={22} />
             </NavIcon>
-          </Link>
+          </a>
 
           <div className="ii1-nav__menu-wrap" ref={menuRef}>
             <button
@@ -361,7 +369,7 @@ export function Ii1DesktopShell({ children, active, phonePreview = false }: Prop
       {/* iPhone bottom tab bar */}
       <nav className="ii1-phone-tabs" aria-label="II.I tabs">
         {PHONE_TABS.map((tab) => (
-          <Link
+          <a
             key={tab.id}
             href={tab.href}
             className={`ii1-phone-tabs__item${resolved === tab.id ? " is-active" : ""}${
@@ -369,9 +377,10 @@ export function Ii1DesktopShell({ children, active, phonePreview = false }: Prop
             }`}
             aria-label={tab.label}
             aria-current={resolved === tab.id ? "page" : undefined}
+            onClick={(e) => onHardNavClick(tab.href, e)}
           >
             {tab.icon}
-          </Link>
+          </a>
         ))}
       </nav>
     </div>

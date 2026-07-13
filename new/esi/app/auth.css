@@ -346,6 +346,29 @@ html:has(.esi-auth-page) body {
   cursor: not-allowed;
 }
 
+.esi-auth__legal-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.esi-auth__legal-check input {
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+}
+
+.esi-auth__legal-check a {
+  color: color-mix(in srgb, var(--esi-text) 82%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .esi-auth__divider {
   display: flex;
   align-items: center;

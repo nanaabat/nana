@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { Ii1DesktopShell } from "@/components/feed/Ii1DesktopShell";
+import Link from "next/link";
 import { Ii1ActivityView, type Ii1ActivityItem } from "@/components/feed/Ii1ActivityView";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
@@ -10,7 +9,20 @@ export const dynamic = "force-dynamic";
 export default async function ExploreActivityPage() {
   const user = await getCurrentUser();
   if (!user) {
-    redirect("/login?next=/explore/activity");
+    return (
+      <div className="ii1-profile ii1-profile--setup">
+        <h1 className="ii1-profile__setup-title">Activity</h1>
+        <p className="ii1-profile__setup-lede">
+          Sign in to see likes, saves, and publishes — without leaving Explore.
+        </p>
+        <Link
+          href="/login?next=/explore/activity"
+          className="ii1-profile__btn ii1-profile__btn--primary"
+        >
+          Sign in
+        </Link>
+      </div>
+    );
   }
 
   await ensureProfileForUser(user);
@@ -57,9 +69,5 @@ export default async function ExploreActivityPage() {
 
   items.sort((a, b) => b.when.localeCompare(a.when));
 
-  return (
-    <Ii1DesktopShell active="activity">
-      <Ii1ActivityView items={items} />
-    </Ii1DesktopShell>
-  );
+  return <Ii1ActivityView items={items} />;
 }
