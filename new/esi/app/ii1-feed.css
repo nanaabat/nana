@@ -1598,12 +1598,85 @@
   gap: 1.25rem;
 }
 
-/* Pulse + Pins: dashboard instrument panels under hero */
+/* Pulse + Pins: stacked dashboard instruments (Portfolio default) */
 .ii1-profile__instruments {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   margin: 0 0 1.75rem;
+}
+
+/* Explore side pulse: GitHub-style feed + chronicle column */
+.ii1-profile--side .ii1-profile__split {
+  display: grid;
+  grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+}
+
+.ii1-profile--side .ii1-profile__ig {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.ii1-profile--side .ii1-profile__gh {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.85rem;
+  align-items: start;
+  min-width: 0;
+  position: sticky;
+  top: 0.75rem;
+}
+
+.ii1-profile--side .ii1-profile__gh-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  min-width: 0;
+}
+
+.ii1-profile--side .ii1-heat-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ii1-profile--side .ii1-heat {
+  border: 1px solid var(--esi-border, var(--ii1-border));
+  border-radius: var(--ii1-radius, 0.65rem);
+  background: var(--ii1-elevated, var(--ii1-card));
+  padding: 0.85rem 0.9rem 0.75rem;
+}
+
+.ii1-profile--side .ii1-heat__settings-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ii1-profile--side .ii1-years--rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.15rem 0;
+  border: none;
+  background: transparent;
+}
+
+.ii1-profile--side .ii1-years--rail .ii1-years__btn {
+  text-align: left;
+  padding: 0.4rem 0.75rem;
+}
+
+.ii1-profile--side .ii1-years--rail .ii1-years__btn.is-active {
+  background: var(--ii1-accent);
+  color: var(--ii1-on-accent);
+}
+
+.ii1-profile--side .ii1-chron-act {
+  border-top: 1px solid var(--esi-border, var(--ii1-border));
 }
 
 .ii1-profile__panel {
@@ -2049,6 +2122,28 @@
 
   .ii1-pins__grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1100px) {
+  .ii1-profile--side .ii1-profile__split {
+    grid-template-columns: 1fr;
+  }
+
+  .ii1-profile--side .ii1-profile__gh {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .ii1-profile--side .ii1-profile__gh {
+    grid-template-columns: 1fr;
+  }
+
+  .ii1-profile--side .ii1-years--rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.35rem;
   }
 }
 

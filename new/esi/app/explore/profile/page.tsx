@@ -77,6 +77,7 @@ export default async function ExploreProfilePage() {
   return (
     <Ii1DesktopShell active="profile">
       <Ii1ProfileView
+        layout="side"
         profile={{
           handle: row.handle,
           displayName: row.display_name,
