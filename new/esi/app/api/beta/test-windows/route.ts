@@ -7,7 +7,7 @@ import {
   pauseTesterPrompts,
 } from "@/lib/db/beta-tester-profiles";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import type { TestWindow } from "@/lib/beta/join-beta-program";
+import { parseTestWindows, type TestWindow } from "@/lib/beta/join-beta-program";
 import { verifyIssueFormToken } from "@/lib/issues/form-token";
 import { assertIssueCareWriteRateLimit } from "@/lib/issues/rate-limit";
 import { insertCheckin } from "@/lib/db/program-issues";
@@ -15,16 +15,7 @@ import { isCheckinResponse } from "@/lib/issues/types";
 
 function parseWindows(raw: unknown): TestWindow[] | null {
   if (!Array.isArray(raw)) return null;
-  const out: TestWindow[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    const w = item as { weekday?: unknown; hour?: unknown };
-    const weekday = Number(w.weekday);
-    const hour = Number(w.hour);
-    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 5) continue;
-    if (!Number.isInteger(hour) || hour < 9 || hour > 20) continue;
-    out.push({ weekday, hour });
-  }
+  const out = parseTestWindows(raw);
   return out;
 }
 
