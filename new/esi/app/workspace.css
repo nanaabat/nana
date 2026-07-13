@@ -2836,6 +2836,56 @@ button.esi-workspace__rail-back:hover {
   color: var(--esi-text);
 }
 
+/* Orwrd / Mist / Inum — Echo-shaped setup slot (ready for real wizards) */
+.esi-model-setup-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.esi-model-setup-slot__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-model-setup-slot__field {
+  display: block;
+}
+
+.esi-model-setup-slot__input {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--esi-border);
+  background: color-mix(in srgb, var(--esi-text) 4%, var(--esi-surface, var(--esi-bg)));
+  color: var(--esi-text-muted);
+  font-size: 0.85rem;
+}
+
+.esi-model-setup-slot__cloud {
+  margin-bottom: 0;
+}
+
+.esi-model-setup-slot__legal {
+  margin: 0.85rem 0 0;
+  font-size: 0.78rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-model-setup-slot__legal a {
+  color: var(--esi-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.esi-model-setup-slot__legal a:hover {
+  color: var(--esi-text);
+}
+
 .esi-vault-access {
   margin-top: 0.35rem;
 }
