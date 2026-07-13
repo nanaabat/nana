@@ -110,14 +110,14 @@ export function TesterStatusPortal() {
   }
 
   return (
-    <div style={{ display: "grid", gap: "1.5rem", maxWidth: 720 }}>
+    <div className="esi-report-status">
       <div>
         <p className="esi-report-lede" style={{ marginBottom: 8 }}>
           Signed in as <strong>{email}</strong>
           {" · "}
           {identityLinked ? "Tracking linked" : "Sign-in linked: product analytics will fill in as you use Esi"}
         </p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <div className="esi-report-status__nav">
           <Link href="/report" className="esi-report-cta">
             File a report
           </Link>
@@ -131,50 +131,36 @@ export function TesterStatusPortal() {
       </div>
 
       {!identityLinked ? (
-        <div
-          style={{
-            padding: "12px 14px",
-            border: "1px solid rgba(180,120,40,0.4)",
-            borderRadius: 8,
-            fontSize: 14,
-          }}
-        >
+        <div className="esi-report-status__notice">
           You’re signed in. Keep using Echo / Inum / Orwrd / Mist and the website so the team can see what you love and whether memory is saving.
         </div>
       ) : null}
 
       <section>
-        <h2 style={{ fontSize: "1.1rem", margin: "0 0 0.75rem" }}>Your reports</h2>
+        <h2 className="esi-report-status__h2">Your reports</h2>
         {!issues.length ? (
-          <p style={{ opacity: 0.75 }}>No reports yet.</p>
+          <p className="esi-report-lede">No reports yet.</p>
         ) : (
-          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
+          <ul className="esi-report-status__list">
             {issues.map((issue) => {
               const issueComments = comments.filter((c) => c.issue_id === issue.id);
               return (
-                <li
-                  key={issue.id}
-                  style={{
-                    border: "1px solid rgba(128,128,128,0.25)",
-                    borderRadius: 8,
-                    padding: "12px 14px",
-                  }}
-                >
-                  <div style={{ fontWeight: 600 }}>
+                <li key={issue.id} className="esi-report-status__card">
+                  <div className="esi-report-status__card-title">
                     {issue.nothing_to_report ? "Nothing to report" : issue.title}
                   </div>
-                  <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>
+                  <div className="esi-report-status__meta">
                     {issue.status} · {issue.product} · {issue.severity} ·{" "}
                     {new Date(issue.created_at).toLocaleDateString()}
                   </div>
                   {issue.fix_summary ? (
-                    <p style={{ margin: "8px 0 0", fontSize: 14 }}>
+                    <p className="esi-report-status__body">
                       <strong>Fix:</strong> {issue.fix_summary}
                       {issue.fix_version ? ` (${issue.fix_version})` : ""}
                     </p>
                   ) : null}
                   {issueComments.map((c) => (
-                    <p key={c.created_at + c.body.slice(0, 12)} style={{ margin: "8px 0 0", fontSize: 13 }}>
+                    <p key={c.created_at + c.body.slice(0, 12)} className="esi-report-status__body">
                       <strong>Team:</strong> {c.body}
                     </p>
                   ))}
@@ -186,12 +172,12 @@ export function TesterStatusPortal() {
       </section>
 
       <section>
-        <h2 style={{ fontSize: "1.1rem", margin: "0 0 0.75rem" }}>Hours tested today</h2>
-        <p style={{ fontSize: 14, opacity: 0.8, marginTop: 0 }}>
+        <h2 className="esi-report-status__h2">Hours tested today</h2>
+        <p className="esi-report-lede" style={{ fontSize: 14 }}>
           Log how long you actually tested vs your scheduled windows.
         </p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "end" }}>
-          <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
+        <div className="esi-report-status__hours-form">
+          <label className="esi-report-status__field">
             Minutes
             <input
               type="number"
@@ -202,7 +188,7 @@ export function TesterStatusPortal() {
               style={{ width: 100 }}
             />
           </label>
-          <label style={{ display: "grid", gap: 4, fontSize: 13, flex: 1, minWidth: 160 }}>
+          <label className="esi-report-status__field esi-report-status__field--grow">
             Note (optional)
             <input value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
@@ -215,10 +201,10 @@ export function TesterStatusPortal() {
             Save
           </button>
         </div>
-        {notice ? <p style={{ color: "inherit", opacity: 0.85 }}>{notice}</p> : null}
-        {error ? <p className="esi-admin__error">{error}</p> : null}
+        {notice ? <p className="esi-report-lede">{notice}</p> : null}
+        {error ? <p className="esi-report__error">{error}</p> : null}
         {hours.length ? (
-          <ul style={{ marginTop: 12, paddingLeft: "1.1rem", fontSize: 13 }}>
+          <ul className="esi-report-status__hours-log">
             {hours.slice(0, 7).map((h) => (
               <li key={h.et_date}>
                 {h.et_date}: {h.minutes_tested}m tested
