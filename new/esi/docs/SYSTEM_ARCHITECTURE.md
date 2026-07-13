@@ -34,6 +34,7 @@ Hard rules:
 - **esi-test web → ooo-esi-test**; **p4x2q8 + tryesi → ooo-esi-main**. Never point prod web at test Core or vice versa.
 - **Primary OOO hosts (Render):** `https://ooo-esi-test.onrender.com` (test) and `https://ooo-esi-main.onrender.com` (main/prod). Constants: `lib/config/ooo-hosts.ts`. Fly is secondary (manual workflow only).
 - Test and prod share **code + schema shape + env key matrix**, not production data.
+- **Features that will hit tryesi.com must pass through `staging` / esi-test first.** Push to `main` auto fast-forwards `staging` when safe. Promote fails if `staging` does not contain `main` (`npm run release:train-check`).
 
 ---
 
@@ -126,7 +127,8 @@ Field owners QA their surface on esi-test; only release owners promote tryesi.co
 | `ooo-pr-checks.yml` | PR hard-fail on `ooo/**`: `cargo check` + `cargo test` |
 | Staging / esi-test deploy | Env sync hard-fail; migrations when configured |
 | Main / esi-main deploy | Env sync + parity hard-fail; aliases p4x2q8 path only; growth OG smoke |
-| `esi-promote-to-production.yml` | Manual: parity → alias tryesi.com → smoke (incl. growth OG) |
+| `esi-promote-to-production.yml` | Manual: staging-contains-main + parity → alias tryesi.com → smoke |
+| `esi-sync-staging-from-main.yml` | On push to `main`: fast-forward `staging` when safe (keeps esi-test current) |
 | `ooo-core-render-deploy.yml` | Primary OOO Core deploy hook → `ooo-esi-test` (Render) |
 
 Primary OOO hosts are **Render** (`lib/config/ooo-hosts.ts`). Validate on **ooo-esi-test** before rolling **ooo-esi-main**. Fly deploy is secondary (manual workflow only).
