@@ -11,6 +11,7 @@ import { countryToContinent } from "@/lib/geo/request-country";
 
 export type FeatureEvalContext = {
   email?: string | null;
+  userId?: string | null;
   country?: string | null;
 };
 
@@ -81,8 +82,10 @@ export async function isFeatureEnabled(
   if (!flag.enabled) return { allowed: false, reason: "disabled", flag };
 
   const email = ctx.email?.trim().toLowerCase() || null;
+  const userId = ctx.userId?.trim() || null;
   const isStaff = email ? await isEmailAdmin(email) : false;
-  const isBeta = email ? await isBetaEngineerUser(email) : false;
+  const isBeta =
+    email && userId ? await isBetaEngineerUser(userId, email) : false;
   const grants = await listFlagGrantEmails(flag.key);
   const onAllowlist = email ? grants.includes(email) : false;
 

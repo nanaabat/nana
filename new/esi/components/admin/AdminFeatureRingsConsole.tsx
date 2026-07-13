@@ -131,7 +131,7 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
               ))}
             </ul>
 
-            <div style={{ marginTop: 16, displayTop: "1px solid #e2e8f0", paddingTop: 12 }}>
+            <div style={{ marginTop: 16, borderTop: "1px solid #e2e8f0", paddingTop: 12 }}>
               <p style={{ fontWeight: 600, marginBottom: 8 }}>New flag</p>
               <input
                 placeholder="models.example"
