@@ -4,6 +4,31 @@ import type { ViewerAuthorRelation } from "@/lib/social/relationship-types";
 
 export type RelationMap = Map<string, ViewerAuthorRelation>;
 
+/**
+ * Relationship-aware feed matrix (viewer → author):
+ *
+ * | Relation | What the viewer sees from that author |
+ * |----------|----------------------------------------|
+ * | lover    | Full public posts + full process boards |
+ * | friend   | Public posts + light process (teaser stamp) |
+ * | hater    | Sparse posts only — no process boards |
+ * | none/public / following-only | Standard public posts (no private tabs) |
+ */
+export type RelationFeedTier = "full_process" | "light_process" | "posts_only" | "standard";
+
+export function relationFeedTier(relation: ViewerAuthorRelation): RelationFeedTier {
+  switch (relation) {
+    case "lover":
+      return "full_process";
+    case "friend":
+      return "light_process";
+    case "hater":
+      return "posts_only";
+    default:
+      return "standard";
+  }
+}
+
 /** Resolve the strongest relation for feed shaping (stance > following). */
 export function resolveViewerAuthorRelation(opts: {
   following: boolean;
@@ -78,36 +103,49 @@ export function shapeExploreFeedForViewer(
 
 /**
  * Mutate II.I post presentation by viewer↔author relation.
- * Hater: strip process romance, counterview caption framing.
- * Lover: keep/emphasize process, devoted caption framing.
+ * Lover: full process boards.
+ * Friend: light process teaser (first stamp only).
+ * Hater: posts only — strip all process.
+ * None / following: leave public post as authored (standard).
  */
 export function applyRelationLensToPost(
   post: Ii1Post,
   relation: ViewerAuthorRelation,
 ): Ii1Post {
-  if (relation === "hater") {
-    const last = post.process[post.process.length - 1];
-    const stripped = last ? [last] : [];
+  const tier = relationFeedTier(relation);
+  if (tier === "posts_only") {
     return {
       ...post,
-      process: stripped,
-      caption: `Counterview · ${post.caption}`,
+      process: [],
+      viewerRelation: relation,
+      feedLens: "counterview",
       aspect: post.aspect === "story" ? "portrait" : post.aspect,
     };
   }
-  if (relation === "lover") {
+  if (tier === "light_process") {
+    const teaser = post.process.slice(0, 1);
     return {
       ...post,
-      caption: `Devoted · ${post.caption}`,
+      process: teaser,
+      viewerRelation: relation,
+      feedLens: "circle",
     };
   }
-  if (relation === "friend") {
+  if (tier === "full_process") {
     return {
       ...post,
-      caption: `Circle · ${post.caption}`,
+      viewerRelation: relation,
+      feedLens: "devoted",
     };
   }
-  return post;
+  return { ...post, viewerRelation: relation, feedLens: post.feedLens ?? null };
+}
+
+/** Whether the profile Process tab should show for a non-owner viewer. */
+export function profileProcessTabVisible(relation: ViewerAuthorRelation, isOwner: boolean): boolean {
+  if (isOwner) return true;
+  const tier = relationFeedTier(relation);
+  return tier === "full_process" || tier === "light_process";
 }
 
 export function relationCssModifier(relation: ViewerAuthorRelation): string {

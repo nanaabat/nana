@@ -27,13 +27,20 @@ type Message = {
 };
 
 type Props = {
-  /** When viewing someone else's profile, open/create a thread with this handle. */
+  /** When messaging someone else (not via Messages tab), open/create a thread with this handle. */
   peerHandle?: string;
+  /** Profile handle for owner-scoped inbox API (Messages tab). */
+  profileHandle?: string;
   isOwner: boolean;
   viewerSignedIn: boolean;
 };
 
-export function Ii1ProfileMessages({ peerHandle, isOwner, viewerSignedIn }: Props) {
+export function Ii1ProfileMessages({
+  peerHandle,
+  profileHandle,
+  isOwner,
+  viewerSignedIn,
+}: Props) {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -64,9 +71,18 @@ export function Ii1ProfileMessages({ peerHandle, isOwner, viewerSignedIn }: Prop
     }
     setLoading(true);
     try {
-      const res = await fetch("/api/messages", { credentials: "include", cache: "no-store" });
+      const inboxUrl =
+        isOwner && profileHandle
+          ? `/api/social/${encodeURIComponent(profileHandle)}/messages`
+          : "/api/messages";
+      const res = await fetch(inboxUrl, { credentials: "include", cache: "no-store" });
       if (res.status === 401) {
         setStatus("Sign in to use messages");
+        setLoading(false);
+        return;
+      }
+      if (res.status === 403) {
+        setStatus("Messages are private to the profile owner");
         setLoading(false);
         return;
       }
@@ -78,7 +94,7 @@ export function Ii1ProfileMessages({ peerHandle, isOwner, viewerSignedIn }: Prop
     } finally {
       setLoading(false);
     }
-  }, [viewerSignedIn]);
+  }, [viewerSignedIn, isOwner, profileHandle]);
 
   const openThread = useCallback(
     async (threadId: string, opts?: { silent?: boolean }) => {

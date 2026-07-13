@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 import {
   applyRelationLensToPost,
   orderFeedByViewerRelation,
+  profileProcessTabVisible,
+  relationFeedTier,
   relationSortBias,
   resolveViewerAuthorRelation,
   shapeExploreFeedForViewer,
 } from "@/lib/social/relationship-feed";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
-import { isSocialEdgeType, PRIVATE_MEMBER_LIST_TYPES } from "@/lib/social/relationship-types";
+import {
+  FOLLOWER_STANCE_TYPES,
+  isSocialEdgeType,
+  PRIVATE_MEMBER_LIST_TYPES,
+} from "@/lib/social/relationship-types";
 
 function item(handle: string, createdAt: string): ExploreFeedItem {
   return {
@@ -22,11 +28,42 @@ function item(handle: string, createdAt: string): ExploreFeedItem {
   };
 }
 
+function samplePost(): Ii1Post {
+  return {
+    id: "1",
+    aspect: "portrait",
+    mediaKind: "image",
+    main: { id: "m", url: "/x.png", mediaKind: "image" },
+    process: [
+      {
+        id: "t0",
+        face: { id: "a", url: "/a.png", mediaKind: "image" },
+        options: [{ id: "a", url: "/a.png", mediaKind: "image" }],
+      },
+      {
+        id: "t1",
+        face: { id: "b", url: "/b.png", mediaKind: "image" },
+        options: [{ id: "b", url: "/b.png", mediaKind: "image" }],
+      },
+    ],
+    caption: "Studio drop",
+    createdAt: "2026-07-12T10:00:00.000Z",
+  };
+}
+
 describe("social relationship feed", () => {
   it("resolves stance over following", () => {
     expect(resolveViewerAuthorRelation({ following: true, stance: "hater" })).toBe("hater");
     expect(resolveViewerAuthorRelation({ following: true, stance: null })).toBe("following");
     expect(resolveViewerAuthorRelation({ following: false, stance: null })).toBe("none");
+  });
+
+  it("maps relation to feed tier matrix", () => {
+    expect(relationFeedTier("lover")).toBe("full_process");
+    expect(relationFeedTier("friend")).toBe("light_process");
+    expect(relationFeedTier("hater")).toBe("posts_only");
+    expect(relationFeedTier("none")).toBe("standard");
+    expect(relationFeedTier("following")).toBe("standard");
   });
 
   it("sorts lovers above neutrals and haters below", () => {
@@ -59,39 +96,36 @@ describe("social relationship feed", () => {
     expect(shaped[1]?.feedLens).toBe("counterview");
   });
 
-  it("strips process for haters and frames captions", () => {
-    const post: Ii1Post = {
-      id: "1",
-      aspect: "portrait",
-      mediaKind: "image",
-      main: { id: "m", url: "/x.png", mediaKind: "image" },
-      process: [
-        {
-          id: "t0",
-          face: { id: "a", url: "/a.png", mediaKind: "image" },
-          options: [{ id: "a", url: "/a.png", mediaKind: "image" }],
-        },
-        {
-          id: "t1",
-          face: { id: "b", url: "/b.png", mediaKind: "image" },
-          options: [{ id: "b", url: "/b.png", mediaKind: "image" }],
-        },
-      ],
-      caption: "Studio drop",
-      createdAt: "2026-07-12T10:00:00.000Z",
-    };
+  it("applies matrix: hater strips process, friend teasers, lover keeps full", () => {
+    const post = samplePost();
 
     const hater = applyRelationLensToPost(post, "hater");
-    expect(hater.process).toHaveLength(1);
-    expect(hater.caption.startsWith("Counterview")).toBe(true);
+    expect(hater.process).toHaveLength(0);
+    expect(hater.feedLens).toBe("counterview");
+
+    const friend = applyRelationLensToPost(post, "friend");
+    expect(friend.process).toHaveLength(1);
+    expect(friend.feedLens).toBe("circle");
 
     const lover = applyRelationLensToPost(post, "lover");
     expect(lover.process).toHaveLength(2);
-    expect(lover.caption.startsWith("Devoted")).toBe(true);
+    expect(lover.feedLens).toBe("devoted");
+
+    const none = applyRelationLensToPost(post, "none");
+    expect(none.process).toHaveLength(2);
   });
 
-  it("keeps friends/haters/lovers member lists private by contract", () => {
+  it("shows process tab only for owner, lover, or friend viewers", () => {
+    expect(profileProcessTabVisible("lover", false)).toBe(true);
+    expect(profileProcessTabVisible("friend", false)).toBe(true);
+    expect(profileProcessTabVisible("hater", false)).toBe(false);
+    expect(profileProcessTabVisible("none", false)).toBe(false);
+    expect(profileProcessTabVisible("none", true)).toBe(true);
+  });
+
+  it("keeps friends/haters/lovers member lists private; followers aggregate stances", () => {
     expect(PRIVATE_MEMBER_LIST_TYPES).toEqual(["friend", "hater", "lover"]);
+    expect([...FOLLOWER_STANCE_TYPES]).toEqual(["friend", "hater", "lover"]);
     expect(isSocialEdgeType("following")).toBe(true);
     expect(isSocialEdgeType("block")).toBe(false);
   });

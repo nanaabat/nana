@@ -21,14 +21,22 @@ export type SocialCounts = {
   friends: number;
   haters: number;
   lovers: number;
+  /** Incoming friend|hater|lover edges (distinct people). Public list allowed. */
+  followers: number;
   following: number;
 };
 
+/** Public identity for following or followers lists — never includes edge kind. */
 export type FollowingUser = {
   handle: string;
   displayName: string;
   avatarUrl?: string;
 };
 
+export type FollowerUser = FollowingUser;
+
 /** Edge types whose member lists must never be returned by API. */
 export const PRIVATE_MEMBER_LIST_TYPES = ["friend", "hater", "lover"] as const;
+
+/** Stance kinds that count toward the public Followers aggregate. */
+export const FOLLOWER_STANCE_TYPES = SOCIAL_STANCE_TYPES;

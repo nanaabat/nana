@@ -2,9 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { FollowingUser, SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
+import type {
+  FollowerUser,
+  FollowingUser,
+  SocialCounts,
+  SocialStanceType,
+} from "@/lib/social/relationship-types";
 
-type Panel = "following" | "private" | null;
+type Panel = "following" | "followers" | "private" | null;
 
 type Props = {
   handle: string;
@@ -29,6 +34,7 @@ export function Ii1SocialGraph({
   const [stance, setStance] = useState<SocialStanceType | null>(viewerStance);
   const [panel, setPanel] = useState<Panel>(null);
   const [followingUsers, setFollowingUsers] = useState<FollowingUser[] | null>(null);
+  const [followerUsers, setFollowerUsers] = useState<FollowerUser[] | null>(null);
   const [loadingList, setLoadingList] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -62,6 +68,26 @@ export function Ii1SocialGraph({
     }
   }
 
+  async function openFollowers() {
+    setPanel("followers");
+    setMsg(null);
+    if (followerUsers) return;
+    setLoadingList(true);
+    try {
+      const res = await fetch(`/api/social/${encodeURIComponent(handle)}/followers`, {
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || "Could not load followers");
+      setFollowerUsers(Array.isArray(data.users) ? data.users : []);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Could not load followers");
+      setFollowerUsers([]);
+    } finally {
+      setLoadingList(false);
+    }
+  }
+
   function openPrivateCount(kind: "friends" | "haters" | "lovers") {
     setPanel("private");
     setMsg(
@@ -88,6 +114,7 @@ export function Ii1SocialGraph({
       if (!res.ok) throw new Error(data?.message || "Could not update");
       setFollowing(Boolean(data.following));
       setStance((data.stance as SocialStanceType | null) ?? null);
+      setFollowerUsers(null);
 
       const countsRes = await fetch(`/api/social/${encodeURIComponent(handle)}/counts`, {
         credentials: "include",
@@ -106,6 +133,9 @@ export function Ii1SocialGraph({
   return (
     <div className="ii1-social">
       <div className="ii1-profile__stats ii1-social__counts" aria-label="Social graph">
+        <button type="button" className="ii1-social__stat ii1-social__stat--open" onClick={() => void openFollowers()}>
+          <strong>{counts.followers ?? 0}</strong> followers
+        </button>
         <button type="button" className="ii1-social__stat" onClick={() => openPrivateCount("friends")}>
           <strong>{counts.friends}</strong> friends
         </button>
@@ -154,6 +184,34 @@ export function Ii1SocialGraph({
           >
             Hater
           </button>
+        </div>
+      ) : null}
+
+      {panel === "followers" ? (
+        <div className="ii1-social__panel" role="dialog" aria-label="Followers">
+          <header className="ii1-social__panel-head">
+            <h3 className="ii1-social__panel-title">Followers</h3>
+            <button type="button" className="ii1-social__close" onClick={() => setPanel(null)}>
+              Close
+            </button>
+          </header>
+          <p className="ii1-social__hint">People who marked this profile — roles stay private.</p>
+          {loadingList ? (
+            <p className="ii1-social__hint">Loading…</p>
+          ) : followerUsers && followerUsers.length > 0 ? (
+            <ul className="ii1-social__list">
+              {followerUsers.map((u) => (
+                <li key={u.handle}>
+                  <Link href={`/u/${u.handle}`} className="ii1-social__user">
+                    @{u.handle}
+                    <span className="ii1-social__user-name">{u.displayName}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="ii1-social__hint">No followers yet.</p>
+          )}
         </div>
       ) : null}
 
