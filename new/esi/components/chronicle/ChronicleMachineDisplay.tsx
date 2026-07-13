@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
+import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
@@ -92,6 +93,7 @@ export function ChronicleMachineDisplay({
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const [forkOpen, setForkOpen] = useState(false);
+  const [postOpen, setPostOpen] = useState(false);
   const isFeed = variant === "feed";
   const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
 
@@ -282,6 +284,13 @@ export function ChronicleMachineDisplay({
               <button
                 type="button"
                 className="esi-workspace__cta esi-workspace__cta--primary"
+                onClick={() => setPostOpen(true)}
+              >
+                Post to ii.1
+              </button>
+              <button
+                type="button"
+                className="esi-workspace__cta esi-workspace__cta--primary"
                 onClick={() => setForkOpen(true)}
               >
                 Fork
@@ -305,14 +314,26 @@ export function ChronicleMachineDisplay({
       </div>
 
       {!demoMode ? (
-        <ForkVaultModal
-          open={forkOpen}
-          onClose={() => setForkOpen(false)}
-          parentProjectId={projectId}
-          parentTitle={title}
-          atStateId={frame.stateId}
-          atEventId={frame.oooEventId}
-        />
+        <>
+          <ForkVaultModal
+            open={forkOpen}
+            onClose={() => setForkOpen(false)}
+            parentProjectId={projectId}
+            parentTitle={title}
+            atStateId={frame.stateId}
+            atEventId={frame.oooEventId}
+          />
+          <TimeMachinePostModal
+            open={postOpen}
+            onClose={() => setPostOpen(false)}
+            projectId={projectId}
+            projectTitle={title}
+            momentLabel={frame.label}
+            previewUrl={frame.previewUrl}
+            previewKind={frame.previewKind === "video" ? "video" : frame.previewUrl ? "image" : null}
+            stateId={frame.stateId}
+          />
+        </>
       ) : null}
     </div>
   );
