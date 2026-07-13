@@ -7,6 +7,7 @@ export type AdminConsoleId =
   | "people"
   | "hr"
   | "testers"
+  | "beta"
   | "issues"
   | "growth"
   | "landing"
@@ -99,6 +100,16 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     status: "live",
     category: "people",
     accent: "#f472b6",
+  },
+  {
+    id: "beta",
+    path: "/admin/beta",
+    label: "Beta hub",
+    blurb: "Agreement signatures and tester issue reports with media",
+    capability: "issue_care",
+    status: "live",
+    category: "people",
+    accent: "#fb7185",
   },
   {
     id: "performance",

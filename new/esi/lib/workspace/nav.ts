@@ -13,7 +13,8 @@ export type WorkspaceChromeMode =
   | "chronicle"
   | "vault"
   | "portfolio"
-  | "models";
+  | "models"
+  | "beta";
 
 export type WorkspacePageMeta = {
   eyebrow?: string;
@@ -169,6 +170,7 @@ function adminTitleForPath(pathname: string): string {
   if (pathname.startsWith("/admin/people")) return "People";
   if (pathname.startsWith("/admin/hr")) return "HR";
   if (pathname.startsWith("/admin/testers")) return "Testers";
+  if (pathname.startsWith("/admin/beta")) return "Beta hub";
   if (pathname.startsWith("/admin/performance")) return "Performance";
   if (pathname.startsWith("/admin/issues")) return "Issues";
   if (pathname.startsWith("/admin/growth")) return "Growth";
@@ -185,6 +187,10 @@ function adminTitleForPath(pathname: string): string {
 export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
   if (pathname === "/workspace" || pathname.startsWith("/workspace/")) {
     return { title: "Workspace", chromeMode: "standard" };
+  }
+  if (pathname === "/beta" || pathname.startsWith("/beta/")) {
+    // Keep main rail; center like Echo / Desktop.
+    return { title: "Beta", chromeMode: "beta" };
   }
   if (isLoungeFolderPath(pathname)) {
     return { title: "Lounge", chromeMode: "lounge" };

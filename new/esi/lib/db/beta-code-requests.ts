@@ -40,6 +40,7 @@ export type BetaCodeRequestRow = {
   agreement_sign_token?: string | null;
   agreement_email_sent_at?: string | null;
   agreement_signed_at?: string | null;
+  agreement_version?: string | null;
   created_at: string;
   invite_code?: string | null;
 };
@@ -83,6 +84,7 @@ function mapRow(raw: Record<string, unknown>): BetaCodeRequestRow {
     agreement_sign_token: (raw.agreement_sign_token as string | null) ?? null,
     agreement_email_sent_at: (raw.agreement_email_sent_at as string | null) ?? null,
     agreement_signed_at: (raw.agreement_signed_at as string | null) ?? null,
+    agreement_version: (raw.agreement_version as string | null) ?? null,
     created_at: String(raw.created_at),
     invite_code: invite?.code ?? null,
   };
