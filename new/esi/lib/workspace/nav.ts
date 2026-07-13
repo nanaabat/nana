@@ -188,8 +188,8 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
   if (pathname === "/workspace" || pathname.startsWith("/workspace/")) {
     return { title: "Workspace", chromeMode: "standard" };
   }
-  if (pathname === "/beta" || pathname.startsWith("/beta/")) {
-    // Keep main rail; center like Echo / Desktop.
+  if (pathname === "/beta-hub" || pathname.startsWith("/beta-hub/")) {
+    // Keep main rail; center like Echo / Desktop. (/beta is the public join page.)
     return { title: "Beta", chromeMode: "beta" };
   }
   if (isLoungeFolderPath(pathname)) {
