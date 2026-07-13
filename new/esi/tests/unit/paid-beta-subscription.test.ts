@@ -68,4 +68,15 @@ describe("paid beta subscription gating", () => {
     });
     expect(result.ready).toBe(true);
   });
+
+  test("allows staff even when commit module missing", async () => {
+    const { resolveOooAccess } = await import("@/lib/billing/require-subscription");
+    const result = resolveOooAccess({
+      requireSubscription: true,
+      subscription: null,
+      hasCommitModule: false,
+      isStaff: true,
+    });
+    expect(result.ready).toBe(true);
+  });
 });
