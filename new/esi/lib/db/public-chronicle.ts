@@ -18,6 +18,14 @@ export type PublicChronicleFrame = {
   actorLabel?: string;
   oooEventId?: string;
   branchName?: string;
+  /** CAD host ToolRef (rhino, illustrator, …) — from ooo_events.source_tool */
+  tool?: string;
+  /** Echo change_summary classes — for ORWD v1 CAD tokens */
+  changeClasses?: string[];
+  /** Echo change_summary channels — spatial | geometry | material | relation */
+  channels?: string[];
+  /** Optional GeometryDescriptor fingerprint for v2 similarity. */
+  descriptorFingerprint?: string | null;
 };
 
 export type ProjectChronicleResult = {
@@ -43,7 +51,7 @@ async function canReadChronicle(projectId: string, userId?: string | null): Prom
   return canReadProject(role);
 }
 
-/** Authorized chronicle public projects, collaborators, and owners (fork viewers on public vaults). */
+/** Authorized chronicle — public projects, collaborators, and owners (fork viewers on public vaults). */
 export async function listProjectChronicle(
   projectId: string,
   options?: { userId?: string | null; branchName?: string | null; limit?: number },
@@ -59,7 +67,7 @@ export async function listProjectChronicle(
   return { frames, branches };
 }
 
-/** Public vault chronicle OOO History timeline (ooo_events), fallback to commits. */
+/** Public vault chronicle — OOO History timeline (ooo_events), fallback to commits. */
 export async function listPublicChronicleFrames(
   projectId: string,
   limit = 64,

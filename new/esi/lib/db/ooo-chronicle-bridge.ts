@@ -5,6 +5,7 @@ import { listOooMoments } from "@/lib/db/ooo-moments";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
+import { normalizeCadHostTool, resolveEchoSourceTool } from "@/lib/ooo/cad-host";
 import type { OooMoment } from "@/types/ooo-moment";
 
 function momentToIngestRow(moment: OooMoment, branchName?: string | null): OooHistoryIngestRow {
@@ -13,13 +14,23 @@ function momentToIngestRow(moment: OooMoment, branchName?: string | null): OooHi
     (moment.command?.trim() ? `${moment.command}` : null) ||
     "History step";
 
+  const sourceTool = resolveEchoSourceTool({
+    sourceTool: (moment as { source_tool?: string }).source_tool ?? null,
+    payload: {
+      command: moment.command,
+      host_tool: (moment as { host_tool?: string }).host_tool,
+    },
+    // Legacy Rhino-only moments lack host fields.
+    fallback: "rhino",
+  });
+
   return {
     client_event_id: moment.record_id,
     event_kind: "action",
-    event_name: moment.command?.trim() || "rhino_action",
+    event_name: moment.command?.trim() || `${sourceTool}_action`,
     change_unit_label: label,
     branch_name: moment.branch_label ?? branchName ?? "main",
-    source_tool: "rhino",
+    source_tool: sourceTool,
     actor_type: "human",
     happened_at: moment.recorded_at,
     payload: {
@@ -27,6 +38,7 @@ function momentToIngestRow(moment: OooMoment, branchName?: string | null): OooHi
       record_id: moment.record_id,
       timeline_id: moment.timeline_id,
       command: moment.command,
+      host_tool: sourceTool,
     },
   };
 }
@@ -77,6 +89,11 @@ export function momentsToChronicleFrames(moments: OooMoment[]): PublicChronicleF
       actorLabel: m.actor?.trim() || "Owner",
       oooEventId: m.record_id,
       branchName: m.branch_label ?? "main",
+      tool: normalizeCadHostTool(
+        (m as { source_tool?: string; host_tool?: string }).source_tool ??
+          (m as { host_tool?: string }).host_tool ??
+          "rhino",
+      ),
     };
   });
 }

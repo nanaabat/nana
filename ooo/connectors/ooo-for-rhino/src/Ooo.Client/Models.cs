@@ -59,8 +59,21 @@ public sealed class HistoryEntry
     [JsonPropertyName("actor")]
     public string Actor { get; set; } = "";
 
+    /// <summary>Command / event name (e.g. Move, ExtrudeCrv) — not the host CAD tool.</summary>
     [JsonPropertyName("tool")]
     public string Tool { get; set; } = "";
+
+    /// <summary>Host CAD ToolRef — use CadHostTool.* (rhino, revit, illustrator, …). Required for ORWD training.</summary>
+    [JsonPropertyName("host_tool")]
+    public string? HostTool { get; set; }
+
+    /// <summary>ChangeClass values from the Echo record (MOVED, CREATED, …).</summary>
+    [JsonPropertyName("change_classes")]
+    public string[]? ChangeClasses { get; set; }
+
+    /// <summary>Channels touched: spatial | geometry | material | relation.</summary>
+    [JsonPropertyName("channels")]
+    public string[]? Channels { get; set; }
 }
 
 public sealed class ResolveNodeRequest

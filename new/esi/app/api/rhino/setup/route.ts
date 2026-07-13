@@ -42,7 +42,7 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
-    const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
+    const access = await requireOooBetaAccess(request, user?.id ?? null);
     if (!access.ok) return access.response;
 
     const token = await getServerAccessToken();
