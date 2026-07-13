@@ -7,6 +7,7 @@ import {
   FORM_TOKEN_TTL_SEC,
 } from "@/lib/security/bearer-token-limits";
 import type { TestWindow } from "@/lib/beta/join-beta-program";
+import { parseTestWindows } from "@/lib/beta/join-beta-program";
 
 export type TestStationMark = {
   id: string;
@@ -394,19 +395,7 @@ export async function listAcceptedTestersWithWindows(): Promise<
       : null;
     if (ends && ends < now) continue;
     const profile = byEmail.get(email);
-    const windowsRaw = profile?.test_windows;
-    const testWindows: TestWindow[] = [];
-    if (Array.isArray(windowsRaw)) {
-      for (const item of windowsRaw) {
-        if (!item || typeof item !== "object") continue;
-        const w = item as { weekday?: unknown; hour?: unknown };
-        const weekday = Number(w.weekday);
-        const hour = Number(w.hour);
-        if (!Number.isInteger(weekday) || weekday < 1 || weekday > 5) continue;
-        if (!Number.isInteger(hour) || hour < 9 || hour > 20) continue;
-        testWindows.push({ weekday, hour });
-      }
-    }
+    const testWindows = parseTestWindows(profile?.test_windows);
     out.push({
       email,
       name: (profile?.name as string | null) ?? (r.name as string | null) ?? null,
@@ -526,19 +515,7 @@ export async function listActiveTestersForStation(): Promise<
       : null;
     if (ends && ends < now) continue;
     const profile = byEmail.get(email);
-    const windowsRaw = profile?.test_windows;
-    const testWindows: TestWindow[] = [];
-    if (Array.isArray(windowsRaw)) {
-      for (const item of windowsRaw) {
-        if (!item || typeof item !== "object") continue;
-        const w = item as { weekday?: unknown; hour?: unknown };
-        const weekday = Number(w.weekday);
-        const hour = Number(w.hour);
-        if (!Number.isInteger(weekday) || weekday < 1 || weekday > 5) continue;
-        if (!Number.isInteger(hour) || hour < 9 || hour > 20) continue;
-        testWindows.push({ weekday, hour });
-      }
-    }
+    const testWindows = parseTestWindows(profile?.test_windows);
     if (!testWindows.length) continue;
     out.push({
       email,
@@ -592,7 +569,7 @@ export function expandTestStationSessions(input: {
   // Walk each day in range (by stepping 12h to cover TZ edges)
   for (let t = from; t <= to; t += 12 * 60 * 60 * 1000) {
     const p = etParts(new Date(t));
-    if (p.weekday < 1 || p.weekday > 5) continue;
+    if (p.weekday < 1 || p.weekday > 7) continue;
     for (const tester of input.testers) {
       for (const w of tester.testWindows) {
         if (w.weekday !== p.weekday) continue;

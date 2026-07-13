@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import { BetaToolsFields } from "@/components/beta/BetaToolsFields";
 import { PhoneCountryInput } from "@/components/beta/PhoneCountryInput";
+import { TestHoursPicker } from "@/components/beta/TestHoursPicker";
 import {
   BetaIntroScheduler,
   type IntroBooking,
 } from "@/components/pricing/BetaIntroScheduler";
 import type { BetaCadSoftwareId, BetaVersioningToolId } from "@/lib/beta/design-tools";
+import type { TestWindow } from "@/lib/beta/join-beta-program";
 import { readApiJson } from "@/lib/api/read-api-json";
 import { composeE164, isValidPhoneParts } from "@/lib/phone/country-codes";
 import { betaProgramCopy } from "@/lib/pricing/beta-program";
@@ -40,6 +42,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
   const [toolsOther, setToolsOther] = useState("");
   const [inviteChoice, setInviteChoice] = useState<InviteChoice>(null);
   const [inviteCode, setInviteCode] = useState("");
+  const [testWindows, setTestWindows] = useState<TestWindow[]>([]);
 
   const nameValid = name.trim().length > 0;
   const emailValid = isValidEmail(email);
@@ -48,11 +51,13 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
   const contactReady = nameValid && emailValid && phoneValid;
   const callBooked = Boolean(booking);
   const toolsReady = cadSoftwares.length > 0 && versioningTools.length > 0;
+  const testHoursReady = testWindows.length >= 1;
   const inviteCodeReady = inviteCode.trim().length >= 4;
   const canRequestCode =
     contactReady &&
     callBooked &&
     toolsReady &&
+    testHoursReady &&
     inviteChoice === "no" &&
     schedulerConfigured &&
     !loading &&
@@ -103,6 +108,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
       cadSoftwares,
       versioningTools,
       toolsOther: toolsOther.trim() || undefined,
+      testWindows,
     };
 
     async function postOnce(): Promise<Response> {
@@ -317,13 +323,45 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
 
             <section
               className={`esi-beta-program__step${
-                inviteChoice ? " is-complete" : toolsReady ? " is-active" : " is-pending"
+                testHoursReady
+                  ? " is-complete"
+                  : toolsReady
+                    ? " is-active"
+                    : " is-pending"
+              }`}
+              aria-labelledby="beta-test-hours-heading"
+            >
+              <div className="esi-beta-program__step-head">
+                <span className="esi-beta-program__step-num" aria-hidden>
+                  {testHoursReady ? "✓" : "4"}
+                </span>
+                <h3 id="beta-test-hours-heading" className="esi-beta-program__step-title">
+                  {betaProgramCopy.testHoursTitle}
+                </h3>
+              </div>
+              <div className="esi-beta-program__step-body">
+                <p className="esi-beta-program__step-lede">{betaProgramCopy.testHoursLede}</p>
+                {toolsReady ? (
+                  <TestHoursPicker value={testWindows} onChange={setTestWindows} />
+                ) : (
+                  <p className="esi-beta-program__hint">Select your design tools first.</p>
+                )}
+              </div>
+            </section>
+
+            <section
+              className={`esi-beta-program__step${
+                inviteChoice
+                  ? " is-complete"
+                  : testHoursReady
+                    ? " is-active"
+                    : " is-pending"
               }`}
               aria-labelledby="beta-invite-heading"
             >
               <div className="esi-beta-program__step-head">
                 <span className="esi-beta-program__step-num" aria-hidden>
-                  {inviteChoice ? "✓" : "4"}
+                  {inviteChoice ? "✓" : "5"}
                 </span>
                 <h3 id="beta-invite-heading" className="esi-beta-program__step-title">
                   {betaProgramCopy.inviteTitle}
@@ -342,7 +380,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
                       inviteChoice === "yes" ? " is-selected" : ""
                     }`}
                     aria-pressed={inviteChoice === "yes"}
-                    disabled={!toolsReady}
+                    disabled={!testHoursReady}
                     onClick={() => setInviteChoice("yes")}
                   >
                     {betaProgramCopy.inviteHaveYes}
@@ -353,7 +391,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
                       inviteChoice === "no" ? " is-selected" : ""
                     }`}
                     aria-pressed={inviteChoice === "no"}
-                    disabled={!toolsReady}
+                    disabled={!testHoursReady}
                     onClick={() => setInviteChoice("no")}
                   >
                     {betaProgramCopy.inviteHaveNo}
@@ -420,7 +458,9 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
                             ? betaProgramCopy.toolsNeedCad
                             : !versioningTools.length
                               ? betaProgramCopy.toolsNeedVersioning
-                              : "Application ready. Send to request your invite code."}
+                              : !testHoursReady
+                                ? betaProgramCopy.testHoursNeed
+                                : "Application ready. Send to request your invite code."}
                 </p>
                 {error ? <p className="esi-careers-apply__error">{error}</p> : null}
               </div>
@@ -428,7 +468,7 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
               <p className="esi-beta-program__hint esi-beta-program__submit-hint">
                 {betaProgramCopy.inviteNeedCode}
               </p>
-            ) : !inviteChoice && toolsReady ? (
+            ) : !inviteChoice && testHoursReady ? (
               <p className="esi-beta-program__hint esi-beta-program__submit-hint">
                 {betaProgramCopy.inviteNeedChoice}
               </p>

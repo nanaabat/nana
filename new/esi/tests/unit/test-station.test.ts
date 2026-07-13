@@ -173,7 +173,7 @@ describe("test station status", () => {
 });
 
 describe("parseTestWindows", () => {
-  it("accepts valid windows and drops junk", () => {
+  it("accepts Mon–Sun and custom hours, drops junk", () => {
     expect(
       parseTestWindows([
         { weekday: 1, hour: 10 },
@@ -181,10 +181,17 @@ describe("parseTestWindows", () => {
         { weekday: 0, hour: 10 },
         { weekday: 2, hour: 8 },
         { weekday: 3, hour: 15 },
+        { weekday: 6, hour: 11 },
+        { weekday: 7, hour: 22 },
+        { weekday: 8, hour: 10 },
+        { weekday: 1, hour: 24 },
       ]),
     ).toEqual([
       { weekday: 1, hour: 10 },
+      { weekday: 2, hour: 8 },
       { weekday: 3, hour: 15 },
+      { weekday: 6, hour: 11 },
+      { weekday: 7, hour: 22 },
     ]);
   });
 });

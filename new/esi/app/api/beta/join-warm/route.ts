@@ -1,7 +1,8 @@
 import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { assertPublicIntakeRateLimit } from "@/lib/api/public-intake-rate-limit";
-import type { JoinBetaRole, TestWindow } from "@/lib/beta/join-beta-program";
+import type { JoinBetaRole } from "@/lib/beta/join-beta-program";
+import { parseTestWindows } from "@/lib/beta/join-beta-program";
 import {
   formatToolLabels,
   labelForCadId,
@@ -22,6 +23,7 @@ import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-not
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
 import { env } from "@/config/env";
+import type { TestWindow } from "@/lib/beta/join-beta-program";
 
 /** Vercel / Node: enough headroom for DB + hold confirm; mail runs via after(). */
 export const maxDuration = 60;
@@ -37,20 +39,6 @@ function normalizePhone(value: string): string {
 
 function isValidPhone(value: string): boolean {
   return toE164(value) != null;
-}
-
-function parseTestWindows(raw: unknown): TestWindow[] {
-  if (!Array.isArray(raw)) return [];
-  const out: TestWindow[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    const weekday = Number((item as { weekday?: unknown }).weekday);
-    const hour = Number((item as { hour?: unknown }).hour);
-    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 5) continue;
-    if (!Number.isInteger(hour) || hour < 9 || hour > 20) continue;
-    out.push({ weekday, hour });
-  }
-  return out;
 }
 
 async function sendJoinWarmNotifications(params: {

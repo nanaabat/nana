@@ -1,5 +1,5 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import type { TestWindow } from "@/lib/beta/join-beta-program";
+import { parseTestWindows, type TestWindow } from "@/lib/beta/join-beta-program";
 import { etParts } from "@/lib/issues/et-time";
 
 export type EligibleTester = {
@@ -13,18 +13,7 @@ export type EligibleTester = {
 };
 
 function parseWindows(raw: unknown): TestWindow[] {
-  if (!Array.isArray(raw)) return [];
-  const out: TestWindow[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    const w = item as { weekday?: unknown; hour?: unknown };
-    const weekday = Number(w.weekday);
-    const hour = Number(w.hour);
-    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 5) continue;
-    if (!Number.isInteger(hour) || hour < 9 || hour > 20) continue;
-    out.push({ weekday, hour });
-  }
-  return out;
+  return parseTestWindows(raw);
 }
 
 /**
