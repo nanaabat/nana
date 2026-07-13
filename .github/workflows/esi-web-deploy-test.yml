@@ -99,7 +99,6 @@ jobs:
           fi
 
       - name: Sync esi-test env vars to Vercel (auth + OOO)
-        continue-on-error: true
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -119,14 +118,36 @@ jobs:
           ESI_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
           NEXT_PUBLIC_ESI_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
           ESI_TEST_OOO_CORE_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
+        run: node scripts/sync-esi-test-vercel-env.mjs
+
+      - name: Migration gate (esi-test DB)
+        working-directory: ${{ github.workspace }}
+        env:
+          DB_URL: ${{ secrets.ESI_TEST_SUPABASE_DB_URL }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
         run: |
-          set +e
-          node scripts/sync-esi-test-vercel-env.mjs
-          code=$?
-          if [ $code -ne 0 ]; then
-            echo "::warning::Env sync failed (often expired VERCEL_TOKEN). Deploy continues with existing Vercel env."
+          set -e
+          CHANGED=""
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            CHANGED=$(git diff --name-only "$BEFORE" "$SHA" -- new/esi/supabase/migrations/ || true)
+          else
+            CHANGED=$(git diff --name-only HEAD~1 HEAD -- new/esi/supabase/migrations/ 2>/dev/null || true)
           fi
-          exit 0
+          if [ -z "$CHANGED" ]; then
+            echo "No migration files in this push."
+            exit 0
+          fi
+          echo "Migration files in this push:"
+          echo "$CHANGED"
+          if [ -z "$DB_URL" ]; then
+            echo "::error::This push changes Supabase migrations but ESI_TEST_SUPABASE_DB_URL is not set."
+            echo "Apply the SQL on the esi-test Supabase project, then add the DB URL secret for auto-apply,"
+            echo "or apply manually before the next staging push. See docs/supabase-migrations-before-release.md"
+            exit 1
+          fi
+          npx --yes supabase@2 db push --db-url "$DB_URL" --include-all
+          echo "Applied migrations to esi-test via supabase db push."
 
       - name: Deploy to Vercel (esi-test production)
         working-directory: ${{ github.workspace }}
