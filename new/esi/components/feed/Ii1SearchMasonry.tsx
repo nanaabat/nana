@@ -87,6 +87,7 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
           title: forkTitle(pin.title),
           description: `Forked from @${pin.handle} · ${pin.title}`,
           visibility: "private",
+          copy_scope: "head",
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -218,12 +219,20 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
                   disabled={forkBusy || !openPin.projectId}
                   title={
                     openPin.projectId
-                      ? "Create your own vault from this design"
+                      ? "Create your own vault from this design (copies OOO History)"
                       : "Available on live public Time Machine vaults"
                   }
                   onClick={() => void forkDesign(openPin)}
                 >
-                  {forkBusy ? "Forking…" : "Fork this design"}
+                  {forkBusy ? "Forking…" : "Fork"}
+                </button>
+                <button
+                  type="button"
+                  className="ii1-pin-expand__btn"
+                  disabled
+                  title="Zip rejoins to the parent later"
+                >
+                  Zip
                 </button>
                 <Link href={`/u/${openPin.handle}`} className="ii1-pin-expand__btn">
                   View profile

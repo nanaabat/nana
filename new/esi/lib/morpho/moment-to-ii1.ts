@@ -133,6 +133,8 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       createdAt: moment.createdAt,
       author: moment.author,
       href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
+      projectId: moment.projectId,
+      projectTitle: moment.projectTitle,
       viewerRelation: moment.viewerRelation,
       feedLens: moment.feedLens,
       repostOf: moment.repostOfTargetId
@@ -154,6 +156,8 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     createdAt: moment.createdAt,
     author: moment.author,
     href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
+    projectId: moment.projectId,
+    projectTitle: moment.projectTitle,
     viewerRelation: moment.viewerRelation,
     feedLens: moment.feedLens,
     repostOf: moment.repostOfTargetId

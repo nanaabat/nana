@@ -12562,8 +12562,8 @@
 
     <div id="vaultForkModal" class="modal-overlay vault-fork-modal hidden" role="dialog" aria-modal="true" aria-labelledby="vaultForkModalTitle">
       <div class="modal-card no-drag">
-        <h2 id="vaultForkModalTitle">Create a new copy</h2>
-        <p class="modal-muted" style="margin-top: 0">A copy is your own vault branched from this one. Required fields are marked with *.</p>
+        <h2 id="vaultForkModalTitle">Fork vault</h2>
+        <p class="modal-muted" style="margin-top: 0">Fork creates your own vault with OOO History copied in. Required fields are marked with *.</p>
         <div class="vault-fork-field">
           <label>Owner *</label>
           <div class="vault-fork-owner-row">
@@ -12588,20 +12588,24 @@
         </div>
         <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 12px; color: var(--text)">
           <input type="checkbox" id="vaultForkBranchOnly" checked style="margin-top: 2px" />
-          <span>Copy the <kbd style="font-size: 10px; padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,0.08)">main</kbd> branch only (placeholder — Chronicle copy rules ship later).</span>
+          <span>Copy full OOO History into the new vault (states, chronicle events, Rhino moments).</span>
         </label>
+        <p class="vault-fork-hint" style="margin-top: 8px">
+          Zip (rejoin to parent) ships later. Fork from a scrubbed moment on Time Machine / Rhino History to cut history at a point.
+        </p>
         <div class="vault-fork-actions">
           <button type="button" class="btn-ghost" id="vaultForkCancelBtn">Cancel</button>
-          <button type="button" class="btn-fork-create" id="vaultForkSubmitBtn">Create copy</button>
+          <button type="button" class="btn-ghost" id="vaultForkZipBtn" disabled title="Zip rejoins to the parent later">Zip</button>
+          <button type="button" class="btn-fork-create" id="vaultForkSubmitBtn">Fork</button>
         </div>
       </div>
     </div>
 
     <div id="vaultCloneModal" class="modal-overlay hidden vault-clone-modal" role="dialog" aria-modal="true" aria-labelledby="vaultCloneModalTitle">
       <div class="modal-card no-drag" style="max-width: 720px;">
-        <h2 id="vaultCloneModalTitle">Clone a vault</h2>
+        <h2 id="vaultCloneModalTitle">Fork a vault</h2>
         <p class="modal-muted" style="margin-top: 0">
-          Choose a vault to copy into your account (creates your own branch and copy in Esi).
+          Choose a public, unlisted, or shared private vault to fork into your account (copies OOO History).
         </p>
         <div class="cp-card" style="padding: 12px; margin-bottom: 14px">
           <label class="cp-label" for="vaultCloneSearchInput" style="display:flex; align-items:center; gap:10px">
