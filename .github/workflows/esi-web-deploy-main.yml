@@ -183,3 +183,5 @@ jobs:
           node scripts/smoke-booking-apis.mjs --base "$PREVIEW_BASE"
           echo "=== Contact-sales booking smoke ==="
           node scripts/smoke-contact-sales-booking.mjs --base "$PREVIEW_BASE"
+          echo "=== Growth OG metadata smoke ==="
+          node scripts/smoke-growth-metadata.mjs --base "$PREVIEW_BASE"

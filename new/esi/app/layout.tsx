@@ -27,12 +27,21 @@ import "./product-pages.css";
 import { ThemeOverride } from "@/components/ThemeOverride";
 import { SitePageAnalytics } from "@/components/analytics/SitePageAnalytics";
 import { ProductionPreviewBanner } from "@/components/site/ProductionPreviewBanner";
+import {
+  DEFAULT_SITE_DESCRIPTION,
+  DEFAULT_SITE_TITLE,
+  buildPageMetadata,
+  getSiteMetadataBase,
+} from "@/lib/seo/site-metadata";
 import { OS_FOLLOW_HOSTS } from "@/lib/theme/resolve-esi-theme";
 
 export const metadata: Metadata = {
-  title: "Esi · The design time machine",
-  description:
-    "A design time machine for creative work. Track versions, collaborate on one timeline, and return to moments you saved.",
+  metadataBase: getSiteMetadataBase(),
+  ...buildPageMetadata({
+    title: DEFAULT_SITE_TITLE,
+    description: DEFAULT_SITE_DESCRIPTION,
+    path: "/",
+  }),
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
