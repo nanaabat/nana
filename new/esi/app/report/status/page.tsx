@@ -8,8 +8,10 @@ export const metadata = {
 export default function ReportStatusPage() {
   return (
     <main className="esi-report-page">
-      <h1 className="esi-report-title">Your Issue Care status</h1>
-      <TesterStatusPortal />
+      <div className="esi-report">
+        <h1 className="esi-report-title">Your Issue Care status</h1>
+        <TesterStatusPortal />
+      </div>
     </main>
   );
 }
