@@ -266,6 +266,103 @@ public static class EsiPlatformClient
         public string EsiProjectUrl { get; set; } = "";
     }
 
+    public sealed class ForkProjectResponse
+    {
+        [JsonPropertyName("project")]
+        public ForkProjectPayload? Project { get; set; }
+
+        [JsonPropertyName("fork")]
+        public ForkCopyPayload? Fork { get; set; }
+
+        [JsonPropertyName("ooo_config")]
+        public JsonElement? OooConfig { get; set; }
+
+        [JsonPropertyName("error")]
+        public string? Error { get; set; }
+    }
+
+    public sealed class ForkProjectPayload
+    {
+        [JsonPropertyName("id")]
+        public string Id { get; set; } = "";
+
+        [JsonPropertyName("title")]
+        public string Title { get; set; } = "";
+
+        [JsonPropertyName("slug")]
+        public string? Slug { get; set; }
+    }
+
+    public sealed class ForkCopyPayload
+    {
+        [JsonPropertyName("states_copied")]
+        public int StatesCopied { get; set; }
+
+        [JsonPropertyName("events_copied")]
+        public int EventsCopied { get; set; }
+
+        [JsonPropertyName("moments_copied")]
+        public int MomentsCopied { get; set; }
+
+        [JsonPropertyName("tip_state_id")]
+        public string? TipStateId { get; set; }
+
+        [JsonPropertyName("child_vault_id")]
+        public string? ChildVaultId { get; set; }
+    }
+
+    /// <summary>Fork an Esi vault with OOO History copied (optional cutoff via at_event_id).</summary>
+    public static async Task<ForkProjectResponse?> ForkProjectAsync(
+        string parentEsiProjectId,
+        string title,
+        string? description = null,
+        string visibility = "private",
+        string copyScope = "head",
+        string? atEventId = null,
+        string? atStateId = null,
+        CancellationToken ct = default)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
+            return new ForkProjectResponse { Error = "Esi sign-in required — open Echo Setup." };
+        if (string.IsNullOrWhiteSpace(parentEsiProjectId))
+            return new ForkProjectResponse { Error = "No Esi project linked — run OooConnect / OooEsiStatus." };
+
+        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        var body = new Dictionary<string, object?>
+        {
+            ["title"] = title,
+            ["description"] = description,
+            ["visibility"] = visibility,
+            ["copy_scope"] = copyScope,
+        };
+        if (!string.IsNullOrWhiteSpace(atEventId)) body["at_event_id"] = atEventId;
+        if (!string.IsNullOrWhiteSpace(atStateId)) body["at_state_id"] = atStateId;
+
+        var resp = await http
+            .PostAsJsonAsync($"api/projects/{parentEsiProjectId}/fork", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        var parsed = await resp.Content.ReadFromJsonAsync<ForkProjectResponse>(JsonOptions, ct)
+            .ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+        {
+            return new ForkProjectResponse
+            {
+                Error = parsed?.Error ?? $"Fork failed ({(int)resp.StatusCode})",
+            };
+        }
+
+        if (parsed?.Project is { Id: { Length: > 0 } } project)
+        {
+            var vaultId = parsed.Fork?.ChildVaultId;
+            if (string.IsNullOrWhiteSpace(vaultId)) vaultId = project.Id;
+            RememberVaultLink(vaultId, project.Id, $"{AppUrl!.TrimEnd('/')}/projects/{project.Id}");
+            // Also bind vault_id == project id for chronicle identity.
+            RememberVaultLink(project.Id, project.Id, $"{AppUrl!.TrimEnd('/')}/projects/{project.Id}");
+        }
+
+        return parsed;
+    }
+
     private static readonly object VaultLinkCacheGate = new();
     private static readonly Dictionary<string, (string EsiProjectId, string EsiProjectUrl)> VaultLinkCache =
         new(StringComparer.Ordinal);

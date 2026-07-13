@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
+import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import { formatRelativeTime } from "@/lib/utils/format";
@@ -90,6 +91,7 @@ export function ChronicleMachineDisplay({
   creatorHandle = null,
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
+  const [forkOpen, setForkOpen] = useState(false);
   const isFeed = variant === "feed";
   const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
 
@@ -275,6 +277,25 @@ export function ChronicleMachineDisplay({
             frames={frames}
             creatorHandle={creatorHandle}
           />
+          {!demoMode ? (
+            <>
+              <button
+                type="button"
+                className="esi-workspace__cta esi-workspace__cta--primary"
+                onClick={() => setForkOpen(true)}
+              >
+                Fork
+              </button>
+              <button
+                type="button"
+                className="esi-workspace__cta"
+                disabled
+                title="Zip rejoins your fork to the parent later"
+              >
+                Zip
+              </button>
+            </>
+          ) : null}
           {isFeed ? (
             <Link href={`/projects/${projectId}`} className="esi-workspace__cta">
               Open vault
@@ -282,6 +303,17 @@ export function ChronicleMachineDisplay({
           ) : null}
         </div>
       </div>
+
+      {!demoMode ? (
+        <ForkVaultModal
+          open={forkOpen}
+          onClose={() => setForkOpen(false)}
+          parentProjectId={projectId}
+          parentTitle={title}
+          atStateId={frame.stateId}
+          atEventId={frame.oooEventId}
+        />
+      ) : null}
     </div>
   );
 }

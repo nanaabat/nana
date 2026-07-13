@@ -47,6 +47,9 @@ export type Ii1Post = {
   createdAt: string;
   author?: Ii1PostAuthor;
   href?: string;
+  /** Esi vault id when this post is backed by a real project (enables Fork). */
+  projectId?: string;
+  projectTitle?: string;
   likes?: number;
   comments?: number;
   /** When mediaKind is pdf: page images for book flip */
