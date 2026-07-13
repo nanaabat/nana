@@ -1,5 +1,5 @@
 /**
- * Build authenticated OOO session payload — entitlements + engine endpoint + profiles.
+ * Build authenticated OOO session payload entitlements + engine endpoint + profiles.
  * Loaded after Esi sign-in (web + desktop).
  */
 
@@ -22,6 +22,7 @@ import {
   subscriptionSummaryFromRow,
   type AccessBlockReason,
 } from "@/lib/billing/require-subscription";
+import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
 import type { SubscriptionSummary } from "@/types/billing";
@@ -52,7 +53,7 @@ export type OooSessionPayload = {
     engine_profile_id: string;
     ooo_endpoint: string;
   };
-  /** Local only: Supabase not configured — session works without login. */
+  /** Local only: Supabase not configured session works without login. */
   dev_preview?: boolean;
   /** OOO vault ids linked to this user's Esi projects (Rhino late-join handoff). */
   linked_vaults?: Array<{ vault_id: string; esi_project_id: string; esi_project_url: string }>;
@@ -74,7 +75,10 @@ export function resolveOooCoreEndpoint(): string {
   return "http://127.0.0.1:8080";
 }
 
-export async function buildOooSessionPayload(userId: string | null): Promise<OooSessionPayload> {
+export async function buildOooSessionPayload(
+  userId: string | null,
+  email?: string | null
+): Promise<OooSessionPayload> {
   const entitlements = await getEffectiveOOOEntitlements(userId);
   const manifest = buildOOOEngineManifest();
   const engine_profiles = buildEngineProfilesForUser(entitlements, manifest.named_bundles);
@@ -86,7 +90,13 @@ export async function buildOooSessionPayload(userId: string | null): Promise<Ooo
   const subscription = subscriptionSummaryFromRow(subRow);
   const requireSubscription = shouldRequirePaidSubscription();
   const hasCommitModule = isModuleEnabled(entitlements, "OOO-COMMIT-1");
-  const access = resolveOooAccess({ requireSubscription, subscription, hasCommitModule });
+  const isStaff = Boolean(email) && (await isEmailAdmin(email));
+  const access = resolveOooAccess({
+    requireSubscription,
+    subscription,
+    hasCommitModule,
+    isStaff,
+  });
 
   const hostedCoreMissing = isHostedEsiDeployment() && !ooo_endpoint;
   const ready = access.ready && !hostedCoreMissing;
