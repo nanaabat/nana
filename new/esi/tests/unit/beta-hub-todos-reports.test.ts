@@ -9,6 +9,8 @@ import {
 } from "@/lib/beta/todos";
 import {
   BETA_HUB_CORRELATION_ID,
+  buildLegacySafeIssuePayload,
+  buildUltraMinimalIssuePayload,
   mapIssueEnumsForLegacyDb,
 } from "@/lib/db/program-issues";
 import {
@@ -64,5 +66,51 @@ describe("beta hub report enums", () => {
       category: "other",
     });
     expect(BETA_HUB_CORRELATION_ID).toBe("beta_hub");
+  });
+
+  it("builds legacy and ultra-minimal payloads without migrated columns", () => {
+    const full = {
+      reporter_email: "tester@example.com",
+      reporter_name: "T",
+      reporter_user_id: "u1",
+      reporter_cohort: "beta",
+      beta_request_id: "req-1",
+      source: "beta_hub",
+      product: "chronicle",
+      category: "design",
+      severity: "medium",
+      environment: "beta",
+      title: "Chronicle stuck",
+      summary: "Feels stuck",
+      steps_to_reproduce: "1. open 2. wait 3. see",
+      nothing_to_report: false,
+      fingerprint: "x",
+      pinned: false,
+      status: "open",
+      sentiment: "hate",
+      feedback_note: "fix it",
+    };
+    const legacy = buildLegacySafeIssuePayload(full, {
+      sentiment: "hate",
+      feedbackNote: "fix it",
+    });
+    expect(legacy.source).toBe("in_app");
+    expect(legacy.correlation_id).toBe(BETA_HUB_CORRELATION_ID);
+    expect(legacy.product).toBe("system");
+    expect(legacy.category).toBe("ux");
+    expect(legacy.sentiment).toBeUndefined();
+    expect(legacy.feedback_note).toBeUndefined();
+    expect(String(legacy.summary)).toContain("Sentiment: hate");
+
+    const minimal = buildUltraMinimalIssuePayload(full, {
+      sentiment: "hate",
+      feedbackNote: "fix it",
+    });
+    expect(minimal.source).toBe("in_app");
+    expect(minimal.correlation_id).toBeUndefined();
+    expect(String(minimal.summary)).toMatch(/^\[beta_hub]/);
+    expect(minimal.product).toBe("system");
+    expect(minimal.reporter_user_id).toBeUndefined();
+    expect(minimal.beta_request_id).toBeUndefined();
   });
 });
