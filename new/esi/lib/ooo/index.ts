@@ -1,5 +1,5 @@
 /**
- * OOO memory infrastructure for 2D/3D CAD. Powers Esi product features.
+ * OOO — memory infrastructure for 2D/3D CAD. Powers Esi product features.
  *
  * @see lib/ooo/README.md
  */

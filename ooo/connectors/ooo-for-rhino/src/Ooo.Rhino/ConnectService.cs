@@ -178,7 +178,15 @@ public static class ConnectService
         try
         {
             EnsureGenesisAsync(plugin.Client, session, projectId).GetAwaiter().GetResult();
-            var history = plugin.Client.GetHistoryAsync(projectId, session.TimelineId).GetAwaiter().GetResult();
+            HistoryResponse history;
+            try
+            {
+                history = RecoverHistory.LoadMerged(plugin.Client, projectId, session.TimelineId);
+            }
+            catch
+            {
+                history = plugin.Client.GetHistoryAsync(projectId, session.TimelineId).GetAwaiter().GetResult();
+            }
             session.TimelineHead = history.TimelineHead;
             session.GenesisRecordId = history.Entries.Length > 0
                 ? history.Entries[0].RecordId

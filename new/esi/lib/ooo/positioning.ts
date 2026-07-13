@@ -1,11 +1,11 @@
 /**
- * OOO engine ↔ Esi product map internal architecture for building the memory layer.
+ * OOO engine ↔ Esi product map — internal architecture for building the memory layer.
  *
- * @see lib/ooo/vocabulary.ts structural term mapping
+ * @see lib/ooo/vocabulary.ts — structural term mapping
  * @see lib/ooo/README.md
  */
 
-/** Engine layer records, stores, and navigates design memory for 2D/3D CAD. */
+/** Engine layer — records, stores, and navigates design memory for 2D/3D CAD. */
 export const OOO_ENGINE = {
   name: "OOO",
   tagline: "The memory infrastructure",
@@ -13,7 +13,7 @@ export const OOO_ENGINE = {
   domain: "2D/3D CAD and creative workflows",
 } as const;
 
-/** Product layer web, desktop, portfolio; consumes OOO engine modules. */
+/** Product layer — web, desktop, portfolio; consumes OOO engine modules. */
 export const ESI_PRODUCT = {
   name: "Esi",
   tagline: "The design time machine",
@@ -26,13 +26,13 @@ export const ESI_FEATURES_ON_OOO = [
     esiFeature: "Vault timeline",
     oooConcept: "Commit",
     moduleId: "OOO-COMMIT-1",
-    description: "A save becomes a checkpoint on the Chronicle.",
+    description: "Every save becomes a checkpoint on the Chronicle.",
   },
   {
     esiFeature: "Folder pairing",
     oooConcept: "Vault",
     moduleId: "OOO-MAP-1",
-    description: "Disk folders map to vault lanes model, drawings, presentation.",
+    description: "Disk folders map to vault lanes — model, drawings, presentation.",
   },
   {
     esiFeature: "File memory",
@@ -50,7 +50,7 @@ export const ESI_FEATURES_ON_OOO = [
     esiFeature: "Branch & merge",
     oooConcept: "Merge",
     moduleId: "OOO-MERGE-1",
-    description: "Human-reviewed converge no silent overwrites on CAD binaries.",
+    description: "Human-reviewed converge — no silent overwrites on CAD binaries.",
   },
   {
     esiFeature: "Export & restore",
