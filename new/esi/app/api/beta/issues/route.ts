@@ -4,7 +4,7 @@ import { canAccessBetaHub } from "@/lib/beta/hub-access";
 import { env } from "@/config/env";
 import { getBetaCodeRequestByEmail } from "@/lib/db/beta-code-requests";
 import {
-  createProgramIssue,
+  createProgramIssueDetailed,
   listProgramIssuesForEmail,
 } from "@/lib/db/program-issues";
 import {
@@ -127,7 +127,16 @@ export async function POST(request: Request) {
 
   const requestRow = await getBetaCodeRequestByEmail(access.email);
 
-  const issue = await createProgramIssue({
+  const stepsToReproduce =
+    typeof body.stepsToReproduce === "string" ? body.stepsToReproduce.trim() : "";
+  if (stepsToReproduce.length < 3) {
+    return jsonError(request, 400, {
+      code: "steps_required",
+      message: "Add steps to reproduce (at least 3 characters).",
+    });
+  }
+
+  const created = await createProgramIssueDetailed({
     reporterEmail: access.email,
     reporterName:
       (typeof body.name === "string" ? body.name : null) || requestRow?.name || null,
@@ -147,8 +156,7 @@ export async function POST(request: Request) {
     summary: typeof body.summary === "string" ? body.summary : null,
     expected: typeof body.expected === "string" ? body.expected : null,
     actual: typeof body.actual === "string" ? body.actual : null,
-    stepsToReproduce:
-      typeof body.stepsToReproduce === "string" ? body.stepsToReproduce : null,
+    stepsToReproduce,
     workaround: typeof body.workaround === "string" ? body.workaround : null,
     appVersion: typeof body.appVersion === "string" ? body.appVersion : null,
     platform: typeof body.platform === "string" ? body.platform : null,
@@ -158,11 +166,15 @@ export async function POST(request: Request) {
     feedbackNote: typeof body.feedbackNote === "string" ? body.feedbackNote : null,
   });
 
+  const issue = created.issue;
   if (!issue) {
+    const detail = created.error?.trim();
     return jsonError(request, 502, {
       code: "create_failed",
-      message:
-        "Could not save report. Apply migrations 20260720120000_beta_hub_attachments.sql and 20260721120000_beta_hub_todos_reports.sql on Supabase if not yet applied, then retry.",
+      message: detail
+        ? `Could not save report: ${detail}`
+        : "Could not save report. Please try again.",
+      details: detail ? { db: detail } : undefined,
     });
   }
 

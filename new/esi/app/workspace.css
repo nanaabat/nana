@@ -406,6 +406,30 @@ html:has(.esi-workspace) {
   background: color-mix(in srgb, var(--esi-surface) 70%, transparent);
 }
 
+.esi-beta-hub__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.55rem 1.15rem;
+  border-radius: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--esi-accent) 55%, var(--esi-border));
+  background: color-mix(in srgb, var(--esi-accent) 88%, var(--esi-surface));
+  color: var(--esi-bg, #0b0b0b);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.esi-beta-hub__submit:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.esi-beta-hub__submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .esi-admin-beta__lede {
   margin: 0 0 1rem;
   color: var(--esi-muted, #6b7280);
