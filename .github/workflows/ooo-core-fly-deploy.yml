@@ -1,11 +1,10 @@
-name: OOO Core deploy (Fly → esi-test)
+name: OOO Core deploy (Fly → esi-test, secondary)
+
+# Secondary / legacy host. Primary OOO Core for esi-test is Render
+# (ooo-esi-test.onrender.com) via ooo-core-render-deploy.yml.
+# This workflow is manual-only so pushes do not dual-deploy.
 
 on:
-  push:
-    branches: [main, staging]
-    paths:
-      - "ooo/**"
-      - ".github/workflows/ooo-core-fly-deploy.yml"
   workflow_dispatch: {}
 
 concurrency:
@@ -14,7 +13,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy ooo-esi-test on Fly.io
+    name: Deploy ooo-esi-test on Fly.io (secondary)
     runs-on: ubuntu-latest
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
@@ -59,11 +58,11 @@ jobs:
           for i in 1 2 3 4 5 6; do
             code=$(curl -s -o /dev/null -w "%{http_code}" https://ooo-esi-test.fly.dev/health || true)
             if [ "$code" = "200" ]; then
-              echo "OK: /health returned 200"
+              echo "OK: https://ooo-esi-test.fly.dev/health"
               exit 0
             fi
-            echo "Waiting for health ($code)…"
+            echo "Waiting… ($code)"
             sleep 10
           done
-          echo "FAIL: /health did not return 200"
+          echo "::error::Health check failed"
           exit 1

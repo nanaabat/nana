@@ -24,6 +24,7 @@ impl IntoResponse for ApiError {
             OooError::ProjectIdMismatch
             | OooError::BlobHashMismatch { .. }
             | OooError::ProjectExists(_) => StatusCode::BAD_REQUEST,
+            OooError::Forbidden => StatusCode::FORBIDDEN,
             OooError::Serde(_) => StatusCode::BAD_REQUEST,
             OooError::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };

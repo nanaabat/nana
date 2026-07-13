@@ -2,6 +2,9 @@
 /**
  * Push esi-test production env vars to Vercel (from GitHub Actions secrets or local export).
  * Required for real auth + Rhino OOO sync without these, esi-test shows "Continue as demo".
+ *
+ * Primary OOO Core default: https://ooo-esi-test.onrender.com
+ * (see new/esi/lib/config/ooo-hosts.ts — do not default to Fly).
  */
 
 const PROJECT_ID = process.env.VERCEL_PROJECT_ID;

@@ -1,8 +1,9 @@
-# Deploy OOO Core on Render (esi-test — Fly.io alternative)
+# Deploy OOO Core on Render (primary host for esi-test)
 
-Use this when **Fly.io trial ended** or you want a second host. Same Docker image as Fly.
+**Primary** OOO Core URL for esi-test: `https://ooo-esi-test.onrender.com`  
+(Canonical: `new/esi/lib/config/ooo-hosts.ts`. Fly is secondary/manual — see [deploy-ooo-core-fly.md](deploy-ooo-core-fly.md).)
 
-**Public URL after deploy:** `https://ooo-esi-test.onrender.com` (or the name you choose in Render).
+Prod / tryesi uses a **separate** service: `https://ooo-esi-main.onrender.com`.
 
 Related: [deploy-ooo-core-fly.md](deploy-ooo-core-fly.md) · [esi-test-ooo-go-live.md](../../new/esi/docs/esi-test-ooo-go-live.md)
 
