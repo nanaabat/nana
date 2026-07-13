@@ -10,7 +10,7 @@ export function engineProfileDialLabel(profile: OooEngineProfile): string {
   return trimmed.length > 12 ? `${trimmed.slice(0, 10)}…` : trimmed.toUpperCase();
 }
 
-/** Trigger label — full product name, truncated in tight layouts via CSS. */
+/** Trigger label full product name, truncated in tight layouts via CSS. */
 export function engineProfileTriggerLabel(profile: OooEngineProfile): string {
   return profile.label;
 }
@@ -33,5 +33,5 @@ export function engineProfileBundleChip(profile: OooEngineProfile): string {
 
 /** Hover / aria description for engine rows. */
 export function engineProfileDialTitle(profile: OooEngineProfile): string {
-  return profile.description ? `${profile.label} — ${profile.description}` : profile.label;
+  return profile.description ? `${profile.label} ${profile.description}` : profile.label;
 }

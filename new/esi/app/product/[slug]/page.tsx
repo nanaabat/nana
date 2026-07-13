@@ -12,7 +12,7 @@ type Props = {
 };
 
 export function generateStaticParams() {
-  return PRODUCT_SLUGS.filter((slug) => slug !== "enterprise").map((slug) => ({ slug }));
+  return PRODUCT_SLUGS.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -27,7 +27,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductSlugPage({ params }: Props) {
   const { slug } = await params;
-  if (slug === "enterprise") notFound();
   const product = getProductPage(slug);
   if (!product) notFound();
 
