@@ -1,7 +1,11 @@
+import { after } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listDmMessages, sendDmMessage } from "@/lib/db/esi-dms";
 import { ChatMessageValidationError } from "@/lib/chat/message-security";
+import { notifyPlatformDmRecipient } from "@/lib/social/dm-notify";
+
+export const maxDuration = 60;
 
 type RouteContext = { params: Promise<{ threadId: string }> };
 
@@ -52,7 +56,20 @@ export async function POST(request: Request, context: RouteContext) {
       senderId: user.id,
       body: text,
     });
-    return jsonOk(request, { message }, { status: 201 });
+
+    after(async () => {
+      try {
+        await notifyPlatformDmRecipient({
+          threadId,
+          senderId: user.id,
+          body: message.body,
+        });
+      } catch (err) {
+        console.error("[messages] background notify failed", err);
+      }
+    });
+
+    return jsonOk(request, { message, notifications_queued: true }, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not send";
     if (e instanceof ChatMessageValidationError) {

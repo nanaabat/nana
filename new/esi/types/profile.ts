@@ -6,6 +6,34 @@ export type MomentKind = "media" | "project" | "live" | "behind";
 
 export type MomentMediaKind = "photo" | "video";
 
+/** Draft stamp from create-post (before DB ids). */
+export type ProcessStampDraft = {
+  label: string;
+  faceMediaUrl?: string;
+  faceMediaKind?: MomentMediaKind;
+  options: Array<{
+    label: string;
+    mediaUrl: string;
+    mediaKind?: MomentMediaKind;
+  }>;
+};
+
+/** Persisted process stamp loaded for II.I cards. */
+export type ProcessStampRecord = {
+  id: string;
+  label: string;
+  sortOrder: number;
+  faceMediaUrl?: string;
+  faceMediaKind?: MomentMediaKind;
+  options: Array<{
+    id: string;
+    label: string;
+    mediaUrl: string;
+    mediaKind?: MomentMediaKind;
+    sortOrder: number;
+  }>;
+};
+
 export interface ProfileMoment {
   id: string;
   kind: MomentKind;
@@ -19,6 +47,8 @@ export interface ProfileMoment {
   stateCount?: number;
   /** CSS object-position for feed media framing */
   mediaObjectPosition?: string;
+  /** Structured process chain (empty/absent → single-stamp fallback). */
+  processStamps?: ProcessStampRecord[];
 }
 
 export interface PublicProfile {

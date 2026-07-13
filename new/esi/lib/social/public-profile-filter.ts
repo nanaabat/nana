@@ -24,6 +24,20 @@ export type PublicSafeMoment = {
   mediaKind?: string;
   stateCount?: number;
   mediaObjectPosition?: string;
+  processStamps?: Array<{
+    id: string;
+    label: string;
+    sortOrder: number;
+    faceMediaUrl?: string;
+    faceMediaKind?: string;
+    options: Array<{
+      id: string;
+      label: string;
+      mediaUrl: string;
+      mediaKind?: string;
+      sortOrder: number;
+    }>;
+  }>;
 };
 
 export type PublicSafeProfile = {
@@ -111,6 +125,9 @@ export function filterPublicMoments(
         (raw as { mediaObjectPosition?: unknown }).mediaObjectPosition != null
           ? String((raw as { mediaObjectPosition?: unknown }).mediaObjectPosition)
           : undefined,
+      processStamps: Array.isArray((raw as { processStamps?: unknown }).processStamps)
+        ? ((raw as { processStamps: PublicSafeMoment["processStamps"] }).processStamps)
+        : undefined,
     });
   }
   return out;

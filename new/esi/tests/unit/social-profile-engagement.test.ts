@@ -9,7 +9,13 @@ import {
   filterPublicProfileFields,
   publicPayloadLeaksPrivate,
 } from "@/lib/social/public-profile-filter";
-import { buildPostPermalink, buildShareTargets } from "@/lib/social/share-links";
+import {
+  buildPostPermalink,
+  buildShareTargets,
+  resolveInstagramStoryPlan,
+} from "@/lib/social/share-links";
+import { parseProcessDrafts } from "@/lib/db/process-stamps";
+import { processStampsToIi1 } from "@/lib/morpho/moment-to-ii1";
 
 describe("repost rules", () => {
   it("rejects missing, private, and self reposts", () => {
@@ -83,6 +89,27 @@ describe("public profile filter", () => {
       }),
     ).toEqual([]);
   });
+
+  it("keeps process stamps on public moments", () => {
+    const moments = filterPublicMoments([
+      {
+        id: "1",
+        kind: "media",
+        visibility: "public",
+        caption: "ok",
+        createdAt: "2026-01-01",
+        processStamps: [
+          {
+            id: "s1",
+            label: "SKETCH",
+            sortOrder: 0,
+            options: [{ id: "o1", label: "SKETCH", mediaUrl: "https://x/a.png", sortOrder: 0 }],
+          },
+        ],
+      },
+    ]);
+    expect(moments[0]?.processStamps?.[0]?.label).toBe("SKETCH");
+  });
 });
 
 describe("share links", () => {
@@ -99,5 +126,94 @@ describe("share links", () => {
       "instagram_story",
     ]);
     expect(targets.find((t) => t.channel === "whatsapp")?.href).toContain("wa.me");
+    const ig = targets.find((t) => t.channel === "instagram_story");
+    expect(ig?.strategies).toEqual(["web_share_file", "clipboard_open", "mobile_intent"]);
+    expect(ig?.hint).toMatch(/cannot publish Stories directly/i);
+  });
+
+  it("resolves Instagram Story strategies honestly", () => {
+    expect(
+      resolveInstagramStoryPlan({
+        userAgent: "Mozilla/5.0 (Windows NT 10.0)",
+        canShareFiles: false,
+        hasMediaFile: false,
+      }).strategy,
+    ).toBe("clipboard_open");
+    expect(
+      resolveInstagramStoryPlan({
+        userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)",
+        canShareFiles: false,
+        hasMediaFile: false,
+      }),
+    ).toEqual({ strategy: "mobile_intent", openHref: "instagram://story-camera" });
+    expect(
+      resolveInstagramStoryPlan({
+        userAgent: "Mozilla/5.0 (Linux; Android 14)",
+        canShareFiles: true,
+        hasMediaFile: true,
+      }).strategy,
+    ).toBe("web_share_file");
+  });
+});
+
+describe("process stamps", () => {
+  it("parses create-post process drafts", () => {
+    const drafts = parseProcessDrafts([
+      { label: " SKETCH " },
+      { label: "", options: [] },
+      {
+        label: "BUILD",
+        options: [{ label: "BTS", mediaUrl: "https://cdn/x.png", mediaKind: "image" }],
+      },
+    ]);
+    expect(drafts).toHaveLength(2);
+    expect(drafts[0]).toEqual({
+      label: "SKETCH",
+      faceMediaUrl: undefined,
+      faceMediaKind: undefined,
+      options: [],
+    });
+    expect(drafts[1]?.options[0]?.mediaUrl).toBe("https://cdn/x.png");
+  });
+
+  it("maps structured stamps into Ii1 process strip", () => {
+    const process = processStampsToIi1(
+      "m1",
+      [
+        {
+          id: "s0",
+          label: "SKETCH",
+          sortOrder: 0,
+          faceMediaUrl: "https://cdn/sketch.png",
+          options: [
+            { id: "o0", label: "SKETCH", mediaUrl: "https://cdn/sketch.png", sortOrder: 0 },
+            { id: "o1", label: "BTS", mediaUrl: "https://cdn/bts.png", sortOrder: 1 },
+          ],
+        },
+        {
+          id: "s1",
+          label: "COMPLETE",
+          sortOrder: 1,
+          faceMediaUrl: "https://cdn/done.png",
+          options: [{ id: "o2", label: "COMPLETE", mediaUrl: "https://cdn/done.png", sortOrder: 0 }],
+        },
+      ],
+      { url: "https://cdn/main.png", mediaKind: "image", label: "COMPLETE" },
+    );
+    expect(process).toHaveLength(2);
+    expect(process[0]?.label).toBe("SKETCH");
+    expect(process[0]?.options).toHaveLength(2);
+    expect(process[1]?.face.url).toBe("https://cdn/done.png");
+  });
+
+  it("falls back to single stamp when DB stamps are empty", () => {
+    const process = processStampsToIi1("m1", [], {
+      url: "https://cdn/main.png",
+      mediaKind: "image",
+      label: "COMPLETE",
+      kind: "media",
+    });
+    expect(process).toHaveLength(1);
+    expect(process[0]?.label).toBe("COMPLETE");
   });
 });
