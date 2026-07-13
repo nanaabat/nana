@@ -1216,18 +1216,31 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
   if (projects.length === 0) return [];
 
   const projectIds = projects.map((row) => String(row.id));
-  const { data: stateRows, error: stateError } = await supabase
+  let { data: stateRows, error: stateError } = await supabase
     .from("states")
-    .select(STATE_SELECT_BASE)
+    .select(stateSelect("base", true))
     .in("project_id", projectIds)
     .order("created_at", { ascending: true });
+
+  const stateErrorMessage = String(stateError?.message || "");
+  if (
+    stateError &&
+    /ooo_version/i.test(stateErrorMessage) &&
+    /(column|schema cache|does not exist|relation|unexpected input)/i.test(stateErrorMessage)
+  ) {
+    ({ data: stateRows, error: stateError } = await supabase
+      .from("states")
+      .select(stateSelect("base", false))
+      .in("project_id", projectIds)
+      .order("created_at", { ascending: true }));
+  }
 
   if (stateError) {
     throw new Error(`Failed to list states: ${stateError.message}`);
   }
 
   const statesByProject = new Map<string, StateWithFile[]>();
-  for (const row of (stateRows ?? []) as Record<string, unknown>[]) {
+  for (const row of (stateRows ?? []) as unknown as Record<string, unknown>[]) {
     const state = normalizeStateRow(row);
     const bucket = statesByProject.get(state.project_id) ?? [];
     bucket.push(state);
