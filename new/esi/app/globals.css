@@ -7028,6 +7028,90 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   color: var(--esi-text-muted);
 }
 
+.esi-pulse-page {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .esi-pulse {
+    padding: 1rem;
+  }
+
+  .esi-pulse__metric {
+    font-size: clamp(1.85rem, 6vw, 2.35rem);
+  }
+
+  .esi-pulse__tabs {
+    width: 100%;
+  }
+
+  .esi-pulse__tab {
+    flex: 1 1 0;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.65rem;
+    text-align: center;
+  }
+
+  .esi-pulse__momentum-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .esi-pulse__momentum-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .esi-pulse__range,
+  .esi-pulse__share {
+    flex: 1 1 0;
+    min-height: 2.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .esi-pulse {
+    padding: 0.85rem;
+  }
+
+  .esi-pulse__top {
+    gap: 0.75rem;
+  }
+
+  .esi-pulse__sub {
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .esi-pulse__heatmap {
+    margin-top: 1rem;
+  }
+
+  .esi-pulse__streak-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .esi-pulse__momentum-canvas {
+    padding: 0.75rem;
+  }
+
+  .esi-activity-stats {
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .esi-pulse {
+    padding: 1.5rem 1.65rem;
+  }
+
+  .esi-pulse__metric {
+    font-size: 2.75rem;
+  }
+}
+
 .esi-studio__eyebrow {
   margin: 0;
   font-size: 0.68rem;

@@ -1975,35 +1975,70 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 }
 
 @media (max-width: 900px) {
-  .esi-workspace__rail {
+  /* Icon rail (main WorkspaceRail): collapse to icons only */
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) {
     width: 4.25rem;
   }
 
-  .esi-workspace__main {
+  .esi-workspace:not(:has(.esi-workspace__rail--folder)) .esi-workspace__main {
     margin-left: 4.25rem;
   }
 
-  .esi-workspace__rail-brand span:not(.esi-wordmark),
-  .esi-workspace__rail-tier,
-  .esi-workspace__rail-link span:not(.esi-workspace__rail-icon),
-  .esi-workspace__rail-user,
-  .esi-workspace__rail-meta {
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) .esi-workspace__rail-brand span:not(.esi-wordmark),
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) .esi-workspace__rail-tier,
+  .esi-workspace__rail:not(.esi-workspace__rail--folder)
+    .esi-workspace__rail-link
+    span:not(.esi-workspace__rail-icon),
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) .esi-workspace__rail-user,
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) .esi-workspace__rail-meta,
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) .esi-rail-dock__text {
     display: none;
   }
 
-  .esi-workspace__rail-brand {
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) .esi-workspace__rail-brand {
     justify-content: center;
     padding-inline: 0.5rem;
   }
 
-  .esi-workspace__rail-link {
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) .esi-workspace__rail-link {
     justify-content: center;
     padding-inline: 0.5rem;
   }
 
-  .esi-workspace__rail-user-card {
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) .esi-workspace__rail-user-card,
+  .esi-workspace__rail:not(.esi-workspace__rail--folder) .esi-rail-dock__row {
     justify-content: center;
     padding-inline: 0.35rem;
+  }
+
+  /* Folder rails (Dashboard / products): keep readable labels — no icons to fall back on */
+  .esi-workspace__rail--folder {
+    width: 11.25rem;
+  }
+
+  .esi-workspace:has(.esi-workspace__rail--folder) .esi-workspace__main {
+    margin-left: 11.25rem;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-hint,
+  .esi-workspace__rail--folder .esi-workspace__rail-group-label {
+    display: none;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-link {
+    flex-wrap: nowrap;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.55rem;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-link > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .esi-workspace__rail--folder .esi-rail-dock__plan {
+    display: none;
   }
 
   .esi-workspace__header-center {
@@ -2012,6 +2047,148 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
 
   .esi-workspace__content {
     padding-inline: 1rem;
+  }
+
+  .esi-workspace--dashboard .esi-workspace__content {
+    padding-top: 1rem;
+    padding-bottom: 2rem;
+  }
+}
+
+/* Phone: folder chrome becomes a horizontal top strip so content uses full width */
+@media (max-width: 640px) {
+  .esi-workspace:has(.esi-workspace__rail--folder) {
+    flex-direction: column;
+  }
+
+  .esi-workspace__rail--folder {
+    position: relative;
+    left: auto;
+    top: auto;
+    z-index: 3;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    flex-direction: row;
+    align-items: stretch;
+    flex-shrink: 0;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--esi-border-subtle, var(--esi-border));
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-brand--back {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    padding: 0.25rem 0.15rem 0.25rem 0.35rem;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-back {
+    width: auto;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.5rem;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-back span:not(.esi-workspace__rail-icon) {
+    display: none;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-nav {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.3rem 0.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 0.15rem;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-divider {
+    width: 1px;
+    height: 1.35rem;
+    margin: 0 0.3rem;
+    flex-shrink: 0;
+    align-self: center;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-link {
+    flex-shrink: 0;
+    margin-bottom: 0;
+    white-space: nowrap;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.7rem;
+  }
+
+  .esi-workspace__rail--folder .esi-workspace__rail-footer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    padding: 0.25rem 0.4rem 0.25rem 0.25rem;
+    border-top: 0;
+    border-left: 1px solid var(--esi-border-subtle, var(--esi-border));
+  }
+
+  .esi-workspace__rail--folder .esi-rail-dock__text {
+    display: none;
+  }
+
+  .esi-workspace__rail--folder .esi-rail-dock__row {
+    gap: 0.35rem;
+    padding: 0.2rem;
+  }
+
+  .esi-workspace__rail--folder .esi-rail-dock__menu,
+  .esi-workspace__rail--folder .esi-rail-dock__plan-box {
+    top: calc(100% + 0.35rem);
+    bottom: auto;
+    left: auto;
+    right: 0;
+    min-width: 12.5rem;
+  }
+
+  .esi-workspace:has(.esi-workspace__rail--folder) .esi-workspace__main {
+    margin-left: 0;
+    height: auto;
+    max-height: none;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .esi-workspace:has(.esi-workspace__rail--folder) .esi-workspace__content {
+    padding: 0.85rem 0.85rem 2rem;
+  }
+
+  /* Icon rail stays narrow on phone; tighten content */
+  .esi-workspace:not(:has(.esi-workspace__rail--folder)) .esi-workspace__content {
+    padding-inline: 0.85rem;
+  }
+}
+
+/* Ultrawide: keep dashboard canvas readable, add breathing room */
+@media (min-width: 1600px) {
+  .esi-workspace--dashboard .esi-workspace__canvas {
+    max-width: 60rem;
+  }
+
+  .esi-workspace--dashboard .esi-workspace__content {
+    padding-inline: clamp(1.75rem, 4vw, 3.5rem);
   }
 }
 
