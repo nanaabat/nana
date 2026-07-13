@@ -3,7 +3,7 @@ import {
   describeAudience,
   passesGeo,
   passesRing,
-} from "@/lib/features/flags";
+} from "@/lib/features/evaluate";
 import type { FeatureFlag } from "@/lib/db/feature-flags";
 
 function flag(partial: Partial<FeatureFlag>): FeatureFlag {
