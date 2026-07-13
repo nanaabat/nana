@@ -132,7 +132,11 @@ export async function POST(request: Request) {
     reporterName:
       (typeof body.name === "string" ? body.name : null) || requestRow?.name || null,
     reporterUserId: access.userId,
-    reporterCohort: access.isStaff ? "team" : "beta",
+    reporterCohort: access.isStaff
+      ? "team"
+      : access.isLead
+        ? "head_lead"
+        : "beta",
     betaRequestId: requestRow?.id ?? null,
     source: "beta_hub",
     product,

@@ -94,6 +94,10 @@ function isMissingColumn(message: string): boolean {
   return /sentiment|feedback_note|column|schema cache/i.test(message);
 }
 
+function isProductOrCategoryConstraint(message: string): boolean {
+  return /product|category|check constraint|invalid input/i.test(message);
+}
+
 export async function createProgramIssue(input: {
   reporterEmail: string;
   reporterName?: string | null;
@@ -220,6 +224,48 @@ export async function createProgramIssue(input: {
       const note = input.feedbackNote.trim();
       const prior = typeof payload.summary === "string" ? payload.summary : "";
       payload.summary = prior ? `${prior}\n\nFeedback: ${note}` : `Feedback: ${note}`;
+    }
+    ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
+  }
+
+  // Pre-migration enums: map new product/category values onto legacy allow-list.
+  if (error && isProductOrCategoryConstraint(error.message)) {
+    const legacyProducts = new Set([
+      "echo",
+      "inum",
+      "orwrd",
+      "mist",
+      "system",
+      "network",
+      "unknown",
+    ]);
+    const legacyCategories = new Set([
+      "bug",
+      "ux",
+      "access",
+      "performance",
+      "data_loss",
+      "crash",
+      "network",
+      "other",
+    ]);
+    if (!legacyProducts.has(String(payload.product))) {
+      const mapped: Record<string, string> = {
+        chronicle: "system",
+        vault: "system",
+        portfolio: "system",
+        desktop: "system",
+        billing: "system",
+      };
+      payload.product = mapped[String(payload.product)] ?? "unknown";
+    }
+    if (!legacyCategories.has(String(payload.category))) {
+      const mapped: Record<string, string> = {
+        design: "ux",
+        feature: "other",
+        praise: "other",
+      };
+      payload.category = mapped[String(payload.category)] ?? "other";
     }
     ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
   }

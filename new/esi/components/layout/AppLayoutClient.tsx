@@ -17,6 +17,7 @@ interface AppLayoutClientProps {
   appVersion: string;
   isAdmin?: boolean;
   isBetaEngineer?: boolean;
+  showBetaHub?: boolean;
 }
 
 export function AppLayoutClient({
@@ -27,6 +28,7 @@ export function AppLayoutClient({
   appVersion,
   isAdmin = false,
   isBetaEngineer = false,
+  showBetaHub = false,
 }: AppLayoutClientProps) {
   const pathname = usePathname() ?? "/studio";
   const meta = metaForWorkspacePath(pathname);
@@ -53,6 +55,7 @@ export function AppLayoutClient({
         appVersion={appVersion}
         isAdmin={isAdmin}
         isBetaEngineer={isBetaEngineer}
+        showBetaHub={showBetaHub}
         chromeMode={meta.chromeMode}
         sectionTabs={sectionTabs}
         sectionTabsLabel="Work"

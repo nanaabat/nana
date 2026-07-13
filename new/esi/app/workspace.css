@@ -333,6 +333,79 @@ html:has(.esi-workspace) {
   color: var(--esi-muted, #6b7280);
 }
 
+.esi-beta-hub__banner {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--esi-border) 85%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--esi-surface) 55%, transparent);
+  font-size: 0.9rem;
+}
+
+.esi-beta-hub__banner p {
+  margin: 0;
+}
+
+.esi-beta-hub__todos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.esi-beta-hub__todo {
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.45rem;
+}
+
+.esi-beta-hub__todo.is-urgent {
+  border-color: color-mix(in srgb, #b45309 35%, transparent);
+  background: color-mix(in srgb, #b45309 8%, transparent);
+}
+
+.esi-beta-hub__todo.is-done {
+  opacity: 0.72;
+}
+
+.esi-beta-hub__todo .esi-beta-hub__list-body {
+  display: block;
+}
+
+.esi-beta-hub__urgent-pill {
+  display: inline-block;
+  margin-left: 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #92400e;
+}
+
+.esi-beta-hub__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.esi-beta-hub__chip {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--esi-border) 90%, transparent);
+  background: transparent;
+  color: var(--esi-text);
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.esi-beta-hub__chip:hover {
+  background: color-mix(in srgb, var(--esi-surface) 70%, transparent);
+}
+
 .esi-admin-beta__lede {
   margin: 0 0 1rem;
   color: var(--esi-muted, #6b7280);

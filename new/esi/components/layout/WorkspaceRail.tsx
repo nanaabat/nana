@@ -122,6 +122,7 @@ type WorkspaceRailProps = {
   appVersion: string;
   isAdmin?: boolean;
   isBetaEngineer?: boolean;
+  showBetaHub?: boolean;
 };
 
 /**
@@ -134,8 +135,10 @@ export function WorkspaceRail({
   planLabel,
   isAdmin = false,
   isBetaEngineer = false,
+  showBetaHub = false,
 }: WorkspaceRailProps) {
   const pathname = usePathname() ?? "/studio";
+  const showBeta = showBetaHub || isBetaEngineer || isAdmin;
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
@@ -167,7 +170,7 @@ export function WorkspaceRail({
           );
         })}
 
-        {isBetaEngineer || isAdmin ? (
+        {isBetaEngineer || showBeta ? (
           <div className="esi-workspace__rail-divider" aria-hidden />
         ) : null}
 
@@ -188,7 +191,7 @@ export function WorkspaceRail({
           </a>
         ) : null}
 
-        {isBetaEngineer || isAdmin ? (
+        {showBeta ? (
           <a
             href="/beta-hub"
             className={`esi-workspace__rail-link${
