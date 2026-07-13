@@ -6,6 +6,11 @@ import {
   resolveOpsTodoStartsAt,
   syncOpsTodoToCalendar,
 } from "@/lib/admin/ops-todo-calendar";
+import {
+  isOpsTodoPeriod,
+  normalizeAnchorDate,
+  type OpsTodoPeriod,
+} from "@/lib/admin/ops-todo-period";
 import { updateBookingPrep } from "@/lib/beta/host-calendar";
 import type { PrepChecklistItem } from "@/lib/beta/host-prep-templates";
 import { getIntroBookingById } from "@/lib/db/beta-intro-bookings";
@@ -42,12 +47,21 @@ export async function GET(request: Request) {
     categoryRaw && isOpsTodoCategory(categoryRaw)
       ? (categoryRaw as OpsTodoCategory)
       : undefined;
+  const periodRaw = url.searchParams.get("period")?.trim() || "day";
+  const period: OpsTodoPeriod = isOpsTodoPeriod(periodRaw) ? periodRaw : "day";
+  const anchor = normalizeAnchorDate(url.searchParams.get("anchor"));
 
-  const [todos, targets] = await Promise.all([
-    listOpsTodoFeed({ includeDone, category }),
+  const [feed, targets] = await Promise.all([
+    listOpsTodoFeed({ includeDone, category, period, anchor }),
     getOpsCompanyTargets(),
   ]);
-  return jsonOk(request, { todos, targets });
+  return jsonOk(request, {
+    todos: feed.todos,
+    targets,
+    period: feed.period,
+    range: feed.range,
+    anchor,
+  });
 }
 
 export async function POST(request: Request) {
