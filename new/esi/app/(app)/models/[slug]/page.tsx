@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { ModelSetupPanel, type ModelSlug } from "@/components/models/ModelSetupPanel";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBetaMembershipForUser } from "@/lib/beta/membership";
+import { userHasModelsProAccess } from "@/lib/models/access";
 import "@/app/signup-chronicle.css";
 
 const SLUGS: ModelSlug[] = ["orwrd", "mist", "inum"];
@@ -19,11 +19,11 @@ export default async function ModelSetupPage({ params }: PageProps) {
   try {
     const user = await getCurrentUser();
     if (user) {
-      const membership = await getBetaMembershipForUser(user.id, user.email);
-      hasPro =
-        Boolean(membership.subscription_status && membership.plan_label !== "Free") ||
-        membership.is_staff ||
-        membership.plan_label.toLowerCase().includes("pro");
+      const access = await userHasModelsProAccess({
+        userId: user.id,
+        email: user.email,
+      });
+      hasPro = access.hasPro;
     }
   } catch {
     hasPro = false;
