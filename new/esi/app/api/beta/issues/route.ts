@@ -162,7 +162,7 @@ export async function POST(request: Request) {
     return jsonError(request, 502, {
       code: "create_failed",
       message:
-        "Could not save report. If this persists, apply the Issue Care / Beta hub migrations.",
+        "Could not save report. Apply migrations 20260720120000_beta_hub_attachments.sql and 20260721120000_beta_hub_todos_reports.sql on Supabase if not yet applied, then retry.",
     });
   }
 

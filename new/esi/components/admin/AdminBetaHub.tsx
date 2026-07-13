@@ -97,17 +97,20 @@ export function AdminBetaHub({ adminEmail }: { adminEmail: string }) {
   return (
     <div className="esi-admin-beta">
       <p className="esi-admin-beta__lede">
-        Signed in as {adminEmail}. New open hub reports: <strong>{newIssueCount}</strong>. Pending
-        agreements: <strong>{pending.length}</strong>.
+        <strong>Tester submissions live on this page</strong> (Admin → Beta hub → Submissions
+        tab). Path: <code>/admin/beta</code>. Signed in as {adminEmail}. New open hub reports:{" "}
+        <strong>{newIssueCount}</strong>. Pending agreements: <strong>{pending.length}</strong>.
+        Full Issue Care queue (all sources):{" "}
+        <a href="/admin/issues">/admin/issues</a>.
       </p>
 
-      <div className="esi-beta-hub__tabs" role="tablist">
+      <div className="esi-beta-hub__tabs" role="tablist" aria-label="Beta hub admin panels">
         <button
           type="button"
           className={`esi-beta-hub__tab${panel === "issues" ? " is-active" : ""}`}
           onClick={() => setPanel("issues")}
         >
-          Submissions
+          Submissions{newIssueCount ? ` (${newIssueCount} open)` : ""}
         </button>
         <button
           type="button"
@@ -122,48 +125,57 @@ export function AdminBetaHub({ adminEmail }: { adminEmail: string }) {
 
       {panel === "issues" ? (
         <div className="esi-admin-beta__grid">
-          <ul className="esi-beta-hub__list">
-            {issues.length === 0 ? (
-              <li>
-                <p className="esi-echo-card__body">No Beta hub submissions yet.</p>
-              </li>
-            ) : (
-              issues.map((issue) => (
-                <li key={issue.id}>
-                  <button
-                    type="button"
-                    className={`esi-admin-beta__issue-btn${
-                      selectedId === issue.id ? " is-active" : ""
-                    }`}
-                    onClick={() => setSelectedId(issue.id)}
-                  >
-                    <div className="esi-beta-hub__list-title">{issue.title}</div>
-                    <div className="esi-beta-hub__list-meta">
-                      {issue.reporter_email} ·{" "}
-                      {ISSUE_STATUS_LABELS[issue.status as keyof typeof ISSUE_STATUS_LABELS] ??
-                        issue.status}{" "}
-                      ·{" "}
-                      {ISSUE_SEVERITY_LABELS[
-                        issue.severity as keyof typeof ISSUE_SEVERITY_LABELS
-                      ] ?? issue.severity}{" "}
-                      ·{" "}
-                      {ISSUE_PRODUCT_LABELS[
-                        issue.product as keyof typeof ISSUE_PRODUCT_LABELS
-                      ] ?? issue.product}
-                      {issue.category
-                        ? ` · ${
-                            ISSUE_CATEGORY_LABELS[
-                              issue.category as keyof typeof ISSUE_CATEGORY_LABELS
-                            ] ?? issue.category
-                          }`
-                        : ""}
-                      {issue.attachment_count ? ` · ${issue.attachment_count} files` : ""}
-                    </div>
-                  </button>
+          <div>
+            <h3 className="esi-admin-beta__section-title">Beta hub submissions</h3>
+            <p className="esi-echo-card__body">
+              Reports from the tester Beta tab (<code>/beta-hub</code> → Report). Click a row for
+              detail and attachments.
+            </p>
+            <ul className="esi-beta-hub__list">
+              {issues.length === 0 ? (
+                <li>
+                  <p className="esi-echo-card__body">
+                    No Beta hub submissions yet. When a tester submits a report, it appears here.
+                  </p>
                 </li>
-              ))
-            )}
-          </ul>
+              ) : (
+                issues.map((issue) => (
+                  <li key={issue.id}>
+                    <button
+                      type="button"
+                      className={`esi-admin-beta__issue-btn${
+                        selectedId === issue.id ? " is-active" : ""
+                      }`}
+                      onClick={() => setSelectedId(issue.id)}
+                    >
+                      <div className="esi-beta-hub__list-title">{issue.title}</div>
+                      <div className="esi-beta-hub__list-meta">
+                        {issue.reporter_email} ·{" "}
+                        {ISSUE_STATUS_LABELS[issue.status as keyof typeof ISSUE_STATUS_LABELS] ??
+                          issue.status}{" "}
+                        ·{" "}
+                        {ISSUE_SEVERITY_LABELS[
+                          issue.severity as keyof typeof ISSUE_SEVERITY_LABELS
+                        ] ?? issue.severity}{" "}
+                        ·{" "}
+                        {ISSUE_PRODUCT_LABELS[
+                          issue.product as keyof typeof ISSUE_PRODUCT_LABELS
+                        ] ?? issue.product}
+                        {issue.category
+                          ? ` · ${
+                              ISSUE_CATEGORY_LABELS[
+                                issue.category as keyof typeof ISSUE_CATEGORY_LABELS
+                              ] ?? issue.category
+                            }`
+                          : ""}
+                        {issue.attachment_count ? ` · ${issue.attachment_count} files` : ""}
+                      </div>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
 
           <div className="esi-admin-beta__detail">
             {selected ? (

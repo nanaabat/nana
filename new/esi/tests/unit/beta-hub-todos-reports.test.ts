@@ -8,6 +8,10 @@ import {
   nextTestingDayFromWindows,
 } from "@/lib/beta/todos";
 import {
+  BETA_HUB_CORRELATION_ID,
+  mapIssueEnumsForLegacyDb,
+} from "@/lib/db/program-issues";
+import {
   BETA_REPORT_QUICK_CHIPS,
   ISSUE_CATEGORIES,
   ISSUE_PRODUCTS,
@@ -44,5 +48,21 @@ describe("beta hub report enums", () => {
     expect(ISSUE_PRODUCTS).toContain("desktop");
     expect(ISSUE_CATEGORIES).toContain("feature");
     expect(BETA_REPORT_QUICK_CHIPS[0].product).toBe("echo");
+  });
+
+  it("maps expanded enums onto legacy check constraints for pre-migration DBs", () => {
+    expect(mapIssueEnumsForLegacyDb({ product: "chronicle", category: "design" })).toEqual({
+      product: "system",
+      category: "ux",
+    });
+    expect(mapIssueEnumsForLegacyDb({ product: "echo", category: "bug" })).toEqual({
+      product: "echo",
+      category: "bug",
+    });
+    expect(mapIssueEnumsForLegacyDb({ product: "desktop", category: "praise" })).toEqual({
+      product: "system",
+      category: "other",
+    });
+    expect(BETA_HUB_CORRELATION_ID).toBe("beta_hub");
   });
 });

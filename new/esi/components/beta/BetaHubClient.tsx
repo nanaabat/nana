@@ -132,6 +132,13 @@ export function BetaHubClient({
     () => title.trim().length >= 3 && steps.trim().length >= 3,
     [title, steps],
   );
+  const submitBlockedReason = !title.trim()
+    ? "Add a title (at least 3 characters)."
+    : title.trim().length < 3
+      ? "Title needs at least 3 characters."
+      : steps.trim().length < 3
+        ? "Add steps to reproduce (at least 3 characters)."
+        : null;
 
   const urgentCount = useMemo(() => {
     const list = testerTodos?.todos ?? [];
@@ -143,6 +150,12 @@ export function BetaHubClient({
     setProduct(chip.product);
     setCategory(chip.category);
     setTitle(chip.title);
+    if (steps.trim().length < 3) {
+      setSteps(
+        `1. Open ${ISSUE_PRODUCT_LABELS[chip.product]}\n2. Try the action that failed\n3. Note what you saw`,
+      );
+    }
+    setReportDone(false);
     setTab("report");
   }
 
@@ -448,7 +461,9 @@ export function BetaHubClient({
           <div className="esi-beta-hub__panel">
             {reportDone ? (
               <p className="esi-beta-hub__ok">
-                Report submitted. Admins can see it in Beta / Issues.
+                Report submitted. Admins review it at{" "}
+                <a href="/admin/beta">Admin → Beta hub → Submissions</a> (
+                <code>/admin/beta</code>).
               </p>
             ) : null}
             <div className="esi-beta-hub__chips" aria-label="Quick report starters">
@@ -633,11 +648,15 @@ export function BetaHubClient({
               <p className="esi-beta-hub__hint">
                 Images ≤ 8 MB, videos ≤ 40 MB, PDF ≤ 12 MB. Up to 8 files.
               </p>
+              {submitBlockedReason ? (
+                <p className="esi-beta-hub__hint">{submitBlockedReason}</p>
+              ) : null}
               <div className="esi-echo-card__actions">
                 <button
                   type="submit"
                   className="esi-echo-card__link-btn"
                   disabled={!canSubmit || busy}
+                  title={submitBlockedReason ?? undefined}
                 >
                   {busy ? "Submitting…" : "Submit report"}
                 </button>
