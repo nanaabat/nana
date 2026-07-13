@@ -157,7 +157,7 @@ export function ProductFolderRail({
   return (
     <FolderRail
       ariaLabel={LABELS[folder]}
-      backFallbackHref="/workspace"
+      backHref="/workspace"
       backLabel="Back"
       groups={folderGroups(folder)}
       userName={userName}
