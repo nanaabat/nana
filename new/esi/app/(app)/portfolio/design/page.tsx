@@ -1,8 +1,19 @@
+import { redirect } from "next/navigation";
 import { ProfileDualPreview } from "@/components/settings/ProfileDualPreview";
 import { ProfileSettings } from "@/components/settings/ProfileSettings";
+import { getCurrentUser } from "@/lib/auth/session";
+import { ensureProfileForUser, profileNeedsOnboarding } from "@/lib/db/profiles";
 
 /** Design how your public portfolio and vaults appear. */
-export default function PortfolioDesignPage() {
+export default async function PortfolioDesignPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/portfolio/design");
+
+  await ensureProfileForUser(user);
+  if (await profileNeedsOnboarding(user.id)) {
+    redirect("/welcome?next=/portfolio/design");
+  }
+
   return (
     <div className="esi-account-panel">
       <p className="esi-account-panel__lede">

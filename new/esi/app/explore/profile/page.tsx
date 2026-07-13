@@ -8,6 +8,7 @@ import {
   getProfileByUserId,
   listPublicMomentsForUser,
   listPublicProjectsForUser,
+  profileNeedsOnboarding,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
 
@@ -40,7 +41,7 @@ export default async function ExploreProfilePage() {
   await ensureProfileForUser(user);
   const row = await getProfileByUserId(user.id);
 
-  if (!row?.handle) {
+  if (!row || (await profileNeedsOnboarding(user.id))) {
     return (
       <div className="ii1-profile ii1-profile--setup">
           <h1 className="ii1-profile__setup-title">Set up your profile</h1>
@@ -48,7 +49,7 @@ export default async function ExploreProfilePage() {
             Claim a handle and choose how people see your posts and vaults. This stays in Explore.
           </p>
           <Link href="/welcome?next=/explore/profile" className="ii1-profile__btn ii1-profile__btn--primary">
-            Continue setup
+            Set up profile
           </Link>
         </div>
     );
