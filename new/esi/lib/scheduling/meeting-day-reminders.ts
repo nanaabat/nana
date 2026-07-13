@@ -155,7 +155,7 @@ export async function runMeetingReminderCron(
   }
 
   // --- 2) Pre-test packs at 8 AM ET for today's testing-station hours ---
-  if (parts.hour === 8 && parts.weekday >= 1 && parts.weekday <= 5) {
+  if (parts.hour === 8 && parts.weekday >= 1 && parts.weekday <= 7) {
     const testers = await listActiveTestersForStation();
     const marks = await listTestStationMarks({
       fromDate: parts.dateStr,

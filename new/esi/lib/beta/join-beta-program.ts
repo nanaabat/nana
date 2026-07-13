@@ -3,11 +3,14 @@
 export type JoinBetaRole = "beta" | "head_lead";
 
 export type TestWindow = {
-  /** 1=Mon … 5=Fri */
+  /** ISO weekday: 1=Mon … 7=Sun (matches etParts / testing station). */
   weekday: number;
   /** Hour start in America/New_York, 0-23 */
   hour: number;
 };
+
+/** Display order Monday → Sunday. */
+export const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 7] as const;
 
 export const WEEKDAY_LABELS: Record<number, string> = {
   1: "Monday",
@@ -15,12 +18,38 @@ export const WEEKDAY_LABELS: Record<number, string> = {
   3: "Wednesday",
   4: "Thursday",
   5: "Friday",
+  6: "Saturday",
+  7: "Sunday",
 };
+
+export const WEEKDAY_SHORT: Record<number, string> = {
+  1: "Mon",
+  2: "Tue",
+  3: "Wed",
+  4: "Thu",
+  5: "Fri",
+  6: "Sat",
+  7: "Sun",
+};
+
+/** Preset grid hours (ET). */
+export const TEST_WINDOW_PRESET_HOURS = { min: 9, max: 20 } as const;
+/** Custom picker hours (ET) — early morning through late evening. */
+export const TEST_WINDOW_CUSTOM_HOURS = { min: 6, max: 23 } as const;
+
+export function formatHourLabel(hour: number): string {
+  const start = new Date(Date.UTC(2020, 0, 1, hour, 0));
+  return start.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  });
+}
 
 export function formatTestWindow(window: TestWindow): string {
   const day = WEEKDAY_LABELS[window.weekday] ?? `Day ${window.weekday}`;
   const start = new Date(Date.UTC(2020, 0, 1, window.hour, 0));
-  const end = new Date(Date.UTC(2020, 0, 1, window.hour + 1, 0));
+  const end = new Date(Date.UTC(2020, 0, 1, (window.hour + 1) % 24, 0));
   const fmt = (d: Date) =>
     d.toLocaleTimeString("en-US", {
       hour: "numeric",
@@ -30,18 +59,26 @@ export function formatTestWindow(window: TestWindow): string {
   return `${day} ${fmt(start)}-${fmt(end)} ET`;
 }
 
-/** Build Mon-Fri 9am-8pm (1-hour starts) as test-time options. */
+/** Current month name in the scheduler timezone (UI only for custom hours). */
+export function testHoursMonthLabel(now = new Date()): string {
+  return now.toLocaleDateString("en-US", {
+    month: "long",
+    timeZone: "America/New_York",
+  });
+}
+
+/** Build Mon–Sun 9am–8pm (1-hour starts) as preset test-time options. */
 export function buildTestWindowOptions(): TestWindow[] {
   const out: TestWindow[] = [];
-  for (let weekday = 1; weekday <= 5; weekday++) {
-    for (let hour = 9; hour <= 20; hour++) {
+  for (const weekday of WEEKDAY_ORDER) {
+    for (let hour = TEST_WINDOW_PRESET_HOURS.min; hour <= TEST_WINDOW_PRESET_HOURS.max; hour++) {
       out.push({ weekday, hour });
     }
   }
   return out;
 }
 
-/** Parse and validate Mon–Fri 9–20 ET one-hour windows. */
+/** Parse weekly test windows: Mon–Sun, hours 0–23 ET. */
 export function parseTestWindows(raw: unknown): TestWindow[] {
   if (!Array.isArray(raw)) return [];
   const out: TestWindow[] = [];
@@ -50,14 +87,18 @@ export function parseTestWindows(raw: unknown): TestWindow[] {
     if (!item || typeof item !== "object") continue;
     const weekday = Number((item as { weekday?: unknown }).weekday);
     const hour = Number((item as { hour?: unknown }).hour);
-    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 5) continue;
-    if (!Number.isInteger(hour) || hour < 9 || hour > 20) continue;
+    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) continue;
+    if (!Number.isInteger(hour) || hour < 0 || hour > 23) continue;
     const key = `${weekday}|${hour}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({ weekday, hour });
   }
-  return out;
+  return out.sort((a, b) => a.weekday - b.weekday || a.hour - b.hour);
+}
+
+export function testWindowKey(w: TestWindow): string {
+  return `${w.weekday}-${w.hour}`;
 }
 
 export const joinBetaProgram = {
@@ -74,7 +115,7 @@ export const joinBetaProgram = {
   phoneLabel: "Mobile number",
   phoneHint: "Pick your country code, then enter the rest of your number. Used for Zoom reminders.",
   kickoffTitle: "Pick your one-hour kickoff",
-  kickoffLede: "Next week. One hour with the Esi team to get you going.",
+  kickoffLede: "Next week, Monday through Sunday. One hour with the Esi team to get you going.",
   roleTitle: "How do you want in?",
   roleLede: "Select a path. Hover for details on the right.",
   betaRoleTitle: "Beta member",
@@ -85,7 +126,7 @@ export const joinBetaProgram = {
     "Own a pod as an independent contractor. Recruit designers, coach your testers, and get paid per tester you manage under a signed agreement. Rate and terms are in the contract; pay is not guaranteed income.",
   betaTestTitle: "When will you test?",
   betaTestLede:
-    "Pick the weekly hours that work for you. Commit to at least one hour. More is better.",
+    "Pick weekly hours Monday through Sunday (ET). Commit to at least one hour. Add your own time if the grid does not fit.",
   inviteTitle: "Do you have a beta invite code?",
   inviteLede:
     "If you already have a code, go straight to checkout. If not, request one. We email the Beta Program Agreement to sign first; your invite code comes after you sign and we approve.",
