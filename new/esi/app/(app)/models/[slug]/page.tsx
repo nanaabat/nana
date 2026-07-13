@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { ModelSetupPanel, type ModelSlug } from "@/components/models/ModelSetupPanel";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getBetaMembershipForUser } from "@/lib/beta/membership";
+import "@/app/signup-chronicle.css";
 
 const SLUGS: ModelSlug[] = ["orwrd", "mist", "inum"];
 
