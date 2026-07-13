@@ -106,19 +106,34 @@ function activeFromPath(pathname: string | null): Ii1NavId | null {
   if (!pathname) return null;
   if (pathname.startsWith("/explore/phone")) return "home";
   if (pathname === "/explore" || pathname === "/explore/") return "home";
-  if (pathname.startsWith("/explore/search")) return "search";
-  if (pathname.startsWith("/explore/discover")) return "explore";
-  if (pathname.startsWith("/explore/activity")) return "activity";
-  if (pathname.startsWith("/explore/profile") || pathname.startsWith("/u/")) return "profile";
-  if (pathname.startsWith("/explore/create")) return "create";
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return "home";
+  if (pathname.startsWith("/explore/search") || pathname.startsWith("/portfolio/search")) {
+    return "search";
+  }
+  if (pathname.startsWith("/explore/discover") || pathname.startsWith("/portfolio/discover")) {
+    return "explore";
+  }
+  if (pathname.startsWith("/explore/activity") || pathname.startsWith("/portfolio/activity")) {
+    return "activity";
+  }
+  if (
+    pathname.startsWith("/explore/profile") ||
+    pathname.startsWith("/portfolio/profile") ||
+    pathname.startsWith("/u/")
+  ) {
+    return "profile";
+  }
+  if (pathname.startsWith("/explore/create") || pathname.startsWith("/portfolio/post")) {
+    return "create";
+  }
   return null;
 }
 
 const MENU_LINKS = [
   { href: "/explore/phone", label: "iPhone preview" },
   { href: "/explore/discover", label: "Discover" },
+  { href: "/dashboard", label: "Portfolio feed" },
   { href: "/studio", label: "Time machine" },
-  { href: "/dashboard", label: "Dashboard" },
   { href: "/account/profile", label: "Account settings" },
   { href: "/account/plan", label: "Plan" },
   { href: "/", label: "Esi landing" },

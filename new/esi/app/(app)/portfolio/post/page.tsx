@@ -1,24 +1,18 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import { Ii1CreatePost } from "@/components/feed/Ii1CreatePost";
+import { PortfolioIi1Frame } from "@/components/portfolio/PortfolioIi1Frame";
 import { getCurrentUser } from "@/lib/auth/session";
-import { PortfolioDashboard } from "@/components/dashboard/PortfolioDashboard";
-import "../../../dashboard.css";
-import "@/app/signup-chronicle.css";
 
-/** Post composer lives on the portfolio feed for now. */
+export const dynamic = "force-dynamic";
+
+/** Portfolio Post = same create flow as /explore/create. */
 export default async function PortfolioPostPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/portfolio/post");
 
   return (
-    <div className="esi-portfolio-post">
-      <p className="esi-account-panel__lede">
-        Publish a moment to your public feed.{" "}
-        <Link href="/dashboard" className="esi-inline-link">
-          Open full feed
-        </Link>
-      </p>
-      <PortfolioDashboard signedIn />
-    </div>
+    <PortfolioIi1Frame>
+      <Ii1CreatePost />
+    </PortfolioIi1Frame>
   );
 }
