@@ -406,28 +406,47 @@ html:has(.esi-workspace) {
   background: color-mix(in srgb, var(--esi-surface) 70%, transparent);
 }
 
+.esi-beta-hub__submit-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+}
+
 .esi-beta-hub__submit {
+  appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
-  padding: 0.55rem 1.15rem;
-  border-radius: 0.45rem;
-  border: 1px solid color-mix(in srgb, var(--esi-accent) 55%, var(--esi-border));
-  background: color-mix(in srgb, var(--esi-accent) 88%, var(--esi-surface));
-  color: var(--esi-bg, #0b0b0b);
-  font-size: 0.92rem;
-  font-weight: 600;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.35rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--esi-accent);
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-decoration: none;
   cursor: pointer;
 }
 
 .esi-beta-hub__submit:hover:not(:disabled) {
-  filter: brightness(1.05);
+  background: var(--esi-accent-hover, var(--esi-accent));
+  border-color: var(--esi-accent-hover, var(--esi-accent));
 }
 
 .esi-beta-hub__submit:disabled {
-  opacity: 0.65;
+  opacity: 0.7;
   cursor: wait;
+}
+
+.esi-beta-hub__submit-error {
+  margin: 0;
+  color: var(--esi-danger, #b91c1c);
+  font-size: 0.88rem;
 }
 
 .esi-admin-beta__lede {
