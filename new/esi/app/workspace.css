@@ -194,7 +194,6 @@ html:has(.esi-workspace) {
 
 .esi-workspace--admin .esi-workspace__canvas,
 .esi-workspace--nested .esi-workspace__canvas,
-.esi-workspace--vault .esi-workspace__canvas,
 .esi-workspace--models .esi-workspace__canvas {
   max-width: none;
   margin-inline: 0;
@@ -202,6 +201,13 @@ html:has(.esi-workspace) {
 
 /* Time machine / Chronicle: centered column with side breathing room */
 .esi-workspace--chronicle .esi-workspace__canvas {
+  max-width: 64rem;
+  margin-inline: auto;
+  width: 100%;
+}
+
+/* Vault list / project pages: same centered column as Chronicle */
+.esi-workspace--vault .esi-workspace__canvas {
   max-width: 64rem;
   margin-inline: auto;
   width: 100%;
