@@ -283,6 +283,21 @@ public sealed class DocumentSession
         _objects.Clear();
         _nodeToGuid.Clear();
         LandHiddenObjectIds.Clear();
+        // Rematerialized geometry can serialize differently than the pre-Land pool hash.
+        // Dropping shape fingerprints forces RefreshGeometryFingerprintAfterLand to re-seed,
+        // otherwise the next Move after BranchExplore false-fires geometry.modified and
+        // Core land rebuilds the wrong shapes (fork moment ≠ explore child).
+        _geomShapeByNode.Clear();
+        _lastGeomRefByNode.Clear();
+        ReshapeWatch.Clear();
+    }
+
+    /// <summary>Clear one node's shape memory so the next seed overwrites (post-Land refresh).</summary>
+    public void ClearGeomShape(string nodeId)
+    {
+        if (string.IsNullOrEmpty(nodeId)) return;
+        _geomShapeByNode.Remove(nodeId);
+        _lastGeomRefByNode.Remove(nodeId);
     }
 
     /// <summary>Align consumed/revived markers with Core replay at this record.</summary>
