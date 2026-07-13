@@ -125,7 +125,7 @@ export function AppShell({
           secondaryAction={secondaryAction}
           tabs={sectionTabs}
           tabsLabel={sectionTabsLabel}
-          hidden={folder}
+          hidden={folder || chromeMode === "beta"}
         />
         <main className="esi-workspace__content" role="main">
           <div className="esi-workspace__canvas">{children}</div>

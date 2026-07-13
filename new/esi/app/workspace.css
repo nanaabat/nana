@@ -213,6 +213,172 @@ html:has(.esi-workspace) {
   width: 100%;
 }
 
+/* Beta tester hub: centered Echo-style column */
+.esi-workspace--beta .esi-workspace__canvas {
+  max-width: 56rem;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.esi-workspace--beta .esi-workspace__content {
+  padding-top: 1.25rem;
+}
+
+.esi-beta-hub__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 1.25rem 0 1rem;
+}
+
+.esi-beta-hub__tab {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--esi-border) 85%, transparent);
+  background: transparent;
+  color: var(--esi-muted, #6b7280);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.45rem;
+  cursor: pointer;
+}
+
+.esi-beta-hub__tab.is-active {
+  color: var(--esi-text);
+  border-color: color-mix(in srgb, var(--esi-text) 28%, transparent);
+  background: color-mix(in srgb, var(--esi-surface) 70%, transparent);
+}
+
+.esi-beta-hub__panel {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.esi-beta-hub__form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.esi-beta-hub__form label,
+.esi-beta-hub__check {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--esi-muted, #6b7280);
+}
+
+.esi-beta-hub__check {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 0.55rem;
+}
+
+.esi-beta-hub__form input,
+.esi-beta-hub__form select,
+.esi-beta-hub__form textarea {
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--esi-border) 90%, transparent);
+  background: color-mix(in srgb, var(--esi-bg) 80%, transparent);
+  color: var(--esi-text);
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+}
+
+.esi-beta-hub__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .esi-beta-hub__row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-beta-hub__hint,
+.esi-beta-hub__status,
+.esi-beta-hub__list-meta {
+  font-size: 0.8rem;
+  color: var(--esi-muted, #6b7280);
+}
+
+.esi-beta-hub__error {
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
+.esi-beta-hub__ok {
+  color: #166534;
+  font-size: 0.9rem;
+}
+
+.esi-beta-hub__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.esi-beta-hub__list-title {
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-beta-hub__list-body {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: var(--esi-muted, #6b7280);
+}
+
+.esi-admin-beta__lede {
+  margin: 0 0 1rem;
+  color: var(--esi-muted, #6b7280);
+}
+
+.esi-admin-beta__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 1.25rem;
+}
+
+@media (max-width: 900px) {
+  .esi-admin-beta__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-admin-beta__issue-btn {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.45rem;
+  cursor: pointer;
+  color: inherit;
+}
+
+.esi-admin-beta__issue-btn.is-active,
+.esi-admin-beta__issue-btn:hover {
+  border-color: color-mix(in srgb, var(--esi-border) 90%, transparent);
+  background: color-mix(in srgb, var(--esi-surface) 65%, transparent);
+}
+
+.esi-admin-beta__detail,
+.esi-admin-beta__agreements {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.esi-admin-beta__files {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
 .esi-studio-page {
   width: 100%;
   max-width: 64rem;
