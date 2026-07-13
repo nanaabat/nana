@@ -69,8 +69,13 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
     };
   }, []);
 
+  const ready = status?.ready ?? false;
+  // Billing/staff OK but Core URL unset: still allow EchoSetup download on this host.
+  const canDownloadSetup =
+    ready || status?.block_reason === "hosted_core_missing";
+
   useEffect(() => {
-    if (!setupOpen || !status?.ready) return;
+    if (!setupOpen || !canDownloadSetup) return;
     let cancelled = false;
     setSessionLoading(true);
     void (async () => {
@@ -86,7 +91,7 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
     return () => {
       cancelled = true;
     };
-  }, [setupOpen, status?.ready]);
+  }, [setupOpen, canDownloadSetup]);
 
   const showCard = signedIn || status?.signed_in;
   if (!showCard) return null;
@@ -97,7 +102,6 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
     !status.ready &&
     (status.block_reason === "subscription_missing" || status.block_reason === "subscription_inactive");
   const hasMoments = Boolean(status?.last_moment_at);
-  const ready = status?.ready ?? false;
 
   return (
     <section id="echo" className="esi-echo-card" aria-label="Echo">
@@ -180,8 +184,14 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
         </p>
       </details>
 
-      {setupOpen && ready ? (
+      {setupOpen && canDownloadSetup ? (
         <div className="esi-echo-card__setup flex flex-col gap-6">
+          {!ready && status?.block_reason === "hosted_core_missing" ? (
+            <p className="esi-echo-card__body">
+              You can download EchoSetup now. Cloud connect may wait until OOO Core is wired on this
+              site.
+            </p>
+          ) : null}
           {sessionLoading && !session ? (
             <p className="esi-echo-card__body">Preparing setup…</p>
           ) : (
@@ -190,15 +200,13 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
             </>
           )}
         </div>
-      ) : setupOpen && status && !ready ? (
+      ) : setupOpen && status && !canDownloadSetup ? (
         <div className="esi-echo-card__setup">
           <p className="esi-echo-card__body">
-            {status.block_reason === "hosted_core_missing"
-              ? "Echo cloud is not configured on this site yet. Try again shortly or contact support."
-              : status.block_reason === "subscription_missing" ||
-                  status.block_reason === "subscription_inactive"
-                ? "Active beta subscription required before setup."
-                : "Echo is not ready for this account yet."}
+            {status.block_reason === "subscription_missing" ||
+            status.block_reason === "subscription_inactive"
+              ? "Active beta subscription required before setup."
+              : "Echo is not ready for this account yet."}
           </p>
           {(status.block_reason === "subscription_missing" ||
             status.block_reason === "subscription_inactive") && (

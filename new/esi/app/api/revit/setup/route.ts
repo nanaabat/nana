@@ -37,7 +37,9 @@ function buildConfigJson(
 export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();
-    const access = await requireOooBetaAccess(request, user?.id ?? null);
+    const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email, {
+      allowWithoutHostedCore: true,
+    });
     if (!access.ok) return access.response;
 
     const token = await getServerAccessToken();
