@@ -111,7 +111,7 @@ export function PricingTiers({
       if (isChoose) {
         if (columnId === "free") {
           return {
-            href: needsOnboarding ? "/welcome?next=/dashboard" : "/dashboard",
+            href: needsOnboarding ? "/welcome?next=/workspace" : "/workspace",
             label,
             primary: true,
           };
@@ -120,8 +120,8 @@ export function PricingTiers({
           return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
         }
         if (tier.checkout) {
-          // Paid path: beta options, then dashboard (welcome if still needed).
-          const afterBeta = needsOnboarding ? "/welcome?next=/dashboard" : "/dashboard";
+          // Paid path: beta options, then workspace picker (welcome if still needed).
+          const afterBeta = needsOnboarding ? "/welcome?next=/workspace" : "/workspace";
           return {
             href: buildBetaProgramPath(afterBeta),
             label,
@@ -133,7 +133,7 @@ export function PricingTiers({
 
       if (columnId === "free") {
         return isLoggedIn
-          ? { href: "/dashboard", label: "Open dashboard", primary: false }
+          ? { href: "/workspace", label: "Open workspace", primary: false }
           : { href: "/begin", label, primary: true };
       }
 
@@ -152,7 +152,7 @@ export function PricingTiers({
 
   const goToBetaProgram = useCallback(() => {
     if (isChoose) {
-      const afterBeta = needsOnboarding ? "/welcome?next=/dashboard" : "/dashboard";
+      const afterBeta = needsOnboarding ? "/welcome?next=/workspace" : "/workspace";
       router.push(buildBetaProgramPath(afterBeta));
       return;
     }

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 
 export const LOGIN_NEXT_COOKIE = "esi_auth_next";
-const DEFAULT_DEST = "/dashboard";
+const DEFAULT_DEST = "/workspace";
 
 /** Safe in-app path for post-login redirect. */
 export function sanitizeLoginNext(path: string | null | undefined): string | null {

@@ -29,6 +29,7 @@ import {
 } from "@/lib/security/ai-crawlers";
 
 const APP_ROUTES = [
+  "/workspace",
   "/dashboard",
   "/studio",
   "/projects",
@@ -276,7 +277,7 @@ export async function proxy(request: NextRequest) {
         request.nextUrl.searchParams.get("next")?.trim() ||
         "";
       const safe =
-        after.startsWith("/") && !after.startsWith("//") ? after : "/dashboard";
+        after.startsWith("/") && !after.startsWith("//") ? after : "/workspace";
       return NextResponse.redirect(new URL(safe, request.url));
     }
   } catch {

@@ -37,6 +37,9 @@ export function surfaceForPath(pathname: string): SurfaceMatch {
 
   if (normalized === "/" || normalized === "") return { surface: "landing" };
   if (normalized === "/pricing") return { surface: "pricing" };
+  if (normalized === "/workspace" || normalized.startsWith("/workspace/")) {
+    return { surface: "dashboard", feature: "workspace_home" };
+  }
   if (normalized === "/dashboard") return { surface: "dashboard", feature: "portfolio" };
   if (normalized === "/studio") return { surface: "studio", feature: "time_machine" };
   if (normalized === "/projects") return { surface: "vaults", feature: "vault_list" };
