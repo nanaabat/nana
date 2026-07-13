@@ -42,6 +42,10 @@ jobs:
           echo "See new/esi/docs/supabase-migrations-before-release.md"
           exit 1
 
+      - name: Require staging contains main (release train)
+        working-directory: ${{ github.workspace }}
+        run: node new/esi/scripts/check-staging-contains-main.mjs
+
       - name: List migration files vs staging (reminder)
         working-directory: ${{ github.workspace }}
         run: |
