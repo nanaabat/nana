@@ -10,16 +10,22 @@ import {
   sanitizeCadSoftwares,
   sanitizeVersioningTools,
 } from "@/lib/beta/design-tools";
+import { parseTestWindows } from "@/lib/beta/join-beta-program";
 import {
   insertBetaCodeRequest,
   markBetaCodeRequestComms,
 } from "@/lib/db/beta-code-requests";
 import { confirmIntroBookingOnSubmit } from "@/lib/db/beta-intro-bookings";
+import { insertBetaWarmJoin } from "@/lib/db/beta-warm-joins";
 import { sendBetaApplicationNotify } from "@/lib/email/send-beta-application-notify";
 import { sendApplicantOnboardingEmails } from "@/lib/email/send-applicant-onboarding";
 import { isResendConfigured } from "@/lib/email/resend";
 import { hostDisplayName } from "@/lib/scheduling/beta-intro-config";
 import { sendBetaZoomReminderSms, toE164 } from "@/lib/sms/send-sms";
+import {
+  sendJoinBetaAdminNotify,
+  sendJoinBetaCommitmentEmail,
+} from "@/lib/email/send-join-beta-commitment";
 
 export const maxDuration = 60;
 
@@ -55,8 +61,20 @@ async function sendRequestCodeNotifications(params: {
   cadSoftwares: string[];
   versioningTools: string[];
   toolsOther: string | null;
+  testWindows: ReturnType<typeof parseTestWindows>;
+  warmJoinId: string | null;
 }): Promise<void> {
-  const { name, email, phone, booking, cadSoftwares, versioningTools, toolsOther } = params;
+  const {
+    name,
+    email,
+    phone,
+    booking,
+    cadSoftwares,
+    versioningTools,
+    toolsOther,
+    testWindows,
+    warmJoinId,
+  } = params;
   try {
     const onboarding = await sendApplicantOnboardingEmails({
       name,
@@ -73,6 +91,25 @@ async function sendRequestCodeNotifications(params: {
     });
 
     if (isResendConfigured()) {
+      await sendJoinBetaCommitmentEmail({
+        name,
+        email,
+        phone,
+        role: "beta",
+        kickoffStartsAt: booking.starts_at,
+        testWindows,
+      });
+      if (warmJoinId) {
+        await sendJoinBetaAdminNotify({
+          name,
+          email,
+          phone,
+          role: "beta",
+          kickoffStartsAt: booking.starts_at,
+          testWindows,
+          joinId: warmJoinId,
+        });
+      }
       await sendBetaApplicationNotify({
         applicantEmail: email,
         introCallBookedAt: booking.starts_at,
@@ -106,6 +143,7 @@ export async function POST(request: Request) {
       cadSoftwares?: unknown;
       versioningTools?: unknown;
       toolsOther?: string;
+      testWindows?: unknown;
     };
     try {
       body = await request.json();
@@ -178,6 +216,13 @@ export async function POST(request: Request) {
     }
 
     const toolsOther = body.toolsOther?.trim().slice(0, 500) || null;
+    const testWindows = parseTestWindows(body.testWindows);
+    if (testWindows.length < 1) {
+      return jsonError(request, 400, {
+        code: "test_windows_required",
+        message: "Pick at least one weekly test hour",
+      });
+    }
 
     const booked = await confirmIntroBookingOnSubmit({
       applicantEmail: email,
@@ -210,6 +255,24 @@ export async function POST(request: Request) {
     }
     const booking = booked.booking;
 
+    const warm = await insertBetaWarmJoin({
+      name,
+      email,
+      phone,
+      role: "beta",
+      introBookingId: booking.id,
+      kickoffStartsAt: booking.starts_at,
+      kickoffEndsAt: booking.ends_at,
+      testWindows,
+      cadSoftwares,
+      versioningTools,
+      toolsOther,
+    });
+    const warmJoinId = warm.ok ? warm.id : null;
+    if (!warm.ok) {
+      console.error("[request-code] warm join insert failed", warm.detail ?? warm.reason);
+    }
+
     // Persist application before outbound mail so admin inbox cannot miss the row.
     const result = await insertBetaCodeRequest({
       email,
@@ -219,6 +282,7 @@ export async function POST(request: Request) {
       introCallBookedAt: booking.starts_at,
       introBookingId: booking.id,
       introHostEmail: booking.host_email,
+      warmJoinId,
       cadSoftwares,
       versioningTools,
       toolsOther,
@@ -260,6 +324,8 @@ export async function POST(request: Request) {
         cadSoftwares,
         versioningTools,
         toolsOther,
+        testWindows,
+        warmJoinId,
       }),
     );
 

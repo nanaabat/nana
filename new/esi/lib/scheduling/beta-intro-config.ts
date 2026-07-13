@@ -30,7 +30,9 @@ function parseHosts(): string[] {
 
 function parseWeekdays(): number[] {
   const raw = env.ESI_BETA_SCHEDULER_DAYS?.trim();
-  if (!raw) return [1, 2, 3, 4, 5];
+  // Default Mon–Sun (JS weekday: 0=Sun … 6=Sat) so /beta and /join-beta
+  // kickoffs include weekends; override via ESI_BETA_SCHEDULER_DAYS if needed.
+  if (!raw) return [0, 1, 2, 3, 4, 5, 6];
   return raw
     .split(",")
     .map((d) => Number.parseInt(d.trim(), 10))
@@ -46,7 +48,7 @@ export function getBetaIntroSchedulerConfig(): BetaIntroSchedulerConfig {
     endHour: parseIntEnv(env.ESI_BETA_SCHEDULER_END_HOUR, 21),
     weekdays: parseWeekdays(),
     horizonDays: parseIntEnv(env.ESI_BETA_SCHEDULER_HORIZON_DAYS, 7),
-    maxSlots: parseIntEnv(env.ESI_BETA_SCHEDULER_MAX_SLOTS, 84),
+    maxSlots: parseIntEnv(env.ESI_BETA_SCHEDULER_MAX_SLOTS, 120),
   };
 }
 

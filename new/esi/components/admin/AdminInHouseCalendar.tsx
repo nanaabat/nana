@@ -160,6 +160,8 @@ const WEEKDAY_SHORT: Record<number, string> = {
   3: "Wed",
   4: "Thu",
   5: "Fri",
+  6: "Sat",
+  7: "Sun",
 };
 
 function etWeekdayAndHour(iso: string): { weekday: number; hour: number } {
@@ -355,7 +357,7 @@ export function AdminInHouseCalendar({
     const map = new Map<string, Row>();
     for (const ev of station) {
       const { weekday, hour } = etWeekdayAndHour(ev.starts_at);
-      if (weekday < 1 || weekday > 5) continue;
+      if (weekday < 1 || weekday > 7) continue;
       const key = `${weekday}|${hour}`;
       const row = map.get(key) ?? { weekday, hour, testers: [] };
       const existing = row.testers.find((t) => t.email === ev.member_email);

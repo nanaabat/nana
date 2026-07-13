@@ -9,14 +9,12 @@ import {
   type IntroBooking,
 } from "@/components/pricing/BetaIntroScheduler";
 import type { BetaCadSoftwareId, BetaVersioningToolId } from "@/lib/beta/design-tools";
+import { TestHoursPicker } from "@/components/beta/TestHoursPicker";
 import {
   betaMemberCommitment,
-  buildTestWindowOptions,
-  formatTestWindow,
   headLeadJoinCommitment,
   joinBetaProgram as copy,
   joinBetaRoleDetails,
-  WEEKDAY_LABELS,
   type JoinBetaRole,
   type TestWindow,
 } from "@/lib/beta/join-beta-program";
@@ -35,10 +33,6 @@ type InviteChoice = "yes" | "no" | null;
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
-
-function windowKey(w: TestWindow): string {
-  return `${w.weekday}-${w.hour}`;
 }
 
 export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props) {
@@ -61,11 +55,6 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
   const hoverClearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const slotsUrl = useMemo(() => joinBetaSlotsUrl(), []);
-  const testOptions = useMemo(() => buildTestWindowOptions(), []);
-  const selectedKeys = useMemo(
-    () => new Set(testWindows.map(windowKey)),
-    [testWindows],
-  );
 
   useEffect(() => {
     return () => {
@@ -140,16 +129,6 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
     setEmail(next);
     setBooking(null);
     setError(null);
-  }
-
-  function toggleWindow(w: TestWindow) {
-    const key = windowKey(w);
-    setTestWindows((prev) => {
-      if (prev.some((p) => windowKey(p) === key)) {
-        return prev.filter((p) => windowKey(p) !== key);
-      }
-      return [...prev, w].sort((a, b) => a.weekday - b.weekday || a.hour - b.hour);
-    });
   }
 
   function selectRole(next: JoinBetaRole) {
@@ -550,44 +529,7 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                   </div>
                 </div>
                 <div className="esi-beta-program__step-body">
-                  {[1, 2, 3, 4, 5].map((weekday) => (
-                    <div key={weekday} className="esi-join-beta__day">
-                      <p className="esi-beta-scheduler__day-label">{WEEKDAY_LABELS[weekday]}</p>
-                      <ul className="esi-beta-scheduler__slots">
-                        {testOptions
-                          .filter((w) => w.weekday === weekday)
-                          .map((w) => {
-                            const selected = selectedKeys.has(windowKey(w));
-                            const label = new Date(
-                              Date.UTC(2020, 0, 1, w.hour, 0),
-                            ).toLocaleTimeString("en-US", {
-                              hour: "numeric",
-                              minute: "2-digit",
-                              timeZone: "UTC",
-                            });
-                            return (
-                              <li key={windowKey(w)}>
-                                <button
-                                  type="button"
-                                  className={`esi-beta-scheduler__slot esi-beta-scheduler__slot--time-only ${
-                                    selected ? "is-selected" : ""
-                                  }`}
-                                  aria-pressed={selected}
-                                  onClick={() => toggleWindow(w)}
-                                >
-                                  {label}
-                                </button>
-                              </li>
-                            );
-                          })}
-                      </ul>
-                    </div>
-                  ))}
-                  {testWindows.length > 0 ? (
-                    <p className="esi-beta-program__hint">
-                      Selected: {testWindows.map(formatTestWindow).join("; ")}
-                    </p>
-                  ) : null}
+                  <TestHoursPicker value={testWindows} onChange={setTestWindows} />
                 </div>
               </div>
             ) : null}

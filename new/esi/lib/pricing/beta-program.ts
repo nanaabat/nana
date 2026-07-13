@@ -2,7 +2,7 @@
 export const betaProgramCopy = {
   kicker: "Paid beta",
   title: "Join the Esi beta",
-  lede: "Design should not vanish into a bad save, a lost folder, or a restart from zero. Esi keeps your work on one timeline so you can collaborate across design without starting over. This beta community is the first step toward making that memory easier to reach. Book a one-hour intro this week (9am-9pm ET), tell us which CAD and versioning tools you use, then request an invite code or check out if you already have one.",
+  lede: "Design should not vanish into a bad save, a lost folder, or a restart from zero. Esi keeps your work on one timeline so you can collaborate across design without starting over. This beta community is the first step toward making that memory easier to reach. Book a one-hour intro this week Monday through Sunday (9am-9pm ET), tell us which CAD and versioning tools you use, pick your weekly test hours, then request an invite code or check out if you already have one.",
   visualCaption: "Beta · intro call · invite",
   applyCta: "Book a time and apply",
   emailLabel: "Your email",
@@ -17,7 +17,7 @@ export const betaProgramCopy = {
     "Application received. Check your email for the Zoom invite and calendar file. We also text the Zoom link when SMS is configured. If we move you forward, we email the Beta Program Agreement to sign; your invite code comes after that. We may share early pricing offers with beta members before general availability; details will be confirmed in writing if offered.",
   calendarTitle: "Intro call this week",
   calendarLede:
-    "One-hour slots, 9am-9pm ET. Pick an open time with the Esi team. Choosing a time reserves it across our calendar while you finish applying.",
+    "One-hour slots Monday through Sunday, 9am-9pm ET. Pick an open time with the Esi team. Choosing a time reserves it across our calendar while you finish applying.",
   betaDiscountNote:
     "Beta performance can earn early pricing offers (see Admin → Performance tester ladder). Details are confirmed in writing before any discount is applied at checkout.",
   calendarBooked: "Time reserved. Finish and submit your application below.",
@@ -46,6 +46,10 @@ export const betaProgramCopy = {
   toolsOtherPlaceholder: "Other apps, plugins, or how your studio shares files",
   toolsNeedCad: "Select at least one CAD or design app.",
   toolsNeedVersioning: "Select at least one versioning or file sync option.",
+  testHoursTitle: "When will you test?",
+  testHoursLede:
+    "Pick weekly hours Monday through Sunday (ET). Commit to at least one hour. Add your own time if the grid does not fit.",
+  testHoursNeed: "Pick at least one weekly test hour.",
   inviteTitle: "Do you have a beta invite code?",
   inviteLede:
     "If you already have a code, go straight to checkout. If not, apply here. We email the Beta Program Agreement to sign first; your invite code comes after you sign and we approve.",

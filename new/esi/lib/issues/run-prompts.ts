@@ -86,7 +86,6 @@ export async function runIssuePromptCron(now = new Date()): Promise<PromptRunSum
   if (!summary.enabled) return summary;
 
   const testers = await listEligiblePromptTesters(now);
-  const isWeekday = parts.weekday >= 1 && parts.weekday <= 5;
   const morningWindow = parts.hour === 8;
   const eodWindow = parts.hour === 21;
   const weeklyWindow =
@@ -95,7 +94,7 @@ export async function runIssuePromptCron(now = new Date()): Promise<PromptRunSum
   for (const t of testers) {
     const todayWindows = t.testWindows.filter((w) => w.weekday === parts.weekday);
 
-    if (isWeekday && morningWindow && todayWindows.length) {
+    if (morningWindow && todayWindows.length) {
       const reported = await hasReportOnEtDay(t.email, parts.dateStr);
       if (reported) {
         summary.skipped += 1;
@@ -115,7 +114,7 @@ export async function runIssuePromptCron(now = new Date()): Promise<PromptRunSum
       }
     }
 
-    if (isWeekday && todayWindows.length) {
+    if (todayWindows.length) {
       const duringNow = todayWindows.filter((w) => w.hour === parts.hour);
       if (duringNow.length) {
         const reported = await hasReportOnEtDay(t.email, parts.dateStr);
@@ -140,7 +139,7 @@ export async function runIssuePromptCron(now = new Date()): Promise<PromptRunSum
       }
     }
 
-    if (isWeekday && eodWindow && todayWindows.length) {
+    if (eodWindow && todayWindows.length) {
       const reported = await hasReportOnEtDay(t.email, parts.dateStr);
       if (reported) {
         summary.skipped += 1;
