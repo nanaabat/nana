@@ -8,6 +8,13 @@ alwaysApply: false
 
 See `new/esi/docs/SYSTEM_ARCHITECTURE.md`.
 
+## Modules
+
+- `lib/features/evaluate.ts` — pure helpers (`describeAudience`, `passesRing`, `passesGeo`). **Client-safe.**
+- `lib/features/flags.ts` — `isFeatureEnabled` (server only; imports auth/DB).
+
+Never import `flags.ts` from a `"use client"` file — it pulls `next/headers` and breaks the Vercel build.
+
 ## Evaluation
 
 `isFeatureEnabled(key, { email, country })` order:

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AdminConsoleShell } from "@/components/admin/AdminConsoleShell";
 import { getConsole } from "@/lib/admin/consoles";
-import { describeAudience } from "@/lib/features/flags";
+import { describeAudience } from "@/lib/features/evaluate";
 import { FEATURE_CONTINENTS } from "@/lib/geo/request-country";
 import type {
   FeatureFlag,
