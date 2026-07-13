@@ -2,17 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  BETA_REPORT_QUICK_CHIPS,
   ISSUE_CATEGORIES,
+  ISSUE_CATEGORY_LABELS,
   ISSUE_ENVIRONMENTS,
   ISSUE_PRODUCT_LABELS,
   ISSUE_PRODUCTS,
   ISSUE_SEVERITIES,
   ISSUE_SEVERITY_LABELS,
   ISSUE_STATUS_LABELS,
+  type IssueCategory,
+  type IssueProduct,
 } from "@/lib/issues/types";
 import { BETA_AGREEMENT } from "@/lib/legal/beta-program-agreements";
 
-type Tab = "agreement" | "report" | "submissions";
+type Tab = "todos" | "agreement" | "report" | "submissions" | "lead";
 
 type AgreementSnapshot = {
   status: string;
@@ -30,22 +34,53 @@ type IssueRow = {
   status: string;
   severity: string;
   product: string;
+  category?: string;
   created_at: string;
   summary: string | null;
   attachment_count?: number;
 };
 
-export function BetaHubClient() {
-  const [tab, setTab] = useState<Tab>("agreement");
+type TodoRow = {
+  id: string;
+  template_key: string;
+  title: string;
+  description: string | null;
+  status: string;
+  due_on: string | null;
+  urgent: boolean;
+  sort_order: number;
+  ephemeral?: boolean;
+};
+
+type TodosBundle = {
+  todos: TodoRow[];
+  testing_day: string | null;
+  testing_day_label: string | null;
+  days_until_testing: number | null;
+  upcoming_meeting: { starts_at: string; booking_kind: string } | null;
+  db_status: string;
+};
+
+export function BetaHubClient({
+  isLead = false,
+  isStaff = false,
+}: {
+  isLead?: boolean;
+  isStaff?: boolean;
+}) {
+  const showLead = isLead || isStaff;
+  const [tab, setTab] = useState<Tab>("todos");
   const [agreement, setAgreement] = useState<AgreementSnapshot | null>(null);
   const [issues, setIssues] = useState<IssueRow[]>([]);
+  const [testerTodos, setTesterTodos] = useState<TodosBundle | null>(null);
+  const [leadTodos, setLeadTodos] = useState<TodosBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [signAck, setSignAck] = useState(false);
 
   const [title, setTitle] = useState("");
-  const [product, setProduct] = useState("unknown");
-  const [category, setCategory] = useState("bug");
+  const [product, setProduct] = useState<IssueProduct>("echo");
+  const [category, setCategory] = useState<IssueCategory>("bug");
   const [severity, setSeverity] = useState("medium");
   const [environment, setEnvironment] = useState("beta");
   const [summary, setSummary] = useState("");
@@ -54,17 +89,23 @@ export function BetaHubClient() {
   const [actual, setActual] = useState("");
   const [sentiment, setSentiment] = useState("");
   const [feedbackNote, setFeedbackNote] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [os, setOs] = useState("");
+  const [appVersion, setAppVersion] = useState("");
+  const [routeOrScreen, setRouteOrScreen] = useState("");
   const [files, setFiles] = useState<FileList | null>(null);
   const [reportDone, setReportDone] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
-    const [aRes, iRes] = await Promise.all([
+    const [aRes, iRes, tRes] = await Promise.all([
       fetch("/api/beta/agreement"),
       fetch("/api/beta/issues"),
+      fetch("/api/beta/todos"),
     ]);
     const aData = await aRes.json().catch(() => ({}));
     const iData = await iRes.json().catch(() => ({}));
+    const tData = await tRes.json().catch(() => ({}));
     if (!aRes.ok) {
       setError(aData.error || "Could not load agreement status");
     } else {
@@ -75,13 +116,61 @@ export function BetaHubClient() {
     } else {
       setIssues(iData.issues ?? []);
     }
+    if (!tRes.ok) {
+      setError((prev) => prev || tData.error || "Could not load to-dos");
+    } else {
+      setTesterTodos(tData.tester ?? null);
+      setLeadTodos(tData.lead ?? null);
+    }
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const canSubmit = useMemo(() => title.trim().length >= 3, [title]);
+  const canSubmit = useMemo(
+    () => title.trim().length >= 3 && steps.trim().length >= 3,
+    [title, steps],
+  );
+
+  const urgentCount = useMemo(() => {
+    const list = testerTodos?.todos ?? [];
+    return list.filter((t) => t.urgent && t.status !== "done" && t.status !== "skipped")
+      .length;
+  }, [testerTodos]);
+
+  function applyChip(chip: (typeof BETA_REPORT_QUICK_CHIPS)[number]) {
+    setProduct(chip.product);
+    setCategory(chip.category);
+    setTitle(chip.title);
+    setTab("report");
+  }
+
+  async function toggleTodo(role: "tester" | "lead", todo: TodoRow) {
+    if (todo.ephemeral || busy) return;
+    const next = todo.status === "done" ? "todo" : "done";
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/beta/todos", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role,
+          templateKey: todo.template_key,
+          status: next,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Could not update to-do");
+        return;
+      }
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function signAgreement() {
     if (!signAck || busy) return;
@@ -99,6 +188,7 @@ export function BetaHubClient() {
         return;
       }
       setAgreement(data.agreement ?? null);
+      await load();
     } finally {
       setBusy(false);
     }
@@ -125,6 +215,10 @@ export function BetaHubClient() {
           actual,
           sentiment: sentiment || undefined,
           feedbackNote: feedbackNote || undefined,
+          platform: platform || undefined,
+          os: os || undefined,
+          appVersion: appVersion || undefined,
+          routeOrScreen: routeOrScreen || undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -158,6 +252,10 @@ export function BetaHubClient() {
       setActual("");
       setFeedbackNote("");
       setSentiment("");
+      setPlatform("");
+      setOs("");
+      setAppVersion("");
+      setRouteOrScreen("");
       setFiles(null);
       await load();
       setTab("submissions");
@@ -169,26 +267,100 @@ export function BetaHubClient() {
   const agreementSigned =
     agreement?.status === "signed" || Boolean(agreement?.signed_at);
 
+  function renderTodoList(role: "tester" | "lead", bundle: TodosBundle | null) {
+    if (!bundle) {
+      return <p className="esi-echo-card__body">Loading checklist…</p>;
+    }
+    return (
+      <>
+        {bundle.testing_day_label || bundle.upcoming_meeting ? (
+          <div className="esi-beta-hub__banner">
+            {bundle.testing_day_label ? (
+              <p>
+                Next testing day: <strong>{bundle.testing_day_label}</strong>
+                {bundle.days_until_testing != null
+                  ? bundle.days_until_testing === 0
+                    ? " · today"
+                    : bundle.days_until_testing === 1
+                      ? " · tomorrow"
+                      : ` · in ${bundle.days_until_testing} days`
+                  : null}
+              </p>
+            ) : null}
+            {bundle.upcoming_meeting ? (
+              <p>
+                Upcoming meeting:{" "}
+                <strong>
+                  {new Date(bundle.upcoming_meeting.starts_at).toLocaleString()} (
+                  {bundle.upcoming_meeting.booking_kind})
+                </strong>
+              </p>
+            ) : null}
+            {bundle.db_status === "missing" ? (
+              <p className="esi-beta-hub__hint">
+                Checklist is preview-only until the todos migration is applied.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        <ul className="esi-beta-hub__todos">
+          {bundle.todos.map((todo) => (
+            <li
+              key={todo.id}
+              className={`esi-beta-hub__todo${todo.urgent ? " is-urgent" : ""}${
+                todo.status === "done" ? " is-done" : ""
+              }`}
+            >
+              <label className="esi-beta-hub__check">
+                <input
+                  type="checkbox"
+                  checked={todo.status === "done"}
+                  disabled={Boolean(todo.ephemeral) || busy}
+                  onChange={() => void toggleTodo(role, todo)}
+                />
+                <span>
+                  <span className="esi-beta-hub__list-title">
+                    {todo.title}
+                    {todo.urgent && todo.status !== "done" ? (
+                      <span className="esi-beta-hub__urgent-pill">Soon</span>
+                    ) : null}
+                  </span>
+                  {todo.description ? (
+                    <span className="esi-beta-hub__list-body">{todo.description}</span>
+                  ) : null}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+
+  const tabs: [Tab, string][] = [
+    ["todos", urgentCount ? `To-dos (${urgentCount})` : "To-dos"],
+    ["agreement", "Agreement"],
+    ["report", "Report"],
+    ["submissions", "My submissions"],
+  ];
+  if (showLead) tabs.push(["lead", "Lead checklist"]);
+
   return (
     <div className="esi-echo-page esi-beta-hub mx-auto max-w-3xl py-6">
       <section className="esi-echo-card" aria-label="Beta hub">
         <div className="esi-echo-card__head">
           <p className="esi-echo-card__eyebrow">Beta</p>
-          <h2 className="esi-echo-card__title">Tester home</h2>
+          <h2 className="esi-echo-card__title">
+            {showLead && !isStaff ? "Lead home" : "Tester home"}
+          </h2>
         </div>
         <p className="esi-echo-card__body">
-          Sign the program agreement, report issues with media, and track what you&apos;ve sent.
-          Admins see every submission.
+          Checklist for testing day, agreement, structured reports with media, and your
+          submissions.
         </p>
 
         <div className="esi-beta-hub__tabs" role="tablist" aria-label="Beta sections">
-          {(
-            [
-              ["agreement", "Agreement"],
-              ["report", "Report"],
-              ["submissions", "My submissions"],
-            ] as const
-          ).map(([id, label]) => (
+          {tabs.map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -203,6 +375,20 @@ export function BetaHubClient() {
         </div>
 
         {error ? <p className="esi-beta-hub__error">{error}</p> : null}
+
+        {tab === "todos" ? (
+          <div className="esi-beta-hub__panel">{renderTodoList("tester", testerTodos)}</div>
+        ) : null}
+
+        {tab === "lead" && showLead ? (
+          <div className="esi-beta-hub__panel">
+            <p className="esi-echo-card__body">
+              Lead-oriented checklist: cohort check-ins, reviewing submissions, and running
+              sessions.
+            </p>
+            {renderTodoList("lead", leadTodos)}
+          </div>
+        ) : null}
 
         {tab === "agreement" ? (
           <div className="esi-beta-hub__panel">
@@ -240,7 +426,8 @@ export function BetaHubClient() {
                     checked={signAck}
                     onChange={(e) => setSignAck(e.target.checked)}
                   />
-                  I have read and agree to the Beta Program Agreement, Terms, and Privacy Policy.
+                  I have read and agree to the Beta Program Agreement, Terms, and Privacy
+                  Policy.
                 </label>
                 <div className="esi-echo-card__actions">
                   <button
@@ -264,6 +451,18 @@ export function BetaHubClient() {
                 Report submitted. Admins can see it in Beta / Issues.
               </p>
             ) : null}
+            <div className="esi-beta-hub__chips" aria-label="Quick report starters">
+              {BETA_REPORT_QUICK_CHIPS.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  className="esi-beta-hub__chip"
+                  onClick={() => applyChip(chip)}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
             <form className="esi-beta-hub__form" onSubmit={(e) => void submitReport(e)}>
               <label>
                 Title
@@ -277,8 +476,11 @@ export function BetaHubClient() {
               </label>
               <div className="esi-beta-hub__row">
                 <label>
-                  Product
-                  <select value={product} onChange={(e) => setProduct(e.target.value)}>
+                  Product area
+                  <select
+                    value={product}
+                    onChange={(e) => setProduct(e.target.value as IssueProduct)}
+                  >
                     {ISSUE_PRODUCTS.map((p) => (
                       <option key={p} value={p}>
                         {ISSUE_PRODUCT_LABELS[p]}
@@ -287,11 +489,14 @@ export function BetaHubClient() {
                   </select>
                 </label>
                 <label>
-                  Category
-                  <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                  Issue type
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as IssueCategory)}
+                  >
                     {ISSUE_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {ISSUE_CATEGORY_LABELS[c]}
                       </option>
                     ))}
                   </select>
@@ -310,7 +515,10 @@ export function BetaHubClient() {
                 </label>
                 <label>
                   Environment
-                  <select value={environment} onChange={(e) => setEnvironment(e.target.value)}>
+                  <select
+                    value={environment}
+                    onChange={(e) => setEnvironment(e.target.value)}
+                  >
                     {ISSUE_ENVIRONMENTS.map((env) => (
                       <option key={env} value={env}>
                         {env}
@@ -334,6 +542,8 @@ export function BetaHubClient() {
                   value={steps}
                   onChange={(e) => setSteps(e.target.value)}
                   rows={3}
+                  required
+                  minLength={3}
                   placeholder="1. … 2. … 3. …"
                 />
               </label>
@@ -352,6 +562,42 @@ export function BetaHubClient() {
                     value={actual}
                     onChange={(e) => setActual(e.target.value)}
                     rows={2}
+                  />
+                </label>
+              </div>
+              <div className="esi-beta-hub__row">
+                <label>
+                  Platform (Echo / Rhino / desktop)
+                  <input
+                    value={platform}
+                    onChange={(e) => setPlatform(e.target.value)}
+                    placeholder="e.g. Echo desktop, Rhino 8, web"
+                  />
+                </label>
+                <label>
+                  OS
+                  <input
+                    value={os}
+                    onChange={(e) => setOs(e.target.value)}
+                    placeholder="e.g. Windows 11"
+                  />
+                </label>
+              </div>
+              <div className="esi-beta-hub__row">
+                <label>
+                  App / plugin version
+                  <input
+                    value={appVersion}
+                    onChange={(e) => setAppVersion(e.target.value)}
+                    placeholder="Optional"
+                  />
+                </label>
+                <label>
+                  Route / screen
+                  <input
+                    value={routeOrScreen}
+                    onChange={(e) => setRouteOrScreen(e.target.value)}
+                    placeholder="e.g. /echo, Vault list"
                   />
                 </label>
               </div>
@@ -413,14 +659,25 @@ export function BetaHubClient() {
                       {ISSUE_STATUS_LABELS[issue.status as keyof typeof ISSUE_STATUS_LABELS] ??
                         issue.status}{" "}
                       ·{" "}
-                      {ISSUE_SEVERITY_LABELS[issue.severity as keyof typeof ISSUE_SEVERITY_LABELS] ??
-                        issue.severity}{" "}
+                      {ISSUE_SEVERITY_LABELS[
+                        issue.severity as keyof typeof ISSUE_SEVERITY_LABELS
+                      ] ?? issue.severity}{" "}
                       ·{" "}
-                      {ISSUE_PRODUCT_LABELS[issue.product as keyof typeof ISSUE_PRODUCT_LABELS] ??
-                        issue.product}{" "}
+                      {ISSUE_PRODUCT_LABELS[
+                        issue.product as keyof typeof ISSUE_PRODUCT_LABELS
+                      ] ?? issue.product}
+                      {issue.category
+                        ? ` · ${
+                            ISSUE_CATEGORY_LABELS[
+                              issue.category as keyof typeof ISSUE_CATEGORY_LABELS
+                            ] ?? issue.category
+                          }`
+                        : ""}{" "}
                       · {new Date(issue.created_at).toLocaleString()}
                       {issue.attachment_count
-                        ? ` · ${issue.attachment_count} file${issue.attachment_count === 1 ? "" : "s"}`
+                        ? ` · ${issue.attachment_count} file${
+                            issue.attachment_count === 1 ? "" : "s"
+                          }`
                         : ""}
                     </div>
                     {issue.summary ? (

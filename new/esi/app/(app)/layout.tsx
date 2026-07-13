@@ -8,6 +8,7 @@ import { redirectToAuth } from "@/lib/auth/redirect-to-auth";
 import { requestedAppPath } from "@/lib/auth/login-redirect";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
+import { canAccessBetaHub } from "@/lib/beta/hub-access";
 import { getBetaMembershipForUser } from "@/lib/beta/membership";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import packageJson from "../../package.json";
@@ -67,6 +68,16 @@ export default async function AppLayout({
   const planLabel = membership.plan_label;
   const isBetaEngineer = membership.is_beta_engineer;
 
+  let showBetaHub = isBetaEngineer || isAdmin;
+  if (user) {
+    try {
+      const hub = await canAccessBetaHub({ userId: user.id, email: user.email });
+      showBetaHub = hub.ok;
+    } catch {
+      // Keep membership-based rail when hub-access helpers fail mid-migration.
+    }
+  }
+
   return (
     <AppLayoutClient
       userDisplayName={displayName}
@@ -75,6 +86,7 @@ export default async function AppLayout({
       appVersion={packageJson.version}
       isAdmin={isAdmin}
       isBetaEngineer={isBetaEngineer}
+      showBetaHub={showBetaHub}
     >
       {children}
     </AppLayoutClient>

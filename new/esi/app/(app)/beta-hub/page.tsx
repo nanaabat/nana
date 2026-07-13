@@ -7,5 +7,5 @@ export default async function BetaHubPage() {
   if (!access.ok) {
     redirect("/workspace");
   }
-  return <BetaHubClient />;
+  return <BetaHubClient isLead={access.isLead} isStaff={access.isStaff} />;
 }

@@ -22,6 +22,7 @@ interface AppShellProps {
   chromeMode?: WorkspaceChromeMode;
   sectionTabs?: WorkspaceSectionTab[];
   sectionTabsLabel?: string;
+  showBetaHub?: boolean;
 }
 
 function isFolderChrome(mode: WorkspaceChromeMode): boolean {
@@ -49,6 +50,7 @@ export function AppShell({
   appVersion,
   isAdmin = false,
   isBetaEngineer = false,
+  showBetaHub = false,
   chromeMode = "standard",
   sectionTabs,
   sectionTabsLabel,
@@ -110,6 +112,7 @@ export function AppShell({
         appVersion={appVersion}
         isAdmin={isAdmin}
         isBetaEngineer={isBetaEngineer}
+        showBetaHub={showBetaHub}
       />
     );
   }
