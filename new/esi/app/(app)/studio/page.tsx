@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { StudioWorkspace } from "@/components/studio/StudioWorkspace";
 import { TimeMachineCockpit } from "@/components/studio/TimeMachineCockpit";
 import { useWorkspaceData } from "@/hooks/useWorkspaceData";
@@ -10,13 +12,24 @@ import type { PlanSlug } from "@/types/user";
 const MOCK_PLAN: PlanSlug = "free";
 
 export default function StudioPage() {
+  const searchParams = useSearchParams();
+  const vaultFromUrl = searchParams.get("vault")?.trim() || null;
+  const [selectedVaultId, setSelectedVaultId] = useState<string | null>(vaultFromUrl);
   const { projects } = useWorkspaceData();
-  const { profile, privateMoments, postMoment, deleteMoment } = useEsiProfile(projects);
+  const { privateMoments, postMoment, deleteMoment } = useEsiProfile(projects);
   const limits = planLimits[MOCK_PLAN];
+
+  useEffect(() => {
+    if (vaultFromUrl) setSelectedVaultId(vaultFromUrl);
+  }, [vaultFromUrl]);
 
   return (
     <div className="esi-studio-page">
-      <TimeMachineCockpit projects={projects} />
+      <TimeMachineCockpit
+        projects={projects}
+        selectedVaultId={selectedVaultId}
+        onSelectVault={setSelectedVaultId}
+      />
 
       <StudioWorkspace
         projects={projects}

@@ -214,16 +214,57 @@ public static class ConnectService
 
     internal static async Task EnsureGenesisAsync(OooHttpClient client, DocumentSession session, string projectId)
     {
+        var lookup = await client.TryGetProjectAsync(projectId).ConfigureAwait(false);
         GetProjectResponse project;
-        try
+
+        if (lookup.Project is not null)
         {
+            project = lookup.Project;
+        }
+        else if (lookup.Unauthorized)
+        {
+            throw new InvalidOperationException(
+                "OOO Core rejected auth for this vault — refresh via Echo Setup, then reconnect. "
+                + "Refusing to create an empty project (that would hide past History).");
+        }
+        else if (!string.IsNullOrWhiteSpace(lookup.TransportError))
+        {
+            throw new InvalidOperationException(
+                $"OOO could not reach Core ({lookup.TransportError}). "
+                + "Refusing to create an empty vault — try again when the network/Core is up.");
+        }
+        else if (lookup.NotFound)
+        {
+            var allowEmpty = string.Equals(
+                Environment.GetEnvironmentVariable("OOO_ALLOW_EMPTY_RECREATE"),
+                "1",
+                StringComparison.Ordinal);
+            if (!allowEmpty)
+            {
+                throw new InvalidOperationException(
+                    $"OOO vault '{projectId}' was not found on {client.BaseAddress.ToString().TrimEnd('/')}. "
+                    + "Refusing to start an empty timeline (that looks like lost History). "
+                    + "Confirm the same Core as when you recorded (ooo-esi-main vs ooo-esi-test), "
+                    + "or set OOO_ALLOW_EMPTY_RECREATE=1 once if Core disk was intentionally wiped.");
+            }
+
+            OooRevitApplication.Instance.LogInfo(
+                $"OOO: vault {projectId} missing — OOO_ALLOW_EMPTY_RECREATE=1, creating empty shell.");
+            var created = await client.CreateProjectAsync("revit-session", projectId).ConfigureAwait(false);
+            if (!string.Equals(created.ProjectId, projectId, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"OOO Core returned a different project id ({created.ProjectId}) than the file's vault "
+                    + $"({projectId}). Aborting to preserve History identity.");
+            }
+
             project = await client.GetProjectAsync(projectId).ConfigureAwait(false);
         }
-        catch
+        else
         {
-            var created = await client.CreateProjectAsync("revit-session", projectId).ConfigureAwait(false);
-            projectId = created.ProjectId;
-            project = await client.GetProjectAsync(projectId).ConfigureAwait(false);
+            throw new InvalidOperationException(
+                $"OOO could not load vault {projectId} (HTTP {(int?)lookup.StatusCode}). "
+                + "Refusing to create a replacement project.");
         }
 
         var head = project.Timelines.FirstOrDefault()?.Head;
