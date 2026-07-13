@@ -22,7 +22,7 @@ export const FREE_SIGNUP = {
   welcome: {
     title: "Claim your handle",
     lede: "This is your public II.I: how other designers find and follow your work on Esi.",
-    submit: "Open my portfolio",
+    submit: "Setup done",
     eyebrow: "II.I",
     publicHost: "iii",
   },
