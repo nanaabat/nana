@@ -1,0 +1,32 @@
+---
+description: ESI release train — staging → main → promote; p4x2q8 ≠ tryesi.com
+alwaysApply: true
+---
+
+# ESI release train
+
+Canonical detail: `new/esi/docs/SYSTEM_ARCHITECTURE.md`, `new/esi/docs/RELEASE_STAGES.md`.
+
+## Hosts
+
+| Host | When it updates | Never |
+|------|-----------------|------|
+| esi-test / m7k9n2 | Push `staging` | Point at ooo-esi-main |
+| p4x2q8 | Push/merge `main` | Treat as public tryesi.com |
+| tryesi.com | GitHub **Promote** workflow only | Alias from automatic main deploy |
+
+- Only `.github/workflows/esi-promote-to-production.yml` may `vercel alias` tryesi.com / www.
+- Do **not** add tryesi.com aliasing to main/esi-main deploy workflows.
+- OOO: esi-test web → `ooo-esi-test.onrender.com`; p4x2q8 + tryesi → `ooo-esi-main.onrender.com`.
+
+## Flow
+
+1. Feature branch → PR CI → merge `staging` → QA on esi-test.
+2. Merge `main` → verify on p4x2q8.
+3. Prod migrations applied manually when needed.
+4. Release owner runs Promote.
+5. Widen **feature rings** in Admin (separate from promote).
+
+Hotfix on `main`: immediately merge `main` back into `staging`.
+
+**Promote ≠ rings.** Promote moves the whole build; rings control audience per feature.
