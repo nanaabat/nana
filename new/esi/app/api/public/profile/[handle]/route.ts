@@ -7,6 +7,11 @@ import {
   toProfileApiResponse,
 } from "@/lib/db/profiles";
 import { getSocialCountsForUser } from "@/lib/db/social-edges";
+import {
+  filterPublicMoments,
+  filterPublicProfileFields,
+  publicPayloadLeaksPrivate,
+} from "@/lib/social/public-profile-filter";
 
 type RouteContext = { params: Promise<{ handle: string }> };
 
@@ -46,18 +51,37 @@ export async function GET(request: Request, context: RouteContext) {
       })),
     ]);
 
-    return jsonOk(request, {
-      profile: toProfileApiResponse(row).public,
-      moments,
+    // Never return owner-only vault / studio fields on this public route.
+    const profile = filterPublicProfileFields(
+      toProfileApiResponse(row).public as unknown as Record<string, unknown>,
+    );
+    const publicMoments = filterPublicMoments(
+      moments as unknown as Array<Record<string, unknown>>,
+    );
+
+    const payload = {
+      profile,
+      moments: publicMoments,
       publicProjects,
       socialCounts,
       socialLists: {
-        friends: "counts_only",
-        haters: "counts_only",
-        lovers: "counts_only",
-        following: "usernames_allowed",
+        friends: "counts_only" as const,
+        haters: "counts_only" as const,
+        lovers: "counts_only" as const,
+        following: "usernames_allowed" as const,
       },
-    });
+    };
+
+    const leaks = publicPayloadLeaksPrivate(payload);
+    if (leaks.length > 0) {
+      console.error("[public/profile] blocked private leak keys", leaks);
+      return jsonError(request, 500, {
+        code: "public_profile_sanitized",
+        message: "Could not load profile",
+      });
+    }
+
+    return jsonOk(request, payload);
   } catch (e) {
     return jsonError(request, 503, {
       code: "public_profile_failed",

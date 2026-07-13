@@ -86,6 +86,7 @@ export default async function PortfolioProfilePage() {
         pinnedProjectIds={row.pinned_project_ids ?? []}
         createHref="/portfolio/post"
         socialCounts={socialCounts}
+        viewerSignedIn
       />
     </PortfolioIi1Frame>
   );

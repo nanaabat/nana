@@ -20,6 +20,7 @@ type PublicProfileViewProps = {
   viewerFollowing?: boolean;
   viewerStance?: SocialStanceType | null;
   canRelate?: boolean;
+  viewerSignedIn?: boolean;
 };
 
 /** Every account (free or paid) gets the GitHub × Instagram hybrid profile. */
@@ -38,6 +39,7 @@ export function PublicProfileView({
   viewerFollowing,
   viewerStance,
   canRelate,
+  viewerSignedIn = false,
 }: PublicProfileViewProps) {
   return (
     <Ii1DesktopShell active={isOwner ? "profile" : "explore"}>
@@ -57,6 +59,7 @@ export function PublicProfileView({
         viewerFollowing={viewerFollowing}
         viewerStance={viewerStance}
         canRelate={canRelate}
+        viewerSignedIn={viewerSignedIn || isOwner}
       />
     </Ii1DesktopShell>
   );
