@@ -5,7 +5,7 @@ import { listFollowingUsers } from "@/lib/db/social-edges";
 
 type RouteContext = { params: Promise<{ handle: string }> };
 
-/** Following is the only social list that may reveal usernames. */
+/** Following may reveal usernames (outgoing follows). Followers: see /followers (no kind). */
 export async function GET(request: Request, context: RouteContext) {
   if (
     !assertPublicIntakeRateLimit({

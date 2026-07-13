@@ -4,8 +4,10 @@ import {
   type RelationMap,
 } from "@/lib/social/relationship-feed";
 import {
+  FOLLOWER_STANCE_TYPES,
   isSocialEdgeType,
   isSocialStanceType,
+  type FollowerUser,
   type FollowingUser,
   type SocialCounts,
   type SocialEdgeType,
@@ -14,16 +16,20 @@ import {
 } from "@/lib/social/relationship-types";
 
 function missing(message: string): boolean {
-  return /esi_social_edges|relation|does not exist/i.test(message);
+  return /esi_social_edges|esi_social_followers_public|relation|does not exist/i.test(message);
+}
+
+export function emptySocialCounts(): SocialCounts {
+  return { friends: 0, haters: 0, lovers: 0, followers: 0, following: 0 };
 }
 
 export async function getSocialCountsForUser(userId: string): Promise<SocialCounts> {
-  const empty: SocialCounts = { friends: 0, haters: 0, lovers: 0, following: 0 };
+  const empty = emptySocialCounts();
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return empty;
 
   try {
-    const [friends, haters, lovers, following] = await Promise.all([
+    const [friends, haters, lovers, following, followerRows] = await Promise.all([
       admin
         .from("esi_social_edges")
         .select("from_user_id", { count: "exact", head: true })
@@ -44,19 +50,30 @@ export async function getSocialCountsForUser(userId: string): Promise<SocialCoun
         .select("to_user_id", { count: "exact", head: true })
         .eq("from_user_id", userId)
         .eq("edge_type", "following"),
+      // Distinct people with any stance edge — never select edge_type for clients.
+      admin
+        .from("esi_social_edges")
+        .select("from_user_id")
+        .eq("to_user_id", userId)
+        .in("edge_type", [...FOLLOWER_STANCE_TYPES]),
     ]);
 
-    for (const res of [friends, haters, lovers, following]) {
+    for (const res of [friends, haters, lovers, following, followerRows]) {
       if (res.error) {
         if (missing(res.error.message)) return empty;
         throw new Error(res.error.message);
       }
     }
 
+    const followerIds = new Set(
+      (followerRows.data ?? []).map((row) => String(row.from_user_id)),
+    );
+
     return {
       friends: friends.count ?? 0,
       haters: haters.count ?? 0,
       lovers: lovers.count ?? 0,
+      followers: followerIds.size,
       following: following.count ?? 0,
     };
   } catch (err) {
@@ -65,7 +82,84 @@ export async function getSocialCountsForUser(userId: string): Promise<SocialCoun
   }
 }
 
-/** Following list is the only social list allowed to reveal usernames. */
+/**
+ * Public followers list: people who marked this user as friend|hater|lover.
+ * Returns identities only — never edge_type / kind.
+ */
+export async function listFollowerUsers(userId: string, limit = 100): Promise<FollowerUser[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+
+  // Prefer kind-free view when migration is applied; fall back to edges without selecting edge_type in the response.
+  let ids: string[] = [];
+  const fromView = await admin
+    .from("esi_social_followers_public")
+    .select("follower_user_id, first_marked_at")
+    .eq("profile_user_id", userId)
+    .order("first_marked_at", { ascending: false })
+    .limit(limit);
+
+  if (!fromView.error && fromView.data) {
+    ids = fromView.data.map((row) => String(row.follower_user_id));
+  } else {
+    if (fromView.error && !missing(fromView.error.message)) {
+      throw new Error(fromView.error.message);
+    }
+    const { data: edges, error } = await admin
+      .from("esi_social_edges")
+      .select("from_user_id, created_at")
+      .eq("to_user_id", userId)
+      .in("edge_type", [...FOLLOWER_STANCE_TYPES])
+      .order("created_at", { ascending: false })
+      .limit(limit * 3);
+
+    if (error) {
+      if (missing(error.message)) return [];
+      throw new Error(error.message);
+    }
+
+    const seen = new Set<string>();
+    for (const edge of edges ?? []) {
+      const id = String(edge.from_user_id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+      if (ids.length >= limit) break;
+    }
+  }
+
+  if (ids.length === 0) return [];
+
+  const { data: profiles, error: profileError } = await admin
+    .from("esi_profiles")
+    .select("user_id, handle, display_name, avatar_url")
+    .in("user_id", ids);
+
+  if (profileError) {
+    if (missing(profileError.message)) return [];
+    throw new Error(profileError.message);
+  }
+
+  const byId = new Map(
+    (profiles ?? []).map((p) => [
+      String(p.user_id),
+      {
+        handle: String(p.handle),
+        displayName: String(p.display_name),
+        avatarUrl: p.avatar_url != null ? String(p.avatar_url) : undefined,
+      } satisfies FollowerUser,
+    ]),
+  );
+
+  const out: FollowerUser[] = [];
+  for (const id of ids) {
+    const user = byId.get(id);
+    if (user) out.push(user);
+  }
+  return out;
+}
+
+/** Following list may reveal usernames (outgoing follows). */
 export async function listFollowingUsers(userId: string, limit = 100): Promise<FollowingUser[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
