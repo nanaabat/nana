@@ -49,6 +49,7 @@ export const AI_TRAINING_BOT_UA_PATTERNS = [
 export const CRAWLER_DISALLOW_PATHS = [
   "/api/",
   "/admin",
+  "/workspace",
   "/dashboard",
   "/studio",
   "/projects",

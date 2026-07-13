@@ -170,7 +170,10 @@ export async function GET(request: Request) {
 
         const destination =
           intent === "signup" &&
-          (next === "/dashboard" || next === "/welcome" || next === "/choose-plan")
+          (next === "/dashboard" ||
+            next === "/workspace" ||
+            next === "/welcome" ||
+            next === "/choose-plan")
             ? "/choose-plan"
             : next;
 

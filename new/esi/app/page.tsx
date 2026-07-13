@@ -51,7 +51,7 @@ export default async function LandingPage({ searchParams }: LandingPageProps) {
   const user = await getCurrentUser();
   const ooo = await getEffectiveOOOEntitlements(user?.id ?? null);
   const initialMe = user ? navUserPayloadFromUser(user, ooo) : null;
-  const primaryCtaHref = initialMe ? "/dashboard" : BEGIN_PATH;
+  const primaryCtaHref = initialMe ? "/workspace" : BEGIN_PATH;
   const primaryCtaLabel = initialMe ? landing.hero.ctaSignedIn : landing.hero.cta;
 
   const steps = [

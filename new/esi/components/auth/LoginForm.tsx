@@ -266,13 +266,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         <p className="esi-auth__hint esi-auth__hint--sm">
           Get these from your Supabase project dashboard → Settings → API.
         </p>
-        <Link href="/dashboard" className="esi-auth__demo-cta">
+        <Link href="/workspace" className="esi-auth__demo-cta">
           <Button variant="primary" className="esi-auth__submit w-full">
             Continue as demo
           </Button>
         </Link>
         <p className="esi-auth__hint esi-auth__hint--center">
-          Skip setup and test the dashboard (no real auth)
+          Skip setup and test the workspace (no real auth)
         </p>
       </div>
     );
@@ -318,7 +318,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
                 <code className="esi-auth__code">{callbackUrl ?? "…/auth/callback"}</code> to Redirect
                 URLs for this host.
               </p>
-              <Link href="/dashboard" className="block pt-1">
+              <Link href="/workspace" className="block pt-1">
                 <Button variant="secondary" className="w-full">
                   Continue as demo
                 </Button>
