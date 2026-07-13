@@ -21,8 +21,8 @@ export type FolderNavGroup = {
 
 type FolderRailProps = {
   ariaLabel: string;
-  /** Fallback when history cannot go back. */
-  backFallbackHref?: string;
+  /** Main product rail target. */
+  backHref?: string;
   backLabel?: string;
   groups: FolderNavGroup[];
   userName: string;
@@ -47,7 +47,7 @@ function itemActive(pathname: string, item: FolderNavItem): boolean {
  */
 export function FolderRail({
   ariaLabel,
-  backFallbackHref = "/workspace",
+  backHref = "/workspace",
   backLabel = "Back",
   groups,
   userName,
@@ -60,7 +60,7 @@ export function FolderRail({
   return (
     <aside className="esi-workspace__rail esi-workspace__rail--folder" aria-label={ariaLabel}>
       <div className="esi-workspace__rail-brand esi-workspace__rail-brand--back">
-        <RailBackLink fallbackHref={backFallbackHref} label={backLabel} />
+        <RailBackLink href={backHref} label={backLabel} />
       </div>
 
       <nav className="esi-workspace__rail-nav" aria-label={ariaLabel}>
