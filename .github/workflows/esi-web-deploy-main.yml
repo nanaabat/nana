@@ -98,7 +98,6 @@ jobs:
           EOF
 
       - name: Sync esi-main env vars to Vercel (auth + OOO + tryesi.com)
-        continue-on-error: true
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -154,10 +153,9 @@ jobs:
           echo "::notice::tryesi.com unchanged — run 'Promote to tryesi.com' after beta QA. Until then use p4x2q8 or esi-test."
 
       - name: Parity gate (esi-test vs beta)
-        continue-on-error: true
         env:
           PREVIEW_BASE: https://p4x2q8.tryesi.com
-        run: node scripts/promote-parity-check.mjs || echo "::warning::Parity mismatch — fix before promoting tryesi.com (npm run promote:check)"
+        run: node scripts/promote-parity-check.mjs
 
       - name: Smoke check (beta preview)
         env:
