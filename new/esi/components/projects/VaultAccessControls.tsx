@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Visibility, ProjectWithMeta } from "@/types/project";
+import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 
 type VaultAccessControlsProps = {
   project: ProjectWithMeta;
@@ -18,7 +19,7 @@ const OPTIONS: { value: Visibility; label: string; hint: string }[] = [
 export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsProps) {
   const [visibility, setVisibility] = useState<Visibility>(project.visibility);
   const [saving, setSaving] = useState(false);
-  const [forking, setForking] = useState(false);
+  const [forkOpen, setForkOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,32 +49,6 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
     }
   }
 
-  async function forkVault() {
-    setForking(true);
-    setError(null);
-    setMessage(null);
-    try {
-      const res = await fetch(`/api/projects/${project.id}/fork`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        project?: { id: string };
-      };
-      if (!res.ok || !data.project?.id) {
-        setError(data.error ?? "Could not fork vault");
-        return;
-      }
-      window.location.href = `/projects/${data.project.id}?forked=1`;
-    } catch {
-      setError("Could not fork vault");
-    } finally {
-      setForking(false);
-    }
-  }
-
   return (
     <div className="esi-vault-access">
       <div className="esi-vault-access__row">
@@ -97,15 +72,20 @@ export function VaultAccessControls({ project, onUpdated }: VaultAccessControlsP
         <button
           type="button"
           className="esi-vault-access__fork"
-          disabled={forking}
-          title="Create your own copy of this vault"
-          onClick={() => void forkVault()}
+          title="Create your own copy of this vault with OOO History"
+          onClick={() => setForkOpen(true)}
         >
-          {forking ? "Forking…" : "Fork vault"}
+          Fork vault
         </button>
       </div>
       {message ? <p className="esi-vault-access__msg">{message}</p> : null}
       {error ? <p className="esi-vault-access__err">{error}</p> : null}
+      <ForkVaultModal
+        open={forkOpen}
+        onClose={() => setForkOpen(false)}
+        parentProjectId={project.id}
+        parentTitle={project.title}
+      />
     </div>
   );
 }
