@@ -65,5 +65,6 @@ GitHub → **Promote to tryesi.com (production)** → Run workflow.
 
 ## Related
 
+- [`SYSTEM_ARCHITECTURE.md`](SYSTEM_ARCHITECTURE.md)
 - [`PRODUCTION_PREVIEW.md`](PRODUCTION_PREVIEW.md)
 - [`PROMOTE_TO_ESI_MAIN.md`](PROMOTE_TO_ESI_MAIN.md)
