@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
+import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
+import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
 import { Ii1SocialGraph } from "@/components/feed/Ii1SocialGraph";
 import { II1_DEMO_POSTS } from "@/lib/morpho/moment-to-ii1";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
@@ -21,7 +23,7 @@ import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
-type Tab = "feed" | "process" | "saved";
+type Tab = "feed" | "process" | "saved" | "messages";
 
 const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 
@@ -51,6 +53,8 @@ export type Ii1ProfileViewProps = {
   viewerStance?: SocialStanceType | null;
   /** Signed-in viewer who is not the owner can set edges. */
   canRelate?: boolean;
+  /** Viewer is authenticated (messages tab). */
+  viewerSignedIn?: boolean;
 };
 
 function Heatmap({
@@ -114,6 +118,7 @@ export function Ii1ProfileView({
   viewerFollowing = false,
   viewerStance = null,
   canRelate = false,
+  viewerSignedIn = false,
 }: Ii1ProfileViewProps) {
   const isSide = layout === "side";
   const router = useRouter();
@@ -136,6 +141,8 @@ export function Ii1ProfileView({
   const [activityLimit, setActivityLimit] = useState(4);
   const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set(initialSavedIds));
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set(initialLikedIds));
+  const [repostedIds, setRepostedIds] = useState<Set<string>>(() => new Set());
+  const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const yearOptions = useMemo(() => {
@@ -156,6 +163,34 @@ export function Ii1ProfileView({
   useEffect(() => {
     if (!yearOptions.includes(year)) setYear(yearOptions[0] ?? year);
   }, [yearOptions, year]);
+
+  useEffect(() => {
+    if (!viewerSignedIn && !isOwner) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/ii1/repost", { credentials: "include", cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = await res.json().catch(() => ({}));
+        const ids = Array.isArray(data.reposted) ? data.reposted.map(String) : [];
+        if (!cancelled) setRepostedIds(new Set(ids));
+      } catch {
+        // table may not exist yet
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [viewerSignedIn, isOwner]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hash = window.location.hash.replace(/^#/, "");
+    if (hash.startsWith("ii1-post-")) {
+      setExpandedPostId(hash.slice("ii1-post-".length));
+      setTab("feed");
+    }
+  }, []);
 
   const feedMoments = useMemo(
     () => buildPublicPortfolioFeed(moments, publicProjects),
@@ -183,15 +218,25 @@ export function Ii1ProfileView({
   }, [demo, feedMoments, profile]);
 
   const processPosts = useMemo(() => {
-    if (demo) return posts;
+    if (demo) {
+      return posts.filter((p) => p.process.length > 0 || p.id.includes("atelier") || p.id.includes("pavilion"));
+    }
     const behindIds = new Set(moments.filter((m) => m.kind === "behind").map((m) => m.id));
-    const filtered = posts.filter((p) => behindIds.has(p.id) || p.process.length > 1);
-    return filtered.length > 0 ? filtered : posts;
+    const filtered = posts.filter(
+      (p) => behindIds.has(p.id) || p.process.length > 1 || moments.some((m) => m.id === p.id && m.kind === "behind"),
+    );
+    // Process tab is boards / BTS — never fall back to the full posts grid.
+    return filtered;
   }, [demo, posts, moments]);
 
   const savedPosts = useMemo(
     () => posts.filter((p) => savedIds.has(p.id)),
     [posts, savedIds],
+  );
+
+  const expandedPost = useMemo(
+    () => posts.find((p) => p.id === expandedPostId) ?? processPosts.find((p) => p.id === expandedPostId) ?? null,
+    [posts, processPosts, expandedPostId],
   );
 
   const chronicle = useMemo(() => {
@@ -298,12 +343,61 @@ export function Ii1ProfileView({
         body: JSON.stringify({ kind, targetId, on }),
       });
       if (res.status === 401) {
-        setStatusMsg("Sign in to like and save");
+        setStatusMsg("Sign in to love and save");
         router.push(`/login?next=/u/${profile.handle}`);
       }
     } catch {
       setStatusMsg("Could not update");
     }
+  }
+
+  async function toggleRepost(targetId: string, on: boolean) {
+    const realId = targetId.startsWith("repost:") ? targetId.split(":").slice(2).join(":") : targetId;
+    setRepostedIds((prev) => {
+      const n = new Set(prev);
+      if (on) n.add(realId);
+      else n.delete(realId);
+      return n;
+    });
+    try {
+      const res = await fetch("/api/ii1/repost", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetId: realId, on }),
+      });
+      if (res.status === 401) {
+        setStatusMsg("Sign in to repost");
+        router.push(`/login?next=/u/${profile.handle}`);
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setStatusMsg(data?.message || "Could not repost");
+        setRepostedIds((prev) => {
+          const n = new Set(prev);
+          if (on) n.delete(realId);
+          else n.add(realId);
+          return n;
+        });
+        return;
+      }
+      setStatusMsg(on ? "Reposted to your feed" : "Repost removed");
+    } catch {
+      setStatusMsg("Could not repost");
+    }
+  }
+
+  function engagementProps(postId: string) {
+    const realId = postId.startsWith("repost:") ? postId.split(":").slice(2).join(":") : postId;
+    return {
+      liked: likedIds.has(postId) || likedIds.has(realId),
+      saved: savedIds.has(postId) || savedIds.has(realId),
+      reposted: repostedIds.has(realId),
+      onLike: (on: boolean) => void toggleEngagement("like", realId, on),
+      onSave: (on: boolean) => void toggleEngagement("save", realId, on),
+      onRepost: (on: boolean) => void toggleRepost(realId, on),
+    };
   }
 
   const visibleActivity = chronicle.activity.slice(0, activityLimit);
@@ -420,45 +514,54 @@ export function Ii1ProfileView({
 
   const pinsGrid = (
     <div className="ii1-pins__grid">
-      {pins.map((pin) => (
-        <article key={pin.id} className="ii1-pin-card">
-          <div className="ii1-pin-card__top">
-            <span className="ii1-pin-card__icon" aria-hidden>
-              ▤
-            </span>
-            <h3 className="ii1-pin-card__name">{pin.name}</h3>
-            <span className="ii1-pin-card__vis">Public</span>
-            {isOwner ? (
-              <button
-                type="button"
-                className="ii1-pin-card__more"
-                aria-label={`Unpin ${pin.name}`}
-                onClick={() => {
-                  const remaining =
-                    pinIds.length > 0
-                      ? pinIds.filter((id) => id !== pin.id)
-                      : publicProjects.filter((p) => p.id !== pin.id).map((p) => p.id);
-                  void savePins(remaining);
-                }}
-              >
-                ···
-              </button>
-            ) : (
-              <span className="ii1-pin-card__more" aria-hidden>
-                ···
+      {pins.map((pin) => {
+        const chronographHref = pin.href ?? `/projects/${pin.id}#chronicle`;
+        return (
+          <article key={pin.id} className="ii1-pin-card">
+            <div className="ii1-pin-card__top">
+              <span className="ii1-pin-card__icon" aria-hidden>
+                ▤
               </span>
-            )}
-          </div>
-          <p className="ii1-pin-card__desc">{pin.description}</p>
-          <div className="ii1-pin-card__meta">
-            <span>
-              <i style={{ background: pin.accent }} />
-              {pin.kind}
-            </span>
-            <span>★ {pin.meta}</span>
-          </div>
-        </article>
-      ))}
+              <h3 className="ii1-pin-card__name">
+                <Link href={chronographHref} className="ii1-pin-card__link">
+                  {pin.name}
+                </Link>
+              </h3>
+              <span className="ii1-pin-card__vis">Public</span>
+              {isOwner ? (
+                <button
+                  type="button"
+                  className="ii1-pin-card__more"
+                  aria-label={`Unpin ${pin.name}`}
+                  onClick={() => {
+                    const remaining =
+                      pinIds.length > 0
+                        ? pinIds.filter((id) => id !== pin.id)
+                        : publicProjects.filter((p) => p.id !== pin.id).map((p) => p.id);
+                    void savePins(remaining);
+                  }}
+                >
+                  ···
+                </button>
+              ) : (
+                <span className="ii1-pin-card__more" aria-hidden>
+                  ···
+                </span>
+              )}
+            </div>
+            <p className="ii1-pin-card__desc">{pin.description}</p>
+            <div className="ii1-pin-card__meta">
+              <span>
+                <i style={{ background: pin.accent }} />
+                {pin.kind}
+              </span>
+              <Link href={chronographHref} className="ii1-pin-card__tm">
+                Time machine
+              </Link>
+            </div>
+          </article>
+        );
+      })}
       {pins.length === 0 ? <p className="ii1-profile__empty">No pinned projects yet.</p> : null}
     </div>
   );
@@ -487,9 +590,10 @@ export function Ii1ProfileView({
     <div className="ii1-profile__tabs" role="tablist" aria-label="Profile sections">
       {(
         [
-          ["feed", "Feed"],
+          ["feed", "Posts"],
           ["process", "Process"],
           ["saved", "Saved"],
+          ["messages", "Messages"],
         ] as const
       ).map(([id, label]) => (
         <button
@@ -507,64 +611,97 @@ export function Ii1ProfileView({
   );
 
   const stream = (
-    <div className={isSide ? "ii1-profile__ig" : "ii1-profile__stream"} role="list">
-      {tab === "feed" &&
-        posts.map((post) => (
-          <div key={post.id} id={`ii1-post-${post.id}`}>
-            <Ii1PostCard
-              post={post}
-              feedContext="profile"
-              profileHandle={profile.handle}
-              liked={likedIds.has(post.id)}
-              saved={savedIds.has(post.id)}
-              onLike={(on) => void toggleEngagement("like", post.id, on)}
-              onSave={(on) => void toggleEngagement("save", post.id, on)}
-            />
-          </div>
-        ))}
-      {tab === "process" &&
-        (processPosts.length > 0 ? (
-          processPosts.map((post) => (
-            <div key={post.id}>
+    <div
+      className={
+        tab === "feed"
+          ? "ii1-profile__grid-wrap"
+          : isSide
+            ? "ii1-profile__ig"
+            : "ii1-profile__stream"
+      }
+    >
+      {tab === "feed" ? (
+        <>
+          <Ii1PostGrid
+            posts={posts}
+            onOpen={(id) => setExpandedPostId(id)}
+            empty={
+              <p className="ii1-profile__empty">
+                No public posts yet.{" "}
+                {isOwner ? <Link href={createHref}>Share your first process.</Link> : null}
+              </p>
+            }
+          />
+          {expandedPost ? (
+            <div className="ii1-profile__expand" id={`ii1-post-${expandedPost.id}`}>
+              <div className="ii1-profile__expand-bar">
+                <p className="ii1-profile__expand-label">Post</p>
+                <button
+                  type="button"
+                  className="ii1-profile__btn"
+                  onClick={() => setExpandedPostId(null)}
+                >
+                  Close
+                </button>
+              </div>
               <Ii1PostCard
-                post={post}
+                post={expandedPost}
                 feedContext="profile"
                 profileHandle={profile.handle}
-                liked={likedIds.has(post.id)}
-                saved={savedIds.has(post.id)}
-                onLike={(on) => void toggleEngagement("like", post.id, on)}
-                onSave={(on) => void toggleEngagement("save", post.id, on)}
+                {...engagementProps(expandedPost.id)}
               />
             </div>
-          ))
+          ) : null}
+        </>
+      ) : null}
+
+      {tab === "process" ? (
+        processPosts.length > 0 ? (
+          <div className={isSide ? "ii1-profile__ig" : "ii1-profile__stream"} role="list">
+            {processPosts.map((post) => (
+              <div key={post.id}>
+                <Ii1PostCard
+                  post={post}
+                  feedContext="profile"
+                  profileHandle={profile.handle}
+                  {...engagementProps(post.id)}
+                />
+              </div>
+            ))}
+          </div>
         ) : (
           <p className="ii1-profile__empty">
-            Process boards appear here. Publish behind-the-scenes moments.
+            Process boards appear here. Publish behind-the-scenes moments with kind Behind.
           </p>
-        ))}
-      {tab === "saved" &&
-        (savedPosts.length > 0 ? (
-          savedPosts.map((post) => (
-            <div key={post.id}>
-              <Ii1PostCard
-                post={post}
-                feedContext="profile"
-                profileHandle={profile.handle}
-                liked={likedIds.has(post.id)}
-                saved
-                onLike={(on) => void toggleEngagement("like", post.id, on)}
-                onSave={(on) => void toggleEngagement("save", post.id, on)}
-              />
-            </div>
-          ))
+        )
+      ) : null}
+
+      {tab === "saved" ? (
+        savedPosts.length > 0 ? (
+          <div className={isSide ? "ii1-profile__ig" : "ii1-profile__stream"} role="list">
+            {savedPosts.map((post) => (
+              <div key={post.id}>
+                <Ii1PostCard
+                  post={post}
+                  feedContext="profile"
+                  profileHandle={profile.handle}
+                  {...engagementProps(post.id)}
+                  saved
+                />
+              </div>
+            ))}
+          </div>
         ) : (
           <p className="ii1-profile__empty">Saved posts appear here. Tap the bookmark on any post.</p>
-        ))}
-      {tab === "feed" && posts.length === 0 ? (
-        <p className="ii1-profile__empty">
-          No public posts yet.{" "}
-          {isOwner ? <Link href={createHref}>Share your first process.</Link> : null}
-        </p>
+        )
+      ) : null}
+
+      {tab === "messages" ? (
+        <Ii1ProfileMessages
+          peerHandle={isOwner ? undefined : profile.handle}
+          isOwner={isOwner || demo}
+          viewerSignedIn={viewerSignedIn || isOwner || demo}
+        />
       ) : null}
     </div>
   );
@@ -693,9 +830,18 @@ export function Ii1ProfileView({
                     </button>
                   </>
                 ) : (
-                  <Link href="/begin" className="ii1-profile__btn ii1-profile__btn--primary">
-                    Begin with Esi
-                  </Link>
+                  <>
+                    <button
+                      type="button"
+                      className="ii1-profile__btn ii1-profile__btn--primary"
+                      onClick={() => setTab("messages")}
+                    >
+                      Message
+                    </button>
+                    <Link href="/begin" className="ii1-profile__btn">
+                      Begin with Esi
+                    </Link>
+                  </>
                 )}
               </div>
             </>

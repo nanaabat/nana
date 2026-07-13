@@ -88,9 +88,15 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       caption: caption || moment.projectTitle || "Chronicle",
       createdAt: moment.createdAt,
       author: moment.author,
-      href: moment.projectId ? `/projects/${moment.projectId}` : undefined,
+      href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
       viewerRelation: moment.viewerRelation,
       feedLens: moment.feedLens,
+      repostOf: moment.repostOfTargetId
+        ? {
+            targetId: moment.repostOfTargetId,
+            originalHandle: moment.originalAuthorHandle,
+          }
+        : undefined,
     };
   }
 
@@ -108,9 +114,15 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     caption: moment.caption,
     createdAt: moment.createdAt,
     author: moment.author,
-    href: moment.projectId ? `/projects/${moment.projectId}` : undefined,
+    href: moment.projectId ? `/projects/${moment.projectId}#chronicle` : undefined,
     viewerRelation: moment.viewerRelation,
     feedLens: moment.feedLens,
+    repostOf: moment.repostOfTargetId
+      ? {
+          targetId: moment.repostOfTargetId,
+          originalHandle: moment.originalAuthorHandle,
+        }
+      : undefined,
   };
 }
 

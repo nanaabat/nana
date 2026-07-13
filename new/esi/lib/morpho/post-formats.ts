@@ -55,6 +55,11 @@ export type Ii1Post = {
   /** Viewer↔author relationship for relationship-aware Explore feed. */
   viewerRelation?: Ii1ViewerRelation;
   feedLens?: "counterview" | "devoted" | "circle" | null;
+  /** When set, this card is a reshare of another public moment. */
+  repostOf?: {
+    targetId: string;
+    originalHandle?: string;
+  };
 };
 
 export const II1_ASPECT_RATIO: Record<Ii1Aspect, string> = {

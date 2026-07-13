@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
+import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
@@ -19,8 +20,10 @@ type Props = {
   onDelete?: (id: string) => void;
   liked?: boolean;
   saved?: boolean;
+  reposted?: boolean;
   onLike?: (on: boolean) => void;
   onSave?: (on: boolean) => void;
+  onRepost?: (on: boolean) => void;
 };
 
 function relativeWhen(iso: string): string {
@@ -87,6 +90,27 @@ function ShareIcon() {
   );
 }
 
+function RepostIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M17 1v4H7a4 4 0 0 0-4 4v2M7 23v-4h10a4 4 0 0 0 4-4v-2"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m17 1 3 3-3 3M7 23l-3-3 3-3"
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function SaveIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -122,14 +146,18 @@ export function Ii1PostCard({
   onDelete,
   liked: likedProp,
   saved: savedProp,
+  reposted: repostedProp,
   onLike,
   onSave,
+  onRepost,
 }: Props) {
   const stamps = post.process;
   const [stepIndex, setStepIndex] = useState(() => Math.max(0, stamps.length - 1));
   const [optionIndex, setOptionIndex] = useState(0);
   const [liked, setLiked] = useState(Boolean(likedProp));
   const [saved, setSaved] = useState(Boolean(savedProp));
+  const [reposted, setReposted] = useState(Boolean(repostedProp));
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     if (likedProp != null) setLiked(likedProp);
@@ -138,6 +166,10 @@ export function Ii1PostCard({
   useEffect(() => {
     if (savedProp != null) setSaved(savedProp);
   }, [savedProp]);
+
+  useEffect(() => {
+    if (repostedProp != null) setReposted(repostedProp);
+  }, [repostedProp]);
 
   const safeStep = Math.min(stepIndex, Math.max(0, stamps.length - 1));
   const activeStamp = stamps[safeStep];
@@ -161,15 +193,6 @@ export function Ii1PostCard({
   function selectOption(index: number) {
     if (options.length === 0) return;
     setOptionIndex(Math.max(0, Math.min(options.length - 1, index)));
-  }
-
-  async function copyShare() {
-    if (!handle || typeof window === "undefined") return;
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}/u/${handle}#ii1-post-${post.id}`);
-    } catch {
-      // ignore
-    }
   }
 
   async function leaveComment() {
@@ -324,7 +347,8 @@ export function Ii1PostCard({
             type="button"
             className={`ii1-post__action${liked ? " is-on" : ""}`}
             aria-pressed={liked}
-            aria-label="Like"
+            aria-label="Love"
+            title="Love"
             onClick={() => {
               const next = !liked;
               setLiked(next);
@@ -343,9 +367,26 @@ export function Ii1PostCard({
           </button>
           <button
             type="button"
+            className={`ii1-post__action${reposted ? " is-on" : ""}`}
+            aria-pressed={reposted}
+            aria-label="Repost"
+            title="Repost"
+            disabled={Boolean(post.repostOf) || post.id.startsWith("ii1-demo-")}
+            onClick={() => {
+              if (post.repostOf || post.id.startsWith("ii1-demo-")) return;
+              const next = !reposted;
+              setReposted(next);
+              onRepost?.(next);
+            }}
+          >
+            <RepostIcon />
+          </button>
+          <button
+            type="button"
             className="ii1-post__action"
             aria-label="Share"
-            onClick={() => void copyShare()}
+            title="Share"
+            onClick={() => setShareOpen(true)}
           >
             <ShareIcon />
           </button>
@@ -365,10 +406,35 @@ export function Ii1PostCard({
         </button>
       </div>
 
+      {post.repostOf ? (
+        <p className="ii1-post__repost-label">
+          Reposted
+          {post.repostOf.originalHandle ? (
+            <>
+              {" "}
+              from{" "}
+              <Link href={`/u/${post.repostOf.originalHandle}`}>
+                @{post.repostOf.originalHandle}
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+
       {post.caption ? (
         <p className="ii1-post__caption">
           {handle ? <strong>@{handle}</strong> : null} {post.caption}
         </p>
+      ) : null}
+
+      {handle ? (
+        <Ii1ShareMenu
+          handle={handle}
+          postId={post.repostOf?.targetId ?? post.id}
+          caption={post.caption}
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+        />
       ) : null}
 
       {hasProcess ? (
