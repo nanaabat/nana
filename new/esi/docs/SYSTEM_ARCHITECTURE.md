@@ -13,6 +13,8 @@ Canonical operating model for ESI web, OOO/Echo Core, and growth surfaces. Compa
 | **Desktop / plugins** | Host installers; versioned against EchoSetup |
 | **Growth / social** | Careers, beta join, contact-sales, OG/share metadata — same release train |
 
+Link previews: `lib/seo/site-metadata.ts` (`buildPageMetadata`). Main/promote smoke: `scripts/smoke-growth-metadata.mjs` (asserts OG/Twitter tags; never posts to social networks).
+
 **“Models”** means both product pages (Echo / Orwrd / Inum / Mist) **and** OOO/Echo engine work. Prefer feature rings for user-visible model surfaces.
 
 ---
@@ -121,8 +123,8 @@ Field owners QA their surface on esi-test; only release owners promote tryesi.co
 |----------|---------|
 | `esi-pr-checks.yml` | PR hard-fail: typecheck, tests, migration names |
 | Staging / esi-test deploy | Env sync hard-fail; migrations when configured |
-| Main / esi-main deploy | Env sync + parity hard-fail; aliases p4x2q8 path only |
-| `esi-promote-to-production.yml` | Manual: parity → alias tryesi.com → smoke |
+| Main / esi-main deploy | Env sync + parity hard-fail; aliases p4x2q8 path only; growth OG smoke |
+| `esi-promote-to-production.yml` | Manual: parity → alias tryesi.com → smoke (incl. growth OG) |
 
 OOO Render/Fly deploys stay per-tier: validate on **ooo-esi-test** before rolling **ooo-esi-main**.
 
