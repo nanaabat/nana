@@ -86,7 +86,9 @@ flowchart TB
 
 Shared components: `Ii1ProfileView`, `Ii1PostCard` / `Ii1PostGrid`, `Ii1ShareMenu`, `Ii1ProfileMessages`, `Ii1SocialGraph`.
 
-Tabs on profile: **Posts** (grid) · **Process** (multi-stamp boards) · **Saved** · **Messages**.
+Tabs on profile: **Posts** (grid) · **Process** (relation-aware) · **Saved** (owner-only) · **Messages** (owner-only).
+
+**Privacy:** Saved and Messages tabs are visible only to the profile owner. Viewers may still send a DM via the Message CTA (composer), but must never see the owner's inbox or Saved tab. APIs: `GET /api/social/[handle]/saved` and `GET /api/social/[handle]/messages` return **401** (anon) / **403** (non-owner).
 
 ---
 
@@ -149,7 +151,8 @@ esi_moment_process_options
 | `esi_profile_likes` | Post “love” (viewer → target_id) | Owner-only RLS; no public counts |
 | `esi_profile_saves` | Saved tab bookmarks | Owner-only |
 | `esi_profile_reposts` | Reshare edge | Own select RLS; explore merge via service role |
-| `esi_social_edges` | `following` / `friend` / `hater` / `lover` person→person | Counts public; **only following lists usernames**; friend/hater/lover lists 403 |
+| `esi_social_edges` | `following` / `friend` / `hater` / `lover` person→person | Counts public; **followers** = distinct incoming friend\|hater\|lover (usernames public, **no kind**); **following** usernames public; friend/hater/lover member lists 403 |
+| `esi_social_followers_public` | View: distinct followers without `edge_type` | Public list source — never leaks H/L/F bucket |
 
 ### 3.4 DMs (shipped)
 
@@ -165,11 +168,37 @@ Participant-only. App logic uses service role with explicit participant asserts 
 | Allowed on public APIs / `/u/*` | Never on public |
 |--------------------------------|-----------------|
 | Handle, display name, bio, tagline, avatar, public pulse (if enabled) | `studio_note`, vault defaults, private moments |
-| Public moments (+ their process stamps) | DM bodies, thread lists |
-| Social **counts**; following **usernames** | Friend / hater / lover **member lists** |
+| Public moments (+ process stamps shaped by viewer relation) | DM bodies, thread lists, **Saved** ids of other users |
+| Social **counts** (incl. followers); following + **followers** **usernames** (no kind) | Friend / hater / lover **member lists**; Messages / Saved tabs |
 | Public projects feed slice | Dashboard prefs, likes/saves sets of other users |
 
 Gate: `lib/social/public-profile-filter.ts` + leak detect on `/api/public/profile/[handle]`.
+
+### 3.6 Followers = Lovers + Friends + Haters
+
+**Followers** is the public aggregate of people who have marked you with any stance edge (`lover` OR `friend` OR `hater`). It is **not** a fourth edge type stored in the DB.
+
+| Surface | Behavior |
+|---------|----------|
+| Count | `followers` = distinct `from_user_id` with incoming stance |
+| List | `GET /api/social/[handle]/followers` → `{ handle, displayName, avatarUrl? }[]` — **never** `edge_type` / kind |
+| Friends / Haters / Lovers | Counts only; `GET .../members/{kind}` → **403** |
+| Following | Outgoing follows; usernames allowed (unchanged) |
+
+SQL contract: view `esi_social_followers_public` (`profile_user_id`, `follower_user_id`, `first_marked_at`) — no `edge_type` column. Apply migration on prod Supabase (`etboiirlkvsrlfgwwsaj`) before relying on the view; app falls back to edges query that still omits kind from the JSON response.
+
+### 3.7 Relationship-aware feed matrix
+
+When the signed-in viewer has a stance toward an author, Explore and profile shape that author's content:
+
+| Viewer → Author | Feed from that author |
+|-----------------|------------------------|
+| **Lover** | Full public posts + **full** process boards (`full_process` / devoted lens) |
+| **Friend** | Public posts + **light** process (first stamp teaser) (`light_process` / circle lens) |
+| **Hater** | Sparse / muted — **posts only**, process stripped (`posts_only` / counterview lens) |
+| **None / following-only / public** | Standard public posts; no owner-only tabs; Process tab hidden for non-owners |
+
+Implementation: `lib/social/relationship-feed.ts` (`relationFeedTier`, `applyRelationLensToPost`, `shapeExploreFeedForViewer`) wired from `lib/db/explore-feed.ts` and `Ii1ProfileView` / `PortfolioFeed`.
 
 ---
 
@@ -306,9 +335,11 @@ Instagram Content Publishing API can publish **feed/reels** for **Business/Creat
 1. **Public profile ≠ dashboard.** `/api/public/*` and `/u/[handle]` never return studio notes, prefs, DM threads, or private moments.
 2. **IDOR:** Every DM/moment mutation checks `auth.uid()` ownership or thread participation **in application code** even when using service role.
 3. **RLS:** Enabled on all social tables; service role is a deliberate server escape hatch, not a client capability.
-4. **Social list privacy:** friend / hater / lover member lists return **403**; only counts are public.
-5. **Rate limit** public profile reads.
-6. **Leak detector** rejects public payloads containing private keys.
+4. **Social list privacy:** friend / hater / lover member lists return **403**; followers list is public **without kind**; following lists usernames.
+5. **Owner-only tabs:** Saved and Messages profile surfaces + `/api/social/[handle]/saved|messages` are **401/403** for non-owners.
+6. **Rate limit** public profile reads.
+7. **Leak detector** rejects public payloads containing private keys.
+8. **Followers API** must never return `edge_type`, `kind`, or H/L/F labels.
 
 ### Threats explicitly rejected
 
@@ -338,7 +369,8 @@ Instagram Content Publishing API can publish **feed/reels** for **Business/Creat
 ### Migrations
 
 1. Apply `esi_moment_process_stamps` + `esi_moment_process_options` (+ RLS) on **test** then **main** Supabase before relying on Process tab in prod.
-2. Prod project reminder: `etboiirlkvsrlfgwwsaj` — run SQL manually if CI does not auto-apply (see `docs/supabase-migrations-before-release.md`).
+2. Apply `esi_social_followers_public` view (+ followers index) on **test** then **main** before relying on the followers view path (app has edges fallback).
+3. Prod project reminder: `etboiirlkvsrlfgwwsaj` — run SQL manually if CI does not auto-apply (see `docs/supabase-migrations-before-release.md`).
 
 ### Compatibility
 
@@ -381,7 +413,9 @@ Instagram Content Publishing API can publish **feed/reels** for **Business/Creat
 | DMs | `lib/db/esi-dms.ts`, `app/api/messages/**` |
 | DM notify | `lib/social/dm-notify.ts` (new), wired from messages route `after()` |
 | Public filter | `lib/social/public-profile-filter.ts` |
-| Edges | `lib/db/social-edges.ts`, `lib/social/relationship-feed.ts` |
+| Edges | `lib/db/social-edges.ts`, `lib/social/relationship-feed.ts`, `lib/social/relationship-types.ts` |
+| Followers | `GET /api/social/[handle]/followers`, view `esi_social_followers_public` |
+| Owner privacy | `GET /api/social/[handle]/saved`, `GET /api/social/[handle]/messages` |
 | Promote | `.github/workflows/esi-promote-to-production.yml` |
 
 ---

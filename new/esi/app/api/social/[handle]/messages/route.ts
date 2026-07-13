@@ -1,0 +1,48 @@
+import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { getCurrentUser } from "@/lib/auth/session";
+import { listDmThreadsForUser } from "@/lib/db/esi-dms";
+import { getProfileByHandle } from "@/lib/db/profiles";
+
+type RouteContext = { params: Promise<{ handle: string }> };
+
+/**
+ * Messages inbox tab is owner-only.
+ * Non-owners must not read another user's thread list via this profile-scoped route.
+ * Starting a DM with someone uses POST /api/messages { handle } instead.
+ */
+export async function GET(request: Request, context: RouteContext) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return jsonError(request, 401, {
+      code: "unauthorized",
+      message: "Sign in to view your messages",
+    });
+  }
+
+  const { handle } = await context.params;
+  if (!handle?.trim()) {
+    return jsonError(request, 400, { code: "handle_required", message: "Handle required" });
+  }
+
+  try {
+    const row = await getProfileByHandle(handle);
+    if (!row) {
+      return jsonError(request, 404, { code: "not_found", message: "Profile not found" });
+    }
+
+    if (row.user_id !== user.id) {
+      return jsonError(request, 403, {
+        code: "messages_private",
+        message: "Messages are private to the profile owner",
+      });
+    }
+
+    const threads = await listDmThreadsForUser(user.id);
+    return jsonOk(request, { handle: row.handle, threads });
+  } catch (e) {
+    return jsonError(request, 503, {
+      code: "messages_failed",
+      message: e instanceof Error ? e.message : "Could not load messages",
+    });
+  }
+}

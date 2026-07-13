@@ -11,7 +11,7 @@ import {
   listPublicMomentsForUser,
   listPublicProjectsForUser,
 } from "@/lib/db/profiles";
-import { getSocialCountsForUser } from "@/lib/db/social-edges";
+import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
 
 export const dynamic = "force-dynamic";
 
@@ -50,12 +50,7 @@ export default async function PortfolioProfilePage() {
       getPublicPulseSummary(row.user_id).catch(() => null),
       listSavedIds(user.id).catch(() => [] as string[]),
       listLikedIds(user.id).catch(() => [] as string[]),
-      getSocialCountsForUser(row.user_id).catch(() => ({
-        friends: 0,
-        haters: 0,
-        lovers: 0,
-        following: 0,
-      })),
+      getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
     ]);
 
   return (
