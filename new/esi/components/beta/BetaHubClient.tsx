@@ -209,7 +209,11 @@ export function BetaHubClient({
 
   async function submitReport(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSubmit || busy) return;
+    if (busy) return;
+    if (!canSubmit) {
+      setError(submitBlockedReason || "Fill title and steps before submitting.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -217,13 +221,13 @@ export function BetaHubClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title,
+          title: title.trim(),
           product,
           category,
           severity,
           environment,
           summary,
-          stepsToReproduce: steps,
+          stepsToReproduce: steps.trim(),
           expected,
           actual,
           sentiment: sentiment || undefined,
@@ -236,11 +240,21 @@ export function BetaHubClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not submit report");
+        setError(
+          typeof data.error === "string" && data.error
+            ? data.error
+            : `Could not submit report (${res.status}). Try again.`,
+        );
         return;
       }
       const issueId = data.issue?.id as string | undefined;
-      if (issueId && files?.length) {
+      if (!issueId) {
+        setError("Report may have saved, but no issue id was returned. Check My submissions.");
+        await load();
+        setTab("submissions");
+        return;
+      }
+      if (files?.length) {
         for (const file of Array.from(files).slice(0, 8)) {
           const form = new FormData();
           form.append("file", file);
@@ -257,6 +271,26 @@ export function BetaHubClient({
           }
         }
       }
+      // Optimistic: show the new row immediately even if reload is slow.
+      if (data.issue) {
+        setIssues((prev) => {
+          if (prev.some((i) => i.id === issueId)) return prev;
+          return [
+            {
+              id: issueId,
+              title: data.issue.title ?? title.trim(),
+              status: data.issue.status ?? "open",
+              severity: data.issue.severity ?? severity,
+              product: data.issue.product ?? product,
+              category: data.issue.category ?? category,
+              created_at: data.issue.created_at ?? new Date().toISOString(),
+              summary: data.issue.summary ?? (summary || null),
+              attachment_count: files?.length ?? 0,
+            },
+            ...prev,
+          ];
+        });
+      }
       setReportDone(true);
       setTitle("");
       setSummary("");
@@ -272,6 +306,10 @@ export function BetaHubClient({
       setFiles(null);
       await load();
       setTab("submissions");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Network error — could not submit report",
+      );
     } finally {
       setBusy(false);
     }
@@ -649,14 +687,19 @@ export function BetaHubClient({
                 Images ≤ 8 MB, videos ≤ 40 MB, PDF ≤ 12 MB. Up to 8 files.
               </p>
               {submitBlockedReason ? (
-                <p className="esi-beta-hub__hint">{submitBlockedReason}</p>
-              ) : null}
+                <p className="esi-beta-hub__hint" role="status">
+                  {submitBlockedReason}
+                </p>
+              ) : (
+                <p className="esi-beta-hub__hint">Ready to submit.</p>
+              )}
               <div className="esi-echo-card__actions">
                 <button
                   type="submit"
-                  className="esi-echo-card__link-btn"
-                  disabled={!canSubmit || busy}
-                  title={submitBlockedReason ?? undefined}
+                  className="esi-beta-hub__submit"
+                  disabled={busy}
+                  aria-disabled={!canSubmit || busy}
+                  title={submitBlockedReason ?? "Submit report"}
                 >
                   {busy ? "Submitting…" : "Submit report"}
                 </button>
