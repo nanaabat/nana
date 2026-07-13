@@ -81,7 +81,7 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
               href: "/portfolio/profile",
               label: "Profile",
               hint: "Your II.I public profile",
-              isActive: (p) => p === "/portfolio/profile" || p.startsWith("/u/"),
+              isActive: (p) => p === "/portfolio/profile" || p.startsWith("/portfolio/profile/"),
             },
             {
               href: "/portfolio/post",
