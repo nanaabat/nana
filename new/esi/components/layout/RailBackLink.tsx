@@ -1,11 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import type { MouseEvent } from "react";
+import Link from "next/link";
 
 type RailBackLinkProps = {
-  /** Used when history cannot go back (e.g. deep link). */
-  fallbackHref?: string;
+  /** Always the main product rail. */
+  href?: string;
   label?: string;
 };
 
@@ -23,28 +22,17 @@ function BackIcon() {
   );
 }
 
-/** History back; falls back to a safe href when there is no in-app history. */
+/** Always returns to the main product rail (not browser history). */
 export function RailBackLink({
-  fallbackHref = "/workspace",
+  href = "/workspace",
   label = "Back",
 }: RailBackLinkProps) {
-  const router = useRouter();
-
-  function onClick(e: MouseEvent<HTMLButtonElement>) {
-    e.preventDefault();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-      return;
-    }
-    router.push(fallbackHref);
-  }
-
   return (
-    <button type="button" className="esi-workspace__rail-back" onClick={onClick} title="Go back">
+    <Link href={href} className="esi-workspace__rail-back" title="Back to main">
       <span className="esi-workspace__rail-icon">
         <BackIcon />
       </span>
       <span>{label}</span>
-    </button>
+    </Link>
   );
 }
