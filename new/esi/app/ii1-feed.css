@@ -2172,6 +2172,77 @@
   max-width: 36rem;
 }
 
+/* Design profile — same centered column rhythm as Post / Profile setup */
+.ii1-design {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0.5rem 0 2.5rem;
+}
+
+.ii1-design__head {
+  margin-bottom: 1.5rem;
+  text-align: left;
+}
+
+.ii1-design__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ii1-text, var(--esi-text));
+}
+
+.ii1-design__lede {
+  margin: 0.45rem 0 0;
+  max-width: 34rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ii1-muted, var(--esi-text-muted));
+}
+
+.ii1-design__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.ii1-design .esi-profile-dual__sub {
+  max-width: none;
+}
+
+.ii1-design .esi-profile-dual__grid {
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+@media (min-width: 720px) {
+  .ii1-design {
+    max-width: 48rem;
+  }
+
+  .ii1-design .esi-profile-dual__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ii1-design .esi-profile-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.ii1-design .esi-profile-settings__block {
+  max-width: none;
+  padding: 1.15rem 1.2rem 1.25rem;
+  border: 1px solid var(--esi-border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--esi-surface-elevated, var(--esi-surface)) 92%, transparent);
+}
+
+.ii1-design .esi-profile-settings__public-link {
+  text-align: left;
+}
+
 .ii1-create__grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
