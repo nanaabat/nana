@@ -1,5 +1,5 @@
 ---
-description: ESI release train — staging → main → promote; p4x2q8 ≠ tryesi.com
+description: ESI release train - staging to main to promote; p4x2q8 is not tryesi.com
 alwaysApply: true
 ---
 
@@ -32,9 +32,19 @@ Canonical detail: `new/esi/docs/SYSTEM_ARCHITECTURE.md`, `new/esi/docs/RELEASE_S
 ## Do not
 
 - Ship a feature only on `main` / p4x2q8 and Promote without esi-test QA.
-- Leave `staging` behind after a `main` hotfix — sync workflow should FF; if it fails, staging has unique commits — port them first.
-- Treat EchoSetup version match alone as “sites are equal.”
+- Leave `staging` behind after a `main` hotfix: sync workflow should FF; if it fails, staging has unique commits (port them first).
+- Treat EchoSetup version match alone as "sites are equal."
 
 **Promote ≠ rings.** Promote moves the whole build; rings control audience per feature.
 
 Hotfix that must land on `main` first: still merge/FF back to `staging` before Promote.
+
+## Echo / OOO after tryesi validation
+
+After you confirm Echo (or any OOO model) on **tryesi.com**:
+
+1. Record bugs in Ops To-do → Issues (`record_issue_care` when user-facing).
+2. Further model changes still follow staging → esi-test → main (or hotfix + sync).
+3. Keep **ooo-esi-test** aligned with the build you just proved on main/ooo-main before returning to test rewiring, otherwise test and prod diverge again.
+
+MVP checklist rows are **per host** (esi-test · p4x2q8 · tryesi) and per stage (MVP / Beta / Final ready) in Ops To-do; see `ops-mvp-todos.mdc`. Never use em dashes in copy (`no-em-dashes.mdc`).
