@@ -153,12 +153,20 @@ export function RailProfileDock({
       {nameOpen ? (
         <div id={nameMenuId} className="esi-rail-dock__menu" role="menu">
           <Link
-            href="/portfolio/profile"
+            href="/account/profile"
             className="esi-rail-dock__menu-item"
             role="menuitem"
             onClick={() => setNameOpen(false)}
           >
             Profile
+          </Link>
+          <Link
+            href="/account/desktop"
+            className="esi-rail-dock__menu-item"
+            role="menuitem"
+            onClick={() => setNameOpen(false)}
+          >
+            Download desktop
           </Link>
           <Link
             href="/contact-sales"

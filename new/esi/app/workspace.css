@@ -2886,6 +2886,31 @@ button.esi-workspace__rail-back:hover {
   color: var(--esi-text);
 }
 
+/* Settings → Desktop: centered Echo card, stacked preview */
+.esi-account-desktop .esi-account-desktop__actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+.esi-account-desktop .esi-desk-card__actions {
+  margin: 0;
+}
+
+.esi-account-desktop .esi-desk-card__download {
+  width: 100%;
+  justify-content: center;
+}
+
+.esi-account-desktop__preview {
+  overflow: hidden;
+}
+
+.esi-account-desktop__preview .esi-desk-show {
+  max-width: 100%;
+  margin-inline: auto;
+}
+
 .esi-vault-access {
   margin-top: 0.35rem;
 }
