@@ -42,6 +42,7 @@ export function PublicProfileView({
   return (
     <Ii1DesktopShell active={isOwner ? "profile" : "explore"}>
       <Ii1ProfileView
+        layout="side"
         profile={profile}
         privateProfile={privateProfile}
         moments={moments}

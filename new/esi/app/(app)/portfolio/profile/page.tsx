@@ -61,6 +61,7 @@ export default async function PortfolioProfilePage() {
   return (
     <PortfolioIi1Frame>
       <Ii1ProfileView
+        layout="stacked"
         profile={{
           handle: row.handle,
           displayName: row.display_name,
