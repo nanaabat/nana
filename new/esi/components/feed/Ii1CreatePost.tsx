@@ -31,7 +31,9 @@ export function Ii1CreatePost() {
     { id: "s2", label: "BUILD" },
     { id: "s3", label: "COMPLETE" },
   ]);
-  const [btsNote, setBtsNote] = useState("Add BTS options per timestamp after you post.");
+  const [btsNote, setBtsNote] = useState(
+    "Stamps are saved with the post. Face media inherits your main design until you add BTS variants.",
+  );
   const [posted, setPosted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
@@ -66,10 +68,16 @@ export function Ii1CreatePost() {
     setError(null);
     try {
       const form = new FormData();
-      form.set("caption", `${text}\n\nProcess: ${steps.map((s) => s.label).join(" → ")}`);
+      form.set("caption", text);
       form.set("visibility", "public");
-      form.set("kind", kind === "pdf" ? "media" : "media");
+      form.set("kind", "media");
       if (file) form.set("file", file);
+      const process = steps
+        .map((s) => ({ label: s.label.trim() }))
+        .filter((s) => s.label.length > 0);
+      if (process.length > 0) {
+        form.set("process", JSON.stringify(process));
+      }
 
       const res = await fetch("/api/moments", {
         method: "POST",
@@ -210,10 +218,12 @@ export function Ii1CreatePost() {
               type="button"
               className="ii1-create__link"
               onClick={() =>
-                setBtsNote("BTS slots ready. Each stamp can hold studio / Timorph options.")
+                setBtsNote(
+                  "Stamps save with this post. Extra BTS media per stamp can be added when you upload variants (face inherits your main design).",
+                )
               }
             >
-              Attach BTS options
+              About BTS options
             </button>
           </div>
 
