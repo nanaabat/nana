@@ -1,4 +1,5 @@
 import { Ii1SearchMasonry } from "@/components/feed/Ii1SearchMasonry";
+import { PortfolioIi1Frame } from "@/components/portfolio/PortfolioIi1Frame";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import type { Ii1Aspect } from "@/lib/morpho/post-formats";
@@ -28,16 +29,13 @@ function toPins(
     }));
 }
 
-/** Portfolio search (workspace chrome) with fork support via masonry. */
+/** Portfolio Search = same masonry + fork as /explore/search. */
 export default async function PortfolioSearchPage() {
   const feedItems = await listExploreFeedItems(64);
 
   return (
-    <div className="esi-portfolio-search">
-      <p className="esi-account-panel__lede">
-        Search designers and work. Fork a public design into your own vault when you want to continue it.
-      </p>
+    <PortfolioIi1Frame>
       <Ii1SearchMasonry pins={toPins(feedItems)} />
-    </div>
+    </PortfolioIi1Frame>
   );
 }
