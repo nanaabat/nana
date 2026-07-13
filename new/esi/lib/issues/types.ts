@@ -48,8 +48,12 @@ export const ISSUE_SOURCES = [
   "crash",
   "admin",
   "weekly_checkin",
+  "beta_hub",
 ] as const;
 export type IssueSource = (typeof ISSUE_SOURCES)[number];
+
+export const ISSUE_SENTIMENTS = ["love", "hate", "mixed", "neutral"] as const;
+export type IssueSentiment = (typeof ISSUE_SENTIMENTS)[number];
 
 export const ISSUE_COHORTS = ["invited", "applied", "beta", "head_lead", "team"] as const;
 export type IssueCohort = (typeof ISSUE_COHORTS)[number];
@@ -120,6 +124,9 @@ export function isIssueStatus(v: string): v is IssueStatus {
 }
 export function isIssueSource(v: string): v is IssueSource {
   return (ISSUE_SOURCES as readonly string[]).includes(v);
+}
+export function isIssueSentiment(v: string): v is IssueSentiment {
+  return (ISSUE_SENTIMENTS as readonly string[]).includes(v);
 }
 export function isCheckinResponse(v: string): v is CheckinResponse {
   return (CHECKIN_RESPONSES as readonly string[]).includes(v);
