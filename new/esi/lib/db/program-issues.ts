@@ -90,14 +90,6 @@ function mapIssue(raw: Record<string, unknown>): ProgramIssueRow {
   };
 }
 
-function isMissingColumn(message: string): boolean {
-  return /sentiment|feedback_note|column|schema cache/i.test(message);
-}
-
-function isProductOrCategoryConstraint(message: string): boolean {
-  return /product|category|check constraint|invalid input/i.test(message);
-}
-
 /** Tag in_app fallback rows so /admin/beta can still list them before beta_hub source ships. */
 export const BETA_HUB_CORRELATION_ID = "beta_hub";
 
@@ -163,30 +155,118 @@ function foldFeedbackIntoSummary(
   return parts.length ? parts.join("\n\n") : null;
 }
 
-function applySafeInsertDegradations(
+function missingColumnName(message: string): string | null {
+  const m =
+    message.match(/Could not find the '([^']+)' column/i) ||
+    message.match(/column "([^"]+)" of relation/i) ||
+    message.match(/column ([a-z_][a-z0-9_]*) does not exist/i);
+  return m?.[1] ?? null;
+}
+
+function stripUnknownColumns(
+  payload: Record<string, unknown>,
+  message: string,
+): Record<string, unknown> {
+  const next = { ...payload };
+  const named = missingColumnName(message);
+  if (named && named in next) delete next[named];
+  // Common pre-migration columns for Beta hub.
+  if (/sentiment|feedback_note|schema cache/i.test(message)) {
+    delete next.sentiment;
+    delete next.feedback_note;
+  }
+  return next;
+}
+
+/** Legacy-safe row that should insert on the original Issue Care schema (no migrations). */
+export function buildLegacySafeIssuePayload(
   payload: Record<string, unknown>,
   input: { feedbackNote?: string | null; sentiment?: IssueSentiment | null },
 ): Record<string, unknown> {
-  const next = { ...payload };
-  if (next.source === "beta_hub") {
-    next.source = "in_app";
-    next.correlation_id = BETA_HUB_CORRELATION_ID;
-  }
   const mapped = mapIssueEnumsForLegacyDb({
-    product: String(next.product ?? "unknown"),
-    category: String(next.category ?? "bug"),
+    product: String(payload.product ?? "unknown"),
+    category: String(payload.category ?? "bug"),
   });
-  next.product = mapped.product;
-  next.category = mapped.category;
-  next.summary = foldFeedbackIntoSummary(
-    next.summary,
+  const wantsBetaHubTag =
+    payload.source === "beta_hub" ||
+    payload.correlation_id === BETA_HUB_CORRELATION_ID;
+  const summary = foldFeedbackIntoSummary(
+    payload.summary,
     input.feedbackNote,
     input.sentiment,
   );
-  delete next.sentiment;
-  delete next.feedback_note;
+  const next: Record<string, unknown> = {
+    reporter_email: payload.reporter_email,
+    reporter_name: payload.reporter_name ?? null,
+    reporter_user_id: payload.reporter_user_id ?? null,
+    reporter_cohort: payload.reporter_cohort ?? "beta",
+    beta_request_id: payload.beta_request_id ?? null,
+    source: wantsBetaHubTag ? "in_app" : (payload.source ?? "in_app"),
+    product: mapped.product,
+    category: mapped.category,
+    severity: payload.severity ?? "medium",
+    environment: payload.environment ?? "beta",
+    title: payload.title,
+    summary,
+    expected: payload.expected ?? null,
+    actual: payload.actual ?? null,
+    steps_to_reproduce: payload.steps_to_reproduce ?? null,
+    workaround: payload.workaround ?? null,
+    app_version: payload.app_version ?? null,
+    platform: payload.platform ?? null,
+    os: payload.os ?? null,
+    route_or_screen: payload.route_or_screen ?? null,
+    nothing_to_report: Boolean(payload.nothing_to_report),
+    fingerprint: payload.fingerprint ?? null,
+    pinned: Boolean(payload.pinned),
+    status: "open",
+  };
+  if (wantsBetaHubTag) next.correlation_id = BETA_HUB_CORRELATION_ID;
   return next;
 }
+
+/** Absolute minimum columns — last resort when even correlation_id / FKs fail. */
+export function buildUltraMinimalIssuePayload(
+  payload: Record<string, unknown>,
+  input: { feedbackNote?: string | null; sentiment?: IssueSentiment | null },
+): Record<string, unknown> {
+  const mapped = mapIssueEnumsForLegacyDb({
+    product: String(payload.product ?? "unknown"),
+    category: String(payload.category ?? "bug"),
+  });
+  const wantsBetaHubTag =
+    payload.source === "beta_hub" ||
+    payload.correlation_id === BETA_HUB_CORRELATION_ID;
+  let summary = foldFeedbackIntoSummary(
+    payload.summary,
+    input.feedbackNote,
+    input.sentiment,
+  );
+  if (wantsBetaHubTag) {
+    summary = summary
+      ? `[beta_hub]\n\n${summary}`
+      : "[beta_hub]";
+  }
+  return {
+    reporter_email: payload.reporter_email,
+    reporter_name: payload.reporter_name ?? null,
+    source: "in_app",
+    product: mapped.product,
+    category: mapped.category,
+    severity: payload.severity ?? "medium",
+    environment: payload.environment ?? "beta",
+    title: payload.title,
+    summary,
+    steps_to_reproduce: payload.steps_to_reproduce ?? null,
+    status: "open",
+    nothing_to_report: Boolean(payload.nothing_to_report),
+  };
+}
+
+export type CreateProgramIssueResult = {
+  issue: ProgramIssueRow | null;
+  error: string | null;
+};
 
 export async function createProgramIssue(input: {
   reporterEmail: string;
@@ -214,9 +294,45 @@ export async function createProgramIssue(input: {
   sentiment?: IssueSentiment | null;
   feedbackNote?: string | null;
 }): Promise<ProgramIssueRow | null> {
-  const admin = createSupabaseServiceRoleClient();
-  if (!admin) return null;
+  const result = await createProgramIssueDetailed(input);
+  return result.issue;
+}
 
+export async function createProgramIssueDetailed(input: {
+  reporterEmail: string;
+  reporterName?: string | null;
+  reporterUserId?: string | null;
+  reporterCohort?: IssueCohort;
+  betaRequestId?: string | null;
+  source?: IssueSource;
+  product?: IssueProduct;
+  category?: IssueCategory;
+  severity?: IssueSeverity;
+  environment?: IssueEnvironment;
+  title: string;
+  summary?: string | null;
+  expected?: string | null;
+  actual?: string | null;
+  stepsToReproduce?: string | null;
+  workaround?: string | null;
+  appVersion?: string | null;
+  platform?: string | null;
+  os?: string | null;
+  routeOrScreen?: string | null;
+  nothingToReport?: boolean;
+  testWindow?: unknown;
+  sentiment?: IssueSentiment | null;
+  feedbackNote?: string | null;
+}): Promise<CreateProgramIssueResult> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) {
+    return {
+      issue: null,
+      error: "Server is missing database credentials (service role).",
+    };
+  }
+
+  const reporterEmail = input.reporterEmail.trim().toLowerCase();
   const product = input.product ?? "unknown";
   const category = input.category ?? "bug";
   const environment = input.environment ?? "beta";
@@ -227,15 +343,20 @@ export async function createProgramIssue(input: {
   const title = input.nothingToReport
     ? "Nothing to report"
     : input.title.trim().slice(0, 200);
+  // Include reporter so shared chip titles never steal another tester's row.
   const fingerprint = input.nothingToReport
     ? null
-    : issueFingerprint({ title, product, category });
+    : `${reporterEmail}|${issueFingerprint({ title, product, category })}`;
 
-  if (fingerprint) {
+  // Beta hub always creates a distinct submission row (still stores fingerprint for grouping).
+  // Cross-reporter collisions previously returned 201 on someone else's issue, so My
+  // submissions looked empty after a "successful" submit.
+  if (fingerprint && input.source !== "beta_hub") {
     const { data: existing } = await admin
       .from("program_issues")
       .select("*")
       .eq("fingerprint", fingerprint)
+      .eq("reporter_email", reporterEmail)
       .neq("status", "wont_fix")
       .order("created_at", { ascending: true })
       .limit(1)
@@ -249,24 +370,31 @@ export async function createProgramIssue(input: {
           updated_at: new Date().toISOString(),
         })
         .eq("id", existing.id)
+        .eq("reporter_email", reporterEmail)
         .select("*")
         .single();
       if (updateError) {
         console.error("[program_issues] occurrence bump", updateError.message);
-        return mapIssue(existing as Record<string, unknown>);
+        return {
+          issue: mapIssue(existing as Record<string, unknown>),
+          error: null,
+        };
       }
       await admin.from("program_issue_events").insert({
         issue_id: String(existing.id),
         kind: "occurrence",
-        actor_email: input.reporterEmail.trim().toLowerCase(),
+        actor_email: reporterEmail,
         payload: { occurrence_count: nextCount },
       });
-      return mapIssue((updated ?? existing) as Record<string, unknown>);
+      return {
+        issue: mapIssue((updated ?? existing) as Record<string, unknown>),
+        error: null,
+      };
     }
   }
 
-  let payload: Record<string, unknown> = {
-    reporter_email: input.reporterEmail.trim().toLowerCase(),
+  const fullPayload: Record<string, unknown> = {
+    reporter_email: reporterEmail,
     reporter_name: input.reporterName?.trim() || null,
     reporter_user_id: input.reporterUserId ?? null,
     reporter_cohort: input.reporterCohort ?? "beta",
@@ -295,66 +423,84 @@ export async function createProgramIssue(input: {
     feedback_note: input.feedbackNote?.trim() || null,
   };
 
-  let { data, error } = await admin.from("program_issues").insert(payload).select("*").single();
+  const feedback = {
+    feedbackNote: input.feedbackNote,
+    sentiment: input.sentiment,
+  };
 
-  if (
-    error &&
-    /beta_hub|source|check constraint|invalid input/i.test(error.message) &&
-    payload.source === "beta_hub"
-  ) {
-    payload = {
-      ...payload,
-      source: "in_app",
-      correlation_id: BETA_HUB_CORRELATION_ID,
-    };
-    ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
+  // Ordered attempts: prefer full fidelity, then known-good legacy / minimal shapes.
+  // Do not rely on fragile single-constraint error matching alone.
+  const attempts: Record<string, unknown>[] = [
+    fullPayload,
+    buildLegacySafeIssuePayload(fullPayload, feedback),
+    buildUltraMinimalIssuePayload(fullPayload, feedback),
+  ];
+
+  let lastError: string | null = null;
+  let data: Record<string, unknown> | null = null;
+
+  for (let i = 0; i < attempts.length; i++) {
+    let attempt = { ...attempts[i] };
+    for (let stripPass = 0; stripPass < 6; stripPass++) {
+      const result = await admin
+        .from("program_issues")
+        .insert(attempt)
+        .select("*")
+        .single();
+      if (!result.error && result.data) {
+        data = result.data as Record<string, unknown>;
+        lastError = null;
+        break;
+      }
+      lastError = result.error?.message ?? "insert failed";
+      // FK on beta_request_id — drop and retry this attempt shape.
+      if (/beta_request_id|foreign key/i.test(lastError) && "beta_request_id" in attempt) {
+        attempt = { ...attempt, beta_request_id: null };
+        continue;
+      }
+      // Unknown / unmigrated column — strip and retry.
+      if (/column|schema cache|sentiment|feedback_note|correlation_id/i.test(lastError)) {
+        const stripped = stripUnknownColumns(attempt, lastError);
+        if (Object.keys(stripped).length < Object.keys(attempt).length) {
+          attempt = stripped;
+          // If we stripped correlation_id, keep a summary tag for admin listing.
+          if (
+            !("correlation_id" in attempt) &&
+            (fullPayload.source === "beta_hub" ||
+              attempts[i].correlation_id === BETA_HUB_CORRELATION_ID)
+          ) {
+            const prev = typeof attempt.summary === "string" ? attempt.summary : "";
+            if (!prev.startsWith("[beta_hub]")) {
+              attempt.summary = prev ? `[beta_hub]\n\n${prev}` : "[beta_hub]";
+            }
+          }
+          continue;
+        }
+      }
+      // Source / product / category check — rebuild as legacy and break to next attempt.
+      if (
+        /source|product|category|check constraint|invalid input/i.test(lastError)
+      ) {
+        break;
+      }
+      break;
+    }
+    if (data) break;
   }
 
-  if (error && isMissingColumn(error.message)) {
-    payload = { ...payload };
-    delete payload.sentiment;
-    delete payload.feedback_note;
-    // Append feedback into summary when columns are not migrated yet.
-    payload.summary = foldFeedbackIntoSummary(
-      payload.summary,
-      input.feedbackNote,
-      input.sentiment,
-    );
-    ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
+  if (!data) {
+    console.error("[program_issues] create", lastError);
+    return { issue: null, error: lastError };
   }
 
-  // Pre-migration enums: map new product/category values onto legacy allow-list.
-  if (error && isProductOrCategoryConstraint(error.message)) {
-    const mapped = mapIssueEnumsForLegacyDb({
-      product: String(payload.product),
-      category: String(payload.category),
-    });
-    payload = { ...payload, product: mapped.product, category: mapped.category };
-    ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
-  }
-
-  // Final catch-all: apply every graceful degradation at once.
-  // Partial retries above can still fail when multiple constraints fire together
-  // (e.g. new product + missing sentiment columns after source fallback).
-  if (error) {
-    const safe = applySafeInsertDegradations(payload, input);
-    ({ data, error } = await admin.from("program_issues").insert(safe).select("*").single());
-    if (!error) payload = safe;
-  }
-
-  if (error) {
-    console.error("[program_issues] create", error.message);
-    return null;
-  }
-
-  const issue = mapIssue(data as Record<string, unknown>);
+  const issue = mapIssue(data);
   await admin.from("program_issue_events").insert({
     issue_id: issue.id,
     kind: "created",
     actor_email: issue.reporter_email,
     payload: { source: issue.source, severity: issue.severity },
   });
-  return issue;
+  return { issue, error: null };
 }
 
 export async function listProgramIssues(limit = 200): Promise<ProgramIssueRow[]> {
@@ -446,6 +592,26 @@ export async function listBetaHubIssues(limit = 100): Promise<ProgramIssueRow[]>
     }
   } else {
     for (const row of tagged ?? []) {
+      const mapped = mapIssue(row as Record<string, unknown>);
+      byId.set(mapped.id, mapped);
+    }
+  }
+
+  // Ultra-minimal fallback tags the summary with [beta_hub] when correlation_id
+  // cannot be written — still surface those on /admin/beta.
+  const { data: taggedSummary, error: summaryError } = await admin
+    .from("program_issues")
+    .select("*")
+    .ilike("summary", "[beta_hub]%")
+    .eq("nothing_to_report", false)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (summaryError) {
+    if (!/summary|column|schema cache/i.test(summaryError.message)) {
+      console.error("[program_issues] list beta hub summary tag", summaryError.message);
+    }
+  } else {
+    for (const row of taggedSummary ?? []) {
       const mapped = mapIssue(row as Record<string, unknown>);
       byId.set(mapped.id, mapped);
     }
