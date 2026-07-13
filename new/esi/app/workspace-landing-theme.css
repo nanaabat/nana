@@ -13,7 +13,9 @@
  * See .cursor/rules/workspace-theme.mdc for contributor rules.
  */
 
-html[data-esi-theme="light"]:has(.esi-workspace) {
+/* Workspace + standalone Explore (II.I) share one monochrome token universe */
+html[data-esi-theme="light"]:has(.esi-workspace),
+html[data-esi-theme="light"]:has(.ii1-app) {
   --esi-bg: #f5f5f7;
   --esi-surface: #ffffff;
   --esi-surface-elevated: #ffffff;
@@ -49,7 +51,8 @@ html[data-esi-theme="light"]:has(.esi-workspace) {
   color-scheme: light;
 }
 
-html[data-esi-theme="dark"]:has(.esi-workspace) {
+html[data-esi-theme="dark"]:has(.esi-workspace),
+html[data-esi-theme="dark"]:has(.ii1-app) {
   --esi-bg: #121212;
   --esi-surface: #1c1c1e;
   --esi-surface-elevated: #262628;
@@ -87,7 +90,8 @@ html[data-esi-theme="dark"]:has(.esi-workspace) {
 
 
 /* Soft edges + readable system type scale for signed-in universe */
-html:has(.esi-workspace) {
+html:has(.esi-workspace),
+html:has(.ii1-app) {
   --esi-workspace-radius-sm: 0.5rem;
   --esi-workspace-radius: 0.65rem;
   --esi-workspace-radius-lg: 0.85rem;
@@ -115,8 +119,12 @@ html:has(.esi-workspace) {
 
 html[data-esi-theme="light"]:has(.esi-workspace) body,
 html[data-esi-theme="light"] .esi-workspace,
+html[data-esi-theme="light"]:has(.ii1-app) body,
+html[data-esi-theme="light"] .ii1-app:not(.ii1-app--embedded),
 html[data-esi-theme="dark"]:has(.esi-workspace) body,
-html[data-esi-theme="dark"] .esi-workspace {
+html[data-esi-theme="dark"] .esi-workspace,
+html[data-esi-theme="dark"]:has(.ii1-app) body,
+html[data-esi-theme="dark"] .ii1-app:not(.ii1-app--embedded) {
   background: var(--esi-bg);
   color: var(--esi-text);
 }
