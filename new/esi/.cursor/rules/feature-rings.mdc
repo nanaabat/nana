@@ -22,7 +22,7 @@ Never import `flags.ts` from a `"use client"` file — it pulls `next/headers` a
 1. Flag exists and `enabled`
 2. Ring: `off` < `staff` < `allowlist` < `beta` < `public` — **staff always passes** once past `off`
 3. Geo: if `countries` or `continents` non-empty, request country must match. Empty = worldwide.
-   **Staff and email allowlist skip geo** (admins can dogfood with a country list set).
+   **Staff, email allowlist, and paid beta skip geo** (dogfood / beta downloads worldwide).
 
 Geo is best-effort IP — not for legal geo-blocking.
 
