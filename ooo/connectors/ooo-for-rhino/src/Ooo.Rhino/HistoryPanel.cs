@@ -621,72 +621,82 @@ public class HistoryPanel : Panel, IPanel
         var selectedRecordId = (_grid.SelectedItem as HistoryRow)?.RecordId;
         var defaultTitle = $"{ConnectService.VaultTitleFromDocument(doc) ?? "vault"}-fork";
 
-        var titleBox = new TextBox { Text = defaultTitle, Width = 280 };
-        var visibility = new DropDown();
-        visibility.Items.Add("private");
-        visibility.Items.Add("unlisted");
-        visibility.Items.Add("public");
-        visibility.SelectedIndex = 0;
-
-        var scope = new DropDown();
-        scope.Items.Add("Up to selected moment");
-        scope.Items.Add("Entire vault");
-        scope.SelectedIndex = string.IsNullOrEmpty(selectedRecordId) ? 1 : 0;
-
-        var form = new Dialog
+        string title;
+        try
         {
-            Title = "Fork vault",
-            Padding = 12,
-            ClientSize = new Size(360, 220),
-        };
-        var ok = new Button { Text = "Fork" };
-        var cancel = new Button { Text = "Cancel" };
-        ok.Click += (_, _) => form.Close(DialogResult.Ok);
-        cancel.Click += (_, _) => form.Close(DialogResult.Cancel);
-        form.Content = new StackLayout
+            var gs = new global::Rhino.Input.Custom.GetString();
+            gs.SetCommandPrompt($"Fork vault name (Enter = \"{defaultTitle}\")");
+            gs.SetDefaultString(defaultTitle);
+            gs.AcceptNothing(true);
+            var titleResult = gs.Get();
+            if (titleResult == global::Rhino.Input.GetResult.Cancel)
+                return;
+            title = BranchNaming.Sanitize(gs.StringResult()) ?? defaultTitle;
+        }
+        catch
         {
-            Spacing = 8,
-            Items =
-            {
-                new Label { Text = "Name" },
-                titleBox,
-                new Label { Text = "Visibility" },
-                visibility,
-                new Label { Text = "History to copy" },
-                scope,
-                new Label
-                {
-                    Text = "Zip rejoins to the parent later (button stays disabled).",
-                    TextColor = Colors.Gray,
-                },
-                new StackLayout
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 8,
-                    Items = { ok, cancel },
-                },
-            },
-        };
+            title = defaultTitle;
+        }
 
-        if (form.ShowModal(Application.Instance.MainForm) != DialogResult.Ok)
-            return;
-
-        var title = (titleBox.Text ?? "").Trim();
         if (title.Length < 2)
         {
             _status.Text = "Fork name must be at least 2 characters.";
             return;
         }
 
-        var copyScope = scope.SelectedIndex == 0 && !string.IsNullOrEmpty(selectedRecordId)
-            ? "to_point"
-            : "head";
-        var vis = visibility.SelectedIndex switch
+        var vis = "private";
+        try
         {
-            1 => "unlisted",
-            2 => "public",
-            _ => "private",
-        };
+            var go = new global::Rhino.Input.Custom.GetOption();
+            go.SetCommandPrompt("Fork visibility");
+            go.AcceptNothing(true);
+            var priv = go.AddOption("Private");
+            var unlist = go.AddOption("Unlisted");
+            var pub = go.AddOption("Public");
+            var visResult = go.Get();
+            if (visResult == global::Rhino.Input.GetResult.Cancel)
+                return;
+            if (visResult == global::Rhino.Input.GetResult.Option)
+            {
+                var idx = go.Option()?.Index ?? priv;
+                if (idx == unlist) vis = "unlisted";
+                else if (idx == pub) vis = "public";
+                else vis = "private";
+            }
+        }
+        catch
+        {
+            vis = "private";
+        }
+
+        var copyScope = "head";
+        if (!string.IsNullOrEmpty(selectedRecordId))
+        {
+            try
+            {
+                var go = new global::Rhino.Input.Custom.GetOption();
+                go.SetCommandPrompt("History to copy");
+                go.AcceptNothing(true);
+                var toPoint = go.AddOption("UpToSelected");
+                var entire = go.AddOption("EntireVault");
+                var scopeResult = go.Get();
+                if (scopeResult == global::Rhino.Input.GetResult.Cancel)
+                    return;
+                if (scopeResult == global::Rhino.Input.GetResult.Option)
+                {
+                    var idx = go.Option()?.Index ?? toPoint;
+                    copyScope = idx == entire ? "head" : "to_point";
+                }
+                else
+                {
+                    copyScope = "to_point";
+                }
+            }
+            catch
+            {
+                copyScope = "to_point";
+            }
+        }
 
         _status.Text = "Forking vault on Esi…";
         try

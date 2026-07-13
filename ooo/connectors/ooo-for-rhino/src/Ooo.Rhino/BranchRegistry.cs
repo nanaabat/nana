@@ -16,6 +16,9 @@ internal static class BranchRegistry
     private const string FileName = "branches.json";
     private static readonly object Gate = new();
 
+    /// <summary>Creation mode / kind for ORWD explore branches.</summary>
+    internal const string KindExplore = "explore";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -46,11 +49,15 @@ internal static class BranchRegistry
         string? forkLabel,
         string? displayName = null,
         string? creationMode = null,
-        string? parentHeadAtFork = null)
+        string? parentHeadAtFork = null,
+        string? kind = null)
     {
         if (string.IsNullOrEmpty(projectId) || string.IsNullOrEmpty(timelineId)) return;
 
         var parent = string.IsNullOrEmpty(parentTimelineId) ? TimelineFamily.RootTimelineId : parentTimelineId;
+        var mode = !string.IsNullOrWhiteSpace(creationMode)
+            ? creationMode
+            : (!string.IsNullOrWhiteSpace(kind) ? kind : null);
 
         var all = LoadAll();
         all.RemoveAll(e =>
@@ -65,7 +72,7 @@ internal static class BranchRegistry
             ForkRecordId = forkRecordId,
             ForkLabel = string.IsNullOrWhiteSpace(forkLabel) ? null : forkLabel,
             DisplayName = BranchNaming.Sanitize(displayName),
-            CreationMode = string.IsNullOrWhiteSpace(creationMode) ? null : creationMode,
+            CreationMode = string.IsNullOrWhiteSpace(mode) ? null : mode,
             ParentHeadAtFork = string.IsNullOrWhiteSpace(parentHeadAtFork) ? null : parentHeadAtFork,
             CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
         });
