@@ -62,25 +62,36 @@ export function pulseToHeatmap(pulse: PublicPulseSummary | null | undefined, yea
   return grid;
 }
 
+/** Public Pulse year rail starts at product launch; advances with the calendar. */
+export const PULSE_YEAR_START = 2026;
+
+/** Years from {@link PULSE_YEAR_START} through `max(currentYear, start)`, newest first. */
+export function pulseYearOptions(now = new Date().getFullYear()): number[] {
+  const end = Math.max(now, PULSE_YEAR_START);
+  const years: number[] = [];
+  for (let y = end; y >= PULSE_YEAR_START; y--) years.push(y);
+  return years;
+}
+
 export function yearsFromPulse(
   pulse: PublicPulseSummary | null | undefined,
   moments: ProfileMoment[],
   projects: PublicProjectSummary[],
 ): number[] {
-  const years = new Set<number>();
-  const now = new Date().getFullYear();
-  years.add(now);
+  const years = new Set(pulseYearOptions());
   for (const d of pulse?.days ?? []) {
-    years.add(new Date(`${d.date}T12:00:00Z`).getUTCFullYear());
+    const y = new Date(`${d.date}T12:00:00Z`).getUTCFullYear();
+    if (y >= PULSE_YEAR_START) years.add(y);
   }
   for (const m of moments) {
-    years.add(new Date(m.createdAt).getFullYear());
+    const y = new Date(m.createdAt).getFullYear();
+    if (y >= PULSE_YEAR_START) years.add(y);
   }
   for (const p of projects) {
-    if (p.last_state_at) years.add(new Date(p.last_state_at).getFullYear());
+    if (!p.last_state_at) continue;
+    const y = new Date(p.last_state_at).getFullYear();
+    if (y >= PULSE_YEAR_START) years.add(y);
   }
-  // Always offer a short rail
-  for (let y = now; y >= now - 5; y--) years.add(y);
   return [...years].sort((a, b) => b - a);
 }
 
