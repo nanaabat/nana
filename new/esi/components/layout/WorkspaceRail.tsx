@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { EsiLogo } from "@/components/brand/EsiLogo";
 import { RailProfileDock } from "@/components/layout/RailProfileDock";
+import { onHardNavClick } from "@/lib/nav/hard-navigate";
 import { isAccountPath } from "@/lib/workspace/nav";
 
 const PRIMARY = [
@@ -127,26 +127,31 @@ export function WorkspaceRail({
 
   return (
     <aside className="esi-workspace__rail" aria-label="Workspace">
-      <Link href="/workspace" className="esi-workspace__rail-brand">
+      <a
+        href="/workspace"
+        className="esi-workspace__rail-brand"
+        onClick={(e) => onHardNavClick("/workspace", e)}
+      >
         <EsiLogo markOnly markSize={26} />
-      </Link>
+      </a>
 
       <nav className="esi-workspace__rail-nav" aria-label="Primary">
         {PRIMARY.map((item) => {
           const active = isActive(pathname, item.match);
           return (
-            <Link
+            <a
               key={item.href}
               href={item.href}
               className={`esi-workspace__rail-link${active ? " is-active" : ""}`}
               aria-current={active ? "page" : undefined}
               title={item.hint}
+              onClick={(e) => onHardNavClick(item.href, e)}
             >
               <span className="esi-workspace__rail-icon">
                 <RailIcon name={item.icon} />
               </span>
               <span>{item.label}</span>
-            </Link>
+            </a>
           );
         })}
 
@@ -155,23 +160,24 @@ export function WorkspaceRail({
         ) : null}
 
         {isBetaEngineer ? (
-          <Link
+          <a
             href="/beta-lounge"
             className={`esi-workspace__rail-link${
               pathname.startsWith("/beta-lounge") ? " is-active" : ""
             }`}
             aria-current={pathname.startsWith("/beta-lounge") ? "page" : undefined}
             title="Beta Lounge"
+            onClick={(e) => onHardNavClick("/beta-lounge", e)}
           >
             <span className="esi-workspace__rail-icon">
               <RailIcon name="beta" />
             </span>
             <span>Lounge</span>
-          </Link>
+          </a>
         ) : null}
 
         {isAdmin ? (
-          <Link
+          <a
             href="/admin"
             className={`esi-workspace__rail-link${
               pathname.startsWith("/admin") || pathname.startsWith("/team-chat") ? " is-active" : ""
@@ -180,12 +186,13 @@ export function WorkspaceRail({
               pathname.startsWith("/admin") || pathname.startsWith("/team-chat") ? "page" : undefined
             }
             title="Admin OS"
+            onClick={(e) => onHardNavClick("/admin", e)}
           >
             <span className="esi-workspace__rail-icon">
               <RailIcon name="analytics" />
             </span>
             <span>Admin</span>
-          </Link>
+          </a>
         ) : null}
       </nav>
 

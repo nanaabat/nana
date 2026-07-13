@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Ii1DesktopShell } from "@/components/feed/Ii1DesktopShell";
 import { Ii1ProfileView } from "@/components/feed/Ii1ProfileView";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listLikedIds, listSavedIds } from "@/lib/db/ii1-engagement";
@@ -23,8 +22,7 @@ export default async function ExploreProfilePage() {
 
   if (!user) {
     return (
-      <Ii1DesktopShell active="profile">
-        <div className="ii1-profile ii1-profile--setup">
+      <div className="ii1-profile ii1-profile--setup">
           <h1 className="ii1-profile__setup-title">Your profile</h1>
           <p className="ii1-profile__setup-lede">
             Sign in to see your posts, pulse, and pins here — without leaving Explore.
@@ -36,7 +34,6 @@ export default async function ExploreProfilePage() {
             Sign in
           </Link>
         </div>
-      </Ii1DesktopShell>
     );
   }
 
@@ -45,8 +42,7 @@ export default async function ExploreProfilePage() {
 
   if (!row?.handle) {
     return (
-      <Ii1DesktopShell active="profile">
-        <div className="ii1-profile ii1-profile--setup">
+      <div className="ii1-profile ii1-profile--setup">
           <h1 className="ii1-profile__setup-title">Set up your profile</h1>
           <p className="ii1-profile__setup-lede">
             Claim a handle and choose how people see your posts and vaults. This stays in Explore.
@@ -55,7 +51,6 @@ export default async function ExploreProfilePage() {
             Continue setup
           </Link>
         </div>
-      </Ii1DesktopShell>
     );
   }
 
@@ -70,8 +65,7 @@ export default async function ExploreProfilePage() {
     ]);
 
   return (
-    <Ii1DesktopShell active="profile">
-      <Ii1ProfileView
+    <Ii1ProfileView
         layout="side"
         profile={{
           handle: row.handle,
@@ -99,6 +93,5 @@ export default async function ExploreProfilePage() {
         socialCounts={socialCounts}
         viewerSignedIn
       />
-    </Ii1DesktopShell>
   );
 }
