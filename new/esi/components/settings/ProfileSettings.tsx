@@ -70,7 +70,7 @@ export function ProfileSettings() {
   }
 
   return (
-    <div className="esi-profile-settings space-y-8">
+    <div className="esi-profile-settings">
       {saved ? <p className="esi-profile-settings__saved">Saved</p> : null}
 
       {publicUrl ? (

@@ -7203,6 +7203,12 @@ html[data-esi-theme="dark"] .esi-pricing-page .esi-landing__header-drawer {
   max-width: 32rem;
 }
 
+.esi-profile-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
 .esi-profile-settings__title {
   margin: 0;
   font-size: 1rem;
