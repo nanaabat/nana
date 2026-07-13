@@ -7,6 +7,11 @@ on:
         description: "Vercel deployment URL (leave empty = latest esi-main production deployment)"
         required: false
         type: string
+      prod_migrations_applied:
+        description: "I applied all pending Supabase migrations on production (required)"
+        required: true
+        type: boolean
+        default: false
 
 concurrency:
   group: esi-promote-production
@@ -22,10 +27,26 @@ jobs:
         working-directory: new/esi
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Require prod migrations confirmation
+        if: ${{ inputs.prod_migrations_applied != true }}
+        run: |
+          echo "::error::Set prod_migrations_applied=true after applying production Supabase migrations."
+          echo "List migration files vs staging with: npm run migrations:pending --prefix new/esi"
+          echo "See new/esi/docs/supabase-migrations-before-release.md"
+          exit 1
+
+      - name: List migration files vs staging (reminder)
+        working-directory: ${{ github.workspace }}
+        run: |
+          git fetch origin staging --depth=1 || true
+          node new/esi/scripts/check-pending-supabase-migrations.mjs origin/staging || true
 
       - name: Parity gate (developer stage vs admin preview)
         run: node scripts/promote-parity-check.mjs
