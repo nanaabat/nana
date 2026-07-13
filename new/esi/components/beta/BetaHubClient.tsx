@@ -693,12 +693,18 @@ export function BetaHubClient({
               ) : (
                 <p className="esi-beta-hub__hint">Ready to submit.</p>
               )}
-              <div className="esi-echo-card__actions">
+              <div className="esi-beta-hub__submit-row">
+                {error ? (
+                  <p className="esi-beta-hub__submit-error" role="alert">
+                    {error}
+                  </p>
+                ) : null}
                 <button
                   type="submit"
                   className="esi-beta-hub__submit"
                   disabled={busy}
                   aria-disabled={!canSubmit || busy}
+                  aria-busy={busy}
                   title={submitBlockedReason ?? "Submit report"}
                 >
                   {busy ? "Submitting…" : "Submit report"}
