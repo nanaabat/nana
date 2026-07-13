@@ -755,14 +755,6 @@
     max-width: none;
   }
 
-  .ii1-profile__split {
-    grid-template-columns: 1fr;
-  }
-
-  .ii1-profile__gh {
-    position: static;
-  }
-
   .ii1-feed__list {
     max-width: none;
   }
@@ -1437,15 +1429,16 @@
 .ii1-profile__tabs {
   display: flex;
   gap: 1.25rem;
-  border-bottom: 1px solid var(--ii1-border);
+  border-bottom: 1px solid var(--esi-border, var(--ii1-border));
   margin-bottom: 1.25rem;
 }
 
 .ii1-profile__tab {
   font: inherit;
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-transform: none;
   padding: 0.55rem 0;
   border: none;
   border-bottom: 1px solid transparent;
@@ -1457,6 +1450,7 @@
 
 .ii1-profile__tab.is-active {
   color: var(--ii1-text);
+  font-weight: 600;
   border-bottom-color: var(--ii1-accent);
 }
 
@@ -1466,17 +1460,62 @@
   gap: 1.25rem;
 }
 
-.ii1-profile__split {
-  display: grid;
-  grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
-  gap: 1.75rem;
-  align-items: start;
-}
-
-.ii1-profile__ig {
+/* Pulse + Pins: dashboard instrument panels under hero */
+.ii1-profile__instruments {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
+  margin: 0 0 1.75rem;
+}
+
+.ii1-profile__panel {
+  border: 1px solid var(--esi-border, var(--ii1-border));
+  border-radius: var(--ii1-radius-lg, 0.85rem);
+  background: var(--ii1-card);
+  padding: 1rem 1.1rem 1.15rem;
+  box-shadow: none;
+}
+
+.ii1-profile__panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 0.85rem;
+}
+
+.ii1-profile__panel-titles {
+  min-width: 0;
+}
+
+.ii1-profile__panel-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ii1-text);
+}
+
+.ii1-profile__panel-lede {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  color: var(--ii1-muted);
+}
+
+.ii1-profile__panel-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem 0.85rem;
+}
+
+.ii1-profile__stream {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  max-width: 42rem;
   min-width: 0;
 }
 
@@ -1488,24 +1527,15 @@
   line-height: 1.5;
 }
 
-.ii1-profile__gh {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.85rem;
-  align-items: start;
-  min-width: 0;
-  position: sticky;
-  top: 0.75rem;
+.ii1-profile__empty--inline {
+  padding: 0.75rem 0 0;
 }
 
-.ii1-profile__gh-main {
-  display: flex;
-  flex-direction: column;
-  gap: 1.35rem;
-  min-width: 0;
+.ii1-profile__empty a {
+  color: var(--ii1-text);
+  font-weight: 600;
 }
 
-/* Pinned — GitHub style */
 .ii1-pins__head {
   display: flex;
   justify-content: space-between;
@@ -1526,27 +1556,29 @@
   color: var(--ii1-text);
   font: inherit;
   font-size: 0.78rem;
+  font-weight: 500;
   cursor: pointer;
-  padding: 0;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  opacity: 0.75;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  text-decoration: none;
+  opacity: 0.8;
 }
 
 .ii1-pins__customize:hover {
   opacity: 1;
+  background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
 }
 
 .ii1-pins__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
 }
 
 .ii1-pin-card {
-  border: 1px solid var(--ii1-border);
-  border-radius: 0.55rem;
-  background: var(--ii1-elevated);
+  border: 1px solid var(--esi-border, var(--ii1-border));
+  border-radius: var(--ii1-radius, 0.65rem);
+  background: var(--ii1-bg);
   padding: 0.75rem 0.85rem 0.7rem;
   min-width: 0;
 }
@@ -1576,8 +1608,8 @@
 .ii1-pin-card__vis {
   font-size: 0.62rem;
   color: var(--ii1-muted);
-  border: 1px solid var(--ii1-border);
-  border-radius: 999px;
+  border: 1px solid var(--esi-border, var(--ii1-border));
+  border-radius: var(--ii1-radius-sm, 0.5rem);
   padding: 0.1rem 0.4rem;
 }
 
@@ -1623,12 +1655,12 @@
   display: inline-block;
 }
 
-/* Contribution heatmap */
+/* Contribution heatmap — sits inside Pulse panel, no double card */
 .ii1-heat {
-  border: 1px solid var(--ii1-border);
-  border-radius: 0.55rem;
-  background: var(--ii1-elevated);
-  padding: 0.85rem 0.9rem 0.75rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
   overflow-x: auto;
 }
 
@@ -1659,26 +1691,26 @@
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   gap: 0;
-  margin: 0 0 0.25rem 1.1rem;
+  margin: 0 0 0.25rem 0;
   font-size: 0.58rem;
   color: var(--ii1-muted);
 }
 
 .ii1-heat__grid {
   display: flex;
-  gap: 2px;
+  gap: 3px;
   min-width: max-content;
 }
 
 .ii1-heat__week {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .ii1-heat__cell {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 2px;
   background: var(--ii1-pill);
   display: inline-block;
@@ -1691,7 +1723,7 @@
   background: var(--ii1-track);
 }
 .ii1-heat__cell--2 {
-  background: #4a4a4a;
+  background: color-mix(in srgb, var(--ii1-text) 40%, transparent);
 }
 .ii1-heat__cell--3 {
   background: var(--ii1-muted);
@@ -1715,7 +1747,17 @@
   height: 9px;
 }
 
-/* Activity feed */
+.ii1-heat__settings-row {
+  display: none;
+}
+
+/* Activity feed under pulse */
+.ii1-chron-act {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--esi-border, var(--ii1-border));
+}
+
 .ii1-chron-act__month {
   margin: 0 0 0.75rem;
   font-size: 0.95rem;
@@ -1753,9 +1795,9 @@
 }
 
 .ii1-chron-act__card {
-  border: 1px solid var(--ii1-border);
-  border-radius: 0.55rem;
-  background: var(--ii1-elevated);
+  border: 1px solid var(--esi-border, var(--ii1-border));
+  border-radius: var(--ii1-radius, 0.65rem);
+  background: var(--ii1-bg);
   padding: 0.75rem 0.85rem;
 }
 
@@ -1786,20 +1828,32 @@
   gap: 0.4rem;
 }
 
-.ii1-chron-act__badges span {
+.ii1-chron-act__badges span,
+.ii1-chron-act__cta {
   font-size: 0.68rem;
-  border: 1px solid var(--ii1-border);
-  border-radius: 999px;
+  border: 1px solid var(--esi-border, var(--ii1-border));
+  border-radius: var(--ii1-radius-sm, 0.5rem);
   padding: 0.15rem 0.5rem;
   color: var(--ii1-muted);
+}
+
+.ii1-chron-act__cta {
+  color: var(--ii1-text);
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--ii1-bg);
+}
+
+.ii1-chron-act__cta:hover {
+  background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
 }
 
 .ii1-chron-act__more {
   margin-top: 1rem;
   width: 100%;
-  border: 1px solid var(--ii1-border);
-  border-radius: 0.45rem;
-  background: var(--ii1-soft);
+  border: 1px solid var(--esi-border, var(--ii1-border));
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  background: var(--ii1-bg);
   color: var(--ii1-muted);
   font: inherit;
   font-size: 0.78rem;
@@ -1807,12 +1861,17 @@
   cursor: pointer;
 }
 
-/* Year time machine rail */
-.ii1-years {
+/* Year chips — horizontal segment control in Pulse panel */
+.ii1-years,
+.ii1-years--row {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 0.25rem;
-  padding-top: 0.15rem;
+  padding: 0.15rem;
+  border-radius: var(--ii1-radius, 0.65rem);
+  background: var(--ii1-bg);
+  border: 1px solid var(--esi-border, var(--ii1-border));
 }
 
 .ii1-years__btn {
@@ -1820,51 +1879,38 @@
   background: transparent;
   color: var(--ii1-muted);
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 550;
-  text-align: left;
-  padding: 0.4rem 0.75rem;
-  border-radius: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-align: center;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--ii1-radius-sm, 0.5rem);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .ii1-years__btn:hover {
   color: var(--ii1-text);
+  background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
 }
 
 .ii1-years__btn.is-active {
-  background: var(--ii1-accent);
-  color: var(--ii1-on-accent);
+  background: color-mix(in srgb, var(--ii1-text) 10%, transparent);
+  color: var(--ii1-text);
+  font-weight: 600;
 }
 
-@media (max-width: 1100px) {
-  .ii1-profile__split {
-    grid-template-columns: 1fr;
+@media (max-width: 720px) {
+  .ii1-profile__panel-head {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .ii1-profile__gh {
-    position: static;
+  .ii1-profile__panel-tools {
+    justify-content: flex-start;
   }
 
   .ii1-pins__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .ii1-pins__grid {
     grid-template-columns: 1fr;
-  }
-
-  .ii1-profile__gh {
-    grid-template-columns: 1fr;
-  }
-
-  .ii1-years {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.35rem;
   }
 }
 
@@ -2441,12 +2487,6 @@
   gap: 0.55rem;
   font-size: 0.82rem;
   cursor: pointer;
-}
-
-.ii1-heat__settings-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 0.45rem;
 }
 
 /* Theme colors come from workspace --esi-* via :has(.ii1-app) in workspace-landing-theme.css */
