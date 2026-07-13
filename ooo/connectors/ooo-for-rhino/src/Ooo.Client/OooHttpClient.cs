@@ -82,10 +82,55 @@ public sealed class OooHttpClient : IDisposable
 
     public async Task<GetProjectResponse> GetProjectAsync(string projectId, CancellationToken ct = default)
     {
-        var resp = await _http.GetAsync($"v1/projects/{projectId}", ct).ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
-        return (await resp.Content.ReadFromJsonAsync<GetProjectResponse>(JsonOptions, ct)
-            .ConfigureAwait(false))!;
+        var result = await TryGetProjectAsync(projectId, ct).ConfigureAwait(false);
+        if (result.Project is not null) return result.Project;
+        throw new HttpRequestException(
+            $"GET v1/projects/{projectId} failed: {(int?)result.StatusCode} {result.StatusCode}");
+    }
+
+    /// <summary>
+    /// Soft get — callers must not treat auth/network failures as "missing project"
+    /// (that used to create an empty vault and look like wiped history).
+    /// </summary>
+    public async Task<TryGetProjectResult> TryGetProjectAsync(
+        string projectId,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var resp = await _http.GetAsync($"v1/projects/{projectId}", ct).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                return new TryGetProjectResult
+                {
+                    StatusCode = resp.StatusCode,
+                    NotFound = resp.StatusCode == System.Net.HttpStatusCode.NotFound,
+                    Unauthorized = resp.StatusCode == System.Net.HttpStatusCode.Unauthorized
+                        || resp.StatusCode == System.Net.HttpStatusCode.Forbidden,
+                };
+            }
+
+            var project = await resp.Content.ReadFromJsonAsync<GetProjectResponse>(JsonOptions, ct)
+                .ConfigureAwait(false);
+            return new TryGetProjectResult
+            {
+                StatusCode = resp.StatusCode,
+                Project = project,
+            };
+        }
+        catch (Exception ex)
+        {
+            return new TryGetProjectResult { TransportError = ex.Message };
+        }
+    }
+
+    public sealed class TryGetProjectResult
+    {
+        public GetProjectResponse? Project { get; set; }
+        public System.Net.HttpStatusCode? StatusCode { get; set; }
+        public bool NotFound { get; set; }
+        public bool Unauthorized { get; set; }
+        public string? TransportError { get; set; }
     }
 
     public async Task<HistoryResponse> GetHistoryAsync(

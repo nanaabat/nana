@@ -54,9 +54,14 @@ public class OooRhinoPlugin : PlugIn
             if (EsiPlatformClient.IsConfigured)
             {
                 var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken);
+                var hasRefresh = EsiPlatformClient.HasRefreshToken;
                 RhinoApp.WriteLine(
                     $"Esi Echo: {EsiPlatformClient.AppUrl} — signed in: {signedIn}"
-                    + (signedIn ? " — run OooConnect to sync timeline to Studio." : " — re-run Echo Setup from /echo."));
+                    + (hasRefresh ? ", refreshToken: yes" : ", refreshToken: MISSING")
+                    + (signedIn
+                        ? " — open a saved .3dm to resume History; OooConnect reuses this vault."
+                        : " — re-run Echo Setup from /echo while signed in."));
+                AccessRecheckService.Start();
             }
             else
             {

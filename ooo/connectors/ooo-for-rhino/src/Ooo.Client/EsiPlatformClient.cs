@@ -55,6 +55,9 @@ public static class EsiPlatformClient
         public string? AppUrl { get; set; }
         public string? AccessToken { get; set; }
         public string? RefreshToken { get; set; }
+
+        /// <summary>Echo Setup writes snake_case; keep that key so reconnect hits the same Render Core.</summary>
+        [JsonPropertyName("ooo_endpoint")]
         public string? OooEndpoint { get; set; }
     }
 
@@ -244,6 +247,58 @@ public static class EsiPlatformClient
             return false;
         }
     }
+
+    /// <summary>
+    /// Keep the desktop JWT warm so History / Time Machine resume after idle without re-running Echo Setup.
+    /// Requires refreshToken in ~/.esi/config.json (written by Echo Setup on tryesi.com / staging).
+    /// </summary>
+    public static async Task<bool> EnsureAccessTokenFreshAsync(
+        TimeSpan? within = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token))
+            return await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+
+        if (TokenExpiresWithin(token, within ?? TimeSpan.FromMinutes(20)))
+            return await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+
+        return true;
+    }
+
+    /// <summary>Persist hosted Core URL from /api/ooo/session so reconnects hit the same Render Core.</summary>
+    public static void PersistOooEndpoint(string? oooEndpoint)
+    {
+        if (string.IsNullOrWhiteSpace(oooEndpoint)) return;
+        try
+        {
+            var dir = ConfigDir();
+            Directory.CreateDirectory(dir);
+            var path = ConfigFilePath();
+            EsiLocalConfig cfg;
+            if (File.Exists(path))
+            {
+                cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions)
+                      ?? new EsiLocalConfig();
+            }
+            else
+            {
+                cfg = new EsiLocalConfig { AppUrl = AppUrl };
+            }
+
+            cfg.OooEndpoint = oooEndpoint.Trim().TrimEnd('/');
+            if (string.IsNullOrWhiteSpace(cfg.AppUrl) && !string.IsNullOrWhiteSpace(AppUrl))
+                cfg.AppUrl = AppUrl;
+
+            File.WriteAllText(path, JsonSerializer.Serialize(cfg, JsonOptions));
+        }
+        catch
+        {
+            // must not break modeling
+        }
+    }
+
+    public static bool HasRefreshToken => !string.IsNullOrWhiteSpace(RefreshToken);
 
     private sealed class RefreshResponse
     {
@@ -896,6 +951,8 @@ public static class EsiPlatformClient
             var endpoint = string.IsNullOrWhiteSpace(session.OooEndpoint)
                 ? Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080"
                 : session.OooEndpoint;
+
+            PersistOooEndpoint(endpoint);
 
             EmitFireAndForget("connect.succeeded", new Dictionary<string, object>
             {
