@@ -10,7 +10,7 @@ import {
   listPublicMomentsForUser,
   listPublicProjectsForUser,
 } from "@/lib/db/profiles";
-import { getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
+import { emptySocialCounts, getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
 import "@/app/signup-chronicle.css";
 import "@/app/ii1-feed.css";
 
@@ -45,12 +45,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const [moments, publicProjects, socialCounts] = await Promise.all([
     listPublicMomentsForUser(row.user_id),
     listPublicProjectsForUser(row.user_id),
-    getSocialCountsForUser(row.user_id).catch(() => ({
-      friends: 0,
-      haters: 0,
-      lovers: 0,
-      following: 0,
-    })),
+    getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
   ]);
 
   let pulse = null;

@@ -20,6 +20,11 @@ import {
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
 import { II1_BRAND } from "@/lib/morpho/post-formats";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
+import {
+  applyRelationLensToPost,
+  profileProcessTabVisible,
+  resolveViewerAuthorRelation,
+} from "@/lib/social/relationship-feed";
 import type { SocialCounts, SocialStanceType } from "@/lib/social/relationship-types";
 import type { PrivateProfile, ProfileMoment, PublicProfile, PublicPulseSummary } from "@/types/profile";
 
@@ -114,7 +119,7 @@ export function Ii1ProfileView({
   pinnedProjectIds: initialPinned = [],
   createHref = "/explore/create",
   layout = "stacked",
-  socialCounts = { friends: 0, haters: 0, lovers: 0, following: 0 },
+  socialCounts = { friends: 0, haters: 0, lovers: 0, followers: 0, following: 0 },
   viewerFollowing = false,
   viewerStance = null,
   canRelate = false,
@@ -123,6 +128,8 @@ export function Ii1ProfileView({
   const isSide = layout === "side";
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("feed");
+  /** Non-owner DM composer (Messages tab stays owner-only). */
+  const [dmOpen, setDmOpen] = useState(false);
   const [profile, setProfile] = useState(
     initialProfile ?? {
       handle: "",
@@ -197,6 +204,20 @@ export function Ii1ProfileView({
     [moments, publicProjects],
   );
 
+  const viewerRelation = useMemo(
+    () =>
+      isOwner || demo
+        ? ("none" as const)
+        : resolveViewerAuthorRelation({
+            following: viewerFollowing,
+            stance: viewerStance,
+          }),
+    [isOwner, demo, viewerFollowing, viewerStance],
+  );
+
+  const showProcessTab = demo || profileProcessTabVisible(viewerRelation, isOwner);
+  const showOwnerPrivateTabs = isOwner || demo;
+
   const posts = useMemo(() => {
     if (demo) {
       return II1_DEMO_POSTS.filter(
@@ -213,21 +234,34 @@ export function Ii1ProfileView({
         displayName: profile.displayName,
         avatarUrl: profile.avatarUrl,
       },
+      viewerRelation: isOwner ? "none" : viewerRelation,
     }));
-    return momentsToIi1Posts(asFeed, { includeDemoWhenEmpty: false, prependDemo: false });
-  }, [demo, feedMoments, profile]);
+    return momentsToIi1Posts(asFeed, { includeDemoWhenEmpty: false, prependDemo: false }).map(
+      (post) => applyRelationLensToPost(post, isOwner ? "none" : viewerRelation),
+    );
+  }, [demo, feedMoments, profile, isOwner, viewerRelation]);
 
   const processPosts = useMemo(() => {
+    if (!showProcessTab) return [];
     if (demo) {
       return posts.filter((p) => p.process.length > 0 || p.id.includes("atelier") || p.id.includes("pavilion"));
     }
     const behindIds = new Set(moments.filter((m) => m.kind === "behind").map((m) => m.id));
     const filtered = posts.filter(
-      (p) => behindIds.has(p.id) || p.process.length > 1 || moments.some((m) => m.id === p.id && m.kind === "behind"),
+      (p) =>
+        p.process.length > 0 ||
+        behindIds.has(p.id) ||
+        moments.some((m) => m.id === p.id && m.kind === "behind"),
     );
     // Process tab is boards / BTS — never fall back to the full posts grid.
     return filtered;
-  }, [demo, posts, moments]);
+  }, [demo, posts, moments, showProcessTab]);
+
+  useEffect(() => {
+    if (tab === "saved" && !showOwnerPrivateTabs) setTab("feed");
+    if (tab === "messages" && !showOwnerPrivateTabs) setTab("feed");
+    if (tab === "process" && !showProcessTab) setTab("feed");
+  }, [tab, showOwnerPrivateTabs, showProcessTab]);
 
   const savedPosts = useMemo(
     () => posts.filter((p) => savedIds.has(p.id)),
@@ -586,23 +620,25 @@ export function Ii1ProfileView({
     </button>
   ) : null;
 
+  const tabItems: Array<[Tab, string]> = [["feed", "Posts"]];
+  if (showProcessTab) tabItems.push(["process", "Process"]);
+  if (showOwnerPrivateTabs) {
+    tabItems.push(["saved", "Saved"], ["messages", "Messages"]);
+  }
+
   const tabs = (
     <div className="ii1-profile__tabs" role="tablist" aria-label="Profile sections">
-      {(
-        [
-          ["feed", "Posts"],
-          ["process", "Process"],
-          ["saved", "Saved"],
-          ["messages", "Messages"],
-        ] as const
-      ).map(([id, label]) => (
+      {tabItems.map(([id, label]) => (
         <button
           key={id}
           type="button"
           className={`ii1-profile__tab${tab === id ? " is-active" : ""}`}
           role="tab"
           aria-selected={tab === id}
-          onClick={() => setTab(id)}
+          onClick={() => {
+            setDmOpen(false);
+            setTab(id);
+          }}
         >
           {label}
         </button>
@@ -655,7 +691,7 @@ export function Ii1ProfileView({
         </>
       ) : null}
 
-      {tab === "process" ? (
+      {tab === "process" && showProcessTab ? (
         processPosts.length > 0 ? (
           <div className={isSide ? "ii1-profile__ig" : "ii1-profile__stream"} role="list">
             {processPosts.map((post) => (
@@ -677,7 +713,7 @@ export function Ii1ProfileView({
         )
       ) : null}
 
-      {tab === "saved" ? (
+      {tab === "saved" && showOwnerPrivateTabs ? (
         savedPosts.length > 0 ? (
           <div className={isSide ? "ii1-profile__ig" : "ii1-profile__stream"} role="list">
             {savedPosts.map((post) => (
@@ -697,12 +733,29 @@ export function Ii1ProfileView({
         )
       ) : null}
 
-      {tab === "messages" ? (
+      {tab === "messages" && showOwnerPrivateTabs ? (
         <Ii1ProfileMessages
-          peerHandle={isOwner ? undefined : profile.handle}
-          isOwner={isOwner || demo}
+          peerHandle={undefined}
+          profileHandle={profile.handle}
+          isOwner
           viewerSignedIn={viewerSignedIn || isOwner || demo}
         />
+      ) : null}
+
+      {dmOpen && !showOwnerPrivateTabs ? (
+        <div className="ii1-profile__dm-compose" role="dialog" aria-label="Message">
+          <div className="ii1-profile__expand-bar">
+            <p className="ii1-profile__expand-label">Message @{profile.handle}</p>
+            <button type="button" className="ii1-profile__btn" onClick={() => setDmOpen(false)}>
+              Close
+            </button>
+          </div>
+          <Ii1ProfileMessages
+            peerHandle={profile.handle}
+            isOwner={false}
+            viewerSignedIn={viewerSignedIn}
+          />
+        </div>
       ) : null}
     </div>
   );
@@ -799,7 +852,7 @@ export function Ii1ProfileView({
                   handle={profile.handle}
                   counts={
                     demo
-                      ? { friends: 12, haters: 3, lovers: 8, following: 24 }
+                      ? { friends: 12, haters: 3, lovers: 8, followers: 23, following: 24 }
                       : socialCounts
                   }
                   isOwner={isOwner}
@@ -835,7 +888,10 @@ export function Ii1ProfileView({
                     <button
                       type="button"
                       className="ii1-profile__btn ii1-profile__btn--primary"
-                      onClick={() => setTab("messages")}
+                      onClick={() => {
+                        setTab("feed");
+                        setDmOpen(true);
+                      }}
                     >
                       Message
                     </button>

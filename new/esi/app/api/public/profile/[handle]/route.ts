@@ -6,7 +6,7 @@ import {
   listPublicProjectsForUser,
   toProfileApiResponse,
 } from "@/lib/db/profiles";
-import { getSocialCountsForUser } from "@/lib/db/social-edges";
+import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
 import {
   filterPublicMoments,
   filterPublicProfileFields,
@@ -43,12 +43,7 @@ export async function GET(request: Request, context: RouteContext) {
     const [moments, publicProjects, socialCounts] = await Promise.all([
       listPublicMomentsForUser(row.user_id),
       listPublicProjectsForUser(row.user_id),
-      getSocialCountsForUser(row.user_id).catch(() => ({
-        friends: 0,
-        haters: 0,
-        lovers: 0,
-        following: 0,
-      })),
+      getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
     ]);
 
     // Never return owner-only vault / studio fields on this public route.
@@ -68,7 +63,10 @@ export async function GET(request: Request, context: RouteContext) {
         friends: "counts_only" as const,
         haters: "counts_only" as const,
         lovers: "counts_only" as const,
+        followers: "usernames_allowed_no_kind" as const,
         following: "usernames_allowed" as const,
+        saved: "owner_only" as const,
+        messages: "owner_only" as const,
       },
     };
 
