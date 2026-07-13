@@ -35,6 +35,8 @@ export type Ii1PostAuthor = {
   avatarUrl?: string;
 };
 
+export type Ii1ViewerRelation = "none" | "following" | "friend" | "hater" | "lover";
+
 export type Ii1Post = {
   id: string;
   aspect: Ii1Aspect;
@@ -50,6 +52,9 @@ export type Ii1Post = {
   /** When mediaKind is pdf: page images for book flip */
   pdfPages?: string[];
   pdfTitle?: string;
+  /** Viewer↔author relationship for relationship-aware Explore feed. */
+  viewerRelation?: Ii1ViewerRelation;
+  feedLens?: "counterview" | "devoted" | "circle" | null;
 };
 
 export const II1_ASPECT_RATIO: Record<Ii1Aspect, string> = {

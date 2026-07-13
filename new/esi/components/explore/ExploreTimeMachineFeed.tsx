@@ -2,9 +2,10 @@
 
 import { PortfolioFeed } from "@/components/feed/PortfolioFeed";
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
+import type { ShapedExploreItem } from "@/lib/social/relationship-feed";
 
 type Props = {
-  items: ExploreFeedItem[];
+  items: ExploreFeedItem[] | ShapedExploreItem[];
 };
 
 export function ExploreTimeMachineFeed({ items }: Props) {

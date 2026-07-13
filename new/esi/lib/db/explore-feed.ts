@@ -5,39 +5,110 @@ import {
   listPublicProjectsForUser,
 } from "@/lib/db/profiles";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { buildViewerRelationMap } from "@/lib/db/social-edges";
+import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
 
 function isMissingTable(message: string): boolean {
-  return /esi_profiles|relation|does not exist/i.test(message);
+  return /esi_profiles|esi_profile_moments|relation|does not exist/i.test(message);
 }
 
-/** Cross-designer public feed moments, media, and vault chronicles merged by recency. */
-export async function listExploreFeedItems(limit = 64): Promise<ExploreFeedItem[]> {
+type AuthorRow = {
+  user_id: string;
+  handle: string;
+  display_name: string;
+  avatar_url: string | null;
+};
+
+/**
+ * Cross-designer public feed.
+ * Prefer recent public moments (so new posts appear immediately), then merge
+ * public projects from those authors + recently active profiles.
+ */
+export async function listExploreFeedItems(
+  limit = 64,
+  opts?: { viewerUserId?: string | null },
+): Promise<ShapedExploreItem[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
   try {
-    const { data: profiles, error } = await admin
-      .from("esi_profiles")
-      .select("user_id, handle, display_name, avatar_url")
-      .eq("onboarding_complete", true)
-      .order("updated_at", { ascending: false })
-      .limit(24);
+    const authorById = new Map<string, AuthorRow>();
 
-    if (error) {
-      if (isMissingTable(error.message)) return [];
-      console.error("[listExploreFeedItems]", error.message);
-      return [];
+    // 1) Seed from recent public moments so create-post lands on the feed.
+    const { data: recentMoments, error: momentsError } = await admin
+      .from("esi_profile_moments")
+      .select("user_id, created_at")
+      .eq("visibility", "public")
+      .order("created_at", { ascending: false })
+      .limit(Math.min(120, Math.max(limit * 3, 48)));
+
+    if (momentsError && !isMissingTable(momentsError.message)) {
+      console.error("[listExploreFeedItems] moments", momentsError.message);
     }
+
+    const momentUserIds = [
+      ...new Set((recentMoments ?? []).map((m) => String(m.user_id))),
+    ].slice(0, 40);
+
+    if (momentUserIds.length > 0) {
+      const { data: momentAuthors, error: authorError } = await admin
+        .from("esi_profiles")
+        .select("user_id, handle, display_name, avatar_url")
+        .in("user_id", momentUserIds)
+        .eq("onboarding_complete", true);
+
+      if (authorError && !isMissingTable(authorError.message)) {
+        console.error("[listExploreFeedItems] authors", authorError.message);
+      }
+      for (const row of momentAuthors ?? []) {
+        authorById.set(String(row.user_id), {
+          user_id: String(row.user_id),
+          handle: String(row.handle),
+          display_name: String(row.display_name),
+          avatar_url: row.avatar_url != null ? String(row.avatar_url) : null,
+        });
+      }
+    }
+
+    // 2) Fill remaining slots with recently updated onboarded profiles.
+    if (authorById.size < 24) {
+      const { data: profiles, error } = await admin
+        .from("esi_profiles")
+        .select("user_id, handle, display_name, avatar_url")
+        .eq("onboarding_complete", true)
+        .order("updated_at", { ascending: false })
+        .limit(24);
+
+      if (error) {
+        if (isMissingTable(error.message)) return [];
+        console.error("[listExploreFeedItems]", error.message);
+      } else {
+        for (const row of profiles ?? []) {
+          const id = String(row.user_id);
+          if (!authorById.has(id)) {
+            authorById.set(id, {
+              user_id: id,
+              handle: String(row.handle),
+              display_name: String(row.display_name),
+              avatar_url: row.avatar_url != null ? String(row.avatar_url) : null,
+            });
+          }
+        }
+      }
+    }
+
+    const authors = [...authorById.values()];
+    if (authors.length === 0) return [];
 
     const items: ExploreFeedItem[] = [];
 
     await Promise.all(
-      (profiles ?? []).map(async (row) => {
-        const userId = String(row.user_id);
+      authors.map(async (row) => {
+        const userId = row.user_id;
         const author = {
-          handle: String(row.handle),
-          displayName: String(row.display_name),
-          avatarUrl: row.avatar_url != null ? String(row.avatar_url) : undefined,
+          handle: row.handle,
+          displayName: row.display_name,
+          avatarUrl: row.avatar_url ?? undefined,
         };
 
         const [moments, projects] = await Promise.all([
@@ -52,7 +123,25 @@ export async function listExploreFeedItems(limit = 64): Promise<ExploreFeedItem[
       }),
     );
 
-    return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
+    const sorted = items
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, Math.max(limit * 2, limit));
+
+    const viewerUserId = opts?.viewerUserId ?? null;
+    if (!viewerUserId) {
+      return sorted.slice(0, limit).map((item) => ({
+        ...item,
+        viewerRelation: "none" as const,
+        feedLens: null,
+      }));
+    }
+
+    const relations = await buildViewerRelationMap({
+      viewerUserId,
+      authors: authors.map((a) => ({ userId: a.user_id, handle: a.handle })),
+    });
+
+    return shapeExploreFeedForViewer(sorted, relations).slice(0, limit);
   } catch (err) {
     console.error("[listExploreFeedItems]", err instanceof Error ? err.message : err);
     return [];

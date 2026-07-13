@@ -10,6 +10,7 @@ import {
   listPublicMomentsForUser,
   listPublicProjectsForUser,
 } from "@/lib/db/profiles";
+import { getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
 import "@/app/signup-chronicle.css";
 import "@/app/ii1-feed.css";
 
@@ -41,9 +42,15 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   const isOwner = user?.id === row.user_id;
 
-  const [moments, publicProjects] = await Promise.all([
+  const [moments, publicProjects, socialCounts] = await Promise.all([
     listPublicMomentsForUser(row.user_id),
     listPublicProjectsForUser(row.user_id),
+    getSocialCountsForUser(row.user_id).catch(() => ({
+      friends: 0,
+      haters: 0,
+      lovers: 0,
+      following: 0,
+    })),
   ]);
 
   let pulse = null;
@@ -57,6 +64,8 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   let initialSavedIds: string[] = [];
   let initialLikedIds: string[] = [];
+  let viewerFollowing = false;
+  let viewerStance = null as Awaited<ReturnType<typeof getViewerEdgeState>>["stance"];
   if (user) {
     try {
       [initialSavedIds, initialLikedIds] = await Promise.all([
@@ -65,6 +74,15 @@ export default async function PublicProfilePage({ params }: PageProps) {
       ]);
     } catch {
       // tables may not exist yet
+    }
+    if (!isOwner) {
+      try {
+        const state = await getViewerEdgeState(user.id, row.user_id);
+        viewerFollowing = state.following;
+        viewerStance = state.stance;
+      } catch {
+        // social table may not exist yet
+      }
     }
   }
 
@@ -96,6 +114,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
       initialSavedIds={initialSavedIds}
       initialLikedIds={initialLikedIds}
       pinnedProjectIds={row.pinned_project_ids ?? []}
+      socialCounts={socialCounts}
+      viewerFollowing={viewerFollowing}
+      viewerStance={viewerStance}
+      canRelate={Boolean(user) && !isOwner}
     />
   );
 }
