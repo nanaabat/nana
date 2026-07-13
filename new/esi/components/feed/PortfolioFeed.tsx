@@ -2,7 +2,11 @@
 
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { momentsToIi1Posts } from "@/lib/morpho/moment-to-ii1";
+import {
+  applyRelationLensToPost,
+} from "@/lib/social/relationship-feed";
 import type { PortfolioFeedMoment } from "@/lib/portfolio/explore-feed";
+import type { ViewerAuthorRelation } from "@/lib/social/relationship-types";
 
 type PortfolioFeedProps = {
   moments: PortfolioFeedMoment[];
@@ -46,6 +50,14 @@ export function PortfolioFeed({
   const posts = momentsToIi1Posts(withAuthor, {
     prependDemo: prependDemo,
     includeDemoWhenEmpty: false,
+  }).map((post) => {
+    const source = withAuthor.find((m) => m.id === post.id);
+    const relation = (source?.viewerRelation ?? post.viewerRelation ?? "none") as ViewerAuthorRelation;
+    const shaped = applyRelationLensToPost(
+      { ...post, viewerRelation: relation, feedLens: source?.feedLens ?? post.feedLens ?? null },
+      relation,
+    );
+    return shaped;
   });
 
   if (posts.length === 0) {

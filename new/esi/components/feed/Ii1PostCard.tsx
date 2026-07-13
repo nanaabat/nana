@@ -250,10 +250,16 @@ export function Ii1PostCard({
 
   return (
     <article
-      className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}`}
+      className={`ii1-post ii1-post--${post.aspect} ii1-post--${feedContext}${
+        post.viewerRelation && post.viewerRelation !== "none" && post.viewerRelation !== "following"
+          ? ` ii1-post--rel-${post.viewerRelation}`
+          : ""
+      }`}
       role="listitem"
       data-step={activeStamp?.id ?? "main"}
       data-option={safeOption}
+      data-relation={post.viewerRelation ?? "none"}
+      data-lens={post.feedLens ?? undefined}
     >
       <header className="ii1-post__head">
         {shouldShowAuthor && handle ? (
@@ -268,6 +274,20 @@ export function Ii1PostCard({
             </span>
             <span className="ii1-post__user-meta">
               <span className="ii1-post__handle">@{handle}</span>
+              {post.feedLens ? (
+                <>
+                  <span className="ii1-post__dot" aria-hidden>
+                    ·
+                  </span>
+                  <span className="ii1-post__lens">
+                    {post.feedLens === "counterview"
+                      ? "Counterview"
+                      : post.feedLens === "devoted"
+                        ? "Devoted"
+                        : "Circle"}
+                  </span>
+                </>
+              ) : null}
               <span className="ii1-post__dot" aria-hidden>
                 ·
               </span>
