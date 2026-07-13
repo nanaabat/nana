@@ -1,0 +1,39 @@
+name: OOO PR checks (ooo/)
+
+on:
+  pull_request:
+    paths:
+      - "ooo/**"
+      - ".github/workflows/ooo-pr-checks.yml"
+
+concurrency:
+  group: ooo-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cargo:
+    name: cargo check · test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ooo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ooo -> target
+
+      - name: cargo fmt --check (advisory)
+        continue-on-error: true
+        run: cargo fmt --all -- --check
+
+      - name: cargo check
+        run: cargo check --workspace --locked
+
+      - name: cargo test
+        run: cargo test --workspace --locked
