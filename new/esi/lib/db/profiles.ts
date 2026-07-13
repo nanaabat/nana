@@ -73,6 +73,28 @@ export async function isProfileHandleAvailable(
   return data == null;
 }
 
+/** Pick a free handle near `preferred` (current user excluded). */
+export async function allocateAvailableHandle(
+  preferred: string,
+  excludeUserId?: string,
+): Promise<string> {
+  const base = normalizeProfileHandle(preferred) || "user";
+  const root = base.slice(0, 32);
+  const candidates = [
+    base,
+    `${root}-${(excludeUserId ?? "esi").replace(/[^a-z0-9]/gi, "").slice(0, 6) || "esi"}`,
+    `${root}-${Date.now().toString(36).slice(-4)}`,
+    `${root}-${Math.random().toString(36).slice(2, 6)}`,
+  ];
+
+  for (const candidate of candidates) {
+    const handle = normalizeProfileHandle(candidate).slice(0, 40);
+    if (await isProfileHandleAvailable(handle, excludeUserId)) return handle;
+  }
+
+  return normalizeProfileHandle(`${root}-${Date.now().toString(36)}`).slice(0, 40);
+}
+
 function mapPublicProfile(row: ProfileRow): PublicProfile {
   return {
     handle: row.handle,
@@ -157,30 +179,42 @@ export async function ensureProfileForUser(user: User): Promise<ProfileRow | nul
   if (!admin) return null;
 
   const seed = profileRowFromUser(user);
-  const { data, error } = await admin
-    .from("esi_profiles")
-    .insert({
-      user_id: seed.user_id,
-      handle: seed.handle,
-      display_name: seed.display_name,
-      bio: seed.bio,
-      tagline: seed.tagline,
-      studio_note: seed.studio_note,
-      default_vault_visibility: seed.default_vault_visibility,
-      onboarding_complete: false,
-    })
-    .select("*")
-    .single();
+  let handle = seed.handle;
 
-  if (error) {
-    if (isMissingTable(error.message)) return null;
-    if (/duplicate|unique/i.test(error.message)) {
-      return getProfileByUserId(user.id);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (attempt > 0) {
+      handle = await allocateAvailableHandle(seed.handle, user.id);
     }
+
+    const { data, error } = await admin
+      .from("esi_profiles")
+      .insert({
+        user_id: seed.user_id,
+        handle,
+        display_name: seed.display_name,
+        bio: seed.bio,
+        tagline: seed.tagline,
+        studio_note: seed.studio_note,
+        default_vault_visibility: seed.default_vault_visibility,
+        onboarding_complete: false,
+      })
+      .select("*")
+      .single();
+
+    if (!error) return mapRow(data as Record<string, unknown>);
+    if (isMissingTable(error.message)) return null;
+
+    if (/duplicate|unique/i.test(error.message)) {
+      const raced = await getProfileByUserId(user.id);
+      if (raced) return raced;
+      // Handle collision with another profile — retry with a free handle.
+      continue;
+    }
+
     throw new Error(error.message);
   }
 
-  return mapRow(data as Record<string, unknown>);
+  return getProfileByUserId(user.id);
 }
 
 export async function getProfileByUserId(userId: string): Promise<ProfileRow | null> {

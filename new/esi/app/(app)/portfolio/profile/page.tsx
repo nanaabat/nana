@@ -10,6 +10,7 @@ import {
   getProfileByUserId,
   listPublicMomentsForUser,
   listPublicProjectsForUser,
+  profileNeedsOnboarding,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
 
@@ -26,7 +27,7 @@ export default async function PortfolioProfilePage() {
   await ensureProfileForUser(user);
   const row = await getProfileByUserId(user.id);
 
-  if (!row?.handle) {
+  if (!row || (await profileNeedsOnboarding(user.id))) {
     return (
       <PortfolioIi1Frame>
         <div className="ii1-profile ii1-profile--setup">
@@ -35,8 +36,11 @@ export default async function PortfolioProfilePage() {
             Claim a handle and choose how people see your posts and vaults. This stays in Portfolio;
             your public Explore page is separate.
           </p>
-          <Link href="/portfolio/design" className="ii1-profile__btn ii1-profile__btn--primary">
-            Design profile
+          <Link
+            href="/welcome?next=/portfolio/profile"
+            className="ii1-profile__btn ii1-profile__btn--primary"
+          >
+            Set up profile
           </Link>
         </div>
       </PortfolioIi1Frame>
