@@ -85,8 +85,12 @@ export function Ii1CreatePost() {
         throw new Error(data?.message || data?.error || "Could not publish");
       }
       setPosted(true);
+      const next =
+        typeof window !== "undefined" && window.location.pathname.startsWith("/portfolio")
+          ? "/dashboard"
+          : "/explore";
       window.setTimeout(() => {
-        router.push("/explore/profile");
+        router.push(next);
         router.refresh();
       }, 900);
     } catch (e) {

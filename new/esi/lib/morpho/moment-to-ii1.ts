@@ -63,7 +63,8 @@ function inferMediaKind(moment: PortfolioFeedMoment): Ii1MediaKind {
 
 /** Map a portfolio / explore moment into an II.I post card model. */
 export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
-  if (!moment.mediaUrl && !(moment.projectId && moment.projectTitle)) {
+  const caption = (moment.caption || moment.projectTitle || "").trim();
+  if (!moment.mediaUrl && !(moment.projectId && moment.projectTitle) && !caption) {
     return null;
   }
 
@@ -82,12 +83,14 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       id: moment.id,
       aspect,
       mediaKind: "image",
-      main: media(`${moment.id}-main`, "", "image", moment.projectTitle),
+      main: media(`${moment.id}-main`, "", "image", moment.projectTitle ?? "Post"),
       process: [],
-      caption: moment.caption || moment.projectTitle || "Chronicle",
+      caption: caption || moment.projectTitle || "Chronicle",
       createdAt: moment.createdAt,
       author: moment.author,
       href: moment.projectId ? `/projects/${moment.projectId}` : undefined,
+      viewerRelation: moment.viewerRelation,
+      feedLens: moment.feedLens,
     };
   }
 
@@ -106,6 +109,8 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     createdAt: moment.createdAt,
     author: moment.author,
     href: moment.projectId ? `/projects/${moment.projectId}` : undefined,
+    viewerRelation: moment.viewerRelation,
+    feedLens: moment.feedLens,
   };
 }
 
