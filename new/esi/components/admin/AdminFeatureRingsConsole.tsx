@@ -311,8 +311,8 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                 <section className="esi-rings__section">
                   <h3>4. Where (geography)</h3>
                   <p className="esi-admin__lede">
-                    Optional. Leave empty for worldwide. Staff and allowlisted emails skip this
-                    filter. Best-effort IP (VPN can mis-locate).
+                    Optional. Leave empty for worldwide. Staff, allowlisted emails, and paid beta
+                    members skip this filter. Best-effort IP (VPN can mis-locate).
                   </p>
                   <p className="esi-rings__field-label">Continents</p>
                   <div className="esi-rings__continents">

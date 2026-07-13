@@ -35,7 +35,7 @@ export {
 /**
  * Server-side feature ring evaluation.
  * Order: enabled → ring → geo.
- * Staff and email allowlist skip geo (so admins can dogfood when a country list is set).
+ * Staff, email allowlist, and paid beta skip geo (dogfood / beta downloads worldwide).
  */
 export async function isFeatureEnabled(
   key: string,
@@ -57,7 +57,10 @@ export async function isFeatureEnabled(
   if (!ring.ok) return { allowed: false, reason: ring.reason, flag };
 
   const country = ctx.country?.trim().toUpperCase() || null;
-  const geo = passesGeo(flag, country, { bypassGeo: isStaff || onAllowlist });
+  // Staff, allowlist, and paid beta skip geo so dogfood / beta downloads work worldwide.
+  const geo = passesGeo(flag, country, {
+    bypassGeo: isStaff || onAllowlist || isBeta,
+  });
   if (!geo.ok) return { allowed: false, reason: geo.reason, flag };
 
   return { allowed: true, reason: `${ring.reason}+${geo.reason}`, flag };

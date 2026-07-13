@@ -82,7 +82,7 @@ export function describeAudience(flag: AudienceFlagSlice): string {
         ]
           .filter(Boolean)
           .join(" · ");
-  return `${ringText[ring]} Staff and allowlisted emails always skip the country filter. ${geo}`;
+  return `${ringText[ring]} Staff, allowlisted emails, and paid beta members always skip the country filter. ${geo}`;
 }
 
 export function travelStageRank(stage: FeatureTravelStage): number {
