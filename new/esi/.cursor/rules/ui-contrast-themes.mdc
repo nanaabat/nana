@@ -1,0 +1,39 @@
+---
+description: Light/dark UI contrast and theme safety for all ESI surfaces
+globs: new/esi/app/**/*.{tsx,css},new/esi/components/**/*.{tsx,css}
+alwaysApply: true
+---
+
+# ESI UI: light and dark mode rules
+
+Every UI change must work in both `html[data-esi-theme="light"]` and `html[data-esi-theme="dark"]` (and marketing light-locked pages). Use this checklist before shipping.
+
+## Hard contrast rules
+
+1. **Never hardcode ink on surfaces.** Do not use raw `#fff` / `#ffffff` / `#000` / `#0f172a` for text or button labels inside themed surfaces. Use tokens:
+   - Workspace / Admin: `var(--esi-text)`, `var(--esi-text-muted)`, `var(--esi-surface)`, `var(--esi-bg)`, `var(--esi-accent)`, `var(--esi-on-accent)`
+   - Admin aliases: `var(--admin-text)`, `var(--admin-muted)`, `var(--admin-surface)`, …
+2. **Selected / active controls** must invert with tokens (`background: var(--esi-accent); color: var(--esi-on-accent)`), not "dark navy fill + assume white text" or "white card + assume dark text."
+3. **Status banners** (success/warn/error): use muted tint backgrounds with **token ink**, not pastel fills with inherited theme text that washes out.
+4. **Placeholders and disabled text** must stay readable (`color: var(--esi-text-muted)`).
+5. **Borders** use `var(--esi-border-subtle)` / `var(--admin-border)`, not hard `#e2e8f0` alone.
+
+## Theme test (required for new UI)
+
+Before merge, flip light and dark and confirm:
+
+- [ ] Body / labels readable
+- [ ] Selected list items / pills / cards readable
+- [ ] Primary buttons: label contrast on fill
+- [ ] Inputs: value + placeholder readable; border visible
+- [ ] Error / success callouts readable
+
+## Prefer CSS classes over inline style colors
+
+Inline `style={{ color: "#fff", background: "#0f172a" }}` is a theme bug. Prefer classes in `admin-analytics.css` / workspace theme CSS that reference tokens.
+
+## Related
+
+- Workspace tokens: `.cursor/rules/workspace-theme.mdc`
+- No em dashes: `.cursor/rules/no-em-dashes.mdc`
+- Admin token bridge: `app/admin-analytics.css` (`.esi-admin { --admin-*: var(--esi-*); }`)

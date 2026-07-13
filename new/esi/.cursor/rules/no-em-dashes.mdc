@@ -1,0 +1,21 @@
+---
+description: Never use em dashes (U+2014) in ESI UI, docs, rules, or agent copy
+alwaysApply: true
+---
+
+# No em dashes (hard rule)
+
+Do **not** use the em dash character `—` (U+2014) anywhere in ESI product UI, Cursor rules, admin copy, commit messages you draft for this repo, or user-facing strings.
+
+## Use instead
+
+- Comma, period, or colon
+- Parentheses
+- Hyphen `-` or en dash spaced as ` - ` only when a short break is needed
+- "to" / "through" for ranges (`staging to main`, not `staging—main`)
+
+## Checklist
+
+Before shipping copy: search the diff for `—` and replace it.
+
+Related: product stages and Ops todos in `ops-mvp-todos.mdc` / To-do station.
