@@ -27,6 +27,25 @@ public static class OooRhinoFeature
         }
     }
 
+    /// <summary>
+    /// ORWD explore / forward UI (New explore, Return to main, suggest rail).
+    /// On by default when Esi is configured; set OOO_FORWARD=0 to disable, OOO_FORWARD=1 to force on.
+    /// </summary>
+    public static bool ForwardEnabled
+    {
+        get
+        {
+            var v = Environment.GetEnvironmentVariable("OOO_FORWARD");
+            if (string.Equals(v, "0", StringComparison.Ordinal)
+                || string.Equals(v, "false", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (string.Equals(v, "1", StringComparison.Ordinal)
+                || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
+                return true;
+            return EsiPlatformClient.IsConfigured;
+        }
+    }
+
     /// <summary>Reconnect from .ooo/config.json when a saved document opens.</summary>
     public static bool AutoConnectOnOpen =>
         !string.Equals(
