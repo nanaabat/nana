@@ -1,5 +1,5 @@
 /**
- * Pure feature-ring helpers — safe for client components.
+ * Pure feature-ring helpers - safe for client components.
  * Keep server-only evaluation in `flags.ts` (`isFeatureEnabled`).
  */
 
@@ -64,7 +64,7 @@ export type AudienceFlagSlice = Pick<
 
 /** Plain-language audience summary for Admin UI (client-safe). */
 export function describeAudience(flag: AudienceFlagSlice): string {
-  if (!flag.enabled) return "Nobody — flag is off (kill switch).";
+  if (!flag.enabled) return "Nobody: flag is off (kill switch).";
   const ring = flag.default_ring;
   const ringText: Record<FeatureRing, string> = {
     off: "Nobody (ring is off).",
@@ -82,7 +82,7 @@ export function describeAudience(flag: AudienceFlagSlice): string {
         ]
           .filter(Boolean)
           .join(" · ");
-  return `${ringText[ring]} Staff and allowlisted emails always skip the country filter. ${geo}`;
+  return `${ringText[ring]} Staff, allowlisted emails, and paid beta members always skip the country filter. ${geo}`;
 }
 
 export function travelStageRank(stage: FeatureTravelStage): number {

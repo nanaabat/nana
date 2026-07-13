@@ -92,6 +92,10 @@ export async function runMeetingReminderCron(
         summary.meetingSkipped += 1;
         continue;
       }
+      if (String(row.booking_kind || "") === "ops_block") {
+        summary.meetingSkipped += 1;
+        continue;
+      }
       // Don't remind after the meeting has ended
       if (new Date(String(row.ends_at || startsAt)).getTime() < now.getTime()) {
         summary.meetingSkipped += 1;

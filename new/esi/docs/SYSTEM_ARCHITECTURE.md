@@ -1,4 +1,4 @@
-# ESI system architecture — release train, rings, parity, security
+# ESI system architecture - release train, rings, parity, security
 
 Canonical operating model for ESI web, OOO/Echo Core, and growth surfaces. Companion docs: [`RELEASE_STAGES.md`](RELEASE_STAGES.md), [`PROMOTE_TO_ESI_MAIN.md`](PROMOTE_TO_ESI_MAIN.md), [`esi-environments-test-vs-main.md`](esi-environments-test-vs-main.md), [`ADMIN_OS.md`](ADMIN_OS.md).
 
@@ -11,7 +11,7 @@ Canonical operating model for ESI web, OOO/Echo Core, and growth surfaces. Compa
 | **ESI web** (`new/esi`) | Marketing, auth, Admin OS, beta/growth, product pages, sync clients |
 | **OOO / Echo Core** (`ooo/`) | Engine, plugins (Rhino/Revit/Illustrator), history sync, Mist/ORWD tokens |
 | **Desktop / plugins** | Host installers; versioned against EchoSetup |
-| **Growth / social** | Careers, beta join, contact-sales, OG/share metadata — same release train |
+| **Growth / social** | Careers, beta join, contact-sales, OG/share metadata (same release train) |
 
 Link previews: `lib/seo/site-metadata.ts` (`buildPageMetadata`). Main/promote smoke: `scripts/smoke-growth-metadata.mjs` (asserts OG/Twitter tags; never posts to social networks).
 
@@ -60,9 +60,19 @@ flowchart LR
 7. Release owner runs **Promote to tryesi.com**.
 8. Widen audience in Admin → Products (rings / geo / grants). No second promote unless code changed.
 
-**Hotfix on `main`:** merge `main` back into `staging` immediately so test does not drift.
+**Hotfix on `main`:** merge `main` back into `staging` immediately so test does not drift (auto FF via `esi-sync-staging-from-main.yml` when safe).
 
 **Promote ≠ rings.** Promote moves the whole site build. Rings control who sees each feature on that build.
+
+### Ops To-do station
+
+Admin → Operations → To-do station aggregates:
+
+- Stored `esi_ops_todos` (manual / agent)
+- Projected calendar meetings + open prep (`beta_intro_bookings` / `beta_booking_prep`)
+- Open Issue Care rows (unless already linked)
+
+Dated stored todos sync to the calendar as `ops_block` bookings. Product stage work uses **three host rows** (`esi_test`, `p4x2q8`, `tryesi`) under `mvp_today` / `stage_beta` / `stage_final`. Company targets (funding, monthly income, customers) and **current stage** live in `esi_ops_company_targets`. See `.cursor/rules/ops-mvp-todos.mdc`. Never use em dashes in UI copy (`.cursor/rules/no-em-dashes.mdc`).
 
 ---
 
@@ -79,7 +89,7 @@ Evaluation: enabled → ring → geo. Geo uses best-effort IP (`x-vercel-ip-coun
 
 Server helper: `isFeatureEnabled(key, { email, country })` in `lib/features/flags.ts`.
 
-Admin: **Products** console — rings, grants, geo, and **Release Travel** stages:
+Admin: **Products** console: rings, grants, geo, and **Release Travel** stages:
 
 `started` → `on_test` (esi-test) → `on_beta` (p4x2q8) → `rings_configured` → `on_prod` (tryesi.com)
 
@@ -142,4 +152,4 @@ Primary OOO hosts are **Render** (`lib/config/ooo-hosts.ts`). Validate on **ooo-
 - Auto-apply migrations to production
 - Treat LaunchDarkly / third-party flag SaaS as required
 - Auto-post to social from CI
-- Leave long-lived unpushed staging tips on one laptop — recover via branch/tag and push
+- Leave long-lived unpushed staging tips on one laptop: recover via branch/tag and push

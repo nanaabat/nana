@@ -10,7 +10,8 @@ export type PrepBookingKind =
   | "office"
   | "careers_interview"
   | "head_lead_screen"
-  | "sales_demo";
+  | "sales_demo"
+  | "ops_block";
 
 export const INTRO_CALL_PREP_TEMPLATE: Omit<PrepChecklistItem, "done">[] = [
   { id: "review-app", label: "Review beta application & email in admin", auto: true },
@@ -47,6 +48,7 @@ export const CAREERS_INTERVIEW_PREP_TEMPLATE: Omit<PrepChecklistItem, "done">[] 
 ];
 
 function templateFor(kind: PrepBookingKind): Omit<PrepChecklistItem, "done">[] {
+  if (kind === "ops_block") return [];
   if (kind === "office") return OFFICE_HOURS_PREP_TEMPLATE;
   if (kind === "sales_demo") return SALES_DEMO_PREP_TEMPLATE;
   if (kind === "careers_interview" || kind === "head_lead_screen") {
@@ -57,6 +59,7 @@ function templateFor(kind: PrepBookingKind): Omit<PrepChecklistItem, "done">[] {
 
 /** Map any booking_kind to a prep template family. */
 export function prepKindFromBookingKind(kind: string): PrepBookingKind {
+  if (kind === "ops_block") return "ops_block";
   if (kind === "office") return "office";
   if (kind === "sales_demo") return "sales_demo";
   if (kind === "careers_interview") return "careers_interview";
@@ -88,6 +91,8 @@ export function mergeChecklist(
 
 export function bookingKindLabel(kind: string): string {
   switch (kind) {
+    case "ops_block":
+      return "Ops todo";
     case "sales_demo":
       return "Sales demo";
     case "careers_interview":

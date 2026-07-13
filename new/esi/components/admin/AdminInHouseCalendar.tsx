@@ -43,6 +43,7 @@ const KIND_FILTERS: {
   { id: "sales_demo", label: "Sales" },
   { id: "office", label: "Office" },
   { id: "careers_interview", label: "Careers" },
+  { id: "ops_block", label: "Ops todos" },
 ];
 
 const WINDOW_OPTIONS = buildTestWindowOptions();
@@ -112,6 +113,7 @@ function kindClass(kind: string, stationStatus?: string | null): string {
   if (kind === "sales_demo") return "is-sales";
   if (kind === "office") return "is-office";
   if (kind === "careers_interview" || kind === "head_lead_screen") return "is-careers";
+  if (kind === "ops_block") return "is-ops";
   return "is-intro";
 }
 
