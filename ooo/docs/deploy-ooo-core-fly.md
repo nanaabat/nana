@@ -1,10 +1,12 @@
-# Deploy OOO Core on Fly.io (esi-test)
+# Deploy OOO Core on Fly.io (esi-test — secondary)
 
-**Chosen host:** [Fly.io](https://fly.io) — persistent volumes, always-on machines, TLS included.
+**Secondary / legacy host.** Primary OOO Core for esi-test is **Render**: `https://ooo-esi-test.onrender.com` ([deploy-ooo-core-render.md](deploy-ooo-core-render.md), `new/esi/lib/config/ooo-hosts.ts`).
 
-**Alternative:** [Render](deploy-ooo-core-render.md) — same Docker image, free tier or Starter + disk (no Fly card required).
+The GitHub workflow `ooo-core-fly-deploy.yml` is **manual only** (`workflow_dispatch`) so pushes do not dual-deploy with Render.
 
-After deploy, set `ESI_OOO_CORE_URL` on **esi-test** Vercel to the Fly app URL so Rhino and Studio never need `127.0.0.1:8080`.
+Use Fly when you need an alternate host. Same Docker image as Render.
+
+After deploy, only set `ESI_OOO_CORE_URL` on esi-test to the Fly URL if you intentionally switch off the Render primary.
 
 Related: [esi-test-ooo-hosting-plan](esi-test-ooo-hosting-plan.md)
 
