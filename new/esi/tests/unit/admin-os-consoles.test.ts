@@ -35,7 +35,7 @@ describe("Admin OS consoles registry", () => {
     expect(getConsole("rd").path).toBe("/admin/rd");
     expect(getConsole("studio").path).toBe("/admin/studio");
     expect(getConsole("hr").status).toBe("shell");
-    expect(getConsole("products").status).toBe("shell");
+    expect(getConsole("products").status).toBe("live");
     expect(getConsole("legal").category).toBe("company");
     expect(getConsole("rd").category).toBe("product");
     expect(getConsole("performance").category).toBe("people");
