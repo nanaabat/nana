@@ -1,3 +1,9 @@
+.esi-todo-station {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .esi-todo-station__targets {
   padding: 0.85rem;
   border: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.12));
@@ -117,6 +123,39 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+
+.esi-todo-station__period {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.12));
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-surface, #222224);
+}
+
+.esi-todo-station__undated {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border: 1px solid var(--esi-border-subtle, rgba(255, 255, 255, 0.12));
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--esi-surface, #222224);
+}
+
+.esi-todo-station__undated .esi-todo-station__section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.esi-todo-station__undated-count {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--esi-text-muted, rgba(245, 245, 247, 0.65));
 }
 
 .esi-todo-station__toggle {
