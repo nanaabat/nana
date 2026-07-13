@@ -143,7 +143,7 @@ const LABELS: Record<ProductFolderId, string> = {
   chronicle: "Chronicle",
   vault: "Vault",
   portfolio: "Portfolio",
-  models: "Models",
+  models: "OOO models",
 };
 
 export function ProductFolderRail({
