@@ -10,6 +10,8 @@ pub enum OooError {
     TimelineConflict { head: String, attempted: String },
     #[error("project id mismatch")]
     ProjectIdMismatch,
+    #[error("forbidden")]
+    Forbidden,
     #[error("project not found: {0}")]
     ProjectNotFound(String),
     #[error("project already exists: {0}")]

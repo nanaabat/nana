@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Production OOO Core (ooo-esi-main) separate from esi-test.
+ * Primary URL: https://ooo-esi-main.onrender.com (lib/config/ooo-hosts.ts).
  *
  * 1. Ensures GitHub secrets ESI_MAIN_OOO_CORE_* (not shared with test)
  * 2. Optionally creates Render service via API (RENDER_API_KEY in .env.local)
