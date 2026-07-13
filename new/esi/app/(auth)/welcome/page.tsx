@@ -7,7 +7,12 @@ import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
 import { getCurrentUser } from "@/lib/auth/session";
 import { sanitizeLoginNext } from "@/lib/auth/login-next-cookie";
-import { ensureProfileForUser, profileRowFromUser } from "@/lib/db/profiles";
+import {
+  allocateAvailableHandle,
+  ensureProfileForUser,
+  isProfileHandleAvailable,
+  profileRowFromUser,
+} from "@/lib/db/profiles";
 import "@/app/signup-chronicle.css";
 
 type WelcomePageProps = {
@@ -40,6 +45,14 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
     } else {
       const fallback = profileRowFromUser(user);
       seed = { handle: fallback.handle, display_name: fallback.display_name };
+    }
+
+    // Suggested email/meta handles may already belong to another account.
+    if (!(await isProfileHandleAvailable(seed.handle, user.id))) {
+      seed = {
+        ...seed,
+        handle: await allocateAvailableHandle(seed.handle, user.id),
+      };
     }
   }
 
