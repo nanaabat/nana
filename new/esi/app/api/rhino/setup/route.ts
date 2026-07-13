@@ -10,26 +10,40 @@ import {
 } from "@/lib/rhino/echo-setup-version";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
-function buildSetupScript(appUrl: string, accessToken: string): string {
+function buildSetupScript(
+  appUrl: string,
+  accessToken: string,
+  refreshToken?: string | null,
+  oooEndpoint?: string | null,
+): string {
+  const config = {
+    appUrl,
+    accessToken,
+    ...(refreshToken ? { refreshToken } : {}),
+    ...(oooEndpoint ? { ooo_endpoint: oooEndpoint } : {}),
+  };
   return `# Esi → Echo setup (generated)
 $dir = Join-Path $env:USERPROFILE ".esi"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 @'
-{
-  "appUrl": "${appUrl}",
-  "accessToken": "${accessToken}"
-}
+${JSON.stringify(config, null, 2)}
 '@ | Set-Content -Path (Join-Path $dir "config.json") -Encoding UTF8
-Write-Host "Echo authorized. Open Rhino and run OooConnect."
+Write-Host "Echo authorized (refreshToken: ${refreshToken ? "yes" : "NO — re-download while signed in"}). Open Rhino — History resumes without wiping on reconnect."
 `;
 }
 
-function buildConfigJson(appUrl: string, accessToken: string, refreshToken?: string | null): string {
+function buildConfigJson(
+  appUrl: string,
+  accessToken: string,
+  refreshToken?: string | null,
+  oooEndpoint?: string | null,
+): string {
   return JSON.stringify(
     {
       appUrl,
       accessToken,
       ...(refreshToken ? { refreshToken } : {}),
+      ...(oooEndpoint ? { ooo_endpoint: oooEndpoint } : {}),
     },
     null,
     2,
@@ -65,7 +79,7 @@ export async function GET(request: Request) {
     const oooEndpoint = resolveOooCoreEndpoint();
 
     if (download === "config") {
-      return new Response(buildConfigJson(appUrl, token, refreshToken), {
+      return new Response(buildConfigJson(appUrl, token, refreshToken, oooEndpoint || null), {
         status: 200,
         headers: {
           "Content-Type": "application/json; charset=utf-8",
@@ -75,7 +89,7 @@ export async function GET(request: Request) {
     }
 
     if (download === "script") {
-      return new Response(buildSetupScript(appUrl, token), {
+      return new Response(buildSetupScript(appUrl, token, refreshToken, oooEndpoint || null), {
         status: 200,
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
