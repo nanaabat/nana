@@ -118,6 +118,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
       viewerFollowing={viewerFollowing}
       viewerStance={viewerStance}
       canRelate={Boolean(user) && !isOwner}
+      viewerSignedIn={Boolean(user)}
     />
   );
 }
