@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import { missingSchemaColumn } from "@/lib/db/schema-compat";
 import { createHash } from "node:crypto";
 import type {
   OooVersion,
@@ -317,10 +318,6 @@ export async function listStatesForProject(projectId: string): Promise<StateWith
       .order("created_at", { ascending: false });
   let includeOoo = true;
   let { data, error } = await runSelect("with_branch_rel", includeOoo);
-  const missingSchemaColumn = (msg: string, col: string) =>
-    Boolean(msg) &&
-    new RegExp(col, "i").test(msg) &&
-    /(column|schema cache|does not exist|relation|unexpected input)/i.test(msg);
   let errorMessage = String(error?.message || "");
   if (missingSchemaColumn(errorMessage, "ooo_version")) {
     includeOoo = false;
@@ -363,10 +360,6 @@ export async function getStateById(stateId: string): Promise<StateWithFile | nul
       .single();
   let includeOoo = true;
   let { data, error } = await runSelect("with_branch_rel", includeOoo);
-  const missingSchemaColumn = (msg: string, col: string) =>
-    Boolean(msg) &&
-    new RegExp(col, "i").test(msg) &&
-    /(column|schema cache|does not exist|relation|unexpected input)/i.test(msg);
   let errorMessage = String(error?.message || "");
   if (missingSchemaColumn(errorMessage, "ooo_version")) {
     includeOoo = false;
@@ -948,15 +941,11 @@ export async function createCommitState(
       await supabase.from("states").insert(insertPayloadWithBranch)
     ).error;
     let insertErrorMessage = String(insertStateError?.message || "");
-    const missingColOnInsert = (msg: string, col: string) =>
-      Boolean(msg) &&
-      new RegExp(col, "i").test(msg) &&
-      /(column|schema cache|does not exist|relation|unexpected input)/i.test(msg);
 
-    if (missingColOnInsert(insertErrorMessage, "ooo_version")) {
+    if (missingSchemaColumn(insertErrorMessage, "ooo_version")) {
       useOooCol = false;
     }
-    if (missingColOnInsert(insertErrorMessage, "branch_name")) {
+    if (missingSchemaColumn(insertErrorMessage, "branch_name")) {
       useBranchCol = false;
     }
     if (!useOooCol || !useBranchCol) {
@@ -977,13 +966,13 @@ export async function createCommitState(
       ({ error: insertStateError } = await supabase.from("states").insert(payload));
       insertErrorMessage = String(insertStateError?.message || "");
       // Second pass if the first error mentioned only one missing col and the retry hit the other.
-      if (missingColOnInsert(insertErrorMessage, "ooo_version") && useOooCol) {
+      if (missingSchemaColumn(insertErrorMessage, "ooo_version") && useOooCol) {
         useOooCol = false;
         const { ooo_version: _d, ...rest } = payload as typeof payload & { ooo_version?: unknown };
         ({ error: insertStateError } = await supabase.from("states").insert(rest));
         insertErrorMessage = String(insertStateError?.message || "");
       }
-      if (missingColOnInsert(insertErrorMessage, "branch_name") && useBranchCol) {
+      if (missingSchemaColumn(insertErrorMessage, "branch_name") && useBranchCol) {
         useBranchCol = false;
         const retry = {
           id: stateId,
@@ -1223,11 +1212,7 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
     .order("created_at", { ascending: true });
 
   const stateErrorMessage = String(stateError?.message || "");
-  if (
-    stateError &&
-    /ooo_version/i.test(stateErrorMessage) &&
-    /(column|schema cache|does not exist|relation|unexpected input)/i.test(stateErrorMessage)
-  ) {
+  if (stateError && missingSchemaColumn(stateErrorMessage, "ooo_version")) {
     ({ data: stateRows, error: stateError } = await supabase
       .from("states")
       .select(stateSelect("base", false))
