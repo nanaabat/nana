@@ -10,6 +10,8 @@ export type Ii1Pin = {
   caption?: string;
   displayName?: string;
   createdAt?: string;
+  /** When set, expand shows Fork for this vault. */
+  projectId?: string;
 };
 
 /** Mixed portrait + landscape pins for the II.I search masonry. */

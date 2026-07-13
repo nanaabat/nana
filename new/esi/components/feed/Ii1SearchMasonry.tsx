@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO } from "@/lib/morpho/post-formats";
 
@@ -26,6 +27,7 @@ function relativeWhen(iso?: string): string | null {
 export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [forkOpen, setForkOpen] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -155,10 +157,41 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
                 >
                   Open on profile
                 </Link>
+                {openPin.projectId ? (
+                  <>
+                    <button
+                      type="button"
+                      className="ii1-pin-expand__btn ii1-pin-expand__btn--primary"
+                      onClick={() => setForkOpen(true)}
+                    >
+                      Fork
+                    </button>
+                    <button
+                      type="button"
+                      className="ii1-pin-expand__btn"
+                      disabled
+                      title="Zip rejoins to the parent later"
+                    >
+                      Zip
+                    </button>
+                    <p className="ii1-pin-expand__fork-note">
+                      Fork copies OOO History into your vault. Choose public or private in the next step.
+                    </p>
+                  </>
+                ) : null}
               </div>
             </div>
           </div>
         </div>
+      ) : null}
+
+      {openPin?.projectId ? (
+        <ForkVaultModal
+          open={forkOpen}
+          onClose={() => setForkOpen(false)}
+          parentProjectId={openPin.projectId}
+          parentTitle={openPin.title}
+        />
       ) : null}
     </section>
   );

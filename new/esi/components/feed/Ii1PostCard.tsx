@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
+import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
@@ -130,6 +131,7 @@ export function Ii1PostCard({
   const [optionIndex, setOptionIndex] = useState(0);
   const [liked, setLiked] = useState(Boolean(likedProp));
   const [saved, setSaved] = useState(Boolean(savedProp));
+  const [forkOpen, setForkOpen] = useState(false);
 
   useEffect(() => {
     if (likedProp != null) setLiked(likedProp);
@@ -329,6 +331,27 @@ export function Ii1PostCard({
           >
             <ShareIcon />
           </button>
+          {post.projectId && !post.id.startsWith("ii1-demo-") ? (
+            <button
+              type="button"
+              className="ii1-post__action"
+              aria-label="Fork vault"
+              title="Fork"
+              onClick={() => setForkOpen(true)}
+            >
+              <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>Fork</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="ii1-post__action"
+            aria-label="Zip (rejoin later)"
+            title="Zip rejoins to the parent later"
+            disabled
+            style={{ opacity: 0.45 }}
+          >
+            <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>Zip</span>
+          </button>
         </div>
         <button
           type="button"
@@ -471,6 +494,15 @@ export function Ii1PostCard({
         >
           Remove
         </button>
+      ) : null}
+
+      {post.projectId ? (
+        <ForkVaultModal
+          open={forkOpen}
+          onClose={() => setForkOpen(false)}
+          parentProjectId={post.projectId}
+          parentTitle={post.projectTitle}
+        />
       ) : null}
     </article>
   );

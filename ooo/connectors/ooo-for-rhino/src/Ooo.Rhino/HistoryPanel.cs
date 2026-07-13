@@ -10,6 +10,8 @@ using Ooo.Client;
 
 using Rhino;
 
+using Rhino.Commands;
+
 using Rhino.UI;
 
 
@@ -37,6 +39,15 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _landHead = new() { Text = "Return to latest" };
 
     private readonly Button _landSaved = new() { Text = "Return to saved" };
+
+    private readonly Button _fork = new() { Text = "Fork", ToolTip = "Copy this vault’s OOO History into your own Esi vault." };
+
+    private readonly Button _zip = new()
+    {
+        Text = "Zip",
+        Enabled = false,
+        ToolTip = "Zip rejoins your fork to the parent later (coming soon).",
+    };
 
     private readonly Label _hint;
 
@@ -123,6 +134,7 @@ public class HistoryPanel : Panel, IPanel
 
         _landHead.Click += (_, _) => LandAtHead();
         _landSaved.Click += (_, _) => LandAtSavedSync();
+        _fork.Click += (_, _) => ForkSelected();
 
         _grid.SelectionChanged += (_, _) => OnRowSelected();
         _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
@@ -149,7 +161,7 @@ public class HistoryPanel : Panel, IPanel
 
             Spacing = 8,
 
-            Items = { _refresh },
+            Items = { _refresh, _fork, _zip },
 
         };
 
@@ -476,6 +488,165 @@ public class HistoryPanel : Panel, IPanel
             PopulateBranches(plugin.Client, session);
         RefreshHistory();
         _status.Text = $"Branch renamed — {BranchLabel(session.ProjectId, session.TimelineId)}";
+    }
+
+    private void ForkSelected()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.IsNullOrEmpty(session.ProjectId))
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        if (!EsiPlatformClient.IsConfigured || string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken))
+        {
+            _status.Text = "Esi sign-in required — open Echo Setup, then try Fork again.";
+            return;
+        }
+
+        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
+        if (string.IsNullOrWhiteSpace(esiProjectId))
+        {
+            try
+            {
+                var link = EsiPlatformClient.LinkVaultAsync(session.ProjectId, ConnectService.VaultTitleFromDocument(doc))
+                    .GetAwaiter().GetResult();
+                esiProjectId = link?.EsiProjectId;
+                if (!string.IsNullOrWhiteSpace(esiProjectId))
+                    session.EsiProjectId = esiProjectId;
+            }
+            catch (Exception ex)
+            {
+                _status.Text = $"Could not link Esi vault: {ex.Message}";
+                return;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(esiProjectId))
+        {
+            _status.Text = "No Esi project linked — run OooEsiStatus / OooConnect.";
+            return;
+        }
+
+        var selectedRecordId = (_grid.SelectedItem as HistoryRow)?.RecordId;
+        var defaultTitle = $"{ConnectService.VaultTitleFromDocument(doc) ?? "vault"}-fork";
+
+        var titleBox = new TextBox { Text = defaultTitle, Width = 280 };
+        var visibility = new DropDown();
+        visibility.Items.Add("private");
+        visibility.Items.Add("unlisted");
+        visibility.Items.Add("public");
+        visibility.SelectedIndex = 0;
+
+        var scope = new DropDown();
+        scope.Items.Add("Up to selected moment");
+        scope.Items.Add("Entire vault");
+        scope.SelectedIndex = string.IsNullOrEmpty(selectedRecordId) ? 1 : 0;
+
+        var form = new Dialog
+        {
+            Title = "Fork vault",
+            Padding = 12,
+            ClientSize = new Size(360, 220),
+        };
+        var ok = new Button { Text = "Fork" };
+        var cancel = new Button { Text = "Cancel" };
+        ok.Click += (_, _) => form.Close(DialogResult.Ok);
+        cancel.Click += (_, _) => form.Close(DialogResult.Cancel);
+        form.Content = new StackLayout
+        {
+            Spacing = 8,
+            Items =
+            {
+                new Label { Text = "Name" },
+                titleBox,
+                new Label { Text = "Visibility" },
+                visibility,
+                new Label { Text = "History to copy" },
+                scope,
+                new Label
+                {
+                    Text = "Zip rejoins to the parent later (button stays disabled).",
+                    TextColor = Colors.Gray,
+                },
+                new StackLayout
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 8,
+                    Items = { ok, cancel },
+                },
+            },
+        };
+
+        if (form.ShowModal(Application.Instance.MainForm) != DialogResult.Ok)
+            return;
+
+        var title = (titleBox.Text ?? "").Trim();
+        if (title.Length < 2)
+        {
+            _status.Text = "Fork name must be at least 2 characters.";
+            return;
+        }
+
+        var copyScope = scope.SelectedIndex == 0 && !string.IsNullOrEmpty(selectedRecordId)
+            ? "to_point"
+            : "head";
+        var vis = visibility.SelectedIndex switch
+        {
+            1 => "unlisted",
+            2 => "public",
+            _ => "private",
+        };
+
+        _status.Text = "Forking vault on Esi…";
+        try
+        {
+            var result = EsiPlatformClient.ForkProjectAsync(
+                    esiProjectId!,
+                    title,
+                    description: null,
+                    visibility: vis,
+                    copyScope: copyScope,
+                    atEventId: copyScope == "to_point" ? selectedRecordId : null)
+                .GetAwaiter().GetResult();
+
+            if (result?.Error is { Length: > 0 } err || result?.Project is null)
+            {
+                _status.Text = $"Fork failed: {result?.Error ?? "unknown error"}";
+                return;
+            }
+
+            var newProjectId = result.Project.Id;
+            var newVaultId = result.Fork?.ChildVaultId;
+            if (string.IsNullOrWhiteSpace(newVaultId)) newVaultId = newProjectId;
+
+            // Rebind this document to the forked vault so History continues on the copy.
+            var connect = ConnectService.Connect(
+                doc,
+                projectIdOverride: newVaultId,
+                projectNameForCreate: result.Project.Title,
+                quiet: false);
+            session = DocumentSession.ForDocument(_docSerial);
+            session.EsiProjectId = newProjectId;
+
+            var copied = result.Fork;
+            _status.Text = connect == Result.Success
+                ? $"Forked → {result.Project.Title} ({copied?.EventsCopied ?? 0} events, {copied?.MomentsCopied ?? 0} moments). History reloaded."
+                : $"Fork created on Esi ({newProjectId}) but reconnect failed — run OooConnect to {newVaultId}.";
+
+            RhinoApp.WriteLine(
+                $"OOO: forked Esi vault {esiProjectId} → {newProjectId}. "
+                + "Write .ooo/config.json vault.id to the new project id for other machines.");
+            RefreshHistory();
+        }
+        catch (Exception ex)
+        {
+            _status.Text = $"Fork failed: {ex.Message}";
+        }
     }
 
     private void ApplyLand(string recordId, string label, bool force, bool previewOnly)

@@ -88,6 +88,8 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       createdAt: moment.createdAt,
       author: moment.author,
       href: moment.projectId ? `/projects/${moment.projectId}` : undefined,
+      projectId: moment.projectId,
+      projectTitle: moment.projectTitle,
     };
   }
 
@@ -106,6 +108,8 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     createdAt: moment.createdAt,
     author: moment.author,
     href: moment.projectId ? `/projects/${moment.projectId}` : undefined,
+    projectId: moment.projectId,
+    projectTitle: moment.projectTitle,
   };
 }
 
