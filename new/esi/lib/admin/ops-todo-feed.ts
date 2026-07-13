@@ -1,5 +1,14 @@
 import { listInHouseCalendarEvents } from "@/lib/admin/inhouse-calendar";
 import type { OpsTodoFeedItem } from "@/lib/admin/ops-todo-types";
+import {
+  isOpsTodoUndated,
+  normalizeAnchorDate,
+  opsTodoItemInPeriod,
+  opsTodoPeriodFetchWindow,
+  opsTodoPeriodRange,
+  type OpsTodoPeriod,
+  type OpsTodoPeriodRange,
+} from "@/lib/admin/ops-todo-period";
 import { bookingKindLabel } from "@/lib/beta/host-prep-templates";
 import { etParts } from "@/lib/issues/et-time";
 import {
@@ -11,6 +20,7 @@ import {
 import { listProgramIssues } from "@/lib/db/program-issues";
 
 export type { OpsTodoFeedItem, OpsTodoFeedOrigin } from "@/lib/admin/ops-todo-types";
+export type { OpsTodoPeriod, OpsTodoPeriodRange } from "@/lib/admin/ops-todo-period";
 
 function storedToFeed(row: OpsTodoRow): OpsTodoFeedItem {
   return {
@@ -38,19 +48,18 @@ function storedToFeed(row: OpsTodoRow): OpsTodoFeedItem {
   };
 }
 
-function startOfEtDayIso(d = new Date()): string {
-  const parts = etParts(d);
-  return new Date(`${parts.dateStr}T00:00:00-04:00`).toISOString();
-}
-
-function addDaysIso(iso: string, days: number): string {
-  return new Date(new Date(iso).getTime() + days * 24 * 60 * 60 * 1000).toISOString();
-}
-
 export async function listOpsTodoFeed(params?: {
   includeDone?: boolean;
   category?: OpsTodoCategory;
-}): Promise<OpsTodoFeedItem[]> {
+  /** When set, dated items must fall in this period (ET). Undated always included. */
+  period?: OpsTodoPeriod;
+  /** YYYY-MM-DD anchor in ET; defaults to today. */
+  anchor?: string;
+}): Promise<{ todos: OpsTodoFeedItem[]; period: OpsTodoPeriod; range: OpsTodoPeriodRange }> {
+  const period = params?.period ?? "day";
+  const anchor = normalizeAnchorDate(params?.anchor);
+  const range = opsTodoPeriodRange(period, anchor);
+
   const stored = await listOpsTodos({
     includeDone: params?.includeDone,
     category: params?.category,
@@ -66,8 +75,7 @@ export async function listOpsTodoFeed(params?: {
 
   const items: OpsTodoFeedItem[] = stored.map(storedToFeed);
 
-  const from = addDaysIso(startOfEtDayIso(), -1);
-  const to = addDaysIso(startOfEtDayIso(), 21);
+  const { from, to } = opsTodoPeriodFetchWindow(range);
 
   try {
     const events = await listInHouseCalendarEvents({ from, to });
@@ -190,5 +198,9 @@ export async function listOpsTodoFeed(params?: {
     return a.title.localeCompare(b.title);
   });
 
-  return items;
+  const todos = items.filter(
+    (item) => isOpsTodoUndated(item) || opsTodoItemInPeriod(item, range),
+  );
+
+  return { todos, period, range };
 }
