@@ -36,7 +36,7 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
 
     const row = (await ensureProfileForUser(user)) ?? null;
     if (row?.onboarding_complete) {
-      redirect(sanitizeLoginNext(params.next) ?? "/dashboard");
+      redirect(sanitizeLoginNext(params.next) ?? "/workspace");
     }
 
     if (row) {
@@ -113,7 +113,7 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
           </Suspense>
 
           <p className="esi-welcome-page__skip">
-            <Link href="/dashboard">Skip to dashboard</Link>
+            <Link href="/workspace">Skip to workspace</Link>
           </p>
         </div>
       </section>

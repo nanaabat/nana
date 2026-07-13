@@ -27,7 +27,7 @@ export function LandingCta({
   signedInLabel?: string;
 }) {
   const { me, ready } = useLandingMe();
-  const href = me ? "/dashboard" : "/pricing";
+  const href = me ? "/workspace" : "/pricing";
   const label = me
     ? (signedInLabelOverride ?? landing.hero.ctaSignedIn)
     : (labelOverride ?? landing.hero.cta);

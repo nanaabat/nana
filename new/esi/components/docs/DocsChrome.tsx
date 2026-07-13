@@ -80,8 +80,8 @@ export function DocsChrome({ children }: { children: React.ReactNode }) {
               </span>
             </button>
           </div>
-          <Link href="/dashboard" className="docs-btn-dashboard">
-            Dashboard
+          <Link href="/workspace" className="docs-btn-dashboard">
+            Workspace
           </Link>
         </header>
       </div>

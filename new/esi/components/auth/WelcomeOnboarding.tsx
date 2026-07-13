@@ -101,7 +101,7 @@ export function WelcomeOnboarding({ initialHandle, initialDisplayName }: Props) 
       });
       const data = await readJsonResponse(res);
       if (!res.ok) throw new Error(apiErrorMessage(data, "Could not save profile"));
-      const destination = sanitizeNext(searchParams.get("next")) ?? "/dashboard";
+      const destination = sanitizeNext(searchParams.get("next")) ?? "/workspace";
       router.push(destination);
       router.refresh();
     } catch (err) {

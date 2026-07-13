@@ -44,7 +44,7 @@ export function LandingSiteHeader() {
     <>
       <li className="esi-landing__header-links-item--account">
         <Link
-          href="/dashboard"
+          href="/workspace"
           className="esi-landing__header-link esi-landing__header-link--account"
           title={me.email || accountLabel}
           onClick={closeMenu}
@@ -112,7 +112,7 @@ export function LandingSiteHeader() {
     <>
       <li className="esi-landing__header-links-item--account">
         <Link
-          href="/dashboard"
+          href="/workspace"
           className="esi-landing__header-link esi-landing__header-link--account"
           title={me.email || accountLabel}
           onClick={closeMenu}
