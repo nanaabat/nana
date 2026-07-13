@@ -68,6 +68,18 @@ function RailIcon({ name }: { name: string }) {
           <path d="M5.5 8h5M8 5.5v5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       );
+    case "flask":
+      return (
+        <svg {...common}>
+          <path
+            d="M6 2.5h4M7 2.5v4.2L3.8 12.2A1.6 1.6 0 0 0 5.2 14.5h5.6a1.6 1.6 0 0 0 1.4-2.3L9 6.7V2.5"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <path d="M5.2 10.5h5.6" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
     case "analytics":
       return (
         <svg {...common}>
@@ -173,6 +185,25 @@ export function WorkspaceRail({
               <RailIcon name="beta" />
             </span>
             <span>Lounge</span>
+          </a>
+        ) : null}
+
+        {isBetaEngineer || isAdmin ? (
+          <a
+            href="/beta"
+            className={`esi-workspace__rail-link${
+              pathname === "/beta" || pathname.startsWith("/beta/") ? " is-active" : ""
+            }`}
+            aria-current={
+              pathname === "/beta" || pathname.startsWith("/beta/") ? "page" : undefined
+            }
+            title="Beta tester home"
+            onClick={(e) => onHardNavClick("/beta", e)}
+          >
+            <span className="esi-workspace__rail-icon">
+              <RailIcon name="flask" />
+            </span>
+            <span>Beta</span>
           </a>
         ) : null}
 

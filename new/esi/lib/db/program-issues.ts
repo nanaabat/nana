@@ -7,6 +7,7 @@ import {
   type IssueEnvironment,
   type IssueProduct,
   type IssueSeverity,
+  type IssueSentiment,
   type IssueSource,
   type IssueStatus,
 } from "@/lib/issues/types";
@@ -45,6 +46,8 @@ export type ProgramIssueRow = {
   fix_version: string | null;
   pinned: boolean;
   test_window: unknown;
+  sentiment: IssueSentiment | null;
+  feedback_note: string | null;
 };
 
 function mapIssue(raw: Record<string, unknown>): ProgramIssueRow {
@@ -82,7 +85,13 @@ function mapIssue(raw: Record<string, unknown>): ProgramIssueRow {
     fix_version: (raw.fix_version as string | null) ?? null,
     pinned: Boolean(raw.pinned),
     test_window: raw.test_window ?? null,
+    sentiment: (raw.sentiment as IssueSentiment | null) ?? null,
+    feedback_note: (raw.feedback_note as string | null) ?? null,
   };
+}
+
+function isMissingColumn(message: string): boolean {
+  return /sentiment|feedback_note|column|schema cache/i.test(message);
 }
 
 export async function createProgramIssue(input: {
@@ -108,6 +117,8 @@ export async function createProgramIssue(input: {
   routeOrScreen?: string | null;
   nothingToReport?: boolean;
   testWindow?: unknown;
+  sentiment?: IssueSentiment | null;
+  feedbackNote?: string | null;
 }): Promise<ProgramIssueRow | null> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return null;
@@ -160,37 +171,58 @@ export async function createProgramIssue(input: {
     }
   }
 
-  const { data, error } = await admin
-    .from("program_issues")
-    .insert({
-      reporter_email: input.reporterEmail.trim().toLowerCase(),
-      reporter_name: input.reporterName?.trim() || null,
-      reporter_user_id: input.reporterUserId ?? null,
-      reporter_cohort: input.reporterCohort ?? "beta",
-      beta_request_id: input.betaRequestId ?? null,
-      source: input.source ?? "in_app",
-      product,
-      category,
-      severity,
-      environment,
-      title,
-      summary: input.summary?.trim() || null,
-      expected: input.expected?.trim() || null,
-      actual: input.actual?.trim() || null,
-      steps_to_reproduce: input.stepsToReproduce?.trim() || null,
-      workaround: input.workaround?.trim() || null,
-      app_version: input.appVersion?.trim() || null,
-      platform: input.platform?.trim() || null,
-      os: input.os?.trim() || null,
-      route_or_screen: input.routeOrScreen?.trim() || null,
-      nothing_to_report: Boolean(input.nothingToReport),
-      fingerprint,
-      pinned: pri.pinned,
-      test_window: input.testWindow ?? null,
-      status: "open",
-    })
-    .select("*")
-    .single();
+  const payload: Record<string, unknown> = {
+    reporter_email: input.reporterEmail.trim().toLowerCase(),
+    reporter_name: input.reporterName?.trim() || null,
+    reporter_user_id: input.reporterUserId ?? null,
+    reporter_cohort: input.reporterCohort ?? "beta",
+    beta_request_id: input.betaRequestId ?? null,
+    source: input.source ?? "in_app",
+    product,
+    category,
+    severity,
+    environment,
+    title,
+    summary: input.summary?.trim() || null,
+    expected: input.expected?.trim() || null,
+    actual: input.actual?.trim() || null,
+    steps_to_reproduce: input.stepsToReproduce?.trim() || null,
+    workaround: input.workaround?.trim() || null,
+    app_version: input.appVersion?.trim() || null,
+    platform: input.platform?.trim() || null,
+    os: input.os?.trim() || null,
+    route_or_screen: input.routeOrScreen?.trim() || null,
+    nothing_to_report: Boolean(input.nothingToReport),
+    fingerprint,
+    pinned: pri.pinned,
+    test_window: input.testWindow ?? null,
+    status: "open",
+    sentiment: input.sentiment ?? null,
+    feedback_note: input.feedbackNote?.trim() || null,
+  };
+
+  let { data, error } = await admin.from("program_issues").insert(payload).select("*").single();
+
+  if (
+    error &&
+    /beta_hub|source|check constraint|invalid input/i.test(error.message) &&
+    payload.source === "beta_hub"
+  ) {
+    payload.source = "in_app";
+    ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
+  }
+
+  if (error && isMissingColumn(error.message)) {
+    delete payload.sentiment;
+    delete payload.feedback_note;
+    // Append feedback into summary when columns are not migrated yet.
+    if (input.feedbackNote?.trim()) {
+      const note = input.feedbackNote.trim();
+      const prior = typeof payload.summary === "string" ? payload.summary : "";
+      payload.summary = prior ? `${prior}\n\nFeedback: ${note}` : `Feedback: ${note}`;
+    }
+    ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
+  }
 
   if (error) {
     console.error("[program_issues] create", error.message);
@@ -234,6 +266,46 @@ export async function listProgramIssues(limit = 200): Promise<ProgramIssueRow[]>
     return s;
   };
   return rows.sort((a, b) => rank(b) - rank(a) || b.created_at.localeCompare(a.created_at));
+}
+
+export async function listProgramIssuesForEmail(
+  email: string,
+  limit = 50,
+): Promise<ProgramIssueRow[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const { data, error } = await admin
+    .from("program_issues")
+    .select("*")
+    .eq("reporter_email", email.trim().toLowerCase())
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.error("[program_issues] list for email", error.message);
+    return [];
+  }
+  return (data ?? []).map((r) => mapIssue(r as Record<string, unknown>));
+}
+
+export async function listBetaHubIssues(limit = 100): Promise<ProgramIssueRow[]> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return [];
+  const { data, error } = await admin
+    .from("program_issues")
+    .select("*")
+    .eq("source", "beta_hub")
+    .eq("nothing_to_report", false)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    // Pre-migration DBs may reject beta_hub source filter; fall back to all.
+    if (/beta_hub|check|invalid/i.test(error.message)) {
+      return listProgramIssues(limit);
+    }
+    console.error("[program_issues] list beta hub", error.message);
+    return [];
+  }
+  return (data ?? []).map((r) => mapIssue(r as Record<string, unknown>));
 }
 
 export async function getProgramIssueById(id: string): Promise<ProgramIssueRow | null> {
