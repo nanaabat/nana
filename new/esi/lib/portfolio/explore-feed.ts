@@ -13,10 +13,15 @@ export type ExploreFeedItem = ProfileMoment & {
   author: ExploreFeedAuthor;
   viewerRelation?: ViewerAuthorRelation;
   feedLens?: ExploreFeedLens;
+  /** Present when this feed row is a reshare. */
+  repostOfTargetId?: string;
+  originalAuthorHandle?: string;
 };
 
 export type PortfolioFeedMoment = ProfileMoment & {
   author?: ExploreFeedAuthor;
   viewerRelation?: ViewerAuthorRelation;
   feedLens?: ExploreFeedLens;
+  repostOfTargetId?: string;
+  originalAuthorHandle?: string;
 };

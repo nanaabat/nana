@@ -34,7 +34,7 @@ export function projectsToPins(
     kind: "Project",
     accent: ACCENT,
     meta: `${p.state_count} stamps`,
-    href: `/projects/${p.id}`,
+    href: `/projects/${p.id}#chronicle`,
   }));
 }
 

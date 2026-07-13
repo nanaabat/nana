@@ -2763,3 +2763,380 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   background: linear-gradient(90deg, #f4f4f5, #ffffff, #f4f4f5);
 }
 
+
+/* Instagram-style profile posts grid */
+.ii1-profile__grid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.ii1-post-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.2rem;
+  width: 100%;
+}
+
+.ii1-post-grid__cell {
+  position: relative;
+  aspect-ratio: 1;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: var(--ii1-elevated, var(--ii1-card));
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: var(--ii1-radius-sm, 0.4rem);
+}
+
+.ii1-post-grid__media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ii1-post-grid__placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--ii1-muted);
+  text-align: center;
+}
+
+.ii1-post-grid__badge {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--ii1-bg) 82%, transparent);
+  color: var(--ii1-text);
+}
+
+.ii1-post-grid__badge--process {
+  left: 0.35rem;
+  right: auto;
+}
+
+.ii1-profile__expand {
+  border-top: 1px solid var(--esi-border, var(--ii1-border));
+  padding-top: 1rem;
+}
+
+.ii1-profile__expand-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.ii1-profile__expand-label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ii1-text);
+}
+
+.ii1-pin-card__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ii1-pin-card__link:hover {
+  text-decoration: underline;
+}
+
+.ii1-pin-card__tm {
+  color: var(--ii1-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+.ii1-pin-card__tm:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.ii1-post__repost-label {
+  margin: 0.15rem 0 0;
+  padding: 0 1rem;
+  font-size: 0.78rem;
+  color: var(--ii1-muted);
+}
+
+.ii1-post__repost-label a {
+  color: var(--ii1-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Share sheet */
+.ii1-share {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: end center;
+  background: color-mix(in srgb, #000 35%, transparent);
+  padding: 1rem;
+}
+
+.ii1-share__panel {
+  width: min(22rem, 100%);
+  border-radius: var(--ii1-radius-lg, 0.85rem) var(--ii1-radius-lg, 0.85rem) 0 0;
+  background: var(--ii1-card, var(--esi-surface));
+  color: var(--ii1-text);
+  padding: 0.85rem 0.9rem 1.1rem;
+  box-shadow: 0 -8px 32px color-mix(in srgb, #000 18%, transparent);
+}
+
+.ii1-share__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+}
+
+.ii1-share__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.ii1-share__close {
+  border: none;
+  background: none;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--ii1-muted);
+  cursor: pointer;
+}
+
+.ii1-share__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ii1-share__item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--ii1-text);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.7rem 0.55rem;
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  cursor: pointer;
+}
+
+.ii1-share__item:hover {
+  background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
+}
+
+.ii1-share__status {
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+  color: var(--ii1-muted);
+}
+
+/* Profile messages */
+.ii1-msgs {
+  min-width: 0;
+}
+
+.ii1-msgs__layout {
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: 18rem;
+  border: 1px solid var(--esi-border, var(--ii1-border));
+  border-radius: var(--ii1-radius-lg, 0.85rem);
+  background: var(--ii1-card);
+  overflow: hidden;
+}
+
+.ii1-msgs__inbox {
+  border-right: 1px solid var(--esi-border, var(--ii1-border));
+  padding: 0.75rem 0.55rem;
+  min-width: 0;
+}
+
+.ii1-msgs__inbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-bottom: 0.55rem;
+}
+
+.ii1-msgs__inbox-head h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ii1-msgs__refresh {
+  border: none;
+  background: none;
+  color: var(--ii1-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.ii1-msgs__hint {
+  margin: 0.5rem 0;
+  font-size: 0.78rem;
+  color: var(--ii1-muted);
+  line-height: 1.4;
+}
+
+.ii1-msgs__thread-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ii1-msgs__thread {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  border-radius: var(--ii1-radius-sm, 0.45rem);
+  padding: 0.45rem 0.4rem;
+  cursor: pointer;
+  color: var(--ii1-text);
+}
+
+.ii1-msgs__thread.is-active,
+.ii1-msgs__thread:hover {
+  background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
+}
+
+.ii1-msgs__peer {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ii1-msgs__preview {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--ii1-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ii1-msgs__pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 18rem;
+}
+
+.ii1-msgs__log {
+  flex: 1;
+  overflow: auto;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ii1-msgs__bubble {
+  max-width: 85%;
+  align-self: flex-start;
+  background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.7rem;
+}
+
+.ii1-msgs__bubble.is-mine {
+  align-self: flex-end;
+  background: var(--ii1-accent);
+  color: var(--ii1-on-accent);
+}
+
+.ii1-msgs__bubble p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.ii1-msgs__bubble time {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.65rem;
+  opacity: 0.7;
+}
+
+.ii1-msgs__compose {
+  display: flex;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border-top: 1px solid var(--esi-border, var(--ii1-border));
+}
+
+.ii1-msgs__compose input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--esi-border, var(--ii1-border));
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  background: var(--ii1-bg);
+  color: var(--ii1-text);
+  font: inherit;
+  padding: 0.55rem 0.65rem;
+}
+
+.ii1-msgs__compose button {
+  border: none;
+  border-radius: var(--ii1-radius-sm, 0.5rem);
+  background: var(--ii1-accent);
+  color: var(--ii1-on-accent);
+  font: inherit;
+  font-weight: 600;
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+}
+
+.ii1-msgs__compose button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  .ii1-msgs__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ii1-msgs__inbox {
+    border-right: none;
+    border-bottom: 1px solid var(--esi-border, var(--ii1-border));
+  }
+
+  .ii1-profile--side .ii1-profile__split {
+    grid-template-columns: 1fr;
+  }
+}

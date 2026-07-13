@@ -4,9 +4,12 @@ import {
   listPublicMomentsForUser,
   listPublicProjectsForUser,
 } from "@/lib/db/profiles";
+import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { buildViewerRelationMap } from "@/lib/db/social-edges";
 import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
+import { repostFeedItemId } from "@/lib/social/repost-rules";
+import type { MomentKind, MomentMediaKind } from "@/types/profile";
 
 function isMissingTable(message: string): boolean {
   return /esi_profiles|esi_profile_moments|relation|does not exist/i.test(message);
@@ -123,6 +126,49 @@ export async function listExploreFeedItems(
       }),
     );
 
+    // Merge public reposts so reshared moments appear on Explore.
+    try {
+      const reposts = await listRecentPublicReposts(Math.min(40, limit));
+      for (const r of reposts) {
+        const kind = (["media", "project", "live", "behind"] as MomentKind[]).includes(
+          r.moment.kind as MomentKind,
+        )
+          ? (r.moment.kind as MomentKind)
+          : "media";
+        const mediaKind =
+          r.moment.mediaKind === "video" ? ("video" as MomentMediaKind) : ("photo" as MomentMediaKind);
+        items.push({
+          id: repostFeedItemId(r.userId, r.targetId),
+          kind,
+          visibility: "public",
+          caption: r.moment.caption,
+          createdAt: r.createdAt,
+          mediaUrl: r.moment.mediaUrl,
+          mediaKind: r.moment.mediaUrl ? mediaKind : undefined,
+          projectId: r.moment.projectId,
+          author: {
+            handle: r.handle,
+            displayName: r.displayName,
+            avatarUrl: r.avatarUrl,
+          },
+          repostOfTargetId: r.targetId,
+          originalAuthorHandle: undefined,
+        });
+        if (!authorById.has(r.userId)) {
+          authorById.set(r.userId, {
+            user_id: r.userId,
+            handle: r.handle,
+            display_name: r.displayName,
+            avatar_url: r.avatarUrl ?? null,
+          });
+        }
+      }
+    } catch (err) {
+      console.error("[listExploreFeedItems] reposts", err instanceof Error ? err.message : err);
+    }
+
+    const mergedAuthors = [...authorById.values()];
+
     const sorted = items
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, Math.max(limit * 2, limit));
@@ -138,7 +184,7 @@ export async function listExploreFeedItems(
 
     const relations = await buildViewerRelationMap({
       viewerUserId,
-      authors: authors.map((a) => ({ userId: a.user_id, handle: a.handle })),
+      authors: mergedAuthors.map((a) => ({ userId: a.user_id, handle: a.handle })),
     });
 
     return shapeExploreFeedForViewer(sorted, relations).slice(0, limit);

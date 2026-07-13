@@ -102,6 +102,7 @@ export default async function ExploreProfilePage() {
         pinnedProjectIds={row.pinned_project_ids ?? []}
         createHref="/explore/create"
         socialCounts={socialCounts}
+        viewerSignedIn
       />
     </Ii1DesktopShell>
   );
