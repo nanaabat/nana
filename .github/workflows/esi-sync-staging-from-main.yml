@@ -1,0 +1,51 @@
+name: Sync staging from main (fast-forward)
+
+# Keeps esi-test from falling behind main/p4x2q8.
+# Only fast-forwards: if staging has unique commits, this job fails loudly
+# so a human merges/ports before force-updating.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: esi-sync-staging-from-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Fast-forward staging → main tip
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward origin/staging to origin/main
+        env:
+          # Default GITHUB_TOKEN can push to staging within this repo.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch origin main staging
+          MAIN=$(git rev-parse origin/main)
+          STAGING=$(git rev-parse origin/staging)
+          echo "main=$MAIN"
+          echo "staging=$STAGING"
+          if [ "$MAIN" = "$STAGING" ]; then
+            echo "Already in sync."
+            exit 0
+          fi
+          if git merge-base --is-ancestor "$STAGING" "$MAIN"; then
+            echo "Fast-forwarding staging to main…"
+            git push origin "origin/main:refs/heads/staging"
+            echo "OK: staging now at $MAIN (esi-test will redeploy)."
+            exit 0
+          fi
+          echo "::error::staging has commits not in main — refuse to overwrite."
+          echo "Port or drop those commits, then re-run this workflow or:"
+          echo "  git push origin origin/main:refs/heads/staging"
+          git log --oneline origin/main..origin/staging | head -20
+          exit 1
