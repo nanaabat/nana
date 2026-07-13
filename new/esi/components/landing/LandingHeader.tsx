@@ -51,13 +51,13 @@ export function LandingHeader({ initialMe }: { initialMe: NavUserPayload | null 
           UI
         </Link>
         <Link
-          href="/dashboard"
+          href="/workspace"
           className="max-w-[10rem] truncate text-sm font-medium text-[var(--esi-text)] hover:underline"
           title={me.email || label}
         >
           {label}
         </Link>
-        <Link href="/dashboard">
+        <Link href="/workspace">
           <Button variant="primary" className="rounded-full px-6 py-3 text-base font-semibold">
             Open app
           </Button>
