@@ -78,11 +78,16 @@ export function TimeMachineCockpit({
       return;
     }
 
-    async function load() {
+    let cancelled = false;
+    void (async () => {
       await loadStudioChronicle();
-    }
-    void load();
-  }, [projects, demoVaults, controlledVaultId, setSelectedVaultId]);
+      if (cancelled) return;
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when project list identity/length changes
+  }, [projects.length, demoVaults, controlledVaultId]);
 
   useEffect(() => {
     if (isDemo) return;

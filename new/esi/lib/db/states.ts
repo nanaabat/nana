@@ -64,10 +64,28 @@ const STATE_FILES_SELECT_BASE =
   "id, state_id, storage_path, original_filename, file_size_bytes, sha256, mime_type, artifact_role, created_at";
 const STATE_FILES_SELECT_WITH_REL =
   "id, state_id, storage_path, original_filename, source_relative_path, hash_algo, canonical_hash, semantic_hash, cas_object_id, file_size_bytes, sha256, mime_type, artifact_role, created_at";
-const STATE_SELECT_BASE = `id, project_id, created_by, created_at, state_type, commit_message, parent_state_id, current, source, lane_key, lineage_type, ooo_version, state_files(${STATE_FILES_SELECT_BASE})`;
-const STATE_SELECT_WITH_REL = `id, project_id, created_by, created_at, state_type, commit_message, parent_state_id, current, source, lane_key, lineage_type, ooo_version, state_files(${STATE_FILES_SELECT_WITH_REL})`;
-const STATE_SELECT_WITH_BRANCH = `id, project_id, created_by, created_at, state_type, commit_message, branch_name, parent_state_id, current, source, lane_key, lineage_type, ooo_version, state_files(${STATE_FILES_SELECT_BASE})`;
-const STATE_SELECT_WITH_BRANCH_AND_REL = `id, project_id, created_by, created_at, state_type, commit_message, branch_name, parent_state_id, current, source, lane_key, lineage_type, ooo_version, state_files(${STATE_FILES_SELECT_WITH_REL})`;
+
+/** Core columns always present; ooo_version added when the prod schema has it. */
+const STATE_SELECT_CORE =
+  "id, project_id, created_by, created_at, state_type, commit_message, parent_state_id, current, source, lane_key, lineage_type";
+
+function stateSelect(
+  mode: "base" | "with_rel" | "with_branch" | "with_branch_rel",
+  includeOooVersion: boolean,
+): string {
+  const ooo = includeOooVersion ? ", ooo_version" : "";
+  const branch = mode === "with_branch" || mode === "with_branch_rel" ? ", branch_name" : "";
+  const files =
+    mode === "with_rel" || mode === "with_branch_rel"
+      ? STATE_FILES_SELECT_WITH_REL
+      : STATE_FILES_SELECT_BASE;
+  return `${STATE_SELECT_CORE}${branch}${ooo}, state_files(${files})`;
+}
+
+const STATE_SELECT_BASE = stateSelect("base", true);
+const STATE_SELECT_WITH_REL = stateSelect("with_rel", true);
+const STATE_SELECT_WITH_BRANCH = stateSelect("with_branch", true);
+const STATE_SELECT_WITH_BRANCH_AND_REL = stateSelect("with_branch_rel", true);
 
 function normalizeLineageType(value: unknown): StateLineageType | null {
   if (typeof value !== "string") return null;
@@ -288,35 +306,36 @@ async function attachPreviewJobs(states: StateWithFile[]): Promise<StateWithFile
 
 export async function listStatesForProject(projectId: string): Promise<StateWithFile[]> {
   const supabase = await createSupabaseServerClient();
-  const runSelect = (mode: "base" | "with_rel" | "with_branch" | "with_branch_rel") =>
+  const runSelect = (
+    mode: "base" | "with_rel" | "with_branch" | "with_branch_rel",
+    includeOooVersion: boolean,
+  ) =>
     supabase
       .from("states")
-      .select(
-        mode === "with_branch_rel"
-          ? STATE_SELECT_WITH_BRANCH_AND_REL
-          : mode === "with_branch"
-            ? STATE_SELECT_WITH_BRANCH
-            : mode === "with_rel"
-              ? STATE_SELECT_WITH_REL
-              : STATE_SELECT_BASE
-      )
+      .select(stateSelect(mode, includeOooVersion))
       .eq("project_id", projectId)
       .order("created_at", { ascending: false });
-  let { data, error } = await runSelect("with_branch_rel");
+  let includeOoo = true;
+  let { data, error } = await runSelect("with_branch_rel", includeOoo);
   const missingSchemaColumn = (msg: string, col: string) =>
     Boolean(msg) &&
     new RegExp(col, "i").test(msg) &&
     /(column|schema cache|does not exist|relation|unexpected input)/i.test(msg);
   let errorMessage = String(error?.message || "");
+  if (missingSchemaColumn(errorMessage, "ooo_version")) {
+    includeOoo = false;
+    ({ data, error } = await runSelect("with_branch_rel", includeOoo));
+    errorMessage = String(error?.message || "");
+  }
   if (missingSchemaColumn(errorMessage, "source_relative_path")) {
-    ({ data, error } = await runSelect("with_branch"));
+    ({ data, error } = await runSelect("with_branch", includeOoo));
     errorMessage = String(error?.message || "");
   }
   if (missingSchemaColumn(errorMessage, "branch_name")) {
-    ({ data, error } = await runSelect("with_rel"));
+    ({ data, error } = await runSelect("with_rel", includeOoo));
     errorMessage = String(error?.message || "");
     if (missingSchemaColumn(errorMessage, "source_relative_path")) {
-      ({ data, error } = await runSelect("base"));
+      ({ data, error } = await runSelect("base", includeOoo));
     }
   }
 
@@ -333,35 +352,36 @@ export async function listStatesForProject(projectId: string): Promise<StateWith
 
 export async function getStateById(stateId: string): Promise<StateWithFile | null> {
   const supabase = await createSupabaseServerClient();
-  const runSelect = (mode: "base" | "with_rel" | "with_branch" | "with_branch_rel") =>
+  const runSelect = (
+    mode: "base" | "with_rel" | "with_branch" | "with_branch_rel",
+    includeOooVersion: boolean,
+  ) =>
     supabase
       .from("states")
-      .select(
-        mode === "with_branch_rel"
-          ? STATE_SELECT_WITH_BRANCH_AND_REL
-          : mode === "with_branch"
-            ? STATE_SELECT_WITH_BRANCH
-            : mode === "with_rel"
-              ? STATE_SELECT_WITH_REL
-              : STATE_SELECT_BASE
-      )
+      .select(stateSelect(mode, includeOooVersion))
       .eq("id", stateId)
       .single();
-  let { data, error } = await runSelect("with_branch_rel");
+  let includeOoo = true;
+  let { data, error } = await runSelect("with_branch_rel", includeOoo);
   const missingSchemaColumn = (msg: string, col: string) =>
     Boolean(msg) &&
     new RegExp(col, "i").test(msg) &&
     /(column|schema cache|does not exist|relation|unexpected input)/i.test(msg);
   let errorMessage = String(error?.message || "");
+  if (missingSchemaColumn(errorMessage, "ooo_version")) {
+    includeOoo = false;
+    ({ data, error } = await runSelect("with_branch_rel", includeOoo));
+    errorMessage = String(error?.message || "");
+  }
   if (missingSchemaColumn(errorMessage, "source_relative_path")) {
-    ({ data, error } = await runSelect("with_branch"));
+    ({ data, error } = await runSelect("with_branch", includeOoo));
     errorMessage = String(error?.message || "");
   }
   if (missingSchemaColumn(errorMessage, "branch_name")) {
-    ({ data, error } = await runSelect("with_rel"));
+    ({ data, error } = await runSelect("with_rel", includeOoo));
     errorMessage = String(error?.message || "");
     if (missingSchemaColumn(errorMessage, "source_relative_path")) {
-      ({ data, error } = await runSelect("base"));
+      ({ data, error } = await runSelect("base", includeOoo));
     }
   }
   if (error || !data) return null;
@@ -922,14 +942,64 @@ export async function createCommitState(
       ...insertPayloadBase,
       branch_name: input.branchName ?? null,
     };
-    let { error: insertStateError } = await supabase.from("states").insert(insertPayloadWithBranch);
-    const insertErrorMessage = String(insertStateError?.message || "");
-    const missingBranchColumnOnInsert =
-      Boolean(insertErrorMessage) &&
-      /branch_name/i.test(insertErrorMessage) &&
-      /(column|schema cache|does not exist|relation|unexpected input)/i.test(insertErrorMessage);
-    if (missingBranchColumnOnInsert) {
-      ({ error: insertStateError } = await supabase.from("states").insert(insertPayloadBase));
+    let useBranchCol = true;
+    let useOooCol = true;
+    let insertStateError = (
+      await supabase.from("states").insert(insertPayloadWithBranch)
+    ).error;
+    let insertErrorMessage = String(insertStateError?.message || "");
+    const missingColOnInsert = (msg: string, col: string) =>
+      Boolean(msg) &&
+      new RegExp(col, "i").test(msg) &&
+      /(column|schema cache|does not exist|relation|unexpected input)/i.test(msg);
+
+    if (missingColOnInsert(insertErrorMessage, "ooo_version")) {
+      useOooCol = false;
+    }
+    if (missingColOnInsert(insertErrorMessage, "branch_name")) {
+      useBranchCol = false;
+    }
+    if (!useOooCol || !useBranchCol) {
+      const payload = {
+        id: stateId,
+        project_id: input.projectId,
+        created_by: user.id,
+        state_type: "commit" as const,
+        commit_message: input.commitMessage.trim(),
+        parent_state_id: validatedParentStateId,
+        current: true,
+        source: "web_manual" as const,
+        lane_key: input.laneKey ?? null,
+        lineage_type: lineageType,
+        ...(useBranchCol ? { branch_name: input.branchName ?? null } : {}),
+        ...(useOooCol ? { ooo_version: input.oooVersion ?? null } : {}),
+      };
+      ({ error: insertStateError } = await supabase.from("states").insert(payload));
+      insertErrorMessage = String(insertStateError?.message || "");
+      // Second pass if the first error mentioned only one missing col and the retry hit the other.
+      if (missingColOnInsert(insertErrorMessage, "ooo_version") && useOooCol) {
+        useOooCol = false;
+        const { ooo_version: _d, ...rest } = payload as typeof payload & { ooo_version?: unknown };
+        ({ error: insertStateError } = await supabase.from("states").insert(rest));
+        insertErrorMessage = String(insertStateError?.message || "");
+      }
+      if (missingColOnInsert(insertErrorMessage, "branch_name") && useBranchCol) {
+        useBranchCol = false;
+        const retry = {
+          id: stateId,
+          project_id: input.projectId,
+          created_by: user.id,
+          state_type: "commit" as const,
+          commit_message: input.commitMessage.trim(),
+          parent_state_id: validatedParentStateId,
+          current: true,
+          source: "web_manual" as const,
+          lane_key: input.laneKey ?? null,
+          lineage_type: lineageType,
+          ...(useOooCol ? { ooo_version: input.oooVersion ?? null } : {}),
+        };
+        ({ error: insertStateError } = await supabase.from("states").insert(retry));
+      }
     }
     if (insertStateError) throw new Error(insertStateError.message);
 
