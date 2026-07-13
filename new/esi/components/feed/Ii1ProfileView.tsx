@@ -12,6 +12,7 @@ import {
   buildChronicleYear,
   demoPinsNeutral,
   projectsToPins,
+  pulseYearOptions,
   yearsFromPulse,
 } from "@/lib/morpho/ii1-profile-data";
 import { buildPublicPortfolioFeed, type PublicProjectSummary } from "@/lib/portfolio/build-public-feed";
@@ -138,7 +139,7 @@ export function Ii1ProfileView({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const yearOptions = useMemo(() => {
-    if (demo) return II1_CHRONICLE_YEARS.map((y) => y.year);
+    if (demo) return pulseYearOptions();
     return yearsFromPulse(pulse, moments, publicProjects);
   }, [demo, pulse, moments, publicProjects]);
 
