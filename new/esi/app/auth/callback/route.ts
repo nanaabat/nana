@@ -1,12 +1,17 @@
 /**
  * Supabase Auth callback for tryesi.com (and previews).
  * Signup creates a profile; login requires an existing signed-up profile.
+ *
+ * Session cookies from exchangeCodeForSession must be written onto the
+ * redirect response — Next.js does not auto-propagate cookies().set onto
+ * a later NextResponse.redirect().
  */
 
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
-import { createSupabaseServerClient } from "@/lib/db/server";
+import { env } from "@/config/env";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { withSupabaseTimeout } from "@/lib/db/supabase-timeout";
 import { DESKTOP_EXCHANGE_COOKIE } from "@/lib/desktop/exchange-cookie";
@@ -34,9 +39,28 @@ import {
   recordLegalAcceptance,
 } from "@/lib/db/legal-acceptances";
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "@/lib/legal/legal-docs";
+import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
 
-function redirectWithReturning(origin: string, path: string): NextResponse {
+type CookieToSet = {
+  name: string;
+  value: string;
+  options?: Parameters<NextResponse["cookies"]["set"]>[2];
+};
+
+function applyCookies(response: NextResponse, cookiesToSet: CookieToSet[]) {
+  for (const { name, value, options } of cookiesToSet) {
+    response.cookies.set(name, value, options);
+  }
+  return response;
+}
+
+function redirectWithReturning(
+  origin: string,
+  path: string,
+  sessionCookies: CookieToSet[],
+): NextResponse {
   const response = NextResponse.redirect(`${origin}${path}`);
+  applyCookies(response, sessionCookies);
   response.cookies.set(RETURNING_VISITOR_COOKIE, "1", {
     path: "/",
     maxAge: RETURNING_VISITOR_MAX_AGE,
@@ -48,16 +72,18 @@ function redirectWithReturning(origin: string, path: string): NextResponse {
   return response;
 }
 
-function redirectNoAccount(origin: string): NextResponse {
+function redirectNoAccount(origin: string, sessionCookies: CookieToSet[] = []) {
   const response = NextResponse.redirect(`${origin}/signup?error=no_account`);
+  applyCookies(response, sessionCookies);
   response.cookies.delete(AUTH_INTENT_COOKIE);
   return response;
 }
 
 async function rejectLoginWithoutSignup(
   origin: string,
-  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  supabase: ReturnType<typeof createServerClient>,
   user: User,
+  sessionCookies: CookieToSet[],
 ): Promise<NextResponse> {
   const admin = createSupabaseServiceRoleClient();
   if (admin) {
@@ -66,11 +92,13 @@ async function rejectLoginWithoutSignup(
   await supabase.auth.signOut().catch(() => undefined);
   await clearLoginNextCookie();
   await clearAuthIntentCookie();
-  return redirectNoAccount(origin);
+  return redirectNoAccount(origin, sessionCookies);
 }
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const requestUrl = new URL(request.url);
+  const origin = canonicalWebOrigin(requestUrl.origin);
+  const { searchParams } = requestUrl;
   const code = searchParams.get("code");
   const nextFromQuery = searchParams.get("next");
   const nextFromCookie = await readLoginNextCookie();
@@ -84,9 +112,34 @@ export async function GET(request: Request) {
     "login";
 
   if (code) {
-    try {
-      const supabase = await createSupabaseServerClient();
+    const url = env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) {
+      return NextResponse.redirect(`${origin}/login?error=auth`);
+    }
 
+    // Collect Set-Cookie from exchange so they land on the redirect response.
+    const sessionCookies: CookieToSet[] = [];
+
+    const supabase = createServerClient(url, key, {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            try {
+              cookieStore.set(name, value, options);
+            } catch {
+              // Request-scope store may be read-only in some contexts.
+            }
+            sessionCookies.push({ name, value, options });
+          });
+        },
+      },
+    });
+
+    try {
       const { error } = await withSupabaseTimeout(
         "auth.exchangeCodeForSession",
         supabase.auth.exchangeCodeForSession(code),
@@ -103,7 +156,7 @@ export async function GET(request: Request) {
           if (intent === "login") {
             // tryesi.com rule: /login only works after /signup (profile exists).
             if (!existingProfile) {
-              return rejectLoginWithoutSignup(origin, supabase, user);
+              return rejectLoginWithoutSignup(origin, supabase, user, sessionCookies);
             }
           } else {
             // Must finish before redirect so /login can find this account.
@@ -160,9 +213,10 @@ export async function GET(request: Request) {
           cookieStore.delete(DESKTOP_EXCHANGE_COOKIE);
           // Require explicit confirm — do not auto-bind tokens from a stuffed cookie/query.
           const normalized = normalizeDesktopExchangeKeyHash(desktopExchangeKeyHash);
-          return NextResponse.redirect(
+          const response = NextResponse.redirect(
             `${origin}/login/desktop-link?exchange_key_hash=${encodeURIComponent(normalized)}`,
           );
+          return applyCookies(response, sessionCookies);
         }
 
         await clearLoginNextCookie();
@@ -174,7 +228,7 @@ export async function GET(request: Request) {
             ? "/choose-plan"
             : next;
 
-        return redirectWithReturning(origin, destination);
+        return redirectWithReturning(origin, destination, sessionCookies);
       }
     } catch {
       // Supabase not configured or exchange failed

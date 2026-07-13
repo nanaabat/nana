@@ -109,6 +109,9 @@ export function LoginForm({
     if (errorParam === "no_account") {
       return "No account found for that sign-in. Sign up first, then come back.";
     }
+    if (errorParam === "oauth_expired") {
+      return "That sign-in link expired or was interrupted. Try again.";
+    }
     if (errorParam === "auth") return "Sign-in failed. Please try again.";
     return null;
   });
@@ -311,6 +314,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
                 Sign up free
               </Button>
             </Link>
+          ) : errorParam === "oauth_expired" ? (
+            <p className="esi-auth__hint esi-auth__hint--sm">
+              Close any leftover Google tabs, then use Continue with Google again.
+            </p>
           ) : /Accept the Terms/i.test(error) ? null : (
             <>
               <p className="esi-auth__hint esi-auth__hint--sm">

@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { buildAuthCallbackUrl } from "@/lib/auth/build-auth-callback-url";
+import { canonicalWebOrigin } from "@/lib/auth/canonical-web-origin";
+import {
+  isSupabaseAuthErrorRedirect,
+  loginErrorFromSupabaseAuth,
+  OAUTH_RECOVERY_ERROR,
+  readSupabaseAuthErrorParams,
+} from "@/lib/auth/oauth-error";
+
+describe("canonicalWebOrigin", () => {
+  it("maps www and apex to production Site URL", () => {
+    expect(canonicalWebOrigin("https://www.tryesi.com")).toBe("https://tryesi.com");
+    expect(canonicalWebOrigin("https://tryesi.com")).toBe("https://tryesi.com");
+    expect(canonicalWebOrigin("https://www.tryesi.com/")).toBe("https://tryesi.com");
+  });
+
+  it("leaves preview and local origins unchanged", () => {
+    expect(canonicalWebOrigin("https://p4x2q8.tryesi.com")).toBe("https://p4x2q8.tryesi.com");
+    expect(canonicalWebOrigin("http://localhost:3000")).toBe("http://localhost:3000");
+  });
+});
+
+describe("buildAuthCallbackUrl", () => {
+  it("canonicalizes www for OAuth redirectTo", () => {
+    expect(buildAuthCallbackUrl("https://www.tryesi.com", "login")).toBe(
+      "https://tryesi.com/auth/callback?intent=login",
+    );
+  });
+});
+
+describe("oauth-error helpers", () => {
+  it("detects bad_oauth_state Site URL landings", () => {
+    const params = readSupabaseAuthErrorParams(
+      new URLSearchParams(
+        "error=invalid_request&error_code=bad_oauth_state&error_description=OAuth+state+not+found+or+expired",
+      ),
+    );
+    expect(isSupabaseAuthErrorRedirect(params)).toBe(true);
+    expect(loginErrorFromSupabaseAuth(params)).toBe(OAUTH_RECOVERY_ERROR);
+  });
+
+  it("ignores app-owned login errors", () => {
+    const params = readSupabaseAuthErrorParams(new URLSearchParams("error=auth"));
+    expect(isSupabaseAuthErrorRedirect(params)).toBe(false);
+  });
+});
