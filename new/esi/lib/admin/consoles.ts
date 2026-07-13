@@ -105,7 +105,8 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     id: "beta",
     path: "/admin/beta",
     label: "Beta hub",
-    blurb: "Agreement signatures and tester issue reports with media",
+    blurb:
+      "Tester submissions + agreements — open Submissions tab (path /admin/beta)",
     capability: "issue_care",
     status: "live",
     category: "people",
@@ -125,7 +126,7 @@ export const ADMIN_CONSOLES: AdminConsoleDef[] = [
     id: "issues",
     path: "/admin/issues",
     label: "Issues",
-    blurb: "Bug / UX queue and fix loop",
+    blurb: "Bug / UX queue and fix loop (all sources; Beta hub also at /admin/beta)",
     capability: "issue_care",
     status: "live",
     category: "run",

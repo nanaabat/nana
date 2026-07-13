@@ -29,6 +29,7 @@ describe("Admin OS consoles registry", () => {
     expect(getConsole("people").path).toBe("/admin/people");
     expect(getConsole("testers").path).toBe("/admin/testers");
     expect(getConsole("beta").path).toBe("/admin/beta");
+    expect(getConsole("beta").blurb.toLowerCase()).toContain("submissions");
     expect(getConsole("performance").path).toBe("/admin/performance");
     expect(getConsole("legal").path).toBe("/admin/legal");
     expect(getConsole("rd").path).toBe("/admin/rd");
