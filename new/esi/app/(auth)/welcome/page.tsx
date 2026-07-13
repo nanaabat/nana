@@ -2,8 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { WelcomeOnboarding } from "@/components/auth/WelcomeOnboarding";
-import { EsiLogoMark } from "@/components/brand/EsiLogo";
-import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
+import { Ii1MarkLogo } from "@/components/brand/Ii1MarkLogo";
 import { FREE_SIGNUP } from "@/lib/copy/free-signup";
 import { getCurrentUser } from "@/lib/auth/session";
 import { sanitizeLoginNext } from "@/lib/auth/login-next-cookie";
@@ -61,9 +60,13 @@ export default async function WelcomePage({ searchParams }: WelcomePageProps) {
       <section className="esi-checkout-split__summary" aria-label="II.I">
         <div className="esi-checkout-split__summary-inner">
           <div className="esi-checkout-split__topbar">
-            <EsiHomeLink className="esi-checkout-split__mark">
-              <EsiLogoMark size={20} />
-            </EsiHomeLink>
+            <Link
+              href="/explore"
+              className="esi-checkout-split__mark esi-welcome-page__brand"
+              aria-label="II.I feed"
+            >
+              <Ii1MarkLogo height={28} surface="on-dark" />
+            </Link>
           </div>
 
           <p className="esi-checkout-split__kicker">{FREE_SIGNUP.welcome.eyebrow}</p>

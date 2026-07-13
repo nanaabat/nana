@@ -222,6 +222,58 @@ html[data-esi-theme="dark"] .esi-logo__mark-img--dark {
   display: none;
 }
 
+/* II.I wordmark — transparent, theme-aware (default: dark UI → light ink) */
+.ii1-mark-logo {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.ii1-mark-logo__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ii1-mark-logo__img--dark {
+  display: none;
+}
+
+html[data-esi-theme="light"] .ii1-mark-logo--auto .ii1-mark-logo__img--light {
+  display: none;
+}
+
+html[data-esi-theme="light"] .ii1-mark-logo--auto .ii1-mark-logo__img--dark {
+  display: block;
+}
+
+html[data-esi-theme="dark"] .ii1-mark-logo--auto .ii1-mark-logo__img--light,
+.ii1-mark-logo--auto .ii1-mark-logo__img--light {
+  display: block;
+}
+
+html[data-esi-theme="dark"] .ii1-mark-logo--auto .ii1-mark-logo__img--dark {
+  display: none;
+}
+
+.ii1-mark-logo--on-dark .ii1-mark-logo__img--light {
+  display: block;
+}
+
+.ii1-mark-logo--on-dark .ii1-mark-logo__img--dark {
+  display: none;
+}
+
+.ii1-mark-logo--on-light .ii1-mark-logo__img--light {
+  display: none;
+}
+
+.ii1-mark-logo--on-light .ii1-mark-logo__img--dark {
+  display: block;
+}
+
 .esi-logo__wordmark {
   font-family: var(--esi-font-mono);
   font-size: 0.92rem;
