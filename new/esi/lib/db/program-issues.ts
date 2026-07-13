@@ -98,6 +98,96 @@ function isProductOrCategoryConstraint(message: string): boolean {
   return /product|category|check constraint|invalid input/i.test(message);
 }
 
+/** Tag in_app fallback rows so /admin/beta can still list them before beta_hub source ships. */
+export const BETA_HUB_CORRELATION_ID = "beta_hub";
+
+const LEGACY_PRODUCTS = new Set([
+  "echo",
+  "inum",
+  "orwrd",
+  "mist",
+  "system",
+  "network",
+  "unknown",
+]);
+
+const LEGACY_CATEGORIES = new Set([
+  "bug",
+  "ux",
+  "access",
+  "performance",
+  "data_loss",
+  "crash",
+  "network",
+  "other",
+]);
+
+const LEGACY_PRODUCT_MAP: Record<string, string> = {
+  chronicle: "system",
+  vault: "system",
+  portfolio: "system",
+  desktop: "system",
+  billing: "system",
+};
+
+const LEGACY_CATEGORY_MAP: Record<string, string> = {
+  design: "ux",
+  feature: "other",
+  praise: "other",
+};
+
+/** Map expanded Beta hub enums onto pre-migration program_issues check constraints. */
+export function mapIssueEnumsForLegacyDb(input: {
+  product: string;
+  category: string;
+}): { product: string; category: string } {
+  return {
+    product: LEGACY_PRODUCTS.has(input.product)
+      ? input.product
+      : (LEGACY_PRODUCT_MAP[input.product] ?? "unknown"),
+    category: LEGACY_CATEGORIES.has(input.category)
+      ? input.category
+      : (LEGACY_CATEGORY_MAP[input.category] ?? "other"),
+  };
+}
+
+function foldFeedbackIntoSummary(
+  summary: unknown,
+  feedbackNote: string | null | undefined,
+  sentiment: string | null | undefined,
+): string | null {
+  const parts: string[] = [];
+  if (typeof summary === "string" && summary.trim()) parts.push(summary.trim());
+  if (sentiment?.trim()) parts.push(`Sentiment: ${sentiment.trim()}`);
+  if (feedbackNote?.trim()) parts.push(`Feedback: ${feedbackNote.trim()}`);
+  return parts.length ? parts.join("\n\n") : null;
+}
+
+function applySafeInsertDegradations(
+  payload: Record<string, unknown>,
+  input: { feedbackNote?: string | null; sentiment?: IssueSentiment | null },
+): Record<string, unknown> {
+  const next = { ...payload };
+  if (next.source === "beta_hub") {
+    next.source = "in_app";
+    next.correlation_id = BETA_HUB_CORRELATION_ID;
+  }
+  const mapped = mapIssueEnumsForLegacyDb({
+    product: String(next.product ?? "unknown"),
+    category: String(next.category ?? "bug"),
+  });
+  next.product = mapped.product;
+  next.category = mapped.category;
+  next.summary = foldFeedbackIntoSummary(
+    next.summary,
+    input.feedbackNote,
+    input.sentiment,
+  );
+  delete next.sentiment;
+  delete next.feedback_note;
+  return next;
+}
+
 export async function createProgramIssue(input: {
   reporterEmail: string;
   reporterName?: string | null;
@@ -175,7 +265,7 @@ export async function createProgramIssue(input: {
     }
   }
 
-  const payload: Record<string, unknown> = {
+  let payload: Record<string, unknown> = {
     reporter_email: input.reporterEmail.trim().toLowerCase(),
     reporter_name: input.reporterName?.trim() || null,
     reporter_user_id: input.reporterUserId ?? null,
@@ -212,62 +302,44 @@ export async function createProgramIssue(input: {
     /beta_hub|source|check constraint|invalid input/i.test(error.message) &&
     payload.source === "beta_hub"
   ) {
-    payload.source = "in_app";
+    payload = {
+      ...payload,
+      source: "in_app",
+      correlation_id: BETA_HUB_CORRELATION_ID,
+    };
     ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
   }
 
   if (error && isMissingColumn(error.message)) {
+    payload = { ...payload };
     delete payload.sentiment;
     delete payload.feedback_note;
     // Append feedback into summary when columns are not migrated yet.
-    if (input.feedbackNote?.trim()) {
-      const note = input.feedbackNote.trim();
-      const prior = typeof payload.summary === "string" ? payload.summary : "";
-      payload.summary = prior ? `${prior}\n\nFeedback: ${note}` : `Feedback: ${note}`;
-    }
+    payload.summary = foldFeedbackIntoSummary(
+      payload.summary,
+      input.feedbackNote,
+      input.sentiment,
+    );
     ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
   }
 
   // Pre-migration enums: map new product/category values onto legacy allow-list.
   if (error && isProductOrCategoryConstraint(error.message)) {
-    const legacyProducts = new Set([
-      "echo",
-      "inum",
-      "orwrd",
-      "mist",
-      "system",
-      "network",
-      "unknown",
-    ]);
-    const legacyCategories = new Set([
-      "bug",
-      "ux",
-      "access",
-      "performance",
-      "data_loss",
-      "crash",
-      "network",
-      "other",
-    ]);
-    if (!legacyProducts.has(String(payload.product))) {
-      const mapped: Record<string, string> = {
-        chronicle: "system",
-        vault: "system",
-        portfolio: "system",
-        desktop: "system",
-        billing: "system",
-      };
-      payload.product = mapped[String(payload.product)] ?? "unknown";
-    }
-    if (!legacyCategories.has(String(payload.category))) {
-      const mapped: Record<string, string> = {
-        design: "ux",
-        feature: "other",
-        praise: "other",
-      };
-      payload.category = mapped[String(payload.category)] ?? "other";
-    }
+    const mapped = mapIssueEnumsForLegacyDb({
+      product: String(payload.product),
+      category: String(payload.category),
+    });
+    payload = { ...payload, product: mapped.product, category: mapped.category };
     ({ data, error } = await admin.from("program_issues").insert(payload).select("*").single());
+  }
+
+  // Final catch-all: apply every graceful degradation at once.
+  // Partial retries above can still fail when multiple constraints fire together
+  // (e.g. new product + missing sentiment columns after source fallback).
+  if (error) {
+    const safe = applySafeInsertDegradations(payload, input);
+    ({ data, error } = await admin.from("program_issues").insert(safe).select("*").single());
+    if (!error) payload = safe;
   }
 
   if (error) {
@@ -336,6 +408,9 @@ export async function listProgramIssuesForEmail(
 export async function listBetaHubIssues(limit = 100): Promise<ProgramIssueRow[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
+
+  const byId = new Map<string, ProgramIssueRow>();
+
   const { data, error } = await admin
     .from("program_issues")
     .select("*")
@@ -343,15 +418,47 @@ export async function listBetaHubIssues(limit = 100): Promise<ProgramIssueRow[]>
     .eq("nothing_to_report", false)
     .order("created_at", { ascending: false })
     .limit(limit);
+
   if (error) {
-    // Pre-migration DBs may reject beta_hub source filter; fall back to all.
-    if (/beta_hub|check|invalid/i.test(error.message)) {
-      return listProgramIssues(limit);
+    // Pre-migration DBs may reject beta_hub source filter.
+    if (!/beta_hub|check|invalid/i.test(error.message)) {
+      console.error("[program_issues] list beta hub", error.message);
     }
-    console.error("[program_issues] list beta hub", error.message);
-    return [];
+  } else {
+    for (const row of data ?? []) {
+      const mapped = mapIssue(row as Record<string, unknown>);
+      byId.set(mapped.id, mapped);
+    }
   }
-  return (data ?? []).map((r) => mapIssue(r as Record<string, unknown>));
+
+  // Creates may fall back to source=in_app and tag correlation_id when beta_hub
+  // is not yet allowed — still surface those on /admin/beta.
+  const { data: tagged, error: taggedError } = await admin
+    .from("program_issues")
+    .select("*")
+    .eq("correlation_id", BETA_HUB_CORRELATION_ID)
+    .eq("nothing_to_report", false)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (taggedError) {
+    if (!/correlation_id|column|schema cache/i.test(taggedError.message)) {
+      console.error("[program_issues] list beta hub tagged", taggedError.message);
+    }
+  } else {
+    for (const row of tagged ?? []) {
+      const mapped = mapIssue(row as Record<string, unknown>);
+      byId.set(mapped.id, mapped);
+    }
+  }
+
+  if (byId.size === 0 && error && /beta_hub|check|invalid/i.test(error.message)) {
+    // Last resort before migrations: show the full Issue Care queue.
+    return listProgramIssues(limit);
+  }
+
+  return [...byId.values()]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit);
 }
 
 export async function getProgramIssueById(id: string): Promise<ProgramIssueRow | null> {

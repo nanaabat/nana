@@ -22,7 +22,20 @@ export default async function AdminBetaPage() {
   }
 
   return (
-    <AdminConsoleShell console={console} adminEmail={gate.adminEmail}>
+    <AdminConsoleShell
+      console={console}
+      adminEmail={gate.adminEmail}
+      actions={
+        <>
+          <a href="/beta-hub" className="esi-admin__refresh">
+            Tester Beta hub →
+          </a>
+          <a href="/admin/issues" className="esi-admin__refresh">
+            All issues →
+          </a>
+        </>
+      }
+    >
       <AdminBetaHub adminEmail={gate.adminEmail} />
     </AdminConsoleShell>
   );
