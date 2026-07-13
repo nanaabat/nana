@@ -61,22 +61,6 @@ async function persistAuthIntent(intent: "signup" | "login") {
   }
 }
 
-async function accountExistsForEmail(email: string): Promise<boolean | null> {
-  try {
-    const res = await fetch("/api/auth/check-account", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { exists?: boolean };
-    return Boolean(data.exists);
-  } catch {
-    return null;
-  }
-}
-
 function GoogleIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
@@ -198,14 +182,6 @@ export function LoginForm({
     if (isSignup) await persistTermsAccepted();
 
     try {
-      if (!isSignup) {
-        const exists = await accountExistsForEmail(email.trim());
-        if (exists === false) {
-          setError("No account found for that email. Sign up first, then sign in.");
-          return;
-        }
-      }
-
       const supabase = createSupabaseBrowserClient();
       const { error: err } = await supabase.auth.signInWithOtp({
         email: email.trim(),

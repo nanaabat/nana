@@ -11,6 +11,7 @@ import {
   listPublicMomentsForUser,
   listPublicProjectsForUser,
 } from "@/lib/db/profiles";
+import { emptySocialCounts, getSocialCountsForUser } from "@/lib/db/social-edges";
 
 export const dynamic = "force-dynamic";
 
@@ -42,17 +43,20 @@ export default async function PortfolioProfilePage() {
     );
   }
 
-  const [moments, publicProjects, pulse, initialSavedIds, initialLikedIds] = await Promise.all([
-    listPublicMomentsForUser(row.user_id),
-    listPublicProjectsForUser(row.user_id),
-    getPublicPulseSummary(row.user_id).catch(() => null),
-    listSavedIds(user.id).catch(() => [] as string[]),
-    listLikedIds(user.id).catch(() => [] as string[]),
-  ]);
+  const [moments, publicProjects, pulse, initialSavedIds, initialLikedIds, socialCounts] =
+    await Promise.all([
+      listPublicMomentsForUser(row.user_id),
+      listPublicProjectsForUser(row.user_id),
+      getPublicPulseSummary(row.user_id).catch(() => null),
+      listSavedIds(user.id).catch(() => [] as string[]),
+      listLikedIds(user.id).catch(() => [] as string[]),
+      getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
+    ]);
 
   return (
     <PortfolioIi1Frame>
       <Ii1ProfileView
+        layout="stacked"
         profile={{
           handle: row.handle,
           displayName: row.display_name,
@@ -75,6 +79,9 @@ export default async function PortfolioProfilePage() {
         initialSavedIds={initialSavedIds}
         initialLikedIds={initialLikedIds}
         pinnedProjectIds={row.pinned_project_ids ?? []}
+        createHref="/portfolio/post"
+        socialCounts={socialCounts}
+        viewerSignedIn
       />
     </PortfolioIi1Frame>
   );
