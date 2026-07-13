@@ -393,7 +393,9 @@ export async function listMomentsForUser(userId: string): Promise<ProfileMoment[
     throw new Error(error.message);
   }
 
-  return (data ?? []).map((row) => mapMomentRow(row as Record<string, unknown>));
+  const moments = (data ?? []).map((row) => mapMomentRow(row as Record<string, unknown>));
+  const { attachProcessStampsToMoments } = await import("@/lib/db/process-stamps");
+  return attachProcessStampsToMoments(moments);
 }
 
 export async function listPublicMomentsForUser(userId: string): Promise<ProfileMoment[]> {

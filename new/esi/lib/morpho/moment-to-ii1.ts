@@ -7,6 +7,7 @@ import {
   type Ii1ProcessStamp,
 } from "@/lib/morpho/post-formats";
 import { II1_PORTFOLIO_PAGES } from "@/lib/morpho/ii1-profiles";
+import type { ProcessStampRecord } from "@/types/profile";
 
 const FASHION = {
   dresses: "/product/fashion-merge/01-collection-dresses.png",
@@ -61,6 +62,46 @@ function inferMediaKind(moment: PortfolioFeedMoment): Ii1MediaKind {
   return "image";
 }
 
+function toIi1MediaKind(kind?: string): Ii1MediaKind {
+  if (kind === "video") return "video";
+  return "image";
+}
+
+/** Build process strip from structured DB stamps, else single-stamp fallback. */
+export function processStampsToIi1(
+  momentId: string,
+  stamps: ProcessStampRecord[] | undefined,
+  fallback: { url: string; mediaKind: Ii1MediaKind; label: string; kind?: string },
+): Ii1ProcessStamp[] {
+  if (stamps && stamps.length > 0) {
+    return stamps.map((s, i) => {
+      const faceUrl = s.faceMediaUrl || fallback.url;
+      const faceKind = toIi1MediaKind(s.faceMediaKind ?? fallback.mediaKind);
+      const faceId = `${s.id}-face`;
+      const face = media(faceId, faceUrl, faceKind, s.label);
+      const options =
+        s.options.length > 0
+          ? s.options.map((o, idx) =>
+              media(
+                idx === 0 ? faceId : o.id,
+                o.mediaUrl,
+                toIi1MediaKind(o.mediaKind),
+                o.label || s.label,
+              ),
+            )
+          : [face];
+      return stamp(s.id || `${momentId}-t${i}`, face, options, s.label);
+    });
+  }
+
+  if (!fallback.url) return [];
+  const main = media(`${momentId}-main`, fallback.url, fallback.mediaKind, fallback.label);
+  if (fallback.kind === "behind") {
+    return [stamp(`${momentId}-t0`, main, [main], "BTS")];
+  }
+  return [stamp(`${momentId}-t0`, main, [main], fallback.label || "COMPLETE")];
+}
+
 /** Map a portfolio / explore moment into an II.I post card model. */
 export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
   const caption = (moment.caption || moment.projectTitle || "").trim();
@@ -71,12 +112,15 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
   const mediaKind = inferMediaKind(moment);
   const aspect = inferAspect(moment);
   const mainUrl = moment.mediaUrl ?? "";
-  const main = media(
-    `${moment.id}-main`,
-    mainUrl,
+  const mainLabel = moment.projectTitle ?? "COMPLETE";
+  const main = media(`${moment.id}-main`, mainUrl, mediaKind, mainLabel);
+
+  const process = processStampsToIi1(moment.id, moment.processStamps, {
+    url: mainUrl,
     mediaKind,
-    moment.projectTitle ?? "COMPLETE",
-  );
+    label: mainLabel,
+    kind: moment.kind,
+  });
 
   if (!mainUrl) {
     return {
@@ -84,7 +128,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       aspect,
       mediaKind: "image",
       main: media(`${moment.id}-main`, "", "image", moment.projectTitle ?? "Post"),
-      process: [],
+      process,
       caption: caption || moment.projectTitle || "Chronicle",
       createdAt: moment.createdAt,
       author: moment.author,
@@ -99,11 +143,6 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
         : undefined,
     };
   }
-
-  const process: Ii1ProcessStamp[] =
-    moment.kind === "behind"
-      ? [stamp(`${moment.id}-t0`, main, [main], "BTS")]
-      : [stamp(`${moment.id}-t0`, main, [main], main.label ?? "COMPLETE")];
 
   return {
     id: moment.id,

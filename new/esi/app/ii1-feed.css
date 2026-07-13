@@ -2956,6 +2956,14 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   color: var(--ii1-muted);
 }
 
+.ii1-share__fineprint {
+  margin: 0.45rem 0 0;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--ii1-muted);
+  opacity: 0.85;
+}
+
 /* Profile messages */
 .ii1-msgs {
   min-width: 0;
@@ -2999,6 +3007,24 @@ html[data-esi-theme="light"] .ii1-profile__skeleton-bar {
   font: inherit;
   font-size: 0.72rem;
   cursor: pointer;
+}
+
+.ii1-msgs__notify {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.55rem;
+  padding: 0.35rem 0.4rem;
+  border: 0;
+  border-radius: var(--ii1-radius-sm, 0.45rem);
+  background: color-mix(in srgb, var(--ii1-text) 6%, transparent);
+  color: var(--ii1-muted);
+  font-size: 0.68rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ii1-msgs__notify:hover {
+  color: var(--ii1-text);
 }
 
 .ii1-msgs__hint {

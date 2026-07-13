@@ -671,7 +671,8 @@ export function Ii1ProfileView({
           </div>
         ) : (
           <p className="ii1-profile__empty">
-            Process boards appear here. Publish behind-the-scenes moments with kind Behind.
+            Process boards appear here. Publish a post with multiple process stamps, or a
+            behind-the-scenes moment.
           </p>
         )
       ) : null}
