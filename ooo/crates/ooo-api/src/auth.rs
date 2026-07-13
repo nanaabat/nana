@@ -1,12 +1,11 @@
 //! Bearer-token gate for the hosted Core.
 //!
 //! When `OOO_CORE_AUTH_SECRET` is set, every route except `/health` requires
-//! `Authorization: Bearer v1.<exp_unix>.<subject>.<sig>` where
-//! `sig = base64url_nopad(HMAC_SHA256(secret, "v1.<exp_unix>.<subject>"))`.
-//! Tokens are minted by the Esi platform for active subscribers only, so a
-//! cancelled subscription stops working as soon as its token expires.
-//! When the secret is unset (local dev), all requests pass.
+//! `Authorization: Bearer …` (v1 solo or v2 Mist claims). Tokens are minted by
+//! the Esi platform. When the secret is unset (local dev), all requests pass
+//! with an open [`CoreAuth`].
 
+use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -19,6 +18,8 @@ use base64::Engine;
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 
+type HmacSha256 = Hmac<Sha256>;
+
 fn auth_secret() -> Option<&'static str> {
     static SECRET: OnceLock<Option<String>> = OnceLock::new();
     SECRET
@@ -29,11 +30,70 @@ fn auth_secret() -> Option<&'static str> {
         .as_deref()
 }
 
-pub async fn require_core_token(req: Request, next: Next) -> Result<Response, StatusCode> {
+/// Per-request auth context injected by [`require_core_token`].
+#[derive(Debug, Clone)]
+pub struct CoreAuth {
+    /// When true (no secret / legacy v1), vault ACL checks are skipped.
+    open: bool,
+    /// Mist vault_id → role (owner | maintainer | contributor | reviewer | viewer).
+    vaults: HashMap<String, String>,
+}
+
+impl CoreAuth {
+    pub fn open() -> Self {
+        Self {
+            open: true,
+            vaults: HashMap::new(),
+        }
+    }
+
+    pub fn from_v1() -> Self {
+        // Legacy solo subscriber token: Core accepts but does not enforce per-vault ACL.
+        Self {
+            open: true,
+            vaults: HashMap::new(),
+        }
+    }
+
+    pub fn from_vaults(vaults: HashMap<String, String>) -> Self {
+        Self {
+            open: false,
+            vaults,
+        }
+    }
+
+    fn role_for(&self, project_id: &str) -> Option<&str> {
+        self.vaults.get(project_id).map(String::as_str)
+    }
+
+    /// Matches Esi `canWriteTimeline`.
+    pub fn allow_write(&self, project_id: &str, timeline_id: &str) -> bool {
+        if self.open {
+            return true;
+        }
+        match self.role_for(project_id) {
+            Some("owner") | Some("maintainer") => true,
+            Some("contributor") => timeline_id != "tl_main",
+            _ => false,
+        }
+    }
+
+    /// Matches Esi `canSetMain`.
+    pub fn allow_set_main(&self, project_id: &str) -> bool {
+        if self.open {
+            return true;
+        }
+        matches!(self.role_for(project_id), Some("owner") | Some("maintainer"))
+    }
+}
+
+pub async fn require_core_token(mut req: Request, next: Next) -> Result<Response, StatusCode> {
     let Some(secret) = auth_secret() else {
+        req.extensions_mut().insert(CoreAuth::open());
         return Ok(next.run(req).await);
     };
     if req.uri().path() == "/health" {
+        req.extensions_mut().insert(CoreAuth::open());
         return Ok(next.run(req).await);
     }
 
@@ -44,84 +104,140 @@ pub async fn require_core_token(req: Request, next: Next) -> Result<Response, St
         .and_then(|v| v.strip_prefix("Bearer "))
         .unwrap_or("");
 
-    if verify_token(bearer, secret) {
-        Ok(next.run(req).await)
-    } else {
-        Err(StatusCode::UNAUTHORIZED)
-    }
+    let Some(auth) = parse_verified_auth(bearer, secret) else {
+        return Err(StatusCode::UNAUTHORIZED);
+    };
+    req.extensions_mut().insert(auth);
+    Ok(next.run(req).await)
 }
 
-fn verify_token(token: &str, secret: &str) -> bool {
+fn parse_verified_auth(token: &str, secret: &str) -> Option<CoreAuth> {
     let parts: Vec<&str> = token.split('.').collect();
-    if parts.len() != 4 || parts[0] != "v1" {
-        return false;
+    if parts.len() != 4 {
+        return None;
+    }
+    let version = parts[0];
+    if version != "v1" && version != "v2" {
+        return None;
     }
     let Ok(exp) = parts[1].parse::<u64>() else {
-        return false;
+        return None;
     };
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(u64::MAX);
     if exp < now {
-        return false;
+        return None;
     }
 
     let Ok(sig) = URL_SAFE_NO_PAD.decode(parts[3]) else {
-        return false;
+        return None;
     };
-    let msg = format!("v1.{}.{}", parts[1], parts[2]);
-    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
-        .expect("HMAC accepts any key length");
+    let msg = format!("{}.{}.{}", parts[0], parts[1], parts[2]);
+    let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC key");
     mac.update(msg.as_bytes());
-    // verify_slice is constant-time, preventing signature timing attacks.
-    mac.verify_slice(&sig).is_ok()
+    if mac.verify_slice(&sig).is_err() {
+        return None;
+    }
+
+    if version == "v1" {
+        return Some(CoreAuth::from_v1());
+    }
+    Some(CoreAuth::from_vaults(parse_vault_claims(parts[2])))
+}
+
+fn parse_vault_claims(claims: &str) -> HashMap<String, String> {
+    let mut vaults = HashMap::new();
+    let Some(plus) = claims.find('+') else {
+        return vaults;
+    };
+    let rest = &claims[plus + 1..];
+    if rest.is_empty() {
+        return vaults;
+    }
+    for part in rest.split('&') {
+        let Some(eq) = part.find('=') else {
+            continue;
+        };
+        let vault_id = part[..eq].trim();
+        let role = part[eq + 1..].trim();
+        if vault_id.is_empty() || role.is_empty() {
+            continue;
+        }
+        match role {
+            "owner" | "maintainer" | "contributor" | "reviewer" | "viewer" => {
+                vaults.insert(vault_id.to_string(), role.to_string());
+            }
+            _ => {}
+        }
+    }
+    vaults
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn mint(secret: &str, exp: u64, sub: &str) -> String {
-        let msg = format!("v1.{exp}.{sub}");
-        let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
+    fn mint(version: &str, secret: &str, exp: u64, subject: &str) -> String {
+        let msg = format!("{version}.{exp}.{subject}");
+        let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).unwrap();
         mac.update(msg.as_bytes());
         let sig = URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes());
         format!("{msg}.{sig}")
     }
 
     fn future_exp() -> u64 {
-        SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() + 3600
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            + 3600
     }
 
     #[test]
-    fn accepts_valid_token() {
-        let token = mint("s3cret", future_exp(), "user_1");
-        assert!(verify_token(&token, "s3cret"));
+    fn accepts_valid_v1_token() {
+        let token = mint("v1", "s3cret", future_exp(), "user_1");
+        let auth = parse_verified_auth(&token, "s3cret").expect("auth");
+        assert!(auth.allow_write("proj_a", "tl_main"));
+        assert!(auth.allow_set_main("proj_a"));
+    }
+
+    #[test]
+    fn mist_v2_enforces_roles() {
+        let claims = "user_1+proj_a=contributor&proj_b=owner";
+        let token = mint("v2", "s3cret", future_exp(), claims);
+        let auth = parse_verified_auth(&token, "s3cret").expect("auth");
+        assert!(!auth.allow_write("proj_a", "tl_main"));
+        assert!(auth.allow_write("proj_a", "tl_branch"));
+        assert!(!auth.allow_set_main("proj_a"));
+        assert!(auth.allow_write("proj_b", "tl_main"));
+        assert!(auth.allow_set_main("proj_b"));
+        assert!(!auth.allow_write("proj_c", "tl_branch"));
     }
 
     #[test]
     fn rejects_wrong_secret() {
-        let token = mint("other", future_exp(), "user_1");
-        assert!(!verify_token(&token, "s3cret"));
+        let token = mint("v1", "other", future_exp(), "user_1");
+        assert!(parse_verified_auth(&token, "s3cret").is_none());
     }
 
     #[test]
     fn rejects_expired_token() {
-        let token = mint("s3cret", 1000, "user_1");
-        assert!(!verify_token(&token, "s3cret"));
+        let token = mint("v1", "s3cret", 1000, "user_1");
+        assert!(parse_verified_auth(&token, "s3cret").is_none());
     }
 
     #[test]
     fn rejects_tampered_subject() {
-        let token = mint("s3cret", future_exp(), "user_1").replace("user_1", "user_2");
-        assert!(!verify_token(&token, "s3cret"));
+        let token = mint("v1", "s3cret", future_exp(), "user_1").replace("user_1", "user_2");
+        assert!(parse_verified_auth(&token, "s3cret").is_none());
     }
 
     #[test]
     fn rejects_garbage() {
-        assert!(!verify_token("", "s3cret"));
-        assert!(!verify_token("v1.notanumber.sub.sig", "s3cret"));
-        assert!(!verify_token("v2.99999999999.sub.sig", "s3cret"));
+        assert!(parse_verified_auth("", "s3cret").is_none());
+        assert!(parse_verified_auth("v1.notanumber.sub.sig", "s3cret").is_none());
+        assert!(parse_verified_auth("v3.99999999999.sub.sig", "s3cret").is_none());
     }
 }
