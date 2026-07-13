@@ -1,14 +1,14 @@
 /**
- * OOO vocabulary structural terms for 2D/3D CAD memory (vaults, commits, Chronicle, …).
+ * OOO vocabulary — structural terms for 2D/3D CAD memory (vaults, commits, Chronicle, …).
  *
  * The `reference` column lists familiar version-control concepts used only when
- * designing OOO primitives not shown in the Esi product UI.
+ * designing OOO primitives — not shown in the Esi product UI.
  *
  * @see docs/ooo-vocabulary.md
  */
 
 export type OooVocabularyRow = {
-  /** Structural reference (version-control shape) internal design only */
+  /** Structural reference (version-control shape) — internal design only */
   reference: string;
   /** OOO engine term */
   ooo: string;
@@ -17,14 +17,14 @@ export type OooVocabularyRow = {
   notes?: string;
 };
 
-/** Core OOO terms how design memory is named in engine code and APIs. */
+/** Core OOO terms — how design memory is named in engine code and APIs. */
 export const OOO_VOCABULARY: readonly OooVocabularyRow[] = [
   { reference: "Repository", ooo: "Vault", esi: "Vault", notes: "One home for 2D/3D assets and timeline." },
   { reference: "Commit", ooo: "Commit", esi: "Save / checkpoint", notes: "A recorded state on the Chronicle." },
   { reference: "Branch", ooo: "Branch", esi: "Branch", notes: "Parallel lineage." },
   { reference: "Merge", ooo: "Merge", esi: "Merge room", notes: "Explicit human converge for binaries." },
   { reference: "Checkout", ooo: "Jump", esi: "Time machine", notes: "Move through history." },
-  { reference: "History / log", ooo: "Chronicle", esi: "Timeline", notes: "Append-only design history not a bundle tier codename." },
+  { reference: "History / log", ooo: "Chronicle", esi: "Timeline", notes: "Append-only design history — not a bundle tier codename." },
   { reference: "Working tree", ooo: "Workspace", esi: "Studio", notes: "Where current files live." },
   { reference: "Remote", ooo: "Vault anchor", esi: "Paired folder", notes: "`.ooo/config.json` or sync." },
   { reference: "HEAD", ooo: "Current", esi: "Now", notes: "Active commit on the vault." },

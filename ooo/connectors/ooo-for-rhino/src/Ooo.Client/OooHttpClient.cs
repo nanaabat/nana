@@ -174,10 +174,18 @@ public sealed class OooHttpClient : IDisposable
         return resp.IsSuccessStatusCode;
     }
 
+    /// <summary>
+    /// Optional local mirror for pool bytes (set by Rhino host). Survives hosted Core wipes.
+    /// </summary>
+    public static Action<string, string, byte[]>? LocalPoolPut { get; set; }
+    public static Func<string, string, byte[]?>? LocalPoolGet { get; set; }
+
     /// <summary>Upload bytes to the geometry pool; returns the content hash. Skips if already present.</summary>
     public async Task<string> PoolPutAsync(string projectId, byte[] bytes, CancellationToken ct = default)
     {
         var (contentHash, poolPath) = PoolAddress(bytes);
+        try { LocalPoolPut?.Invoke(projectId, contentHash, bytes); } catch { /* best-effort */ }
+
         if (await PoolHasAsync(projectId, contentHash, ct).ConfigureAwait(false))
             return contentHash;
 
@@ -195,11 +203,29 @@ public sealed class OooHttpClient : IDisposable
 
     public async Task<byte[]> PoolGetAsync(string projectId, string contentHash, CancellationToken ct = default)
     {
-        var resp = await _http
-            .GetAsync($"v1/projects/{projectId}/pool/{PoolPathFor(contentHash)}", ct)
-            .ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
-        return await resp.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+        try
+        {
+            var resp = await _http
+                .GetAsync($"v1/projects/{projectId}/pool/{PoolPathFor(contentHash)}", ct)
+                .ConfigureAwait(false);
+            if (resp.IsSuccessStatusCode)
+            {
+                var bytes = await resp.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                try { LocalPoolPut?.Invoke(projectId, contentHash, bytes); } catch { /* best-effort */ }
+                return bytes;
+            }
+        }
+        catch
+        {
+            // fall through to local mirror
+        }
+
+        var local = LocalPoolGet?.Invoke(projectId, contentHash);
+        if (local is { Length: > 0 })
+            return local;
+
+        throw new HttpRequestException(
+            $"Geometry pool blob missing for {contentHash} (Core and local mirror).");
     }
 
     public void Dispose()

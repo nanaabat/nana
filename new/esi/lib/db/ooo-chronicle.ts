@@ -4,6 +4,7 @@ import { previewUrlForViewportPayload } from "@/lib/db/ooo-viewport-capture";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
+import { resolveEchoSourceTool } from "@/lib/ooo/cad-host";
 import { designFileKind } from "@/lib/utils/file-kind";
 import { getInlinePreviewFile, getStateTitle } from "@/lib/utils/state-display";
 import type { StateWithFile } from "@/types/state";
@@ -19,10 +20,78 @@ function isOooSchemaMismatch(message: string): boolean {
 }
 
 const OOO_EVENT_SELECT_FULL =
-  "id, state_id, client_event_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name";
+  "id, state_id, client_event_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name, source_tool";
 
 const OOO_EVENT_SELECT_LEGACY =
   "id, state_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at";
+
+function stringListFromUnknown(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item === "string" && item.trim()) out.push(item.trim());
+    else if (item && typeof item === "object" && "class" in item) {
+      const cls = (item as { class?: unknown }).class;
+      if (typeof cls === "string" && cls.trim()) out.push(cls.trim());
+    }
+  }
+  return out;
+}
+
+function channelsFromUnknown(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+    .map((v) => v.trim());
+}
+
+/** Pull ORWD CAD fields from ooo_events row + payload. */
+export function orwdFieldsFromEventRow(row: Record<string, unknown>): {
+  tool?: string;
+  changeClasses?: string[];
+  channels?: string[];
+  descriptorFingerprint?: string | null;
+} {
+  const payload =
+    row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {};
+  const sourceTool = resolveEchoSourceTool({
+    sourceTool: typeof row.source_tool === "string" ? row.source_tool : null,
+    payload,
+  });
+
+  let changeClasses = stringListFromUnknown(payload.change_classes);
+  let channels = channelsFromUnknown(payload.channels);
+
+  const summary = payload.change_summary;
+  if (summary && typeof summary === "object") {
+    const s = summary as Record<string, unknown>;
+    if (changeClasses.length === 0) changeClasses = stringListFromUnknown(s.classes ?? s);
+    if (channels.length === 0) channels = channelsFromUnknown(s.channels);
+    if (Array.isArray(summary) && changeClasses.length === 0) {
+      changeClasses = stringListFromUnknown(summary);
+      for (const item of summary) {
+        if (item && typeof item === "object" && "channels_changed" in item) {
+          channels.push(...channelsFromUnknown((item as { channels_changed?: unknown }).channels_changed));
+        }
+      }
+      channels = [...new Set(channels)];
+    }
+  }
+
+  const fingerprint =
+    typeof payload.descriptor_fingerprint === "string"
+      ? payload.descriptor_fingerprint
+      : typeof payload.topology_fingerprint === "string"
+        ? payload.topology_fingerprint
+        : null;
+
+  return {
+    tool: sourceTool !== "unknown" ? sourceTool : undefined,
+    changeClasses: changeClasses.length ? changeClasses : undefined,
+    channels: channels.length ? channels : undefined,
+    descriptorFingerprint: fingerprint,
+  };
+}
 
 function normalizeState(row: Record<string, unknown>): StateWithFile {
   const files = Array.isArray(row.state_files)
@@ -122,7 +191,7 @@ function normalizeBranchName(raw: unknown): string {
   return name || DEFAULT_BRANCH;
 }
 
-/** Distinct branch names on this vault spindle filters by active branch. */
+/** Distinct branch names on this vault — spindle filters by active branch. */
 export async function listOooChronicleBranches(projectId: string): Promise<string[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [DEFAULT_BRANCH];
@@ -145,7 +214,7 @@ export async function listOooChronicleBranches(projectId: string): Promise<strin
   return [...names].sort((a, b) => (a === DEFAULT_BRANCH ? -1 : b === DEFAULT_BRANCH ? 1 : a.localeCompare(b)));
 }
 
-/** OOO History timeline primary source for time machine + public chronicle. */
+/** OOO History timeline — primary source for time machine + public chronicle. */
 export async function listOooChronicleTimeline(
   projectId: string,
   limit = 64,
@@ -246,6 +315,7 @@ export async function listOooChronicleTimeline(
       actorLabel: actorLabel(String(row.actor_type || "human"), payload),
       oooEventId: clientEventId ?? String(row.id),
       branchName: normalizeBranchName(row.branch_name),
+      ...orwdFieldsFromEventRow(row),
     });
   }
 
@@ -403,7 +473,10 @@ export async function ingestOooHistoryRows(input: {
       change_unit_label: row.change_unit_label?.trim().slice(0, 500) ?? null,
       lane_key: row.lane_key ?? null,
       branch_name: row.branch_name ?? null,
-      source_tool: row.source_tool ?? "rhino",
+      source_tool: resolveEchoSourceTool({
+        sourceTool: row.source_tool,
+        payload: row.payload ?? null,
+      }),
       source_tool_version: row.source_tool_version ?? null,
       adapter_version: row.adapter_version ?? null,
       actor_user_id: input.userId,

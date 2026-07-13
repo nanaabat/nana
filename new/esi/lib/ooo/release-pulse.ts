@@ -2,7 +2,7 @@
  * **Per-release:** which Echo pillars had a **major** bump in this deploy.
  * Edit this array when you ship; drives `release_pulse` on `GET /api/ooo/engine-manifest`.
  *
- * - `[]` → pulse **Still** (no pillar majors bumped patches/docs only).
+ * - `[]` → pulse **Still** (no pillar majors bumped — patches/docs only).
  * - `["map"]` → **Atlas**, etc. See `resolveOOOPulseCodename` in `pulse-codename.ts`.
  *
  * Current default: all five → **Echo** pulse (full stack) until you tune per deploy.

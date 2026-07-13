@@ -6,7 +6,7 @@ import {
 
 export const runtime = "nodejs";
 
-/** Public verify which Echo setup version esi-test is serving (no sign-in). */
+/** Public — verify which Echo setup version esi-test is serving (no sign-in). */
 export async function GET() {
   return NextResponse.json(echoSetupVersionPayload(), {
     status: 200,

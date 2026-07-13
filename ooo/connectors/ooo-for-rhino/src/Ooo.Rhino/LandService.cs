@@ -29,15 +29,27 @@ public static class LandService
         session.MaterialCaptureSuspended = true;
         try
         {
-            var history = BranchHistory.LoadForDisplay(client, session.ProjectId!, session.TimelineId);
+            var history = RecoverHistory.LoadMerged(client, session.ProjectId!, session.TimelineId);
             session.TimelineHead = history.TimelineHead;
 
-            var pullTimeline = BranchLand.ResolvePullTimeline(client, session, atRecordId);
-            if (!string.Equals(pullTimeline, session.TimelineId, StringComparison.Ordinal))
-                RhinoApp.WriteLine(
-                    $"OOO Land @ {atRecordId}: replaying shared history on main (branch view stays on {session.TimelineId.Replace("tl_", "")})");
+            SpatialEntityDto[] entities;
+            string pullTimeline;
+            try
+            {
+                pullTimeline = BranchLand.ResolvePullTimeline(client, session, atRecordId);
+                if (!string.Equals(pullTimeline, session.TimelineId, StringComparison.Ordinal))
+                    RhinoApp.WriteLine(
+                        $"OOO Land @ {atRecordId}: replaying shared history on main (branch view stays on {session.TimelineId.Replace("tl_", "")})");
 
-            var entities = BranchLand.EntitiesForLand(client, session, atRecordId, out pullTimeline);
+                entities = BranchLand.EntitiesForLand(client, session, atRecordId, out pullTimeline);
+            }
+            catch (Exception ex)
+            {
+                // Core may have wiped the vault — land from local ground truth alone.
+                RhinoApp.WriteLine($"OOO Land: Core config unavailable ({ex.Message}) — using local recovery snapshot.");
+                pullTimeline = session.TimelineId;
+                entities = Array.Empty<SpatialEntityDto>();
+            }
 
             var desired = new Dictionary<string, SpatialEntityDto>(StringComparer.Ordinal);
             var layerEntities = new List<SpatialEntityDto>();
@@ -432,24 +444,28 @@ public static class LandService
         if (string.IsNullOrEmpty(session.ProjectId))
             return LandResult.Fail("Not connected — run OooConnect.");
 
+        string? target = null;
         try
         {
-            var history = BranchHistory.LoadForDisplay(client, session.ProjectId!, session.TimelineId);
-            session.TimelineHead = history.TimelineHead;
+            target = RecoverHistory.ResolveRecoverLandTarget(client, session, session.ProjectId!);
+            session.TimelineHead = target;
         }
         catch
         {
             // use cached head
         }
 
-        if (string.IsNullOrEmpty(session.TimelineHead))
+        if (string.IsNullOrEmpty(target))
+            target = session.TimelineHead;
+
+        if (string.IsNullOrEmpty(target))
             return LandResult.Fail("No timeline head — run OooConnect first.");
 
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
         session.ViewingRecordId = null;
         session.HistoryPreviewActive = false;
-        return ApplySpatial(doc, session, client, session.TimelineHead, force: true, previewOnly: false);
+        return ApplySpatial(doc, session, client, target!, force: true, previewOnly: false);
     }
 
     public static LandResult ReturnToSavedSync(

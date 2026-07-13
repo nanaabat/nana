@@ -11,7 +11,7 @@ public static class RecordBuilder
 
     public static string MintRecordId() => $"rec_{DateTime.UtcNow:yyyyMMddHHmmss}{Rng.Next(1000, 9999)}";
 
-    public static JsonElement Bootstrap(string projectId, string recordId)
+    public static JsonElement Bootstrap(string projectId, string recordId, string tool = "rhino", string actor = "rhino-user")
     {
         var json = $$"""
         {
@@ -21,7 +21,7 @@ public static class RecordBuilder
           "predecessors": ["{{recordId}}"],
           "timestamp": "{{IsoNow()}}",
           "transaction": { "kind": "atomic", "label": "Project genesis" },
-          "provenance": { "actor": "rhino-user", "tool": "rhino" },
+          "provenance": { "actor": "{{Escape(actor)}}", "tool": "{{Escape(tool)}}" },
           "status": "confirmed"
         }
         """;
@@ -205,6 +205,7 @@ public static class RecordBuilder
         IReadOnlyList<MaterialChangePayload> materials,
         string label,
         string actor = "rhino-user",
+        string tool = "rhino",
         string timeline = "tl_main",
         IReadOnlyList<GeometryModifyPayload>? geometryModifies = null)
     {
@@ -399,7 +400,7 @@ public static class RecordBuilder
           "change_summary": [
             {{string.Join(",\n            ", summaryParts)}}
           ],
-          "provenance": { "actor": "{{Escape(actor)}}", "tool": "rhino" },
+          "provenance": { "actor": "{{Escape(actor)}}", "tool": "{{Escape(tool)}}" },
           "status": "confirmed"
         }
         """;
@@ -407,6 +408,8 @@ public static class RecordBuilder
     }
 
     public static string NativeRef(Guid rhinoObjectId) => $"rhino:{rhinoObjectId:D}";
+
+    public static string RevitNativeRef(string uniqueId) => $"revit:{uniqueId}";
 
     /// <summary>The Core <c>GeometryRef</c> JSON object (content-addressed pool handle + bounds).</summary>
     private static string GeometryRefJson(GeometryRefPayload g) => $$"""
