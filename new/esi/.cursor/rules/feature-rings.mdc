@@ -1,0 +1,30 @@
+---
+description: Feature rings, geo rollout, and isFeatureEnabled usage
+globs: new/esi/lib/features/**,new/esi/lib/db/feature-flags.ts,new/esi/components/admin/AdminFeatureRingsConsole.tsx,new/esi/app/api/admin/feature-flags/**
+alwaysApply: false
+---
+
+# Feature rings
+
+See `new/esi/docs/SYSTEM_ARCHITECTURE.md`.
+
+## Evaluation
+
+`isFeatureEnabled(key, { email, country })` order:
+
+1. Flag exists and `enabled`
+2. Ring: `off` < `staff` < `allowlist` < `beta` < `public`
+3. Geo: if `countries` or `continents` non-empty, request country must match (continent derived from country). Empty lists = worldwide for that ring.
+
+Geo is best-effort IP (`x-vercel-ip-country`). Use for gradual rollout, **not** legal geo-blocking.
+
+## When shipping UI
+
+- Register a feature key (Admin Products or migration seed).
+- Default new risky surfaces to `staff` or `off` on prod.
+- Gate user-visible paths with `isFeatureEnabled` (server) — do not rely only on hiding nav links.
+- Email grants and geo are additive within the ring; staff always passes ring once past `off`.
+
+## Release travel
+
+Travel stages on `feature_flags` (`started` → `on_test` → `on_beta` → `rings_configured` → `on_prod`) are operator marks. They do **not** run GitHub Promote.
