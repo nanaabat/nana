@@ -39,10 +39,14 @@ export function resolveOooAccess(params: {
   /** ESI_ADMIN_EMAILS / team admins unlock beta without Stripe. */
   isStaff?: boolean;
 }): { ready: boolean; block_reason?: AccessBlockReason } {
+  // Staff / admins unlock Echo + models without Stripe or module quirks.
+  if (params.isStaff) {
+    return { ready: true };
+  }
   if (!params.hasCommitModule) {
     return { ready: false, block_reason: "subscription_inactive" };
   }
-  if (!params.requireSubscription || params.isStaff) {
+  if (!params.requireSubscription) {
     return { ready: true };
   }
   if (!params.subscription?.active) {
