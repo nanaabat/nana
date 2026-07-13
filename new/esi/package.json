@@ -25,6 +25,7 @@
     "echo:smoke": "node scripts/smoke-echo-hosts.mjs",
     "smoke:contact-sales": "node scripts/smoke-contact-sales-booking.mjs",
     "smoke:booking": "node scripts/smoke-booking-apis.mjs",
+    "smoke:growth-metadata": "node scripts/smoke-growth-metadata.mjs",
     "smoke:studio-chronicle": "node scripts/smoke-studio-chronicle.mjs",
     "guardrails:chronicle": "node scripts/assert-chronicle-schema-fallbacks.mjs && vitest run tests/unit/schema-compat.test.ts",
     "promote:check": "node scripts/promote-parity-check.mjs",
