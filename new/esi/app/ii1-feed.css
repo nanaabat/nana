@@ -41,9 +41,28 @@
 }
 
 .esi-workspace .ii1-app--embedded .ii1-app__body {
-  max-width: 42rem;
+  max-width: 56rem;
   margin-inline: auto;
   padding: 0.25rem 0 2rem;
+}
+
+.ii1-profile--setup {
+  max-width: 28rem;
+  padding: 1.5rem 0;
+}
+
+.ii1-profile__setup-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ii1-profile__setup-lede {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ii1-muted);
 }
 
 .ii1-app,
