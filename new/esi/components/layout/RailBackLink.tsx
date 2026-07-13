@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { onHardNavClick } from "@/lib/nav/hard-navigate";
 
 type RailBackLinkProps = {
-  /** Always the main product rail. */
+  /** Main product rail (flat Chronicle / Vault / Portfolio / Models). */
   href?: string;
   label?: string;
 };
@@ -22,17 +22,35 @@ function BackIcon() {
   );
 }
 
-/** Always returns to the main product rail (not browser history). */
+/**
+ * Leave a product folder (Portfolio, Chronicle, …) and return to the main rail.
+ * Hard navigation — soft transitions after OAuth were leaving the folder rail stuck.
+ * Do not use history.back() (returns to Google / auth).
+ */
 export function RailBackLink({
   href = "/workspace",
   label = "Back",
 }: RailBackLinkProps) {
+  const target = href.startsWith("/") ? href : "/workspace";
+
   return (
-    <Link href={href} className="esi-workspace__rail-back" title="Back to main">
+    <a
+      href={target}
+      className="esi-workspace__rail-back"
+      title="Back to main"
+      onClick={(e) => {
+        // If already on /workspace, go home instead of no-op.
+        if (typeof window !== "undefined" && window.location.pathname === target) {
+          onHardNavClick("/", e);
+          return;
+        }
+        onHardNavClick(target, e);
+      }}
+    >
       <span className="esi-workspace__rail-icon">
         <BackIcon />
       </span>
       <span>{label}</span>
-    </Link>
+    </a>
   );
 }

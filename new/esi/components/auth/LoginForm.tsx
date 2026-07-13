@@ -61,23 +61,39 @@ async function persistAuthIntent(intent: "signup" | "login") {
   }
 }
 
+async function accountExistsForEmail(email: string): Promise<boolean | null> {
+  try {
+    const res = await fetch("/api/auth/check-account", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { exists?: boolean };
+    return Boolean(data.exists);
+  } catch {
+    return null;
+  }
+}
+
 function GoogleIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
       <path
-        fill="#e4e4e7"
+        fill="#4285F4"
         d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.71v2.26h2.92a8.78 8.78 0 0 0 2.68-6.61Z"
       />
       <path
-        fill="#c4c4c7"
+        fill="#34A853"
         d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.71H.96v2.33A8.996 8.996 0 0 0 9 18Z"
       />
       <path
-        fill="#a1a1aa"
+        fill="#FBBC05"
         d="M3.97 10.71A5.41 5.41 0 0 1 3.68 9c0-.59.1-1.16.29-1.71V4.96H.96a8.996 8.996 0 0 0 0 8.08l3.01-2.33Z"
       />
       <path
-        fill="#d4d4d8"
+        fill="#EA4335"
         d="M9 3.58c1.32 0 2.5.45 3.44 1.33l2.58-2.58C13.46.89 11.43 0 9 0 5.54 0 2.55 2.02.96 4.96l3.01 2.33C4.68 5.42 6.66 3.58 9 3.58Z"
       />
     </svg>
@@ -140,6 +156,20 @@ export function LoginForm({
     );
   }, [mounted, isSignup]);
 
+  useEffect(() => {
+    if (!mounted) return;
+    if (!desktopExchangeKeyHash) return;
+
+    const maxAgeSeconds = 30 * 60;
+    const secure =
+      typeof window !== "undefined" && window.location.protocol === "https:"
+        ? "; Secure"
+        : "";
+    document.cookie = `esi_desktop_exchange_key_hash=${encodeURIComponent(
+      desktopExchangeKeyHash,
+    )}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax${secure}`;
+  }, [mounted, desktopExchangeKeyHash]);
+
   const configured =
     mounted &&
     Boolean(
@@ -147,13 +177,19 @@ export function LoginForm({
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     );
 
+  function requireTermsAccepted(): boolean {
+    if (!isSignup || acceptedTerms) return true;
+    setError("Accept the Terms and Privacy Policy to create an account.");
+    const checkbox = document.getElementById("esi-signup-terms");
+    checkbox?.focus();
+    checkbox?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return false;
+  }
+
   async function handleMagicLink(e: React.FormEvent) {
     e.preventDefault();
     if (!configured || !email.trim() || !callbackUrl) return;
-    if (isSignup && !acceptedTerms) {
-      setError("Accept the Terms and Privacy Policy to create an account.");
-      return;
-    }
+    if (!requireTermsAccepted()) return;
 
     setIsLoadingMagicLink(true);
     setError(null);
@@ -162,12 +198,20 @@ export function LoginForm({
     if (isSignup) await persistTermsAccepted();
 
     try {
+      if (!isSignup) {
+        const exists = await accountExistsForEmail(email.trim());
+        if (exists === false) {
+          setError("No account found for that email. Sign up first, then sign in.");
+          return;
+        }
+      }
+
       const supabase = createSupabaseBrowserClient();
       const { error: err } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: {
           emailRedirectTo: callbackUrl,
-          // Login must not auto-create accounts: signup is the only entry.
+          // Login must not auto-create accounts — signup is the only entry.
           shouldCreateUser: isSignup,
         },
       });
@@ -192,10 +236,7 @@ export function LoginForm({
 
   async function handleGoogle() {
     if (!configured || !callbackUrl) return;
-    if (isSignup && !acceptedTerms) {
-      setError("Accept the Terms and Privacy Policy to create an account.");
-      return;
-    }
+    if (!requireTermsAccepted()) return;
 
     setIsLoadingGoogle(true);
     setError(null);
@@ -236,13 +277,6 @@ export function LoginForm({
   }
 
   if (!configured) {
-    if (process.env.NODE_ENV !== "development") {
-      return (
-        <div className="esi-auth__not-configured">
-          <p className="esi-auth__hint">Sign-in is temporarily unavailable. Try again later.</p>
-        </div>
-      );
-    }
     return (
       <div className="esi-auth__not-configured">
         <p className="esi-auth__hint">
@@ -286,8 +320,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         <div className="esi-auth__handoff">
           <p className="esi-auth__handoff-title">Signing in for Esi desk</p>
           <p className="esi-auth__hint">
-            Complete Google or email sign-in below. You’ll then confirm linking this computer. We
-            do not connect Desktop without that step.
+            Complete Google or email sign-in below. When you’re done, the desktop app connects
+            automatically.
           </p>
         </div>
       )}
@@ -301,7 +335,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
                 Sign up free
               </Button>
             </Link>
-          ) : (
+          ) : /Accept the Terms/i.test(error) ? null : (
             <>
               <p className="esi-auth__hint esi-auth__hint--sm">
                 In Supabase: Auth → URL Configuration → add{" "}
@@ -319,12 +353,15 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
       )}
 
       {isSignup ? (
-        <label className="esi-auth__legal-check">
+        <label className="esi-auth__legal-check" htmlFor="esi-signup-terms">
           <input
+            id="esi-signup-terms"
             type="checkbox"
             checked={acceptedTerms}
-            onChange={(e) => setAcceptedTerms(e.target.checked)}
-            required
+            onChange={(e) => {
+              setAcceptedTerms(e.target.checked);
+              if (e.target.checked) setError(null);
+            }}
           />
           <span>
             I accept the <Link href="/legal/terms">Terms</Link> and{" "}
@@ -337,10 +374,15 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         type="button"
         className="esi-auth__google"
         onClick={handleGoogle}
-        disabled={isLoadingGoogle || !callbackUrl || (isSignup && !acceptedTerms)}
+        disabled={isLoadingGoogle || !callbackUrl}
+        aria-describedby={isSignup ? "esi-signup-terms" : undefined}
       >
         <GoogleIcon />
-        {isLoadingGoogle ? "Redirecting…" : variant === "signup" ? "Sign up with Google" : "Continue with Google"}
+        {isLoadingGoogle
+          ? "Redirecting…"
+          : variant === "signup"
+            ? "Sign up with Google"
+            : "Continue with Google"}
       </button>
 
       <div className="esi-auth__divider" role="separator">
@@ -362,14 +404,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key`}
         <button
           type="submit"
           className="esi-auth__submit"
-          disabled={
-            isLoadingMagicLink ||
-            !email.trim() ||
-            !callbackUrl ||
-            (isSignup && !acceptedTerms)
-          }
+          disabled={isLoadingMagicLink || !email.trim() || !callbackUrl}
         >
-          {isLoadingMagicLink ? "Sending…" : variant === "signup" ? "Sign up with email" : "Continue with email"}
+          {isLoadingMagicLink
+            ? "Sending…"
+            : variant === "signup"
+              ? "Sign up with email"
+              : "Continue with email"}
         </button>
       </form>
 

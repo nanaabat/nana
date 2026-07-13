@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import type { Metadata } from "next";
 import "../workspace.css";
 import "../beta-lounge.css";
 import "../beta-lounge-slack.css";
@@ -11,15 +10,6 @@ import { isCurrentUserAdmin } from "@/lib/auth/require-admin";
 import { getBetaMembershipForUser } from "@/lib/beta/membership";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import packageJson from "../../package.json";
-
-export const metadata: Metadata = {
-  robots: {
-    index: false,
-    follow: false,
-    nocache: true,
-    googleBot: { index: false, follow: false, noimageindex: true },
-  },
-};
 
 /**
  * Logged-in app layout. Uses real session when Supabase configured; demo user otherwise.
