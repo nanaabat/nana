@@ -2607,6 +2607,10 @@ html:has(.esi-waitlist-page) body {
   display: block;
 }
 
+.esi-welcome-page__brand {
+  line-height: 0;
+}
+
 .esi-welcome-page__lead {
   margin: 0 0 0.75rem;
   font-size: 0.95rem;
