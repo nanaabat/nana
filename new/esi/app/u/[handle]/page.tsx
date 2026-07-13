@@ -9,6 +9,7 @@ import {
   getProfileByUserId,
   listPublicMomentsForUser,
   listPublicProjectsForUser,
+  filterMomentsForViewer,
 } from "@/lib/db/profiles";
 import { emptySocialCounts, getSocialCountsForUser, getViewerEdgeState } from "@/lib/db/social-edges";
 import "@/app/signup-chronicle.css";
@@ -42,7 +43,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
 
   const isOwner = user?.id === row.user_id;
 
-  const [moments, publicProjects, socialCounts] = await Promise.all([
+  const [momentsRaw, publicProjects, socialCounts] = await Promise.all([
     listPublicMomentsForUser(row.user_id),
     listPublicProjectsForUser(row.user_id),
     getSocialCountsForUser(row.user_id).catch(() => emptySocialCounts()),
@@ -80,6 +81,13 @@ export default async function PublicProfilePage({ params }: PageProps) {
       }
     }
   }
+
+  const moments = filterMomentsForViewer(momentsRaw, {
+    ownerUserId: row.user_id,
+    viewerUserId: user?.id ?? null,
+    viewerFollowing: isOwner || viewerFollowing,
+    viewerIsFriend: isOwner || viewerStance === "friend",
+  });
 
   return (
     <PublicProfileView

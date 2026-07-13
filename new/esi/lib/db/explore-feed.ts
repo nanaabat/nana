@@ -3,10 +3,11 @@ import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import {
   listPublicMomentsForUser,
   listPublicProjectsForUser,
+  filterMomentsForViewer,
 } from "@/lib/db/profiles";
 import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { buildViewerRelationMap } from "@/lib/db/social-edges";
+import { buildViewerRelationMap, getViewerEdgeState } from "@/lib/db/social-edges";
 import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
 import { repostFeedItemId } from "@/lib/social/repost-rules";
 import type { MomentKind, MomentMediaKind } from "@/types/profile";
@@ -37,11 +38,11 @@ export async function listExploreFeedItems(
   try {
     const authorById = new Map<string, AuthorRow>();
 
-    // 1) Seed from recent public moments so create-post lands on the feed.
+    // 1) Seed from recent Explore-visible moments (everyone + circle audiences).
     const { data: recentMoments, error: momentsError } = await admin
       .from("esi_profile_moments")
-      .select("user_id, created_at")
-      .eq("visibility", "public")
+      .select("user_id, created_at, visibility")
+      .in("visibility", ["public", "followers", "friends"])
       .order("created_at", { ascending: false })
       .limit(Math.min(120, Math.max(limit * 3, 48)));
 
@@ -114,10 +115,34 @@ export async function listExploreFeedItems(
           avatarUrl: row.avatar_url ?? undefined,
         };
 
-        const [moments, projects] = await Promise.all([
+        const [momentsRaw, projects] = await Promise.all([
           listPublicMomentsForUser(userId),
           listPublicProjectsForUser(userId),
         ]);
+
+        let viewerFollowing = false;
+        let viewerIsFriend = false;
+        if (opts?.viewerUserId) {
+          if (opts.viewerUserId === userId) {
+            viewerFollowing = true;
+            viewerIsFriend = true;
+          } else {
+            try {
+              const state = await getViewerEdgeState(opts.viewerUserId, userId);
+              viewerFollowing = state.following;
+              viewerIsFriend = state.stance === "friend";
+            } catch {
+              /* social table missing */
+            }
+          }
+        }
+
+        const moments = filterMomentsForViewer(momentsRaw, {
+          ownerUserId: userId,
+          viewerUserId: opts?.viewerUserId ?? null,
+          viewerFollowing,
+          viewerIsFriend,
+        });
 
         const feed = buildPublicPortfolioFeed(moments, projects);
         for (const moment of feed) {
