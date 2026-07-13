@@ -1,5 +1,6 @@
 using Ooo.Client;
 using Rhino;
+using Rhino.DocObjects;
 
 namespace Ooo.Rhino;
 
@@ -36,7 +37,19 @@ internal static class PastEditFinalize
         session.LandedRecordLabel = null;
         session.HistoryPreviewActive = false;
 
-        if (target.Mode is not BranchService.PastEditMode.None)
+        if (target.Mode == BranchService.PastEditMode.ExploreBranch)
+        {
+            // Explore: the document already shows fork pose + the user's first edit.
+            // Force-landing from Core can wipe that exact state when a prior Land left stale
+            // shape fingerprints and Capture wrote spurious geometry.modified deltas.
+            session.LandedRecordLabel = landLabel;
+            ResyncFingerprintsFromDoc(doc, session, client);
+            RhinoApp.WriteLine(
+                "OOO: explore branch kept your viewport (fork + this edit). "
+                + "History panel Land remains available if you scrub later.");
+            HistoryPanelHost.RefreshAll();
+        }
+        else if (target.Mode is not BranchService.PastEditMode.None)
         {
             session.LandedRecordLabel = landLabel;
             var land = LandService.ApplySpatial(doc, session, client, head, force: true);
@@ -47,5 +60,18 @@ internal static class PastEditFinalize
         }
 
         return head;
+    }
+
+    private static void ResyncFingerprintsFromDoc(
+        RhinoDoc doc,
+        DocumentSession session,
+        OooHttpClient client)
+    {
+        foreach (var id in session.TrackedObjectIds)
+        {
+            if (!session.TryGetObject(id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
+            if (doc.Objects.FindId(id) is not RhinoObject { IsDeleted: false } obj) continue;
+            CaptureService.RefreshGeometryFingerprintAfterLand(doc, session, client, obj, st.NodeId!);
+        }
     }
 }

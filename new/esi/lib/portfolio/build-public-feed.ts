@@ -29,7 +29,9 @@ export function buildPublicPortfolioFeed(
   moments: ProfileMoment[],
   publicProjects: PublicProjectSummary[],
 ): ProfileMoment[] {
-  const publicMoments = moments.filter((m) => m.visibility === "public");
+  const publicMoments = moments.filter(
+    (m) => m.visibility === "public" || m.visibility === "followers" || m.visibility === "friends",
+  );
   const projectMoments = publicProjects.map(projectToPortfolioMoment);
   return [...publicMoments, ...projectMoments].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt),

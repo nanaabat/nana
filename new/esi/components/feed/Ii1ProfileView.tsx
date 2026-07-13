@@ -62,6 +62,61 @@ export type Ii1ProfileViewProps = {
   viewerSignedIn?: boolean;
 };
 
+function FollowProfileAction({
+  handle,
+  initialFollowing,
+  demo = false,
+}: {
+  handle: string;
+  initialFollowing: boolean;
+  demo?: boolean;
+}) {
+  const [following, setFollowing] = useState(initialFollowing);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setFollowing(initialFollowing);
+  }, [initialFollowing, handle]);
+
+  async function toggle() {
+    if (demo) {
+      setFollowing((v) => !v);
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/social/edge", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ handle, edgeType: "following", on: !following }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { following?: boolean; message?: string };
+      if (res.status === 401) {
+        window.location.href = `/login?next=/u/${encodeURIComponent(handle)}`;
+        return;
+      }
+      if (!res.ok) throw new Error(data.message || "Could not update follow");
+      setFollowing(Boolean(data.following));
+    } catch {
+      /* keep prior state */
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={`ii1-profile__btn ii1-profile__btn--primary${following ? " is-on" : ""}`}
+      disabled={busy}
+      onClick={() => void toggle()}
+    >
+      {following ? "Following" : "Follow"}
+    </button>
+  );
+}
+
 function Heatmap({
   contributions,
   year,
@@ -885,6 +940,20 @@ export function Ii1ProfileView({
                   </>
                 ) : (
                   <>
+                    {canRelate || demo ? (
+                      <FollowProfileAction
+                        handle={profile.handle}
+                        initialFollowing={viewerFollowing}
+                        demo={demo}
+                      />
+                    ) : viewerSignedIn ? null : (
+                      <Link
+                        href={`/login?next=/u/${encodeURIComponent(profile.handle)}`}
+                        className="ii1-profile__btn ii1-profile__btn--primary"
+                      >
+                        Follow
+                      </Link>
+                    )}
                     <button
                       type="button"
                       className="ii1-profile__btn ii1-profile__btn--primary"

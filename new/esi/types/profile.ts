@@ -1,6 +1,22 @@
 /** Public portfolio + behind-the-scenes profile (client-first; API later). */
 
-export type MomentVisibility = "public" | "private";
+export type MomentVisibility = "public" | "private" | "followers" | "friends";
+
+/** Audience labels for posting from Time Machine / Explore. */
+export type MomentAudience = "everyone" | "followers" | "friends";
+
+export function audienceToVisibility(audience: MomentAudience): MomentVisibility {
+  if (audience === "followers") return "followers";
+  if (audience === "friends") return "friends";
+  return "public";
+}
+
+export function visibilityToAudience(visibility: MomentVisibility): MomentAudience | "private" {
+  if (visibility === "followers") return "followers";
+  if (visibility === "friends") return "friends";
+  if (visibility === "private") return "private";
+  return "everyone";
+}
 
 export type MomentKind = "media" | "project" | "live" | "behind";
 
