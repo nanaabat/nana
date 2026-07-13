@@ -54,22 +54,10 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
         {
           items: [
             {
-              href: "/portfolio/profile",
-              label: "Profile",
-              hint: "Your public portfolio profile",
-              isActive: (p) => p === "/portfolio/profile" || p.startsWith("/portfolio/profile/"),
-            },
-            {
               href: "/dashboard",
               label: "Feed",
-              hint: "Posts and moments on your Chronicle",
+              hint: "Same public moments feed as Explore",
               isActive: (p) => p === "/dashboard" || p.startsWith("/dashboard/"),
-            },
-            {
-              href: "/portfolio/post",
-              label: "Post",
-              hint: "Publish a new moment",
-              isActive: (p) => p === "/portfolio/post",
             },
             {
               href: "/portfolio/search",
@@ -78,10 +66,39 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
               isActive: (p) => p === "/portfolio/search",
             },
             {
+              href: "/portfolio/discover",
+              label: "Discover",
+              hint: "Browse public process",
+              isActive: (p) => p === "/portfolio/discover",
+            },
+            {
+              href: "/portfolio/activity",
+              label: "Activity",
+              hint: "Likes, saves, and publishes",
+              isActive: (p) => p === "/portfolio/activity",
+            },
+            {
+              href: "/portfolio/profile",
+              label: "Profile",
+              hint: "Your II.I public profile",
+              isActive: (p) => p === "/portfolio/profile" || p.startsWith("/u/"),
+            },
+            {
+              href: "/portfolio/post",
+              label: "Post",
+              hint: "Publish a moment",
+              isActive: (p) => p === "/portfolio/post",
+            },
+            {
               href: "/portfolio/design",
               label: "Design profile",
               hint: "How people see your vaults and posts",
               isActive: (p) => p === "/portfolio/design",
+            },
+            {
+              href: "/explore",
+              label: "Open Explore",
+              hint: "Full II.I icon rail (seamless switch)",
             },
           ],
         },

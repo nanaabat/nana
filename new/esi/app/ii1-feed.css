@@ -1,17 +1,18 @@
-/* ESI II.I — desktop social feed (mockup: left nav + stage pills + process chain) */
+/* ESI II.I — desktop social feed (left nav + stage) */
 
 .ii1-app {
+  --ii1-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --ii1-bg: #050505;
   --ii1-surface: #0a0a0a;
   --ii1-card: #0d0d0d;
   --ii1-elevated: #0c0c0c;
   --ii1-border: #1c1c1c;
-  --ii1-text: #f5f5f5;
-  --ii1-muted: #8a8a8a;
+  --ii1-text: #f5f5f7;
+  --ii1-muted: rgba(245, 245, 247, 0.62);
   --ii1-pill: #1a1a1a;
   --ii1-soft: #141414;
   --ii1-track: #2a2a2a;
-  --ii1-accent: #f5f5f5;
+  --ii1-accent: #f5f5f7;
   --ii1-on-accent: #0a0a0a;
   --ii1-media: #000000;
   --ii1-overlay: rgba(0, 0, 0, 0.72);
@@ -20,9 +21,29 @@
   --ii1-placeholder-grad: linear-gradient(160deg, #141416, #070708);
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 4.75rem minmax(0, 1fr);
+  grid-template-columns: 4.25rem minmax(0, 1fr);
   background: var(--ii1-bg);
   color: var(--ii1-text);
+  font-family: var(--ii1-font);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Embedded in workspace Portfolio folder: no second icon rail */
+.esi-workspace .ii1-app--embedded {
+  min-height: 0;
+  display: block;
+  grid-template-columns: none;
+  background: transparent;
+  color: var(--ii1-text);
+}
+
+.esi-workspace .ii1-app--embedded .ii1-app__body {
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 0.25rem 0 2rem;
 }
 
 .ii1-app,
@@ -38,8 +59,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.25rem;
-  padding: 1.1rem 0.55rem 1.25rem;
+  gap: 0.85rem;
+  padding: 0.85rem 0.45rem 1rem;
   border-right: 1px solid var(--ii1-border);
   background: var(--ii1-bg);
   z-index: 20;
@@ -2386,25 +2407,36 @@
   margin-bottom: 0.45rem;
 }
 
-/* Light mode — follows html[data-esi-theme="light"] (tryesi OS / ?esi-theme=light) */
+/* Light mode: true white mode aligned with workspace light tokens */
 html[data-esi-theme="light"] .ii1-app {
   --ii1-bg: #ffffff;
-  --ii1-surface: #fafafa;
+  --ii1-surface: #f5f5f7;
   --ii1-card: #ffffff;
   --ii1-elevated: #ffffff;
-  --ii1-border: #e4e4e7;
-  --ii1-text: #141414;
-  --ii1-muted: #71717a;
-  --ii1-pill: #f4f4f5;
-  --ii1-soft: #f4f4f5;
-  --ii1-track: #d4d4d8;
-  --ii1-accent: #141414;
+  --ii1-border: #d2d2d7;
+  --ii1-text: #1d1d1f;
+  --ii1-muted: #48484a;
+  --ii1-pill: #f5f5f7;
+  --ii1-soft: #f5f5f7;
+  --ii1-track: #d2d2d7;
+  --ii1-accent: #1d1d1f;
   --ii1-on-accent: #ffffff;
-  --ii1-media: #0a0a0a;
-  --ii1-overlay: rgba(24, 24, 27, 0.42);
-  --ii1-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
-  --ii1-shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.14);
-  --ii1-placeholder-grad: linear-gradient(160deg, #f4f4f5, #e4e4e7);
+  --ii1-media: #1d1d1f;
+  --ii1-overlay: rgba(29, 29, 31, 0.4);
+  --ii1-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+  --ii1-shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.1);
+  --ii1-placeholder-grad: linear-gradient(160deg, #f5f5f7, #e8e8ed);
+}
+
+/* Dark workspace: keep near-black II.I field (dashboard-adjacent compactness) */
+html[data-esi-theme="dark"] .ii1-app {
+  --ii1-bg: #050505;
+  --ii1-surface: #121212;
+  --ii1-card: #1c1c1e;
+  --ii1-elevated: #1c1c1e;
+  --ii1-border: rgba(245, 245, 247, 0.12);
+  --ii1-text: #f5f5f7;
+  --ii1-muted: rgba(245, 245, 247, 0.62);
 }
 
 html[data-esi-theme="light"] .ii1-pin-expand {
