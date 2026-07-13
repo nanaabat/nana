@@ -2,9 +2,14 @@
 
 export const ISSUE_PRODUCTS = [
   "echo",
-  "inum",
+  "chronicle",
+  "vault",
+  "portfolio",
+  "desktop",
   "orwrd",
   "mist",
+  "inum",
+  "billing",
   "system",
   "network",
   "unknown",
@@ -13,9 +18,12 @@ export type IssueProduct = (typeof ISSUE_PRODUCTS)[number];
 
 export const ISSUE_CATEGORIES = [
   "bug",
+  "design",
   "ux",
-  "access",
   "performance",
+  "feature",
+  "praise",
+  "access",
   "data_loss",
   "crash",
   "network",
@@ -79,14 +87,65 @@ export const CHECKIN_RESPONSES = [
 export type CheckinResponse = (typeof CHECKIN_RESPONSES)[number];
 
 export const ISSUE_PRODUCT_LABELS: Record<IssueProduct, string> = {
-  echo: "Echo",
-  inum: "Inum",
+  echo: "Echo / OOO connect",
+  chronicle: "Chronicle / Time machine",
+  vault: "Vault",
+  portfolio: "Portfolio / II.I",
+  desktop: "Desktop / Esi desk",
   orwrd: "Orwrd",
   mist: "Mist",
+  inum: "Inum",
+  billing: "Billing / account",
   system: "System",
   network: "Network",
-  unknown: "Not sure",
+  unknown: "Other",
 };
+
+export const ISSUE_CATEGORY_LABELS: Record<IssueCategory, string> = {
+  bug: "Bug",
+  design: "Design issue",
+  ux: "UX confusion",
+  performance: "Performance",
+  feature: "Feature request",
+  praise: "Praise",
+  access: "Access",
+  data_loss: "Data loss",
+  crash: "Crash",
+  network: "Network",
+  other: "Other",
+};
+
+/** Quick chips that prefill product + title (+ optional category). */
+export const BETA_REPORT_QUICK_CHIPS = [
+  {
+    id: "echo_connect",
+    label: "Echo / OOO connect is not working",
+    product: "echo" as IssueProduct,
+    category: "bug" as IssueCategory,
+    title: "Echo / OOO connect is not working",
+  },
+  {
+    id: "chronicle_stuck",
+    label: "Chronicle / Time machine feels stuck",
+    product: "chronicle" as IssueProduct,
+    category: "ux" as IssueCategory,
+    title: "Chronicle / Time machine feels stuck",
+  },
+  {
+    id: "vault_confusing",
+    label: "Vault is confusing",
+    product: "vault" as IssueProduct,
+    category: "design" as IssueCategory,
+    title: "Vault is confusing",
+  },
+  {
+    id: "desktop_install",
+    label: "Desktop / Echo install issue",
+    product: "desktop" as IssueProduct,
+    category: "bug" as IssueCategory,
+    title: "Desktop / Echo install issue",
+  },
+] as const;
 
 export const ISSUE_SEVERITY_LABELS: Record<IssueSeverity, string> = {
   low: "Low",
