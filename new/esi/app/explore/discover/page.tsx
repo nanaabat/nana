@@ -1,4 +1,3 @@
-import { Ii1DesktopShell } from "@/components/feed/Ii1DesktopShell";
 import { Ii1SearchMasonry } from "@/components/feed/Ii1SearchMasonry";
 import { listExploreFeedItems } from "@/lib/db/explore-feed";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
@@ -29,9 +28,5 @@ export default async function ExploreDiscoverPage() {
       projectId: item.projectId,
     }));
 
-  return (
-    <Ii1DesktopShell active="explore">
-      <Ii1SearchMasonry pins={pins} hideSearch />
-    </Ii1DesktopShell>
-  );
+  return <Ii1SearchMasonry pins={pins} hideSearch />;
 }
