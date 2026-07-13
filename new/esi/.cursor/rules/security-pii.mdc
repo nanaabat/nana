@@ -1,0 +1,15 @@
+---
+description: PII and privileged data — service_role, RLS, no client secrets
+globs: new/esi/supabase/migrations/**,new/esi/lib/db/**,new/esi/app/api/**,new/esi/lib/auth/**
+alwaysApply: false
+---
+
+# Security / PII
+
+- Prefer **service_role** server paths for PII and admin reads/writes.
+- Revoke broad `anon` / `authenticated` grants on PII tables; enable RLS; grant only what is required.
+- Admin APIs require capability checks (`requireAdminCapability` / page gates) — signed-in ≠ authorized.
+- Feature rings are **not** authorization for finance, HR, payouts, or raw PII APIs.
+- Do not put service keys, cron secrets, or session tokens in client components or public env.
+- Avoid logging emails, bearers, or full request bodies with PII in CI or browser consoles.
+- Follow existing submit/mail patterns (`submit-apis-no-await-mail`) and rate limits on public forms.
