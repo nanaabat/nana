@@ -18,7 +18,8 @@ export type BetaIntroBookingRow = {
     | "office"
     | "careers_interview"
     | "head_lead_screen"
-    | "sales_demo";
+    | "sales_demo"
+    | "ops_block";
   member_user_id: string | null;
   created_at: string;
 };
