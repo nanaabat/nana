@@ -29,7 +29,7 @@ const RING_RANK: Record<FeatureRing, number> = {
   public: 4,
 };
 
-function passesRing(
+export function passesRing(
   ring: FeatureRing,
   email: string | null,
   isStaff: boolean,
@@ -39,6 +39,7 @@ function passesRing(
   if (ring === "off") return { ok: false, reason: "ring_off" };
   if (ring === "public") return { ok: true, reason: "ring_public" };
   if (!email) return { ok: false, reason: "sign_in_required" };
+  // Staff always clears identity rings (still subject to enabled kill switch).
   if (isStaff) return { ok: true, reason: "staff" };
   if (ring === "staff") return { ok: false, reason: "staff_only" };
   if (ring === "allowlist") {
@@ -46,15 +47,16 @@ function passesRing(
       ? { ok: true, reason: "allowlist" }
       : { ok: false, reason: "allowlist_only" };
   }
-  // beta
   if (isBeta || onAllowlist) return { ok: true, reason: isBeta ? "beta" : "allowlist" };
   return { ok: false, reason: "beta_only" };
 }
 
-function passesGeo(
+export function passesGeo(
   flag: FeatureFlag,
   country: string | null,
+  opts: { bypassGeo: boolean } = { bypassGeo: false },
 ): { ok: boolean; reason: string } {
+  if (opts.bypassGeo) return { ok: true, reason: "geo_bypass" };
   const needCountries = flag.countries.length > 0;
   const needContinents = flag.continents.length > 0;
   if (!needCountries && !needContinents) return { ok: true, reason: "geo_open" };
@@ -69,9 +71,33 @@ function passesGeo(
   return { ok: false, reason: "geo_blocked" };
 }
 
+/** Plain-language audience summary for Admin UI. */
+export function describeAudience(flag: FeatureFlag): string {
+  if (!flag.enabled) return "Nobody — flag is off (kill switch).";
+  const ring = flag.default_ring;
+  const ringText: Record<FeatureRing, string> = {
+    off: "Nobody (ring is off).",
+    staff: "Staff / admins only.",
+    allowlist: "Staff + people on the email list.",
+    beta: "Staff + email list + paid beta members.",
+    public: "Anyone signed in who also passes geography (if set).",
+  };
+  const geo =
+    flag.countries.length === 0 && flag.continents.length === 0
+      ? "No country filter (worldwide for that ring)."
+      : [
+          flag.continents.length ? `Continents: ${flag.continents.join(", ")}` : null,
+          flag.countries.length ? `Countries: ${flag.countries.join(", ")}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+  return `${ringText[ring]} Staff and allowlisted emails always skip the country filter. ${geo}`;
+}
+
 /**
  * Server-side feature ring evaluation.
- * Order: enabled → ring → geo (empty geo lists = worldwide for that ring).
+ * Order: enabled → ring → geo.
+ * Staff and email allowlist skip geo (so admins can dogfood when a country list is set).
  */
 export async function isFeatureEnabled(
   key: string,
@@ -93,7 +119,7 @@ export async function isFeatureEnabled(
   if (!ring.ok) return { allowed: false, reason: ring.reason, flag };
 
   const country = ctx.country?.trim().toUpperCase() || null;
-  const geo = passesGeo(flag, country);
+  const geo = passesGeo(flag, country, { bypassGeo: isStaff || onAllowlist });
   if (!geo.ok) return { allowed: false, reason: geo.reason, flag };
 
   return { allowed: true, reason: `${ring.reason}+${geo.reason}`, flag };
