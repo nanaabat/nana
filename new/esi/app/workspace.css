@@ -411,6 +411,12 @@ html:has(.esi-workspace) {
   color: var(--esi-muted, #6b7280);
 }
 
+.esi-admin-beta__section-title {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .esi-admin-beta__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
