@@ -432,6 +432,7 @@ export function Ii1PostCard({
           handle={handle}
           postId={post.repostOf?.targetId ?? post.id}
           caption={post.caption}
+          mediaUrl={post.main.url || undefined}
           open={shareOpen}
           onClose={() => setShareOpen(false)}
         />

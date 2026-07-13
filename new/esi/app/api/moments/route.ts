@@ -7,6 +7,7 @@ import {
   listMomentsForUser,
   updateProfileForUser,
 } from "@/lib/db/profiles";
+import { parseProcessDrafts, replaceMomentProcessStamps } from "@/lib/db/process-stamps";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -40,6 +41,7 @@ export async function POST(request: Request) {
     const projectId = form.get("projectId") ? String(form.get("projectId")) : undefined;
     const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
     const file = form.get("file");
+    const processRaw = form.get("process");
 
     if (!caption) {
       return jsonError(request, 400, { code: "caption_required", message: "Caption is required" });
@@ -63,6 +65,18 @@ export async function POST(request: Request) {
 
     const resolvedVisibility = visibility === "private" ? "private" : "public";
 
+    let processDrafts = parseProcessDrafts([]);
+    if (typeof processRaw === "string" && processRaw.trim()) {
+      try {
+        processDrafts = parseProcessDrafts(JSON.parse(processRaw));
+      } catch {
+        return jsonError(request, 400, {
+          code: "invalid_process",
+          message: "Process stamps must be valid JSON",
+        });
+      }
+    }
+
     const moment = await createProfileMoment({
       userId: user.id,
       kind: mediaUrl ? "media" : (kind as "media" | "project" | "live" | "behind"),
@@ -73,6 +87,26 @@ export async function POST(request: Request) {
       mediaKind,
       mediaObjectPosition,
     });
+
+    if (processDrafts.length > 0) {
+      try {
+        const stamps = await replaceMomentProcessStamps({
+          momentId: moment.id,
+          ownerUserId: user.id,
+          drafts: processDrafts,
+          inheritMediaUrl: mediaUrl,
+          inheritMediaKind: mediaKind,
+        });
+        moment.processStamps = stamps;
+      } catch (err) {
+        // Moment already created; stamps table may be unmigrated — keep post, empty process.
+        console.error(
+          "[moments] process stamps write failed",
+          err instanceof Error ? err.message : err,
+        );
+        moment.processStamps = [];
+      }
+    }
 
     // Public posts must appear on Explore/Portfolio feeds (onboarded authors only).
     if (resolvedVisibility === "public") {

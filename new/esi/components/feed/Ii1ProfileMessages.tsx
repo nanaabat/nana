@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  isBrowserNotificationSupported,
+  readBrowserNotifyEnabled,
+  requestBrowserNotificationPermission,
+  showBrowserChatNotification,
+  writeBrowserNotifyEnabled,
+} from "@/lib/chat/browser-notifications";
 
 type Thread = {
   id: string;
@@ -35,6 +42,20 @@ export function Ii1ProfileMessages({ peerHandle, isOwner, viewerSignedIn }: Prop
   const [status, setStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [browserNotifyOn, setBrowserNotifyOn] = useState(false);
+  const seenMessageIds = useRef<Set<string>>(new Set());
+  const activeIdRef = useRef<string | null>(null);
+  const viewerIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeIdRef.current = activeId;
+  }, [activeId]);
+  useEffect(() => {
+    viewerIdRef.current = viewerId;
+  }, [viewerId]);
+  useEffect(() => {
+    setBrowserNotifyOn(readBrowserNotifyEnabled());
+  }, []);
 
   const loadThreads = useCallback(async () => {
     if (!viewerSignedIn) {
@@ -59,22 +80,54 @@ export function Ii1ProfileMessages({ peerHandle, isOwner, viewerSignedIn }: Prop
     }
   }, [viewerSignedIn]);
 
-  const openThread = useCallback(async (threadId: string) => {
-    setActiveId(threadId);
-    setStatus(null);
-    try {
-      const res = await fetch(`/api/messages/${threadId}`, {
-        credentials: "include",
-        cache: "no-store",
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || "Could not open thread");
-      setMessages((data.messages as Message[]) ?? []);
-      setViewerId(typeof data.viewerId === "string" ? data.viewerId : null);
-    } catch (e) {
-      setStatus(e instanceof Error ? e.message : "Could not open thread");
-    }
-  }, []);
+  const openThread = useCallback(
+    async (threadId: string, opts?: { silent?: boolean }) => {
+      if (!opts?.silent) {
+        setActiveId(threadId);
+        setStatus(null);
+      }
+      try {
+        const res = await fetch(`/api/messages/${threadId}`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.message || "Could not open thread");
+        const nextMessages = (data.messages as Message[]) ?? [];
+        const nextViewer = typeof data.viewerId === "string" ? data.viewerId : null;
+        if (!opts?.silent) {
+          setMessages(nextMessages);
+          setViewerId(nextViewer);
+          for (const m of nextMessages) seenMessageIds.current.add(m.id);
+          return;
+        }
+        const me = nextViewer ?? viewerIdRef.current;
+        for (const m of nextMessages) {
+          if (seenMessageIds.current.has(m.id)) continue;
+          seenMessageIds.current.add(m.id);
+          if (me && m.senderId !== me) {
+            const peer =
+              threads.find((t) => t.id === threadId)?.peerHandle || peerHandle || "someone";
+            showBrowserChatNotification({
+              title: `Message from @${peer}`,
+              body: m.body,
+              tag: `esi-dm-${m.id}`,
+              href: "/explore/profile",
+            });
+          }
+        }
+        if (activeIdRef.current === threadId) {
+          setMessages(nextMessages);
+          if (nextViewer) setViewerId(nextViewer);
+        }
+      } catch (e) {
+        if (!opts?.silent) {
+          setStatus(e instanceof Error ? e.message : "Could not open thread");
+        }
+      }
+    },
+    [threads, peerHandle],
+  );
 
   const startWithPeer = useCallback(async () => {
     if (!peerHandle || !viewerSignedIn) return;
@@ -109,6 +162,36 @@ export function Ii1ProfileMessages({ peerHandle, isOwner, viewerSignedIn }: Prop
     }
   }, [isOwner, peerHandle, viewerSignedIn, startWithPeer]);
 
+  // Light in-session poll for browser notifications (not Web Push).
+  useEffect(() => {
+    if (!viewerSignedIn || !activeId) return;
+    const id = window.setInterval(() => {
+      void openThread(activeId, { silent: true });
+    }, 20000);
+    return () => window.clearInterval(id);
+  }, [viewerSignedIn, activeId, openThread]);
+
+  async function toggleBrowserNotify() {
+    if (!isBrowserNotificationSupported()) {
+      setStatus("Browser notifications are not supported here");
+      return;
+    }
+    if (!browserNotifyOn) {
+      const perm = await requestBrowserNotificationPermission();
+      if (perm !== "granted") {
+        setStatus("Notification permission denied");
+        return;
+      }
+      writeBrowserNotifyEnabled(true);
+      setBrowserNotifyOn(true);
+      setStatus("Browser alerts on for new messages while this tab is open");
+      return;
+    }
+    writeBrowserNotifyEnabled(false);
+    setBrowserNotifyOn(false);
+    setStatus("Browser alerts off");
+  }
+
   async function send() {
     if (!activeId || !draft.trim() || sending) return;
     setSending(true);
@@ -124,7 +207,9 @@ export function Ii1ProfileMessages({ peerHandle, isOwner, viewerSignedIn }: Prop
       if (!res.ok) throw new Error(data?.message || "Could not send");
       setDraft("");
       if (data.message) {
-        setMessages((prev) => [...prev, data.message as Message]);
+        const msg = data.message as Message;
+        seenMessageIds.current.add(msg.id);
+        setMessages((prev) => [...prev, msg]);
       } else {
         await openThread(activeId);
       }
@@ -165,6 +250,11 @@ export function Ii1ProfileMessages({ peerHandle, isOwner, viewerSignedIn }: Prop
               </button>
             )}
           </header>
+          {isBrowserNotificationSupported() ? (
+            <button type="button" className="ii1-msgs__notify" onClick={() => void toggleBrowserNotify()}>
+              {browserNotifyOn ? "Browser alerts on" : "Enable browser alerts"}
+            </button>
+          ) : null}
           {loading ? <p className="ii1-msgs__hint">Loading…</p> : null}
           {!loading && threads.length === 0 ? (
             <p className="ii1-msgs__hint">
