@@ -35,6 +35,8 @@ export type Ii1ProfileViewProps = {
   initialSavedIds?: string[];
   initialLikedIds?: string[];
   pinnedProjectIds?: string[];
+  /** Owner CTA for creating a post (Portfolio vs Explore). */
+  createHref?: string;
 };
 
 function Heatmap({
@@ -92,6 +94,7 @@ export function Ii1ProfileView({
   initialSavedIds = [],
   initialLikedIds = [],
   pinnedProjectIds: initialPinned = [],
+  createHref = "/explore/create",
 }: Ii1ProfileViewProps) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("feed");
@@ -371,7 +374,7 @@ export function Ii1ProfileView({
               <div className="ii1-profile__actions">
                 {isOwner || demo ? (
                   <>
-                    <Link href="/explore/create" className="ii1-profile__btn ii1-profile__btn--primary">
+                    <Link href={createHref} className="ii1-profile__btn ii1-profile__btn--primary">
                       New post
                     </Link>
                     <button
@@ -480,7 +483,7 @@ export function Ii1ProfileView({
           {tab === "feed" && posts.length === 0 ? (
             <p className="ii1-profile__empty">
               No public posts yet.{" "}
-              {isOwner ? <Link href="/explore/create">Share your first process.</Link> : null}
+              {isOwner ? <Link href={createHref}>Share your first process.</Link> : null}
             </p>
           ) : null}
         </div>
