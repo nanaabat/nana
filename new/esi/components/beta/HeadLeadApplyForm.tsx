@@ -265,8 +265,8 @@ export function HeadLeadApplyForm({ schedulerConfigured = true }: Props) {
           required
         />
         <span>
-          I understand pay and contract details are shared on the screening call / when we move
-          forward. <span className="esi-careers-field__req">*</span>
+          I understand this role means recruiting, coaching, and growing a tester pod.{" "}
+          <span className="esi-careers-field__req">*</span>
         </span>
       </label>
 
