@@ -811,10 +811,28 @@ public class HistoryPanel : Panel, IPanel
     private void OnSuggestSelected()
     {
         if (_suggestGrid.SelectedItem is not SuggestRow row) return;
+
+        if (row.Id == "structural-new-explore")
+        {
+            OnNewExplore();
+            return;
+        }
+
+        if (row.Id == "structural-set-brief")
+        {
+            _status.Text = row.Hint.Length > 0 ? row.Hint : row.Label;
+            RhinoApp.WriteLine($"OOO ORWD: {row.Label} — set intent via Esi /orwd/brief or web explore.");
+            return;
+        }
+
         var evidence = row.Evidence.Length > 0 ? row.Evidence[0] : null;
-        _status.Text = string.IsNullOrEmpty(evidence)
-            ? $"ORWD preview: {row.Label} — not applied"
-            : $"ORWD preview: {row.Label} — evidence {evidence} (not applied)";
+        if (string.IsNullOrEmpty(evidence))
+        {
+            _status.Text = $"ORWD: {row.Label} — no evidence record to preview";
+            return;
+        }
+
+        ApplyLand(evidence, row.Label, force: true, previewOnly: true);
         if (!string.IsNullOrEmpty(row.Hint))
             RhinoApp.WriteLine($"OOO ORWD: {row.Hint}");
     }
@@ -845,15 +863,18 @@ public class HistoryPanel : Panel, IPanel
 
         var branch = BranchService.ChronicleBranchLabel(session.ProjectId!, session.TimelineId);
         var capturedEsi = esiProjectId;
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var scope = doc is not null ? ScopeCapture.ActiveScopeFromSelection(doc) : null;
         _suggestHint.Text = "Loading CAD next moves…";
 
         _ = System.Threading.Tasks.Task.Run(async () =>
         {
             try
             {
-                var candidates = await EsiPlatformClient
-                    .FetchOrwdSuggestAsync(capturedEsi, branch, CadHostTool.Rhino)
+                var bundle = await EsiPlatformClient
+                    .FetchOrwdSuggestBundleAsync(capturedEsi, branch, CadHostTool.Rhino, scope)
                     .ConfigureAwait(false);
+                var candidates = bundle.Candidates;
                 var rows = candidates.Select(c => new SuggestRow
                 {
                     Id = c.Id,
@@ -865,12 +886,27 @@ public class HistoryPanel : Panel, IPanel
                     Evidence = c.EvidenceRecordIds ?? Array.Empty<string>(),
                 }).ToList();
 
+                var phaseHint = bundle.OnboardingHint;
+                var helpLine = !string.IsNullOrWhiteSpace(bundle.HelpMode)
+                    ? $" · {bundle.HelpMode}"
+                    : "";
+                var scopeLine = !string.IsNullOrWhiteSpace(bundle.ActiveScope)
+                    ? $" · scope {bundle.ActiveScope}"
+                    : "";
+
                 RhinoApp.InvokeOnUiThread(new Action(() =>
                 {
                     _suggestGrid.DataStore = rows;
-                    _suggestHint.Text = rows.Count == 0
-                        ? "No CAD suggestions yet — keep modeling so Echo can learn patterns."
-                        : $"ORWD CAD suggestions ({rows.Count}) — preview only, not applied.";
+                    if (rows.Count == 0)
+                    {
+                        _suggestHint.Text = phaseHint
+                            ?? "No CAD suggestions yet — keep modeling so Echo can learn patterns.";
+                        return;
+                    }
+                    _suggestHint.Text = (phaseHint ?? $"ORWD CAD suggestions ({rows.Count})")
+                        + helpLine
+                        + scopeLine
+                        + " — select a row to Land preview (not applied on main).";
                 }));
             }
             catch (Exception ex)

@@ -122,6 +122,7 @@ describe("orwd-suggest CAD payload", () => {
     expect(res.history_count).toBe(4);
     expect(res.candidates.length).toBeGreaterThan(0);
     expect(res.candidates.every((c) => c.preview_only)).toBe(true);
+    expect(res.learning_phase).toBeDefined();
     const learned = res.candidates.find((c) => c.source === "learned" && c.proposed_change_class);
     expect(learned?.evidence_record_ids.length).toBeGreaterThan(0);
     expect(learned?.tool).toBe("rhino");

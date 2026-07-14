@@ -14,6 +14,18 @@ internal static class BranchNaming
         "B-side", "Tangent", "Spare future", "Could-have-been",
     };
 
+    /// <summary>ORWD explore from main Now — short, action-oriented name.</summary>
+    public static string SuggestExplore(string? forkLabel, string? projectId = null, string? timelineId = null)
+    {
+        var topic = TopicFromForkLabel(forkLabel);
+        var seed = $"{projectId ?? ""}|{timelineId ?? ""}|explore";
+        var flavors = new[] { "Explore", "What-if", "Draft path", "Try this", "Side path" };
+        var flavor = flavors[Math.Abs(seed.GetHashCode()) % flavors.Length];
+        return string.IsNullOrEmpty(topic) || topic == "fork point"
+            ? flavor
+            : $"{flavor} · {topic}";
+    }
+
     /// <summary>Suggest a creative name from the fork moment (stable topic, varied flavor).</summary>
     public static string Suggest(string? forkLabel, string? projectId = null, string? timelineId = null)
     {

@@ -410,6 +410,11 @@ public static class EsiPlatformClient
                     ["channels"] = entry.Channels ?? Array.Empty<string>(),
                 };
             }
+            if (entry.AffectedLayers is { Length: > 0 })
+            {
+                payload["affected_layers"] = entry.AffectedLayers;
+                payload["scope_tags"] = entry.AffectedLayers;
+            }
 
             events.Add(new Dictionary<string, object?>
             {
@@ -588,6 +593,7 @@ public static class EsiPlatformClient
         string esiProjectId,
         string? branch = null,
         string? hostTool = null,
+        string? scope = null,
         CancellationToken ct = default)
     {
         var token = AccessToken;
@@ -607,6 +613,8 @@ public static class EsiPlatformClient
             : "";
         if (!string.IsNullOrWhiteSpace(branch))
             qs += (qs.Length > 0 ? "&" : "") + $"branch={Uri.EscapeDataString(branch)}";
+        if (!string.IsNullOrWhiteSpace(scope))
+            qs += (qs.Length > 0 ? "&" : "") + $"scope={Uri.EscapeDataString(scope)}";
         var url = $"api/projects/{Uri.EscapeDataString(esiProjectId)}/orwd/suggest"
             + (qs.Length > 0 ? $"?{qs}" : "");
 
@@ -616,6 +624,67 @@ public static class EsiPlatformClient
         var payload = await resp.Content.ReadFromJsonAsync<OrwdSuggestResponseDto>(JsonOptions, ct)
             .ConfigureAwait(false);
         return payload?.Candidates ?? Array.Empty<OrwdSuggestCandidateDto>();
+    }
+
+    /// <summary>ORWD suggest with maturity + brief metadata for the History panel.</summary>
+    public static async Task<OrwdSuggestBundle> FetchOrwdSuggestBundleAsync(
+        string esiProjectId,
+        string? branch = null,
+        string? hostTool = null,
+        string? scope = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)
+            || string.IsNullOrWhiteSpace(esiProjectId))
+            return OrwdSuggestBundle.Empty;
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return OrwdSuggestBundle.Empty;
+
+        var tool = CadHostTool.Normalize(hostTool);
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        var qs = tool != CadHostTool.Unknown
+            ? $"tool={Uri.EscapeDataString(tool)}"
+            : "";
+        if (!string.IsNullOrWhiteSpace(branch))
+            qs += (qs.Length > 0 ? "&" : "") + $"branch={Uri.EscapeDataString(branch)}";
+        if (!string.IsNullOrWhiteSpace(scope))
+            qs += (qs.Length > 0 ? "&" : "") + $"scope={Uri.EscapeDataString(scope)}";
+        var url = $"api/projects/{Uri.EscapeDataString(esiProjectId)}/orwd/suggest"
+            + (qs.Length > 0 ? $"?{qs}" : "");
+
+        var resp = await http.GetAsync(url, ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) return OrwdSuggestBundle.Empty;
+
+        var payload = await resp.Content.ReadFromJsonAsync<OrwdSuggestResponseDto>(JsonOptions, ct)
+            .ConfigureAwait(false);
+        if (payload is null) return OrwdSuggestBundle.Empty;
+
+        return new OrwdSuggestBundle
+        {
+            Candidates = payload.Candidates ?? Array.Empty<OrwdSuggestCandidateDto>(),
+            LearningPhase = payload.LearningPhase,
+            OnboardingHint = payload.OnboardingHint,
+            HelpMode = payload.HelpMode,
+            ActiveScope = payload.ActiveScope,
+        };
+    }
+
+    public sealed class OrwdSuggestBundle
+    {
+        public static OrwdSuggestBundle Empty { get; } = new OrwdSuggestBundle
+        {
+            Candidates = Array.Empty<OrwdSuggestCandidateDto>(),
+        };
+
+        public OrwdSuggestCandidateDto[] Candidates { get; set; } = Array.Empty<OrwdSuggestCandidateDto>();
+        public string? LearningPhase { get; set; }
+        public string? OnboardingHint { get; set; }
+        public string? HelpMode { get; set; }
+        public string? ActiveScope { get; set; }
     }
 
     public sealed class OrwdSuggestCandidateDto
@@ -631,12 +700,99 @@ public static class EsiPlatformClient
         [JsonPropertyName("channels")] public string[]? Channels { get; set; }
         [JsonPropertyName("preview_hint")] public string? PreviewHint { get; set; }
         [JsonPropertyName("pattern_probability")] public double? PatternProbability { get; set; }
+        [JsonPropertyName("preview_url")] public string? PreviewUrl { get; set; }
     }
 
     private sealed class OrwdSuggestResponseDto
     {
         [JsonPropertyName("candidates")] public OrwdSuggestCandidateDto[]? Candidates { get; set; }
         [JsonPropertyName("learning_lane")] public string? LearningLane { get; set; }
+        [JsonPropertyName("learning_phase")] public string? LearningPhase { get; set; }
+        [JsonPropertyName("onboarding_hint")] public string? OnboardingHint { get; set; }
+        [JsonPropertyName("help_mode")] public string? HelpMode { get; set; }
+        [JsonPropertyName("active_scope")] public string? ActiveScope { get; set; }
+    }
+
+    public sealed class OrwdBriefDto
+    {
+        [JsonPropertyName("brief")] public OrwdBriefBodyDto? Brief { get; set; }
+    }
+
+    public sealed class OrwdBriefBodyDto
+    {
+        [JsonPropertyName("intent_text")] public string? IntentText { get; set; }
+        [JsonPropertyName("help_mode")] public string? HelpMode { get; set; }
+        [JsonPropertyName("learning_phase")] public string? LearningPhase { get; set; }
+        [JsonPropertyName("onboarding_hint")] public string? OnboardingHint { get; set; }
+        [JsonPropertyName("scope_tags")] public string[]? ScopeTags { get; set; }
+    }
+
+    public static async Task<OrwdBriefBodyDto?> FetchOrwdBriefAsync(
+        string esiProjectId,
+        string? scope = null,
+        string? hostTool = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)
+            || string.IsNullOrWhiteSpace(esiProjectId))
+            return null;
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return null;
+
+        var tool = CadHostTool.Normalize(hostTool);
+        var qsParts = new List<string>();
+        if (tool != CadHostTool.Unknown)
+            qsParts.Add($"tool={Uri.EscapeDataString(tool)}");
+        if (!string.IsNullOrWhiteSpace(scope))
+            qsParts.Add($"scope={Uri.EscapeDataString(scope)}");
+        var qs = qsParts.Count > 0 ? "?" + string.Join("&", qsParts) : "";
+
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        var resp = await http.GetAsync($"api/projects/{Uri.EscapeDataString(esiProjectId)}/orwd/brief{qs}", ct)
+            .ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) return null;
+
+        var payload = await resp.Content.ReadFromJsonAsync<OrwdBriefDto>(JsonOptions, ct).ConfigureAwait(false);
+        return payload?.Brief;
+    }
+
+    public static async Task<bool> SaveOrwdBriefAsync(
+        string esiProjectId,
+        string intentText,
+        string? hostTool = null,
+        string? helpMode = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)
+            || string.IsNullOrWhiteSpace(esiProjectId) || string.IsNullOrWhiteSpace(intentText))
+            return false;
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return false;
+
+        var body = new Dictionary<string, object?>
+        {
+            ["intent_text"] = intentText.Trim(),
+            ["host_tool"] = CadHostTool.Normalize(hostTool),
+            ["lane_key"] = "model",
+        };
+        if (!string.IsNullOrWhiteSpace(helpMode))
+            body["help_mode"] = helpMode;
+
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        var resp = await http.PutAsJsonAsync(
+            $"api/projects/{Uri.EscapeDataString(esiProjectId)}/orwd/brief",
+            body,
+            JsonOptions,
+            ct).ConfigureAwait(false);
+        return resp.IsSuccessStatusCode;
     }
 
     public sealed class EsiMomentDto
@@ -680,6 +836,15 @@ public static class EsiPlatformClient
 
         [JsonPropertyName("subscription")]
         public SubscriptionPayload? Subscription { get; set; }
+
+        [JsonPropertyName("default_host_model_id")]
+        public string? DefaultHostModelId { get; set; }
+
+        [JsonPropertyName("host_models")]
+        public OooHostModelDto[]? HostModels { get; set; }
+
+        [JsonPropertyName("capabilities")]
+        public OooCapabilitiesDto? Capabilities { get; set; }
     }
 
     public sealed class LinkedVaultPayload
@@ -770,6 +935,7 @@ public static class EsiPlatformClient
                 return new ConnectGateResult { Ok = false, Message = "Esi returned an empty session." };
 
             var session = sessionResult.Session;
+            HostModelSelection.ApplyFromSession(session);
 
             if (!session.Ready)
             {

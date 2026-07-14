@@ -5,12 +5,14 @@ using Rhino.Commands;
 
 namespace Ooo.Rhino;
 
-/// <summary>Feature flags for MVP sub-stages (1A capture, 1B+ land including 1C appearance).</summary>
+/// <summary>
+/// Feature gates for the active host model (Echo / ORWD / Mist / combo / All).
+/// Env vars remain escape hatches for local testing.
+/// </summary>
 public static class OooRhinoFeature
 {
     /// <summary>
-    /// Land spatial + appearance (1B/1C) + merge. On by default for paid Esi beta;
-    /// set OOO_MVP1B=0 to disable.
+    /// Land spatial + appearance + merge. Requires echo_capture (or legacy OOO_MVP1B / config).
     /// </summary>
     public static bool LandEnabled
     {
@@ -23,6 +25,8 @@ public static class OooRhinoFeature
             if (string.Equals(v, "1", StringComparison.Ordinal)
                 || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
                 return true;
+            if (HostModelSelection.Models.Count > 0)
+                return HostModelSelection.Capabilities.EchoCapture;
             return EsiPlatformClient.IsConfigured;
         }
     }
@@ -33,4 +37,43 @@ public static class OooRhinoFeature
             Environment.GetEnvironmentVariable("OOO_NO_AUTO_CONNECT"),
             "1",
             StringComparison.Ordinal);
+
+    /// <summary>
+    /// ORWD forward travel (explore + suggest). Requires orwd_* from active host model.
+    /// </summary>
+    public static bool ForwardEnabled
+    {
+        get
+        {
+            var v = Environment.GetEnvironmentVariable("OOO_FORWARD");
+            if (string.Equals(v, "0", StringComparison.Ordinal)
+                || string.Equals(v, "false", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (string.Equals(v, "1", StringComparison.Ordinal)
+                || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (HostModelSelection.Models.Count > 0)
+                return HostModelSelection.Capabilities.OrwdExplore
+                    || HostModelSelection.Capabilities.OrwdSuggest;
+            return EsiPlatformClient.IsOrwdConfigured;
+        }
+    }
+
+    /// <summary>Mist collab surface (future UI). Requires mist_collab on active model.</summary>
+    public static bool MistEnabled
+    {
+        get
+        {
+            var v = Environment.GetEnvironmentVariable("OOO_MIST");
+            if (string.Equals(v, "0", StringComparison.Ordinal)
+                || string.Equals(v, "false", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (string.Equals(v, "1", StringComparison.Ordinal)
+                || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
+                return true;
+            return HostModelSelection.Capabilities.MistCollab;
+        }
+    }
+
+    public static string ActiveHostModelId => HostModelSelection.ActiveModelId;
 }

@@ -74,6 +74,10 @@ public sealed class HistoryEntry
     /// <summary>Channels touched: spatial | geometry | material | relation.</summary>
     [JsonPropertyName("channels")]
     public string[]? Channels { get; set; }
+
+    /// <summary>Rhino layer names (or host part tags) touched in this moment — ORWD scope.</summary>
+    [JsonPropertyName("affected_layers")]
+    public string[]? AffectedLayers { get; set; }
 }
 
 public sealed class ResolveNodeRequest

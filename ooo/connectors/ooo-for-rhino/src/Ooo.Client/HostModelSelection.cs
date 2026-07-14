@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Ooo.Client;
+
+/// <summary>
+/// Host model preset (Echo / ORWD / Mist / combo / All) from Esi session.
+/// Selection drives which Rhino features are live; All carries usage caps.
+/// </summary>
+public static class HostModelSelection
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true,
+    };
+
+    private static string? _activeModelId;
+    private static OooCapabilitiesDto _caps = OooCapabilitiesDto.AllOff;
+    private static IReadOnlyList<OooHostModelDto> _models = Array.Empty<OooHostModelDto>();
+    private static OooModelUsageLimitDto? _usageLimit;
+
+    public static string ActiveModelId => _activeModelId ?? "echo";
+
+    public static OooCapabilitiesDto Capabilities => _caps;
+
+    public static IReadOnlyList<OooHostModelDto> Models => _models;
+
+    public static OooModelUsageLimitDto? UsageLimit => _usageLimit;
+
+    public static string PreferenceFilePath() =>
+        Path.Combine(EsiPlatformClient.ConfigDir(), "host-model.json");
+
+    /// <summary>Apply session host_models; keep local preference if still entitled.</summary>
+    public static void ApplyFromSession(EsiPlatformClient.OooSessionResponse session)
+    {
+        _models = session.HostModels ?? Array.Empty<OooHostModelDto>();
+        var preferred = ReadLocalPreference() ?? session.DefaultHostModelId;
+        if (string.IsNullOrWhiteSpace(preferred))
+            preferred = session.DefaultHostModelId ?? "echo";
+
+        var model = _models.FirstOrDefault(m =>
+            string.Equals(m.Id, preferred, StringComparison.OrdinalIgnoreCase) && m.Entitled);
+        if (model is null)
+            model = _models.FirstOrDefault(m => m.Entitled);
+        if (model is null)
+        {
+            // Offline / legacy: map setup files to capabilities.
+            _activeModelId = preferred ?? "echo";
+            _caps = LegacyCapabilitiesFromSetup();
+            _usageLimit = null;
+            return;
+        }
+
+        SetActive(model);
+    }
+
+    public static bool TrySelect(string modelId, out string message)
+    {
+        var model = _models.FirstOrDefault(m =>
+            string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase));
+        if (model is null)
+        {
+            message = $"Unknown host model '{modelId}'. Run Connect so Esi session loads host_models.";
+            return false;
+        }
+        if (!model.Entitled)
+        {
+            message = $"Model '{model.Label}' is not entitled on this account.";
+            return false;
+        }
+
+        SetActive(model);
+        WriteLocalPreference(model.Id);
+        message = $"Host model: {model.Label} ({model.Id})";
+        return true;
+    }
+
+    private static void SetActive(OooHostModelDto model)
+    {
+        _activeModelId = model.Id;
+        _caps = model.Capabilities ?? OooCapabilitiesDto.AllOff;
+        _usageLimit = model.UsageLimit;
+    }
+
+    private static OooCapabilitiesDto LegacyCapabilitiesFromSetup()
+    {
+        var echo = EsiPlatformClient.IsConfigured;
+        var orwd = EsiPlatformClient.IsOrwdConfigured;
+        return new OooCapabilitiesDto
+        {
+            EchoCapture = echo,
+            EchoChronicle = echo,
+            OrwdExplore = orwd,
+            OrwdSuggest = orwd,
+            OrwdBrief = orwd,
+            MistCollab = false,
+            InumMultihost = false,
+        };
+    }
+
+    private static string? ReadLocalPreference()
+    {
+        try
+        {
+            var path = PreferenceFilePath();
+            if (!File.Exists(path)) return null;
+            var pref = JsonSerializer.Deserialize<HostModelPreference>(File.ReadAllText(path), JsonOptions);
+            return string.IsNullOrWhiteSpace(pref?.ModelId) ? null : pref!.ModelId.Trim();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static void WriteLocalPreference(string modelId)
+    {
+        try
+        {
+            Directory.CreateDirectory(EsiPlatformClient.ConfigDir());
+            var json = JsonSerializer.Serialize(new HostModelPreference { ModelId = modelId }, JsonOptions);
+            File.WriteAllText(PreferenceFilePath(), json);
+        }
+        catch
+        {
+            // best-effort
+        }
+    }
+
+    private sealed class HostModelPreference
+    {
+        public string? ModelId { get; set; }
+    }
+}
+
+public sealed class OooCapabilitiesDto
+{
+    public static OooCapabilitiesDto AllOff { get; } = new();
+
+    [JsonPropertyName("echo_capture")]
+    public bool EchoCapture { get; set; }
+
+    [JsonPropertyName("echo_chronicle")]
+    public bool EchoChronicle { get; set; }
+
+    [JsonPropertyName("orwd_explore")]
+    public bool OrwdExplore { get; set; }
+
+    [JsonPropertyName("orwd_suggest")]
+    public bool OrwdSuggest { get; set; }
+
+    [JsonPropertyName("orwd_brief")]
+    public bool OrwdBrief { get; set; }
+
+    [JsonPropertyName("mist_collab")]
+    public bool MistCollab { get; set; }
+
+    [JsonPropertyName("inum_multihost")]
+    public bool InumMultihost { get; set; }
+}
+
+public sealed class OooModelUsageLimitDto
+{
+    [JsonPropertyName("monthly_suggest_calls")]
+    public int? MonthlySuggestCalls { get; set; }
+
+    [JsonPropertyName("monthly_land_count")]
+    public int? MonthlyLandCount { get; set; }
+
+    [JsonPropertyName("monthly_explore_creates")]
+    public int? MonthlyExploreCreates { get; set; }
+
+    [JsonPropertyName("max_concurrent_products")]
+    public int? MaxConcurrentProducts { get; set; }
+
+    [JsonPropertyName("note")]
+    public string? Note { get; set; }
+}
+
+public sealed class OooHostModelDto
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = "";
+
+    [JsonPropertyName("label")]
+    public string Label { get; set; } = "";
+
+    [JsonPropertyName("tag")]
+    public string? Tag { get; set; }
+
+    [JsonPropertyName("size")]
+    public string? Size { get; set; }
+
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+
+    [JsonPropertyName("entitled")]
+    public bool Entitled { get; set; }
+
+    [JsonPropertyName("capabilities")]
+    public OooCapabilitiesDto? Capabilities { get; set; }
+
+    [JsonPropertyName("usage_limit")]
+    public OooModelUsageLimitDto? UsageLimit { get; set; }
+}

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { ModelSetupPanel, type ModelSlug } from "@/components/models/ModelSetupPanel";
+import { OrwrdSetupContent } from "@/components/models/OrwrdSetupContent";
 import { getCurrentUser } from "@/lib/auth/session";
 import { userHasModelsProAccess } from "@/lib/models/access";
 import "@/app/signup-chronicle.css";
@@ -29,5 +30,11 @@ export default async function ModelSetupPage({ params }: PageProps) {
     hasPro = false;
   }
 
-  return <ModelSetupPanel slug={slug} hasPro={hasPro} />;
+  return (
+    <ModelSetupPanel
+      slug={slug}
+      hasPro={hasPro}
+      setupContent={slug === "orwrd" ? <OrwrdSetupContent /> : undefined}
+    />
+  );
 }

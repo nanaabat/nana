@@ -75,15 +75,22 @@ export function OrwdConnectWizard() {
         </p>
         <h2 className="text-lg font-semibold">Enable ORWD explore</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          ORWD includes Echo — backward travel (past + present) plus forward explore.
-          Run Echo Setup first, then ORWD Setup below to enable <strong>New explore</strong>.
-          One subscription covers both.
+          Forward explore and CAD suggestions from Echo memory. Run Echo Setup first, then ORWD
+          Setup to enable <strong>New explore</strong> and <strong>CAD next moves</strong> in Rhino.
         </p>
       </div>
 
       <p className="rounded-md border border-amber-800/30 bg-amber-950/20 px-3 py-2 text-xs text-amber-100">
-        Prerequisite: complete <strong>Echo Setup</strong> above first — ORWD Setup checks that
-        Echo is installed and <code className="text-xs">OooConnect</code> works.
+        Prerequisite: complete <strong>Echo Setup</strong> first (
+        <Link href="/echo?echo=setup" className="underline">
+          /echo
+        </Link>
+        ) — ORWD Setup checks Echo is installed on this PC.
+      </p>
+
+      <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
+        OOO model: <code className="text-[var(--esi-text)]">OOO-ORWD-r0</code> · setup{" "}
+        <code className="text-[var(--esi-text)]">orwd-setup-r0</code>
       </p>
 
       <p className="rounded-md border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
