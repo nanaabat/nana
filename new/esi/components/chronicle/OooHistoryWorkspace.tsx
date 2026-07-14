@@ -1,43 +1,34 @@
 "use client";
 
-import Link from "next/link";
 import { ChronicleVaultList } from "@/components/chronicle/ChronicleVaultList";
 import { MomentComposer } from "@/components/feed/MomentComposer";
 import { MomentsFeed } from "@/components/feed/MomentsFeed";
-import { VaultQuickGrid } from "@/components/workspace/VaultQuickGrid";
 import type { PostMomentInput } from "@/hooks/useEsiProfile";
-import type { PlanSlug } from "@/types/user";
 import type { ProjectWithMeta } from "@/types/project";
 
-type StudioWorkspaceProps = {
+type OooHistoryWorkspaceProps = {
   projects: ProjectWithMeta[];
   privateMoments: import("@/types/profile").ProfileMoment[];
-  plan: PlanSlug;
-  canCreateProject: boolean;
   onPostMoment: (input: PostMomentInput) => void | Promise<void>;
   onDeleteMoment: (id: string) => void;
 };
 
-export function StudioWorkspace({
+/** OOO History surface: the list of vaults and their traces, plus private studio notes. */
+export function OooHistoryWorkspace({
   projects,
   privateMoments,
-  canCreateProject,
   onPostMoment,
   onDeleteMoment,
-}: StudioWorkspaceProps) {
+}: OooHistoryWorkspaceProps) {
   return (
     <div className="esi-studio-secondary flex flex-col gap-8">
-      <section className="esi-workspace-section" aria-labelledby="chronicle-vaults-heading">
+      <section className="esi-workspace-section" aria-labelledby="ooo-history-heading">
         <div className="esi-workspace-section__head">
-          <h3 id="chronicle-vaults-heading" className="esi-workspace-section__title">
+          <h3 id="ooo-history-heading" className="esi-workspace-section__title">
             OOO History
           </h3>
-          <Link href="/projects" className="esi-workspace-section__link">
-            All vault folders →
-          </Link>
         </div>
         <ChronicleVaultList projects={projects} />
-        <VaultQuickGrid projects={projects} canCreate={canCreateProject} />
       </section>
 
       <details className="esi-studio-secondary__drawer">
