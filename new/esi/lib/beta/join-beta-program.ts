@@ -121,9 +121,9 @@ export const joinBetaProgram = {
   betaRoleTitle: "Beta member",
   betaRoleBody:
     "Use Esi on real work and keep more of the line from past to present. Give feedback, collaborate easily, and help grow the community around design memory.",
-  headLeadRoleTitle: "Head Beta Lead: contractor pay",
+  headLeadRoleTitle: "Head Beta Lead",
   headLeadRoleBody:
-    "Own a pod as an independent contractor. Recruit designers, coach your testers, and get paid per tester you manage under a signed agreement. Rate and terms are in the contract; pay is not guaranteed income.",
+    "Own a pod. Recruit designers, coach your testers, and help grow the community around durable design memory.",
   betaTestTitle: "When will you test?",
   betaTestLede:
     "Pick weekly hours Monday through Sunday (ET). Commit to at least one hour. Add your own time if the grid does not fit.",
@@ -168,15 +168,14 @@ export const joinBetaRoleDetails: Record<
     note: "A good fit if you want to use the product and help us ship, without running a pod.",
   },
   head_lead: {
-    title: "Head Beta Lead: contractor pay",
+    title: "Head Beta Lead",
     points: [
-      "Own a pod as an independent contractor: recruit, onboard, and coach.",
-      "Get paid for each tester you recruit and manage (rate set in your agreement after screening). Pay is not guaranteed income.",
+      "Own a pod: recruit, onboard, and coach.",
       "Work directly with the founder. Pod of up to 100 members.",
       "Training first, then you bring people in and keep them active.",
       "Grow a community that collaborates across design, so work stops disappearing and restarting.",
     ],
-    note: "A good fit if you can reach studios and schools and want to own a pod. Independent contractor, not an employee.",
+    note: "A good fit if you can reach studios and schools and want to own a pod.",
   },
 };
 
@@ -203,7 +202,7 @@ export const betaMemberCommitment = {
 export const headLeadJoinCommitment = {
   title: "Esi Head Beta Lead commitment",
   summary:
-    "You are joining as a Head Beta Lead independent contractor. You own a pod and may earn under a signed agreement: bring designers and studios into Esi, coach your testers, grow the community around durable design memory, and work directly with the founder. Pay follows testers you manage; it is not guaranteed income.",
+    "You are joining as a Head Beta Lead. You own a pod: bring designers and studios into Esi, coach your testers, grow the community around durable design memory, and work directly with the founder.",
   pledges: [
     "Show up for your booked one-hour kickoff.",
     "Complete training so you can pitch, onboard, and run a pod.",
@@ -212,7 +211,6 @@ export const headLeadJoinCommitment = {
     "Represent Esi honestly on product status, fair use, and support.",
   ],
   hoursNote:
-    "Training comes first. After that you run your pod part-time and earn based on testers you recruit and manage.",
-  payNote: "This is a paid role. You earn for the people you bring and keep active, per your signed agreement.",
+    "Training comes first. After that you run your pod part-time: recruit, onboard, and coach.",
   closing: "Reply to the commitment email if you need to change your kickoff time.",
 } as const;

@@ -562,7 +562,6 @@ export function JoinBetaClient({ userEmail, schedulerConfigured = true }: Props)
                     </ul>
                     {"hoursNote" in commitment ? <p>{commitment.hoursNote}</p> : null}
                     {"priceNote" in commitment ? <p>{commitment.priceNote}</p> : null}
-                    {"payNote" in commitment ? <p>{commitment.payNote}</p> : null}
                   </div>
                   {error ? (
                     <p className="esi-beta-program__error" role="alert">

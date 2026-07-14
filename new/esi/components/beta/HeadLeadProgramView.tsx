@@ -86,8 +86,6 @@ export function HeadLeadProgramView({
           <Link href="/legal/terms">Terms</Link>
           {" · "}
           <Link href="/beta">Join paid beta</Link>
-          {" · "}
-          Payment contract emailed after screening
         </p>
       </section>
 
@@ -96,8 +94,8 @@ export function HeadLeadProgramView({
           Apply
         </h2>
         <p className="esi-head-lead__lede">
-          Book a screening slot, tell us who you can reach, and submit. We send the payment
-          agreement after screening. You sign before we provision.
+          Book a screening slot, tell us who you can reach, and submit. After screening, we
+          provision your portal if you are a fit.
         </p>
         <HeadLeadApplyForm schedulerConfigured={schedulerConfigured} />
       </section>
