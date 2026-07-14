@@ -46,7 +46,7 @@ function commitmentBody(input: JoinBetaCommitmentInput) {
       title: c.title,
       summary: c.summary,
       pledges: c.pledges,
-      extra: [c.hoursNote, c.payNote, c.closing],
+      extra: [c.hoursNote, c.closing],
       kickoff,
       testLines: [] as string[],
     };

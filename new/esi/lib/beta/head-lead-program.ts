@@ -29,10 +29,10 @@ export const headLeadProgram = {
   season: "2026",
   duration: "6 months",
   seats: 10,
-  tagline: "Train a pod of testers as an independent contractor. Help end lost designs and restarts.",
-  heroLine: "Contractor pay for leading a tester pod.",
-  body: "Head Beta Leads recruit studios, coach a pod, and help ship collaboration that remembers. Pay is per tester under your signed agreement, not guaranteed income.",
-  closing: "Only 10 seats. Apply, screen, sign the contract, then we provision your portal.",
+  tagline: "Train a pod of testers. Help end lost designs and restarts.",
+  heroLine: "Lead a tester pod.",
+  body: "Head Beta Leads recruit studios, coach a pod, and help ship collaboration that remembers.",
+  closing: "Only 10 seats. Apply, screen, then we provision your portal.",
   invite: "Book a screening call and apply below.",
   applySubject: "Head Beta Lead application: Esi",
   rolePanel: {
@@ -42,7 +42,7 @@ export const headLeadProgram = {
     lines: [
       { label: "You bring", value: "Studios & designers" },
       { label: "You coach", value: "Up to 100 testers" },
-      { label: "You earn", value: "Per tester you manage" },
+      { label: "You grow", value: "The beta community" },
       { label: "We build", value: "Durable design memory" },
     ],
   },
@@ -52,8 +52,8 @@ export const headLeadProgram = {
       body: "Onboard and coach the people you bring: office hours and feedback that ships.",
     },
     {
-      title: "Get paid for the pod you run",
-      body: "Agreed monthly rate per tester you recruit and manage. Manage fewer → earn less. Rate is in your contract.",
+      title: "Grow the community",
+      body: "Recruit studios and designers into Esi, keep them active, and send clear feedback that shapes the product.",
     },
     {
       title: "Send invites one by one",
@@ -72,7 +72,7 @@ export const headLeadCommitment = {
   podSize: HEAD_LEAD_POD_SIZE,
   payForTimeLabel: "Pay / managed tester",
   payForTimeBlurb:
-    "You earn an agreed monthly amount for each tester you recruit and manage, only after you sign. Example rates shown in recruiting materials are illustrations; your rate is in the contract you sign. Pay is not guaranteed income.",
+    "You recruit and manage testers in your pod. Terms for the role are confirmed after screening.",
   hours: {
     trainingWeek: {
       label: "Training week",
@@ -89,8 +89,8 @@ export const headLeadCommitment = {
   },
   rules: [
     "Coach the people you bring. No multi-level downlines.",
-    "Pay follows testers you recruit and manage; rate set in your agreement.",
-    "Contract first; portal and codes after you sign.",
+    "Focus on testers you recruit and manage.",
+    "Screen first; portal and codes after you are accepted.",
   ],
 } as const;
 
@@ -101,7 +101,7 @@ export const headLeadSchedule = {
     title: "Apply & screen",
     who: "You + founder",
     goal: "Fit check",
-    items: ["Apply with a screening slot", "We send the payment agreement / contract", "You sign → we provision"],
+    items: ["Apply with a screening slot", "We review fit and next steps", "You are accepted → we provision"],
   },
   phase1: {
     id: "train",
@@ -127,7 +127,7 @@ export const headLeadSchedule = {
     goal: "Grow testers you coach",
     items: [
       "Send invites one at a time",
-      "Earn per tester you manage",
+      "Grow and support your testers",
       "Coach your pod",
     ],
   },
