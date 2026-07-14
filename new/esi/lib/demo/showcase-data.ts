@@ -134,6 +134,7 @@ function buildVaultChronicle(spec: (typeof VAULT_SPECS)[number]): StudioVaultChr
       event_count: spec.versions,
       last_state_at: states[states.length - 1]?.created_at ?? null,
       visibility: spec.visibility,
+      fork_parent_id: null,
     },
     frames,
     branches: ["main"],
