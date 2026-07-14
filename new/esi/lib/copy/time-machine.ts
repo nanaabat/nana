@@ -17,7 +17,7 @@ export const TIME_MACHINE_BRAND = {
 
 export const TIME_MACHINE_STUDIO = {
   cockpit: {
-    lede: "Scrub the spindle OOO History on web matches Rhino on any machine with the same vault id.",
+    lede: "Each vault is a folder. Trace files inside connect to OOO and scrub the same History on web and Rhino.",
   },
   loading: {
     line: "Loading your Chronicle…",

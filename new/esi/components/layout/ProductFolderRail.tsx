@@ -23,8 +23,14 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
             {
               href: "/studio",
               label: "Time machine",
-              hint: "Scrub and restore saved moments",
+              hint: "Scrub OOO History — trace files from each vault folder",
               isActive: (p) => p === "/studio" || p.startsWith("/studio/"),
+            },
+            {
+              href: "/projects",
+              label: "Vault folders",
+              hint: "Folders on disk linked to OOO",
+              isActive: (p) => p === "/projects" || p.startsWith("/projects/"),
             },
           ],
         },
@@ -148,7 +154,7 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
 const LABELS: Record<ProductFolderId, string> = {
   chronicle: "Chronicle",
   vault: "Vault",
-  portfolio: "Portfolio",
+  portfolio: "II.I",
   models: "OOO models",
 };
 

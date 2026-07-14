@@ -61,7 +61,7 @@ export function PortfolioDashboard({ signedIn = false }: { signedIn?: boolean })
   return (
     <div className="esi-portfolio-dashboard">
       <div className="esi-portfolio-dashboard__bar">
-        <p className="esi-portfolio-dashboard__eyebrow">Your public portfolio</p>
+        <p className="esi-portfolio-dashboard__eyebrow">II.I</p>
         <div className="esi-portfolio-dashboard__links">
           {publicUrl ? (
             <Link href={publicUrl} className="esi-portfolio__link" target="_blank" rel="noopener noreferrer">

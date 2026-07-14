@@ -26,7 +26,7 @@ export type WorkspacePageMeta = {
 
 export const WORK_TABS = [
   { href: "/studio", label: "Chronicle" },
-  { href: "/dashboard", label: "Portfolio" },
+  { href: "/dashboard", label: "II.I" },
   { href: "/echo", label: "Echo" },
 ] as const;
 
@@ -223,7 +223,7 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
     if (pathname.startsWith("/portfolio/design")) {
       return { title: "Design profile", chromeMode: "portfolio" };
     }
-    return { title: "Portfolio", chromeMode: "portfolio" };
+    return { title: "II.I", chromeMode: "portfolio" };
   }
   if (isPortfolioFolderPath(pathname)) {
     return { title: "Feed", chromeMode: "portfolio" };

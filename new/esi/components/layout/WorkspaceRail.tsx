@@ -9,7 +9,7 @@ import { isAccountPath } from "@/lib/workspace/nav";
 const PRIMARY = [
   { href: "/studio", label: "Chronicle", icon: "time", match: "studio", hint: "Time machine" },
   { href: "/projects", label: "Vault", icon: "vaults", match: "projects", hint: "Public or private vaults" },
-  { href: "/dashboard", label: "Portfolio", icon: "portfolio", match: "dashboard", hint: "II.I feed, search, post, profile" },
+  { href: "/dashboard", label: "II.I", icon: "portfolio", match: "dashboard", hint: "II.I feed, search, post, profile" },
   { href: "/echo", label: "OOO models", icon: "models", match: "echo", hint: "Echo, Orwrd, Mist, Inum" },
   { href: "/activity", label: "Dashboard", icon: "dash", match: "dash", hint: "Overview and settings" },
 ] as const;

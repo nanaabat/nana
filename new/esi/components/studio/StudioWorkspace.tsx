@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChronicleVaultList } from "@/components/chronicle/ChronicleVaultList";
 import { MomentComposer } from "@/components/feed/MomentComposer";
 import { MomentsFeed } from "@/components/feed/MomentsFeed";
 import { VaultQuickGrid } from "@/components/workspace/VaultQuickGrid";
@@ -26,15 +27,16 @@ export function StudioWorkspace({
 }: StudioWorkspaceProps) {
   return (
     <div className="esi-studio-secondary flex flex-col gap-8">
-      <section className="esi-workspace-section" aria-labelledby="vault-grid-heading">
+      <section className="esi-workspace-section" aria-labelledby="chronicle-vaults-heading">
         <div className="esi-workspace-section__head">
-          <h3 id="vault-grid-heading" className="esi-workspace-section__title">
-            Vaults
+          <h3 id="chronicle-vaults-heading" className="esi-workspace-section__title">
+            OOO History
           </h3>
           <Link href="/projects" className="esi-workspace-section__link">
-            Manage →
+            All vault folders →
           </Link>
         </div>
+        <ChronicleVaultList projects={projects} />
         <VaultQuickGrid projects={projects} canCreate={canCreateProject} />
       </section>
 
@@ -49,7 +51,7 @@ export function StudioWorkspace({
           <MomentsFeed
             moments={privateMoments}
             emptyTitle="No private moments yet"
-            emptyBody="WIP shots and studio notes not on your portfolio."
+            emptyBody="WIP shots and studio notes not on II.I."
             onDelete={onDeleteMoment}
           />
         </div>
