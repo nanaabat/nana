@@ -72,17 +72,23 @@ function Ensure-OrwdAccessToken {
 if (-not (Ensure-OrwdAccessToken)) { exit 1 }
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
-$configPath = Join-Path $esiDir "config.json"
-if (-not (Test-Path $configPath)) {
-  Write-Host "  Echo Setup required first - run EchoSetup from $AppUrl/echo" -ForegroundColor Red
-  exit 1
-}
-
 $installDir = Join-Path $env:ProgramData "Esi\\Echo"
-$pf = $env:ProgramFiles
-$pf86 = \${env:ProgramFiles(x86)}
+New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
 
-function Test-EchoPluginInstalled([string]$Major) {
+$configPath = Join-Path $esiDir "config.json"
+$config = @{
+  appUrl = $AppUrl
+  accessToken = $Token
+}
+if ($RefreshToken) { $config.refreshToken = $RefreshToken }
+try {
+  $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
+  if ($session.ooo_endpoint) { $config.ooo_endpoint = $session.ooo_endpoint }
+} catch {}
+$config | ConvertTo-Json | Set-Content -Path $configPath -Encoding UTF8
+Write-Host "  [OK] Wrote ~/.esi/config.json (CAD auth)" -ForegroundColor Green
+
+function Test-EsiForRhinoInstalled([string]$Major) {
   try {
     $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
     $plugKey = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
@@ -95,17 +101,16 @@ function Test-EchoPluginInstalled([string]$Major) {
   } catch { return $false }
 }
 
-$echoOk = (Test-EchoPluginInstalled "8") -or (Test-EchoPluginInstalled "7")
-if ($echoOk) {
-  Write-Host "  [OK] Echo detected - warm memory available" -ForegroundColor Green
+$echoLand = [Environment]::GetEnvironmentVariable("OOO_MVP1B", "User")
+if ($echoLand -eq "1" -or (Test-EsiForRhinoInstalled "8") -or (Test-EsiForRhinoInstalled "7")) {
+  Write-Host "  [OK] Esi for Rhino present - Echo Land available if Echo Setup was run" -ForegroundColor Green
 } else {
-  Write-Host "  Echo not on this PC yet - ORWD still enables. Cold-start suggest until Echo Connect." -ForegroundColor Yellow
-  Write-Host "  Optional later: EchoSetup from $AppUrl/echo for chronicle memory." -ForegroundColor DarkGray
+  Write-Host "  Orwrd alone: cold-start suggest until you also run Echo Setup." -ForegroundColor Yellow
 }
 
 $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
 if ($rhinoProc) {
-  Write-Host "  Closing Rhino to refresh plugin..." -ForegroundColor Yellow
+  Write-Host "  Closing Rhino to refresh Esi for Rhino..." -ForegroundColor Yellow
   $rhinoProc | Stop-Process -Force
   Start-Sleep -Seconds 3
 }
@@ -114,7 +119,7 @@ New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 $zipPath = Join-Path $env:TEMP ("orwd-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
 $downloadUrl = "$AppUrl/api/rhino/download?version=$PreferredVersion&format=zip"
 try {
-  Write-Host "  Downloading latest plugin bundle..." -ForegroundColor Cyan
+  Write-Host "  Downloading Esi for Rhino..." -ForegroundColor Cyan
   Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
   if (Test-Path $installDir) {
     Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -145,17 +150,13 @@ foreach ($Major in @("8", "7")) {
 }
 
 try {
-  if ($echoOk) {
-    [Environment]::SetEnvironmentVariable("OOO_MVP1B", "1", "User")
-    $env:OOO_MVP1B = "1"
-    Write-Host "  [OK] Echo Land enabled (OOO_MVP1B=1)" -ForegroundColor Green
-  }
+  # Do not force Echo Land from Orwrd Setup; Echo Setup owns OOO_MVP1B.
 } catch {}
 
 try {
   [Environment]::SetEnvironmentVariable("OOO_FORWARD", "1", "User")
   $env:OOO_FORWARD = "1"
-  Write-Host "  [OK] Enabled ORWD explore (OOO_FORWARD=1)" -ForegroundColor Green
+  Write-Host "  [OK] Enabled Orwrd explore (OOO_FORWARD=1)" -ForegroundColor Green
 } catch {}
 
 $orwdConfig = @{
@@ -200,12 +201,12 @@ title ORWD Setup v${ORWD_SETUP_VERSION} - Esi
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
 echo   ORWD Setup v${ORWD_SETUP_VERSION} - Esi
-echo   Requires Echo Setup first - enables ORWD explore in Rhino.
+echo   Enables Orwrd explore in Rhino (Echo optional).
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt ORWDSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('ORWDSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
-  echo   ORWD Setup failed. Run Echo Setup first, then re-download from ${appUrl}/echo
+  echo   ORWD Setup failed. Re-download from ${appUrl}/models/orwrd
   echo.
   pause
   exit /b 1

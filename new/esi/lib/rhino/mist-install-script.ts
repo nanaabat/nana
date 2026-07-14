@@ -1,6 +1,5 @@
 /**
- * Mist Setup - separate from Echo Setup.
- * Requires Echo Setup (Rhino plugin + vault bind); enables Mist canvas collab.
+ * Mist Setup - CAD auth + Esi for Rhino + Mist only (no Echo prerequisite).
  */
 
 import { MIST_SETUP_VERSION } from "@/lib/rhino/mist-setup-version";
@@ -20,7 +19,7 @@ export function buildMistInstallScript(
       ? `$RefreshToken = '${safeRefresh}'`
       : `$RefreshToken = $null`;
 
-  return `# Mist Setup - Esi (requires Echo Setup first)
+  return `# Mist Setup - Esi (Mist alone; Echo optional)
 $ErrorActionPreference = "Stop"
 $MistSetupVersion = '${MIST_SETUP_VERSION}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
@@ -32,7 +31,7 @@ $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
 Write-Host "  Mist Setup v$MistSetupVersion - Esi" -ForegroundColor Cyan
-Write-Host "  Enabling Mist canvas collab (requires Echo plugin)..." -ForegroundColor Cyan
+Write-Host "  Enabling Mist canvas (Esi for Rhino + CAD auth)..." -ForegroundColor Cyan
 Write-Host ""
 
 function Update-MistAuthHeaders {
@@ -72,39 +71,31 @@ function Ensure-MistAccessToken {
 if (-not (Ensure-MistAccessToken)) { exit 1 }
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
-$configPath = Join-Path $esiDir "config.json"
-if (-not (Test-Path $configPath)) {
-  Write-Host "  Echo Setup required first - run EchoSetup from $AppUrl/echo" -ForegroundColor Red
-  exit 1
-}
-
 $installDir = Join-Path $env:ProgramData "Esi\\Echo"
-$pf = $env:ProgramFiles
-$pf86 = \${env:ProgramFiles(x86)}
+New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
 
-function Test-EchoPluginInstalled([string]$Major) {
+$configPath = Join-Path $esiDir "config.json"
+$config = @{
+  appUrl = $AppUrl
+  accessToken = $Token
+}
+if ($RefreshToken) { $config.refreshToken = $RefreshToken }
+try {
+  $session = Invoke-RestMethod -Uri "$AppUrl/api/ooo/session" -Headers $script:AuthHeaders -UseBasicParsing -TimeoutSec 30
+  if ($session.ooo_endpoint) { $config.ooo_endpoint = $session.ooo_endpoint }
+} catch {}
+if (Test-Path $configPath) {
   try {
-    $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
-    $plugKey = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
-    $cmdOut = reg query "$plugKey\\CommandList" /v OooConnect 2>$null
-    if (-not $cmdOut) { return $false }
-    $fileOut = reg query "$plugKey\\PlugIn" /v FileName 2>$null
-    if (-not $fileOut) { return $false }
-    $file = ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
-    return [bool]($file -and (Test-Path -LiteralPath $file))
-  } catch { return $false }
+    $existing = Get-Content $configPath -Raw | ConvertFrom-Json
+    if ($existing.ooo_endpoint -and -not $config.ooo_endpoint) { $config.ooo_endpoint = $existing.ooo_endpoint }
+  } catch {}
 }
-
-$echoOk = (Test-EchoPluginInstalled "8") -or (Test-EchoPluginInstalled "7")
-if (-not $echoOk) {
-  Write-Host "  Echo plugin not found. Run EchoSetup from $AppUrl/echo first." -ForegroundColor Red
-  exit 1
-}
-Write-Host "  [OK] Echo plugin detected" -ForegroundColor Green
+$config | ConvertTo-Json | Set-Content -Path $configPath -Encoding UTF8
+Write-Host "  [OK] Wrote ~/.esi/config.json (CAD auth)" -ForegroundColor Green
 
 $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
 if ($rhinoProc) {
-  Write-Host "  Closing Rhino to refresh plugin..." -ForegroundColor Yellow
+  Write-Host "  Closing Rhino to refresh Esi for Rhino..." -ForegroundColor Yellow
   $rhinoProc | Stop-Process -Force
   Start-Sleep -Seconds 3
 }
@@ -113,7 +104,7 @@ New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 $zipPath = Join-Path $env:TEMP ("mist-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
 $downloadUrl = "$AppUrl/api/rhino/download?version=$PreferredVersion&format=zip"
 try {
-  Write-Host "  Downloading latest plugin bundle..." -ForegroundColor Cyan
+  Write-Host "  Downloading Esi for Rhino..." -ForegroundColor Cyan
   Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
   if (Test-Path $installDir) {
     Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -121,7 +112,7 @@ try {
   New-Item -ItemType Directory -Force -Path $installDir | Out-Null
   Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
 } catch {
-  Write-Host "  Plugin refresh failed: $($_.Exception.Message)" -ForegroundColor Red
+  Write-Host "  Host install failed: $($_.Exception.Message)" -ForegroundColor Red
   exit 1
 } finally {
   Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
@@ -145,27 +136,25 @@ foreach ($Major in @("8", "7")) {
 try {
   [Environment]::SetEnvironmentVariable("OOO_MIST", "1", "User")
   $env:OOO_MIST = "1"
-  Write-Host "  [OK] Enabled Mist collab (OOO_MIST=1)" -ForegroundColor Green
+  Write-Host "  [OK] Enabled Mist (OOO_MIST=1)" -ForegroundColor Green
 } catch {}
 
 $mistConfig = @{
   setup_model_id = "mist-setup-r0"
   setup_version = $MistSetupVersion
   bundle_id = "OOO-MIST-r0"
-  requires_echo = $true
+  requires_echo = $false
   recommends_echo = $true
   engine_profile_id = "OOO-MIST-r0"
   enabled_at = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
   app_url = $AppUrl
 }
-New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
-$mistConfigPath = Join-Path $esiDir "${OOO_MIST_SETUP_CONFIG_BASENAME}"
-$mistConfig | ConvertTo-Json | Set-Content -Path $mistConfigPath -Encoding UTF8
+$mistConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "${OOO_MIST_SETUP_CONFIG_BASENAME}") -Encoding UTF8
 Write-Host "  [OK] Wrote ~/.esi/${OOO_MIST_SETUP_CONFIG_BASENAME}" -ForegroundColor Green
 
 Write-Host ""
-Write-Host "  Mist enabled. Open Rhino, OooConnect, pick Mist (or a combo) in the host model switcher." -ForegroundColor Green
-Write-Host "  History panel: Open canvas, Link part, Edit / Follow." -ForegroundColor Green
+Write-Host "  Mist enabled. Open Rhino, OooConnect, pick Mist (or a combo if other models are installed)." -ForegroundColor Green
+Write-Host "  Optional: Echo Setup for History/Land; Orwrd Setup for suggest." -ForegroundColor DarkGray
 Write-Host ""
 `;
 }
@@ -186,12 +175,12 @@ title Mist Setup v${MIST_SETUP_VERSION} - Esi
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
 echo   Mist Setup v${MIST_SETUP_VERSION} - Esi
-echo   Requires Echo Setup first - enables Mist canvas in Rhino.
+echo   Enables Mist canvas in Rhino (Echo not required).
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt MistSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('MistSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
   echo.
-  echo   Mist Setup failed. Run Echo Setup first, then re-download from ${appUrl}/models/mist
+  echo   Mist Setup failed. Re-download from ${appUrl}/models/mist
   echo.
   pause
   exit /b 1

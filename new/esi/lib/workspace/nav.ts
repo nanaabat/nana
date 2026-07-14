@@ -230,7 +230,8 @@ export function metaForWorkspacePath(pathname: string): WorkspacePageMeta {
   }
   if (isModelsFolderPath(pathname)) {
     if (pathname === "/connect/rhino") return { title: "Rhino", chromeMode: "models" };
-    if (pathname === "/get-ooo") return { title: "OOO", chromeMode: "models" };
+    if (pathname === "/get-ooo" || pathname.startsWith("/models/ooo"))
+      return { title: "OOO", chromeMode: "models" };
     if (pathname.startsWith("/models/orwrd")) return { title: "Orwrd", chromeMode: "models" };
     if (pathname.startsWith("/models/mist")) return { title: "Mist", chromeMode: "models" };
     if (pathname.startsWith("/models/inum")) return { title: "Inum", chromeMode: "models" };

@@ -108,27 +108,33 @@ function folderGroups(folder: ProductFolderId): FolderNavGroup[] {
         {
           items: [
             {
+              href: "/models/ooo",
+              label: "OOO",
+              hint: "All entitled models, then switch in CAD",
+              isActive: (p) => p === "/models/ooo" || p === "/get-ooo",
+            },
+            {
               href: "/echo",
               label: "Echo",
-              hint: "CAD connect and sync (Pro)",
+              hint: "History and Land (Pro)",
               isActive: (p) => p === "/echo" || p.startsWith("/echo/"),
             },
             {
               href: "/models/orwrd",
               label: "Orwrd",
-              hint: "Language model setup (Pro)",
+              hint: "Forward suggest and explore (Pro)",
               isActive: (p) => p === "/models/orwrd",
             },
             {
               href: "/models/mist",
               label: "Mist",
-              hint: "Visual model setup (Pro)",
+              hint: "Shared vault canvas (Pro)",
               isActive: (p) => p === "/models/mist",
             },
             {
               href: "/models/inum",
               label: "Inum",
-              hint: "Numeric model setup (Pro)",
+              hint: "Multi-CAD spine (Pro)",
               isActive: (p) => p === "/models/inum",
             },
           ],

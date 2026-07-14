@@ -60,6 +60,14 @@ Operational API calls (suggest, brief, …) still send `x-ooo-host-model` from t
 | Session | `GET /api/ooo/session` → `host_models`, `active_host_model_id`, `versions` |
 | Direct | `GET` / `PUT /api/ooo/host-model` |
 
-## ORWD vs Echo setup
+## Setup vs switcher
 
-Echo is **recommended** for warm chronicle memory, not required to install ORWD. First-time ORWD-alone users get cold-start suggest; add Echo later for warmer patterns.
+- **Setup** (Echo / Mist / Orwrd / OOO) writes local product enablement on this PC.
+- **Switcher** picks the active combo among `entitled ∩ locally_enabled`.
+- See [ooo-setup-architecture.md](ooo-setup-architecture.md).
+
+CAD clients send `x-ooo-local-products: echo,mist` on session fetch so the switcher hides models that are not installed locally.
+
+## ORWD / Mist vs Echo setup
+
+Echo is **recommended** for warm chronicle memory, not required for Orwrd or Mist. Solo Orwrd = cold-start suggest. Solo Mist = canvas collab without History/Land until Echo is added.

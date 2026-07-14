@@ -29,11 +29,11 @@ const WHAT_IS: Record<ModelSlug, string> = {
 
 const SETUP_BLURB: Record<ModelSlug, string> = {
   orwrd:
-    "Download ORWDSetup below - Echo is optional for warmer memory. Enables New explore and CAD suggestions in Rhino.",
+    "Download Orwrd Setup below. Echo is optional for warmer memory. Enables New explore and suggestions in Rhino.",
   mist:
-    "Step 1: Echo Setup installs the Rhino plugin. Step 2: MistSetup enables canvas collab and writes ~/.esi/mist-setup.json.",
+    "Download Mist Setup below. One click installs Esi for Rhino and Mist canvas. Echo/Orwrd optional. Or use OOO Setup for all entitled models.",
   inum:
-    "When Inum connectors ship for your CAD apps, download and authorize steps will appear here. Echo remains the Rhino connect path today.",
+    "When Inum connectors ship for your CAD apps, download steps appear here. Use OOO Setup or per-CAD installers meanwhile.",
 };
 
 type ModelSetupPanelProps = {

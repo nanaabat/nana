@@ -56,7 +56,7 @@ export async function GET(request: Request) {
       ooo_endpoint: oooEndpoint,
       orwd_setup: orwdSetupVersionPayload(),
       setup_model: buildOrwdSetupModelManifest(),
-      prerequisite: "EchoSetup — run Echo Setup before ORWD Setup",
+      prerequisite: null,
       download_auto_url: `/api/rhino/orwd/setup?download=auto&version=${rhinoVersion}`,
     });
   } catch (err) {

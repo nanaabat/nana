@@ -103,12 +103,19 @@ function descriptionFor(products: OooProductSku[], size: ComboSizeTag): string {
 
 /**
  * Build selectable host models for this session (15 combos when fully entitled).
+ * Optional `effectiveProducts` = entitled ∩ local; combos outside that set are not entitled.
  */
 export function buildHostModelsForUser(
   ent: OOOEntitlementsPayload,
-  opts?: { includeUnentitled?: boolean },
+  opts?: {
+    includeUnentitled?: boolean;
+    /** When set, replaces resolveEntitledProducts for entitle checks (local ∩ entitled). */
+    effectiveProducts?: readonly OooProductSku[];
+  },
 ): OooHostModel[] {
-  const entitledProducts = resolveEntitledProducts(ent);
+  const entitledProducts = opts?.effectiveProducts
+    ? [...opts.effectiveProducts]
+    : resolveEntitledProducts(ent);
   const entitledCaps = capabilitiesFromProducts(entitledProducts);
   const includeUnentitled = opts?.includeUnentitled ?? true;
   const versions = buildOooVersionBundle();

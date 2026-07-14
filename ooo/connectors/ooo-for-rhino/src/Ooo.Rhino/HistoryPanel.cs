@@ -1525,6 +1525,7 @@ public class HistoryPanel : Panel, IPanel
     private void ApplyHostModelUi()
     {
         var forward = OooRhinoFeature.ForwardEnabled;
+        var mist = OooRhinoFeature.MistEnabled;
         _newExplore.Visible = forward;
         _returnToMain.Visible = forward;
         _refreshSuggest.Visible = forward;
@@ -1533,6 +1534,18 @@ public class HistoryPanel : Panel, IPanel
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
         _land.Enabled = OooRhinoFeature.LandEnabled;
+
+        _presence.Visible = mist;
+        _liveStart.Visible = mist;
+        _liveJoin.Visible = mist;
+        _livePoll.Visible = mist;
+        _liveLeave.Visible = mist;
+        _liveEnd.Visible = mist;
+        _livePublish.Visible = mist;
+        _liveClaim.Visible = mist;
+        _liveCheckpoint.Visible = mist;
+        _linkPart.Visible = mist;
+        _editPart.Visible = mist;
     }
 
     /// <summary>Called by live sync — refresh model dropdown/gates without reloading history.</summary>
