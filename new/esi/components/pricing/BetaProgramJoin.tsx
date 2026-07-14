@@ -174,7 +174,6 @@ export function BetaProgramJoin({ userEmail, schedulerConfigured = true, skipHre
           <p className="esi-beta-program__kicker">{betaProgramCopy.kicker}</p>
           <h1 className="esi-careers-hero-grid__line">{betaProgramCopy.title}</h1>
           <p className="esi-careers-hero-grid__body">{betaProgramCopy.lede}</p>
-          <p className="esi-careers-hero-grid__body">{betaProgramCopy.betaDiscountNote}</p>
           {!submitted ? (
             <a href="#apply" className="esi-careers-hero-grid__cta">
               {betaProgramCopy.applyCta}
