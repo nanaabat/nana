@@ -97,6 +97,31 @@ public static class HostModelSelection
         return true;
     }
 
+    /// <summary>
+    /// Apply an entitled model from a local mirror (Desk file watch) without PUT.
+    /// Account write already happened on the other surface.
+    /// </summary>
+    public static bool TrySelectLocalOnly(string modelId, out string message)
+    {
+        var model = _models.FirstOrDefault(m =>
+            string.Equals(m.Id, modelId, StringComparison.OrdinalIgnoreCase));
+        if (model is null)
+        {
+            message = $"Unknown host model '{modelId}'.";
+            return false;
+        }
+        if (!model.Entitled)
+        {
+            message = $"Model '{model.Label}' is not entitled on this account.";
+            return false;
+        }
+
+        SetActive(model);
+        // Keep file as-is (Desk or peer already wrote it).
+        message = $"Host model: {model.Label} ({model.Id})";
+        return true;
+    }
+
     /// <summary>Local disk preference shared with Esi Desk (~/.esi/host-model.json).</summary>
     public static string? PeekLocalPreference() => ReadLocalPreference();
 

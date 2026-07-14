@@ -24,6 +24,7 @@ type HostModelSwitcherProps = {
 };
 
 const STORAGE_KEY = "esi_ooo_host_model_id";
+const BROADCAST_CHANNEL = "esi-ooo-host-model";
 
 export function readStoredHostModelId(): string | null {
   if (typeof window === "undefined") return null;
@@ -40,6 +41,41 @@ export function writeStoredHostModelId(id: string): void {
   } catch {
     /* ignore */
   }
+  try {
+    const ch = new BroadcastChannel(BROADCAST_CHANNEL);
+    ch.postMessage({ modelId: id, ts: Date.now() });
+    ch.close();
+  } catch {
+    /* BroadcastChannel unsupported */
+  }
+}
+
+/** Subscribe to cross-tab / same-origin host model picks (BroadcastChannel + storage). */
+export function subscribeHostModelIdChanges(onChange: (modelId: string) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  let ch: BroadcastChannel | null = null;
+  try {
+    ch = new BroadcastChannel(BROADCAST_CHANNEL);
+    ch.onmessage = (ev) => {
+      const id = (ev.data as { modelId?: string } | null)?.modelId;
+      if (typeof id === "string" && id.trim()) onChange(id.trim());
+    };
+  } catch {
+    ch = null;
+  }
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== STORAGE_KEY || typeof e.newValue !== "string" || !e.newValue.trim()) return;
+    onChange(e.newValue.trim());
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    try {
+      ch?.close();
+    } catch {
+      /* ignore */
+    }
+  };
 }
 
 /**

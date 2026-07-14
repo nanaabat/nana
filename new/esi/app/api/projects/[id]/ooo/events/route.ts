@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { canOpenPr, getProjectRole } from "@/lib/db/project-access";
 import { ingestRhinoHistoryBatch } from "@/lib/db/ooo-chronicle-bridge";
 import { defaultVaultTitle } from "@/lib/ooo/default-vault-title";
+import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -44,6 +45,21 @@ export async function POST(request: Request, context: RouteContext) {
     }
   }
 
+  const headerHostModel = hostModelIdFromRequest(request);
+  const stampedRows =
+    headerHostModel && rows.length
+      ? rows.map((row) => {
+          const payload =
+            row.payload && typeof row.payload === "object"
+              ? { ...(row.payload as Record<string, unknown>) }
+              : {};
+          if (typeof payload.host_model_id !== "string" || !String(payload.host_model_id).trim()) {
+            payload.host_model_id = headerHostModel;
+          }
+          return { ...row, payload };
+        })
+      : rows;
+
   try {
     const title = defaultVaultTitle(body.project_title);
     const result = await ingestRhinoHistoryBatch({
@@ -51,7 +67,7 @@ export async function POST(request: Request, context: RouteContext) {
       userId: user.id,
       projectTitle: title,
       vaultId: body.vault_id?.trim() || null,
-      rows,
+      rows: stampedRows,
       ensureGenesis: Boolean(body.ensure_genesis),
     });
 

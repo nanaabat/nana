@@ -165,6 +165,15 @@ function writeLocalHostModelId(id) {
   } catch {
     /* ignore */
   }
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel("esi-ooo-host-model");
+      ch.postMessage({ modelId: id, ts: Date.now() });
+      ch.close();
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 function activeOooHostModel() {
@@ -196,18 +205,14 @@ function syncOooPickerFromSelect() {
   }
 }
 
-function closeOooModelsPanel() {
-  $("oooModelsPanel")?.classList.add("hidden");
-  const t = $("oooVersionTrigger");
-  if (t) t.setAttribute("aria-expanded", "false");
-}
-
 function openOooModelsPanel() {
   const p = $("oooModelsPanel");
   if (!p) return;
   closeComposerIntentPanel();
   p.classList.remove("hidden");
   $("oooVersionTrigger")?.setAttribute("aria-expanded", "true");
+  oooHostModelPanelOpen = true;
+  restartOooHostModelPollTimer();
   void loadOooHostModelsFromSession();
   const s = $("oooModelsSearch");
   if (s) {
@@ -215,6 +220,14 @@ function openOooModelsPanel() {
     filterOooModelsRows("");
     s.focus();
   }
+}
+
+function closeOooModelsPanel() {
+  $("oooModelsPanel")?.classList.add("hidden");
+  const t = $("oooVersionTrigger");
+  if (t) t.setAttribute("aria-expanded", "false");
+  oooHostModelPanelOpen = false;
+  if (oooHostModelSyncTimer) restartOooHostModelPollTimer();
 }
 
 function filterOooModelsRows(q) {
@@ -373,13 +386,23 @@ async function loadOooHostModelsFromSession() {
 }
 
 let oooHostModelSyncTimer = null;
+let oooHostModelPanelOpen = false;
 
-function startOooHostModelAccountSync() {
-  if (oooHostModelSyncTimer) return;
+function oooHostModelPollMs() {
+  return oooHostModelPanelOpen ? 15_000 : 45_000;
+}
+
+function restartOooHostModelPollTimer() {
+  if (oooHostModelSyncTimer) clearInterval(oooHostModelSyncTimer);
   oooHostModelSyncTimer = setInterval(() => {
     if (!state.token) return;
     void loadOooHostModelsFromSession();
-  }, 45_000);
+  }, oooHostModelPollMs());
+}
+
+function startOooHostModelAccountSync() {
+  if (oooHostModelSyncTimer) return;
+  restartOooHostModelPollTimer();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && state.token) {
       void loadOooHostModelsFromSession();
@@ -388,6 +411,20 @@ function startOooHostModelAccountSync() {
   window.addEventListener("focus", () => {
     if (state.token) void loadOooHostModelsFromSession();
   });
+  window.addEventListener("storage", (e) => {
+    if (e.key !== LS_HOST_MODEL_ID || !e.newValue || !state.token) return;
+    void loadOooHostModelsFromSession();
+  });
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel("esi-ooo-host-model");
+      ch.onmessage = () => {
+        if (state.token) void loadOooHostModelsFromSession();
+      };
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 function renderDesktopSettingsHostModels() {

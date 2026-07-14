@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   HostModelSwitcher,
+  subscribeHostModelIdChanges,
   writeStoredHostModelId,
   type HostModelSwitcherItem,
 } from "@/components/models/HostModelSwitcher";
@@ -30,56 +31,97 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
   const [activeId, setActiveId] = useState("echo");
   const [protocolHint, setProtocolHint] = useState<string | null>(null);
   const [activeCaps, setActiveCaps] = useState<string>("");
+  const activeIdRef = useRef(activeId);
+  activeIdRef.current = activeId;
 
-  const applyActive = useCallback((list: HostModelSwitcherItem[], id: string) => {
+  const applyActive = useCallback((list: HostModelSwitcherItem[], id: string, broadcast = true) => {
     setActiveId(id);
-    writeStoredHostModelId(id);
+    if (broadcast) writeStoredHostModelId(id);
+    else {
+      try {
+        localStorage.setItem("esi_ooo_host_model_id", id);
+      } catch {
+        /* ignore */
+      }
+    }
     setActiveCaps(summarizeCaps(list.find((m) => m.id === id)));
   }, []);
+
+  const syncFromSession = useCallback(async (opts?: { quiet?: boolean }) => {
+    try {
+      // No x-ooo-host-model: resolve from account server pref → cookie → default.
+      const res = await fetch("/api/ooo/session", { credentials: "include" });
+      if (!res.ok) {
+        if (!opts?.quiet) {
+          throw new Error(res.status === 401 ? "Sign in to pick models." : `Session ${res.status}`);
+        }
+        return;
+      }
+      const data = (await res.json()) as SessionShape;
+      const list = data.host_models ?? [];
+      setModels(list);
+      const pick =
+        (data.active_host_model_id &&
+          list.find((m) => m.id === data.active_host_model_id && m.entitled)?.id) ||
+        data.default_host_model_id ||
+        list.find((m) => m.entitled)?.id ||
+        "echo";
+      applyActive(list, pick, true);
+      const echoV = data.versions?.product_models?.echo;
+      const proto = data.versions?.ooo_protocol;
+      setProtocolHint(
+        [proto ? `OOO ${proto}` : null, echoV ? `Echo ${echoV.version}` : null]
+          .filter(Boolean)
+          .join(" · "),
+      );
+      setError(null);
+    } catch (e) {
+      if (!opts?.quiet) setError(e instanceof Error ? e.message : "Failed to load models");
+    }
+  }, [applyActive]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      try {
-        // No x-ooo-host-model: resolve from account server pref → cookie → default.
-        const res = await fetch("/api/ooo/session", { credentials: "include" });
-        if (!res.ok) {
-          throw new Error(res.status === 401 ? "Sign in to pick models." : `Session ${res.status}`);
-        }
-        const data = (await res.json()) as SessionShape;
-        if (cancelled) return;
-        const list = data.host_models ?? [];
-        setModels(list);
-        const pick =
-          (data.active_host_model_id &&
-            list.find((m) => m.id === data.active_host_model_id && m.entitled)?.id) ||
-          data.default_host_model_id ||
-          list.find((m) => m.entitled)?.id ||
-          "echo";
-        applyActive(list, pick);
-        const echoV = data.versions?.product_models?.echo;
-        const proto = data.versions?.ooo_protocol;
-        setProtocolHint(
-          [proto ? `OOO ${proto}` : null, echoV ? `Echo ${echoV.version}` : null]
-            .filter(Boolean)
-            .join(" · "),
-        );
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load models");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      await syncFromSession();
+      if (!cancelled) setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [applyActive]);
+  }, [syncFromSession]);
+
+  // Event-driven + light poll while page is visible (no 1s hammer).
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === "visible") void syncFromSession({ quiet: true });
+    };
+    const onFocus = () => {
+      void syncFromSession({ quiet: true });
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", onFocus);
+    const unsub = subscribeHostModelIdChanges((id) => {
+      if (id === activeIdRef.current) return;
+      void syncFromSession({ quiet: true });
+    });
+    const poll = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void syncFromSession({ quiet: true });
+    }, 30_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("focus", onFocus);
+      unsub();
+      window.clearInterval(poll);
+    };
+  }, [syncFromSession]);
 
   const onSelect = useCallback(
     async (id: string) => {
       const m = models.find((x) => x.id === id && x.entitled);
       if (!m) return;
-      applyActive(models, id);
+      applyActive(models, id, true);
       try {
         const res = await fetch("/api/ooo/host-model", {
           method: "PUT",
@@ -88,15 +130,7 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
           body: JSON.stringify({ model_id: id }),
         });
         if (!res.ok) {
-          // Revert caps hint if server rejected (e.g. entitlement race).
-          const session = await fetch("/api/ooo/session", { credentials: "include" });
-          if (session.ok) {
-            const data = (await session.json()) as SessionShape;
-            const list = data.host_models ?? models;
-            setModels(list);
-            const pick = data.active_host_model_id || id;
-            applyActive(list, pick);
-          }
+          await syncFromSession({ quiet: true });
           return;
         }
         const body = (await res.json()) as {
@@ -115,7 +149,7 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
         /* local pick still applies until next session load */
       }
     },
-    [models, applyActive],
+    [models, applyActive, syncFromSession],
   );
 
   const body = (

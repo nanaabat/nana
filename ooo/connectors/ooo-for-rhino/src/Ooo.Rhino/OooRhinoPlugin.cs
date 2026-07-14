@@ -62,6 +62,7 @@ public class OooRhinoPlugin : PlugIn
                         ? " — open a saved .3dm to resume History; OooConnect reuses this vault."
                         : " — re-run Echo Setup from /echo while signed in."));
                 AccessRecheckService.Start();
+                HostModelLiveSyncService.Start();
             }
             else
             {

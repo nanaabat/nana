@@ -7,6 +7,7 @@ import {
   projectMemorySchemaErrorUserMessage,
 } from "@/lib/utils/db-setup";
 import { parseOtherArtifactsFromFormData } from "@/lib/ooo/parse-other-artifacts-form";
+import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
 import type { OooVersion, StateLaneKey, StateLineageType } from "@/types/state";
 
 const VALID_LANES: StateLaneKey[] = ["model", "drawings", "presentation", "other"];
@@ -168,6 +169,7 @@ export async function POST(
       branchName,
       laneKey: (laneKey as StateLaneKey) || null,
       oooVersion,
+      hostModelId: hostModelIdFromRequest(request),
       parentStateId,
       expectedParentStateId,
       lineageType: (lineageType as StateLineageType) || null,
