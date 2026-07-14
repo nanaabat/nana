@@ -15,6 +15,22 @@ import {
   isModuleEnabled,
   type OOOEntitlementsPayload,
 } from "@/lib/ooo/entitlements";
+import {
+  buildHostModelsForUser,
+  pickDefaultHostModelId,
+  resolveActiveHostModel,
+  type OooHostModel,
+  type OooHostModelId,
+} from "@/lib/ooo/host-models";
+import {
+  resolveEntitledProducts,
+  type OooCapabilities,
+  type OooProductSku,
+} from "@/lib/ooo/product-capabilities";
+import {
+  buildOooVersionBundle,
+  type OooVersionBundle,
+} from "@/lib/ooo/product-model-versions";
 import { mintOooCoreToken } from "@/lib/ooo/core-token";
 import {
   resolveOooAccess,
@@ -47,10 +63,23 @@ export type OooSessionPayload = {
   /** Selectable engine profiles (bundle pins + behavior variants). */
   engine_profiles: OooEngineProfile[];
   default_engine_profile_id: string;
+  /** Product SKUs this account may use (echo | orwd | mist | inum). */
+  entitled_products: OooProductSku[];
+  /** Capability claims for API + host gating. */
+  capabilities: OooCapabilities;
+  /**
+   * Host plugin model presets (Echo / ORWD / Mist / Echo+ORWD / All).
+   * All-model carries usage_limit for commercial caps.
+   */
+  host_models: OooHostModel[];
+  default_host_model_id: OooHostModelId;
+  /** OOO protocol + product model marketing versions (Echo 1.5, …). */
+  versions: OooVersionBundle;
   /** Vault anchor hint for Rhino / desktop. */
   vault_anchor_schema: {
     protocol: string;
     engine_profile_id: string;
+    host_model_id: OooHostModelId;
     ooo_endpoint: string;
   };
   /** Local only: Supabase not configured session works without login. */
@@ -84,6 +113,11 @@ export async function buildOooSessionPayload(
   const engine_profiles = buildEngineProfilesForUser(entitlements, manifest.named_bundles);
   const default_engine_profile_id =
     engine_profiles.find((p) => p.is_default)?.id ?? engine_profiles[0]?.id ?? "OOO-ECHO-r1";
+  const entitled_products = resolveEntitledProducts(entitlements);
+  const host_models = buildHostModelsForUser(entitlements);
+  const default_host_model_id = pickDefaultHostModelId(host_models);
+  const active_host = resolveActiveHostModel(host_models, default_host_model_id);
+  const capabilities = active_host.capabilities;
   const ooo_endpoint = resolveOooCoreEndpoint();
 
   const subRow = userId ? await fetchUserSubscription(userId) : null;
@@ -127,9 +161,15 @@ export async function buildOooSessionPayload(
     ...(block_reason ? { block_reason } : {}),
     engine_profiles,
     default_engine_profile_id,
+    entitled_products,
+    capabilities,
+    host_models,
+    default_host_model_id,
+    versions: buildOooVersionBundle(),
     vault_anchor_schema: {
       protocol: OOO_PROTOCOL_VERSION,
       engine_profile_id: default_engine_profile_id,
+      host_model_id: default_host_model_id,
       ooo_endpoint,
     },
   };

@@ -23,6 +23,11 @@ export const env = {
   /** Optional bundle label for /api/me (e.g. echo). */
   ESI_OOO_BUNDLE_HINT: getEnv("ESI_OOO_BUNDLE_HINT"),
   /**
+   * Comma-separated product SKUs the deploy sells: echo,orwd,mist,inum.
+   * Empty = derive from module pins (see lib/ooo/product-capabilities.ts).
+   */
+  ESI_OOO_PRODUCT_SKUS: getEnv("ESI_OOO_PRODUCT_SKUS"),
+  /**
    * OOO Core HTTP base URL (server). Connectors use this after Esi sign-in.
    * Default local MVP: http://127.0.0.1:8080
    */

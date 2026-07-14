@@ -71,6 +71,16 @@ public class OooRhinoPlugin : PlugIn
             RhinoApp.WriteLine("Marriage: OooMergeBranch — fold a branch back into a parent line (choose ancestor when nested).");
             RhinoApp.WriteLine("Trace appearance: OooTraceAppearance (debug sudden color/material).");
             RhinoApp.WriteLine("Set OOO_MVP1B=1 to enable Land for MVP 1B testing.");
+            if (OooRhinoFeature.ForwardEnabled)
+            {
+                RhinoApp.WriteLine(
+                    "ORWD: ON — New explore, CAD suggestions (History panel). Commands: OooNewExplore, OooReturnToMain.");
+            }
+            else
+            {
+                RhinoApp.WriteLine(
+                    "ORWD: OFF — run ORWD Setup from Esi (/echo Step 2) or set OOO_FORWARD=1.");
+            }
         }
         catch (Exception ex)
         {

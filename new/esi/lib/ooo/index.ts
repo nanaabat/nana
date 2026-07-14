@@ -46,3 +46,25 @@ export {
   type OooEngineProfile,
 } from "@/lib/ooo/engine-profiles";
 export { getOOOEntitlements, getEffectiveOOOEntitlements, isModuleEnabled } from "@/lib/ooo/entitlements";
+export {
+  resolveEntitledProducts,
+  capabilitiesFromProducts,
+  type OooCapabilities,
+  type OooProductSku,
+} from "@/lib/ooo/product-capabilities";
+export {
+  buildHostModelsForUser,
+  pickDefaultHostModelId,
+  resolveActiveHostModel,
+  DEFAULT_ALL_MODEL_USAGE_LIMIT,
+  type OooHostModel,
+  type OooHostModelId,
+  type OooModelUsageLimit,
+} from "@/lib/ooo/host-models";
+export {
+  PRODUCT_MODEL_VERSIONS,
+  buildOooVersionBundle,
+  formatHostModelTitle,
+  hostModelIdFromProducts,
+  enumerateProductCombos,
+} from "@/lib/ooo/product-model-versions";

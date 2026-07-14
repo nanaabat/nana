@@ -17,7 +17,8 @@ internal static class EsiRecordSyncService
         string? recordLabel,
         string? commandName,
         string[]? changeClasses = null,
-        string[]? channels = null)
+        string[]? channels = null,
+        string[]? affectedLayers = null)
     {
         if (!EsiPlatformClient.IsConfigured)
         {
@@ -46,6 +47,7 @@ internal static class EsiRecordSyncService
         var docSerial = doc.RuntimeSerialNumber;
         var capturedClasses = changeClasses;
         var capturedChannels = channels;
+        var capturedLayers = affectedLayers;
 
         _ = Task.Run(async () =>
         {
@@ -85,6 +87,7 @@ internal static class EsiRecordSyncService
                     HostTool = CadHostTool.Rhino,
                     ChangeClasses = capturedClasses,
                     Channels = capturedChannels,
+                    AffectedLayers = capturedLayers,
                 };
 
                 // Chronicle (ooo_events) is what Studio reads — must succeed even if moments API fails.

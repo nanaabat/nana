@@ -5,6 +5,7 @@ import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import type { OooHistoryIngestRow } from "@/lib/ooo/chronicle-identity";
 import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
 import { resolveEchoSourceTool } from "@/lib/ooo/cad-host";
+import { scopeTagsFromPayload } from "@/lib/ooo/scope-payload";
 import { designFileKind } from "@/lib/utils/file-kind";
 import { getInlinePreviewFile, getStateTitle } from "@/lib/utils/state-display";
 import type { StateWithFile } from "@/types/state";
@@ -51,6 +52,9 @@ export function orwdFieldsFromEventRow(row: Record<string, unknown>): {
   changeClasses?: string[];
   channels?: string[];
   descriptorFingerprint?: string | null;
+  scopeTags?: string[];
+  laneKey?: string;
+  intent?: string | null;
 } {
   const payload =
     row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {};
@@ -85,11 +89,22 @@ export function orwdFieldsFromEventRow(row: Record<string, unknown>): {
         ? payload.topology_fingerprint
         : null;
 
+  const scopeTags = scopeTagsFromPayload(payload);
+  const laneKey =
+    row.lane_key != null && String(row.lane_key).trim()
+      ? String(row.lane_key).trim()
+      : undefined;
+  const intent =
+    row.intent != null && String(row.intent).trim() ? String(row.intent).trim() : null;
+
   return {
     tool: sourceTool !== "unknown" ? sourceTool : undefined,
     changeClasses: changeClasses.length ? changeClasses : undefined,
     channels: channels.length ? channels : undefined,
     descriptorFingerprint: fingerprint,
+    scopeTags: scopeTags.length ? scopeTags : undefined,
+    laneKey,
+    intent,
   };
 }
 

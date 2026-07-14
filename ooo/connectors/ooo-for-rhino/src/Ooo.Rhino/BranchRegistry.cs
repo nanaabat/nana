@@ -13,6 +13,9 @@ namespace Ooo.Rhino;
 /// </summary>
 internal static class BranchRegistry
 {
+    /// <summary>ORWD proactive explore branch (tl_explore_* from main Now).</summary>
+    internal const string KindExplore = "explore";
+
     private const string FileName = "branches.json";
     private static readonly object Gate = new();
 
@@ -46,11 +49,15 @@ internal static class BranchRegistry
         string? forkLabel,
         string? displayName = null,
         string? creationMode = null,
-        string? parentHeadAtFork = null)
+        string? parentHeadAtFork = null,
+        string? kind = null)
     {
         if (string.IsNullOrEmpty(projectId) || string.IsNullOrEmpty(timelineId)) return;
 
         var parent = string.IsNullOrEmpty(parentTimelineId) ? TimelineFamily.RootTimelineId : parentTimelineId;
+        var mode = string.IsNullOrWhiteSpace(creationMode)
+            ? (string.IsNullOrWhiteSpace(kind) ? null : kind.Trim())
+            : creationMode;
 
         var all = LoadAll();
         all.RemoveAll(e =>
@@ -65,7 +72,7 @@ internal static class BranchRegistry
             ForkRecordId = forkRecordId,
             ForkLabel = string.IsNullOrWhiteSpace(forkLabel) ? null : forkLabel,
             DisplayName = BranchNaming.Sanitize(displayName),
-            CreationMode = string.IsNullOrWhiteSpace(creationMode) ? null : creationMode,
+            CreationMode = string.IsNullOrWhiteSpace(mode) ? null : mode,
             ParentHeadAtFork = string.IsNullOrWhiteSpace(parentHeadAtFork) ? null : parentHeadAtFork,
             CreatedAt = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
         });

@@ -29,7 +29,7 @@ const WHAT_IS: Record<ModelSlug, string> = {
 
 const SETUP_BLURB: Record<ModelSlug, string> = {
   orwrd:
-    "When Orwrd setup ships for your desk and Echo tools, the install steps will appear here — same place Echo puts Rhino setup today.",
+    "Download ORWDSetup below after Echo is installed — enables New explore and CAD suggestions in Rhino.",
   mist:
     "Mist rides on Echo’s vault. When team setup lands, connect steps will appear here. Until then, Echo remains the live connect path.",
   inum:

@@ -62,6 +62,13 @@ public static class BranchService
 
     public static string NewBranchId() => $"tl_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
 
+    /// <summary>ORWD explore timeline id — prefixed for chronicle / Esi branch_kind.</summary>
+    public static string NewExploreId() => $"tl_explore_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+
+    /// <summary>Prompt for explore / branch display name; null when user cancels.</summary>
+    public static string? PromptBranchNameInteractive(string suggested) =>
+        PromptBranchName(suggested, allowCancel: true);
+
     public static WriteTarget? ResolveWriteTarget(DocumentSession session, OooHttpClient client)
     {
         var activeTimeline = session.TimelineId;

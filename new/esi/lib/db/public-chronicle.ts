@@ -26,6 +26,12 @@ export type PublicChronicleFrame = {
   channels?: string[];
   /** Optional GeometryDescriptor fingerprint for v2 similarity. */
   descriptorFingerprint?: string | null;
+  /** Normalized layer/part tags from Echo payload (Rhino layers, etc.). */
+  scopeTags?: string[];
+  /** Echo lane_key — model | drawings | presentation | other */
+  laneKey?: string;
+  /** Free-text design intent when event_kind=intent */
+  intent?: string | null;
 };
 
 export type ProjectChronicleResult = {

@@ -806,6 +806,8 @@ public static class CaptureService
 
         var (orwdClasses, orwdChannels) = BuildOrwdChangeSummary(
             moves.Count, creates.Count, removedNodeIds.Count, materials.Count, modifies.Count);
+        var affectedLayers = ScopeCapture.AffectedLayers(doc, CollectTouchedObjectIds(
+            session, moves, createdGuids, modifies));
         EsiRecordSyncService.AfterRecord(
             doc,
             session,
@@ -814,7 +816,8 @@ public static class CaptureService
             recordLabel,
             observedCommand ?? commandName,
             orwdClasses,
-            orwdChannels);
+            orwdChannels,
+            affectedLayers);
 
         LearningJournal.RecordCapture(observedCommand, moves.Count, creates.Count, removedNodeIds.Count);
         if (modifies.Count > 0)
@@ -823,6 +826,34 @@ public static class CaptureService
         TimelineRepair.LearnFromUndo(doc, session, client, observedCommand, revivedGuids, createdGuids);
 
         PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
+    }
+
+    private static IEnumerable<Guid> CollectTouchedObjectIds(
+        DocumentSession session,
+        IReadOnlyList<RecordBuilder.SpatialMovePayload> moves,
+        IReadOnlyList<Guid> createdGuids,
+        IReadOnlyList<RecordBuilder.GeometryModifyPayload> modifies)
+    {
+        var ids = new HashSet<Guid>();
+        foreach (var move in moves)
+        {
+            foreach (var id in session.TrackedObjectIds)
+            {
+                if (session.TryGetObject(id, out var st) && st.NodeId == move.NodeId)
+                    ids.Add(id);
+            }
+        }
+        foreach (var id in createdGuids)
+            ids.Add(id);
+        foreach (var mod in modifies)
+        {
+            foreach (var id in session.TrackedObjectIds)
+            {
+                if (session.TryGetObject(id, out var st) && st.NodeId == mod.NodeId)
+                    ids.Add(id);
+            }
+        }
+        return ids;
     }
 
     private static string BuildBatchLabel(string action, IReadOnlyList<string> labels)
