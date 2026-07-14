@@ -12,9 +12,12 @@ type PageProps = { params: Promise<{ slug: string }> };
 
 export default async function ModelSetupPage({ params }: PageProps) {
   const { slug: raw } = await params;
-  const slug = raw.toLowerCase() as ModelSlug;
+  const rawSlug = raw.toLowerCase();
+  if (rawSlug === "ooo") {
+    redirect("/models/ooo");
+  }
+  const slug = rawSlug as ModelSlug;
   if (!SLUGS.includes(slug)) {
-    if (slug === "ooo") redirect("/models/ooo");
     redirect("/echo");
   }
 
