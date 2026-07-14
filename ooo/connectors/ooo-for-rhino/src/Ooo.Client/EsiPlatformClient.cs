@@ -55,6 +55,9 @@ public static class EsiPlatformClient
         public string? AppUrl { get; set; }
         public string? AccessToken { get; set; }
         public string? RefreshToken { get; set; }
+
+        /// <summary>Echo Setup writes snake_case; keep that key so reconnect hits the same Render Core.</summary>
+        [JsonPropertyName("ooo_endpoint")]
         public string? OooEndpoint { get; set; }
     }
 
@@ -245,6 +248,58 @@ public static class EsiPlatformClient
         }
     }
 
+    /// <summary>
+    /// Keep the desktop JWT warm so History / Time Machine resume after idle without re-running Echo Setup.
+    /// Requires refreshToken in ~/.esi/config.json (written by Echo Setup on tryesi.com / staging).
+    /// </summary>
+    public static async Task<bool> EnsureAccessTokenFreshAsync(
+        TimeSpan? within = null,
+        CancellationToken ct = default)
+    {
+        var token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token))
+            return await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+
+        if (TokenExpiresWithin(token, within ?? TimeSpan.FromMinutes(20)))
+            return await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+
+        return true;
+    }
+
+    /// <summary>Persist hosted Core URL from /api/ooo/session so reconnects hit the same Render Core.</summary>
+    public static void PersistOooEndpoint(string? oooEndpoint)
+    {
+        if (string.IsNullOrWhiteSpace(oooEndpoint)) return;
+        try
+        {
+            var dir = ConfigDir();
+            Directory.CreateDirectory(dir);
+            var path = ConfigFilePath();
+            EsiLocalConfig cfg;
+            if (File.Exists(path))
+            {
+                cfg = JsonSerializer.Deserialize<EsiLocalConfig>(File.ReadAllText(path), JsonOptions)
+                      ?? new EsiLocalConfig();
+            }
+            else
+            {
+                cfg = new EsiLocalConfig { AppUrl = AppUrl };
+            }
+
+            cfg.OooEndpoint = oooEndpoint.Trim().TrimEnd('/');
+            if (string.IsNullOrWhiteSpace(cfg.AppUrl) && !string.IsNullOrWhiteSpace(AppUrl))
+                cfg.AppUrl = AppUrl;
+
+            File.WriteAllText(path, JsonSerializer.Serialize(cfg, JsonOptions));
+        }
+        catch
+        {
+            // must not break modeling
+        }
+    }
+
+    public static bool HasRefreshToken => !string.IsNullOrWhiteSpace(RefreshToken);
+
     private sealed class RefreshResponse
     {
         [JsonPropertyName("token")]
@@ -264,6 +319,103 @@ public static class EsiPlatformClient
 
         [JsonPropertyName("esi_project_url")]
         public string EsiProjectUrl { get; set; } = "";
+    }
+
+    public sealed class ForkProjectResponse
+    {
+        [JsonPropertyName("project")]
+        public ForkProjectPayload? Project { get; set; }
+
+        [JsonPropertyName("fork")]
+        public ForkCopyPayload? Fork { get; set; }
+
+        [JsonPropertyName("ooo_config")]
+        public JsonElement? OooConfig { get; set; }
+
+        [JsonPropertyName("error")]
+        public string? Error { get; set; }
+    }
+
+    public sealed class ForkProjectPayload
+    {
+        [JsonPropertyName("id")]
+        public string Id { get; set; } = "";
+
+        [JsonPropertyName("title")]
+        public string Title { get; set; } = "";
+
+        [JsonPropertyName("slug")]
+        public string? Slug { get; set; }
+    }
+
+    public sealed class ForkCopyPayload
+    {
+        [JsonPropertyName("states_copied")]
+        public int StatesCopied { get; set; }
+
+        [JsonPropertyName("events_copied")]
+        public int EventsCopied { get; set; }
+
+        [JsonPropertyName("moments_copied")]
+        public int MomentsCopied { get; set; }
+
+        [JsonPropertyName("tip_state_id")]
+        public string? TipStateId { get; set; }
+
+        [JsonPropertyName("child_vault_id")]
+        public string? ChildVaultId { get; set; }
+    }
+
+    /// <summary>Fork an Esi vault with OOO History copied (optional cutoff via at_event_id).</summary>
+    public static async Task<ForkProjectResponse?> ForkProjectAsync(
+        string parentEsiProjectId,
+        string title,
+        string? description = null,
+        string visibility = "private",
+        string copyScope = "head",
+        string? atEventId = null,
+        string? atStateId = null,
+        CancellationToken ct = default)
+    {
+        if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
+            return new ForkProjectResponse { Error = "Esi sign-in required — open Echo Setup." };
+        if (string.IsNullOrWhiteSpace(parentEsiProjectId))
+            return new ForkProjectResponse { Error = "No Esi project linked — run OooConnect / OooEsiStatus." };
+
+        using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
+        var body = new Dictionary<string, object?>
+        {
+            ["title"] = title,
+            ["description"] = description,
+            ["visibility"] = visibility,
+            ["copy_scope"] = copyScope,
+        };
+        if (!string.IsNullOrWhiteSpace(atEventId)) body["at_event_id"] = atEventId;
+        if (!string.IsNullOrWhiteSpace(atStateId)) body["at_state_id"] = atStateId;
+
+        var resp = await http
+            .PostAsJsonAsync($"api/projects/{parentEsiProjectId}/fork", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        var parsed = await resp.Content.ReadFromJsonAsync<ForkProjectResponse>(JsonOptions, ct)
+            .ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+        {
+            return new ForkProjectResponse
+            {
+                Error = parsed?.Error ?? $"Fork failed ({(int)resp.StatusCode})",
+            };
+        }
+
+        if (parsed?.Project is { Id: { Length: > 0 } } project)
+        {
+            var vaultId = parsed.Fork?.ChildVaultId;
+            if (string.IsNullOrWhiteSpace(vaultId)) vaultId = project.Id;
+            RememberVaultLink(vaultId, project.Id, $"{AppUrl!.TrimEnd('/')}/projects/{project.Id}");
+            // Also bind vault_id == project id for chronicle identity.
+            RememberVaultLink(project.Id, project.Id, $"{AppUrl!.TrimEnd('/')}/projects/{project.Id}");
+        }
+
+        return parsed;
     }
 
     private static readonly object VaultLinkCacheGate = new();
@@ -965,6 +1117,8 @@ public static class EsiPlatformClient
             var endpoint = string.IsNullOrWhiteSpace(session.OooEndpoint)
                 ? Environment.GetEnvironmentVariable("OOO_API") ?? "http://127.0.0.1:8080"
                 : session.OooEndpoint;
+
+            PersistOooEndpoint(endpoint);
 
             EmitFireAndForget("connect.succeeded", new Dictionary<string, object>
             {

@@ -1491,3 +1491,327 @@
 .esi-admin-os-card--dense .esi-admin-os-card__path {
   margin-top: 0.35rem;
 }
+
+/* ----------------------------- Feature rings (Admin Products) ----------------------------- */
+
+.esi-rings__lede {
+  max-width: 52rem;
+}
+
+.esi-rings__howto {
+  margin: 0.85rem 0 1.25rem;
+  padding: 0.75rem 0.9rem 0.75rem 1.4rem;
+  max-width: 52rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.esi-rings__howto strong {
+  color: var(--admin-text);
+}
+
+.esi-rings__layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .esi-rings__layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.esi-rings__aside {
+  border: 1px solid var(--admin-border);
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  background: var(--admin-surface);
+  padding: 0.85rem;
+}
+
+.esi-rings__aside-title {
+  margin: 0 0 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--admin-muted);
+}
+
+.esi-rings__flag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.esi-rings__flag-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface-2);
+  color: var(--admin-text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.esi-rings__flag-btn span {
+  font-size: 0.75rem;
+  color: var(--admin-muted);
+}
+
+.esi-rings__flag-btn:hover:not(:disabled) {
+  border-color: var(--admin-text);
+}
+
+.esi-rings__flag-btn.is-active {
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-rings__flag-btn.is-active span {
+  color: var(--esi-on-accent);
+  opacity: 0.85;
+}
+
+.esi-rings__new {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--admin-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.esi-rings__input {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface-2);
+  color: var(--admin-text);
+  padding: 0.45rem 0.6rem;
+  font-size: 0.84rem;
+}
+
+.esi-rings__input::placeholder {
+  color: var(--admin-muted);
+  opacity: 0.9;
+}
+
+.esi-rings__main {
+  min-width: 0;
+}
+
+.esi-rings__header {
+  margin-bottom: 0.85rem;
+}
+
+.esi-rings__key {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--admin-text);
+  font-family: var(--esi-font-mono, ui-monospace, monospace);
+}
+
+.esi-rings__status {
+  margin: 0 0 1.1rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+}
+
+.esi-rings__status.is-ok {
+  border-color: color-mix(in srgb, var(--esi-accent) 45%, var(--admin-border));
+  background: color-mix(in srgb, var(--esi-accent) 12%, var(--admin-surface));
+}
+
+.esi-rings__status.is-blocked {
+  border-color: color-mix(in srgb, var(--admin-text) 25%, var(--admin-border));
+  background: var(--admin-surface-2);
+}
+
+.esi-rings__status-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--admin-text);
+}
+
+.esi-rings__status-body {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  color: var(--admin-muted);
+}
+
+.esi-rings__section {
+  margin: 0 0 1.35rem;
+}
+
+.esi-rings__section h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  color: var(--admin-text);
+}
+
+.esi-rings__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.esi-rings__pill {
+  border-radius: 999px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-muted);
+  padding: 0.4rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  font: inherit;
+}
+
+.esi-rings__pill.is-reached {
+  background: var(--admin-surface-2);
+  color: var(--admin-text);
+  border-color: var(--admin-border-strong);
+}
+
+.esi-rings__pill.is-current {
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-rings__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  color: var(--admin-text);
+  cursor: pointer;
+}
+
+.esi-rings__ring-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+
+.esi-rings__ring-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  text-align: left;
+  padding: 0.7rem 0.75rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.esi-rings__ring-card span {
+  font-size: 0.74rem;
+  color: var(--admin-muted);
+  line-height: 1.35;
+}
+
+.esi-rings__ring-card:hover:not(:disabled) {
+  border-color: var(--admin-text);
+}
+
+.esi-rings__ring-card.is-on {
+  background: var(--esi-accent);
+  border-color: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-rings__ring-card.is-on span {
+  color: var(--esi-on-accent);
+  opacity: 0.88;
+}
+
+.esi-rings__ring-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.esi-rings__field-label {
+  margin: 0.75rem 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--admin-muted);
+}
+
+.esi-rings__field-label--block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.esi-rings__continents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+}
+
+.esi-rings__grants {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  font-size: 0.86rem;
+  color: var(--admin-text);
+}
+
+.esi-rings__grants li {
+  padding: 0.25rem 0;
+}
+
+.esi-rings__grants-empty {
+  color: var(--admin-muted);
+}
+
+.esi-rings__link-btn {
+  border: none;
+  background: transparent;
+  color: var(--esi-accent);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.esi-rings__grant-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.esi-rings__grant-row .esi-rings__input {
+  flex: 1 1 12rem;
+  max-width: 22rem;
+}

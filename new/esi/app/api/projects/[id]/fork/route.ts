@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createProjectFork } from "@/lib/db/projects";
+import { oooConfigForProject } from "@/lib/ooo/chronicle-identity";
+import { env } from "@/config/env";
 import {
   isProjectsSchemaRelatedError,
   projectsSchemaErrorUserMessage,
@@ -20,7 +22,14 @@ export async function POST(
     return NextResponse.json({ error: "Project ID required" }, { status: 400 });
   }
 
-  let body: { title?: string; description?: string; visibility?: string };
+  let body: {
+    title?: string;
+    description?: string;
+    visibility?: string;
+    at_state_id?: string;
+    at_event_id?: string;
+    copy_scope?: string;
+  };
   try {
     body = await request.json();
   } catch {
@@ -37,11 +46,22 @@ export async function POST(
     return NextResponse.json({ error: "Invalid visibility" }, { status: 400 });
   }
 
+  if (
+    body.copy_scope != null &&
+    body.copy_scope !== "to_point" &&
+    body.copy_scope !== "head"
+  ) {
+    return NextResponse.json({ error: "Invalid copy_scope" }, { status: 400 });
+  }
+
   try {
     const result = await createProjectFork(user, id, {
       title: body.title ?? "",
       description: body.description,
       visibility: visibility as "private" | "unlisted" | "public" | undefined,
+      copyScope: body.copy_scope as "to_point" | "head" | undefined,
+      atStateId: body.at_state_id,
+      atEventId: body.at_event_id,
     });
 
     if ("error" in result) {
@@ -53,7 +73,19 @@ export async function POST(
         { status: 403 }
       );
     }
-    return NextResponse.json({ project: result.project });
+
+    const ooo_config = oooConfigForProject({
+      projectId: result.project.id,
+      title: result.project.title,
+      slug: result.project.slug,
+      webOrigin: env.NEXT_PUBLIC_APP_URL,
+    });
+
+    return NextResponse.json({
+      project: result.project,
+      fork: result.fork,
+      ooo_config,
+    });
   } catch (e) {
     const raw = e instanceof Error ? e.message : "Failed to create fork";
     const message = isProjectsSchemaRelatedError(raw)

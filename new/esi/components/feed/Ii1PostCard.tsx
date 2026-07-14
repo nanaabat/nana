@@ -2,8 +2,10 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
+import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import {
   II1_ASPECT_RATIO,
   II1_BRAND,
@@ -17,6 +19,10 @@ type Props = {
   feedContext?: "explore" | "profile";
   profileHandle?: string;
   showAuthor?: boolean;
+  /** Signed-in viewer handle (hide Follow on own posts). */
+  viewerHandle?: string | null;
+  /** When false, Follow still shows and routes to login. */
+  viewerSignedIn?: boolean;
   onDelete?: (id: string) => void;
   liked?: boolean;
   saved?: boolean;
@@ -143,6 +149,8 @@ export function Ii1PostCard({
   feedContext = "explore",
   profileHandle,
   showAuthor,
+  viewerHandle = null,
+  viewerSignedIn = false,
   onDelete,
   liked: likedProp,
   saved: savedProp,
@@ -152,12 +160,15 @@ export function Ii1PostCard({
   onRepost,
 }: Props) {
   const stamps = post.process;
-  const [stepIndex, setStepIndex] = useState(() => Math.max(0, stamps.length - 1));
+  const [stepIndex, setStepIndex] = useState(() => (stamps.length > 1 ? 0 : Math.max(0, stamps.length - 1)));
   const [optionIndex, setOptionIndex] = useState(0);
   const [liked, setLiked] = useState(Boolean(likedProp));
   const [saved, setSaved] = useState(Boolean(savedProp));
   const [reposted, setReposted] = useState(Boolean(repostedProp));
   const [shareOpen, setShareOpen] = useState(false);
+  const [forkOpen, setForkOpen] = useState(false);
+  /** Autoplay whole-process posts on Explore; scrub pauses. */
+  const [playing, setPlaying] = useState(() => stamps.length > 1);
 
   useEffect(() => {
     if (likedProp != null) setLiked(likedProp);
@@ -171,6 +182,18 @@ export function Ii1PostCard({
     if (repostedProp != null) setReposted(repostedProp);
   }, [repostedProp]);
 
+  useEffect(() => {
+    if (!playing || stamps.length < 2) return;
+    const id = window.setInterval(() => {
+      setStepIndex((prev) => {
+        const next = prev + 1;
+        return next >= stamps.length ? 0 : next;
+      });
+      setOptionIndex(0);
+    }, 900);
+    return () => window.clearInterval(id);
+  }, [playing, stamps.length]);
+
   const safeStep = Math.min(stepIndex, Math.max(0, stamps.length - 1));
   const activeStamp = stamps[safeStep];
   const options = activeStamp ? stampOptions(activeStamp) : [];
@@ -180,11 +203,17 @@ export function Ii1PostCard({
   const author = post.author;
   const handle = author?.handle ?? profileHandle;
   const shouldShowAuthor = showAuthor ?? feedContext === "explore";
+  const isOwnAuthor =
+    Boolean(viewerHandle) &&
+    Boolean(handle) &&
+    viewerHandle!.toLowerCase() === handle!.toLowerCase();
+  const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
   const hasProcess = stamps.length > 0;
   const hasBts = options.length > 1;
 
   function selectStep(index: number) {
     if (stamps.length === 0) return;
+    setPlaying(false);
     setStepIndex(Math.max(0, Math.min(stamps.length - 1, index)));
     // Stay on the same timestamp's design face when moving horizontally
     setOptionIndex(0);
@@ -286,39 +315,50 @@ export function Ii1PostCard({
     >
       <header className="ii1-post__head">
         {shouldShowAuthor && handle ? (
-          <Link href={`/u/${handle}`} className="ii1-post__user">
-            <span className="ii1-post__avatar" aria-hidden>
-              {author?.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={author.avatarUrl} alt="" />
-              ) : (
-                initials(author?.displayName ?? handle)
-              )}
-            </span>
-            <span className="ii1-post__user-meta">
-              <span className="ii1-post__handle">@{handle}</span>
-              {post.feedLens ? (
-                <>
-                  <span className="ii1-post__dot" aria-hidden>
-                    ·
-                  </span>
-                  <span className="ii1-post__lens">
-                    {post.feedLens === "counterview"
-                      ? "Counterview"
-                      : post.feedLens === "devoted"
-                        ? "Devoted"
-                        : "Circle"}
-                  </span>
-                </>
-              ) : null}
-              <span className="ii1-post__dot" aria-hidden>
-                ·
+          <div className="ii1-post__author-row">
+            <Link href={`/u/${handle}`} className="ii1-post__user">
+              <span className="ii1-post__avatar" aria-hidden>
+                {author?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={author.avatarUrl} alt="" />
+                ) : (
+                  initials(author?.displayName ?? handle)
+                )}
               </span>
-              <time className="ii1-post__when" dateTime={post.createdAt}>
-                {relativeWhen(post.createdAt)}
-              </time>
-            </span>
-          </Link>
+              <span className="ii1-post__user-meta">
+                <span className="ii1-post__handle">@{handle}</span>
+                {post.feedLens ? (
+                  <>
+                    <span className="ii1-post__dot" aria-hidden>
+                      ·
+                    </span>
+                    <span className="ii1-post__lens">
+                      {post.feedLens === "counterview"
+                        ? "Counterview"
+                        : post.feedLens === "devoted"
+                          ? "Devoted"
+                          : "Circle"}
+                    </span>
+                  </>
+                ) : null}
+                <span className="ii1-post__dot" aria-hidden>
+                  ·
+                </span>
+                <time className="ii1-post__when" dateTime={post.createdAt}>
+                  {relativeWhen(post.createdAt)}
+                </time>
+              </span>
+            </Link>
+            {showAuthorFollow ? (
+              <FollowHandleButton
+                handle={handle}
+                initialFollowing={Boolean(post.viewerFollowing) || post.viewerRelation === "following"}
+                variant="inline"
+                signedIn={viewerSignedIn}
+                loginNext={`/u/${encodeURIComponent(handle)}`}
+              />
+            ) : null}
+          </div>
         ) : (
           <div className="ii1-post__user ii1-post__user--static">
             <span className="ii1-post__mark">{II1_BRAND.mark}</span>
@@ -390,6 +430,27 @@ export function Ii1PostCard({
           >
             <ShareIcon />
           </button>
+          {post.projectId && !post.id.startsWith("ii1-demo-") ? (
+            <button
+              type="button"
+              className="ii1-post__action"
+              aria-label="Fork vault"
+              title="Fork"
+              onClick={() => setForkOpen(true)}
+            >
+              <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>Fork</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="ii1-post__action"
+            aria-label="Zip (rejoin later)"
+            title="Zip rejoins to the parent later"
+            disabled
+            style={{ opacity: 0.45 }}
+          >
+            <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.04em" }}>Zip</span>
+          </button>
         </div>
         <button
           type="button"
@@ -442,7 +503,27 @@ export function Ii1PostCard({
         <section className="ii1-process" aria-label="II.I process">
           <header className="ii1-process__head">
             <p className="ii1-process__title">Process</p>
-            <p className="ii1-process__hint">Scrub to explore</p>
+            <div className="ii1-process__head-actions">
+              {stamps.length > 1 ? (
+                <button
+                  type="button"
+                  className="ii1-process__play"
+                  aria-pressed={playing}
+                  aria-label={playing ? "Pause process" : "Play process"}
+                  title={playing ? "Pause" : "Play"}
+                  onClick={() => setPlaying((p) => !p)}
+                >
+                  {playing ? "Pause" : "Play"}
+                </button>
+              ) : null}
+              <p className="ii1-process__hint">
+                {stamps.length > 1
+                  ? playing
+                    ? "Playing the process"
+                    : "Scrub or press Play"
+                  : "Scrub to explore"}
+              </p>
+            </div>
           </header>
 
           <div className="ii1-process__board">
@@ -558,6 +639,15 @@ export function Ii1PostCard({
         >
           Remove
         </button>
+      ) : null}
+
+      {post.projectId ? (
+        <ForkVaultModal
+          open={forkOpen}
+          onClose={() => setForkOpen(false)}
+          parentProjectId={post.projectId}
+          parentTitle={post.projectTitle}
+        />
       ) : null}
     </article>
   );

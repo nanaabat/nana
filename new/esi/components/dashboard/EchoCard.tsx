@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EchoHostSetupTabs } from "@/components/echo/EchoHostSetupTabs";
+import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import type { OooSessionPayload } from "@/lib/ooo/session";
+import type { ProjectWithMeta } from "@/types/project";
 
 type EchoStatus = {
   signed_in: boolean;
@@ -41,6 +43,8 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
   const [setupOpen, setSetupOpen] = useState(defaultSetupOpen || openFromUrl || checkoutSuccess);
   const [session, setSession] = useState<OooSessionPayload | null>(null);
   const [sessionLoading, setSessionLoading] = useState(false);
+  const [vaults, setVaults] = useState<ProjectWithMeta[]>([]);
+  const [forkProject, setForkProject] = useState<ProjectWithMeta | null>(null);
 
   useEffect(() => {
     if (openFromUrl || checkoutSuccess || defaultSetupOpen) setSetupOpen(true);
@@ -70,7 +74,30 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
   }, []);
 
   useEffect(() => {
-    if (!setupOpen || !status?.ready) return;
+    if (!(signedIn || status?.signed_in)) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/projects", { credentials: "include", cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as ProjectWithMeta[];
+        if (!cancelled && Array.isArray(json)) setVaults(json.slice(0, 12));
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, status?.signed_in]);
+
+  const ready = status?.ready ?? false;
+  // Billing/staff OK but Core URL unset: still allow EchoSetup download on this host.
+  const canDownloadSetup =
+    ready || status?.block_reason === "hosted_core_missing";
+
+  useEffect(() => {
+    if (!setupOpen || !canDownloadSetup) return;
     let cancelled = false;
     setSessionLoading(true);
     void (async () => {
@@ -86,7 +113,7 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
     return () => {
       cancelled = true;
     };
-  }, [setupOpen, status?.ready]);
+  }, [setupOpen, canDownloadSetup]);
 
   const showCard = signedIn || status?.signed_in;
   if (!showCard) return null;
@@ -97,7 +124,6 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
     !status.ready &&
     (status.block_reason === "subscription_missing" || status.block_reason === "subscription_inactive");
   const hasMoments = Boolean(status?.last_moment_at);
-  const ready = status?.ready ?? false;
 
   return (
     <section id="echo" className="esi-echo-card" aria-label="Echo">
@@ -171,17 +197,56 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
         </>
       )}
 
+      {vaults.length > 0 && !needsSubscription ? (
+        <div className="esi-echo-card__vaults">
+          <p className="esi-echo-card__vaults-label">Your vaults — fork keeps OOO History</p>
+          <ul className="esi-echo-card__vault-list">
+            {vaults.map((v) => (
+              <li key={v.id} className="esi-echo-card__vault-row">
+                <Link href={`/projects/${v.id}`} className="esi-echo-card__vault-title">
+                  {v.title || "Untitled vault"}
+                </Link>
+                <div className="esi-echo-card__vault-actions">
+                  <Link href={`/studio?vault=${encodeURIComponent(v.id)}`} className="esi-echo-card__link-btn">
+                    Time Machine
+                  </Link>
+                  <button
+                    type="button"
+                    className="esi-echo-card__link-btn"
+                    onClick={() => setForkProject(v)}
+                  >
+                    Fork
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <details className="esi-echo-card__details">
         <summary>What is Echo?</summary>
         <p>
           Echo is your model&apos;s memory — powered by OOO on Render. While you work in Rhino,
           Revit, Illustrator, or other hosts, each change is recorded as a moment on one timeline. Open Time Machine to
-          travel back and land on any moment exactly as it was.
+          travel back and land on any moment exactly as it was. Fork from Echo, Time Machine, Explore, or Rhino —
+          same history copy everywhere.
         </p>
       </details>
 
-      {setupOpen && ready ? (
+      {setupOpen && canDownloadSetup ? (
         <div className="esi-echo-card__setup flex flex-col gap-6">
+          {!ready && status?.block_reason === "hosted_core_missing" ? (
+            <p className="esi-echo-card__body">
+              You can download EchoSetup now. Cloud connect may wait until OOO Core is wired on this
+              site.
+            </p>
+          ) : null}
+          <p className="esi-echo-card__body">
+            Echo Setup writes access + refresh tokens to this PC so Rhino can resume History after
+            long idle without connecting again. Download while signed in on this site
+            (tryesi.com, staging, or local).
+          </p>
           {sessionLoading && !session ? (
             <p className="esi-echo-card__body">Preparing setup…</p>
           ) : (
@@ -190,15 +255,13 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
             </>
           )}
         </div>
-      ) : setupOpen && status && !ready ? (
+      ) : setupOpen && status && !canDownloadSetup ? (
         <div className="esi-echo-card__setup">
           <p className="esi-echo-card__body">
-            {status.block_reason === "hosted_core_missing"
-              ? "Echo cloud is not configured on this site yet. Try again shortly or contact support."
-              : status.block_reason === "subscription_missing" ||
-                  status.block_reason === "subscription_inactive"
-                ? "Active beta subscription required before setup."
-                : "Echo is not ready for this account yet."}
+            {status.block_reason === "subscription_missing" ||
+            status.block_reason === "subscription_inactive"
+              ? "Active beta subscription required before setup."
+              : "Echo is not ready for this account yet."}
           </p>
           {(status.block_reason === "subscription_missing" ||
             status.block_reason === "subscription_inactive") && (
@@ -208,6 +271,13 @@ export function EchoCard({ signedIn = false, defaultSetupOpen = false }: Props) 
           )}
         </div>
       ) : null}
+
+      <ForkVaultModal
+        open={Boolean(forkProject)}
+        onClose={() => setForkProject(null)}
+        parentProjectId={forkProject?.id ?? ""}
+        parentTitle={forkProject?.title}
+      />
     </section>
   );
 }

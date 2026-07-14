@@ -34,6 +34,17 @@ internal static class BranchNaming
         return string.IsNullOrEmpty(topic) ? flavor : $"{flavor} · {topic}";
     }
 
+    /// <summary>ORWD explore naming — same family of suggestions, explore-flavored.</summary>
+    public static string SuggestExplore(string? forkLabel, string? projectId = null, string? timelineId = null)
+    {
+        var topic = TopicFromForkLabel(forkLabel);
+        var flavor = PickFlavor($"explore|{forkLabel}", projectId, timelineId);
+        var explore = flavor.StartsWith("Exploration", StringComparison.OrdinalIgnoreCase)
+            ? flavor
+            : $"Explore · {flavor}";
+        return string.IsNullOrEmpty(topic) ? explore : $"{explore} · {topic}";
+    }
+
     /// <summary>Normalize user input; empty → null (caller uses suggestion).</summary>
     public static string? Sanitize(string? name)
     {

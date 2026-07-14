@@ -22,7 +22,7 @@ export async function GET(
   try {
     const { id: projectId } = await context.params;
     const user = await getCurrentUser();
-    const access = await requireOooBetaAccess(request, user?.id ?? null);
+    const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
     if (!access.ok) return access.response;
 
     const url = new URL(request.url);

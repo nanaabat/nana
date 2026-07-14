@@ -1,5 +1,5 @@
 ---
-description: ESI release train — staging → main → promote; p4x2q8 ≠ tryesi.com
+description: ESI release train - staging to main to promote; p4x2q8 is not tryesi.com
 alwaysApply: true
 ---
 
@@ -19,14 +19,32 @@ Canonical detail: `new/esi/docs/SYSTEM_ARCHITECTURE.md`, `new/esi/docs/RELEASE_S
 - Do **not** add tryesi.com aliasing to main/esi-main deploy workflows.
 - OOO: esi-test web → `ooo-esi-test.onrender.com`; p4x2q8 + tryesi → `ooo-esi-main.onrender.com`.
 
-## Flow
+## Flow (required for anything that will hit tryesi.com)
 
-1. Feature branch → PR CI → merge `staging` → QA on esi-test.
-2. Merge `main` → verify on p4x2q8.
-3. Prod migrations applied manually when needed.
-4. Release owner runs Promote.
-5. Widen **feature rings** in Admin (separate from promote).
+1. Branch from **`staging`** (not an old laptop tip).
+2. PR → CI → merge **`staging`** → QA on **esi-test**.
+3. Merge **`staging` → `main`** (or PR into main that already passed staging) → verify on **p4x2q8**.
+4. Push to `main` **auto fast-forwards `staging`** when safe (`.github/workflows/esi-sync-staging-from-main.yml`) so esi-test does not drift.
+5. Prod migrations applied manually when needed.
+6. **Promote** only if `npm run release:train-check` passes (staging contains main) + parity gate.
+7. Widen **feature rings** in Admin (separate from promote).
 
-Hotfix on `main`: immediately merge `main` back into `staging`.
+## Do not
+
+- Ship a feature only on `main` / p4x2q8 and Promote without esi-test QA.
+- Leave `staging` behind after a `main` hotfix: sync workflow should FF; if it fails, staging has unique commits (port them first).
+- Treat EchoSetup version match alone as "sites are equal."
 
 **Promote ≠ rings.** Promote moves the whole build; rings control audience per feature.
+
+Hotfix that must land on `main` first: still merge/FF back to `staging` before Promote.
+
+## Echo / OOO after tryesi validation
+
+After you confirm Echo (or any OOO model) on **tryesi.com**:
+
+1. Record bugs in Ops To-do → Issues (`record_issue_care` when user-facing).
+2. Further model changes still follow staging → esi-test → main (or hotfix + sync).
+3. Keep **ooo-esi-test** aligned with the build you just proved on main/ooo-main before returning to test rewiring, otherwise test and prod diverge again.
+
+MVP checklist rows are **per host** (esi-test · p4x2q8 · tryesi) and per stage (MVP / Beta / Final ready) in Ops To-do; see `ops-mvp-todos.mdc`. Never use em dashes in copy (`no-em-dashes.mdc`).

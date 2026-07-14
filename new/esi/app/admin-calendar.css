@@ -172,6 +172,10 @@
   background: #c4b5fd;
 }
 
+.esi-admin-cal__dot.is-ops {
+  background: color-mix(in srgb, var(--esi-accent, #a78bfa) 80%, #a78bfa);
+}
+
 .esi-admin-cal__dot.is-intro {
   background: #60a5fa;
 }
@@ -467,6 +471,10 @@
 
 .esi-admin-cal__event.is-careers {
   border-left: 4px solid #c4b5fd;
+}
+
+.esi-admin-cal__event.is-ops {
+  border-left: 4px solid color-mix(in srgb, var(--esi-accent, #a78bfa) 80%, #a78bfa);
 }
 
 .esi-admin-cal__event.is-test-station {

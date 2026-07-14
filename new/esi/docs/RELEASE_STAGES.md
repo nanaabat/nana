@@ -12,8 +12,8 @@ Stage hosts are **opaque subdomains** (not `dev` / `beta` / `staging`) so they a
 
 ```
 push staging  →  m7k9n2.tryesi.com / esi-test
-merge main    →  p4x2q8.tryesi.com
-promote workflow → tryesi.com
+merge main    →  p4x2q8.tryesi.com  (+ auto FF staging when safe)
+promote workflow → tryesi.com  (blocked unless staging contains main)
 ```
 
 Canonical host constants: `new/esi/lib/config/public-hosts.ts` (`ESI_DEV_PREVIEW_HOST`, `ESI_BETA_PREVIEW_HOST`).

@@ -3,12 +3,16 @@ mod geometry_pool;
 mod identity_registry;
 mod project_meta;
 mod record_log;
+mod zip_registry;
 
 pub use data_root::DataRoot;
 pub use geometry_pool::{BlobStore, GeometryPool};
 pub use identity_registry::IdentityRegistry;
 pub use project_meta::{read_project_id, write_project_meta, ProjectMeta};
 pub use record_log::RecordLog;
+pub use zip_registry::{
+    create_zip, get_zip, list_zips, update_zip_status, ZipKind, ZipRequest, ZipStatus,
+};
 
 use std::path::{Path, PathBuf};
 
