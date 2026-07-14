@@ -82,6 +82,8 @@ public static class EsiPlatformClient
 
     public static string OrwdSetupFilePath() => Path.Combine(ConfigDir(), "orwd-setup.json");
 
+    public static string MistSetupFilePath() => Path.Combine(ConfigDir(), "mist-setup.json");
+
     /// <summary>Legacy path from early Forward Setup builds.</summary>
     public static string ForwardSetupFilePath() => Path.Combine(ConfigDir(), "forward-setup.json");
 
@@ -108,6 +110,25 @@ public static class EsiPlatformClient
 
     /// <summary>@deprecated Prefer <see cref="IsOrwdConfigured"/>.</summary>
     public static bool IsForwardConfigured => IsOrwdConfigured;
+
+    /// <summary>True when Mist Setup wrote ~/.esi/mist-setup.json.</summary>
+    public static bool IsMistConfigured
+    {
+        get
+        {
+            try
+            {
+                var path = MistSetupFilePath();
+                if (File.Exists(path) && new FileInfo(path).Length > 10)
+                    return true;
+            }
+            catch
+            {
+                // ignore
+            }
+            return false;
+        }
+    }
 
     public static string TokenFilePath() => Path.Combine(ConfigDir(), "access_token");
 

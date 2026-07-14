@@ -70,7 +70,9 @@ public static class OooRhinoFeature
             if (string.Equals(v, "1", StringComparison.Ordinal)
                 || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
                 return true;
-            return HostModelSelection.Capabilities.MistCollab;
+            if (HostModelSelection.Models.Count > 0)
+                return HostModelSelection.Capabilities.MistCollab;
+            return EsiPlatformClient.IsMistConfigured;
         }
     }
 
