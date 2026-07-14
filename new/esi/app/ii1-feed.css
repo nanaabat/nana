@@ -453,6 +453,32 @@
   padding: 0 0.05rem;
 }
 
+.ii1-process__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.ii1-process__play {
+  appearance: none;
+  border: 1px solid var(--ii1-border);
+  background: var(--ii1-surface, transparent);
+  color: var(--ii1-text, inherit);
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.55rem;
+  border-radius: 0.35rem;
+  cursor: pointer;
+}
+
+.ii1-process__play[aria-pressed="true"] {
+  background: var(--esi-accent, #111);
+  color: var(--esi-on-accent, #fff);
+  border-color: transparent;
+}
+
 .ii1-process__title {
   margin: 0;
   font-size: 0.7rem;
