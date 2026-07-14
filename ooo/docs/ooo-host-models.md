@@ -2,6 +2,8 @@
 
 OOO models switcher: search, versioned labels, Solo / Pair / Trio / All.
 
+**Account sync across Web / Desk / Rhino:** **implemented (v1)** — architecture in [ooo-host-model-sync-plan.md](ooo-host-model-sync-plan.md). Account-global preference in `user_preferences.preferences.ooo_host_model_id`.
+
 ## Two version tracks
 
 | Track | Example | When to bump |
@@ -22,15 +24,41 @@ All non-empty subsets of `{echo, orwd, mist, inum}`:
 - 4 Trio
 - 1 All (`id: all`, usage caps)
 
+Locked / not-yet-entitled models still appear in every picker (web, Desk, Rhino) as **Locked** and are not selectable. Switching only among entitled models. Capabilities always come from the **active entitled** model. `PUT` to an unavailable model returns **403**.
+
+## Preference resolution (account sync)
+
+Active host model for a request:
+
+1. **Request override** — `x-ooo-host-model` header or `?host_model=`
+2. **Server user preference** — `user_preferences.preferences.ooo_host_model_id` (signed-in account)
+3. **Cookie** — `esi_ooo_host_model_id` (browser mirror)
+4. **Default entitled** — `pickDefaultHostModelId` (prefer Echo+ORWD → All → Echo → first entitled)
+
+`PUT /api/ooo/host-model` writes the **account** preference and sets the cookie. Web / Desk / Rhino all call that PUT on select.
+
+Local CAD mirror: `~/.esi/host-model.json` (Desk + Rhino on the same machine). Clients re-fetch session **without** the host-model header on boot / focus / ~45s interval (Desk) or Connect + History refresh (Rhino) so account changes propagate across machines and surfaces.
+
+Operational API calls (suggest, brief, …) still send `x-ooo-host-model` from the client's active id so capability gates match the live UI.
+
+## Team / workspace rules
+
+- Preference is **per user account**, not per project or vault. Teammates on the same vault can run different host models independently.
+- There is **no** project/workspace override today. Do not invent one unless product explicitly adds it.
+- Caps / usage for All / Trio remain per entitled account / subscription (shared seats follow billing entitlements, not a shared switcher preference).
+- Org admins may later force which products are available via entitlements / env (`ESI_OOO_PRODUCT_SKUS`). That controls **what can be selected**, not a workspace-forced active model. Switching preference stays personal unless product says otherwise.
+
 ## Surfaces
 
 | Surface | How |
 |---------|-----|
 | Web Studio | Time Machine **/** OOO models tabs |
 | Web `/models` | OOO models card |
-| Rhino History | **OOO model** dropdown (after Connect) |
+| Esi Desk | Models picker + Settings · Models (account sync + local file) |
+| Rhino History | **OOO model** dropdown (after Connect; refresh re-applies account) |
 | Rhino command | `OooSelectHostModel` |
-| Session | `GET /api/ooo/session` → `host_models`, `versions` |
+| Session | `GET /api/ooo/session` → `host_models`, `active_host_model_id`, `versions` |
+| Direct | `GET` / `PUT /api/ooo/host-model` |
 
 ## ORWD vs Echo setup
 

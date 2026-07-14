@@ -10,6 +10,8 @@ export type UserPreferencesPayload = {
   system_notifications: boolean;
   tray_icon: boolean;
   completion_sound: boolean;
+  /** Account-scoped OOO host model id (Echo / ORWD / Mist / Inum combo). */
+  ooo_host_model_id: string | null;
 };
 
 function defaults(): UserPreferencesPayload {
@@ -21,11 +23,19 @@ function defaults(): UserPreferencesPayload {
     system_notifications: true,
     tray_icon: true,
     completion_sound: false,
+    ooo_host_model_id: null,
   };
 }
 
 function isShareData(v: unknown): v is UserPreferencesPayload["share_data"] {
   return v === "share" || v === "minimal" || v === "none";
+}
+
+function parseHostModelId(v: unknown): string | null | undefined {
+  if (v === null) return null;
+  if (typeof v !== "string") return undefined;
+  const id = v.trim();
+  return id || null;
 }
 
 function mergePreferences(raw: unknown): UserPreferencesPayload {
@@ -39,6 +49,8 @@ function mergePreferences(raw: unknown): UserPreferencesPayload {
   if (typeof o.system_notifications === "boolean") d.system_notifications = o.system_notifications;
   if (typeof o.tray_icon === "boolean") d.tray_icon = o.tray_icon;
   if (typeof o.completion_sound === "boolean") d.completion_sound = o.completion_sound;
+  const hostId = parseHostModelId(o.ooo_host_model_id);
+  if (hostId !== undefined) d.ooo_host_model_id = hostId;
   return d;
 }
 
@@ -53,6 +65,8 @@ function patchMerge(current: UserPreferencesPayload, patch: unknown): UserPrefer
   if (typeof o.system_notifications === "boolean") base.system_notifications = o.system_notifications;
   if (typeof o.tray_icon === "boolean") base.tray_icon = o.tray_icon;
   if (typeof o.completion_sound === "boolean") base.completion_sound = o.completion_sound;
+  const hostId = parseHostModelId(o.ooo_host_model_id);
+  if (hostId !== undefined) base.ooo_host_model_id = hostId;
   return base;
 }
 

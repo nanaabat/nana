@@ -191,7 +191,7 @@ Feature rings (staff / beta / public) stay **per product key**: `orwd_mvp_ship`,
 | `forward-ship.ts` | “bundled with Echo” | default **combo** SKU; ORWD SKU separate in manifest |
 | Module registry | no ORWD module id | add `OOO-ORWD-PATTERN-1` |
 | `engine-profiles.ts` | Echo, Moment bundles | register ORWD, Mist, Inum profiles |
-| Host model picker | env flags only | `host_models` on session + `OooSelectHostModel` (see [ooo-host-models.md](ooo-host-models.md)) |
+| Host model picker | session + local carriers | **v1 shipped** — account pref sync ([ooo-host-model-sync-plan.md](ooo-host-model-sync-plan.md)) |
 
 **Training:** Echo / ORWD does **not** train on Core mesh/pool blobs - chronicle + descriptors + outcomes only.
 

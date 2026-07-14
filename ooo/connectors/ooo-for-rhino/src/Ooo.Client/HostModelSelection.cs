@@ -10,6 +10,7 @@ namespace Ooo.Client;
 /// <summary>
 /// Host model preset (Echo / ORWD / Mist / combo / All) from Esi session.
 /// Selection drives which Rhino features are live; All carries usage caps.
+/// Account preference is server-side; ~/.esi/host-model.json mirrors for Desk on this PC.
 /// </summary>
 public static class HostModelSelection
 {
@@ -36,12 +37,15 @@ public static class HostModelSelection
     public static string PreferenceFilePath() =>
         Path.Combine(EsiPlatformClient.ConfigDir(), "host-model.json");
 
-    /// <summary>Apply session host_models; keep local preference if still entitled, else session active.</summary>
+    /// <summary>
+    /// Apply session host_models. Prefer server <c>active_host_model_id</c> (account pref),
+    /// then local mirror, then default. Writes local file when the active id changes.
+    /// </summary>
     public static void ApplyFromSession(EsiPlatformClient.OooSessionResponse session)
     {
         _models = session.HostModels ?? Array.Empty<OooHostModelDto>();
-        var preferred = ReadLocalPreference()
-            ?? session.ActiveHostModelId
+        var preferred = session.ActiveHostModelId
+            ?? ReadLocalPreference()
             ?? session.DefaultHostModelId;
         if (string.IsNullOrWhiteSpace(preferred))
             preferred = session.DefaultHostModelId ?? "echo";
@@ -63,7 +67,12 @@ public static class HostModelSelection
             return;
         }
 
+        var changed = !string.Equals(_activeModelId, model.Id, StringComparison.OrdinalIgnoreCase);
         SetActive(model);
+        // Keep CAD local mirror aligned with account preference.
+        if (changed || ReadLocalPreference() is null
+            || !string.Equals(ReadLocalPreference(), model.Id, StringComparison.OrdinalIgnoreCase))
+            WriteLocalPreference(model.Id);
     }
 
     public static bool TrySelect(string modelId, out string message)
@@ -90,6 +99,10 @@ public static class HostModelSelection
 
     /// <summary>Local disk preference shared with Esi Desk (~/.esi/host-model.json).</summary>
     public static string? PeekLocalPreference() => ReadLocalPreference();
+
+    /// <summary>Active id for API headers (in-memory first, then local file).</summary>
+    public static string? PreferredHeaderModelId() =>
+        _activeModelId ?? ReadLocalPreference();
 
     private static void SetActive(OooHostModelDto model)
     {

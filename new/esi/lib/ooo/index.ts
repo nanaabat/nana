@@ -76,7 +76,11 @@ export {
 export {
   OOO_HOST_MODEL_COOKIE,
   OOO_HOST_MODEL_HEADER,
+  OOO_HOST_MODEL_PREF_KEY,
   hostModelIdFromRequest,
   hostModelIdFromCookie,
   hostModelCookieOptions,
+  hostModelIdFromUserPreferences,
+  saveHostModelIdToUserPreferences,
+  resolvePreferredHostModelId,
 } from "@/lib/ooo/host-model-pref";

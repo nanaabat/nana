@@ -1159,7 +1159,8 @@ public static class EsiPlatformClient
         string token,
         CancellationToken ct)
     {
-        using var http = CreateAuthedHttp(appUrl, token);
+        // Do not send x-ooo-host-model: resolve account server pref → cookie → default.
+        using var http = CreateAuthedHttp(appUrl, token, includeHostModelHeader: false);
         var resp = await http.GetAsync("api/ooo/session", ct).ConfigureAwait(false);
         OooSessionResponse? session = null;
         if (resp.IsSuccessStatusCode)
@@ -1175,6 +1176,35 @@ public static class EsiPlatformClient
             StatusCode = resp.StatusCode,
             Session = session,
         };
+    }
+
+    /// <summary>
+    /// Re-apply account host model from Esi session (no local header override).
+    /// Call on History refresh / periodic sync so Web↔Desk↔Rhino stay aligned.
+    /// </summary>
+    public static async Task<bool> RefreshHostModelFromAccountAsync(CancellationToken ct = default)
+    {
+        var appUrl = AppUrl;
+        var token = AccessToken;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token))
+            return false;
+
+        if (TokenExpiresWithin(token, TimeSpan.FromMinutes(10)))
+            await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken ?? token;
+        if (string.IsNullOrWhiteSpace(token)) return false;
+
+        try
+        {
+            var sessionResult = await FetchSessionAsync(appUrl!, token!, ct).ConfigureAwait(false);
+            if (!sessionResult.Ok || sessionResult.Session is null) return false;
+            HostModelSelection.ApplyFromSession(sessionResult.Session);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public static void EmitFireAndForget(string eventName, Dictionary<string, object>? props = null)
@@ -1219,18 +1249,23 @@ public static class EsiPlatformClient
         resp.EnsureSuccessStatusCode();
     }
 
-    private static HttpClient CreateAuthedHttp(string appUrl, string token)
+    private static HttpClient CreateAuthedHttp(
+        string appUrl,
+        string token,
+        bool includeHostModelHeader = true)
     {
         var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        var preferred = HostModelSelection.PeekLocalPreference()
-            ?? (HostModelSelection.Models.Count > 0 ? HostModelSelection.ActiveModelId : null);
-        if (!string.IsNullOrWhiteSpace(preferred))
-            http.DefaultRequestHeaders.TryAddWithoutValidation("x-ooo-host-model", preferred);
+        if (includeHostModelHeader)
+        {
+            var preferred = HostModelSelection.PreferredHeaderModelId();
+            if (!string.IsNullOrWhiteSpace(preferred))
+                http.DefaultRequestHeaders.TryAddWithoutValidation("x-ooo-host-model", preferred);
+        }
         return http;
     }
 
-    /// <summary>Persist preferred host model on Esi (cookie for web; Rhino/Desk keep ~/.esi/host-model.json).</summary>
+    /// <summary>Persist preferred host model on Esi account (user_preferences) + cookie mirror.</summary>
     public static void PutHostModelFireAndForget(string modelId)
     {
         if (string.IsNullOrWhiteSpace(modelId) || !IsConfigured) return;

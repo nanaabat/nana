@@ -2,6 +2,8 @@ using System;
 
 using System.Linq;
 
+using System.Threading.Tasks;
+
 using Eto.Drawing;
 
 using Eto.Forms;
@@ -73,6 +75,7 @@ public class HistoryPanel : Panel, IPanel
     private bool _suppressBranch;
     private bool _suppressHostModel;
     private bool _analyticsPanelOpened;
+    private DateTime _lastHostModelAccountSync = DateTime.MinValue;
 
 
 
@@ -863,6 +866,8 @@ public class HistoryPanel : Panel, IPanel
 
         var session = DocumentSession.ForDocument(_docSerial);
 
+        _ = SyncHostModelFromAccountAsync(force: true);
+
         if (plugin.Client is null || string.IsNullOrEmpty(session.ProjectId))
 
         {
@@ -1003,6 +1008,28 @@ public class HistoryPanel : Panel, IPanel
 
 
 
+    private async Task SyncHostModelFromAccountAsync(bool force)
+    {
+        if (!EsiPlatformClient.IsConfigured) return;
+        if (!force && (DateTime.UtcNow - _lastHostModelAccountSync).TotalSeconds < 45)
+            return;
+        _lastHostModelAccountSync = DateTime.UtcNow;
+        try
+        {
+            var ok = await EsiPlatformClient.RefreshHostModelFromAccountAsync().ConfigureAwait(false);
+            if (!ok) return;
+            Application.Instance.AsyncInvoke(() =>
+            {
+                RefreshHostModelDropDown();
+                ApplyHostModelUi();
+            });
+        }
+        catch
+        {
+            // best-effort account sync
+        }
+    }
+
     private void RefreshHostModelDropDown()
     {
         _suppressHostModel = true;
@@ -1021,13 +1048,14 @@ public class HistoryPanel : Panel, IPanel
                 return;
             }
 
-            foreach (var m in models.Where(x => x.Entitled))
+            foreach (var m in models)
             {
                 var tag = string.IsNullOrWhiteSpace(m.Tag) ? "" : $"  {m.Tag}";
+                var locked = m.Entitled ? "" : "  · Locked";
                 _hostModel.Items.Add(new ListItem
                 {
                     Key = m.Id,
-                    Text = $"{m.Label}{tag}",
+                    Text = $"{m.Label}{tag}{locked}",
                 });
             }
 
@@ -1048,9 +1076,22 @@ public class HistoryPanel : Panel, IPanel
         if (_suppressHostModel) return;
         var key = _hostModel.SelectedKey;
         if (string.IsNullOrWhiteSpace(key)) return;
+        var model = HostModelSelection.Models.FirstOrDefault(m =>
+            string.Equals(m.Id, key, StringComparison.OrdinalIgnoreCase));
+        if (model is { Entitled: false })
+        {
+            _status.Text = $"Model '{model.Label}' is locked on this account.";
+            _suppressHostModel = true;
+            try { _hostModel.SelectedKey = HostModelSelection.ActiveModelId; }
+            finally { _suppressHostModel = false; }
+            return;
+        }
         if (!HostModelSelection.TrySelect(key, out var message))
         {
             _status.Text = message;
+            _suppressHostModel = true;
+            try { _hostModel.SelectedKey = HostModelSelection.ActiveModelId; }
+            finally { _suppressHostModel = false; }
             return;
         }
 
