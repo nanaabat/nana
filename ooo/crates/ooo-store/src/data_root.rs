@@ -82,4 +82,8 @@ impl DataRoot {
     pub fn project_exists(&self, project_id: &str) -> bool {
         self.project_dir(project_id).join("project.json").is_file()
     }
+
+    pub fn project_path(&self, project_id: &str) -> PathBuf {
+        self.project_dir(project_id)
+    }
 }

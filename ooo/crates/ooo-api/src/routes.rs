@@ -482,3 +482,112 @@ pub async fn resolve_node(
         minted,
     }))
 }
+
+// ---------- Zip / rejoin (Marriage + cross-vault propose) ----------
+
+#[derive(Debug, Deserialize)]
+pub struct CreateZipBody {
+    #[serde(default)]
+    pub id: Option<String>,
+    /// "marriage" (default) or "cross_vault"
+    #[serde(default)]
+    pub kind: Option<String>,
+    #[serde(default)]
+    pub source_project_id: Option<ProjectId>,
+    pub child_timeline_id: TimelineId,
+    pub parent_timeline_id: TimelineId,
+    #[serde(default)]
+    pub fork_record_id: Option<RecordId>,
+    #[serde(default)]
+    pub child_head: Option<RecordId>,
+    #[serde(default)]
+    pub parent_base: Option<RecordId>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ListZipsResponse {
+    pub zips: Vec<ooo_store::ZipRequest>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PatchZipBody {
+    pub status: String,
+    #[serde(default)]
+    pub result_head: Option<RecordId>,
+}
+
+pub async fn list_zips(
+    State(state): State<AppState>,
+    Path(project_id): Path<String>,
+) -> ApiResult<Json<ListZipsResponse>> {
+    if !state.data.project_exists(&project_id) {
+        return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
+    }
+    let dir = state.data.project_dir(&project_id);
+    let zips = ooo_store::list_zips(&dir)?;
+    Ok(Json(ListZipsResponse { zips }))
+}
+
+pub async fn create_zip(
+    State(state): State<AppState>,
+    Path(project_id): Path<String>,
+    Json(body): Json<CreateZipBody>,
+) -> ApiResult<(StatusCode, Json<ooo_store::ZipRequest>)> {
+    if !state.data.project_exists(&project_id) {
+        return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
+    }
+    let kind = match body.kind.as_deref().unwrap_or("marriage") {
+        "cross_vault" => ooo_store::ZipKind::CrossVault,
+        _ => ooo_store::ZipKind::Marriage,
+    };
+    let zip = ooo_store::ZipRequest {
+        id: body.id.unwrap_or_default(),
+        kind,
+        status: ooo_store::ZipStatus::Open,
+        host_project_id: project_id.clone(),
+        source_project_id: body.source_project_id,
+        child_timeline_id: body.child_timeline_id,
+        parent_timeline_id: body.parent_timeline_id,
+        fork_record_id: body.fork_record_id,
+        child_head: body.child_head,
+        parent_base: body.parent_base,
+        result_head: None,
+        title: body.title,
+        note: body.note,
+        created_at: {
+            use std::time::{SystemTime, UNIX_EPOCH};
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_secs().to_string())
+                .unwrap_or_else(|_| "0".into())
+        },
+        resolved_at: None,
+    };
+    let dir = state.data.project_dir(&project_id);
+    let created = ooo_store::create_zip(&dir, zip)?;
+    Ok((StatusCode::CREATED, Json(created)))
+}
+
+pub async fn patch_zip(
+    State(state): State<AppState>,
+    Path((project_id, zip_id)): Path<(String, String)>,
+    Json(body): Json<PatchZipBody>,
+) -> ApiResult<Json<ooo_store::ZipRequest>> {
+    if !state.data.project_exists(&project_id) {
+        return Err(ApiError(ooo_types::OooError::ProjectNotFound(project_id)));
+    }
+    let status = match body.status.as_str() {
+        "accepted" => ooo_store::ZipStatus::Accepted,
+        "declined" => ooo_store::ZipStatus::Declined,
+        "conflicted" => ooo_store::ZipStatus::Conflicted,
+        "open" => ooo_store::ZipStatus::Open,
+        _ => return Err(ApiError(ooo_types::OooError::ProjectIdMismatch)),
+    };
+    let dir = state.data.project_dir(&project_id);
+    let updated = ooo_store::update_zip_status(&dir, &zip_id, status, body.result_head)?;
+    Ok(Json(updated))
+}

@@ -7,6 +7,7 @@ import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultR
 import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import { formatRelativeTime } from "@/lib/utils/format";
@@ -26,6 +27,8 @@ type ChronicleMachineDisplayProps = {
   activeBranch?: string;
   onBranchChange?: (branch: string) => void;
   creatorHandle?: string | null;
+  /** When set, Zip proposes rejoin to this parent vault. */
+  forkParentId?: string | null;
 };
 
 function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
@@ -90,9 +93,11 @@ export function ChronicleMachineDisplay({
   activeBranch = "main",
   onBranchChange,
   creatorHandle = null,
+  forkParentId = null,
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
   const [forkOpen, setForkOpen] = useState(false);
+  const [zipOpen, setZipOpen] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
   const isFeed = variant === "feed";
   const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
@@ -298,8 +303,15 @@ export function ChronicleMachineDisplay({
               <button
                 type="button"
                 className="esi-workspace__cta"
-                disabled
-                title="Zip rejoins your fork to the parent later"
+                disabled={!forkParentId}
+                title={
+                  forkParentId
+                    ? "Propose rejoining this fork to its parent vault"
+                    : "Zip is for forked vaults (rejoin to parent)"
+                }
+                onClick={() => {
+                  if (forkParentId) setZipOpen(true);
+                }}
               >
                 Zip
               </button>
@@ -322,6 +334,12 @@ export function ChronicleMachineDisplay({
             parentTitle={title}
             atStateId={frame.stateId}
             atEventId={frame.oooEventId}
+          />
+          <ZipVaultModal
+            open={zipOpen}
+            onClose={() => setZipOpen(false)}
+            childProjectId={projectId}
+            childTitle={title}
           />
           <TimeMachinePostModal
             open={postOpen}

@@ -58,6 +58,14 @@ pub fn router(data: DataRoot) -> Router {
             "/v1/projects/{project_id}/nodes/resolve",
             post(routes::resolve_node),
         )
+        .route(
+            "/v1/projects/{project_id}/zips",
+            get(routes::list_zips).post(routes::create_zip),
+        )
+        .route(
+            "/v1/projects/{project_id}/zips/{zip_id}",
+            axum::routing::patch(routes::patch_zip),
+        )
         .with_state(state)
         .layer(axum::middleware::from_fn(auth::require_core_token))
         .layer(CorsLayer::permissive())

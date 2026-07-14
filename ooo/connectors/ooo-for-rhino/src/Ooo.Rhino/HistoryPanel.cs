@@ -45,8 +45,7 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _zip = new()
     {
         Text = "Zip",
-        Enabled = false,
-        ToolTip = "Zip rejoins your fork to the parent later (coming soon).",
+        ToolTip = "Same vault: marry branch into parent (Merge ↑). Cross-vault Zip is on Esi Time Machine.",
     };
 
     private readonly Label _hint;
@@ -150,6 +149,7 @@ public class HistoryPanel : Panel, IPanel
         _landHead.Click += (_, _) => LandAtHead();
         _landSaved.Click += (_, _) => LandAtSavedSync();
         _fork.Click += (_, _) => ForkSelected();
+        _zip.Click += (_, _) => OnMergeBranch();
 
         _grid.SelectionChanged += (_, _) => OnRowSelected();
         _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
