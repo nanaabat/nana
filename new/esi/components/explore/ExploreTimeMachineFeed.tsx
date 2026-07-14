@@ -6,6 +6,8 @@ import type { ShapedExploreItem } from "@/lib/social/relationship-feed";
 
 type Props = {
   items: ExploreFeedItem[] | ShapedExploreItem[];
+  viewerHandle?: string | null;
+  viewerSignedIn?: boolean;
   initialLikedIds?: string[];
   initialSavedIds?: string[];
   initialRepostedIds?: string[];
@@ -13,6 +15,8 @@ type Props = {
 
 export function ExploreTimeMachineFeed({
   items,
+  viewerHandle = null,
+  viewerSignedIn = false,
   initialLikedIds,
   initialSavedIds,
   initialRepostedIds,
@@ -24,6 +28,8 @@ export function ExploreTimeMachineFeed({
         emptyTitle="No public work yet"
         emptyBody="When designers publish moments, they appear here."
         feedContext="explore"
+        viewerHandle={viewerHandle}
+        viewerSignedIn={viewerSignedIn}
         initialLikedIds={initialLikedIds}
         initialSavedIds={initialSavedIds}
         initialRepostedIds={initialRepostedIds}

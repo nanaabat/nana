@@ -151,8 +151,8 @@ esi_moment_process_options
 | `esi_profile_likes` | Post “love” (viewer → target_id) | Owner-only RLS; no public counts |
 | `esi_profile_saves` | Saved tab bookmarks | Owner-only |
 | `esi_profile_reposts` | Reshare edge | Own select RLS; explore merge via service role |
-| `esi_social_edges` | `following` / `friend` / `hater` / `lover` person→person | Counts public; **followers** = distinct incoming friend\|hater\|lover (usernames public, **no kind**); **following** usernames public; friend/hater/lover member lists 403 |
-| `esi_social_followers_public` | View: distinct followers without `edge_type` | Public list source — never leaks H/L/F bucket |
+| `esi_social_edges` | `following` / `friend` / `hater` / `lover` person→person | Counts public; **followers** = distinct incoming `following` OR friend\|hater\|lover (usernames public, **no kind**); **following** usernames public; friend/hater/lover member lists 403 |
+| `esi_social_followers_public` | View: distinct followers without `edge_type` | Public list source (never leaks H/L/F bucket) |
 
 ### 3.4 DMs (shipped)
 
@@ -174,18 +174,18 @@ Participant-only. App logic uses service role with explicit participant asserts 
 
 Gate: `lib/social/public-profile-filter.ts` + leak detect on `/api/public/profile/[handle]`.
 
-### 3.6 Followers = Lovers + Friends + Haters
+### 3.6 Followers = following OR stance (Lovers + Friends + Haters)
 
-**Followers** is the public aggregate of people who have marked you with any stance edge (`lover` OR `friend` OR `hater`). It is **not** a fourth edge type stored in the DB.
+**Followers** is the public aggregate of distinct people with an incoming `following` edge **or** any stance edge (`lover` OR `friend` OR `hater`). Follow is the primary graph edge; stance is a relation overlay for feed lens. The aggregate is **not** a separate edge type stored in the DB.
 
 | Surface | Behavior |
 |---------|----------|
-| Count | `followers` = distinct `from_user_id` with incoming stance |
-| List | `GET /api/social/[handle]/followers` → `{ handle, displayName, avatarUrl? }[]` — **never** `edge_type` / kind |
+| Count | `followers` = distinct `from_user_id` with incoming `following` OR stance |
+| List | `GET /api/social/[handle]/followers` → `{ handle, displayName, avatarUrl? }[]` (never `edge_type` / kind) |
 | Friends / Haters / Lovers | Counts only; `GET .../members/{kind}` → **403** |
 | Following | Outgoing follows; usernames allowed (unchanged) |
 
-SQL contract: view `esi_social_followers_public` (`profile_user_id`, `follower_user_id`, `first_marked_at`) — no `edge_type` column. Apply migration on prod Supabase (`etboiirlkvsrlfgwwsaj`) before relying on the view; app falls back to edges query that still omits kind from the JSON response.
+SQL contract: view `esi_social_followers_public` (`profile_user_id`, `follower_user_id`, `first_marked_at`) has no `edge_type` column. Apply migration `20260723120000_esi_social_followers_include_following.sql` on prod Supabase (`etboiirlkvsrlfgwwsaj`) so the view includes `following`; until then the app falls back to an edges query that still omits kind from the JSON response.
 
 ### 3.7 Relationship-aware feed matrix
 
@@ -369,8 +369,8 @@ Instagram Content Publishing API can publish **feed/reels** for **Business/Creat
 ### Migrations
 
 1. Apply `esi_moment_process_stamps` + `esi_moment_process_options` (+ RLS) on **test** then **main** Supabase before relying on Process tab in prod.
-2. Apply `esi_social_followers_public` view (+ followers index) on **test** then **main** before relying on the followers view path (app has edges fallback).
-3. Prod project reminder: `etboiirlkvsrlfgwwsaj` — run SQL manually if CI does not auto-apply (see `docs/supabase-migrations-before-release.md`).
+2. Apply `esi_social_followers_public` view (+ followers index), including `20260723120000_esi_social_followers_include_following.sql` so Follow edges count, on **test** then **main** before relying on the followers view path (app has edges fallback that also includes `following`).
+3. Prod project reminder: `etboiirlkvsrlfgwwsaj`. Run SQL manually if CI does not auto-apply (see `docs/supabase-migrations-before-release.md`).
 
 ### Compatibility
 
