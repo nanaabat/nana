@@ -5,7 +5,7 @@ import Link from "next/link";
 const APPS = [
   { href: "/studio", label: "Chronicle", blurb: "Time machine for your design work." },
   { href: "/projects", label: "Vault", blurb: "Linked project vaults and archives." },
-  { href: "/dashboard", label: "Portfolio", blurb: "Your public chronicle feed." },
+  { href: "/dashboard", label: "II.I", blurb: "Your public chronicle feed." },
   { href: "/echo", label: "OOO models", blurb: "Echo and CAD connect." },
 ] as const;
 

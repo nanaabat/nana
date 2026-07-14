@@ -133,7 +133,7 @@ function activeFromPath(pathname: string | null): Ii1NavId | null {
 const MENU_LINKS = [
   { href: "/explore/phone", label: "iPhone preview" },
   { href: "/explore/discover", label: "Discover" },
-  { href: "/dashboard", label: "Portfolio feed" },
+  { href: "/dashboard", label: "II.I feed" },
   { href: "/studio", label: "Time machine" },
   { href: "/account/profile", label: "Account settings" },
   { href: "/account/plan", label: "Plan" },

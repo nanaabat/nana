@@ -889,6 +889,75 @@
   gap: 0.5rem;
 }
 
+.esi-chronicle-vaults {
+  margin-bottom: 1rem;
+}
+
+.esi-chronicle-vaults__label {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-chronicle-vaults__hint {
+  margin: 0 0 0.65rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+}
+
+.esi-chronicle-vaults__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.esi-chronicle-vaults__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.esi-chronicle-vaults__title {
+  color: var(--esi-text);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+
+.esi-chronicle-vaults__title:hover {
+  text-decoration: underline;
+}
+
+.esi-chronicle-vaults__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.esi-chronicle-vaults__link {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--esi-accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.esi-chronicle-vaults__link:hover {
+  color: var(--esi-text);
+}
+
 .esi-echo-card__setup {
   margin-top: 0.5rem;
   padding-top: 0.75rem;
