@@ -136,6 +136,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
       projectId: moment.projectId,
       projectTitle: moment.projectTitle,
       viewerRelation: moment.viewerRelation,
+      viewerFollowing: moment.viewerFollowing,
       feedLens: moment.feedLens,
       repostOf: moment.repostOfTargetId
         ? {
@@ -159,6 +160,7 @@ export function momentToIi1Post(moment: PortfolioFeedMoment): Ii1Post | null {
     projectId: moment.projectId,
     projectTitle: moment.projectTitle,
     viewerRelation: moment.viewerRelation,
+    viewerFollowing: moment.viewerFollowing,
     feedLens: moment.feedLens,
     repostOf: moment.repostOfTargetId
       ? {

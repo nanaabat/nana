@@ -74,6 +74,7 @@ export function orderFeedByViewerRelation<T extends { author?: { handle?: string
 
 export type ShapedExploreItem = ExploreFeedItem & {
   viewerRelation: ViewerAuthorRelation;
+  viewerFollowing?: boolean;
   feedLens?: "counterview" | "devoted" | "circle" | null;
 };
 
@@ -81,6 +82,7 @@ export type ShapedExploreItem = ExploreFeedItem & {
 export function shapeExploreFeedForViewer(
   items: ExploreFeedItem[],
   relationsByHandle: RelationMap,
+  followingByHandle?: Map<string, boolean>,
 ): ShapedExploreItem[] {
   const annotated: ShapedExploreItem[] = items.map((item) => {
     const key = item.author.handle.toLowerCase();
@@ -88,6 +90,7 @@ export function shapeExploreFeedForViewer(
     return {
       ...item,
       viewerRelation,
+      viewerFollowing: followingByHandle?.get(key) ?? viewerRelation === "following",
       feedLens:
         viewerRelation === "hater"
           ? "counterview"

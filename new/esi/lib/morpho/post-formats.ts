@@ -57,6 +57,8 @@ export type Ii1Post = {
   pdfTitle?: string;
   /** Viewer↔author relationship for relationship-aware Explore feed. */
   viewerRelation?: Ii1ViewerRelation;
+  /** True when viewer has a following edge (independent of stance). */
+  viewerFollowing?: boolean;
   feedLens?: "counterview" | "devoted" | "circle" | null;
   /** When set, this card is a reshare of another public moment. */
   repostOf?: {

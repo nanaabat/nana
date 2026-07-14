@@ -15,22 +15,24 @@ type Props = {
   handle: string;
   counts: SocialCounts;
   isOwner?: boolean;
-  /** Viewer's current edges toward this profile (non-owner). */
+  /** Viewer's stance toward this profile (non-owner). Follow lives beside @handle. */
   viewerFollowing?: boolean;
   viewerStance?: SocialStanceType | null;
   canRelate?: boolean;
+  onFollowingChange?: (following: boolean) => void;
+  onCountsChange?: (counts: SocialCounts) => void;
 };
 
 export function Ii1SocialGraph({
   handle,
   counts: initialCounts,
   isOwner = false,
-  viewerFollowing = false,
   viewerStance = null,
   canRelate = false,
+  onFollowingChange,
+  onCountsChange,
 }: Props) {
   const [counts, setCounts] = useState(initialCounts);
-  const [following, setFollowing] = useState(viewerFollowing);
   const [stance, setStance] = useState<SocialStanceType | null>(viewerStance);
   const [panel, setPanel] = useState<Panel>(null);
   const [followingUsers, setFollowingUsers] = useState<FollowingUser[] | null>(null);
@@ -41,12 +43,12 @@ export function Ii1SocialGraph({
 
   useEffect(() => {
     setCounts(initialCounts);
+    setFollowerUsers(null);
   }, [initialCounts]);
 
   useEffect(() => {
-    setFollowing(viewerFollowing);
     setStance(viewerStance);
-  }, [viewerFollowing, viewerStance]);
+  }, [viewerStance]);
 
   async function openFollowing() {
     setPanel("following");
@@ -91,11 +93,11 @@ export function Ii1SocialGraph({
   function openPrivateCount(kind: "friends" | "haters" | "lovers") {
     setPanel("private");
     setMsg(
-      `${kind[0]!.toUpperCase()}${kind.slice(1)} are private — only the count is visible.`,
+      `${kind[0]!.toUpperCase()}${kind.slice(1)} are private. Only the count is visible.`,
     );
   }
 
-  async function setEdge(edgeType: "following" | SocialStanceType, on: boolean) {
+  async function setEdge(edgeType: SocialStanceType, on: boolean) {
     if (!canRelate || isOwner) return;
     setBusy(edgeType);
     setMsg(null);
@@ -112,7 +114,8 @@ export function Ii1SocialGraph({
         return;
       }
       if (!res.ok) throw new Error(data?.message || "Could not update");
-      setFollowing(Boolean(data.following));
+      const nextFollowing = Boolean(data.following);
+      onFollowingChange?.(nextFollowing);
       setStance((data.stance as SocialStanceType | null) ?? null);
       setFollowerUsers(null);
 
@@ -121,7 +124,9 @@ export function Ii1SocialGraph({
       });
       const countsData = await countsRes.json().catch(() => ({}));
       if (countsRes.ok && countsData.counts) {
-        setCounts(countsData.counts as SocialCounts);
+        const next = countsData.counts as SocialCounts;
+        setCounts(next);
+        onCountsChange?.(next);
       }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Could not update relationship");
@@ -151,15 +156,7 @@ export function Ii1SocialGraph({
       </div>
 
       {!isOwner && canRelate ? (
-        <div className="ii1-social__actions" aria-label="Your relationship">
-          <button
-            type="button"
-            className={`ii1-profile__btn${following ? " is-on" : ""}`}
-            disabled={busy != null}
-            onClick={() => void setEdge("following", !following)}
-          >
-            {following ? "Following" : "Follow"}
-          </button>
+        <div className="ii1-social__actions" aria-label="Your stance">
           <button
             type="button"
             className={`ii1-profile__btn${stance === "friend" ? " is-on" : ""}`}
@@ -195,7 +192,9 @@ export function Ii1SocialGraph({
               Close
             </button>
           </header>
-          <p className="ii1-social__hint">People who marked this profile — roles stay private.</p>
+          <p className="ii1-social__hint">
+            People who follow or marked this profile. Roles stay private.
+          </p>
           {loadingList ? (
             <p className="ii1-social__hint">Loading…</p>
           ) : followerUsers && followerUsers.length > 0 ? (
