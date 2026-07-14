@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
@@ -61,61 +62,6 @@ export type Ii1ProfileViewProps = {
   /** Viewer is authenticated (messages tab). */
   viewerSignedIn?: boolean;
 };
-
-function FollowProfileAction({
-  handle,
-  initialFollowing,
-  demo = false,
-}: {
-  handle: string;
-  initialFollowing: boolean;
-  demo?: boolean;
-}) {
-  const [following, setFollowing] = useState(initialFollowing);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    setFollowing(initialFollowing);
-  }, [initialFollowing, handle]);
-
-  async function toggle() {
-    if (demo) {
-      setFollowing((v) => !v);
-      return;
-    }
-    setBusy(true);
-    try {
-      const res = await fetch("/api/social/edge", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ handle, edgeType: "following", on: !following }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { following?: boolean; message?: string };
-      if (res.status === 401) {
-        window.location.href = `/login?next=/u/${encodeURIComponent(handle)}`;
-        return;
-      }
-      if (!res.ok) throw new Error(data.message || "Could not update follow");
-      setFollowing(Boolean(data.following));
-    } catch {
-      /* keep prior state */
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      className={`ii1-profile__btn ii1-profile__btn--primary${following ? " is-on" : ""}`}
-      disabled={busy}
-      onClick={() => void toggle()}
-    >
-      {following ? "Following" : "Follow"}
-    </button>
-  );
-}
 
 function Heatmap({
   contributions,
@@ -206,6 +152,8 @@ export function Ii1ProfileView({
   const [repostedIds, setRepostedIds] = useState<Set<string>>(() => new Set());
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [liveCounts, setLiveCounts] = useState(socialCounts);
+  const [liveFollowing, setLiveFollowing] = useState(viewerFollowing);
 
   const yearOptions = useMemo(() => {
     if (demo) return pulseYearOptions();
@@ -221,6 +169,14 @@ export function Ii1ProfileView({
   useEffect(() => {
     setPrivateProfile(initialPrivate);
   }, [initialPrivate]);
+
+  useEffect(() => {
+    setLiveCounts(socialCounts);
+  }, [socialCounts]);
+
+  useEffect(() => {
+    setLiveFollowing(viewerFollowing);
+  }, [viewerFollowing]);
 
   useEffect(() => {
     if (!yearOptions.includes(year)) setYear(yearOptions[0] ?? year);
@@ -264,10 +220,10 @@ export function Ii1ProfileView({
       isOwner || demo
         ? ("none" as const)
         : resolveViewerAuthorRelation({
-            following: viewerFollowing,
+            following: liveFollowing,
             stance: viewerStance,
           }),
-    [isOwner, demo, viewerFollowing, viewerStance],
+    [isOwner, demo, liveFollowing, viewerStance],
   );
 
   const showProcessTab = demo || profileProcessTabVisible(viewerRelation, isOwner);
@@ -888,7 +844,21 @@ export function Ii1ProfileView({
           ) : (
             <>
               <h1 className="ii1-profile__name">{profile.displayName}</h1>
-              <p className="ii1-profile__handle">@{profile.handle}</p>
+              <div className="ii1-profile__handle-row">
+                <p className="ii1-profile__handle">@{profile.handle}</p>
+                {!isOwner && profile.handle ? (
+                  <FollowHandleButton
+                    handle={profile.handle}
+                    initialFollowing={liveFollowing}
+                    variant="inline"
+                    demo={demo}
+                    signedIn={canRelate || demo || viewerSignedIn}
+                    loginNext={`/u/${profile.handle}`}
+                    onFollowingChange={setLiveFollowing}
+                    onCountsChange={setLiveCounts}
+                  />
+                ) : null}
+              </div>
               <p className="ii1-profile__tagline">{profile.tagline}</p>
               <p className="ii1-profile__bio">{profile.bio}</p>
               <div className="ii1-profile__stats">
@@ -908,12 +878,14 @@ export function Ii1ProfileView({
                   counts={
                     demo
                       ? { friends: 12, haters: 3, lovers: 8, followers: 23, following: 24 }
-                      : socialCounts
+                      : liveCounts
                   }
                   isOwner={isOwner}
-                  viewerFollowing={viewerFollowing}
+                  viewerFollowing={liveFollowing}
                   viewerStance={viewerStance}
                   canRelate={canRelate || demo}
+                  onFollowingChange={setLiveFollowing}
+                  onCountsChange={setLiveCounts}
                 />
               ) : null}
               <div className="ii1-profile__actions">
@@ -940,20 +912,6 @@ export function Ii1ProfileView({
                   </>
                 ) : (
                   <>
-                    {canRelate || demo ? (
-                      <FollowProfileAction
-                        handle={profile.handle}
-                        initialFollowing={viewerFollowing}
-                        demo={demo}
-                      />
-                    ) : viewerSignedIn ? null : (
-                      <Link
-                        href={`/login?next=/u/${encodeURIComponent(profile.handle)}`}
-                        className="ii1-profile__btn ii1-profile__btn--primary"
-                      >
-                        Follow
-                      </Link>
-                    )}
                     <button
                       type="button"
                       className="ii1-profile__btn ii1-profile__btn--primary"

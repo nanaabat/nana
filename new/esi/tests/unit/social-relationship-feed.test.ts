@@ -11,6 +11,7 @@ import {
 import type { ExploreFeedItem } from "@/lib/portfolio/explore-feed";
 import type { Ii1Post } from "@/lib/morpho/post-formats";
 import {
+  FOLLOWER_EDGE_TYPES,
   FOLLOWER_STANCE_TYPES,
   isSocialEdgeType,
   PRIVATE_MEMBER_LIST_TYPES,
@@ -123,9 +124,10 @@ describe("social relationship feed", () => {
     expect(profileProcessTabVisible("none", true)).toBe(true);
   });
 
-  it("keeps friends/haters/lovers member lists private; followers aggregate stances", () => {
+  it("keeps friends/haters/lovers member lists private; followers include following + stance", () => {
     expect(PRIVATE_MEMBER_LIST_TYPES).toEqual(["friend", "hater", "lover"]);
     expect([...FOLLOWER_STANCE_TYPES]).toEqual(["friend", "hater", "lover"]);
+    expect([...FOLLOWER_EDGE_TYPES]).toEqual(["following", "friend", "hater", "lover"]);
     expect(isSocialEdgeType("following")).toBe(true);
     expect(isSocialEdgeType("block")).toBe(false);
   });
