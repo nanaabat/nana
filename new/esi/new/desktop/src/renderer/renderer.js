@@ -28,9 +28,6 @@ const LS_GEN_TRAY = "esi_desktop_gen_tray";
 const LS_GEN_COMPLETION_SOUND = "esi_desktop_gen_completion_sound";
 /** Agent settings (full JSON blob). */
 const LS_AGENT_PREFS = "esi_desktop_agent_prefs";
-const LS_MODEL_PREFS = "esi_desktop_model_prefs";
-/** v2: OOO lens toggles only (was LLM placeholder list). */
-const LS_OOO_LENS_PREFS = "esi_desktop_ooo_lens_prefs";
 const LS_TAB_PREFS = "esi_desktop_tab_prefs";
 /** Rules / skills UI: filter pill (all | user | esi). */
 const LS_DESKTOP_RSS_FILTER = "esi_desktop_rss_filter";
@@ -51,22 +48,6 @@ const PUSH_HISTORY_CAP = 80;
 /** Hosted Esi web app docs entry (Next `app/docs`; welcome is the default landing). */
 const ESI_WEB_DOCS_PATH = "/docs/get-started/welcome";
 
-/** Shipped OOO tiers exposed in the desktop picker (API may still store other codenames from older clients). */
-const OOO_TAB_VALUES = new Set(["auto", "none", "echo"]);
-
-/** Picker + Chronicle labels (echo → OOO-ECHO-1). */
-const OOO_PICKER_META = {
-  auto: { main: "Auto", sub: "Efficiency" },
-  echo: { main: "OOO-ECHO-1", sub: "Current release" },
-  none: { main: "None", sub: "No OOO tag" },
-};
-
-const OOO_COMMIT_LIST_LABEL = {
-  auto: "Auto",
-  none: "None",
-  echo: "OOO-ECHO-1",
-};
-
 function syncIntentComposerChrome() {
   const body = $("composerBody");
   const intent = $("composerIntent");
@@ -79,7 +60,7 @@ function syncIntentComposerChrome() {
   }
 }
 
-/** Labels for the Cursor-style intent dropdown (matches OOO panel chrome). */
+/** Labels for the intent dropdown. */
 const INTENT_PICKER_META = {
   commit: { main: "Commit", sub: "Vault timeline note" },
   ask: { main: "Ask", sub: "Question-first" },
@@ -150,18 +131,69 @@ function bindComposerIntentPicker() {
   });
 }
 
+const LS_HOST_MODEL_ID = "esi_ooo_host_model_id";
+
+/** Active OOO product host model (Echo / ORWD / Mist / Inum combos). */
+let oooHostModelsState = {
+  models: [],
+  activeId: "echo",
+  capabilities: {},
+  versions: null,
+};
+
+const OOO_CAP_DEFAULT = {
+  echo_capture: false,
+  echo_chronicle: false,
+  orwd_explore: false,
+  orwd_suggest: false,
+  orwd_brief: false,
+  mist_collab: false,
+  inum_multihost: false,
+};
+
+function readLocalHostModelId() {
+  try {
+    return localStorage.getItem(LS_HOST_MODEL_ID) || null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalHostModelId(id) {
+  try {
+    localStorage.setItem(LS_HOST_MODEL_ID, id);
+  } catch {
+    /* ignore */
+  }
+}
+
+function activeOooHostModel() {
+  return (
+    oooHostModelsState.models.find((m) => m.id === oooHostModelsState.activeId) ||
+    oooHostModelsState.models.find((m) => m.entitled) ||
+    null
+  );
+}
+
 function syncOooPickerFromSelect() {
-  const sel = $("oooVersion");
   const label = $("oooVersionTriggerLabel");
-  if (!sel) return;
-  const v = sel.value || "auto";
-  const meta = OOO_PICKER_META[v];
-  if (label) label.textContent = meta?.main ?? v;
+  const active = activeOooHostModel();
+  if (label) {
+    label.textContent = active
+      ? `${active.label}${active.tag ? ` ${active.tag}` : ""}`
+      : oooHostModelsState.activeId || "OOO models";
+  }
   document.querySelectorAll("#oooModelsList .ooo-models-row").forEach((row) => {
-    const on = row.dataset.value === v;
+    const on = row.dataset.value === oooHostModelsState.activeId;
     row.classList.toggle("is-selected", on);
     row.setAttribute("aria-selected", on ? "true" : "false");
   });
+  const sel = $("oooVersion");
+  if (sel) {
+    // Legacy commit form field: map active caps → echo | auto
+    const caps = oooHostModelsState.capabilities || {};
+    sel.value = caps.echo_capture || caps.echo_chronicle ? "echo" : "auto";
+  }
 }
 
 function closeOooModelsPanel() {
@@ -187,9 +219,185 @@ function openOooModelsPanel() {
 function filterOooModelsRows(q) {
   const low = String(q || "").trim().toLowerCase();
   document.querySelectorAll("#oooModelsList .ooo-models-row").forEach((row) => {
-    const text = (row.textContent || "").toLowerCase();
+    const text = (row.getAttribute("data-search") || row.textContent || "").toLowerCase();
     row.classList.toggle("hidden", Boolean(low) && !text.includes(low));
   });
+}
+
+function renderOooModelsList() {
+  const list = $("oooModelsList");
+  const sel = $("oooVersion");
+  if (!list) return;
+  list.innerHTML = "";
+  if (sel) {
+    sel.innerHTML = "";
+    sel.appendChild(new Option("Auto", "auto"));
+    sel.appendChild(new Option("Echo", "echo"));
+    sel.appendChild(new Option("None", "none"));
+  }
+  const models = oooHostModelsState.models.filter((m) => m.entitled);
+  if (models.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "ooo-models-panel-hint";
+    empty.textContent = "Sign in to load OOO models.";
+    list.appendChild(empty);
+    return;
+  }
+  for (const m of models) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ooo-models-row";
+    btn.setAttribute("role", "option");
+    btn.dataset.value = m.id;
+    btn.setAttribute(
+      "data-search",
+      `${m.id} ${m.label} ${m.tag || ""} ${m.description || ""} ${m.search_text || ""}`,
+    );
+    btn.innerHTML = `
+      <span class="ooo-models-row-main">${escapeHtml(m.label)}</span>
+      <span class="ooo-models-row-sub">${escapeHtml(m.tag || m.size || "")}</span>
+      <span class="ooo-models-check" aria-hidden="true">✓</span>
+    `;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      void selectOooHostModel(m.id);
+      closeOooModelsPanel();
+    });
+    list.appendChild(btn);
+  }
+  syncOooPickerFromSelect();
+}
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function applyOooHostModelCapabilities() {
+  const caps = { ...OOO_CAP_DEFAULT, ...(oooHostModelsState.capabilities || {}) };
+  document.body.dataset.oooEcho = caps.echo_capture || caps.echo_chronicle ? "1" : "0";
+  document.body.dataset.oooOrwd = caps.orwd_explore || caps.orwd_suggest ? "1" : "0";
+  document.body.dataset.oooMist = caps.mist_collab ? "1" : "0";
+  document.body.dataset.oooInum = caps.inum_multihost ? "1" : "0";
+  document.body.classList.toggle("ooo-cap-echo", Boolean(caps.echo_capture || caps.echo_chronicle));
+  document.body.classList.toggle("ooo-cap-orwd", Boolean(caps.orwd_explore || caps.orwd_suggest));
+  document.body.classList.toggle("ooo-cap-mist", Boolean(caps.mist_collab));
+  document.body.classList.toggle("ooo-cap-inum", Boolean(caps.inum_multihost));
+  const hint = $("oooModelsActiveHint");
+  if (hint) {
+    const on = Object.entries(caps)
+      .filter(([, v]) => v)
+      .map(([k]) => k.replace(/_/g, " "));
+    hint.textContent = on.length ? `Active: ${on.join(", ")}` : "";
+  }
+}
+
+async function selectOooHostModel(modelId) {
+  const m = oooHostModelsState.models.find((x) => x.id === modelId && x.entitled);
+  if (!m) return;
+  oooHostModelsState.activeId = m.id;
+  oooHostModelsState.capabilities = m.capabilities || {};
+  writeLocalHostModelId(m.id);
+  applyOooHostModelCapabilities();
+  syncOooPickerFromSelect();
+  renderDesktopSettingsHostModels();
+  try {
+    await apiFetch("/api/ooo/host-model", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model_id: m.id }),
+    });
+  } catch {
+    /* local still wins */
+  }
+  try {
+    await window.esiDesktopApi?.writeHostModelPref?.({ model_id: m.id });
+  } catch {
+    /* Rhino sync best-effort */
+  }
+  saveDomToActiveTab();
+}
+
+async function loadOooHostModelsFromSession() {
+  if (!state.token) return;
+  try {
+    const local =
+      readLocalHostModelId() ||
+      (await window.esiDesktopApi?.readHostModelPref?.())?.model_id ||
+      null;
+    const headers = {};
+    if (local) headers["x-ooo-host-model"] = local;
+    const res = await apiFetch("/api/ooo/session", { method: "GET", headers });
+    if (!res?.ok) return;
+    const data = await res.json();
+    const list = Array.isArray(data.host_models) ? data.host_models : [];
+    oooHostModelsState.models = list;
+    oooHostModelsState.versions = data.versions || null;
+    const pick =
+      (local && list.find((m) => m.id === local && m.entitled)?.id) ||
+      data.active_host_model_id ||
+      data.default_host_model_id ||
+      list.find((m) => m.entitled)?.id ||
+      "echo";
+    const active = list.find((m) => m.id === pick) || list.find((m) => m.entitled);
+    oooHostModelsState.activeId = active?.id || pick;
+    oooHostModelsState.capabilities = active?.capabilities || data.capabilities || {};
+    writeLocalHostModelId(oooHostModelsState.activeId);
+    try {
+      await window.esiDesktopApi?.writeHostModelPref?.({ model_id: oooHostModelsState.activeId });
+    } catch {
+      /* Rhino sync best-effort */
+    }
+    renderOooModelsList();
+    applyOooHostModelCapabilities();
+    renderDesktopSettingsHostModels();
+    const footer = $("oooModelsPanelFooter");
+    if (footer && data.versions?.ooo_protocol) {
+      footer.textContent = `OOO ${data.versions.ooo_protocol}`;
+    }
+  } catch (e) {
+    console.warn("[ooo host models]", e);
+  }
+}
+
+function renderDesktopSettingsHostModels() {
+  const mount = $("desktopModelsList");
+  if (!mount) return;
+  mount.innerHTML = "";
+  const models = oooHostModelsState.models;
+  if (!models.length) {
+    mount.innerHTML = `<p class="esi-settings-gen-row-desc">Sign in to load Echo / ORWD / Mist / Inum combos.</p>`;
+    return;
+  }
+  for (const m of models) {
+    const row = document.createElement("div");
+    row.className = "esi-settings-models-row" + (m.entitled ? "" : " is-locked");
+    row.setAttribute(
+      "data-model-search",
+      `${m.id} ${m.label} ${m.tag || ""} ${m.description || ""}`,
+    );
+    const checked = m.id === oooHostModelsState.activeId;
+    row.innerHTML = `
+      <span class="esi-settings-models-name">${escapeHtml(m.label)}</span>
+      <span class="esi-settings-gen-row-desc" style="flex:1">${escapeHtml(m.tag || "")}${
+        m.entitled ? "" : " · Locked"
+      }</span>
+      <label class="esi-settings-switch" title="${escapeHtml(m.description || m.label)}">
+        <input type="radio" name="desktopHostModel" value="${escapeHtml(m.id)}" ${
+          checked ? "checked" : ""
+        } ${m.entitled ? "" : "disabled"} />
+        <span class="esi-settings-switch-ui"></span>
+      </label>
+    `;
+    const input = row.querySelector("input");
+    input?.addEventListener("change", () => {
+      if (input.checked && m.entitled) void selectOooHostModel(m.id);
+    });
+    mount.appendChild(row);
+  }
 }
 
 function bindOooModelsPicker() {
@@ -217,19 +425,14 @@ function bindOooModelsPicker() {
   });
 
   search?.addEventListener("input", () => filterOooModelsRows(search.value));
-
-  panel.querySelectorAll(".ooo-models-row").forEach((row) => {
-    row.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const val = row.dataset.value;
-      if (!val) return;
-      const sel = $("oooVersion");
-      if (sel) {
-        sel.value = val;
-        sel.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      syncOooPickerFromSelect();
-      closeOooModelsPanel();
+  $("desktopModelsRefreshBtn")?.addEventListener("click", () => {
+    void loadOooHostModelsFromSession();
+  });
+  $("desktopModelsSearch")?.addEventListener("input", () => {
+    const q = ($("desktopModelsSearch").value || "").trim().toLowerCase();
+    document.querySelectorAll("#desktopModelsList .esi-settings-models-row").forEach((row) => {
+      const text = (row.getAttribute("data-model-search") || "").toLowerCase();
+      row.style.display = !q || text.includes(q) ? "" : "none";
     });
   });
 }
@@ -1679,6 +1882,10 @@ async function apiFetch(path, init = {}) {
   const callWithCurrentToken = () => {
     const headers = { ...(init.headers || {}) };
     if (state.token) headers.Authorization = `Bearer ${state.token}`;
+    const hid = oooHostModelsState.activeId || readLocalHostModelId();
+    if (hid && !headers["x-ooo-host-model"] && !headers["X-Ooo-Host-Model"]) {
+      headers["x-ooo-host-model"] = hid;
+    }
     return fetch(url, { ...init, headers });
   };
   let res = await callWithCurrentToken();
@@ -8255,6 +8462,7 @@ async function handleStartSignIn() {
     await refreshProjectList();
     updateAccountChrome();
     signInStatus.textContent = "";
+    void loadOooHostModelsFromSession();
     if (centerStage.active === "project" && centerStage.activeProjectId) {
       renderCenterStage();
     }
@@ -10889,83 +11097,11 @@ function initDesktopAgentSettings() {
   }
 }
 
-/** OOO vault timeline lens IDs (desktop settings UI); not LLM model IDs. */
-const DESKTOP_MODEL_IDS = ["ooo_moment", "ooo_echo", "ooo_trace", "ooo_snapshot", "ooo_chronicle"];
-
-const DEFAULT_MODEL_PREFS = {
-  ooo_moment: true,
-  ooo_echo: true,
-  ooo_trace: true,
-  ooo_snapshot: false,
-  ooo_chronicle: false,
-};
-
-function loadModelPrefs() {
-  try {
-    const raw =
-      localStorage.getItem(LS_OOO_LENS_PREFS) || localStorage.getItem(LS_MODEL_PREFS);
-    if (!raw) return { ...DEFAULT_MODEL_PREFS };
-    const j = JSON.parse(raw);
-    if (!j || typeof j !== "object") return { ...DEFAULT_MODEL_PREFS };
-    const next = { ...DEFAULT_MODEL_PREFS };
-    DESKTOP_MODEL_IDS.forEach((id) => {
-      if (typeof j[id] === "boolean") next[id] = j[id];
-    });
-    return next;
-  } catch {
-    return { ...DEFAULT_MODEL_PREFS };
-  }
-}
-
-function saveModelPrefs(p) {
-  try {
-    const slim = {};
-    DESKTOP_MODEL_IDS.forEach((id) => {
-      if (typeof p[id] === "boolean") slim[id] = p[id];
-    });
-    localStorage.setItem(LS_OOO_LENS_PREFS, JSON.stringify(slim));
-  } catch {
-    /* ignore */
-  }
-}
-
-function applyModelPrefsToDom(prefs) {
-  DESKTOP_MODEL_IDS.forEach((id) => {
-    const el = document.querySelector(`#desktopModelsList .desktop-model-toggle[data-model-id="${id}"]`);
-    if (el) el.checked = Boolean(prefs[id]);
-  });
-}
-
-function collectModelPrefsFromDom() {
-  const out = { ...DEFAULT_MODEL_PREFS };
-  DESKTOP_MODEL_IDS.forEach((id) => {
-    const el = document.querySelector(`#desktopModelsList .desktop-model-toggle[data-model-id="${id}"]`);
-    if (el) out[id] = Boolean(el.checked);
-  });
-  return out;
-}
-
-function filterDesktopModelsList() {
-  const q = String($("desktopModelsSearch")?.value || "").trim().toLowerCase();
-  document.querySelectorAll("#desktopModelsList .esi-settings-models-row").forEach((row) => {
-    const hay = String(row.dataset.modelSearch || "").toLowerCase();
-    row.classList.toggle("hidden-by-search", Boolean(q) && !hay.includes(q));
-  });
-}
-
+/** OOO host models settings — product presets from /api/ooo/session (not timeline lenses). */
 function initDesktopModelsSettings() {
   if (!$("desktopModelsList")) return;
-  applyModelPrefsToDom(loadModelPrefs());
-  filterDesktopModelsList();
-  $("desktopModelsList")?.querySelectorAll(".desktop-model-toggle").forEach((el) => {
-    el.addEventListener("change", () => saveModelPrefs(collectModelPrefsFromDom()));
-  });
-  $("desktopModelsSearch")?.addEventListener("input", filterDesktopModelsList);
-  $("desktopModelsRefreshBtn")?.addEventListener("click", () => {
-    applyModelPrefsToDom(loadModelPrefs());
-    filterDesktopModelsList();
-  });
-  $("desktopModelsViewAll")?.addEventListener("click", () => void openProjectOnWeb("/docs/help#ooo-models"));
+  renderDesktopSettingsHostModels();
+  $("desktopModelsViewAll")?.addEventListener("click", () => void openProjectOnWeb("/models"));
   $("desktopModelsApiKeysOpen")?.addEventListener("click", () => void openProjectOnWeb("/settings"));
 }
 
@@ -13309,6 +13445,7 @@ void (async () => {
   await refreshWebProfile();
   updateAccountChrome();
   await refreshProjectList();
+  await loadOooHostModelsFromSession();
   startProjectsSyncLoop();
 startFolderSyncLoop();
   await refreshOpenWebTooltips();

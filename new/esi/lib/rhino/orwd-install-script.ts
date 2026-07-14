@@ -1,6 +1,6 @@
 /**
  * ORWD Setup — separate from Echo Setup.
- * Requires Echo installed; refreshes plugin + writes ~/.esi/orwd-setup.json + OOO_FORWARD=1.
+ * Recommends Echo for warm memory; does not hard-require Echo to enable ORWD.
  */
 
 import { ORWD_SETUP_VERSION } from "@/lib/rhino/orwd-setup-version";
@@ -96,12 +96,12 @@ function Test-EchoPluginInstalled([string]$Major) {
 }
 
 $echoOk = (Test-EchoPluginInstalled "8") -or (Test-EchoPluginInstalled "7")
-if (-not $echoOk) {
-  Write-Host "  Echo is not installed in Rhino - run EchoSetup first from $AppUrl/echo" -ForegroundColor Red
-  exit 1
+if ($echoOk) {
+  Write-Host "  [OK] Echo detected - warm memory available" -ForegroundColor Green
+} else {
+  Write-Host "  Echo not on this PC yet - ORWD still enables. Cold-start suggest until Echo Connect." -ForegroundColor Yellow
+  Write-Host "  Optional later: EchoSetup from $AppUrl/echo for chronicle memory." -ForegroundColor DarkGray
 }
-
-Write-Host "  [OK] Echo prerequisite met" -ForegroundColor Green
 
 $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
 if ($rhinoProc) {
@@ -141,12 +141,15 @@ foreach ($Major in @("8", "7")) {
   reg add "$base\\CommandList" /v OooConnect /t REG_SZ /d "OooConnect" /f 2>$null | Out-Null
   reg add "$base\\CommandList" /v OooNewExplore /t REG_SZ /d "OooNewExplore" /f 2>$null | Out-Null
   reg add "$base\\CommandList" /v OooReturnToMain /t REG_SZ /d "OooReturnToMain" /f 2>$null | Out-Null
+  reg add "$base\\CommandList" /v OooSelectHostModel /t REG_SZ /d "OooSelectHostModel" /f 2>$null | Out-Null
 }
 
 try {
-  [Environment]::SetEnvironmentVariable("OOO_MVP1B", "1", "User")
-  $env:OOO_MVP1B = "1"
-  Write-Host "  [OK] Echo backward travel enabled (OOO_MVP1B=1 - bundled with ORWD)" -ForegroundColor Green
+  if ($echoOk) {
+    [Environment]::SetEnvironmentVariable("OOO_MVP1B", "1", "User")
+    $env:OOO_MVP1B = "1"
+    Write-Host "  [OK] Echo Land enabled (OOO_MVP1B=1)" -ForegroundColor Green
+  }
 } catch {}
 
 try {
@@ -159,7 +162,8 @@ $orwdConfig = @{
   setup_model_id = "orwd-setup-r0"
   setup_version = $OrwdSetupVersion
   bundle_id = "OOO-ORWD-r0"
-  requires_echo = $true
+  requires_echo = $false
+  recommends_echo = $true
   engine_profile_id = "OOO-ORWD-r0"
   enabled_at = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
   app_url = $AppUrl
@@ -174,7 +178,7 @@ $legacyPath = Join-Path $esiDir "forward-setup.json"
 if (Test-Path $legacyPath) { Remove-Item -LiteralPath $legacyPath -Force -ErrorAction SilentlyContinue }
 
 Write-Host ""
-Write-Host "  ORWD enabled! Open Rhino, OooConnect, then New explore in History panel." -ForegroundColor Green
+Write-Host "  ORWD enabled. Open Rhino, OooConnect, pick an OOO model, then New explore." -ForegroundColor Green
 Write-Host ""
 `;
 }

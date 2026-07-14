@@ -1,7 +1,7 @@
 /** Bump when ORWDSetup auth / explore-enable behavior changes. */
-export const ORWD_SETUP_VERSION = "1.0.1";
+export const ORWD_SETUP_VERSION = "1.0.2";
 
-export const ORWD_SETUP_INSTALL_METHOD = "echo-prerequisite" as const;
+export const ORWD_SETUP_INSTALL_METHOD = "orwd-optional-echo" as const;
 
 /** e.g. ORWDSetup-v1.0.0-rh8.cmd */
 export function orwdSetupFilename(rhinoVersion: "7" | "8"): string {
@@ -12,7 +12,8 @@ export function orwdSetupVersionPayload() {
   return {
     version: ORWD_SETUP_VERSION,
     install_method: ORWD_SETUP_INSTALL_METHOD,
-    prerequisite: "EchoSetup",
+    requires_echo: false,
+    recommends: "EchoSetup",
     filenames: {
       rhino8: orwdSetupFilename("8"),
       rhino7: orwdSetupFilename("7"),

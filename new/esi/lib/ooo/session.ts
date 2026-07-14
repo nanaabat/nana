@@ -65,7 +65,7 @@ export type OooSessionPayload = {
   default_engine_profile_id: string;
   /** Product SKUs this account may use (echo | orwd | mist | inum). */
   entitled_products: OooProductSku[];
-  /** Capability claims for API + host gating. */
+  /** Capability claims for the *active* host model. */
   capabilities: OooCapabilities;
   /**
    * Host plugin model presets (Echo / ORWD / Mist / Echo+ORWD / All).
@@ -73,6 +73,8 @@ export type OooSessionPayload = {
    */
   host_models: OooHostModel[];
   default_host_model_id: OooHostModelId;
+  /** Currently selected product host model (preference or default). */
+  active_host_model_id: OooHostModelId;
   /** OOO protocol + product model marketing versions (Echo 1.5, …). */
   versions: OooVersionBundle;
   /** Vault anchor hint for Rhino / desktop. */
@@ -106,7 +108,8 @@ export function resolveOooCoreEndpoint(): string {
 
 export async function buildOooSessionPayload(
   userId: string | null,
-  email?: string | null
+  email?: string | null,
+  preferredHostModelId?: string | null,
 ): Promise<OooSessionPayload> {
   const entitlements = await getEffectiveOOOEntitlements(userId);
   const manifest = buildOOOEngineManifest();
@@ -116,7 +119,11 @@ export async function buildOooSessionPayload(
   const entitled_products = resolveEntitledProducts(entitlements);
   const host_models = buildHostModelsForUser(entitlements);
   const default_host_model_id = pickDefaultHostModelId(host_models);
-  const active_host = resolveActiveHostModel(host_models, default_host_model_id);
+  const active_host = resolveActiveHostModel(
+    host_models,
+    preferredHostModelId ?? default_host_model_id,
+  );
+  const active_host_model_id = active_host.id;
   const capabilities = active_host.capabilities;
   const ooo_endpoint = resolveOooCoreEndpoint();
 
@@ -165,11 +172,12 @@ export async function buildOooSessionPayload(
     capabilities,
     host_models,
     default_host_model_id,
+    active_host_model_id,
     versions: buildOooVersionBundle(),
     vault_anchor_schema: {
       protocol: OOO_PROTOCOL_VERSION,
       engine_profile_id: default_engine_profile_id,
-      host_model_id: default_host_model_id,
+      host_model_id: active_host_model_id,
       ooo_endpoint,
     },
   };

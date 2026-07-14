@@ -68,3 +68,15 @@ export {
   hostModelIdFromProducts,
   enumerateProductCombos,
 } from "@/lib/ooo/product-model-versions";
+export {
+  requireHostCapability,
+  resolveRequestActiveHostModel,
+  type HostCapabilityKey,
+} from "@/lib/ooo/require-host-capability";
+export {
+  OOO_HOST_MODEL_COOKIE,
+  OOO_HOST_MODEL_HEADER,
+  hostModelIdFromRequest,
+  hostModelIdFromCookie,
+  hostModelCookieOptions,
+} from "@/lib/ooo/host-model-pref";

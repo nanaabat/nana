@@ -992,6 +992,9 @@ public static class EsiPlatformClient
         [JsonPropertyName("default_host_model_id")]
         public string? DefaultHostModelId { get; set; }
 
+        [JsonPropertyName("active_host_model_id")]
+        public string? ActiveHostModelId { get; set; }
+
         [JsonPropertyName("host_models")]
         public OooHostModelDto[]? HostModels { get; set; }
 
@@ -1220,7 +1223,50 @@ public static class EsiPlatformClient
     {
         var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var preferred = HostModelSelection.PeekLocalPreference()
+            ?? (HostModelSelection.Models.Count > 0 ? HostModelSelection.ActiveModelId : null);
+        if (!string.IsNullOrWhiteSpace(preferred))
+            http.DefaultRequestHeaders.TryAddWithoutValidation("x-ooo-host-model", preferred);
         return http;
+    }
+
+    /// <summary>Persist preferred host model on Esi (cookie for web; Rhino/Desk keep ~/.esi/host-model.json).</summary>
+    public static void PutHostModelFireAndForget(string modelId)
+    {
+        if (string.IsNullOrWhiteSpace(modelId) || !IsConfigured) return;
+        var appUrl = AppUrl;
+        var token = AccessToken;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await PutHostModelAsync(modelId).ConfigureAwait(false);
+            }
+            catch
+            {
+                // preference file already written locally
+            }
+        });
+    }
+
+    public static async Task<bool> PutHostModelAsync(string modelId, CancellationToken ct = default)
+    {
+        var appUrl = AppUrl;
+        var token = AccessToken;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)
+            || string.IsNullOrWhiteSpace(modelId))
+            return false;
+
+        await TryRefreshAccessTokenAsync(ct).ConfigureAwait(false);
+        token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return false;
+
+        using var http = CreateAuthedHttp(appUrl!, token!);
+        var resp = await http
+            .PutAsJsonAsync("api/ooo/host-model", new { model_id = modelId }, JsonOptions, ct)
+            .ConfigureAwait(false);
+        return resp.IsSuccessStatusCode;
     }
 
     private static string? NormalizeBaseUrl(string? url)

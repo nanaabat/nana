@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { StudioWorkspace } from "@/components/studio/StudioWorkspace";
-import { TimeMachineCockpit } from "@/components/studio/TimeMachineCockpit";
+import { StudioTimeMachineModels } from "@/components/studio/StudioTimeMachineModels";
 import { useWorkspaceData } from "@/hooks/useWorkspaceData";
 import { useEsiProfile } from "@/hooks/useEsiProfile";
 import { planLimits } from "@/lib/constants/plans";
@@ -25,7 +25,7 @@ export default function StudioPage() {
 
   return (
     <div className="esi-studio-page">
-      <TimeMachineCockpit
+      <StudioTimeMachineModels
         projects={projects}
         selectedVaultId={selectedVaultId}
         onSelectVault={setSelectedVaultId}

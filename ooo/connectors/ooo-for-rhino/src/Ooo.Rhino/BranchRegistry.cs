@@ -19,9 +19,6 @@ internal static class BranchRegistry
     private const string FileName = "branches.json";
     private static readonly object Gate = new();
 
-    /// <summary>Creation mode / kind for ORWD explore branches.</summary>
-    internal const string KindExplore = "explore";
-
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

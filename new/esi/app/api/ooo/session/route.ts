@@ -2,11 +2,11 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/auth/supabase-config";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { buildOooSessionPayload } from "@/lib/ooo/session";
+import { hostModelIdFromCookie, hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
 
 /**
  * Authenticated OOO session load after Esi sign-in.
- * Connectors and Chronicle UI read entitlements, endpoint, and engine profiles.
- * Local preview: when Supabase is not configured, returns deployment-ceiling session (no login).
+ * Connectors and Chronicle UI read entitlements, endpoint, host models, and active capabilities.
  */
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -14,7 +14,10 @@ export async function GET(request: Request) {
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
   }
 
-  const session = await buildOooSessionPayload(user?.id ?? null, user?.email);
+  const preferred =
+    hostModelIdFromRequest(request) ?? (await hostModelIdFromCookie()) ?? null;
+
+  const session = await buildOooSessionPayload(user?.id ?? null, user?.email, preferred);
   return jsonOk(request, {
     ...session,
     ...(!user && !isSupabaseConfigured() ? { dev_preview: true as const } : {}),

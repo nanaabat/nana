@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   refreshAuth: (payload) => ipcRenderer.invoke("esiDesktop.refreshAuth", payload),
   claimPairing: (payload) => ipcRenderer.invoke("esiDesktop.claimPairing", payload),
   fetchWebProfile: (payload) => ipcRenderer.invoke("esiDesktop.fetchWebProfile", payload),
+  readHostModelPref: () => ipcRenderer.invoke("esiDesktop.readHostModelPref"),
+  writeHostModelPref: (payload) => ipcRenderer.invoke("esiDesktop.writeHostModelPref", payload),
   openExternal: (url) => ipcRenderer.invoke("esiDesktop.openExternal", url),
   /** Open Esi web app at a path on the configured API host (e.g. /dashboard, /projects/x). */
   openWebPath: (payload) => ipcRenderer.invoke("esiDesktop.openWebPath", payload),

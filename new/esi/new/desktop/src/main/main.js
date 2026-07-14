@@ -955,6 +955,41 @@ ipcMain.handle("esiDesktop.getInfo", async () => {
   return getJson(url);
 });
 
+/** Shared with Rhino: ~/.esi/host-model.json */
+function hostModelPrefPath() {
+  const home = require("os").homedir();
+  return path.join(home, ".esi", "host-model.json");
+}
+
+ipcMain.handle("esiDesktop.readHostModelPref", async () => {
+  try {
+    const p = hostModelPrefPath();
+    if (!fs.existsSync(p)) return { ok: true, model_id: null };
+    const raw = JSON.parse(fs.readFileSync(p, "utf8"));
+    const id = typeof raw?.modelId === "string" ? raw.modelId.trim() : null;
+    return { ok: true, model_id: id || null };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || e), model_id: null };
+  }
+});
+
+ipcMain.handle("esiDesktop.writeHostModelPref", async (_event, { model_id } = {}) => {
+  try {
+    const id = String(model_id || "").trim();
+    if (!id) return { ok: false, error: "model_id required" };
+    const dir = path.dirname(hostModelPrefPath());
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      hostModelPrefPath(),
+      JSON.stringify({ modelId: id }, null, 2),
+      "utf8",
+    );
+    return { ok: true, model_id: id };
+  } catch (e) {
+    return { ok: false, error: String(e?.message || e) };
+  }
+});
+
 ipcMain.handle("esiDesktop.openExternal", async (_event, targetUrl) => {
   if (typeof targetUrl !== "string" || !String(targetUrl).trim()) {
     const msg = "openExternal: URL must be a non-empty string";

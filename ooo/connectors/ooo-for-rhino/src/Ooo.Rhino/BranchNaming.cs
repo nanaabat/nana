@@ -14,18 +14,6 @@ internal static class BranchNaming
         "B-side", "Tangent", "Spare future", "Could-have-been",
     };
 
-    /// <summary>ORWD explore from main Now — short, action-oriented name.</summary>
-    public static string SuggestExplore(string? forkLabel, string? projectId = null, string? timelineId = null)
-    {
-        var topic = TopicFromForkLabel(forkLabel);
-        var seed = $"{projectId ?? ""}|{timelineId ?? ""}|explore";
-        var flavors = new[] { "Explore", "What-if", "Draft path", "Try this", "Side path" };
-        var flavor = flavors[Math.Abs(seed.GetHashCode()) % flavors.Length];
-        return string.IsNullOrEmpty(topic) || topic == "fork point"
-            ? flavor
-            : $"{flavor} · {topic}";
-    }
-
     /// <summary>Suggest a creative name from the fork moment (stable topic, varied flavor).</summary>
     public static string Suggest(string? forkLabel, string? projectId = null, string? timelineId = null)
     {
@@ -34,15 +22,16 @@ internal static class BranchNaming
         return string.IsNullOrEmpty(topic) ? flavor : $"{flavor} · {topic}";
     }
 
-    /// <summary>ORWD explore naming — same family of suggestions, explore-flavored.</summary>
+    /// <summary>ORWD explore naming — explore-flavored suggestion.</summary>
     public static string SuggestExplore(string? forkLabel, string? projectId = null, string? timelineId = null)
     {
         var topic = TopicFromForkLabel(forkLabel);
-        var flavor = PickFlavor($"explore|{forkLabel}", projectId, timelineId);
-        var explore = flavor.StartsWith("Exploration", StringComparison.OrdinalIgnoreCase)
+        var seed = $"{projectId ?? ""}|{timelineId ?? ""}|explore|{forkLabel ?? ""}";
+        var flavors = new[] { "Explore", "What-if", "Draft path", "Try this", "Side path" };
+        var flavor = flavors[Math.Abs(seed.GetHashCode()) % flavors.Length];
+        return string.IsNullOrEmpty(topic) || topic == "fork point"
             ? flavor
-            : $"Explore · {flavor}";
-        return string.IsNullOrEmpty(topic) ? explore : $"{explore} · {topic}";
+            : $"{flavor} · {topic}";
     }
 
     /// <summary>Normalize user input; empty → null (caller uses suggestion).</summary>
