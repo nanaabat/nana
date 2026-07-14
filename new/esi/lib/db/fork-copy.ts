@@ -70,6 +70,7 @@ type EventRow = {
   actor_type: string;
   intent: string | null;
   change_unit_label?: string | null;
+  host_model_id?: string | null;
   payload: Record<string, unknown>;
   happened_at: string;
   created_at: string;
@@ -181,7 +182,7 @@ export async function copyProjectMemoryForFork(
   const { data: eventData, error: eventErr } = await admin
     .from("ooo_events")
     .select(
-      "id, project_id, state_id, parent_event_id, client_event_id, event_kind, event_name, lane_key, branch_name, source_tool, source_tool_version, adapter_version, actor_user_id, actor_type, intent, change_unit_label, payload, happened_at, created_at",
+      "id, project_id, state_id, parent_event_id, client_event_id, event_kind, event_name, lane_key, branch_name, source_tool, source_tool_version, adapter_version, actor_user_id, actor_type, intent, change_unit_label, host_model_id, payload, happened_at, created_at",
     )
     .eq("project_id", input.parentProjectId)
     .order("happened_at", { ascending: true });
@@ -364,6 +365,14 @@ export async function copyProjectMemoryForFork(
       };
       if (e.client_event_id != null) row.client_event_id = e.client_event_id;
       if (e.change_unit_label != null) row.change_unit_label = e.change_unit_label;
+      if (e.host_model_id != null) row.host_model_id = e.host_model_id;
+      else if (
+        e.payload &&
+        typeof e.payload === "object" &&
+        typeof (e.payload as Record<string, unknown>).host_model_id === "string"
+      ) {
+        row.host_model_id = String((e.payload as Record<string, unknown>).host_model_id).trim() || null;
+      }
       return row;
     });
 

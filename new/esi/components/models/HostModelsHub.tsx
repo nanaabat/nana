@@ -7,6 +7,8 @@ import {
   writeStoredHostModelId,
   type HostModelSwitcherItem,
 } from "@/components/models/HostModelSwitcher";
+import { createSupabaseBrowserClient } from "@/lib/db/client";
+import { subscribeAccountHostModelPreference } from "@/lib/ooo/host-model-realtime";
 
 type SessionShape = {
   default_host_model_id?: string;
@@ -31,59 +33,84 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
   const [activeId, setActiveId] = useState("echo");
   const [protocolHint, setProtocolHint] = useState<string | null>(null);
   const [activeCaps, setActiveCaps] = useState<string>("");
+  const [userId, setUserId] = useState<string | null>(null);
+  const [realtimeOk, setRealtimeOk] = useState(false);
   const activeIdRef = useRef(activeId);
+  const modelsRef = useRef(models);
   activeIdRef.current = activeId;
+  modelsRef.current = models;
 
-  const applyActive = useCallback((list: HostModelSwitcherItem[], id: string, broadcast = true) => {
+  const applyActive = useCallback((list: HostModelSwitcherItem[], id: string) => {
     setActiveId(id);
-    if (broadcast) writeStoredHostModelId(id);
-    else {
-      try {
-        localStorage.setItem("esi_ooo_host_model_id", id);
-      } catch {
-        /* ignore */
-      }
-    }
+    writeStoredHostModelId(id);
     setActiveCaps(summarizeCaps(list.find((m) => m.id === id)));
   }, []);
 
-  const syncFromSession = useCallback(async (opts?: { quiet?: boolean }) => {
-    try {
-      // No x-ooo-host-model: resolve from account server pref → cookie → default.
-      const res = await fetch("/api/ooo/session", { credentials: "include" });
-      if (!res.ok) {
-        if (!opts?.quiet) {
-          throw new Error(res.status === 401 ? "Sign in to pick models." : `Session ${res.status}`);
+  const syncFromSession = useCallback(
+    async (opts?: { quiet?: boolean }) => {
+      try {
+        // Quiet refresh uses light GET /api/ooo/host-model (avoids full session).
+        const path = opts?.quiet ? "/api/ooo/host-model" : "/api/ooo/session";
+        const res = await fetch(path, { credentials: "include" });
+        if (!res.ok) {
+          if (!opts?.quiet) {
+            throw new Error(res.status === 401 ? "Sign in to pick models." : `Session ${res.status}`);
+          }
+          return;
         }
-        return;
+        const data = (await res.json()) as SessionShape;
+        const list =
+          Array.isArray(data.host_models) && data.host_models.length
+            ? data.host_models
+            : modelsRef.current;
+        if (Array.isArray(data.host_models) && data.host_models.length) setModels(data.host_models);
+        const pick =
+          (data.active_host_model_id &&
+            list.find((m) => m.id === data.active_host_model_id && m.entitled)?.id) ||
+          data.default_host_model_id ||
+          list.find((m) => m.entitled)?.id ||
+          "echo";
+        if (pick !== activeIdRef.current || !opts?.quiet) {
+          applyActive(list, pick);
+        } else if (data.capabilities) {
+          setActiveCaps(
+            summarizeCaps({
+              id: pick,
+              label: pick,
+              tag: "",
+              entitled: true,
+              capabilities: data.capabilities,
+            }),
+          );
+        }
+        if (data.versions) {
+          const echoV = data.versions.product_models?.echo;
+          const proto = data.versions.ooo_protocol;
+          setProtocolHint(
+            [proto ? `OOO ${proto}` : null, echoV ? `Echo ${echoV.version}` : null]
+              .filter(Boolean)
+              .join(" · "),
+          );
+        }
+        setError(null);
+      } catch (e) {
+        if (!opts?.quiet) setError(e instanceof Error ? e.message : "Failed to load models");
       }
-      const data = (await res.json()) as SessionShape;
-      const list = data.host_models ?? [];
-      setModels(list);
-      const pick =
-        (data.active_host_model_id &&
-          list.find((m) => m.id === data.active_host_model_id && m.entitled)?.id) ||
-        data.default_host_model_id ||
-        list.find((m) => m.entitled)?.id ||
-        "echo";
-      applyActive(list, pick, true);
-      const echoV = data.versions?.product_models?.echo;
-      const proto = data.versions?.ooo_protocol;
-      setProtocolHint(
-        [proto ? `OOO ${proto}` : null, echoV ? `Echo ${echoV.version}` : null]
-          .filter(Boolean)
-          .join(" · "),
-      );
-      setError(null);
-    } catch (e) {
-      if (!opts?.quiet) setError(e instanceof Error ? e.message : "Failed to load models");
-    }
-  }, [applyActive]);
+    },
+    [applyActive],
+  );
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       await syncFromSession();
+      try {
+        const sb = createSupabaseBrowserClient();
+        const { data } = await sb.auth.getUser();
+        if (!cancelled && data.user?.id) setUserId(data.user.id);
+      } catch {
+        /* guest / misconfigured */
+      }
       if (!cancelled) setLoading(false);
     })();
     return () => {
@@ -91,7 +118,6 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
     };
   }, [syncFromSession]);
 
-  // Event-driven + light poll while page is visible (no 1s hammer).
   useEffect(() => {
     const onVis = () => {
       if (document.visibilityState === "visible") void syncFromSession({ quiet: true });
@@ -101,27 +127,42 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
     };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("focus", onFocus);
-    const unsub = subscribeHostModelIdChanges((id) => {
+    const unsubLocal = subscribeHostModelIdChanges((id) => {
       if (id === activeIdRef.current) return;
       void syncFromSession({ quiet: true });
     });
+
+    let unsubRt: (() => void) | null = null;
+    if (userId) {
+      unsubRt = subscribeAccountHostModelPreference(userId, (change) => {
+        setRealtimeOk(true);
+        if (change.modelId && change.modelId !== activeIdRef.current) {
+          void syncFromSession({ quiet: true });
+        }
+      });
+    }
+
+    // Fallback poll only until Realtime is confirmed.
     const poll = window.setInterval(() => {
+      if (realtimeOk) return;
       if (document.visibilityState !== "visible") return;
       void syncFromSession({ quiet: true });
-    }, 30_000);
+    }, 45_000);
+
     return () => {
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("focus", onFocus);
-      unsub();
+      unsubLocal();
+      unsubRt?.();
       window.clearInterval(poll);
     };
-  }, [syncFromSession]);
+  }, [syncFromSession, userId, realtimeOk]);
 
   const onSelect = useCallback(
     async (id: string) => {
       const m = models.find((x) => x.id === id && x.entitled);
       if (!m) return;
-      applyActive(models, id, true);
+      applyActive(models, id);
       try {
         const res = await fetch("/api/ooo/host-model", {
           method: "PUT",
@@ -135,7 +176,6 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
         }
         const body = (await res.json()) as {
           capabilities?: Record<string, boolean>;
-          active_host_model_id?: string;
         };
         if (body.capabilities) {
           setActiveCaps(

@@ -1,8 +1,16 @@
 # OOO host-model sync — architecture decision
 
-**Status:** **implemented (v1 + gap closure)** — account sync, event-driven lag reduction, analytics/chronicle `host_model_id` stamps, Rhino live sync (file watch + soft poll). Supabase Realtime push still deferred.  
+**Status:** **implemented (v1.2)** — account sync, event-driven lag, Realtime/SSE push, analytics + `ooo_events.host_model_id` column + jsonb dual-write.  
 **Scope:** ESI web (tryesi), ESI Desk, Rhino, future CAD plugins  
 **Related:** [ooo-host-models.md](ooo-host-models.md) · [ooo-modular-products.md](ooo-modular-products.md)
+
+### Prod migration (required before promote)
+
+Apply on **production** Supabase before confirming `prod_migrations_applied=true`:
+
+- `new/esi/supabase/migrations/20260714180000_ooo_host_model_realtime_and_events_column.sql`
+  - Publishes `user_preferences` to `supabase_realtime`
+  - Adds nullable `ooo_events.host_model_id` + backfill from `payload`
 
 ---
 
@@ -289,11 +297,13 @@ Locked models remain locked regardless of vault membership. All/Trio `usage_limi
 
 | Gap | Status |
 |-----|--------|
-| ~60s lag / no event drive | **Closed** — BroadcastChannel, storage, focus/visibility, adaptive poll; Rhino file watch + 30s soft poll |
-| Analytics / chronicle `host_model_id` | **Closed** — Rhino Emit + chronicle payload; analytics route header merge; Desk commit provenance metadata; ooo/events stamp from header |
-| Rhino live UI without History refresh | **Closed** — `HostModelLiveSyncService` + `HistoryPanelHost.RefreshHostModelUi` |
-| Supabase Realtime / SSE push | **Still open** (optional later) |
-| Dedicated DB column for host_model on ooo_events | **Still open** (jsonb payload is enough) |
+| ~60s lag / no event drive | **Closed** — BroadcastChannel, storage, focus/visibility, adaptive poll |
+| Analytics / chronicle stamps | **Closed** — jsonb + dedicated `ooo_events.host_model_id` |
+| Rhino live UI without History refresh | **Closed** — file watch + soft poll |
+| Supabase Realtime / SSE push | **Closed** — Web Realtime on `user_preferences`; Desk SSE `/api/ooo/host-model/stream` (reconnect loop) + light GET fallback |
+| Dedicated DB column | **Closed** — migration `20260714180000_ooo_host_model_realtime_and_events_column.sql` |
+
+**Remaining risk:** production must apply the migration before Realtime filters and the column work; Desk SSE may drop on Vercel timeouts and reconnect (~3s). Rhino still uses file-watch + soft poll (no Direct Realtime client).
 ---
 
 ## 8. OOO Core — setups vs preference
@@ -379,12 +389,8 @@ Deviations from above: none
 
 | Phase | Work |
 |-------|------|
-| **0** | Doc lock (this file) — **done** |
-| **1** | Server durable pref — **done** |
-| **2** | Web / Desk / Rhino clients — **done** |
-| **3** | Analytics `host_model_id` + event-driven lag — **done** |
-| **4** | Chronicle capture stamp (jsonb) — **done** |
-| **5** | Optional: Supabase Realtime on `user_preferences`; dedicated column |
+| **0–4** | Account sync, lag, stamps, Rhino live — **done** |
+| **5** | Realtime + `ooo_events.host_model_id` column — **done** (apply prod migration) |
 
 ---
 
