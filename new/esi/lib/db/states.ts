@@ -27,7 +27,7 @@ import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 export type StudioVaultChronicle = {
   project: Pick<
     ProjectWithMeta,
-    "id" | "title" | "slug" | "state_count" | "last_state_at" | "visibility"
+    "id" | "title" | "slug" | "state_count" | "last_state_at" | "visibility" | "fork_parent_id"
   > & { event_count: number };
   /** Oldest → newest OOO History (primary) */
   frames: PublicChronicleFrame[];
@@ -42,6 +42,7 @@ const VALID_LINEAGE_TYPES: StateLineageType[] = [
   "derived_from",
   "restores",
   "forks_from",
+  "rejoins_from",
 ];
 
 export class CommitConflictError extends Error {
@@ -1193,7 +1194,7 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
 
   const { data: projectRows, error: projectError } = await supabase
     .from("projects")
-    .select("id, title, slug, state_count, last_state_at, visibility")
+    .select("id, title, slug, state_count, last_state_at, visibility, fork_parent_id")
     .eq("owner_id", user.id)
     .order("updated_at", { ascending: false });
 
@@ -1267,6 +1268,7 @@ export async function listStudioChronicleForUser(user: User): Promise<StudioVaul
         event_count: summary.eventCount,
         last_state_at: row.last_state_at != null ? String(row.last_state_at) : null,
         visibility: row.visibility as ProjectWithMeta["visibility"],
+        fork_parent_id: row.fork_parent_id != null ? String(row.fork_parent_id) : null,
       },
       frames,
       branches,
