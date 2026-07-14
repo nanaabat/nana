@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ChronicleMachineDisplay } from "@/components/chronicle/ChronicleMachineDisplay";
+import { ZipInboxPanel } from "@/components/projects/ZipInboxPanel";
 import { TimeMachineIgnition } from "@/components/studio/TimeMachineIgnition";
 import { TimeMachineOpening } from "@/components/studio/TimeMachineOpening";
 import { TIME_MACHINE_BRAND, TIME_MACHINE_STUDIO } from "@/lib/copy/time-machine";
@@ -200,29 +201,37 @@ export function TimeMachineCockpit({
       </header>
 
       {activeVault && activeHasTimeline ? (
-        <ChronicleMachineDisplay
-          projectId={activeVault.project.id}
-          projectTitle={activeVault.project.title}
-          frames={frames}
-          index={selectedIndex}
-          onIndexChange={setSelectedIndex}
-          variant="studio"
-          demoMode={demoProjectLinks}
-          loading={branchLoading}
-          branches={branches}
-          activeBranch={activeBranch}
-          onBranchChange={setActiveBranch}
-          creatorHandle={creatorHandle}
-        />
+        <>
+          <ZipInboxPanel projectId={activeVault.project.id} />
+          <ChronicleMachineDisplay
+            projectId={activeVault.project.id}
+            projectTitle={activeVault.project.title}
+            frames={frames}
+            index={selectedIndex}
+            onIndexChange={setSelectedIndex}
+            variant="studio"
+            demoMode={demoProjectLinks}
+            loading={branchLoading}
+            branches={branches}
+            activeBranch={activeBranch}
+            onBranchChange={setActiveBranch}
+            creatorHandle={creatorHandle}
+            forkParentId={activeVault.project.fork_parent_id}
+          />
+        </>
       ) : activeVault ? (
-        <ChronicleMachineDisplay
-          projectId={activeVault.project.id}
-          projectTitle={activeVault.project.title}
-          frames={[]}
-          index={0}
-          onIndexChange={() => {}}
-          variant="studio"
-        />
+        <>
+          <ZipInboxPanel projectId={activeVault.project.id} />
+          <ChronicleMachineDisplay
+            projectId={activeVault.project.id}
+            projectTitle={activeVault.project.title}
+            frames={[]}
+            index={0}
+            onIndexChange={() => {}}
+            variant="studio"
+            forkParentId={activeVault.project.fork_parent_id}
+          />
+        </>
       ) : waitingProject ? (
         <TimeMachineIgnition variant="awaiting-history" project={waitingProject} />
       ) : null}

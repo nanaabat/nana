@@ -47,6 +47,9 @@ export type Ii1Post = {
   createdAt: string;
   author?: Ii1PostAuthor;
   href?: string;
+  /** Esi vault id when this post is backed by a real project (enables Fork). */
+  projectId?: string;
+  projectTitle?: string;
   likes?: number;
   comments?: number;
   /** When mediaKind is pdf: page images for book flip */
@@ -54,6 +57,8 @@ export type Ii1Post = {
   pdfTitle?: string;
   /** Viewer↔author relationship for relationship-aware Explore feed. */
   viewerRelation?: Ii1ViewerRelation;
+  /** True when viewer has a following edge (independent of stance). */
+  viewerFollowing?: boolean;
   feedLens?: "counterview" | "devoted" | "circle" | null;
   /** When set, this card is a reshare of another public moment. */
   repostOf?: {

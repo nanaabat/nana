@@ -95,65 +95,47 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
 
   const flag = flags.find((f) => f.key === selected) ?? null;
   const flagGrants = grants.filter((g) => g.flag_key === selected);
-  const youSeeIt =
-    flag &&
-    flag.enabled &&
-    flag.default_ring !== "off";
+  const youSeeIt = Boolean(flag && flag.enabled && flag.default_ring !== "off");
 
   return (
     <AdminConsoleShell console={console} adminEmail={adminEmail}>
-      <div className="esi-admin__panel" style={{ margin: "0 1.25rem 2rem", padding: "1.25rem" }}>
+      <div className="esi-admin__panel esi-rings">
         <p className="esi-admin__panel-title">Who can see each feature</p>
-        <p className="esi-admin__lede" style={{ maxWidth: "52rem" }}>
+        <p className="esi-admin__lede esi-rings__lede">
           Two separate things: <strong>audience</strong> (this page) and{" "}
           <strong>website build</strong> (GitHub Promote). Changing a ring does not move tryesi.com.
-          You are signed in as <strong>{adminEmail}</strong> — staff always see enabled features,
+          You are signed in as <strong>{adminEmail}</strong>: staff always see enabled features,
           even when a country list is set.
         </p>
 
-        <ol
-          className="esi-admin__lede"
-          style={{
-            margin: "16px 0 0",
-            padding: "12px 12px 12px 2rem",
-            background: "#f8fafc",
-            border: "1px solid #e2e8f0",
-            maxWidth: "52rem",
-          }}
-        >
-          <li style={{ marginBottom: 6 }}>
-            <strong>Enabled</strong> — kill switch. Off = nobody.
+        <ol className="esi-rings__howto">
+          <li>
+            <strong>Enabled</strong>: kill switch. Off = nobody.
           </li>
-          <li style={{ marginBottom: 6 }}>
-            <strong>Ring</strong> — how wide identity access is (staff → allowlist → beta → public).
+          <li>
+            <strong>Ring</strong>: how wide identity access is (staff to allowlist to beta to
+            public).
           </li>
-          <li style={{ marginBottom: 6 }}>
-            <strong>Geography</strong> — optional country/continent filter for non-staff. Empty =
+          <li>
+            <strong>Geography</strong>: optional country/continent filter for non-staff. Empty =
             worldwide.
           </li>
           <li>
-            <strong>Release travel</strong> — sticky notes for where the feature is in the train.
+            <strong>Release travel</strong>: sticky notes for where the feature is in the train.
             Does not run Promote.
           </li>
         </ol>
 
         {error ? (
-          <p style={{ color: "#b91c1c", marginTop: 12 }} role="alert">
+          <p className="esi-admin__error" role="alert">
             {error}
           </p>
         ) : null}
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(200px, 260px) 1fr",
-            gap: 24,
-            marginTop: 22,
-          }}
-        >
-          <aside>
-            <p style={{ fontWeight: 600, marginBottom: 8, fontSize: 13 }}>Features</p>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        <div className="esi-rings__layout">
+          <aside className="esi-rings__aside">
+            <p className="esi-rings__aside-title">Features</p>
+            <ul className="esi-rings__flag-list">
               {flags.map((f) => {
                 const active = f.key === selected;
                 return (
@@ -162,22 +144,15 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                       type="button"
                       disabled={busy}
                       onClick={() => setSelected(f.key)}
-                      style={{
-                        width: "100%",
-                        textAlign: "left",
-                        padding: "10px 12px",
-                        marginBottom: 6,
-                        border: active ? "2px solid #0f172a" : "1px solid #e2e8f0",
-                        background: active ? "#0f172a" : "#fff",
-                        color: active ? "#fff" : "#0f172a",
-                        cursor: "pointer",
-                        borderRadius: 4,
-                      }}
+                      className={
+                        active ? "esi-rings__flag-btn is-active" : "esi-rings__flag-btn"
+                      }
                     >
-                      <strong style={{ fontSize: 13 }}>{f.key}</strong>
-                      <br />
-                      <span style={{ fontSize: 11, opacity: 0.8 }}>
-                        {f.enabled ? RING_OPTIONS.find((r) => r.id === f.default_ring)?.label : "Off"}
+                      <strong>{f.key}</strong>
+                      <span>
+                        {f.enabled
+                          ? RING_OPTIONS.find((r) => r.id === f.default_ring)?.label
+                          : "Off"}
                       </span>
                     </button>
                   </li>
@@ -185,21 +160,21 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
               })}
             </ul>
 
-            <div style={{ marginTop: 18, borderTop: "1px solid #e2e8f0", paddingTop: 14 }}>
-              <p style={{ fontWeight: 600, marginBottom: 8, fontSize: 13 }}>Add feature</p>
+            <div className="esi-rings__new">
+              <p className="esi-rings__aside-title">Add feature</p>
               <input
+                className="esi-rings__input"
                 placeholder="models.example"
                 value={newKey}
                 onChange={(e) => setNewKey(e.target.value)}
                 aria-label="New feature key"
-                style={{ width: "100%", marginBottom: 6, padding: 8 }}
               />
               <input
+                className="esi-rings__input"
                 placeholder="Short description"
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
                 aria-label="New feature description"
-                style={{ width: "100%", marginBottom: 6, padding: 8 }}
               />
               <button
                 type="button"
@@ -224,47 +199,40 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
             </div>
           </aside>
 
-          <div>
+          <div className="esi-rings__main">
             {!flag ? (
               <p className="esi-admin__lede">Pick a feature on the left.</p>
             ) : (
               <>
-                <header style={{ marginBottom: 16 }}>
-                  <h2 style={{ margin: 0, fontSize: "1.25rem" }}>{flag.key}</h2>
-                  <p className="esi-admin__lede" style={{ marginTop: 6 }}>
+                <header className="esi-rings__header">
+                  <h2 className="esi-rings__key">{flag.key}</h2>
+                  <p className="esi-admin__lede">
                     {flag.description || "No description yet."}
                   </p>
                 </header>
 
                 <div
-                  style={{
-                    padding: "12px 14px",
-                    marginBottom: 20,
-                    border: "1px solid #cbd5e1",
-                    background: youSeeIt ? "#ecfdf5" : "#fef2f2",
-                    borderRadius: 4,
-                  }}
+                  className={
+                    youSeeIt ? "esi-rings__status is-ok" : "esi-rings__status is-blocked"
+                  }
                   role="status"
                 >
-                  <p style={{ margin: 0, fontWeight: 600, fontSize: 14 }}>
+                  <p className="esi-rings__status-title">
                     {youSeeIt
                       ? "You (staff) can see this when it is wired in product code."
-                      : "You cannot see this — turn Enabled on and set ring above Off."}
+                      : "You cannot see this: turn Enabled on and set ring above Off."}
                   </p>
-                  <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: 1.45 }}>
-                    {describeAudience(flag)}
-                  </p>
+                  <p className="esi-rings__status-body">{describeAudience(flag)}</p>
                 </div>
 
-                <section style={{ marginBottom: 22 }}>
-                  <h3 style={{ fontSize: 14, margin: "0 0 8px" }}>1. Release travel</h3>
-                  <p className="esi-admin__lede" style={{ marginBottom: 10, fontSize: 13 }}>
-                    Tap where this feature is. This is a checklist for the team — it does not
-                    deploy or promote.
+                <section className="esi-rings__section">
+                  <h3>1. Release travel</h3>
+                  <p className="esi-admin__lede">
+                    Tap where this feature is. Checklist only: does not deploy or promote.
                   </p>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <div className="esi-rings__pills">
                     {STAGES.map((s, i) => {
-                      const active = i <= stageIndex(flag.travel_stage);
+                      const reached = i <= stageIndex(flag.travel_stage);
                       const current = s.id === flag.travel_stage;
                       return (
                         <button
@@ -279,15 +247,13 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                             })
                           }
                           title={s.hint}
-                          style={{
-                            padding: "8px 12px",
-                            borderRadius: 4,
-                            border: current ? "2px solid #0f172a" : "1px solid #cbd5e1",
-                            background: active ? "#0f172a" : "#fff",
-                            color: active ? "#fff" : "#64748b",
-                            fontSize: 12,
-                            cursor: "pointer",
-                          }}
+                          className={[
+                            "esi-rings__pill",
+                            reached ? "is-reached" : "",
+                            current ? "is-current" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
                         >
                           {s.label}
                         </button>
@@ -296,17 +262,9 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                   </div>
                 </section>
 
-                <section style={{ marginBottom: 22 }}>
-                  <h3 style={{ fontSize: 14, margin: "0 0 8px" }}>2. Kill switch</h3>
-                  <label
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                      fontSize: 14,
-                      cursor: "pointer",
-                    }}
-                  >
+                <section className="esi-rings__section">
+                  <h3>2. Kill switch</h3>
+                  <label className="esi-rings__check">
                     <input
                       type="checkbox"
                       checked={flag.enabled}
@@ -319,19 +277,13 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                         })
                       }
                     />
-                    Enabled — when off, nobody sees it (including staff)
+                    Enabled: when off, nobody sees it (including staff)
                   </label>
                 </section>
 
-                <section style={{ marginBottom: 22 }}>
-                  <h3 style={{ fontSize: 14, margin: "0 0 8px" }}>3. Who (ring)</h3>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))",
-                      gap: 8,
-                    }}
-                  >
+                <section className="esi-rings__section">
+                  <h3>3. Who (ring)</h3>
+                  <div className="esi-rings__ring-grid">
                     {RING_OPTIONS.map((r) => {
                       const on = flag.default_ring === r.id;
                       return (
@@ -346,36 +298,28 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                               default_ring: r.id,
                             })
                           }
-                          style={{
-                            textAlign: "left",
-                            padding: "10px 12px",
-                            border: on ? "2px solid #0f172a" : "1px solid #e2e8f0",
-                            background: on ? "#f1f5f9" : "#fff",
-                            cursor: flag.enabled ? "pointer" : "not-allowed",
-                            borderRadius: 4,
-                          }}
+                          className={on ? "esi-rings__ring-card is-on" : "esi-rings__ring-card"}
                         >
-                          <strong style={{ fontSize: 13 }}>{r.label}</strong>
-                          <br />
-                          <span style={{ fontSize: 11, opacity: 0.75 }}>{r.blurb}</span>
+                          <strong>{r.label}</strong>
+                          <span>{r.blurb}</span>
                         </button>
                       );
                     })}
                   </div>
                 </section>
 
-                <section style={{ marginBottom: 22 }}>
-                  <h3 style={{ fontSize: 14, margin: "0 0 8px" }}>4. Where (geography)</h3>
-                  <p className="esi-admin__lede" style={{ marginBottom: 10, fontSize: 13 }}>
-                    Optional. Leave empty for worldwide. Staff and allowlisted emails skip this
-                    filter. Best-effort IP — VPN can mis-locate.
+                <section className="esi-rings__section">
+                  <h3>4. Where (geography)</h3>
+                  <p className="esi-admin__lede">
+                    Optional. Leave empty for worldwide. Staff, allowlisted emails, and paid beta
+                    members skip this filter. Best-effort IP (VPN can mis-locate).
                   </p>
-                  <p style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Continents</p>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+                  <p className="esi-rings__field-label">Continents</p>
+                  <div className="esi-rings__continents">
                     {FEATURE_CONTINENTS.map((c) => {
                       const on = flag.continents.includes(c);
                       return (
-                        <label key={c} style={{ fontSize: 13, cursor: "pointer" }}>
+                        <label key={c} className="esi-rings__check">
                           <input
                             type="checkbox"
                             checked={on}
@@ -390,15 +334,16 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                                 continents: next,
                               });
                             }}
-                          />{" "}
+                          />
                           {CONTINENT_LABELS[c] ?? c}
                         </label>
                       );
                     })}
                   </div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 600 }}>
+                  <label className="esi-rings__field-label esi-rings__field-label--block">
                     Countries (two-letter codes)
                     <input
+                      className="esi-rings__input"
                       defaultValue={flag.countries.join(", ")}
                       key={`countries-${flag.key}-${flag.countries.join(",")}`}
                       disabled={busy}
@@ -409,41 +354,40 @@ export function AdminFeatureRingsConsole({ adminEmail }: { adminEmail: string })
                           .filter((s) => s.length === 2);
                         void post({ action: "update", key: flag.key, countries });
                       }}
-                      style={{ display: "block", width: "100%", marginTop: 6, padding: 8 }}
                       placeholder="e.g. GH, US, GB"
                     />
                   </label>
                 </section>
 
-                <section>
-                  <h3 style={{ fontSize: 14, margin: "0 0 8px" }}>5. Named people (email list)</h3>
-                  <p className="esi-admin__lede" style={{ marginBottom: 10, fontSize: 13 }}>
+                <section className="esi-rings__section">
+                  <h3>5. Named people (email list)</h3>
+                  <p className="esi-admin__lede">
                     Used for Allowlist and Beta rings. These people also skip geography.
                   </p>
-                  <ul style={{ paddingLeft: 18, marginTop: 0 }}>
+                  <ul className="esi-rings__grants">
                     {flagGrants.length === 0 ? (
-                      <li style={{ opacity: 0.6, fontSize: 13 }}>No emails yet</li>
+                      <li className="esi-rings__grants-empty">No emails yet</li>
                     ) : null}
                     {flagGrants.map((g) => (
-                      <li key={g.id} style={{ marginBottom: 4, fontSize: 13 }}>
+                      <li key={g.id}>
                         {g.email}{" "}
                         <button
                           type="button"
+                          className="esi-rings__link-btn"
                           disabled={busy}
                           onClick={() => void post({ action: "revoke", grant_id: g.id })}
-                          style={{ fontSize: 12 }}
                         >
                           remove
                         </button>
                       </li>
                     ))}
                   </ul>
-                  <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <div className="esi-rings__grant-row">
                     <input
+                      className="esi-rings__input"
                       placeholder="email@example.com"
                       value={grantEmail}
                       onChange={(e) => setGrantEmail(e.target.value)}
-                      style={{ flex: 1, padding: 8 }}
                       aria-label="Grant email"
                     />
                     <button

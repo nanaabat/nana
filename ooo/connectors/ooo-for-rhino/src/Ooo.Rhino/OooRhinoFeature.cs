@@ -1,7 +1,5 @@
 using System;
 using Ooo.Client;
-using Rhino;
-using Rhino.Commands;
 
 namespace Ooo.Rhino;
 
@@ -39,7 +37,8 @@ public static class OooRhinoFeature
             StringComparison.Ordinal);
 
     /// <summary>
-    /// ORWD forward travel (explore + suggest). Requires orwd_* from active host model.
+    /// ORWD forward travel (explore + suggest). Prefers orwd_* from active host model;
+    /// falls back to Esi configured (beta default) or ORWD setup file.
     /// </summary>
     public static bool ForwardEnabled
     {
@@ -55,7 +54,7 @@ public static class OooRhinoFeature
             if (HostModelSelection.Models.Count > 0)
                 return HostModelSelection.Capabilities.OrwdExplore
                     || HostModelSelection.Capabilities.OrwdSuggest;
-            return EsiPlatformClient.IsOrwdConfigured;
+            return EsiPlatformClient.IsConfigured || EsiPlatformClient.IsOrwdConfigured;
         }
     }
 

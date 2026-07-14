@@ -21,12 +21,12 @@ export type SocialCounts = {
   friends: number;
   haters: number;
   lovers: number;
-  /** Incoming friend|hater|lover edges (distinct people). Public list allowed. */
+  /** Distinct people with incoming following OR stance. Public list allowed (no kind). */
   followers: number;
   following: number;
 };
 
-/** Public identity for following or followers lists — never includes edge kind. */
+/** Public identity for following or followers lists. Never includes edge kind. */
 export type FollowingUser = {
   handle: string;
   displayName: string;
@@ -38,5 +38,11 @@ export type FollowerUser = FollowingUser;
 /** Edge types whose member lists must never be returned by API. */
 export const PRIVATE_MEMBER_LIST_TYPES = ["friend", "hater", "lover"] as const;
 
-/** Stance kinds that count toward the public Followers aggregate. */
+/**
+ * Edge kinds that count toward the public Followers aggregate
+ * (incoming following or any stance; distinct people).
+ */
+export const FOLLOWER_EDGE_TYPES = ["following", "friend", "hater", "lover"] as const;
+
+/** Stance kinds still used for relation-lens overlays (subset of FOLLOWER_EDGE_TYPES). */
 export const FOLLOWER_STANCE_TYPES = SOCIAL_STANCE_TYPES;

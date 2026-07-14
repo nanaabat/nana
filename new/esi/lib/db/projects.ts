@@ -272,6 +272,50 @@ export async function listProjectsForUser(ownerId: string): Promise<ProjectWithM
   });
 }
 
+/** Vaults the user may fork: own, public/unlisted, or private as collaborator. */
+export async function listForkableProjectsForUser(userId: string): Promise<ProjectWithMeta[]> {
+  const supabase = await createSupabaseServerClient();
+  const byId = new Map<string, ProjectWithMeta>();
+
+  const own = await listProjectsForUser(userId);
+  for (const p of own) byId.set(p.id, p);
+
+  const { data: publicRows } = await supabase
+    .from("projects")
+    .select(PROJECT_SELECT)
+    .in("visibility", ["public", "unlisted"])
+    .order("updated_at", { ascending: false })
+    .limit(100);
+  for (const row of (publicRows ?? []) as Record<string, unknown>[]) {
+    const p = normalizeProjectWithMetaRow(row);
+    if (!byId.has(p.id)) byId.set(p.id, p);
+  }
+
+  const { data: collabRows, error: collabErr } = await supabase
+    .from("project_collaborators")
+    .select("project_id")
+    .eq("user_id", userId);
+  if (!collabErr && collabRows?.length) {
+    const ids = collabRows
+      .map((r) => String((r as { project_id: string }).project_id))
+      .filter((id) => id && !byId.has(id));
+    if (ids.length > 0) {
+      const { data: shared } = await supabase
+        .from("projects")
+        .select(PROJECT_SELECT)
+        .in("id", ids);
+      for (const row of (shared ?? []) as Record<string, unknown>[]) {
+        const p = normalizeProjectWithMetaRow(row);
+        byId.set(p.id, p);
+      }
+    }
+  }
+
+  return [...byId.values()].sort((a, b) =>
+    (b.updated_at || "").localeCompare(a.updated_at || ""),
+  );
+}
+
 async function toggleProjectStarWithClient(
   projectId: string,
   userId: string,
@@ -400,9 +444,23 @@ export async function createProjectFork(
     title: string;
     description?: string;
     visibility?: "private" | "unlisted" | "public";
+    /** Default: to_point when at_* set, otherwise head. */
+    copyScope?: "to_point" | "head";
+    atStateId?: string | null;
+    atEventId?: string | null;
   }
 ): Promise<
-  | { project: ProjectWithMeta }
+  | {
+      project: ProjectWithMeta;
+      fork: {
+        states_copied: number;
+        events_copied: number;
+        moments_copied: number;
+        tip_state_id: string | null;
+        tip_event_id: string | null;
+        child_vault_id: string | null;
+      };
+    }
   | { limitReached: true; existing: ProjectWithMeta[] }
   | { error: string }
 > {
@@ -414,8 +472,14 @@ export async function createProjectFork(
     .maybeSingle();
   if (pErr || !parent) return { error: "Vault not found" };
   const row = parent as { id: string; owner_id: string; visibility: string; title: string };
+
+  const { getProjectRole } = await import("@/lib/db/project-access");
+  const role = await getProjectRole(parentProjectId, user.id);
   const canFork =
-    row.owner_id === user.id || row.visibility === "public" || row.visibility === "unlisted";
+    row.owner_id === user.id ||
+    row.visibility === "public" ||
+    row.visibility === "unlisted" ||
+    role !== "none";
   if (!canFork) return { error: "You do not have permission to fork this vault" };
 
   const title = input.title?.trim();
@@ -426,12 +490,33 @@ export async function createProjectFork(
   const description =
     input.description?.trim() || `Fork of ${row.title}`;
 
-  return createProject(user, {
+  const created = await createProject(user, {
     title,
     description,
     visibility,
     forkParentId: parentProjectId,
   });
+  if ("limitReached" in created) return created;
+
+  const hasPoint = Boolean(input.atStateId?.trim() || input.atEventId?.trim());
+  const copyScope =
+    input.copyScope ?? (hasPoint ? "to_point" : "head");
+
+  const { copyProjectMemoryForFork } = await import("@/lib/db/fork-copy");
+  const fork = await copyProjectMemoryForFork({
+    parentProjectId,
+    childProjectId: created.project.id,
+    ownerUserId: user.id,
+    copyScope,
+    atStateId: input.atStateId?.trim() || null,
+    atEventId: input.atEventId?.trim() || null,
+  });
+
+  const refreshed = await getProjectById(created.project.id, user.id);
+  return {
+    project: refreshed ?? created.project,
+    fork,
+  };
 }
 
 async function canUserAccessProjectForWatch(

@@ -239,12 +239,23 @@ public static class CaptureService
                 && !TreatAsDestructive(commandName, createdCount, removedCount, movedCount)
                 && !TreatAsSpawn(commandName, createdCount, removedCount, movedCount))
             {
-                foreach (var id in beforeIds)
+                // Gumball/Move/Rotate: only objects Rhino flagged via ReshapeWatch can reshape.
+                // Scanning every survivor after Land was the BranchExplore bug — stale identity
+                // hashes looked like reshapes, Core land then rebuilt the wrong fork geometry.
+                var transformOnly = movedCount > 0
+                    && createdCount == 0
+                    && removedCount == 0
+                    && session.PendingTransformItems is { Length: > 0 };
+
+                if (!transformOnly)
                 {
-                    if (movedGuids.Contains(id) || removedGuids.Contains(id) || createdSet.Contains(id))
-                        continue;
-                    if (doc.Objects.FindId(id) is { IsDeleted: false })
-                        reshapeCandidates.Add(id);
+                    foreach (var id in beforeIds)
+                    {
+                        if (movedGuids.Contains(id) || removedGuids.Contains(id) || createdSet.Contains(id))
+                            continue;
+                        if (doc.Objects.FindId(id) is { IsDeleted: false })
+                            reshapeCandidates.Add(id);
+                    }
                 }
             }
 
@@ -945,10 +956,17 @@ public static class CaptureService
         DocumentSession session, RhinoObject obj, out GeometryBase? identityGeo) =>
         IdentityPoseBytes(session, obj, out identityGeo);
 
-    /// <summary>Re-sync shape fingerprints after Land so the next command does not false-positive reshape.</summary>
+    /// <summary>
+    /// Re-sync shape fingerprints after Land so the next command does not false-positive reshape.
+    /// Must overwrite: Land rematerializes geometry and PrepareForAbsoluteLand cleared prior hashes;
+    /// SeedGeometryShape alone is a no-op when a stale hash still exists.
+    /// </summary>
     internal static void RefreshGeometryFingerprintAfterLand(
-        RhinoDoc doc, DocumentSession session, OooHttpClient client, RhinoObject obj, string nodeId) =>
+        RhinoDoc doc, DocumentSession session, OooHttpClient client, RhinoObject obj, string nodeId)
+    {
+        session.ClearGeomShape(nodeId);
         SeedGeometryShape(doc, session, client, obj, nodeId);
+    }
 
     /// <summary>Map Rhino geometry to an OOO GeometricClass (lowercase serde value).</summary>
     private static string GeometricClassFor(RhinoObject obj) => GeometricClassForObject(obj);

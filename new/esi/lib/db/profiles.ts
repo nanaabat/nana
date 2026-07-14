@@ -434,7 +434,30 @@ export async function listMomentsForUser(userId: string): Promise<ProfileMoment[
 
 export async function listPublicMomentsForUser(userId: string): Promise<ProfileMoment[]> {
   const moments = await listMomentsForUser(userId);
-  return moments.filter((m) => m.visibility === "public");
+  // Profile stream: public + circle audiences (followers/friends). Filter for viewers below.
+  return moments.filter(
+    (m) => m.visibility === "public" || m.visibility === "followers" || m.visibility === "friends",
+  );
+}
+
+/** Narrow explore/profile moments by viewer relationship (service-role lists need this). */
+export function filterMomentsForViewer(
+  moments: ProfileMoment[],
+  opts: {
+    ownerUserId: string;
+    viewerUserId: string | null;
+    viewerFollowing: boolean;
+    viewerIsFriend: boolean;
+  },
+): ProfileMoment[] {
+  const isOwner = Boolean(opts.viewerUserId && opts.viewerUserId === opts.ownerUserId);
+  return moments.filter((m) => {
+    if (m.visibility === "public") return true;
+    if (isOwner) return true;
+    if (m.visibility === "followers") return opts.viewerFollowing || opts.viewerIsFriend;
+    if (m.visibility === "friends") return opts.viewerIsFriend;
+    return false;
+  });
 }
 
 export async function createProfileMoment(input: {

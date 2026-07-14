@@ -1,5 +1,6 @@
 import { parseAdminEmails } from "@/lib/billing/admin";
 import { env } from "@/config/env";
+import { ESI_BETA_ZOOM } from "@/lib/beta/esi-zoom";
 import {
   betaMemberCommitment,
   formatTestWindow,
@@ -96,7 +97,7 @@ Esi`);
   <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>
   <p style="margin:0 0 16px;">${escHtml(body.summary)}</p>
   <p style="margin:0 0 16px;"><strong>Your kickoff:</strong> ${escHtml(body.kickoff)} ET</p>
-  <p style="margin:0 0 16px;">${emailCta("https://mtholyoke.zoom.us/j/91483797497", "Join Zoom")}</p>
+  <p style="margin:0 0 16px;">${emailCta(ESI_BETA_ZOOM.joinUrl, "Join Zoom")}</p>
   ${testHtml}
   <p style="margin:0 0 8px;"><strong>You are committing to</strong></p>
   <ul style="margin:0 0 16px;padding-left:20px;">${body.pledges.map((p) => `<li style="margin:0 0 4px;">${escHtml(p)}</li>`).join("")}</ul>

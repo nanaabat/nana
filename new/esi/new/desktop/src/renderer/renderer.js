@@ -6139,18 +6139,26 @@ async function submitVaultForkModal() {
     return;
   }
   try {
+    const body = {
+      title,
+      description: descIn?.value?.trim() || undefined,
+      visibility: visSel?.value || "private",
+      // Desktop clone list forks at HEAD; scrubbed to_point is on Time Machine / Rhino.
+      copy_scope: "head",
+    };
     const json = await apiJson(`/api/projects/${parentId}/fork`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title,
-        description: descIn?.value?.trim() || undefined,
-        visibility: visSel?.value || "private",
-      }),
+      body: JSON.stringify(body),
     });
     hideVaultForkModal();
     closeVaultEngMenus();
-    if (commitStatus) commitStatus.textContent = "Vault copy created.";
+    const copied = json?.fork;
+    const n =
+      copied && typeof copied.events_copied === "number"
+        ? `${copied.events_copied} history steps`
+        : "history";
+    if (commitStatus) commitStatus.textContent = `Vault forked with ${n}.`;
     await refreshProjectList();
     const newProjectId = json?.project?.id || null;
     if (newProjectId) selectWebProject(newProjectId);
@@ -9142,13 +9150,15 @@ function openVaultCloneModal() {
   if (!modal) return;
   if (!state.token) {
     openSignInModal();
-    if (commitStatus) commitStatus.textContent = "Sign in to clone a vault.";
+    if (commitStatus) commitStatus.textContent = "Sign in to fork a vault.";
     return;
   }
   modal.classList.remove("hidden");
   const q = $("vaultCloneSearchInput");
   if (q) q.value = "";
-  renderVaultCloneList();
+  const mount = $("vaultCloneListMount");
+  if (mount) mount.innerHTML = `<div class="tm-empty" style="padding: 16px;">Loading vaults…</div>`;
+  void loadVaultCloneList();
 }
 
 function openVaultOpenModal() {
@@ -9209,35 +9219,68 @@ function hideVaultCloneModal() {
   $("vaultCloneModal")?.classList.add("hidden");
 }
 
+let vaultCloneListCache = null;
+
+async function loadVaultCloneList() {
+  if (!state.token) {
+    vaultCloneListCache = Array.isArray(state.projects) ? state.projects : [];
+    renderVaultCloneList();
+    return;
+  }
+  try {
+    const res = await apiFetch("/api/projects/forkable", { method: "GET" });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && Array.isArray(data?.projects)) {
+      vaultCloneListCache = data.projects;
+    } else {
+      vaultCloneListCache = Array.isArray(state.projects) ? state.projects : [];
+    }
+  } catch {
+    vaultCloneListCache = Array.isArray(state.projects) ? state.projects : [];
+  }
+  renderVaultCloneList();
+}
+
 function renderVaultCloneList() {
   const mount = $("vaultCloneListMount");
   if (!mount) return;
   const q = ($("vaultCloneSearchInput")?.value || "").trim().toLowerCase();
 
-  const projects = Array.isArray(state.projects) ? state.projects : [];
+  const projects = Array.isArray(vaultCloneListCache)
+    ? vaultCloneListCache
+    : Array.isArray(state.projects)
+      ? state.projects
+      : [];
   const filtered = q
-    ? projects.filter((p) => String(p.title || "").toLowerCase().includes(q))
+    ? projects.filter(
+        (p) =>
+          String(p.title || "").toLowerCase().includes(q) ||
+          String(p.slug || "").toLowerCase().includes(q) ||
+          String(p.owner_slug || "").toLowerCase().includes(q),
+      )
     : projects;
 
   if (filtered.length === 0) {
-    mount.innerHTML = `<div class="tm-empty" style="padding: 16px;">No vaults match your search.</div>`;
+    mount.innerHTML = `<div class="tm-empty" style="padding: 16px;">No vaults match your search. Public Explore vaults and shared private vaults appear here when signed in.</div>`;
     return;
   }
 
   mount.innerHTML = filtered
     .map((p) => {
       const title = p.title || "Untitled";
+      const vis = p.visibility ? ` · ${p.visibility}` : "";
+      const owner = p.owner_slug ? `@${p.owner_slug}` : "";
       const slug = p.slug ? ` · ${p.slug}` : "";
       return `
         <div class="vault-clone-row" role="listitem">
           <div class="vault-clone-row-main">
             <div class="vault-clone-row-title">${escapeHtml(title)}</div>
-            <div class="vault-clone-row-meta">${escapeHtml(`/projects/${p.id}${slug}`)}</div>
+            <div class="vault-clone-row-meta">${escapeHtml(`${owner}${slug}${vis}`)}</div>
           </div>
           <button type="button" class="btn-primary btn-clone-vault" data-clone-parent-id="${escapeHtml(
             String(p.id)
           )}">
-            Clone
+            Fork
           </button>
         </div>
       `;

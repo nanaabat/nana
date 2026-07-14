@@ -19,6 +19,9 @@ internal static class BranchRegistry
     private const string FileName = "branches.json";
     private static readonly object Gate = new();
 
+    /// <summary>Creation mode / kind for ORWD explore branches.</summary>
+    internal const string KindExplore = "explore";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -55,9 +58,9 @@ internal static class BranchRegistry
         if (string.IsNullOrEmpty(projectId) || string.IsNullOrEmpty(timelineId)) return;
 
         var parent = string.IsNullOrEmpty(parentTimelineId) ? TimelineFamily.RootTimelineId : parentTimelineId;
-        var mode = string.IsNullOrWhiteSpace(creationMode)
-            ? (string.IsNullOrWhiteSpace(kind) ? null : kind.Trim())
-            : creationMode;
+        var mode = !string.IsNullOrWhiteSpace(creationMode)
+            ? creationMode.Trim()
+            : (!string.IsNullOrWhiteSpace(kind) ? kind.Trim() : null);
 
         var all = LoadAll();
         all.RemoveAll(e =>

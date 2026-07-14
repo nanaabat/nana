@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     await ensureProfileForUser(user);
     const form = await request.formData();
     const caption = String(form.get("caption") ?? "").trim();
-    const visibility = String(form.get("visibility") ?? "public");
+    const visibilityRaw = String(form.get("visibility") ?? "public");
     const kind = String(form.get("kind") ?? "media");
     const projectId = form.get("projectId") ? String(form.get("projectId")) : undefined;
     const mediaObjectPosition = String(form.get("mediaObjectPosition") ?? "50% 50%").trim();
@@ -63,7 +63,14 @@ export async function POST(request: Request) {
       mediaKind = mime.startsWith("video/") ? "video" : "photo";
     }
 
-    const resolvedVisibility = visibility === "private" ? "private" : "public";
+    const resolvedVisibility =
+      visibilityRaw === "private"
+        ? "private"
+        : visibilityRaw === "followers"
+          ? "followers"
+          : visibilityRaw === "friends"
+            ? "friends"
+            : "public";
 
     let processDrafts = parseProcessDrafts([]);
     if (typeof processRaw === "string" && processRaw.trim()) {
@@ -108,8 +115,8 @@ export async function POST(request: Request) {
       }
     }
 
-    // Public posts must appear on Explore/Portfolio feeds (onboarded authors only).
-    if (resolvedVisibility === "public") {
+    // Explore-visible posts mark onboarding complete (public + circle audiences).
+    if (resolvedVisibility !== "private") {
       const profile = await getProfileByUserId(user.id);
       if (profile && !profile.onboarding_complete) {
         await updateProfileForUser(user.id, { onboarding_complete: true });

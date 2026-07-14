@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PostCard } from "@/components/feed/Ii1PostCard";
 import { Ii1PostGrid } from "@/components/feed/Ii1PostGrid";
 import { Ii1ProfileMessages } from "@/components/feed/Ii1ProfileMessages";
@@ -151,6 +152,8 @@ export function Ii1ProfileView({
   const [repostedIds, setRepostedIds] = useState<Set<string>>(() => new Set());
   const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [liveCounts, setLiveCounts] = useState(socialCounts);
+  const [liveFollowing, setLiveFollowing] = useState(viewerFollowing);
 
   const yearOptions = useMemo(() => {
     if (demo) return pulseYearOptions();
@@ -166,6 +169,14 @@ export function Ii1ProfileView({
   useEffect(() => {
     setPrivateProfile(initialPrivate);
   }, [initialPrivate]);
+
+  useEffect(() => {
+    setLiveCounts(socialCounts);
+  }, [socialCounts]);
+
+  useEffect(() => {
+    setLiveFollowing(viewerFollowing);
+  }, [viewerFollowing]);
 
   useEffect(() => {
     if (!yearOptions.includes(year)) setYear(yearOptions[0] ?? year);
@@ -209,10 +220,10 @@ export function Ii1ProfileView({
       isOwner || demo
         ? ("none" as const)
         : resolveViewerAuthorRelation({
-            following: viewerFollowing,
+            following: liveFollowing,
             stance: viewerStance,
           }),
-    [isOwner, demo, viewerFollowing, viewerStance],
+    [isOwner, demo, liveFollowing, viewerStance],
   );
 
   const showProcessTab = demo || profileProcessTabVisible(viewerRelation, isOwner);
@@ -833,7 +844,21 @@ export function Ii1ProfileView({
           ) : (
             <>
               <h1 className="ii1-profile__name">{profile.displayName}</h1>
-              <p className="ii1-profile__handle">@{profile.handle}</p>
+              <div className="ii1-profile__handle-row">
+                <p className="ii1-profile__handle">@{profile.handle}</p>
+                {!isOwner && profile.handle ? (
+                  <FollowHandleButton
+                    handle={profile.handle}
+                    initialFollowing={liveFollowing}
+                    variant="inline"
+                    demo={demo}
+                    signedIn={canRelate || demo || viewerSignedIn}
+                    loginNext={`/u/${profile.handle}`}
+                    onFollowingChange={setLiveFollowing}
+                    onCountsChange={setLiveCounts}
+                  />
+                ) : null}
+              </div>
               <p className="ii1-profile__tagline">{profile.tagline}</p>
               <p className="ii1-profile__bio">{profile.bio}</p>
               <div className="ii1-profile__stats">
@@ -853,12 +878,14 @@ export function Ii1ProfileView({
                   counts={
                     demo
                       ? { friends: 12, haters: 3, lovers: 8, followers: 23, following: 24 }
-                      : socialCounts
+                      : liveCounts
                   }
                   isOwner={isOwner}
-                  viewerFollowing={viewerFollowing}
+                  viewerFollowing={liveFollowing}
                   viewerStance={viewerStance}
                   canRelate={canRelate || demo}
+                  onFollowingChange={setLiveFollowing}
+                  onCountsChange={setLiveCounts}
                 />
               ) : null}
               <div className="ii1-profile__actions">

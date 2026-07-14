@@ -83,5 +83,6 @@ jobs:
         with:
           commit_message: "Sync Rhino beta plugin zips to esi-test bundle."
           file_pattern: new/esi/data/rhino-beta/*
-          branch: staging
-          skip_dirty_check: true
+          # Stay on the branch that triggered the build (main or staging). Checking out
+          # staging while rhino-beta artifacts are dirty fails the job.
+          skip_dirty_check: false

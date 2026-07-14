@@ -10,6 +10,8 @@ using Ooo.Client;
 
 using Rhino;
 
+using Rhino.Commands;
+
 using Rhino.UI;
 
 
@@ -37,6 +39,14 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _landHead = new() { Text = "Return to latest" };
 
     private readonly Button _landSaved = new() { Text = "Return to saved" };
+
+    private readonly Button _fork = new() { Text = "Fork", ToolTip = "Copy this vault’s OOO History into your own Esi vault." };
+
+    private readonly Button _zip = new()
+    {
+        Text = "Zip",
+        ToolTip = "Same vault: marry branch into parent (Merge ↑). Cross-vault Zip is on Esi Time Machine.",
+    };
 
     private readonly Label _hint;
 
@@ -138,6 +148,8 @@ public class HistoryPanel : Panel, IPanel
 
         _landHead.Click += (_, _) => LandAtHead();
         _landSaved.Click += (_, _) => LandAtSavedSync();
+        _fork.Click += (_, _) => ForkSelected();
+        _zip.Click += (_, _) => OnMergeBranch();
 
         _grid.SelectionChanged += (_, _) => OnRowSelected();
         _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
@@ -196,7 +208,7 @@ public class HistoryPanel : Panel, IPanel
 
             Spacing = 8,
 
-            Items = { _refresh },
+            Items = { _refresh, _fork, _zip },
 
         };
 
@@ -562,6 +574,175 @@ public class HistoryPanel : Panel, IPanel
             PopulateBranches(plugin.Client, session);
         RefreshHistory();
         _status.Text = $"Branch renamed — {BranchLabel(session.ProjectId, session.TimelineId)}";
+    }
+
+    private void ForkSelected()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.IsNullOrEmpty(session.ProjectId))
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        if (!EsiPlatformClient.IsConfigured || string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken))
+        {
+            _status.Text = "Esi sign-in required — open Echo Setup, then try Fork again.";
+            return;
+        }
+
+        var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
+        if (string.IsNullOrWhiteSpace(esiProjectId))
+        {
+            try
+            {
+                var link = EsiPlatformClient.LinkVaultAsync(session.ProjectId, ConnectService.VaultTitleFromDocument(doc))
+                    .GetAwaiter().GetResult();
+                esiProjectId = link?.EsiProjectId;
+                if (!string.IsNullOrWhiteSpace(esiProjectId))
+                    session.EsiProjectId = esiProjectId;
+            }
+            catch (Exception ex)
+            {
+                _status.Text = $"Could not link Esi vault: {ex.Message}";
+                return;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(esiProjectId))
+        {
+            _status.Text = "No Esi project linked — run OooEsiStatus / OooConnect.";
+            return;
+        }
+
+        var selectedRecordId = (_grid.SelectedItem as HistoryRow)?.RecordId;
+        var defaultTitle = $"{ConnectService.VaultTitleFromDocument(doc) ?? "vault"}-fork";
+
+        string title;
+        try
+        {
+            var gs = new global::Rhino.Input.Custom.GetString();
+            gs.SetCommandPrompt($"Fork vault name (Enter = \"{defaultTitle}\")");
+            gs.SetDefaultString(defaultTitle);
+            gs.AcceptNothing(true);
+            var titleResult = gs.Get();
+            if (titleResult == global::Rhino.Input.GetResult.Cancel)
+                return;
+            title = BranchNaming.Sanitize(gs.StringResult()) ?? defaultTitle;
+        }
+        catch
+        {
+            title = defaultTitle;
+        }
+
+        if (title.Length < 2)
+        {
+            _status.Text = "Fork name must be at least 2 characters.";
+            return;
+        }
+
+        var vis = "private";
+        try
+        {
+            var go = new global::Rhino.Input.Custom.GetOption();
+            go.SetCommandPrompt("Fork visibility");
+            go.AcceptNothing(true);
+            var priv = go.AddOption("Private");
+            var unlist = go.AddOption("Unlisted");
+            var pub = go.AddOption("Public");
+            var visResult = go.Get();
+            if (visResult == global::Rhino.Input.GetResult.Cancel)
+                return;
+            if (visResult == global::Rhino.Input.GetResult.Option)
+            {
+                var idx = go.Option()?.Index ?? priv;
+                if (idx == unlist) vis = "unlisted";
+                else if (idx == pub) vis = "public";
+                else vis = "private";
+            }
+        }
+        catch
+        {
+            vis = "private";
+        }
+
+        var copyScope = "head";
+        if (!string.IsNullOrEmpty(selectedRecordId))
+        {
+            try
+            {
+                var go = new global::Rhino.Input.Custom.GetOption();
+                go.SetCommandPrompt("History to copy");
+                go.AcceptNothing(true);
+                var toPoint = go.AddOption("UpToSelected");
+                var entire = go.AddOption("EntireVault");
+                var scopeResult = go.Get();
+                if (scopeResult == global::Rhino.Input.GetResult.Cancel)
+                    return;
+                if (scopeResult == global::Rhino.Input.GetResult.Option)
+                {
+                    var idx = go.Option()?.Index ?? toPoint;
+                    copyScope = idx == entire ? "head" : "to_point";
+                }
+                else
+                {
+                    copyScope = "to_point";
+                }
+            }
+            catch
+            {
+                copyScope = "to_point";
+            }
+        }
+
+        _status.Text = "Forking vault on Esi…";
+        try
+        {
+            var result = EsiPlatformClient.ForkProjectAsync(
+                    esiProjectId!,
+                    title,
+                    description: null,
+                    visibility: vis,
+                    copyScope: copyScope,
+                    atEventId: copyScope == "to_point" ? selectedRecordId : null)
+                .GetAwaiter().GetResult();
+
+            if (result?.Error is { Length: > 0 } err || result?.Project is null)
+            {
+                _status.Text = $"Fork failed: {result?.Error ?? "unknown error"}";
+                return;
+            }
+
+            var newProjectId = result.Project.Id;
+            var newVaultId = result.Fork?.ChildVaultId;
+            if (string.IsNullOrWhiteSpace(newVaultId)) newVaultId = newProjectId;
+
+            // Rebind this document to the forked vault so History continues on the copy.
+            var connect = ConnectService.Connect(
+                doc,
+                projectIdOverride: newVaultId,
+                projectNameForCreate: result.Project.Title,
+                quiet: false);
+            session = DocumentSession.ForDocument(_docSerial);
+            session.EsiProjectId = newProjectId;
+
+            var copied = result.Fork;
+            _status.Text = connect == Result.Success
+                ? $"Forked → {result.Project.Title} ({copied?.EventsCopied ?? 0} events, {copied?.MomentsCopied ?? 0} moments). History reloaded."
+                : $"Fork created on Esi ({newProjectId}) but reconnect failed — run OooConnect to {newVaultId}.";
+
+            RhinoApp.WriteLine(
+                $"OOO: forked Esi vault {esiProjectId} → {newProjectId}. "
+                + "Write .ooo/config.json vault.id to the new project id for other machines.");
+            RefreshHistory();
+        }
+        catch (Exception ex)
+        {
+            _status.Text = $"Fork failed: {ex.Message}";
+        }
     }
 
     private void ApplyLand(string recordId, string label, bool force, bool previewOnly)

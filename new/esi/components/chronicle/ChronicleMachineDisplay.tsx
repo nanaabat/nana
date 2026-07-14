@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { ChronicleVaultReelExport } from "@/components/chronicle/ChronicleVaultReelExport";
+import { TimeMachinePostModal } from "@/components/chronicle/TimeMachinePostModal";
 import { PublicChronicleScrubber } from "@/components/feed/PublicChronicleScrubber";
+import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
+import { ZipVaultModal } from "@/components/projects/ZipVaultModal";
 import { TimeMachineEngineDial } from "@/components/studio/TimeMachineEngineDial";
 import type { PublicChronicleFrame } from "@/lib/db/public-chronicle";
 import { formatRelativeTime } from "@/lib/utils/format";
@@ -24,6 +27,8 @@ type ChronicleMachineDisplayProps = {
   activeBranch?: string;
   onBranchChange?: (branch: string) => void;
   creatorHandle?: string | null;
+  /** When set, Zip proposes rejoin to this parent vault. */
+  forkParentId?: string | null;
 };
 
 function ViewportContent({ frame, versionLabel }: { frame: PublicChronicleFrame; versionLabel: string }) {
@@ -88,8 +93,12 @@ export function ChronicleMachineDisplay({
   activeBranch = "main",
   onBranchChange,
   creatorHandle = null,
+  forkParentId = null,
 }: ChronicleMachineDisplayProps) {
   const filmstripRef = useRef<HTMLDivElement>(null);
+  const [forkOpen, setForkOpen] = useState(false);
+  const [zipOpen, setZipOpen] = useState(false);
+  const [postOpen, setPostOpen] = useState(false);
   const isFeed = variant === "feed";
   const machineClass = `esi-tm-machine${isFeed ? " esi-tm-machine--feed" : ""}${loading ? " esi-tm-machine--loading" : ""}`;
 
@@ -275,6 +284,39 @@ export function ChronicleMachineDisplay({
             frames={frames}
             creatorHandle={creatorHandle}
           />
+          {!demoMode ? (
+            <>
+              <button
+                type="button"
+                className="esi-workspace__cta esi-workspace__cta--primary"
+                onClick={() => setPostOpen(true)}
+              >
+                Post to ii.1
+              </button>
+              <button
+                type="button"
+                className="esi-workspace__cta esi-workspace__cta--primary"
+                onClick={() => setForkOpen(true)}
+              >
+                Fork
+              </button>
+              <button
+                type="button"
+                className="esi-workspace__cta"
+                disabled={!forkParentId}
+                title={
+                  forkParentId
+                    ? "Propose rejoining this fork to its parent vault"
+                    : "Zip is for forked vaults (rejoin to parent)"
+                }
+                onClick={() => {
+                  if (forkParentId) setZipOpen(true);
+                }}
+              >
+                Zip
+              </button>
+            </>
+          ) : null}
           {isFeed ? (
             <Link href={`/projects/${projectId}`} className="esi-workspace__cta">
               Open vault
@@ -282,6 +324,36 @@ export function ChronicleMachineDisplay({
           ) : null}
         </div>
       </div>
+
+      {!demoMode ? (
+        <>
+          <ForkVaultModal
+            open={forkOpen}
+            onClose={() => setForkOpen(false)}
+            parentProjectId={projectId}
+            parentTitle={title}
+            atStateId={frame.stateId}
+            atEventId={frame.oooEventId}
+          />
+          <ZipVaultModal
+            open={zipOpen}
+            onClose={() => setZipOpen(false)}
+            childProjectId={projectId}
+            childTitle={title}
+          />
+          <TimeMachinePostModal
+            open={postOpen}
+            onClose={() => setPostOpen(false)}
+            projectId={projectId}
+            projectTitle={title}
+            momentLabel={frame.label}
+            previewUrl={frame.previewUrl}
+            previewKind={frame.previewKind === "video" ? "video" : frame.previewUrl ? "image" : null}
+            stateId={frame.stateId}
+            frames={frames}
+          />
+        </>
+      ) : null}
     </div>
   );
 }
