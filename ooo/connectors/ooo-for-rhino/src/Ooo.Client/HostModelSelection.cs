@@ -140,6 +140,7 @@ public static class HostModelSelection
     {
         var echo = EsiPlatformClient.IsConfigured;
         var orwd = EsiPlatformClient.IsOrwdConfigured;
+        var mist = EsiPlatformClient.IsMistConfigured;
         return new OooCapabilitiesDto
         {
             EchoCapture = echo,
@@ -147,7 +148,7 @@ public static class HostModelSelection
             OrwdExplore = orwd,
             OrwdSuggest = orwd,
             OrwdBrief = orwd,
-            MistCollab = false,
+            MistCollab = mist,
             InumMultihost = false,
         };
     }

@@ -14,7 +14,7 @@ const HEADLINES: Record<ModelSlug, string> = {
 
 const HINTS: Record<ModelSlug, string> = {
   orwrd: "Pro · notes, briefs, and lineage",
-  mist: "Pro · collaboration inside Echo",
+  mist: "Pro · shared vault canvas",
   inum: "Pro · CAD multiverse",
 };
 
@@ -22,7 +22,7 @@ const WHAT_IS: Record<ModelSlug, string> = {
   orwrd:
     "Orwrd is Echo pointed forward: inherit where you are, get suggestions for the next build, then rejoin the trunk or fork with attribution so collaboration keeps moving without a blank restart.",
   mist:
-    "Mist is Echo’s collaboration layer. When a teammate updates the file, their save can land on the same Chronicle you scrub — one vault line instead of scattered copies.",
+    "Mist is its own collaboration model: shared vault canvas, link parts, and live editing in Rhino. Combine with Echo, Orwrd, or Inum via the host model switcher after Connect.",
   inum:
     "Inum is the multiverse for CAD files. Move across Rhino, AutoCAD, Illustrator, and more on one timeline so the design isn’t trapped in a pile of dated exports.",
 };
@@ -31,7 +31,7 @@ const SETUP_BLURB: Record<ModelSlug, string> = {
   orwrd:
     "Download ORWDSetup below - Echo is optional for warmer memory. Enables New explore and CAD suggestions in Rhino.",
   mist:
-    "Mist rides on Echo’s vault. When team setup lands, connect steps will appear here. Until then, Echo remains the live connect path.",
+    "Step 1: Echo Setup installs the Rhino plugin. Step 2: MistSetup enables canvas collab and writes ~/.esi/mist-setup.json.",
   inum:
     "When Inum connectors ship for your CAD apps, download and authorize steps will appear here. Echo remains the Rhino connect path today.",
 };
@@ -105,7 +105,7 @@ export function ModelSetupPanel({ slug, hasPro, setupContent }: ModelSetupPanelP
                   <span className="sr-only">Setup version</span>
                   <input
                     readOnly
-                    value={`Setup version: ${product.name} — coming to your tools`}
+                    value={`Setup version: ${product.name} - see installer below`}
                     className="esi-model-setup-slot__input"
                   />
                 </label>
