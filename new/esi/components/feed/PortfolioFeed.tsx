@@ -19,6 +19,9 @@ type PortfolioFeedProps = {
   profileDisplayName?: string;
   profileAvatarUrl?: string;
   isOwner?: boolean;
+  /** Explore: hide Follow on own posts; signed-out still sees Follow → login. */
+  viewerHandle?: string | null;
+  viewerSignedIn?: boolean;
   onMediaPositionChange?: (momentId: string, position: string) => void;
   layout?: "instagram" | "masonry";
   feedContext?: "explore" | "profile";
@@ -37,6 +40,8 @@ export function PortfolioFeed({
   profileDisplayName,
   profileAvatarUrl,
   feedContext = "profile",
+  viewerHandle = null,
+  viewerSignedIn = false,
   prependDemo = false,
   initialLikedIds = [],
   initialSavedIds = [],
@@ -75,7 +80,12 @@ export function PortfolioFeed({
     const source = withAuthor.find((m) => m.id === post.id);
     const relation = (source?.viewerRelation ?? post.viewerRelation ?? "none") as ViewerAuthorRelation;
     const shaped = applyRelationLensToPost(
-      { ...post, viewerRelation: relation, feedLens: source?.feedLens ?? post.feedLens ?? null },
+      {
+        ...post,
+        viewerRelation: relation,
+        viewerFollowing: source?.viewerFollowing ?? post.viewerFollowing,
+        feedLens: source?.feedLens ?? post.feedLens ?? null,
+      },
       relation,
     );
     return shaped;
@@ -165,6 +175,8 @@ export function PortfolioFeed({
                 post={post}
                 feedContext={feedContext}
                 profileHandle={profileHandle}
+                viewerHandle={viewerHandle}
+                viewerSignedIn={viewerSignedIn}
                 onDelete={onDelete}
                 liked={likedIds.has(realId)}
                 saved={savedIds.has(realId)}

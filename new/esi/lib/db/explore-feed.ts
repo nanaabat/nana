@@ -7,7 +7,7 @@ import {
 } from "@/lib/db/profiles";
 import { listRecentPublicReposts } from "@/lib/db/ii1-reposts";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
-import { buildViewerRelationMap, getViewerEdgeState } from "@/lib/db/social-edges";
+import { buildViewerAuthorStates, getViewerEdgeState } from "@/lib/db/social-edges";
 import { shapeExploreFeedForViewer, type ShapedExploreItem } from "@/lib/social/relationship-feed";
 import { repostFeedItemId } from "@/lib/social/repost-rules";
 import type { MomentKind, MomentMediaKind } from "@/types/profile";
@@ -203,16 +203,23 @@ export async function listExploreFeedItems(
       return sorted.slice(0, limit).map((item) => ({
         ...item,
         viewerRelation: "none" as const,
+        viewerFollowing: false,
         feedLens: null,
       }));
     }
 
-    const relations = await buildViewerRelationMap({
+    const authorStates = await buildViewerAuthorStates({
       viewerUserId,
       authors: mergedAuthors.map((a) => ({ userId: a.user_id, handle: a.handle })),
     });
+    const relations = new Map(
+      [...authorStates.entries()].map(([handle, state]) => [handle, state.relation]),
+    );
+    const followingByHandle = new Map(
+      [...authorStates.entries()].map(([handle, state]) => [handle, state.following]),
+    );
 
-    return shapeExploreFeedForViewer(sorted, relations).slice(0, limit);
+    return shapeExploreFeedForViewer(sorted, relations, followingByHandle).slice(0, limit);
   } catch (err) {
     console.error("[listExploreFeedItems]", err instanceof Error ? err.message : err);
     return [];

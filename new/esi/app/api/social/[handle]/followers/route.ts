@@ -6,8 +6,8 @@ import { listFollowerUsers } from "@/lib/db/social-edges";
 type RouteContext = { params: Promise<{ handle: string }> };
 
 /**
- * Public followers list: people who marked this profile as friend|hater|lover.
- * Returns usernames only — never edge kind / H-L-F bucket.
+ * Public followers list: people with incoming following or stance edges.
+ * Returns usernames only (never edge kind / H-L-F bucket).
  */
 export async function GET(request: Request, context: RouteContext) {
   if (

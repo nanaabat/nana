@@ -1406,6 +1406,61 @@
   line-height: 1.45;
 }
 
+.ii1-profile__handle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.ii1-profile__handle-row .ii1-profile__handle {
+  margin: 0;
+}
+
+.ii1-follow-btn--inline {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--ii1-radius-sm);
+  border: 1px solid var(--ii1-border, var(--esi-border-subtle));
+  background: var(--ii1-surface, var(--esi-surface));
+  color: var(--ii1-text, var(--esi-text));
+  cursor: pointer;
+  text-decoration: none;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.ii1-follow-btn--inline:hover {
+  border-color: var(--ii1-accent, var(--esi-accent));
+}
+
+.ii1-follow-btn--inline.is-on,
+a.ii1-follow-btn--inline {
+  background: var(--ii1-accent, var(--esi-accent));
+  color: var(--ii1-on-accent, var(--esi-on-accent));
+  border-color: var(--ii1-accent, var(--esi-accent));
+}
+
+.ii1-follow-btn--inline:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.ii1-post__author-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.ii1-post__author-row .ii1-post__user {
+  min-width: 0;
+}
+
 .ii1-profile__bio {
   color: var(--ii1-text);
   margin-top: 0.65rem;

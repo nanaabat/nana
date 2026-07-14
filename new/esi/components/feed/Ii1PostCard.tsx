@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { FollowHandleButton } from "@/components/feed/FollowHandleButton";
 import { Ii1PdfBookFlip } from "@/components/feed/Ii1PdfBookFlip";
 import { Ii1ShareMenu } from "@/components/feed/Ii1ShareMenu";
 import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
@@ -18,6 +19,10 @@ type Props = {
   feedContext?: "explore" | "profile";
   profileHandle?: string;
   showAuthor?: boolean;
+  /** Signed-in viewer handle (hide Follow on own posts). */
+  viewerHandle?: string | null;
+  /** When false, Follow still shows and routes to login. */
+  viewerSignedIn?: boolean;
   onDelete?: (id: string) => void;
   liked?: boolean;
   saved?: boolean;
@@ -144,6 +149,8 @@ export function Ii1PostCard({
   feedContext = "explore",
   profileHandle,
   showAuthor,
+  viewerHandle = null,
+  viewerSignedIn = false,
   onDelete,
   liked: likedProp,
   saved: savedProp,
@@ -196,6 +203,11 @@ export function Ii1PostCard({
   const author = post.author;
   const handle = author?.handle ?? profileHandle;
   const shouldShowAuthor = showAuthor ?? feedContext === "explore";
+  const isOwnAuthor =
+    Boolean(viewerHandle) &&
+    Boolean(handle) &&
+    viewerHandle!.toLowerCase() === handle!.toLowerCase();
+  const showAuthorFollow = shouldShowAuthor && Boolean(handle) && !isOwnAuthor;
   const hasProcess = stamps.length > 0;
   const hasBts = options.length > 1;
 
@@ -303,39 +315,50 @@ export function Ii1PostCard({
     >
       <header className="ii1-post__head">
         {shouldShowAuthor && handle ? (
-          <Link href={`/u/${handle}`} className="ii1-post__user">
-            <span className="ii1-post__avatar" aria-hidden>
-              {author?.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={author.avatarUrl} alt="" />
-              ) : (
-                initials(author?.displayName ?? handle)
-              )}
-            </span>
-            <span className="ii1-post__user-meta">
-              <span className="ii1-post__handle">@{handle}</span>
-              {post.feedLens ? (
-                <>
-                  <span className="ii1-post__dot" aria-hidden>
-                    ·
-                  </span>
-                  <span className="ii1-post__lens">
-                    {post.feedLens === "counterview"
-                      ? "Counterview"
-                      : post.feedLens === "devoted"
-                        ? "Devoted"
-                        : "Circle"}
-                  </span>
-                </>
-              ) : null}
-              <span className="ii1-post__dot" aria-hidden>
-                ·
+          <div className="ii1-post__author-row">
+            <Link href={`/u/${handle}`} className="ii1-post__user">
+              <span className="ii1-post__avatar" aria-hidden>
+                {author?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={author.avatarUrl} alt="" />
+                ) : (
+                  initials(author?.displayName ?? handle)
+                )}
               </span>
-              <time className="ii1-post__when" dateTime={post.createdAt}>
-                {relativeWhen(post.createdAt)}
-              </time>
-            </span>
-          </Link>
+              <span className="ii1-post__user-meta">
+                <span className="ii1-post__handle">@{handle}</span>
+                {post.feedLens ? (
+                  <>
+                    <span className="ii1-post__dot" aria-hidden>
+                      ·
+                    </span>
+                    <span className="ii1-post__lens">
+                      {post.feedLens === "counterview"
+                        ? "Counterview"
+                        : post.feedLens === "devoted"
+                          ? "Devoted"
+                          : "Circle"}
+                    </span>
+                  </>
+                ) : null}
+                <span className="ii1-post__dot" aria-hidden>
+                  ·
+                </span>
+                <time className="ii1-post__when" dateTime={post.createdAt}>
+                  {relativeWhen(post.createdAt)}
+                </time>
+              </span>
+            </Link>
+            {showAuthorFollow ? (
+              <FollowHandleButton
+                handle={handle}
+                initialFollowing={Boolean(post.viewerFollowing) || post.viewerRelation === "following"}
+                variant="inline"
+                signedIn={viewerSignedIn}
+                loginNext={`/u/${encodeURIComponent(handle)}`}
+              />
+            ) : null}
+          </div>
         ) : (
           <div className="ii1-post__user ii1-post__user--static">
             <span className="ii1-post__mark">{II1_BRAND.mark}</span>

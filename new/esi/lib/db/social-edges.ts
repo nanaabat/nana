@@ -4,7 +4,7 @@ import {
   type RelationMap,
 } from "@/lib/social/relationship-feed";
 import {
-  FOLLOWER_STANCE_TYPES,
+  FOLLOWER_EDGE_TYPES,
   isSocialEdgeType,
   isSocialStanceType,
   type FollowerUser,
@@ -50,12 +50,12 @@ export async function getSocialCountsForUser(userId: string): Promise<SocialCoun
         .select("to_user_id", { count: "exact", head: true })
         .eq("from_user_id", userId)
         .eq("edge_type", "following"),
-      // Distinct people with any stance edge — never select edge_type for clients.
+      // Distinct people with following or stance. Never select edge_type for clients.
       admin
         .from("esi_social_edges")
         .select("from_user_id")
         .eq("to_user_id", userId)
-        .in("edge_type", [...FOLLOWER_STANCE_TYPES]),
+        .in("edge_type", [...FOLLOWER_EDGE_TYPES]),
     ]);
 
     for (const res of [friends, haters, lovers, following, followerRows]) {
@@ -83,49 +83,48 @@ export async function getSocialCountsForUser(userId: string): Promise<SocialCoun
 }
 
 /**
- * Public followers list: people who marked this user as friend|hater|lover.
- * Returns identities only — never edge_type / kind.
+ * Public followers list: people with an incoming following or stance edge.
+ * Returns identities only. Never edge_type / kind.
  */
 export async function listFollowerUsers(userId: string, limit = 100): Promise<FollowerUser[]> {
   const admin = createSupabaseServiceRoleClient();
   if (!admin) return [];
 
-  // Prefer kind-free view when migration is applied; fall back to edges without selecting edge_type in the response.
   let ids: string[] = [];
-  const fromView = await admin
-    .from("esi_social_followers_public")
-    .select("follower_user_id, first_marked_at")
-    .eq("profile_user_id", userId)
-    .order("first_marked_at", { ascending: false })
-    .limit(limit);
 
-  if (!fromView.error && fromView.data) {
-    ids = fromView.data.map((row) => String(row.follower_user_id));
-  } else {
-    if (fromView.error && !missing(fromView.error.message)) {
-      throw new Error(fromView.error.message);
-    }
-    const { data: edges, error } = await admin
-      .from("esi_social_edges")
-      .select("from_user_id, created_at")
-      .eq("to_user_id", userId)
-      .in("edge_type", [...FOLLOWER_STANCE_TYPES])
-      .order("created_at", { ascending: false })
-      .limit(limit * 3);
+  // Prefer edges + FOLLOWER_EDGE_TYPES so list matches counts even before the
+  // public view migration that adds `following` is applied on Supabase.
+  const { data: edges, error } = await admin
+    .from("esi_social_edges")
+    .select("from_user_id, created_at")
+    .eq("to_user_id", userId)
+    .in("edge_type", [...FOLLOWER_EDGE_TYPES])
+    .order("created_at", { ascending: false })
+    .limit(limit * 3);
 
-    if (error) {
-      if (missing(error.message)) return [];
-      throw new Error(error.message);
-    }
-
+  if (!error && edges) {
     const seen = new Set<string>();
-    for (const edge of edges ?? []) {
+    for (const edge of edges) {
       const id = String(edge.from_user_id);
       if (seen.has(id)) continue;
       seen.add(id);
       ids.push(id);
       if (ids.length >= limit) break;
     }
+  } else if (error && missing(error.message)) {
+    const fromView = await admin
+      .from("esi_social_followers_public")
+      .select("follower_user_id, first_marked_at")
+      .eq("profile_user_id", userId)
+      .order("first_marked_at", { ascending: false })
+      .limit(limit);
+    if (!fromView.error && fromView.data) {
+      ids = fromView.data.map((row) => String(row.follower_user_id));
+    } else if (fromView.error && !missing(fromView.error.message)) {
+      throw new Error(fromView.error.message);
+    }
+  } else if (error) {
+    throw new Error(error.message);
   }
 
   if (ids.length === 0) return [];
@@ -242,7 +241,20 @@ export async function buildViewerRelationMap(opts: {
   viewerUserId: string;
   authors: Array<{ userId: string; handle: string }>;
 }): Promise<RelationMap> {
+  const states = await buildViewerAuthorStates(opts);
   const map: RelationMap = new Map();
+  for (const [handle, state] of states) {
+    map.set(handle, state.relation);
+  }
+  return map;
+}
+
+/** Handle (lower) → relation + following edge for feed cards and Follow UI. */
+export async function buildViewerAuthorStates(opts: {
+  viewerUserId: string;
+  authors: Array<{ userId: string; handle: string }>;
+}): Promise<Map<string, { relation: ViewerAuthorRelation; following: boolean }>> {
+  const map = new Map<string, { relation: ViewerAuthorRelation; following: boolean }>();
   if (!opts.viewerUserId || opts.authors.length === 0) return map;
 
   const edges = await getEdgesFromUser(
@@ -261,7 +273,7 @@ export async function buildViewerRelationMap(opts: {
   for (const author of opts.authors) {
     const cur = byTarget.get(author.userId) ?? { following: false, stance: null };
     const relation = resolveViewerAuthorRelation(cur);
-    map.set(author.handle.toLowerCase(), relation);
+    map.set(author.handle.toLowerCase(), { relation, following: cur.following });
   }
   return map;
 }
