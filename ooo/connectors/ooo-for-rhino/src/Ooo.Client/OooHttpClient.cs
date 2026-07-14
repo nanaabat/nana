@@ -1,4 +1,5 @@
    using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -46,6 +47,9 @@ public sealed class OooHttpClient : IDisposable
     }
 
     public Uri BaseAddress => _http.BaseAddress!;
+
+    /// <summary>Current Bearer token if set (for WebSocket Authorization header).</summary>
+    public string? BearerToken => _http.DefaultRequestHeaders.Authorization?.Parameter;
 
     public async Task<bool> HealthAsync(CancellationToken ct = default)
     {
@@ -271,6 +275,276 @@ public sealed class OooHttpClient : IDisposable
 
         throw new HttpRequestException(
             $"Geometry pool blob missing for {contentHash} (Core and local mirror).");
+    }
+
+    public async Task<MistPresenceResponse> PostPresenceAsync(
+        string projectId,
+        string displayName,
+        string documentId,
+        string timelineId,
+        string status,
+        MistTipPatch? tip = null,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["display_name"] = displayName,
+            ["document_id"] = documentId,
+            ["timeline_id"] = timelineId,
+            ["status"] = status,
+            ["tip"] = tip,
+        };
+        var resp = await _http
+            .PostAsJsonAsync($"v1/projects/{projectId}/presence", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<MistPresenceResponse>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<MistPresenceResponse> GetPresenceAsync(
+        string projectId,
+        CancellationToken ct = default)
+    {
+        var resp = await _http
+            .GetAsync($"v1/projects/{projectId}/presence", ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<MistPresenceResponse>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<MistLiveSession> CreateLiveAsync(
+        string projectId,
+        string documentId,
+        bool asMutator = true,
+        bool force = false,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["as_mutator"] = asMutator,
+            ["force"] = force,
+        };
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(documentId)}/live",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+        {
+            var errBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            throw new HttpRequestException(
+                $"Live create failed ({(int)resp.StatusCode}): {errBody}");
+        }
+        return (await resp.Content.ReadFromJsonAsync<MistLiveSession>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    /// <summary>Open live session for a document, or null when none (404).</summary>
+    public async Task<MistLiveSession?> GetOpenLiveAsync(
+        string projectId,
+        string documentId,
+        CancellationToken ct = default)
+    {
+        var resp = await _http
+            .GetAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(documentId)}/live",
+                ct)
+            .ConfigureAwait(false);
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound
+            || resp.StatusCode == System.Net.HttpStatusCode.Gone)
+            return null;
+        if (!resp.IsSuccessStatusCode)
+        {
+            var errBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            throw new HttpRequestException(
+                $"Live get failed ({(int)resp.StatusCode}): {errBody}");
+        }
+        return await resp.Content.ReadFromJsonAsync<MistLiveSession>(JsonOptions, ct)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<MistLiveSession> JoinLiveAsync(
+        string projectId,
+        string documentId,
+        string sessionId,
+        string seat = "mutator",
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?> { ["seat"] = seat };
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(documentId)}/live/{sessionId}/join",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+        {
+            var errBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            throw new HttpRequestException(
+                $"Live join failed ({(int)resp.StatusCode}): {errBody}");
+        }
+        return (await resp.Content.ReadFromJsonAsync<MistLiveSession>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<MistLiveSession> HeartbeatLiveAsync(
+        string projectId,
+        string documentId,
+        string sessionId,
+        CancellationToken ct = default)
+    {
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(documentId)}/live/{sessionId}/heartbeat",
+                new Dictionary<string, object?>(),
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<MistLiveSession>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<MistLiveSession> LeaveLiveAsync(
+        string projectId,
+        string documentId,
+        string sessionId,
+        bool endSession = false,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?> { ["end_session"] = endSession };
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(documentId)}/live/{sessionId}/leave",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<MistLiveSession>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<MistLiveSession> CheckpointLiveAsync(
+        string projectId,
+        string documentId,
+        string sessionId,
+        string recordId,
+        string timelineId,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["record_id"] = recordId,
+            ["timeline_id"] = timelineId,
+        };
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(documentId)}/live/{sessionId}/checkpoint",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<MistLiveSession>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<MistLiveOpsResponse> PostLiveOpsAsync(
+        string projectId,
+        string documentId,
+        string sessionId,
+        MistOpDto[] ops,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?> { ["ops"] = ops };
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(documentId)}/live/{sessionId}/ops",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<MistLiveOpsResponse>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<MistLiveOpsResponse> GetLiveOpsAsync(
+        string projectId,
+        string documentId,
+        string sessionId,
+        long since = 0,
+        CancellationToken ct = default)
+    {
+        var resp = await _http
+            .GetAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(documentId)}/live/{sessionId}/ops?since={since}",
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<MistLiveOpsResponse>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    /// <summary>Use POST body for composition put (netstandard client).</summary>
+    public async Task<MistCompositionDto> PutCompositionAsync(
+        string projectId,
+        string shellDocumentId,
+        MistCompositionLinkDto[] links,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?> { ["links"] = links };
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(shellDocumentId)}/composition",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<MistCompositionDto>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<MistCompositionDto> GetCompositionAsync(
+        string projectId,
+        string shellDocumentId,
+        CancellationToken ct = default)
+    {
+        var resp = await _http
+            .GetAsync(
+                $"v1/projects/{projectId}/documents/{Uri.EscapeDataString(shellDocumentId)}/composition",
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<MistCompositionDto>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    /// <summary>Broadcast main tip (no mesh) after promote/marriage.</summary>
+    public async Task PostVaultTipAsync(
+        string projectId,
+        string timelineId,
+        string headRecordId,
+        string? label = null,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["timeline_id"] = timelineId,
+            ["head_record_id"] = headRecordId,
+            ["label"] = label,
+        };
+        var resp = await _http
+            .PostAsJsonAsync($"v1/projects/{projectId}/vault-tip", body, JsonOptions, ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
     }
 
     public void Dispose()

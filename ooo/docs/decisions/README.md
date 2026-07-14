@@ -26,6 +26,11 @@ Decisions that shape OOO's protocol and implementation. Format follows [ADR](htt
 | [010](010-rust-implementation-language.md) | Rust for OOO Core | Accepted |
 | [011](011-selectable-engine-profiles.md) | Selectable engine profiles (Chronicle/Jump/Merge pins) | Accepted |
 | [012](012-vault-binding-and-esi.md) | Vault bind on connect; Esi wraps OOO | Accepted |
+| [013](013-mist-collaboration.md) | Mist collaboration layer (durable before live) | Accepted |
+| [014](014-mist-live-session.md) | Mist live session (2 mutators + observe) | Accepted |
+| [015](015-mist-canvas-linked-documents.md) | Mist canvas, linked documents, pool-first access | Accepted |
+
+Related model docs: [mist-model.md](../mist-model.md) · [mist-use-cases.md](../mist-use-cases.md) · [mist-host-adapter.md](../mist-host-adapter.md)
 
 ## Template
 

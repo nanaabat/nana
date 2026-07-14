@@ -72,9 +72,10 @@ public class OooRhinoPlugin : PlugIn
                 ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooLand, OooHistory"
                 : "Mode: MVP 1A (see history — Land off). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooHistory");
             RhinoApp.WriteLine("Recovery: OooRecover (restore a lost/unsaved session). Crash prompt on Untitled reopen when a session was not closed cleanly.");
-            RhinoApp.WriteLine("Self-test: OooSelfTest.");
+            RhinoApp.WriteLine("Self-test: OooSelfTest. Mist live smoke: OooMistSelfTest.");
             RhinoApp.WriteLine("Branches: fork from the past to name a creative future (OooRenameBranch or History panel Rename).");
             RhinoApp.WriteLine("Marriage: OooMergeBranch — fold a branch back into a parent line (choose ancestor when nested).");
+            RhinoApp.WriteLine("Mist: History Start live / Join live (auto), Claim seat, Snap / Checkpoint. Pilot doc id = primary.");
             RhinoApp.WriteLine("Trace appearance: OooTraceAppearance (debug sudden color/material).");
             RhinoApp.WriteLine("Set OOO_MVP1B=1 to enable Land for MVP 1B testing.");
             if (OooRhinoFeature.ForwardEnabled)

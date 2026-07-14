@@ -987,6 +987,9 @@ public static class EsiPlatformClient
         [JsonPropertyName("linked_vaults")]
         public LinkedVaultPayload[]? LinkedVaults { get; set; }
 
+        [JsonPropertyName("mist")]
+        public MistSessionPayload? Mist { get; set; }
+
         [JsonPropertyName("subscription")]
         public SubscriptionPayload? Subscription { get; set; }
 
@@ -1001,6 +1004,21 @@ public static class EsiPlatformClient
 
         [JsonPropertyName("capabilities")]
         public OooCapabilitiesDto? Capabilities { get; set; }
+    }
+
+    public sealed class MistSessionPayload
+    {
+        [JsonPropertyName("max_collaborators")]
+        public int MaxCollaborators { get; set; }
+
+        [JsonPropertyName("live_mutators_max")]
+        public int LiveMutatorsMax { get; set; }
+
+        [JsonPropertyName("live_enabled")]
+        public bool LiveEnabled { get; set; }
+
+        [JsonPropertyName("vault_grants")]
+        public MistVaultGrantPayload[]? VaultGrants { get; set; }
     }
 
     public sealed class LinkedVaultPayload
@@ -1169,6 +1187,7 @@ public static class EsiPlatformClient
             session = await resp.Content.ReadFromJsonAsync<OooSessionResponse>(JsonOptions, ct)
                 .ConfigureAwait(false);
             CacheLinkedVaults(session?.LinkedVaults);
+            MistVaultRoles.CacheSessionMist(session?.Mist);
         }
 
         return new SessionFetchResult

@@ -56,11 +56,14 @@ Rhino .3dm  ──bind──►  vault_id (proj_…)  ◄──same──►  Es
 - `OooDisconnect` — stops capture; **does not** delete history or Esi project
 - Vault anchor on disk unchanged; reconnect anytime
 
-### Collaborators (design)
+### Collaborators (Mist - ADR-013)
 
 - Invite on Esi project → collaborator gets access to **same `vault_id`**
 - Download / open → OOO replays **same chronicle** from Core (hosted)
-- Not implemented: shared hosted Core ACL — **Gate 5** in pilot readiness
+- Beta: max **5** collaborators per vault (`planLimits.maxCollaborators`)
+- Session mints Mist **v2** Core tokens with vault grants (owner + collaborators)
+- Live shared canvas (2 mutators + observe) is Phase 3 ([ADR-014](decisions/014-mist-live-session.md)); durable ACL ships first
+- Spec: [mist-model.md](mist-model.md) · Esi [mist-beta-entitlements.md](../../new/esi/docs/mist-beta-entitlements.md)
 
 ### Fork (design)
 
@@ -84,7 +87,9 @@ Rhino .3dm  ──bind──►  vault_id (proj_…)  ◄──same──►  Es
 | Pulse includes OOO moments | Built |
 | `/connect/rhino` setup wizard | Built |
 | `OooDisconnect` | Built |
-| Hosted Core + collaborator ACL | Not yet |
+| Hosted Core + collaborator ACL (Mist v2 + invite-5) | Phase 1 (ADR-013) |
+| Branch tip visibility across teammates | Phase 1 |
+| Mist live session (2 mutators + observe) | Phase 3 Core HTTP + Rhino History controls (overlay apply still thin) |
 | Fork copy chronicle in Core | Not yet |
 | License / commercial paywall on fork | Not yet |
 
@@ -124,7 +129,8 @@ Rhino .3dm  ──bind──►  vault_id (proj_…)  ◄──same──►  Es
 
 ## Next (collaborators + forks)
 
-1. Hosted OOO Core with JWT — one endpoint for all Esi projects
-2. Project members table — invite → same vault read/write rules
+1. Mist Phase 1: invite-5 + v2 token mint + collaborator vault list (Gate 5 ACL)
+2. Branch tip visibility in Rhino History; promote main for owner/maintainer
 3. Fork API — new vault + copy chronicle + `fork_parent_vault_id`
 4. License field on project — block connect/download when commercial terms require payment
+5. Mist Phase 3 live session when Phase 1 exit criteria pass

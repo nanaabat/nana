@@ -351,6 +351,16 @@ public static class ConnectService
 
             session.ConnectedDocumentPath = doc.Path;
 
+            // Ambient Mist canvas: join open tip room if teammates already share one.
+            try
+            {
+                MistCollabService.TryEnterCanvasQuiet(plugin.Client, session, doc);
+            }
+            catch
+            {
+                // ignore
+            }
+
             // Stamp the file's own traceable identity (only on explicit connect, to avoid surprise
             // dirty flags). bound_path records which file this id belongs to, so a later Save-As/copy
             // can be detected and isolated. From the next save on, the identity travels with the .3dm.

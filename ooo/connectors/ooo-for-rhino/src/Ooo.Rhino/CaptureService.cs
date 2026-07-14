@@ -809,6 +809,15 @@ public static class CaptureService
         // command behaves over time. Capture correctness still comes from direct document diffing.
         var observedCommand = string.IsNullOrWhiteSpace(commandName) ? session.ActiveCommandName : commandName;
 
+        if (session.MistLiveIsMutator
+            && !string.IsNullOrEmpty(session.MistLiveSessionId))
+        {
+            var mistMsg = MistCollabService.AutoPublishAfterCapture(
+                client, session, doc, moves, modifies, removedNodeIds, createdGuids, materials);
+            if (!string.IsNullOrEmpty(mistMsg))
+                RhinoApp.WriteLine($"OOO Mist: {mistMsg}");
+        }
+
         EsiPlatformClient.EmitFireAndForget("record.submitted", new Dictionary<string, object>
         {
             ["command"] = observedCommand ?? commandName ?? "unknown",

@@ -136,3 +136,134 @@ public sealed class PoolPutResponse
     [JsonPropertyName("content_hash")]
     public string ContentHash { get; set; } = "";
 }
+
+// --- Mist presence + live (Phase 2/3) ---
+
+public sealed class MistTipPatch
+{
+    [JsonPropertyName("timeline_id")]
+    public string TimelineId { get; set; } = "";
+
+    [JsonPropertyName("head_record_id")]
+    public string HeadRecordId { get; set; } = "";
+
+    [JsonPropertyName("label")]
+    public string? Label { get; set; }
+}
+
+public sealed class MistPresencePeer
+{
+    [JsonPropertyName("user_id")]
+    public string UserId { get; set; } = "";
+
+    [JsonPropertyName("display_name")]
+    public string DisplayName { get; set; } = "";
+
+    [JsonPropertyName("document_id")]
+    public string DocumentId { get; set; } = "";
+
+    [JsonPropertyName("timeline_id")]
+    public string TimelineId { get; set; } = "";
+
+    [JsonPropertyName("status")]
+    public string Status { get; set; } = "";
+
+    [JsonPropertyName("tip")]
+    public MistTipPatch? Tip { get; set; }
+}
+
+public sealed class MistPresenceResponse
+{
+    [JsonPropertyName("peers")]
+    public MistPresencePeer[] Peers { get; set; } = Array.Empty<MistPresencePeer>();
+}
+
+public sealed class MistLiveSeat
+{
+    [JsonPropertyName("user_id")]
+    public string UserId { get; set; } = "";
+
+    [JsonPropertyName("seat")]
+    public string Seat { get; set; } = "";
+}
+
+public sealed class MistLiveSession
+{
+    [JsonPropertyName("session_id")]
+    public string SessionId { get; set; } = "";
+
+    [JsonPropertyName("vault_id")]
+    public string VaultId { get; set; } = "";
+
+    [JsonPropertyName("document_id")]
+    public string DocumentId { get; set; } = "";
+
+    [JsonPropertyName("closed")]
+    public bool Closed { get; set; }
+
+    [JsonPropertyName("next_seq")]
+    public long NextSeq { get; set; }
+
+    [JsonPropertyName("seats")]
+    public MistLiveSeat[] Seats { get; set; } = Array.Empty<MistLiveSeat>();
+
+    [JsonPropertyName("mutator_count")]
+    public int MutatorCount { get; set; }
+
+    [JsonPropertyName("mutator_max")]
+    public int MutatorMax { get; set; }
+}
+
+public sealed class MistOpDto
+{
+    [JsonPropertyName("user_id")]
+    public string UserId { get; set; } = "";
+
+    [JsonPropertyName("client_clock")]
+    public long ClientClock { get; set; }
+
+    [JsonPropertyName("node_id")]
+    public string NodeId { get; set; } = "";
+
+    [JsonPropertyName("channel")]
+    public string Channel { get; set; } = "";
+
+    [JsonPropertyName("payload")]
+    public object? Payload { get; set; }
+
+    [JsonPropertyName("seq")]
+    public long Seq { get; set; }
+}
+
+public sealed class MistLiveOpsResponse
+{
+    [JsonPropertyName("ops")]
+    public MistOpDto[] Ops { get; set; } = Array.Empty<MistOpDto>();
+
+    [JsonPropertyName("session")]
+    public MistLiveSession? Session { get; set; }
+}
+
+public sealed class MistCompositionLinkDto
+{
+    [JsonPropertyName("part_document_id")]
+    public string PartDocumentId { get; set; } = "";
+
+    [JsonPropertyName("label")]
+    public string Label { get; set; } = "";
+
+    [JsonPropertyName("visible")]
+    public bool Visible { get; set; } = true;
+}
+
+public sealed class MistCompositionDto
+{
+    [JsonPropertyName("shell_document_id")]
+    public string ShellDocumentId { get; set; } = "";
+
+    [JsonPropertyName("vault_id")]
+    public string VaultId { get; set; } = "";
+
+    [JsonPropertyName("links")]
+    public MistCompositionLinkDto[] Links { get; set; } = Array.Empty<MistCompositionLinkDto>();
+}

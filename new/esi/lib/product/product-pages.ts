@@ -351,7 +351,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       {
         id: "live",
         title: "Live on the vault",
-        body: "Teammates see the same History. Updates land as moments, not as renamed attachments.",
+        body: "Invite up to five teammates on beta. Two can mutate one document live; everyone else observes. Commits still land as Chronicle moments on your branch or main.",
         linkLabel: "Begin",
         linkHref: BEGIN_PATH,
       },
@@ -365,7 +365,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
     ],
     closing: {
       title: "Collaborate on Echo’s line.",
-      body: "Invite your team. Work on the same file. Keep moments shared inside Echo. Stay on one line together, and help make durable collaboration easier to reach.",
+      body: "Invite your team (up to five on beta). Link or pull the vault. Share a live canvas with one teammate, or commit versions so the whole team sees durable changes on one Chronicle.",
       primaryCta: { label: "Begin", href: BEGIN_PATH },
       secondaryCta: { label: "Explore Echo", href: "/product/echo" },
     },
