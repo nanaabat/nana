@@ -84,3 +84,7 @@ export {
   saveHostModelIdToUserPreferences,
   resolvePreferredHostModelId,
 } from "@/lib/ooo/host-model-pref";
+export {
+  subscribeAccountHostModelPreference,
+  type HostModelPrefChange,
+} from "@/lib/ooo/host-model-realtime";

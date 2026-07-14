@@ -32,6 +32,8 @@ export type PublicChronicleFrame = {
   laneKey?: string;
   /** Free-text design intent when event_kind=intent */
   intent?: string | null;
+  /** Active OOO host model id at capture (column or payload fallback). */
+  hostModelId?: string;
 };
 
 export type ProjectChronicleResult = {

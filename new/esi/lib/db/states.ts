@@ -1135,7 +1135,7 @@ export async function createCommitState(
       const missingProvSchema = /provenance_events|relation .* does not exist|schema cache|PGRST/i.test(msg);
       if (!missingProvSchema) throw new Error(`Failed to write audit trail: ${msg}`);
     }
-    const oooEventPayload = {
+    const oooEventPayload: Record<string, unknown> = {
       id: crypto.randomUUID(),
       project_id: input.projectId,
       state_id: stateId,
@@ -1153,7 +1153,12 @@ export async function createCommitState(
       payload: provenancePayload.metadata,
       happened_at: nowIso,
     };
-    const { error: oooErr } = await supabase.from("ooo_events").insert(oooEventPayload);
+    if (input.hostModelId) oooEventPayload.host_model_id = input.hostModelId;
+    let { error: oooErr } = await supabase.from("ooo_events").insert(oooEventPayload);
+    if (oooErr && /host_model_id|schema cache|column/i.test(String(oooErr.message || ""))) {
+      const { host_model_id: _drop, ...legacy } = oooEventPayload;
+      ({ error: oooErr } = await supabase.from("ooo_events").insert(legacy));
+    }
     if (oooErr) {
       const msg = String(oooErr.message || "");
       const missing = /ooo_events|relation .* does not exist|schema cache|PGRST/i.test(msg);

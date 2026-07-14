@@ -21,10 +21,22 @@ function isOooSchemaMismatch(message: string): boolean {
 }
 
 const OOO_EVENT_SELECT_FULL =
-  "id, state_id, client_event_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name, source_tool";
+  "id, state_id, client_event_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at, branch_name, source_tool, host_model_id";
 
 const OOO_EVENT_SELECT_LEGACY =
   "id, state_id, event_kind, event_name, change_unit_label, intent, actor_type, payload, happened_at";
+
+function hostModelIdFromRow(row: Record<string, unknown>): string | undefined {
+  if (typeof row.host_model_id === "string" && row.host_model_id.trim()) {
+    return row.host_model_id.trim();
+  }
+  const payload =
+    row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {};
+  if (typeof payload.host_model_id === "string" && payload.host_model_id.trim()) {
+    return payload.host_model_id.trim();
+  }
+  return undefined;
+}
 
 function stringListFromUnknown(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -55,6 +67,7 @@ export function orwdFieldsFromEventRow(row: Record<string, unknown>): {
   scopeTags?: string[];
   laneKey?: string;
   intent?: string | null;
+  hostModelId?: string;
 } {
   const payload =
     row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {};
@@ -105,6 +118,7 @@ export function orwdFieldsFromEventRow(row: Record<string, unknown>): {
     scopeTags: scopeTags.length ? scopeTags : undefined,
     laneKey,
     intent,
+    hostModelId: hostModelIdFromRow(row),
   };
 }
 
@@ -477,7 +491,16 @@ export async function ingestOooHistoryRows(input: {
       ? parentClientToId.get(row.parent_client_event_id) ?? null
       : null;
 
-    const { error } = await admin.from("ooo_events").insert({
+    const payloadMerged = {
+      ...(row.payload ?? {}),
+      actor_label: row.payload?.actor_label ?? "Owner",
+    };
+    const hostFromPayload =
+      typeof (payloadMerged as Record<string, unknown>).host_model_id === "string"
+        ? String((payloadMerged as Record<string, unknown>).host_model_id).trim() || null
+        : null;
+
+    const insertRow: Record<string, unknown> = {
       id,
       project_id: input.projectId,
       state_id: row.state_id ?? null,
@@ -497,12 +520,17 @@ export async function ingestOooHistoryRows(input: {
       actor_user_id: input.userId,
       actor_type: row.actor_type ?? "human",
       intent: row.intent?.trim().slice(0, 500) ?? null,
-      payload: {
-        ...(row.payload ?? {}),
-        actor_label: row.payload?.actor_label ?? "Owner",
-      },
+      host_model_id: hostFromPayload,
+      payload: payloadMerged,
       happened_at: row.happened_at ?? new Date().toISOString(),
-    });
+    };
+
+    let { error } = await admin.from("ooo_events").insert(insertRow);
+
+    if (error && /host_model_id|schema cache|column/i.test(error.message)) {
+      const { host_model_id: _drop, ...legacy } = insertRow;
+      ({ error } = await admin.from("ooo_events").insert(legacy));
+    }
 
     if (error) {
       if (/duplicate|unique/i.test(error.message)) {

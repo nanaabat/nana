@@ -339,22 +339,26 @@ async function selectOooHostModel(modelId) {
 }
 
 /**
- * Re-fetch account host model from Esi session (no x-ooo-host-model override)
+ * Re-fetch account host model from Esi (no x-ooo-host-model override)
  * so Web / Rhino / other machines stay aligned for this signed-in user.
+ * Quiet mode hits light GET /api/ooo/host-model instead of full session.
  */
-async function loadOooHostModelsFromSession() {
+async function loadOooHostModelsFromSession(opts = {}) {
   if (!state.token) return;
+  const quiet = Boolean(opts.quiet);
   try {
-    // Intentionally omit x-ooo-host-model so server returns account pref.
-    const res = await apiFetch("/api/ooo/session", {
+    const path = quiet ? "/api/ooo/host-model" : "/api/ooo/session";
+    const res = await apiFetch(path, {
       method: "GET",
       skipHostModelHeader: true,
     });
     if (!res?.ok) return;
     const data = await res.json();
-    const list = Array.isArray(data.host_models) ? data.host_models : [];
-    oooHostModelsState.models = list;
-    oooHostModelsState.versions = data.versions || null;
+    const list = Array.isArray(data.host_models)
+      ? data.host_models
+      : oooHostModelsState.models;
+    if (Array.isArray(data.host_models)) oooHostModelsState.models = data.host_models;
+    if (data.versions) oooHostModelsState.versions = data.versions || null;
     const pick =
       (data.active_host_model_id &&
         list.find((m) => m.id === data.active_host_model_id && m.entitled)?.id) ||
@@ -387,8 +391,11 @@ async function loadOooHostModelsFromSession() {
 
 let oooHostModelSyncTimer = null;
 let oooHostModelPanelOpen = false;
+let oooHostModelPushActive = false;
+let oooHostModelSseAbort = null;
 
 function oooHostModelPollMs() {
+  if (oooHostModelPushActive) return 120_000;
   return oooHostModelPanelOpen ? 15_000 : 45_000;
 }
 
@@ -396,8 +403,71 @@ function restartOooHostModelPollTimer() {
   if (oooHostModelSyncTimer) clearInterval(oooHostModelSyncTimer);
   oooHostModelSyncTimer = setInterval(() => {
     if (!state.token) return;
-    void loadOooHostModelsFromSession();
+    void loadOooHostModelsFromSession({ quiet: true });
   }, oooHostModelPollMs());
+}
+
+async function startOooHostModelPushStream() {
+  if (!state.token || oooHostModelSseAbort) return;
+  const ac = new AbortController();
+  oooHostModelSseAbort = ac;
+  try {
+    const res = await apiFetch("/api/ooo/host-model/stream", {
+      method: "GET",
+      skipHostModelHeader: true,
+      signal: ac.signal,
+    });
+    if (!res?.ok || !res.body) {
+      oooHostModelSseAbort = null;
+      return;
+    }
+    oooHostModelPushActive = true;
+    restartOooHostModelPollTimer();
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split("\n\n");
+      buf = parts.pop() || "";
+      for (const chunk of parts) {
+        const lines = chunk.split("\n");
+        let event = "message";
+        let data = "";
+        for (const line of lines) {
+          if (line.startsWith("event:")) event = line.slice(6).trim();
+          if (line.startsWith("data:")) data += line.slice(5).trim();
+        }
+        if (event === "ready") oooHostModelPushActive = true;
+        if (event === "host_model") {
+          try {
+            const parsed = JSON.parse(data);
+            const id = typeof parsed?.model_id === "string" ? parsed.model_id.trim() : "";
+            if (id && id !== oooHostModelsState.activeId) {
+              void loadOooHostModelsFromSession({ quiet: true });
+            }
+          } catch {
+            /* ignore malformed */
+          }
+        }
+      }
+    }
+  } catch (e) {
+    if (ac.signal.aborted) return;
+    console.warn("[ooo host model sse]", e);
+  } finally {
+    if (oooHostModelSseAbort === ac) oooHostModelSseAbort = null;
+    oooHostModelPushActive = false;
+    restartOooHostModelPollTimer();
+    // Soft reconnect after platform timeouts (Vercel SSE caps).
+    if (state.token) {
+      setTimeout(() => {
+        void startOooHostModelPushStream();
+      }, 3_000);
+    }
+  }
 }
 
 function startOooHostModelAccountSync() {
@@ -405,26 +475,28 @@ function startOooHostModelAccountSync() {
   restartOooHostModelPollTimer();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && state.token) {
-      void loadOooHostModelsFromSession();
+      void loadOooHostModelsFromSession({ quiet: true });
+      void startOooHostModelPushStream();
     }
   });
   window.addEventListener("focus", () => {
-    if (state.token) void loadOooHostModelsFromSession();
+    if (state.token) void loadOooHostModelsFromSession({ quiet: true });
   });
   window.addEventListener("storage", (e) => {
     if (e.key !== LS_HOST_MODEL_ID || !e.newValue || !state.token) return;
-    void loadOooHostModelsFromSession();
+    void loadOooHostModelsFromSession({ quiet: true });
   });
   try {
     if (typeof BroadcastChannel !== "undefined") {
       const ch = new BroadcastChannel("esi-ooo-host-model");
       ch.onmessage = () => {
-        if (state.token) void loadOooHostModelsFromSession();
+        if (state.token) void loadOooHostModelsFromSession({ quiet: true });
       };
     }
   } catch {
     /* ignore */
   }
+  void startOooHostModelPushStream();
 }
 
 function renderDesktopSettingsHostModels() {
