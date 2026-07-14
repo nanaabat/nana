@@ -7,7 +7,7 @@ type Props = {
   session: OooSessionPayload | null;
 };
 
-/** Echo page CAD hosts: universal Echo install + per-CAD. */
+/** Echo page CAD hosts: universal Echo install + per-CAD Echo setup. */
 export function EchoHostSetupTabs({ session }: Props) {
-  return <CadHostSetupTabs product="echo" session={session} useEchoUnified />;
+  return <CadHostSetupTabs product="echo" session={session} />;
 }

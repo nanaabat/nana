@@ -1,40 +1,148 @@
 /**
- * OOO Setup - CAD auth + Esi for Rhino + enable entitled products (server-embedded list).
+ * OOO Setup - CAD auth + Esi for selected hosts + enable entitled products.
  */
 
+import { ILLUSTRATOR_PLUGIN_INSTALL_PS } from "@/lib/illustrator/install-plugin-powershell";
 import { OOO_SETUP_CONFIG_BASENAME, OOO_SETUP_VERSION } from "@/lib/ooo/ooo-setup-model";
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
+import type { OooSetupHostsScope } from "@/lib/ooo/setup-hosts";
+
+function psEscape(s: string): string {
+  return s.replace(/'/g, "''");
+}
+
+/** Shared CAD host installers (detect-and-install). Avoid "plugin" in Write-Host copy. */
+const OOO_HOST_INSTALLERS = `
+function Install-OooRhinoIfDetected {
+  $pf = $env:ProgramFiles
+  $installDir = Join-Path $env:ProgramData "Esi\\Echo"
+  $targets = @(
+    @{ Label = "Rhino 8"; Exe = Join-Path $pf "Rhino 8\\System\\Rhino.exe"; Ver = "8" },
+    @{ Label = "Rhino 7"; Exe = Join-Path $pf "Rhino 7\\System\\Rhino.exe"; Ver = "7" }
+  )
+  $found = $false
+  foreach ($row in $targets) {
+    if (-not (Test-Path $row.Exe)) { continue }
+    $found = $true
+    Write-Host "  [Rhino] $($row.Label) detected" -ForegroundColor Cyan
+    $zipPath = Join-Path $env:TEMP ("ooo-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
+    try {
+      $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
+      if ($rhinoProc) {
+        Write-Host "  Closing Rhino to refresh Esi for Rhino..." -ForegroundColor Yellow
+        $rhinoProc | Stop-Process -Force
+        Start-Sleep -Seconds 3
+      }
+      New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+      Invoke-WebRequest -Uri "$AppUrl/api/rhino/download?version=$($row.Ver)&format=zip" -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
+      if (Test-Path $installDir) {
+        Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+      }
+      New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+      Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
+      Get-ChildItem $installDir -File | Where-Object { $_.Extension -in ".rhp", ".dll" } | ForEach-Object {
+        try { Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue } catch {}
+      }
+      $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+      $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
+      if (Test-Path -LiteralPath $rhp) {
+        foreach ($Major in @("8", "7")) {
+          $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
+          reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$rhp" /f 2>$null | Out-Null
+          reg add "$base\\CommandList" /v OooConnect /t REG_SZ /d "OooConnect" /f 2>$null | Out-Null
+          reg add "$base\\CommandList" /v OooSelectHostModel /t REG_SZ /d "OooSelectHostModel" /f 2>$null | Out-Null
+          reg add "$base\\CommandList" /v OooMistSelfTest /t REG_SZ /d "OooMistSelfTest" /f 2>$null | Out-Null
+          reg add "$base\\CommandList" /v OooNewExplore /t REG_SZ /d "OooNewExplore" /f 2>$null | Out-Null
+        }
+      }
+      Write-Host "  [OK] Esi for Rhino -> $installDir" -ForegroundColor Green
+      return $true
+    } catch {
+      Write-Host "  [Rhino] install failed: $($_.Exception.Message)" -ForegroundColor Red
+      return $false
+    } finally {
+      Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+    }
+  }
+  if (-not $found) {
+    Write-Host "  [Rhino] not detected - skip" -ForegroundColor DarkGray
+  }
+  return $false
+}
+
+function Install-OooRevitIfDetected {
+  $years = @("2027", "2026", "2025", "2024")
+  $installed = $false
+  foreach ($year in $years) {
+    $addinsRoot = Join-Path $env:APPDATA "Autodesk\\Revit\\Addins\\$year"
+    if (-not (Test-Path (Split-Path $addinsRoot -Parent))) { continue }
+    Write-Host "  [Revit] $year detected" -ForegroundColor Cyan
+    $zipPath = Join-Path $env:TEMP "ooo-revit-$year.zip"
+    $extract = Join-Path $env:TEMP "ooo-revit-extract-$year"
+    try {
+      New-Item -ItemType Directory -Force -Path $addinsRoot | Out-Null
+      Invoke-WebRequest -Uri "$AppUrl/api/revit/download?version=$year&format=zip" -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
+      if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
+      Expand-Archive -LiteralPath $zipPath -DestinationPath $extract -Force
+      Get-ChildItem $extract -Recurse -File | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $addinsRoot $_.Name) -Force
+      }
+      Write-Host "  [OK] Esi for Revit $year -> $addinsRoot" -ForegroundColor Green
+      $installed = $true
+      break
+    } catch {
+      Write-Host "  [Revit] $year failed: $($_.Exception.Message)" -ForegroundColor Red
+    } finally {
+      Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath $extract -Recurse -Force -ErrorAction SilentlyContinue
+    }
+  }
+  if (-not $installed) {
+    Write-Host "  [Revit] not detected - skip" -ForegroundColor DarkGray
+  }
+  return $installed
+}
+
+${ILLUSTRATOR_PLUGIN_INSTALL_PS}
+
+function Install-OooIllustratorIfLive {
+  return Install-EchoIllustratorPlugin
+}
+`;
 
 export function buildOooInstallScript(
   appUrl: string,
   accessToken: string,
   enableProducts: readonly OooProductSku[],
-  preferredVersion: "7" | "8" = "8",
+  hosts: OooSetupHostsScope = "all",
   refreshToken?: string | null,
 ): string {
-  const safeUrl = appUrl.replace(/'/g, "''");
-  const safeToken = accessToken.replace(/'/g, "''");
-  const safeRefresh = (refreshToken ?? "").replace(/'/g, "''");
+  const safeUrl = psEscape(appUrl);
+  const safeToken = psEscape(accessToken);
+  const safeRefresh = psEscape(refreshToken ?? "");
   const productsPs = enableProducts.map((p) => `'${p}'`).join(",");
   const refreshLine =
     safeRefresh.length > 0
       ? `$RefreshToken = '${safeRefresh}'`
       : `$RefreshToken = $null`;
+  const hostsScope = hosts;
+  const scopeLabel =
+    hosts === "all" ? "all detected CAD apps" : `Esi for ${hosts}`;
 
   return `# OOO Setup - Esi (CAD auth + entitled models)
 $ErrorActionPreference = "Stop"
 $OooSetupVersion = '${OOO_SETUP_VERSION}'
+$HostsScope = '${hostsScope}'
 try { Unblock-File -LiteralPath $MyInvocation.MyCommand.Path -ErrorAction SilentlyContinue } catch {}
 $AppUrl = '${safeUrl}'
 $Token = '${safeToken}'
 ${refreshLine}
-$PreferredVersion = '${preferredVersion}'
 $EnableProducts = @(${productsPs})
 $script:AuthHeaders = @{ Authorization = "Bearer $Token" }
 
 Write-Host ""
 Write-Host "  OOO Setup v$OooSetupVersion - Esi" -ForegroundColor Cyan
-Write-Host "  Installing Esi for Rhino and enabling: $($EnableProducts -join ', ')" -ForegroundColor Cyan
+Write-Host "  Installing ${scopeLabel}; enabling: $($EnableProducts -join ', ')" -ForegroundColor Cyan
 Write-Host ""
 
 function Update-OooAuthHeaders {
@@ -74,7 +182,6 @@ function Ensure-OooAccessToken {
 if (-not (Ensure-OooAccessToken)) { exit 1 }
 
 $esiDir = Join-Path $env:USERPROFILE ".esi"
-$installDir = Join-Path $env:ProgramData "Esi\\Echo"
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
 
 $config = @{
@@ -90,47 +197,26 @@ $configPath = Join-Path $esiDir "config.json"
 $config | ConvertTo-Json | Set-Content -Path $configPath -Encoding UTF8
 Write-Host "  [OK] Wrote ~/.esi/config.json (CAD auth)" -ForegroundColor Green
 
-$rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
-if ($rhinoProc) {
-  Write-Host "  Closing Rhino to refresh Esi for Rhino..." -ForegroundColor Yellow
-  $rhinoProc | Stop-Process -Force
-  Start-Sleep -Seconds 3
+${OOO_HOST_INSTALLERS}
+
+$results = @()
+if ($HostsScope -eq 'all' -or $HostsScope -eq 'rhino') {
+  $results += [pscustomobject]@{ Host = 'rhino'; Ok = (Install-OooRhinoIfDetected) }
+}
+if ($HostsScope -eq 'all' -or $HostsScope -eq 'revit') {
+  $results += [pscustomobject]@{ Host = 'revit'; Ok = (Install-OooRevitIfDetected) }
+}
+if ($HostsScope -eq 'all' -or $HostsScope -eq 'illustrator') {
+  $results += [pscustomobject]@{ Host = 'illustrator'; Ok = (Install-OooIllustratorIfLive) }
 }
 
-New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-$zipPath = Join-Path $env:TEMP ("ooo-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
-$downloadUrl = "$AppUrl/api/rhino/download?version=$PreferredVersion&format=zip"
-try {
-  Write-Host "  Downloading Esi for Rhino..." -ForegroundColor Cyan
-  Invoke-WebRequest -Uri $downloadUrl -Headers $script:AuthHeaders -OutFile $zipPath -UseBasicParsing -TimeoutSec 120
-  if (Test-Path $installDir) {
-    Get-ChildItem $installDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-  }
-  New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-  Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
-} catch {
-  Write-Host "  Host install failed: $($_.Exception.Message)" -ForegroundColor Red
+$okCount = @($results | Where-Object { $_.Ok }).Count
+Write-Host ""
+Write-Host "  CAD hosts installed: $okCount / $($results.Count) attempted" -ForegroundColor $(if ($okCount -gt 0) { 'Green' } else { 'Yellow' })
+if ($okCount -eq 0) {
+  Write-Host "  No CAD apps installed. Install a supported CAD app, then re-run OOO Setup." -ForegroundColor Yellow
   exit 1
-} finally {
-  Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
 }
-
-Get-ChildItem $installDir -File | Where-Object { $_.Extension -in ".rhp", ".dll" } | ForEach-Object {
-  try { Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue } catch {}
-}
-
-foreach ($Major in @("8", "7")) {
-  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
-  $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
-  if (-not (Test-Path -LiteralPath $rhp)) { continue }
-  $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
-  reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$rhp" /f 2>$null | Out-Null
-  reg add "$base\\CommandList" /v OooConnect /t REG_SZ /d "OooConnect" /f 2>$null | Out-Null
-  reg add "$base\\CommandList" /v OooSelectHostModel /t REG_SZ /d "OooSelectHostModel" /f 2>$null | Out-Null
-  reg add "$base\\CommandList" /v OooMistSelfTest /t REG_SZ /d "OooMistSelfTest" /f 2>$null | Out-Null
-  reg add "$base\\CommandList" /v OooNewExplore /t REG_SZ /d "OooNewExplore" /f 2>$null | Out-Null
-}
-Write-Host "  [OK] Esi for Rhino registered" -ForegroundColor Green
 
 $now = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
 
@@ -196,6 +282,7 @@ $oooConfig = @{
   setup_model_id = "ooo-setup-r0"
   setup_version = $OooSetupVersion
   enable_products = $EnableProducts
+  hosts_scope = $HostsScope
   enabled_at = $now
   app_url = $AppUrl
 }
@@ -203,7 +290,7 @@ $oooConfig | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "${OOO_SETUP_
 Write-Host "  [OK] Wrote ~/.esi/${OOO_SETUP_CONFIG_BASENAME}" -ForegroundColor Green
 
 Write-Host ""
-Write-Host "  OOO ready. Open Rhino, OooConnect, then pick a model in the OOO model switcher." -ForegroundColor Green
+Write-Host "  OOO ready. Open your CAD app, OooConnect, then pick a model in the OOO model switcher." -ForegroundColor Green
 Write-Host ""
 `;
 }
@@ -212,17 +299,19 @@ export function buildOooSetupCmd(
   appUrl: string,
   accessToken: string,
   enableProducts: readonly OooProductSku[],
-  preferredVersion: "7" | "8" = "8",
+  hosts: OooSetupHostsScope = "all",
   refreshToken?: string | null,
 ): string {
   const ps1 = buildOooInstallScript(
     appUrl,
     accessToken,
     enableProducts,
-    preferredVersion,
+    hosts,
     refreshToken,
   );
   const payload = Buffer.from(ps1, "utf8").toString("base64");
+  const scopeHint =
+    hosts === "all" ? "all CAD apps" : hosts.charAt(0).toUpperCase() + hosts.slice(1);
 
   return `@echo off
 setlocal
@@ -231,7 +320,7 @@ title OOO Setup v${OOO_SETUP_VERSION} - Esi
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "try { Unblock-File -LiteralPath '%~f0' -ErrorAction SilentlyContinue } catch {}" >nul 2>&1
 echo.
 echo   OOO Setup v${OOO_SETUP_VERSION} - Esi
-echo   Installs Esi for Rhino and all entitled models for this account.
+echo   Installs Esi for ${scopeHint} and all entitled models for this account.
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Content -LiteralPath '%~f0' -Encoding UTF8; $payload = $lines[-1].Trim(); if ($payload.Length -lt 80) { Write-Host 'Corrupt OOOSetup.cmd - re-download from Esi.' -ForegroundColor Red; exit 1 }; $p = Join-Path $env:TEMP ('OOOSetup-' + [guid]::NewGuid().ToString('n') + '.ps1'); $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)); $utf8Bom = New-Object System.Text.UTF8Encoding $true; [IO.File]::WriteAllText($p, $text, $utf8Bom); try { Unblock-File -LiteralPath $p -ErrorAction SilentlyContinue } catch {}; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $p; $code = $LASTEXITCODE; Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; exit $code }"
 if errorlevel 1 (
@@ -242,7 +331,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo   Success! Open Rhino, connect, and switch OOO models as needed.
+echo   Success! Open your CAD app, connect, and switch OOO models as needed.
 echo.
 pause
 exit /b 0

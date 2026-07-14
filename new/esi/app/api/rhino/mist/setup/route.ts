@@ -13,7 +13,7 @@ import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 export const runtime = "nodejs";
 
-/** Mist Setup - separate from Echo Setup; requires Echo plugin install. */
+/** Mist Setup - Mist alone; installs Esi for Rhino (no Echo required). */
 export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();

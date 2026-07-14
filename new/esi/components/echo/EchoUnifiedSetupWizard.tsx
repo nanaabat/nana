@@ -77,14 +77,16 @@ export function EchoUnifiedSetupWizard({ session }: Props) {
     <Card className="flex max-w-xl flex-col gap-4 border-2 border-[var(--esi-accent)]/30 p-6">
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-accent)]">
-          Recommended — Option C
+          Install for all CAD apps
         </p>
-        <h2 className="mt-1 text-lg font-semibold">Set up all detected apps</h2>
+        <h2 className="mt-1 text-lg font-semibold text-[var(--esi-text)]">
+          Echo Setup for all CAD apps
+        </h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
           One download authorizes this PC and installs Echo for every CAD app we find that has a
-          live lane — currently:{" "}
-          <strong>{includedHosts.join(", ")}</strong>. Skips apps not installed. Per-host setup
-          remains below if you only need one.
+          live lane - currently:{" "}
+          <strong className="text-[var(--esi-text)]">{includedHosts.join(", ")}</strong>. Skips apps
+          not installed. Per-host setup remains below if you only need one.
         </p>
       </div>
 
