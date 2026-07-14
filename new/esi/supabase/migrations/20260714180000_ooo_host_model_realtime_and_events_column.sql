@@ -3,8 +3,12 @@
 -- 2) Add nullable ooo_events.host_model_id (product lens attribution); backfill from payload jsonb.
 
 -- Realtime: own-row RLS already restricts reads to auth.uid() = user_id.
+-- Skip cleanly when user_preferences is not on this DB yet (older projects).
 do $$
 begin
+  if to_regclass('public.user_preferences') is null then
+    return;
+  end if;
   alter table public.user_preferences replica identity full;
 exception
   when undefined_table then null;
@@ -12,6 +16,9 @@ end $$;
 
 do $$
 begin
+  if to_regclass('public.user_preferences') is null then
+    return;
+  end if;
   if not exists (
     select 1
     from pg_publication_tables
@@ -22,8 +29,10 @@ begin
     alter publication supabase_realtime add table public.user_preferences;
   end if;
 exception
+  when undefined_table then
+    null;
   when undefined_object then
-    -- Local/dev without supabase_realtime publication — skip.
+    -- Local/dev without supabase_realtime publication - skip.
     null;
   when duplicate_object then
     null;

@@ -14,6 +14,7 @@ export default async function ModelSetupPage({ params }: PageProps) {
   const { slug: raw } = await params;
   const slug = raw.toLowerCase() as ModelSlug;
   if (!SLUGS.includes(slug)) {
+    if (slug === "ooo") redirect("/models/ooo");
     redirect("/echo");
   }
 

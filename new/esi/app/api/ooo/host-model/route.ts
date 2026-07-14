@@ -15,12 +15,31 @@ import {
   saveHostModelIdToUserPreferences,
 } from "@/lib/ooo/host-model-pref";
 import { buildOooVersionBundle } from "@/lib/ooo/product-model-versions";
+import { resolveEntitledProducts } from "@/lib/ooo/product-capabilities";
+import {
+  OOO_LOCAL_PRODUCTS_HEADER,
+  intersectProductSkus,
+  parseLocalProductsHeader,
+} from "@/lib/ooo/local-products";
 
 export const runtime = "nodejs";
+
+function hostModelsForRequest(request: Request, userId: string | null) {
+  return getEffectiveOOOEntitlements(userId).then((entitlements) => {
+    const entitled = resolveEntitledProducts(entitlements);
+    const local = parseLocalProductsHeader(request.headers.get(OOO_LOCAL_PRODUCTS_HEADER));
+    const effective = intersectProductSkus(entitled, local);
+    const host_models = buildHostModelsForUser(entitlements, {
+      effectiveProducts: effective,
+    });
+    return { entitlements, entitled, effective, local, host_models };
+  });
+}
 
 /**
  * Read + resolve active OOO host model for this user/session.
  * Preference: header → server user pref → cookie → default entitled.
+ * CAD may send x-ooo-local-products (entitled ∩ local).
  */
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -28,8 +47,10 @@ export async function GET(request: Request) {
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
   }
 
-  const entitlements = await getEffectiveOOOEntitlements(user?.id ?? null);
-  const host_models = buildHostModelsForUser(entitlements);
+  const { entitled, effective, local, host_models } = await hostModelsForRequest(
+    request,
+    user?.id ?? null,
+  );
   const preferred = await resolvePreferredHostModelId(request, user?.id ?? null);
   const active = resolveActiveHostModel(host_models, preferred);
 
@@ -39,6 +60,9 @@ export async function GET(request: Request) {
     default_host_model_id: pickDefaultHostModelId(host_models),
     capabilities: active.capabilities,
     usage_limit: active.usage_limit,
+    entitled_products: entitled,
+    effective_products: effective,
+    ...(local ? { local_products: local } : {}),
     versions: buildOooVersionBundle(),
   });
 }
@@ -66,20 +90,18 @@ export async function PUT(request: Request) {
     return jsonError(request, 400, { code: "model_id_required", message: "model_id required" });
   }
 
-  const entitlements = await getEffectiveOOOEntitlements(user?.id ?? null);
-  const host_models = buildHostModelsForUser(entitlements);
+  const { host_models } = await hostModelsForRequest(request, user?.id ?? null);
   const active = resolveActiveHostModel(host_models, modelId);
   if (!active.entitled || active.id !== modelId) {
     return jsonError(request, 403, {
       code: "model_not_entitled",
-      message: `Model '${modelId}' is not available on this account.`,
+      message: `Model '${modelId}' is not available on this account or this PC.`,
     });
   }
 
   if (user?.id) {
     const saved = await saveHostModelIdToUserPreferences(user.id, active.id);
     if (!saved.ok) {
-      // Cookie still set below so this browser keeps working if prefs table is missing.
       console.warn("[ooo host-model] user_preferences write failed:", saved.message);
     }
   }

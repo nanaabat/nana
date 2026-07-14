@@ -101,17 +101,21 @@ Derive capabilities from **module pins**, not hardcoded `requires_echo: true` in
 
 ## Setup models (one installer per product, composable)
 
-| Setup | Enables | Config | Host flag (Rhino) |
-|-------|---------|--------|-------------------|
-| **EchoSetup** | Backward travel | `~/.esi/config.json` | `OOO_MVP1B=1` |
-| **ORWDSetup** | Forward + suggest | `~/.esi/orwd-setup.json` | `OOO_FORWARD=1` |
-| **MistSetup** | (future) | `~/.esi/mist-setup.json` | `OOO_MIST=1` |
-| **InumSetup** | (future) | `~/.esi/inum-setup.json` | `OOO_INUM=1` |
+Canonical: [ooo-setup-architecture.md](ooo-setup-architecture.md).
 
-**Today (to change):** ORWD Setup **hard-requires** Echo installed first.  
-**Target:** ORWD Setup checks **entitlement** (`orwd_*` capability), not Echo presence. Echo Setup checks `echo_*` only.
+| Setup | Enables | Config / flag |
+|-------|---------|---------------|
+| **OOOSetup** | All entitled products | `ooo-setup.json` + each product flag |
+| **EchoSetup** | Echo only | `config.json` auth + `OOO_MVP1B=1` |
+| **ORWDSetup** | Orwrd only | `orwd-setup.json` + `OOO_FORWARD=1` |
+| **MistSetup** | Mist only | `mist-setup.json` + `OOO_MIST=1` |
+| **InumSetup** | Inum (when ready) | `inum-setup.json` + `OOO_INUM=1` |
 
-**Combo UX:** `/echo` wizard can show steps 1–N based on **purchased bundles** — not always two steps for everyone.
+`config.json` is **CAD auth** (shared), not Echo-owned. Mist and Orwrd write it if missing; they do **not** require Echo Setup.
+
+**Runtime:** `effective_products = entitled ∩ locally_enabled`. Host model switcher only activates combos in that set.
+
+**CAD UI:** every models tab has Install for all CAD apps + per-CAD (Esi for Rhino / Revit / Illustrator). Never call it a plugin.
 
 ---
 

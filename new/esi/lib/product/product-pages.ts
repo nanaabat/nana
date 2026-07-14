@@ -100,9 +100,9 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
       {
         id: "mist",
-        strong: "Mist lives in Echo.",
+        strong: "Mist pairs with Echo.",
         soft: "Same file. Same vault.",
-        body: "Mist is Echo’s collaboration layer, not a separate product silo. When a teammate saves, the moment lands on the same Chronicle you already scrub. Live on one vault. Collaborate across design without emailed finals.",
+        body: "Mist is its own collaboration model. When a teammate saves on a shared vault, you can stay on one canvas. Add Mist Setup (or OOO Setup) when you want live collab; Echo remains History and Land.",
         visual: "collab",
       },
       {
@@ -308,20 +308,20 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
   mist: {
     slug: "mist",
     name: "Mist",
-    subhead: "Part of Echo. Collaboration across design on the same file, live on one vault.",
+    subhead: "Its own model. Shared vault canvas across design; works alone or with Echo, Orwrd, and Inum.",
     hero: {
-      axis: "Inside Echo · collaboration",
+      axis: "Collaboration · shared canvas",
       hook: "Work on the same file.",
-      lede: "Mist is Echo’s collaboration layer. The pain is emailed finals, overwritten folders, and restarting when someone else’s version wins. When a teammate updates the file, their save can land on the same Chronicle you scrub. So teams can collaborate on one line instead of restarting from scattered copies.",
-      visualCaption: "Mist · lives in Echo",
+      lede: "Mist is the collaboration model for OOO. The pain is emailed finals, overwritten folders, and restarting when someone else’s version wins. Shared canvas, linked parts, and live editing on one vault. Pair with Echo for History, Orwrd for forward, or run Mist alone.",
+      visualCaption: "Mist · shared vault canvas",
       visual: "collab",
     },
     chapters: [
       {
         id: "same-file",
         strong: "Same file.",
-        soft: "Same Echo moment.",
-        body: "Mist keeps collaborators on Echo’s vault timeline. When someone saves, the Chronicle updates, so review and create stay in sync. Collaboration across design without fracturing the work.",
+        soft: "Same vault.",
+        body: "Mist keeps collaborators on a shared canvas. Link parts like a light shell over heavy work. When someone updates, others follow without emailed finals.",
         visual: "collab",
       },
       {
@@ -333,25 +333,25 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
       {
         id: "together",
-        strong: "Branch together.",
-        soft: "Merge when ready.",
-        body: "Explore in parallel with Orwrd. Capture with Echo. Mist keeps the team on the same Chronicle, so collaboration doesn’t fracture the line. And the community building here takes design one step closer to everyone.",
+        strong: "Alone or with others.",
+        soft: "Switch when ready.",
+        body: "Run Mist alone, or add Echo and Orwrd and switch inside CAD. Mist does not require Echo. OOO Setup installs every model you are entitled to in one download.",
         visual: "anywhere",
       },
     ],
     pillarsTitle: "How Mist collaborates",
     pillars: [
       {
-        id: "echo",
-        title: "Part of Echo",
-        body: "Mist is not a separate silo. It rides Echo’s History so teammates share the same past → present line.",
-        linkLabel: "See Echo",
-        linkHref: "/product/echo",
+        id: "own",
+        title: "Its own model",
+        body: "Mist Setup installs Mist alone. Combine with Echo or Orwrd via the host model switcher when those are on this PC.",
+        linkLabel: "Set up Mist",
+        linkHref: "/models/mist",
       },
       {
         id: "live",
         title: "Live on the vault",
-        body: "Invite up to five teammates on beta. Two can mutate one document live; everyone else observes. Commits still land as Chronicle moments on your branch or main.",
+        body: "Invite up to five teammates on beta. Two can mutate one document live; everyone else observes. Commits still land as Chronicle moments when Echo is present.",
         linkLabel: "Begin",
         linkHref: BEGIN_PATH,
       },
@@ -364,10 +364,10 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
       },
     ],
     closing: {
-      title: "Collaborate on Echo’s line.",
-      body: "Invite your team (up to five on beta). Link or pull the vault. Share a live canvas with one teammate, or commit versions so the whole team sees durable changes on one Chronicle.",
-      primaryCta: { label: "Begin", href: BEGIN_PATH },
-      secondaryCta: { label: "Explore Echo", href: "/product/echo" },
+      title: "Collaborate without the emailed final.",
+      body: "Download Mist Setup, connect in CAD, open canvas. Add Echo or Orwrd when you want History or forward, or use OOO Setup for everything you are entitled to.",
+      primaryCta: { label: "Set up Mist", href: "/models/mist" },
+      secondaryCta: { label: "OOO Setup", href: "/models/ooo" },
     },
   },
 };

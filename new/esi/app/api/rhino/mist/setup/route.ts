@@ -56,7 +56,7 @@ export async function GET(request: Request) {
       ooo_endpoint: oooEndpoint,
       mist_setup: mistSetupVersionPayload(),
       setup_model: buildMistSetupModelManifest(),
-      prerequisite: "EchoSetup - run Echo Setup before Mist Setup",
+      prerequisite: null,
       download_auto_url: `/api/rhino/mist/setup?download=auto&version=${rhinoVersion}`,
     });
   } catch (err) {

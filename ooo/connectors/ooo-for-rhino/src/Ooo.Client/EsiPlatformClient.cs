@@ -1307,6 +1307,11 @@ public static class EsiPlatformClient
             if (!string.IsNullOrWhiteSpace(preferred))
                 http.DefaultRequestHeaders.TryAddWithoutValidation("x-ooo-host-model", preferred);
         }
+
+        var localProducts = LocalOooProducts.DetectCsv();
+        if (!string.IsNullOrWhiteSpace(localProducts))
+            http.DefaultRequestHeaders.TryAddWithoutValidation("x-ooo-local-products", localProducts);
+
         return http;
     }
 

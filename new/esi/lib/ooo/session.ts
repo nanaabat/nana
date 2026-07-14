@@ -27,6 +27,7 @@ import {
   type OooCapabilities,
   type OooProductSku,
 } from "@/lib/ooo/product-capabilities";
+import { intersectProductSkus } from "@/lib/ooo/local-products";
 import {
   buildOooVersionBundle,
   type OooVersionBundle,
@@ -72,6 +73,13 @@ export type OooSessionPayload = {
   default_engine_profile_id: string;
   /** Product SKUs this account may use (echo | orwd | mist | inum). */
   entitled_products: OooProductSku[];
+  /**
+   * Products available after entitled ∩ local (CAD sends x-ooo-local-products).
+   * Equals entitled_products when no local header (web).
+   */
+  effective_products: OooProductSku[];
+  /** Local products from CAD header (null when not sent). */
+  local_products?: OooProductSku[] | null;
   /** Capability claims for the *active* host model. */
   capabilities: OooCapabilities;
   /**
@@ -119,6 +127,7 @@ export async function buildOooSessionPayload(
   userId: string | null,
   email?: string | null,
   preferredHostModelId?: string | null,
+  opts?: { localProducts?: OooProductSku[] | null },
 ): Promise<OooSessionPayload> {
   const entitlements = await getEffectiveOOOEntitlements(userId);
   const manifest = buildOOOEngineManifest();
@@ -126,7 +135,11 @@ export async function buildOooSessionPayload(
   const default_engine_profile_id =
     engine_profiles.find((p) => p.is_default)?.id ?? engine_profiles[0]?.id ?? "OOO-ECHO-r1";
   const entitled_products = resolveEntitledProducts(entitlements);
-  const host_models = buildHostModelsForUser(entitlements);
+  const local_products = opts?.localProducts ?? null;
+  const effective_products = intersectProductSkus(entitled_products, local_products);
+  const host_models = buildHostModelsForUser(entitlements, {
+    effectiveProducts: effective_products,
+  });
   const default_host_model_id = pickDefaultHostModelId(host_models);
   const active_host = resolveActiveHostModel(
     host_models,
@@ -195,6 +208,8 @@ export async function buildOooSessionPayload(
     engine_profiles,
     default_engine_profile_id,
     entitled_products,
+    effective_products,
+    ...(local_products ? { local_products } : {}),
     capabilities,
     host_models,
     default_host_model_id,

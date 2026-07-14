@@ -8,7 +8,6 @@ import { MIST_SETUP_VERSION } from "@/lib/rhino/mist-setup-version";
 
 type MistSetupVersionInfo = {
   version: string;
-  prerequisite?: string;
   filenames: { rhino8: string; rhino7: string };
 };
 
@@ -68,47 +67,38 @@ export function MistConnectWizard() {
   }
 
   return (
-    <Card className="flex max-w-xl flex-col gap-4 border-[var(--esi-border)] p-6">
+    <Card className="flex max-w-xl flex-col gap-4 border-2 border-[var(--esi-accent)]/30 p-6">
       <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
-          Step 2 · Mist
+        <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-accent)]">
+          Mist alone
         </p>
-        <h2 className="text-lg font-semibold">Enable Mist canvas</h2>
+        <h2 className="text-lg font-semibold text-[var(--esi-text)]">Download Mist Setup</h2>
         <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-          Shared vault canvas, link parts, and live collab in Rhino. Requires Echo Setup for the
-          plugin. Pick Mist solo or a combo (Echo + Mist, Echo + ORWD + Mist, …) in the host model
-          switcher after Connect.
+          One click: CAD auth, Esi for Rhino, and Mist canvas. Echo and Orwrd are optional (add
+          later or use OOO Setup for all entitled models). After Connect, pick Mist in the host
+          model switcher.
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={
-            rhinoVersion === "8"
-              ? "rounded-md bg-[var(--esi-accent)] px-3 py-1.5 text-sm text-[var(--esi-on-accent)]"
-              : "rounded-md border border-[var(--esi-border-subtle)] px-3 py-1.5 text-sm text-[var(--esi-text)]"
-          }
-          onClick={() => setRhinoVersion("8")}
-        >
-          Rhino 8
-        </button>
-        <button
-          type="button"
-          className={
-            rhinoVersion === "7"
-              ? "rounded-md bg-[var(--esi-accent)] px-3 py-1.5 text-sm text-[var(--esi-on-accent)]"
-              : "rounded-md border border-[var(--esi-border-subtle)] px-3 py-1.5 text-sm text-[var(--esi-text)]"
-          }
-          onClick={() => setRhinoVersion("7")}
-        >
-          Rhino 7
-        </button>
+        {(["8", "7"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            className={
+              rhinoVersion === v
+                ? "rounded-md bg-[var(--esi-accent)] px-3 py-1.5 text-sm text-[var(--esi-on-accent)]"
+                : "rounded-md border border-[var(--esi-border-subtle)] px-3 py-1.5 text-sm text-[var(--esi-text)]"
+            }
+            onClick={() => setRhinoVersion(v)}
+          >
+            Rhino {v}
+          </button>
+        ))}
       </div>
 
       <p className="text-sm text-[var(--esi-text-muted)]">
-        Installer:{" "}
-        <code className="text-[var(--esi-text)]">{setupFilename}</code>
+        Installer: <code className="text-[var(--esi-text)]">{setupFilename}</code>
       </p>
 
       {error ? (
@@ -120,16 +110,18 @@ export function MistConnectWizard() {
       {done ? (
         <p className="text-sm text-[var(--esi-text)]">
           Download started. Run the installer, then open Rhino and use{" "}
-          <strong>Open canvas</strong> in the OOO History panel.
+          <strong>Open canvas</strong> in History.
         </p>
       ) : null}
 
       <div className="flex flex-wrap gap-3">
         <Button onClick={downloadMistSetup} disabled={loading}>
-          {loading ? "Preparing…" : `Download MistSetup v${liveSetup?.version ?? MIST_SETUP_VERSION}`}
+          {loading
+            ? "Preparing…"
+            : `Download MistSetup v${liveSetup?.version ?? MIST_SETUP_VERSION}`}
         </Button>
-        <Link href="/echo?echo=setup" className="text-sm font-medium text-[var(--esi-accent)] underline">
-          Echo Setup first →
+        <Link href="/models/ooo" className="text-sm font-medium text-[var(--esi-accent)] underline">
+          Prefer OOO Setup →
         </Link>
       </div>
     </Card>
