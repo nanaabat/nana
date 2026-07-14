@@ -1,7 +1,37 @@
-/* Cursor-style OOO host model switcher — uses workspace theme tokens. */
+.esi-tm-models__tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.esi-tm-models__tab {
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--esi-workspace-radius-sm, 0.55rem);
+  border: 0;
+  background: color-mix(in srgb, var(--esi-text) 6%, transparent);
+  color: var(--esi-text-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.esi-tm-models__tab:hover {
+  color: var(--esi-text);
+  background: color-mix(in srgb, var(--esi-text) 10%, transparent);
+}
+
+.esi-tm-models__tab.is-active {
+  background: var(--esi-accent);
+  color: var(--esi-on-accent);
+}
+
+.esi-tm-models__panel {
+  max-width: 28rem;
+  padding: 1.25rem 1.35rem;
+}
 
 .esi-host-model-hub__switcher {
-  margin-top: 1rem;
+  margin-top: 0.5rem;
   max-width: 28rem;
 }
 

@@ -10,6 +10,7 @@ import {
 } from "@/lib/ooo/orwd-brief";
 import type { OrwdHelpMode } from "@/lib/ooo/orwd-help-mode";
 import { normalizeScopeTag } from "@/lib/ooo/scope-payload";
+import { requireHostCapability } from "@/lib/ooo/require-host-capability";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,9 @@ export async function GET(request: Request, context: RouteContext) {
     const user = await getCurrentUser();
     const access = await requireOooBetaAccess(request, user?.id ?? null);
     if (!access.ok) return access.response;
+
+    const hostGate = await requireHostCapability(request, user?.id ?? null, "orwd_brief");
+    if (!hostGate.ok) return hostGate.response;
 
     const url = new URL(request.url);
     const scope = normalizeScopeTag(url.searchParams.get("scope"));
@@ -57,6 +61,9 @@ export async function PUT(request: Request, context: RouteContext) {
 
     const access = await requireOooBetaAccess(request, user.id);
     if (!access.ok) return access.response;
+
+    const hostGate = await requireHostCapability(request, user.id, "orwd_brief");
+    if (!hostGate.ok) return hostGate.response;
 
     let body: {
       intent_text?: string;

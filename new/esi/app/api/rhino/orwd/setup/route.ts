@@ -13,7 +13,7 @@ import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 export const runtime = "nodejs";
 
-/** ORWD Setup — separate from Echo Setup; requires Echo installed on PC. */
+/** ORWD Setup - separate from Echo Setup; Echo optional (recommended for warm memory). */
 export async function GET(request: Request) {
   try {
     const user = await getCurrentUser();

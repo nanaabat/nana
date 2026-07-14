@@ -26,7 +26,7 @@ export type OooProductModelVersion = {
   major: number;
   /** Monotonic minor - bump when a better model ships inside the same major. */
   minor: number;
-  /** Short capability tag (Cursor-style right column). */
+  /** Short capability tag (right column in the switcher). */
   tag: string;
 };
 

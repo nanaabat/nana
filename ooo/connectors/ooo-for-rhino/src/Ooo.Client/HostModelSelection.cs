@@ -36,16 +36,22 @@ public static class HostModelSelection
     public static string PreferenceFilePath() =>
         Path.Combine(EsiPlatformClient.ConfigDir(), "host-model.json");
 
-    /// <summary>Apply session host_models; keep local preference if still entitled.</summary>
+    /// <summary>Apply session host_models; keep local preference if still entitled, else session active.</summary>
     public static void ApplyFromSession(EsiPlatformClient.OooSessionResponse session)
     {
         _models = session.HostModels ?? Array.Empty<OooHostModelDto>();
-        var preferred = ReadLocalPreference() ?? session.DefaultHostModelId;
+        var preferred = ReadLocalPreference()
+            ?? session.ActiveHostModelId
+            ?? session.DefaultHostModelId;
         if (string.IsNullOrWhiteSpace(preferred))
             preferred = session.DefaultHostModelId ?? "echo";
 
         var model = _models.FirstOrDefault(m =>
             string.Equals(m.Id, preferred, StringComparison.OrdinalIgnoreCase) && m.Entitled);
+        if (model is null)
+            model = _models.FirstOrDefault(m =>
+                string.Equals(m.Id, session.ActiveHostModelId, StringComparison.OrdinalIgnoreCase)
+                && m.Entitled);
         if (model is null)
             model = _models.FirstOrDefault(m => m.Entitled);
         if (model is null)
@@ -77,9 +83,13 @@ public static class HostModelSelection
 
         SetActive(model);
         WriteLocalPreference(model.Id);
+        EsiPlatformClient.PutHostModelFireAndForget(model.Id);
         message = $"Host model: {model.Label} ({model.Id})";
         return true;
     }
+
+    /// <summary>Local disk preference shared with Esi Desk (~/.esi/host-model.json).</summary>
+    public static string? PeekLocalPreference() => ReadLocalPreference();
 
     private static void SetActive(OooHostModelDto model)
     {

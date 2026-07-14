@@ -1,6 +1,6 @@
 # OOO host models - Echo / ORWD / Mist / Inum + combos
 
-Cursor-style switcher: search, versioned labels, pick Solo / Pair / Trio / All.
+OOO models switcher: search, versioned labels, Solo / Pair / Trio / All.
 
 ## Two version tracks
 
@@ -22,28 +22,16 @@ All non-empty subsets of `{echo, orwd, mist, inum}`:
 - 4 Trio
 - 1 All (`id: all`, usage caps)
 
-Ids: `echo`, `orwd`, `mist`, `inum`, `echo_orwd`, `echo_mist`, …, `all`.
-
-## Switcher UX
+## Surfaces
 
 | Surface | How |
 |---------|-----|
-| Web | `/models` - Cursor-like dropdown (`HostModelSwitcher`) |
-| Rhino | `OooSelectHostModel` after Connect |
-| Session | `GET /api/ooo/session` → `host_models`, `versions`, `default_host_model_id` |
+| Web Studio | Time Machine **/** OOO models tabs |
+| Web `/models` | OOO models card |
+| Rhino History | **OOO model** dropdown (after Connect) |
+| Rhino command | `OooSelectHostModel` |
+| Session | `GET /api/ooo/session` → `host_models`, `versions` |
 
-## Usage caps
+## ORWD vs Echo setup
 
-- **All**: `DEFAULT_ALL_MODEL_USAGE_LIMIT`
-- **Trio**: `DEFAULT_COMBO_USAGE_LIMIT`
-- Solo / Pair: unlimited in beta
-
-## Code
-
-| Piece | Path |
-|-------|------|
-| Product versions | `lib/ooo/product-model-versions.ts` |
-| Combos + caps | `lib/ooo/host-models.ts` |
-| Capabilities | `lib/ooo/product-capabilities.ts` |
-| Web UI | `components/models/HostModelSwitcher.tsx`, `HostModelsHub.tsx` |
-| Rhino | `HostModelSelection.cs`, `OooSelectHostModel` |
+Echo is **recommended** for warm chronicle memory, not required to install ORWD. First-time ORWD-alone users get cold-start suggest; add Echo later for warmer patterns.

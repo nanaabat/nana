@@ -2,6 +2,8 @@
 
 ORWD has a **separate setup** from Echo — same subscription, different installer and config.
 
+Echo is **recommended** (warm memory), **not required** to run ORWD Setup.
+
 ## Two setups, one subscription
 
 | | Echo Setup | ORWD Setup |

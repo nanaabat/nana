@@ -12,6 +12,7 @@ import { buildOrwdSuggestionsFromChronicle } from "@/lib/ooo/orwd-suggest";
 import { normalizeCadHostTool } from "@/lib/ooo/cad-host";
 import { normalizeScopeTag } from "@/lib/ooo/scope-payload";
 import { trainOrwdVaultPatternModel } from "@/lib/ooo/orwd-pattern-train";
+import { requireHostCapability } from "@/lib/ooo/require-host-capability";
 
 export const runtime = "nodejs";
 
@@ -25,6 +26,9 @@ export async function GET(
     const user = await getCurrentUser();
     const access = await requireOooBetaAccess(request, user?.id ?? null, user?.email);
     if (!access.ok) return access.response;
+
+    const hostGate = await requireHostCapability(request, user?.id ?? null, "orwd_suggest");
+    if (!hostGate.ok) return hostGate.response;
 
     const url = new URL(request.url);
     const branch = url.searchParams.get("branch")?.trim() || "main";

@@ -25,7 +25,7 @@ export const OOO_FORWARD_BUNDLE_ID = OOO_ORWD_BUNDLE_ID;
 
 export type OOOOrwdBundleCode = typeof OOO_ORWD_BUNDLE_CODE;
 
-export const OOO_ORWD_FORMULA = "ECHO-r1 + branch timelines + pattern-index";
+export const OOO_ORWD_FORMULA = "branch timelines + pattern-index (+ Echo memory optional)";
 
 /** @deprecated Prefer `OOO_ORWD_FORMULA`. */
 export const OOO_FORWARD_FORMULA = OOO_ORWD_FORMULA;
@@ -47,8 +47,9 @@ export function buildOOOOrwdBundleManifest(): {
   id: string;
   label: "ORWD";
   formula: string;
-  requires_echo: true;
-  bundled_with_echo: true;
+  requires_echo: false;
+  recommends_echo: true;
+  bundled_with_echo: false;
   components: typeof OOO_ORWD_COMPONENT_TAGS;
   module_by_component: typeof OOO_ORWD_MODULE_BY_COMPONENT;
 } {
@@ -58,8 +59,9 @@ export function buildOOOOrwdBundleManifest(): {
     id: OOO_ORWD_BUNDLE_ID,
     label: "ORWD",
     formula: OOO_ORWD_FORMULA,
-    requires_echo: true,
-    bundled_with_echo: true,
+    requires_echo: false,
+    recommends_echo: true,
+    bundled_with_echo: false,
     components: { ...OOO_ORWD_COMPONENT_TAGS },
     module_by_component: { ...OOO_ORWD_MODULE_BY_COMPONENT },
   };

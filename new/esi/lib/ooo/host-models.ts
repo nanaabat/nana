@@ -47,7 +47,7 @@ export type OooHostModel = {
   id: OooHostModelId;
   /** Marketing title: "Echo 1.5" or "Echo 1.5 + ORWD 0.1". */
   label: string;
-  /** Cursor-style right column: Memory | Pair | Trio | Capped. */
+  /** Switcher right column: Memory | Pair | Trio | Capped. */
   tag: string;
   /** Solo | Pair | Trio | All */
   size: ComboSizeTag;

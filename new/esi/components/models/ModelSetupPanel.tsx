@@ -29,7 +29,7 @@ const WHAT_IS: Record<ModelSlug, string> = {
 
 const SETUP_BLURB: Record<ModelSlug, string> = {
   orwrd:
-    "Download ORWDSetup below after Echo is installed — enables New explore and CAD suggestions in Rhino.",
+    "Download ORWDSetup below - Echo is optional for warmer memory. Enables New explore and CAD suggestions in Rhino.",
   mist:
     "Mist rides on Echo’s vault. When team setup lands, connect steps will appear here. Until then, Echo remains the live connect path.",
   inum:

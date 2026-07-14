@@ -59,6 +59,8 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _newExplore = new() { Text = "New explore", ToolTip = "ORWD 2A — branch from main Now (OooNewExplore)." };
     private readonly Button _returnToMain = new() { Text = "Return to main", ToolTip = "Exit explore — restore main latest (OooReturnToMain)." };
     private readonly Button _refreshSuggest = new() { Text = "CAD next moves", ToolTip = "ORWD 2E — preview-only suggestions from Echo patterns." };
+    private readonly DropDown _hostModel = new() { ToolTip = "OOO model — Echo / ORWD / Mist / Inum / combos." };
+    private readonly Label _hostModelLabel = new() { Text = "OOO model:" };
     private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
     private readonly Label _suggestHint = new()
     {
@@ -68,9 +70,8 @@ public class HistoryPanel : Panel, IPanel
     };
 
     private bool _suppressPreview;
-
     private bool _suppressBranch;
-
+    private bool _suppressHostModel;
     private bool _analyticsPanelOpened;
 
 
@@ -160,6 +161,7 @@ public class HistoryPanel : Panel, IPanel
         _newExplore.Click += (_, _) => OnNewExplore();
         _returnToMain.Click += (_, _) => OnReturnToMain();
         _refreshSuggest.Click += (_, _) => RefreshOrwdSuggestions();
+        _hostModel.SelectedKeyChanged += (_, _) => OnHostModelChanged();
 
         _suggestGrid.Columns.Add(new GridColumn
         {
@@ -180,6 +182,14 @@ public class HistoryPanel : Panel, IPanel
             Width = 180,
         });
         _suggestGrid.SelectionChanged += (_, _) => OnSuggestSelected();
+
+        var hostModelRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items = { _hostModelLabel, _hostModel },
+        };
 
         var branchRow = new StackLayout
         {
@@ -237,6 +247,7 @@ public class HistoryPanel : Panel, IPanel
                 new Label { Text = "OOO History", Font = SystemFonts.Bold() },
                 _hint,
                 _status,
+                hostModelRow,
                 branchRow,
                 forwardRow,
                 _suggestHint,
@@ -862,6 +873,7 @@ public class HistoryPanel : Panel, IPanel
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
 
             _land.Enabled = false;
+            RefreshHostModelDropDown();
 
             return;
 
@@ -870,6 +882,8 @@ public class HistoryPanel : Panel, IPanel
 
 
         _land.Enabled = OooRhinoFeature.LandEnabled;
+        RefreshHostModelDropDown();
+        ApplyHostModelUi();
 
 
 
@@ -988,6 +1002,76 @@ public class HistoryPanel : Panel, IPanel
     }
 
 
+
+    private void RefreshHostModelDropDown()
+    {
+        _suppressHostModel = true;
+        try
+        {
+            _hostModel.Items.Clear();
+            var models = HostModelSelection.Models;
+            if (models.Count == 0)
+            {
+                _hostModel.Items.Add(new ListItem
+                {
+                    Key = HostModelSelection.ActiveModelId,
+                    Text = HostModelSelection.ActiveModelId + " (connect for list)",
+                });
+                _hostModel.SelectedKey = HostModelSelection.ActiveModelId;
+                return;
+            }
+
+            foreach (var m in models.Where(x => x.Entitled))
+            {
+                var tag = string.IsNullOrWhiteSpace(m.Tag) ? "" : $"  {m.Tag}";
+                _hostModel.Items.Add(new ListItem
+                {
+                    Key = m.Id,
+                    Text = $"{m.Label}{tag}",
+                });
+            }
+
+            var active = HostModelSelection.ActiveModelId;
+            if (_hostModel.Items.OfType<ListItem>().Any(i => i.Key == active))
+                _hostModel.SelectedKey = active;
+            else if (_hostModel.Items.Count > 0)
+                _hostModel.SelectedKey = ((ListItem)_hostModel.Items[0]).Key;
+        }
+        finally
+        {
+            _suppressHostModel = false;
+        }
+    }
+
+    private void OnHostModelChanged()
+    {
+        if (_suppressHostModel) return;
+        var key = _hostModel.SelectedKey;
+        if (string.IsNullOrWhiteSpace(key)) return;
+        if (!HostModelSelection.TrySelect(key, out var message))
+        {
+            _status.Text = message;
+            return;
+        }
+
+        ApplyHostModelUi();
+        _status.Text = message;
+        if (OooRhinoFeature.ForwardEnabled)
+            RefreshOrwdSuggestions();
+    }
+
+    private void ApplyHostModelUi()
+    {
+        var forward = OooRhinoFeature.ForwardEnabled;
+        _newExplore.Visible = forward;
+        _returnToMain.Visible = forward;
+        _refreshSuggest.Visible = forward;
+        _suggestGrid.Visible = forward;
+        _suggestHint.Visible = forward;
+        _land.Visible = OooRhinoFeature.LandEnabled;
+        _landSaved.Visible = OooRhinoFeature.LandEnabled;
+        _land.Enabled = OooRhinoFeature.LandEnabled;
+    }
 
     private void OnSuggestSelected()
     {

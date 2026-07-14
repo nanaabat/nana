@@ -43,7 +43,7 @@ export function writeStoredHostModelId(id: string): void {
 }
 
 /**
- * Cursor-style model picker: search, scrollable list, versioned labels + tag column.
+ * OOO model picker: search, scrollable list, versioned labels + tag column.
  */
 export function HostModelSwitcher({
   models,
