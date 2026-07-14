@@ -1,36 +1,50 @@
 /**
  * Plan limits. Single source of truth for API and UI.
  * See product spec: Free, Plus ($33.33), Pro ($111.11).
+ * Mist collaborator caps: new/esi/docs/mist-beta-entitlements.md
  */
 
 import type { PlanSlug } from "@/types/user";
 
 export const planLimits: Record<
   PlanSlug,
-  { projects: number; statesPerProject: number; maxFileSizeBytes: number }
+  {
+    projects: number;
+    statesPerProject: number;
+    maxFileSizeBytes: number;
+    /** Max rows in project_collaborators (excludes owner). Mist Phase 1. */
+    maxCollaborators: number;
+  }
 > = {
   free: {
     projects: 5,
     statesPerProject: 5,
     maxFileSizeBytes: 75 * 1024 * 1024,
+    maxCollaborators: 0,
   },
   plus: {
     projects: 3,
     statesPerProject: 60,
     maxFileSizeBytes: 500 * 1024 * 1024,
+    maxCollaborators: 2,
   },
   pro: {
     projects: 10,
     statesPerProject: 1000,
     maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
+    maxCollaborators: 5,
   },
-  /** Paid beta engineers high vault cap; storage still capped via planStorageBytes. */
+  /** Paid beta: invite up to 5 teammates per vault (Mist ADR-013). */
   beta: {
     projects: 1000,
     statesPerProject: 1000,
     maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
+    maxCollaborators: 5,
   },
 };
+
+/** Max simultaneous live mutators per document session (ADR-014). */
+export const MIST_LIVE_MUTATORS_MAX = 2;
 
 export const planPrices: Record<PlanSlug, string> = {
   free: "$0",

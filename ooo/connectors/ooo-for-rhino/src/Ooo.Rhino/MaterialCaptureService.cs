@@ -166,6 +166,14 @@ public static class MaterialCaptureService
         var resp = client.SubmitRecordAsync(session.ProjectId!, payload).GetAwaiter().GetResult();
         PastEditFinalize.Apply(doc, session, client, target, resp.TimelineHead, label);
         RhinoApp.WriteLine($"OOO: recorded {count} change(s) — head {session.TimelineHead}");
+
+        if (session.MistLiveIsMutator && !string.IsNullOrEmpty(session.MistLiveSessionId))
+        {
+            var mistMsg = MistCollabService.AutoPublishAfterAppearance(client, session, materials, modifies);
+            if (!string.IsNullOrEmpty(mistMsg))
+                RhinoApp.WriteLine($"OOO Mist: {mistMsg}");
+        }
+
         HistoryPanelHost.RefreshAll();
     }
 

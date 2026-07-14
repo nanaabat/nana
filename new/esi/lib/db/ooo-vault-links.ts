@@ -50,19 +50,60 @@ export async function getVaultLinkByProjectId(projectId: string): Promise<OooVau
 
 export async function listVaultLinksForUser(userId: string): Promise<OooVaultLink[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
+  const admin = createSupabaseServiceRoleClient();
+  const client = admin ?? supabase;
+
+  const { data: owned, error: ownedErr } = await client
     .from("ooo_vault_links")
     .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")
     .eq("owner_id", userId);
 
-  if (error || !data) return [];
-  return data.map((row) => ({
-    vault_id: String(row.vault_id),
-    esi_project_id: String(row.esi_project_id),
-    owner_id: String(row.owner_id),
-    esi_project_url: projectUrl(String(row.esi_project_id)),
-    fork_parent_vault_id: row.fork_parent_vault_id as string | null,
-  }));
+  if (ownedErr || !owned) {
+    // fall through to collaborator path with empty owned
+  }
+
+  const byVault = new Map<string, OooVaultLink>();
+  for (const row of owned ?? []) {
+    byVault.set(String(row.vault_id), {
+      vault_id: String(row.vault_id),
+      esi_project_id: String(row.esi_project_id),
+      owner_id: String(row.owner_id),
+      esi_project_url: projectUrl(String(row.esi_project_id)),
+      fork_parent_vault_id: row.fork_parent_vault_id as string | null,
+    });
+  }
+
+  const { data: collabRows, error: collabErr } = await client
+    .from("project_collaborators")
+    .select("project_id")
+    .eq("user_id", userId);
+
+  if (!collabErr && collabRows?.length) {
+    const projectIds = [
+      ...new Set(
+        collabRows.map((r) => String(r.project_id || "").trim()).filter(Boolean)
+      ),
+    ];
+    if (projectIds.length > 0) {
+      const { data: collabLinks } = await client
+        .from("ooo_vault_links")
+        .select("vault_id, esi_project_id, owner_id, fork_parent_vault_id")
+        .in("esi_project_id", projectIds);
+      for (const row of collabLinks ?? []) {
+        const vaultId = String(row.vault_id);
+        if (byVault.has(vaultId)) continue;
+        byVault.set(vaultId, {
+          vault_id: vaultId,
+          esi_project_id: String(row.esi_project_id),
+          owner_id: String(row.owner_id),
+          esi_project_url: projectUrl(String(row.esi_project_id)),
+          fork_parent_vault_id: row.fork_parent_vault_id as string | null,
+        });
+      }
+    }
+  }
+
+  return [...byVault.values()];
 }
 
 /** Push Rhino filename stem to the linked Esi project title (skip empty / placeholder names). */

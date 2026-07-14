@@ -37,3 +37,59 @@ describe("mintOooCoreToken", () => {
     expect(parts[3]).not.toContain("=");
   });
 });
+
+describe("mintOooCoreTokenV2", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("falls back to v1 shape when grants are empty", async () => {
+    vi.stubEnv("OOO_CORE_AUTH_SECRET", "test-secret");
+    const { mintOooCoreTokenV2 } = await import("@/lib/ooo/core-token");
+    const token = mintOooCoreTokenV2("user_1", []);
+    expect(token).not.toBeNull();
+    expect(token!.startsWith("v1.")).toBe(true);
+  });
+
+  it("mints v2 claims with vault roles", async () => {
+    vi.stubEnv("OOO_CORE_AUTH_SECRET", "test-secret");
+    const { mintOooCoreTokenV2, parseVaultClaims, encodeVaultClaims } = await import(
+      "@/lib/ooo/core-token"
+    );
+    const grants = [
+      { vault_id: "vault_a", role: "owner" as const },
+      { vault_id: "vault_b", role: "contributor" as const },
+    ];
+    const token = mintOooCoreTokenV2("user_1", grants);
+    expect(token).not.toBeNull();
+
+    const parts = token!.split(".");
+    expect(parts[0]).toBe("v2");
+    expect(parts[2]).toBe(encodeVaultClaims("user_1", grants));
+
+    const parsed = parseVaultClaims(parts[2]);
+    expect(parsed.userId).toBe("user_1");
+    expect(parsed.vaults.vault_a).toBe("owner");
+    expect(parsed.vaults.vault_b).toBe("contributor");
+
+    const expectedSig = createHmac("sha256", "test-secret")
+      .update(`v2.${parts[1]}.${parts[2]}`)
+      .digest("base64url");
+    expect(parts[3]).toBe(expectedSig);
+  });
+});
+
+describe("buildMistSessionInfo", () => {
+  it("exposes beta collaborator cap and live mutator max", async () => {
+    const { buildMistSessionInfo } = await import("@/lib/ooo/mist-grants");
+    const { MIST_LIVE_MUTATORS_MAX } = await import("@/lib/constants/plans");
+    const info = buildMistSessionInfo("beta", [{ vault_id: "v1", role: "owner" }], {
+      liveEnabled: true,
+    });
+    expect(info.max_collaborators).toBe(5);
+    expect(info.live_mutators_max).toBe(MIST_LIVE_MUTATORS_MAX);
+    expect(info.live_enabled).toBe(true);
+    expect(info.vault_grants).toHaveLength(1);
+  });
+});

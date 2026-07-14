@@ -1,5 +1,6 @@
 mod auth;
 mod error;
+mod mist;
 mod routes;
 
 pub use error::ApiError;
@@ -13,14 +14,18 @@ use ooo_store::DataRoot;
 use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
 
+use mist::MistState;
+
 #[derive(Clone)]
 pub struct AppState {
     pub data: Arc<DataRoot>,
+    pub mist: Arc<MistState>,
 }
 
 pub fn router(data: DataRoot) -> Router {
     let state = AppState {
         data: Arc::new(data),
+        mist: Arc::new(MistState::new()),
     };
     Router::new()
         .route("/health", get(routes::health))
@@ -66,6 +71,54 @@ pub fn router(data: DataRoot) -> Router {
             "/v1/projects/{project_id}/zips/{zip_id}",
             axum::routing::patch(routes::patch_zip),
         )
+        // Mist Phase 2: presence + tip observe
+        .route(
+            "/v1/projects/{project_id}/presence",
+            get(mist::get_presence).post(mist::post_presence),
+        )
+        // Mist V7: force-eject seats after ACL revoke
+        .route(
+            "/v1/projects/{project_id}/live/eject",
+            post(mist::eject_live_user),
+        )
+        // Mist ADR-015: composition + vault tip (main fan-out)
+        .route(
+            "/v1/projects/{project_id}/documents/{document_id}/composition",
+            get(mist::get_composition).post(mist::put_composition),
+        )
+        .route(
+            "/v1/projects/{project_id}/vault-tip",
+            post(mist::post_vault_tip),
+        )
+        // Mist Phase 3: live session (2 mutators + observe)
+        .route(
+            "/v1/projects/{project_id}/documents/{document_id}/live",
+            get(mist::get_open_live).post(mist::create_live),
+        )
+        .route(
+            "/v1/projects/{project_id}/documents/{document_id}/live/{session_id}/join",
+            post(mist::join_live),
+        )
+        .route(
+            "/v1/projects/{project_id}/documents/{document_id}/live/{session_id}/heartbeat",
+            post(mist::heartbeat_live),
+        )
+        .route(
+            "/v1/projects/{project_id}/documents/{document_id}/live/{session_id}/leave",
+            post(mist::leave_live),
+        )
+        .route(
+            "/v1/projects/{project_id}/documents/{document_id}/live/{session_id}/checkpoint",
+            post(mist::checkpoint_live),
+        )
+        .route(
+            "/v1/projects/{project_id}/documents/{document_id}/live/{session_id}/ops",
+            get(mist::get_live_ops).post(mist::post_live_ops),
+        )
+        .route(
+            "/v1/projects/{project_id}/documents/{document_id}/live/{session_id}/ws",
+            get(mist::live_ws),
+        )
         .with_state(state)
         .layer(axum::middleware::from_fn(auth::require_core_token))
         .layer(CorsLayer::permissive())
@@ -89,3 +142,5 @@ pub async fn serve(data: DataRoot, addr: SocketAddr) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod mist_tests;

@@ -22,6 +22,19 @@ public sealed class DocumentSession
     public string? GenesisRecordId { get; set; }
     public string? SyncedRecordId { get; set; }
     public string Actor { get; set; } = Environment.UserName;
+    /// <summary>Active Mist canvas session id (eng: live session).</summary>
+    public string? MistLiveSessionId { get; set; }
+    public string? MistLiveDocumentId { get; set; }
+    public long MistLiveLastSeq { get; set; }
+    public bool MistLiveIsMutator { get; set; }
+    /// <summary>Shell document for composition (ADR-015). Default primary.</summary>
+    public string MistShellDocumentId { get; set; } = "primary";
+    /// <summary>Document currently being edited on canvas (shell or linked part id).</summary>
+    public string MistActiveDocumentId { get; set; } = "primary";
+    /// <summary>Linked part document ids composed into the shell.</summary>
+    public List<MistCompositionLink> MistLinks { get; } = new();
+    /// <summary>Last main tip seen via vault tip signal (soft refresh).</summary>
+    public string? MistLastMainTipHead { get; set; }
     public string? ViewingRecordId { get; set; }
     public string? LandedRecordId { get; set; }
     /// <summary>Human label of the record last landed on — shown in branch prompts and History panel.</summary>
@@ -386,4 +399,12 @@ public sealed class DocumentSession
         public GeometryBase Geometry { get; }
         public double[] Matrix { get; }
     }
+}
+
+/// <summary>One linked part in a Mist composition (ADR-015).</summary>
+public sealed class MistCompositionLink
+{
+    public string PartDocumentId { get; set; } = "";
+    public string Label { get; set; } = "";
+    public bool Visible { get; set; } = true;
 }

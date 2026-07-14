@@ -31,13 +31,20 @@ import {
   buildOooVersionBundle,
   type OooVersionBundle,
 } from "@/lib/ooo/product-model-versions";
-import { mintOooCoreToken } from "@/lib/ooo/core-token";
+import { mintOooCoreTokenV2 } from "@/lib/ooo/core-token";
+import {
+  buildMistSessionInfo,
+  listMistVaultGrantsForUser,
+  type MistSessionInfo,
+} from "@/lib/ooo/mist-grants";
 import {
   resolveOooAccess,
   shouldRequirePaidSubscription,
   subscriptionSummaryFromRow,
   type AccessBlockReason,
 } from "@/lib/billing/require-subscription";
+import { isFeatureEnabled } from "@/lib/features/flags";
+import { resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { isEmailAdmin } from "@/lib/auth/require-admin";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { listVaultLinksForUser } from "@/lib/db/ooo-vault-links";
@@ -86,8 +93,10 @@ export type OooSessionPayload = {
   };
   /** Local only: Supabase not configured session works without login. */
   dev_preview?: boolean;
-  /** OOO vault ids linked to this user's Esi projects (Rhino late-join handoff). */
+  /** OOO vault ids linked to this user's Esi projects (owned + collaborating). */
   linked_vaults?: Array<{ vault_id: string; esi_project_id: string; esi_project_url: string }>;
+  /** Mist Phase 1+ entitlements and vault grants mirrored into Core v2 token. */
+  mist?: MistSessionInfo;
 };
 
 /** True when this deployment is esi-test, esi-main, or any non-localhost public URL. */
@@ -145,8 +154,24 @@ export async function buildOooSessionPayload(
     ? ("hosted_core_missing" as const)
     : access.block_reason;
 
-  const core_token = ready && userId ? mintOooCoreToken(userId) : null;
+  const vaultGrants = userId ? await listMistVaultGrantsForUser(userId) : [];
+  const core_token =
+    ready && userId ? mintOooCoreTokenV2(userId, vaultGrants) : null;
   const linked_vaults = userId ? await listVaultLinksForUser(userId) : [];
+  const plan = userId
+    ? await resolvePlanForUser(userId, email ?? null)
+    : ("free" as const);
+  const mistLiveRing =
+    userId || email
+      ? await isFeatureEnabled("mist_live", { userId, email })
+      : { allowed: false, reason: "anonymous", flag: null };
+  // Unknown flag (migration not applied) still allows beta/pro so Core mist routes can be dogfooded.
+  const mistLiveOk =
+    mistLiveRing.allowed ||
+    (mistLiveRing.reason === "unknown_flag" && (plan === "beta" || plan === "pro" || isStaff));
+  const mist = buildMistSessionInfo(plan, vaultGrants, {
+    liveEnabled: mistLiveOk && (plan === "beta" || plan === "pro" || isStaff),
+  });
 
   return {
     ready,
@@ -160,6 +185,7 @@ export async function buildOooSessionPayload(
           })),
         }
       : {}),
+    mist,
     protocol: OOO_PROTOCOL_VERSION,
     mvp1_ship: OOO_MVP1_SHIP,
     ooo_endpoint,

@@ -35,6 +35,8 @@ fn auth_secret() -> Option<&'static str> {
 pub struct CoreAuth {
     /// When true (no secret / legacy v1), vault ACL checks are skipped.
     open: bool,
+    /// User id from v2 claims (or v1 subject). Empty when open.
+    pub user_id: String,
     /// Mist vault_id → role (owner | maintainer | contributor | reviewer | viewer).
     vaults: HashMap<String, String>,
 }
@@ -43,27 +45,38 @@ impl CoreAuth {
     pub fn open() -> Self {
         Self {
             open: true,
+            user_id: String::new(),
             vaults: HashMap::new(),
         }
     }
 
-    pub fn from_v1() -> Self {
+    pub fn from_v1(user_id: &str) -> Self {
         // Legacy solo subscriber token: Core accepts but does not enforce per-vault ACL.
         Self {
             open: true,
+            user_id: user_id.to_string(),
             vaults: HashMap::new(),
         }
     }
 
-    pub fn from_vaults(vaults: HashMap<String, String>) -> Self {
+    pub fn from_vaults(user_id: &str, vaults: HashMap<String, String>) -> Self {
         Self {
             open: false,
+            user_id: user_id.to_string(),
             vaults,
         }
     }
 
-    fn role_for(&self, project_id: &str) -> Option<&str> {
+    pub fn role_for(&self, project_id: &str) -> Option<&str> {
         self.vaults.get(project_id).map(String::as_str)
+    }
+
+    /// Any Mist grant (or open auth) may read presence / live observe.
+    pub fn allow_read(&self, project_id: &str) -> bool {
+        if self.open {
+            return true;
+        }
+        self.role_for(project_id).is_some()
     }
 
     /// Matches Esi `canWriteTimeline`.
@@ -84,6 +97,17 @@ impl CoreAuth {
             return true;
         }
         matches!(self.role_for(project_id), Some("owner") | Some("maintainer"))
+    }
+
+    /// Mutator seat for Mist live (ADR-014).
+    pub fn allow_live_mutate(&self, project_id: &str) -> bool {
+        if self.open {
+            return true;
+        }
+        matches!(
+            self.role_for(project_id),
+            Some("owner") | Some("maintainer") | Some("contributor")
+        )
     }
 }
 
@@ -142,19 +166,21 @@ fn parse_verified_auth(token: &str, secret: &str) -> Option<CoreAuth> {
     }
 
     if version == "v1" {
-        return Some(CoreAuth::from_v1());
+        return Some(CoreAuth::from_v1(parts[2]));
     }
-    Some(CoreAuth::from_vaults(parse_vault_claims(parts[2])))
+    let (user_id, vaults) = parse_vault_claims(parts[2]);
+    Some(CoreAuth::from_vaults(&user_id, vaults))
 }
 
-fn parse_vault_claims(claims: &str) -> HashMap<String, String> {
+fn parse_vault_claims(claims: &str) -> (String, HashMap<String, String>) {
     let mut vaults = HashMap::new();
     let Some(plus) = claims.find('+') else {
-        return vaults;
+        return (claims.to_string(), vaults);
     };
+    let user_id = claims[..plus].to_string();
     let rest = &claims[plus + 1..];
     if rest.is_empty() {
-        return vaults;
+        return (user_id, vaults);
     }
     for part in rest.split('&') {
         let Some(eq) = part.find('=') else {
@@ -172,7 +198,7 @@ fn parse_vault_claims(claims: &str) -> HashMap<String, String> {
             _ => {}
         }
     }
-    vaults
+    (user_id, vaults)
 }
 
 #[cfg(test)]
@@ -199,6 +225,7 @@ mod tests {
     fn accepts_valid_v1_token() {
         let token = mint("v1", "s3cret", future_exp(), "user_1");
         let auth = parse_verified_auth(&token, "s3cret").expect("auth");
+        assert_eq!(auth.user_id, "user_1");
         assert!(auth.allow_write("proj_a", "tl_main"));
         assert!(auth.allow_set_main("proj_a"));
     }
@@ -208,12 +235,24 @@ mod tests {
         let claims = "user_1+proj_a=contributor&proj_b=owner";
         let token = mint("v2", "s3cret", future_exp(), claims);
         let auth = parse_verified_auth(&token, "s3cret").expect("auth");
+        assert_eq!(auth.user_id, "user_1");
         assert!(!auth.allow_write("proj_a", "tl_main"));
         assert!(auth.allow_write("proj_a", "tl_branch"));
         assert!(!auth.allow_set_main("proj_a"));
+        assert!(auth.allow_live_mutate("proj_a"));
+        assert!(!auth.allow_live_mutate("proj_c"));
         assert!(auth.allow_write("proj_b", "tl_main"));
         assert!(auth.allow_set_main("proj_b"));
         assert!(!auth.allow_write("proj_c", "tl_branch"));
+    }
+
+    #[test]
+    fn viewer_can_read_not_mutate() {
+        let claims = "user_v+proj_a=viewer";
+        let token = mint("v2", "s3cret", future_exp(), claims);
+        let auth = parse_verified_auth(&token, "s3cret").expect("auth");
+        assert!(auth.allow_read("proj_a"));
+        assert!(!auth.allow_live_mutate("proj_a"));
     }
 
     #[test]

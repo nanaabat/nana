@@ -43,6 +43,9 @@ public static class MergeBackService
         if (string.IsNullOrEmpty(session.ProjectId))
             return Fail("Not connected — run OooConnect.");
 
+        if (MistCollabService.HasOpenLive(session))
+            return Fail("Live session is open. Leave live (or Snap / Checkpoint), then marry. Marriage folds durable history, not the ephemeral canvas.");
+
         var childTimeline = session.TimelineId;
         if (TimelineFamily.IsRoot(childTimeline))
             return Fail("Cannot merge main — switch to a child branch first.");
@@ -156,6 +159,10 @@ public static class MergeBackService
         RhinoApp.WriteLine(
             $"OOO: married \"{childName}\" into {parentName} — {branchOnly} moment(s), head "
             + $"{BranchService.ShortRecordId(newHead)}");
+
+        if (TimelineFamily.IsRoot(parentTimeline))
+            MistCollabService.EmitMainTip(client, session, newHead, $"[married] {childName}");
+
         HistoryPanelHost.RefreshAll();
 
         EsiPlatformClient.SyncMomentFireAndForget(

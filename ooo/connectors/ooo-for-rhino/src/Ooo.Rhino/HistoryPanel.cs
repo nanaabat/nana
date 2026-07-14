@@ -1,5 +1,7 @@
 using System;
 
+using System.Collections.Generic;
+
 using System.Linq;
 
 using System.Threading.Tasks;
@@ -58,6 +60,71 @@ public class HistoryPanel : Panel, IPanel
 
     private readonly Button _renameBranch = new() { Text = "Rename", ToolTip = "Give this branch a creative name (or OooRenameBranch in the command line)." };
     private readonly Button _mergeBranch = new() { Text = "Merge ↑", ToolTip = "Fold this branch into its parent (OooMergeBranch)." };
+    private readonly Button _peekTip = new()
+    {
+        Text = "Peek tip",
+        ToolTip = "Preview the selected branch tip without changing your write branch (Mist).",
+    };
+    private readonly Button _promoteMain = new()
+    {
+        Text = "Promote to main",
+        ToolTip = "Fold this branch onto main (owner/maintainer). Mist ACL.",
+    };
+    private readonly Button _presence = new()
+    {
+        Text = "Who's here",
+        ToolTip = "Mist presence heartbeat + teammate tip observe (Phase 2).",
+    };
+    private readonly Button _liveStart = new()
+    {
+        Text = "Open canvas",
+        ToolTip = "Open shared Mist canvas as editor (max 2). Ambient join also runs after OooConnect.",
+    };
+    private readonly Button _liveJoin = new()
+    {
+        Text = "Follow / Edit",
+        ToolTip = "Join open canvas on this vault. Prefers editing; falls back to following.",
+    };
+    private readonly Button _livePoll = new()
+    {
+        Text = "Sync tip",
+        ToolTip = "Fetch canvas tip ops (fallback if WebSocket is down).",
+    };
+    private readonly Button _liveLeave = new()
+    {
+        Text = "Leave canvas",
+        ToolTip = "Leave canvas (session stays open for teammates).",
+    };
+    private readonly Button _liveEnd = new()
+    {
+        Text = "Close canvas",
+        ToolTip = "Owner/maintainer: close canvas for everyone.",
+    };
+    private readonly Button _livePublish = new()
+    {
+        Text = "Share tip",
+        ToolTip = "Editor: push current poses as MistOps (hashes only).",
+    };
+    private readonly Button _liveClaim = new()
+    {
+        Text = "Take edit",
+        ToolTip = "Follower: take an editor seat when one frees (max 2).",
+    };
+    private readonly Button _liveCheckpoint = new()
+    {
+        Text = "Checkpoint",
+        ToolTip = "Editor: durable checkpoint. Follower: snapshot-fork tip to your branch.",
+    };
+    private readonly Button _linkPart = new()
+    {
+        Text = "Link part",
+        ToolTip = "Compose a linked Mist document into the shell (ADR-015). Keeps the shell light.",
+    };
+    private readonly Button _editPart = new()
+    {
+        Text = "Edit part",
+        ToolTip = "Set which document (shell or linked part) canvas edits namespace into.",
+    };
     private readonly Button _newExplore = new() { Text = "New explore", ToolTip = "ORWD 2A — branch from main Now (OooNewExplore)." };
     private readonly Button _returnToMain = new() { Text = "Return to main", ToolTip = "Exit explore — restore main latest (OooReturnToMain)." };
     private readonly Button _refreshSuggest = new() { Text = "CAD next moves", ToolTip = "ORWD 2E — preview-only suggestions from Echo patterns." };
@@ -161,6 +228,19 @@ public class HistoryPanel : Panel, IPanel
         _branch.SelectedKeyChanged += (_, _) => OnBranchChanged();
         _renameBranch.Click += (_, _) => OnRenameBranch();
         _mergeBranch.Click += (_, _) => OnMergeBranch();
+        _peekTip.Click += (_, _) => OnPeekBranchTip();
+        _promoteMain.Click += (_, _) => OnPromoteToMain();
+        _presence.Click += (_, _) => OnMistPresence();
+        _liveStart.Click += (_, _) => OnMistLiveStart();
+        _liveJoin.Click += (_, _) => OnMistLiveJoin();
+        _livePoll.Click += (_, _) => OnMistLivePoll();
+        _liveLeave.Click += (_, _) => OnMistLiveLeave();
+        _liveEnd.Click += (_, _) => OnMistLiveEnd();
+        _livePublish.Click += (_, _) => OnMistLivePublish();
+        _liveClaim.Click += (_, _) => OnMistLiveClaim();
+        _liveCheckpoint.Click += (_, _) => OnMistCheckpoint();
+        _linkPart.Click += (_, _) => OnMistLinkPart();
+        _editPart.Click += (_, _) => OnMistEditPart();
         _newExplore.Click += (_, _) => OnNewExplore();
         _returnToMain.Click += (_, _) => OnReturnToMain();
         _refreshSuggest.Click += (_, _) => RefreshOrwdSuggestions();
@@ -199,7 +279,19 @@ public class HistoryPanel : Panel, IPanel
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalContentAlignment = VerticalAlignment.Center,
-            Items = { new Label { Text = "Branch:" }, _branch, _renameBranch, _mergeBranch },
+            Items = { new Label { Text = "Branch:" }, _branch, _renameBranch, _mergeBranch, _peekTip, _promoteMain },
+        };
+
+        var mistRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Items =
+            {
+                _presence, _liveStart, _liveJoin, _liveClaim, _livePublish, _livePoll,
+                _liveCheckpoint, _linkPart, _editPart, _liveLeave, _liveEnd,
+            },
         };
 
         var forwardRow = new StackLayout
@@ -252,6 +344,7 @@ public class HistoryPanel : Panel, IPanel
                 _status,
                 hostModelRow,
                 branchRow,
+                mistRow,
                 forwardRow,
                 _suggestHint,
                 _suggestGrid,
@@ -426,10 +519,10 @@ public class HistoryPanel : Panel, IPanel
         try
         {
             var project = client.GetProjectAsync(session.ProjectId!).GetAwaiter().GetResult();
-            var ids = project.Timelines
-                .Select(t => t.Id)
-                .Where(id => !string.IsNullOrEmpty(id))
-                .ToList();
+            var tipHeadById = project.Timelines
+                .Where(t => !string.IsNullOrEmpty(t.Id))
+                .ToDictionary(t => t.Id, t => t.Head ?? "", StringComparer.Ordinal);
+            var ids = tipHeadById.Keys.ToList();
             if (ids.Count == 0) ids.Add(TimelineFamily.RootTimelineId);
             if (!ids.Contains(session.TimelineId)) ids.Add(session.TimelineId);
 
@@ -440,6 +533,7 @@ public class HistoryPanel : Panel, IPanel
             }
 
             var tree = TimelineFamily.OrderedTree(session.ProjectId!, ids);
+            var tipActorById = LoadTipActors(client, session.ProjectId!, tipHeadById, session.Actor);
 
             _suppressBranch = true;
             _branch.Items.Clear();
@@ -448,10 +542,13 @@ public class HistoryPanel : Panel, IPanel
                 var indent = depth > 0 ? new string(' ', Math.Min(depth * 2, 8)) + "└ " : "";
                 var label = BranchLabel(session.ProjectId!, id);
                 var gen = TimelineFamily.GenerationLabel(session.ProjectId!, id);
+                var actorSuffix = tipActorById.TryGetValue(id, out var actor) && actor.Length > 0
+                    ? $" · {actor}"
+                    : "";
                 _branch.Items.Add(new ListItem
                 {
                     Key = id,
-                    Text = $"{indent}{label}" + (depth > 0 ? $" [{gen}]" : ""),
+                    Text = $"{indent}{label}{actorSuffix}" + (depth > 0 ? $" [{gen}]" : ""),
                 });
             }
 
@@ -462,6 +559,10 @@ public class HistoryPanel : Panel, IPanel
             _mergeBranch.Visible = tree.Count > 1;
             _mergeBranch.Enabled = !TimelineFamily.IsRoot(session.TimelineId)
                                    && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId);
+            _peekTip.Visible = tree.Count > 1;
+            _peekTip.Enabled = tree.Count > 0;
+            _promoteMain.Visible = tree.Count > 1;
+            UpdatePromoteEnabled(session);
             if (OooRhinoFeature.ForwardEnabled)
             {
                 _newExplore.Enabled = !string.IsNullOrEmpty(session.ProjectId);
@@ -473,6 +574,49 @@ public class HistoryPanel : Panel, IPanel
         {
             _suppressBranch = false;
         }
+    }
+
+    private static Dictionary<string, string> LoadTipActors(
+        OooHttpClient client,
+        string projectId,
+        Dictionary<string, string> tipHeadById,
+        string localActor)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in tipHeadById)
+        {
+            var timelineId = pair.Key;
+            var head = pair.Value;
+            if (string.IsNullOrEmpty(head)) continue;
+            try
+            {
+                var history = client.GetHistoryAsync(projectId, timelineId).GetAwaiter().GetResult();
+                var tip = history.Entries?
+                    .LastOrDefault(e => string.Equals(e.RecordId, head, StringComparison.Ordinal))
+                    ?? history.Entries?.LastOrDefault();
+                var actor = (tip?.Actor ?? "").Trim();
+                if (actor.Length == 0) continue;
+                // Always show tip actor so teammates are visible even when it matches local name.
+                result[timelineId] = actor;
+            }
+            catch
+            {
+                // Tip actor is best-effort; branch list still works without it.
+            }
+        }
+        _ = localActor;
+        return result;
+    }
+
+    private void UpdatePromoteEnabled(DocumentSession session)
+    {
+        var canPromote = !TimelineFamily.IsRoot(session.TimelineId)
+                         && !BranchRegistry.IsMerged(session.ProjectId!, session.TimelineId)
+                         && MistVaultRoles.CanSetMain(session.ProjectId);
+        _promoteMain.Enabled = canPromote;
+        _promoteMain.ToolTip = MistVaultRoles.CanSetMain(session.ProjectId)
+            ? "Fold this branch onto main (owner/maintainer)."
+            : "Only vault owner or maintainer can promote to main.";
     }
 
     private void OnBranchChanged()
@@ -499,7 +643,120 @@ public class HistoryPanel : Panel, IPanel
         _renameBranch.Enabled = !TimelineFamily.IsRoot(tl);
         _mergeBranch.Enabled = !TimelineFamily.IsRoot(tl)
                                && !BranchRegistry.IsMerged(session.ProjectId!, tl);
+        UpdatePromoteEnabled(session);
         RefreshHistory();
+    }
+
+    private void OnPeekBranchTip()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (doc is null || plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        if (_branch.SelectedKey is not { Length: > 0 } peekTimeline)
+        {
+            _status.Text = "Select a branch to peek.";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.IsNullOrEmpty(session.ProjectId))
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        string? head;
+        try
+        {
+            var project = plugin.Client.GetProjectAsync(session.ProjectId).GetAwaiter().GetResult();
+            head = project.Timelines
+                .FirstOrDefault(t => string.Equals(t.Id, peekTimeline, StringComparison.Ordinal))
+                ?.Head;
+            if (string.IsNullOrEmpty(head))
+            {
+                var history = plugin.Client.GetHistoryAsync(session.ProjectId, peekTimeline)
+                    .GetAwaiter().GetResult();
+                head = history.TimelineHead;
+                if (string.IsNullOrEmpty(head) && history.Entries is { Length: > 0 } entries)
+                    head = entries[entries.Length - 1].RecordId;
+            }
+        }
+        catch (Exception ex)
+        {
+            _status.Text = $"Peek failed: {ex.Message}";
+            return;
+        }
+
+        if (string.IsNullOrEmpty(head))
+        {
+            _status.Text = $"No tip on {BranchLabel(session.ProjectId!, peekTimeline)} yet.";
+            return;
+        }
+
+        var writeTimeline = session.TimelineId;
+        try
+        {
+            // Temporarily resolve Land against the peeked branch; restore write timeline after.
+            session.TimelineId = peekTimeline;
+            ApplyLand(head, $"peek · {BranchLabel(session.ProjectId!, peekTimeline)}", force: true, previewOnly: true);
+            _status.Text =
+                $"Peeking {BranchLabel(session.ProjectId!, peekTimeline)} tip (write still on {BranchLabel(session.ProjectId!, writeTimeline)})";
+        }
+        finally
+        {
+            session.TimelineId = writeTimeline;
+            UpdatePromoteEnabled(session);
+        }
+    }
+
+    private void OnPromoteToMain()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (!MistVaultRoles.CanSetMain(session.ProjectId))
+        {
+            _status.Text = "Only vault owner or maintainer can promote to main.";
+            return;
+        }
+
+        if (MistCollabService.HasOpenLive(session))
+        {
+            _status.Text =
+                "Live session is open. Leave live (or checkpoint first), then Promote to main. Marriage folds durable history, not the ephemeral canvas.";
+            return;
+        }
+
+        if (TimelineFamily.IsRoot(session.TimelineId))
+        {
+            _status.Text = "Already on main — switch to a child branch first.";
+            return;
+        }
+
+        var result = MergeBackService.TryMergeBack(
+            doc,
+            session,
+            plugin.Client,
+            TimelineFamily.RootTimelineId,
+            interactive: false);
+        _status.Text = result.Ok
+            ? $"Promoted to main - {result.MomentsFolded} moment(s)"
+            : $"Promote failed: {result.Error}";
+        if (result.Ok)
+            RefreshHistory();
     }
 
     private void OnMergeBranch()
@@ -521,6 +778,170 @@ public class HistoryPanel : Panel, IPanel
             : $"Merge failed: {result.Error}";
         if (result.Ok)
             RefreshHistory();
+    }
+
+    private void OnMistPresence()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        _status.Text = MistCollabService.HeartbeatPresence(
+            plugin.Client,
+            session,
+            doc,
+            tipHead: session.TimelineHead,
+            tipLabel: session.LandedRecordLabel);
+    }
+
+    private void OnMistLiveStart()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        _status.Text = MistCollabService.StartLiveMutator(plugin.Client, session, doc);
+    }
+
+    private void OnMistLiveJoin()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        // Auto-discover open canvas on vault (ambient shared canvas).
+        _status.Text = MistCollabService.JoinOpenDocument(plugin.Client, session, doc, preferMutator: true);
+        MistComposition.PullComposition(plugin.Client, session);
+    }
+
+    private void OnMistLinkPart()
+    {
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        var gs = new global::Rhino.Input.Custom.GetString();
+        gs.SetCommandPrompt("Linked part document id (e.g. building-1)");
+        gs.AcceptNothing(false);
+        if (gs.Get() != global::Rhino.Input.GetResult.String)
+        {
+            _status.Text = "Link part cancelled.";
+            return;
+        }
+        var partId = (gs.StringResult() ?? "").Trim();
+        _status.Text = MistComposition.LinkPart(plugin.Client, session, RhinoDoc.FromRuntimeSerialNumber(_docSerial), partId, label: null);
+    }
+
+    private void OnMistEditPart()
+    {
+        var session = DocumentSession.ForDocument(_docSerial);
+        var gs = new global::Rhino.Input.Custom.GetString();
+        gs.SetCommandPrompt("Edit document id (blank = shell)");
+        gs.AcceptNothing(true);
+        if (gs.Get() == global::Rhino.Input.GetResult.Cancel)
+        {
+            _status.Text = "Edit part cancelled.";
+            return;
+        }
+        var id = (gs.StringResult() ?? "").Trim();
+        _status.Text = MistComposition.SetActivePart(session, string.IsNullOrEmpty(id) ? null : id);
+    }
+
+    private void OnMistLivePoll()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        _status.Text = MistCollabService.PollLiveOps(plugin.Client, session, doc);
+    }
+
+    private void OnMistLivePublish()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (doc is null || plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        _status.Text = MistCollabService.PublishSpatialTip(plugin.Client, session, doc);
+    }
+
+    private void OnMistLiveClaim()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        _status.Text = MistCollabService.ClaimMutatorSeat(plugin.Client, session, doc);
+    }
+
+    private void OnMistCheckpoint()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (doc is null || plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        _status.Text = MistCollabService.Checkpoint(plugin.Client, session, doc);
+        RefreshHistory();
+    }
+
+    private void OnMistLiveLeave()
+    {
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        _status.Text = MistCollabService.LeaveLive(plugin.Client, session, endSession: false);
+    }
+
+    private void OnMistLiveEnd()
+    {
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (!MistVaultRoles.CanSetMain(session.ProjectId))
+        {
+            _status.Text = "Only owner/maintainer can end live for everyone. Use Leave live.";
+            return;
+        }
+        _status.Text = MistCollabService.LeaveLive(plugin.Client, session, endSession: true);
     }
 
     private void OnReturnToMain()
@@ -935,8 +1356,8 @@ public class HistoryPanel : Panel, IPanel
                 + savedNote
                 + (viewing is not null
                     ? atLatest ? " — viewing: latest" : $" — preview: {viewing}"
-                    : " — select a row to preview");
-
+                    : " — select a row to preview")
+                + " · " + MistCollabService.FormatLiveStatus(session);
             if (!_analyticsPanelOpened)
             {
                 _analyticsPanelOpened = true;
