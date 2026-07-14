@@ -16,7 +16,8 @@ export type StateLineageType =
   | "continues"
   | "derived_from"
   | "restores"
-  | "forks_from";
+  | "forks_from"
+  | "rejoins_from";
 
 export type OooVersion =
   | "auto"

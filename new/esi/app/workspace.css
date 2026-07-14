@@ -1134,6 +1134,61 @@ html:has(.esi-workspace) .esi-studio-chronicle__empty {
   margin-bottom: 1.25rem;
 }
 
+.esi-zip-inbox {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--esi-border-subtle);
+  border-radius: 0.75rem;
+  background: var(--esi-surface);
+}
+
+.esi-zip-inbox__title {
+  margin: 0 0 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-zip-inbox__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--esi-border-subtle);
+}
+
+.esi-zip-inbox__row:first-of-type {
+  border-top: none;
+}
+
+.esi-zip-inbox__label {
+  margin: 0;
+  color: var(--esi-text);
+  font-weight: 500;
+}
+
+.esi-zip-inbox__meta {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-zip-inbox__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.esi-zip-inbox__err {
+  margin: 0 0 0.5rem;
+  color: var(--esi-text);
+  font-size: 0.85rem;
+}
+
 .esi-tm-cockpit__header-top {
   display: flex;
   flex-wrap: wrap;
