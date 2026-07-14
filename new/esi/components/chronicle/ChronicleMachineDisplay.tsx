@@ -332,6 +332,7 @@ export function ChronicleMachineDisplay({
             previewUrl={frame.previewUrl}
             previewKind={frame.previewKind === "video" ? "video" : frame.previewUrl ? "image" : null}
             stateId={frame.stateId}
+            frames={frames}
           />
         </>
       ) : null}

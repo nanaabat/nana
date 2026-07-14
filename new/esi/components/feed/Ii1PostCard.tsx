@@ -153,13 +153,15 @@ export function Ii1PostCard({
   onRepost,
 }: Props) {
   const stamps = post.process;
-  const [stepIndex, setStepIndex] = useState(() => Math.max(0, stamps.length - 1));
+  const [stepIndex, setStepIndex] = useState(() => (stamps.length > 1 ? 0 : Math.max(0, stamps.length - 1)));
   const [optionIndex, setOptionIndex] = useState(0);
   const [liked, setLiked] = useState(Boolean(likedProp));
   const [saved, setSaved] = useState(Boolean(savedProp));
   const [reposted, setReposted] = useState(Boolean(repostedProp));
   const [shareOpen, setShareOpen] = useState(false);
   const [forkOpen, setForkOpen] = useState(false);
+  /** Autoplay whole-process posts on Explore; scrub pauses. */
+  const [playing, setPlaying] = useState(() => stamps.length > 1);
 
   useEffect(() => {
     if (likedProp != null) setLiked(likedProp);
@@ -172,6 +174,18 @@ export function Ii1PostCard({
   useEffect(() => {
     if (repostedProp != null) setReposted(repostedProp);
   }, [repostedProp]);
+
+  useEffect(() => {
+    if (!playing || stamps.length < 2) return;
+    const id = window.setInterval(() => {
+      setStepIndex((prev) => {
+        const next = prev + 1;
+        return next >= stamps.length ? 0 : next;
+      });
+      setOptionIndex(0);
+    }, 900);
+    return () => window.clearInterval(id);
+  }, [playing, stamps.length]);
 
   const safeStep = Math.min(stepIndex, Math.max(0, stamps.length - 1));
   const activeStamp = stamps[safeStep];
@@ -187,6 +201,7 @@ export function Ii1PostCard({
 
   function selectStep(index: number) {
     if (stamps.length === 0) return;
+    setPlaying(false);
     setStepIndex(Math.max(0, Math.min(stamps.length - 1, index)));
     // Stay on the same timestamp's design face when moving horizontally
     setOptionIndex(0);
@@ -465,7 +480,27 @@ export function Ii1PostCard({
         <section className="ii1-process" aria-label="II.I process">
           <header className="ii1-process__head">
             <p className="ii1-process__title">Process</p>
-            <p className="ii1-process__hint">Scrub to explore</p>
+            <div className="ii1-process__head-actions">
+              {stamps.length > 1 ? (
+                <button
+                  type="button"
+                  className="ii1-process__play"
+                  aria-pressed={playing}
+                  aria-label={playing ? "Pause process" : "Play process"}
+                  title={playing ? "Pause" : "Play"}
+                  onClick={() => setPlaying((p) => !p)}
+                >
+                  {playing ? "Pause" : "Play"}
+                </button>
+              ) : null}
+              <p className="ii1-process__hint">
+                {stamps.length > 1
+                  ? playing
+                    ? "Playing the process"
+                    : "Scrub or press Play"
+                  : "Scrub to explore"}
+              </p>
+            </div>
           </header>
 
           <div className="ii1-process__board">
