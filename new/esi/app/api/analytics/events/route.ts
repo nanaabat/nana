@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { insertAnalyticsEvent } from "@/lib/db/analytics";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import { hostModelIdFromRequest } from "@/lib/ooo/host-model-pref";
 
 const ALLOWED_EVENTS = new Set([
   "connect.succeeded",
@@ -34,11 +35,16 @@ export async function POST(request: Request) {
   }
 
   const sub = await fetchUserSubscription(user.id);
+  const props: Record<string, unknown> = { ...(body.props ?? {}) };
+  if (typeof props.host_model_id !== "string" || !String(props.host_model_id).trim()) {
+    const fromHeader = hostModelIdFromRequest(request);
+    if (fromHeader) props.host_model_id = fromHeader;
+  }
 
   await insertAnalyticsEvent({
     user_id: user.id,
     event,
-    props: body.props ?? {},
+    props,
     subscription_status: sub?.status ?? null,
     invite_code_id: sub?.invite_code_id ?? null,
     connector: body.connector ?? "rhino",

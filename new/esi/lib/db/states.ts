@@ -443,6 +443,8 @@ export async function createCommitState(
     expectedParentStateId?: string | null;
     lineageType?: StateLineageType | null;
     oooVersion?: OooVersion | null;
+    /** Active OOO product host model id at commit time (lens attribution, not actor). */
+    hostModelId?: string | null;
     primaryFile: {
       file?: File | null;
       sha256: string;
@@ -1111,6 +1113,7 @@ export async function createCommitState(
         lineage_type: lineageType,
         expected_parent_state_id: expectedParentStateId,
         resolved_parent_state_id: validatedParentStateId,
+        ...(input.hostModelId ? { host_model_id: input.hostModelId } : {}),
         files: filesToInsert.map((f) => ({
           id: f.id,
           role: f.artifact_role,

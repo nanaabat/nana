@@ -1,6 +1,6 @@
 # OOO host-model sync — architecture decision
 
-**Status:** **implemented (v1)** — Phase 1–2 shipped on `staging` (account pref + Web/Desk/Rhino). Phases 3–4 (analytics stamp, chronicle metadata) still deferred.  
+**Status:** **implemented (v1 + gap closure)** — account sync, event-driven lag reduction, analytics/chronicle `host_model_id` stamps, Rhino live sync (file watch + soft poll). Supabase Realtime push still deferred.  
 **Scope:** ESI web (tryesi), ESI Desk, Rhino, future CAD plugins  
 **Related:** [ooo-host-models.md](ooo-host-models.md) · [ooo-modular-products.md](ooo-modular-products.md)
 
@@ -266,13 +266,15 @@ Locked models remain locked regardless of vault membership. All/Trio `usage_limi
 | Rhino | PUT + `host-model.json` + feature gates | Connect; History refresh (throttled); later optional timer |
 | Future CAD | Same contract | Connect + panel refresh + optional poll |
 
-### Lag bounds (v1, no websocket)
+### Lag bounds (v1.1, no websocket)
 
 | Bound | Target |
 |-------|--------|
-| Same machine Desk↔Rhino after select | File mirror **immediate**; other app notices on next pull ≤ **60s** or focus |
-| Cross machine / Web | ≤ **60s** poll or next explicit refresh |
-| Hard live sync | **Non-goal** for v1 (no Realtime required) |
+| Same browser cross-tab | **Immediate** via BroadcastChannel + `storage` |
+| Same machine Desk→Rhino | **Sub-second** via `host-model.json` FileSystemWatcher (debounced) |
+| Active surface (focus/visibility) | Re-fetch on focus / visible |
+| Background soft poll | Web **30s** while visible; Desk **15s** with models panel open, else **45s**; Rhino soft account poll **30s** |
+| True push (Supabase Realtime / SSE) | **Still deferred** — not required for day-to-day use |
 
 ### Offline CAD
 
@@ -281,6 +283,17 @@ Locked models remain locked regardless of vault membership. All/Trio `usage_limi
 3. On reconnect: `GET` session without header → apply account pref if newer/different; then allow PUT.  
 4. If offline select happened: PUT when online (last write wins vs other surfaces — document this).
 
+---
+
+## Shipped gaps (post-a780d4b4)
+
+| Gap | Status |
+|-----|--------|
+| ~60s lag / no event drive | **Closed** — BroadcastChannel, storage, focus/visibility, adaptive poll; Rhino file watch + 30s soft poll |
+| Analytics / chronicle `host_model_id` | **Closed** — Rhino Emit + chronicle payload; analytics route header merge; Desk commit provenance metadata; ooo/events stamp from header |
+| Rhino live UI without History refresh | **Closed** — `HostModelLiveSyncService` + `HistoryPanelHost.RefreshHostModelUi` |
+| Supabase Realtime / SSE push | **Still open** (optional later) |
+| Dedicated DB column for host_model on ooo_events | **Still open** (jsonb payload is enough) |
 ---
 
 ## 8. OOO Core — setups vs preference
@@ -366,12 +379,12 @@ Deviations from above: none
 
 | Phase | Work |
 |-------|------|
-| **0** | Doc lock (this file) |
-| **1** | Server: durable pref write/read; resolution order; prefs merge must not wipe key |
-| **2** | Web / Desk / Rhino clients: PUT, omit-header sync pulls, locked UX, ~45–60s/focus refresh |
-| **3** | Future CAD checklist; optional analytics `host_model_id` |
-| **4** | Optional chronicle capture stamp (non-SoT metadata) |
-| **5** | Verify: Desk→Web→Rhino and reverse; locked Mist; offline reconnect |
+| **0** | Doc lock (this file) — **done** |
+| **1** | Server durable pref — **done** |
+| **2** | Web / Desk / Rhino clients — **done** |
+| **3** | Analytics `host_model_id` + event-driven lag — **done** |
+| **4** | Chronicle capture stamp (jsonb) — **done** |
+| **5** | Optional: Supabase Realtime on `user_preferences`; dedicated column |
 
 ---
 

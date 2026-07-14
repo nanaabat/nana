@@ -1114,6 +1114,15 @@ public class HistoryPanel : Panel, IPanel
         _land.Enabled = OooRhinoFeature.LandEnabled;
     }
 
+    /// <summary>Called by live sync — refresh model dropdown/gates without reloading history.</summary>
+    internal void RefreshHostModelUiOnly()
+    {
+        RefreshHostModelDropDown();
+        ApplyHostModelUi();
+        if (OooRhinoFeature.ForwardEnabled)
+            RefreshOrwdSuggestions();
+    }
+
     private void OnSuggestSelected()
     {
         if (_suggestGrid.SelectedItem is not SuggestRow row) return;
@@ -1277,6 +1286,13 @@ internal static class HistoryPanelHost
 
             p.DocumentChanged(0);
 
+    }
+
+    /// <summary>Update host-model dropdown + capability UI on all open panels (no history reload).</summary>
+    public static void RefreshHostModelUi()
+    {
+        foreach (var p in Panels.ToList())
+            p.RefreshHostModelUiOnly();
     }
 
 }

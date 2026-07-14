@@ -543,6 +543,7 @@ public static class EsiPlatformClient
                 ["record_id"] = entry.RecordId,
                 ["timeline_id"] = entry.TimelineId,
                 ["host_tool"] = hostTool,
+                ["host_model_id"] = HostModelSelection.ActiveModelId,
                 ["branch_kind"] = string.IsNullOrEmpty(entry.TimelineId)
                     || string.Equals(entry.TimelineId, "tl_main", StringComparison.Ordinal)
                     ? "main"
@@ -1235,13 +1236,17 @@ public static class EsiPlatformClient
         if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(token)) return;
 
         using var http = CreateAuthedHttp(appUrl, token);
+        var propsOut = props is not null
+            ? new Dictionary<string, object>(props)
+            : new Dictionary<string, object>();
+        if (!propsOut.ContainsKey("host_model_id"))
+            propsOut["host_model_id"] = HostModelSelection.ActiveModelId;
         var body = new Dictionary<string, object?>
         {
             ["event"] = eventName,
             ["connector"] = "rhino",
+            ["props"] = propsOut,
         };
-        if (props is not null && props.Count > 0)
-            body["props"] = props;
 
         var resp = await http
             .PostAsJsonAsync("api/analytics/events", body, JsonOptions, ct)
