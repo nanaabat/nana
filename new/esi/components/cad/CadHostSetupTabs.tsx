@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { RhinoConnectWizard } from "@/components/rhino/RhinoConnectWizard";
 import { RevitConnectWizard } from "@/components/revit/RevitConnectWizard";
 import { IllustratorConnectWizard } from "@/components/illustrator/IllustratorConnectWizard";
 import { EchoUnifiedSetupWizard } from "@/components/echo/EchoUnifiedSetupWizard";
+import { ProductSetupDownloadCard } from "@/components/cad/ProductSetupDownloadCard";
+import {
+  PRODUCT_CAD_SETUP,
+  type CadSetupProduct,
+} from "@/lib/ooo/product-cad-setup";
 import type { OooSessionPayload } from "@/lib/ooo/session";
 
-export type CadSetupProduct = "ooo" | "echo" | "mist" | "orwd" | "inum";
+export type { CadSetupProduct };
 
 type HostManifest = {
   tool: string;
@@ -16,7 +21,10 @@ type HostManifest = {
   setup_live: boolean;
 };
 
-const WIZARDS: Record<string, ComponentType<{ session: OooSessionPayload | null }>> = {
+const ECHO_HOST_WIZARDS: Record<
+  string,
+  ComponentType<{ session: OooSessionPayload | null }>
+> = {
   rhino: RhinoConnectWizard,
   revit: RevitConnectWizard,
   illustrator: IllustratorConnectWizard,
@@ -25,25 +33,18 @@ const WIZARDS: Record<string, ComponentType<{ session: OooSessionPayload | null 
 type Props = {
   session: OooSessionPayload | null;
   product: CadSetupProduct;
-  /** Primary universal download slot (OOO Setup, Mist all-CAD, etc.). */
-  universalSlot?: ReactNode;
-  /** When true, show Echo unified multi-host wizard as the universal block. */
-  useEchoUnified?: boolean;
 };
 
 /**
  * Shared CAD shape: Install for all CAD apps + per-CAD tabs (Rhino / Revit / Illustrator).
- * Never labels the host install as a "plugin".
+ * Each page is scoped to its product. Never labels the host install as a "plugin".
+ * Non-Echo products never mount Echo setup wizards or Echo download URLs.
  */
-export function CadHostSetupTabs({
-  session,
-  product,
-  universalSlot,
-  useEchoUnified = false,
-}: Props) {
+export function CadHostSetupTabs({ session, product }: Props) {
   const [hosts, setHosts] = useState<HostManifest[]>([]);
   const liveHosts = hosts.filter((h) => h.setup_live && h.status !== "suspend");
   const [active, setActive] = useState<string>("rhino");
+  const route = PRODUCT_CAD_SETUP[product];
 
   useEffect(() => {
     fetch("/api/ooo/hosts", { cache: "no-store" })
@@ -60,21 +61,19 @@ export function CadHostSetupTabs({
   }, []);
 
   const upcoming = hosts.filter((h) => !h.setup_live && h.status !== "suspend");
-  const ActiveWizard = WIZARDS[active];
-  const tabLabel =
-    product === "ooo"
-      ? "OOO host setup"
-      : product === "echo"
-        ? "Echo host setup"
-        : `${product} host setup`;
+  const activeHost = liveHosts.find((h) => h.tool === active) ?? liveHosts[0];
+  const activeTool = activeHost?.tool ?? active;
+  const ActiveEchoWizard =
+    product === "echo" ? ECHO_HOST_WIZARDS[activeTool] : undefined;
+  const tabLabel = `${route.label} host setup`;
 
   return (
     <div className="flex flex-col gap-6">
-      {universalSlot ? (
-        universalSlot
-      ) : useEchoUnified ? (
+      {product === "echo" ? (
         <EchoUnifiedSetupWizard session={session} />
-      ) : null}
+      ) : (
+        <ProductSetupDownloadCard product={product} hosts="all" emphasized />
+      )}
 
       <div className="flex flex-col gap-4">
         <p className="text-sm font-medium text-[var(--esi-text-muted)]">
@@ -100,13 +99,21 @@ export function CadHostSetupTabs({
           ))}
         </div>
 
-        {ActiveWizard ? <ActiveWizard session={session} /> : null}
+        {product === "echo" && ActiveEchoWizard ? (
+          <ActiveEchoWizard session={session} />
+        ) : activeHost ? (
+          <ProductSetupDownloadCard
+            product={product}
+            hosts={activeHost.tool}
+            hostLabel={activeHost.label}
+          />
+        ) : null}
       </div>
 
       {upcoming.length > 0 ? (
         <p className="text-xs text-[var(--esi-text-muted)]">
-          Coming soon: {upcoming.map((h) => h.label).join(", ")}. Same OOO cloud; separate
-          install per CAD app.
+          Coming soon: {upcoming.map((h) => h.label).join(", ")}. Same {route.label}{" "}
+          cloud; separate install per CAD app.
         </p>
       ) : null}
     </div>

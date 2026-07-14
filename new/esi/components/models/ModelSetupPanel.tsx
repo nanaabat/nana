@@ -24,29 +24,17 @@ const WHAT_IS: Record<ModelSlug, string> = {
   mist:
     "Mist is its own collaboration model: shared vault canvas, link parts, and live editing in Rhino. Combine with Echo, Orwrd, or Inum via the host model switcher after Connect.",
   inum:
-    "Inum is the multiverse for CAD files. Move across Rhino, AutoCAD, Illustrator, and more on one timeline so the design isn’t trapped in a pile of dated exports.",
-};
-
-const SETUP_BLURB: Record<ModelSlug, string> = {
-  orwrd:
-    "Download Orwrd Setup below. Echo is optional for warmer memory. Enables New explore and suggestions in Rhino.",
-  mist:
-    "Download Mist Setup below. One click installs Esi for Rhino and Mist canvas. Echo/Orwrd optional. Or use OOO Setup for all entitled models.",
-  inum:
-    "When Inum connectors ship for your CAD apps, download steps appear here. Use OOO Setup or per-CAD installers meanwhile.",
+    "Inum is the multiverse for CAD files. Move across Rhino, AutoCAD, Illustrator, and more on one timeline so the design is not trapped in a pile of dated exports.",
 };
 
 type ModelSetupPanelProps = {
   slug: ModelSlug;
   hasPro: boolean;
-  /**
-   * Drop a real setup wizard here when this model ships (same slot Echo uses
-   * for RhinoConnectWizard). Until then a structured placeholder is shown.
-   */
+  /** Product-scoped setup (universal all-CAD + per-CAD). Required when hasPro. */
   setupContent?: ReactNode;
 };
 
-/** In-app setup surface for Orwrd / Mist / Inum — Echo card layout so setup can plug in later. */
+/** In-app setup surface for Orwrd / Mist / Inum. */
 export function ModelSetupPanel({ slug, hasPro, setupContent }: ModelSetupPanelProps) {
   const product = productPages[slug];
   const [setupOpen, setSetupOpen] = useState(hasPro);
@@ -95,48 +83,16 @@ export function ModelSetupPanel({ slug, hasPro, setupContent }: ModelSetupPanelP
 
         {setupOpen && hasPro ? (
           <div className="esi-echo-card__setup">
-            {setupContent ? (
-              setupContent
-            ) : (
-              <div className="esi-model-setup-slot">
-                <h3 className="esi-model-setup-slot__title">Install {product.name}</h3>
-                <p className="esi-echo-card__body">{SETUP_BLURB[slug]}</p>
-                <label className="esi-model-setup-slot__field">
-                  <span className="sr-only">Setup version</span>
-                  <input
-                    readOnly
-                    value={`Setup version: ${product.name} - see installer below`}
-                    className="esi-model-setup-slot__input"
-                  />
-                </label>
-                <p className="esi-echo-card__body esi-model-setup-slot__cloud">
-                  Connect path today: Echo ·{" "}
-                  <Link href="/echo" className="esi-echo-card__link">
-                    Open Echo setup
-                  </Link>
-                </p>
-                <div className="esi-echo-card__actions">
-                  <Link href="/echo" className="esi-echo-card__cta">
-                    Open Echo
-                  </Link>
-                  <Link href="/studio" className="esi-echo-card__link">
-                    Open Chronicle
-                  </Link>
-                </div>
-                <details className="esi-echo-card__details">
-                  <summary>Manual install (advanced)</summary>
-                  <p>
-                    No standalone installer yet for {product.name}. When setup ships, download and
-                    authorize steps will publish into this panel automatically.
-                  </p>
-                </details>
-                <p className="esi-model-setup-slot__legal">
-                  <Link href="/legal/terms">Terms &amp; cancellation</Link>
-                  {" · "}
-                  <Link href="/account/plan">Billing</Link>
-                </p>
-              </div>
+            {setupContent ?? (
+              <p className="esi-echo-card__body">
+                {product.name} Setup is not ready on this site yet.
+              </p>
             )}
+            <p className="esi-model-setup-slot__legal">
+              <Link href="/legal/terms">Terms &amp; cancellation</Link>
+              {" · "}
+              <Link href="/account/plan">Billing</Link>
+            </p>
           </div>
         ) : null}
 

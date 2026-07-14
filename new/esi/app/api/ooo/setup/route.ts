@@ -11,6 +11,7 @@ import {
   oooSetupFilename,
   oooSetupVersionPayload,
 } from "@/lib/ooo/ooo-setup-model";
+import { parseOooSetupHosts } from "@/lib/ooo/setup-hosts";
 import { resolveOooCoreEndpoint } from "@/lib/ooo/session";
 
 export const runtime = "nodejs";
@@ -45,15 +46,13 @@ export async function GET(request: Request) {
     const appUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
     const url = new URL(request.url);
     const download = url.searchParams.get("download");
-    const versionParam = url.searchParams.get("version")?.trim();
-    const rhinoVersion: "7" | "8" = versionParam === "7" ? "7" : "8";
-    const hostsParam = url.searchParams.get("hosts")?.trim() === "rhino" ? "rhino" : "all";
+    const hostsParam = parseOooSetupHosts(url.searchParams.get("hosts"));
     const oooEndpoint = resolveOooCoreEndpoint();
 
     if (download === "auto" || download === "cmd") {
       const filename = oooSetupFilename(hostsParam);
       return new Response(
-        buildOooSetupCmd(appUrl, token, enableProducts, rhinoVersion, refreshToken),
+        buildOooSetupCmd(appUrl, token, enableProducts, hostsParam, refreshToken),
         {
           status: 200,
           headers: {
@@ -61,6 +60,7 @@ export async function GET(request: Request) {
             "Content-Disposition": `attachment; filename="${filename}"`,
             "X-OOO-Setup-Version": OOO_SETUP_VERSION,
             "X-OOO-Enable-Products": enableProducts.join(","),
+            "X-OOO-Setup-Hosts": hostsParam,
             "Cache-Control": "no-store",
           },
         },
@@ -72,7 +72,8 @@ export async function GET(request: Request) {
       ooo_endpoint: oooEndpoint,
       ooo_setup: oooSetupVersionPayload(enableProducts),
       setup_model: buildOooSetupModelManifest(enableProducts),
-      download_auto_url: `/api/ooo/setup?download=auto&hosts=${hostsParam}&version=${rhinoVersion}`,
+      hosts: hostsParam,
+      download_auto_url: `/api/ooo/setup?download=auto&hosts=${hostsParam}`,
     });
   } catch (err) {
     console.error("[ooo/setup]", err);

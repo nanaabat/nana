@@ -4,6 +4,11 @@
  */
 
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
+import {
+  OOO_SETUP_LIVE_HOSTS,
+  type OooSetupHostsScope,
+  type OooSetupLiveHost,
+} from "@/lib/ooo/setup-hosts";
 
 export const OOO_SETUP_MODEL_ID = "ooo-setup-r0" as const;
 export const OOO_SETUP_CONFIG_BASENAME = "ooo-setup.json" as const;
@@ -46,25 +51,37 @@ export function buildOooSetupConfig(opts: {
   };
 }
 
-export function oooSetupFilename(hosts: "all" | "rhino" = "all"): string {
-  return hosts === "rhino"
-    ? `OOOSetup-v${OOO_SETUP_VERSION}-rhino.cmd`
-    : `OOOSetup-v${OOO_SETUP_VERSION}-all.cmd`;
+export function oooSetupFilename(hosts: OooSetupHostsScope = "all"): string {
+  return hosts === "all"
+    ? `OOOSetup-v${OOO_SETUP_VERSION}-all.cmd`
+    : `OOOSetup-v${OOO_SETUP_VERSION}-${hosts}.cmd`;
+}
+
+export function oooSetupDownloadUrl(hosts: OooSetupHostsScope = "all"): string {
+  return `/api/ooo/setup?download=auto&hosts=${hosts}`;
 }
 
 export function oooSetupVersionPayload(enableProducts: readonly OooProductSku[]) {
+  const filenames = {
+    all: oooSetupFilename("all"),
+    ...Object.fromEntries(
+      OOO_SETUP_LIVE_HOSTS.map((host) => [host, oooSetupFilename(host)]),
+    ),
+  } as { all: string } & Record<OooSetupLiveHost, string>;
+
+  const download_urls = {
+    all: oooSetupDownloadUrl("all"),
+    ...Object.fromEntries(
+      OOO_SETUP_LIVE_HOSTS.map((host) => [host, oooSetupDownloadUrl(host)]),
+    ),
+  } as { all: string } & Record<OooSetupLiveHost, string>;
+
   return {
     version: OOO_SETUP_VERSION,
     install_method: "ooo-entitled-union" as const,
     enable_products: [...enableProducts],
-    filenames: {
-      all: oooSetupFilename("all"),
-      rhino: oooSetupFilename("rhino"),
-    },
-    download_urls: {
-      all: `/api/ooo/setup?download=auto&hosts=all`,
-      rhino: `/api/ooo/setup?download=auto&hosts=rhino`,
-    },
+    filenames,
+    download_urls,
   };
 }
 
