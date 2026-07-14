@@ -11,10 +11,19 @@ type ChronicleVaultListProps = {
   maxItems?: number;
 };
 
+function traceLabel(project: ProjectWithMeta): string {
+  if (project.state_count > 0) {
+    const noun = project.state_count === 1 ? "trace file" : "trace files";
+    return `${project.state_count} ${noun} on OOO`;
+  }
+  return "Awaiting first trace from OOO";
+}
+
 /**
- * Vault folders linked to OOO — trace files inside each vault feed Chronicle / OOO History.
+ * OOO History: each vault is a folder on disk. Trace files inside feed OOO
+ * and land here. Primary action opens the Time Machine for that vault, secondary forks it.
  */
-export function ChronicleVaultList({ projects: projectsProp, maxItems = 12 }: ChronicleVaultListProps) {
+export function ChronicleVaultList({ projects: projectsProp, maxItems = 24 }: ChronicleVaultListProps) {
   const [vaults, setVaults] = useState<ProjectWithMeta[]>(projectsProp ?? []);
   const [forkProject, setForkProject] = useState<ProjectWithMeta | null>(null);
 
@@ -39,31 +48,49 @@ export function ChronicleVaultList({ projects: projectsProp, maxItems = 12 }: Ch
     };
   }, [projectsProp, maxItems]);
 
-  if (vaults.length === 0) return null;
+  if (vaults.length === 0) {
+    return (
+      <div className="esi-ooo-history esi-ooo-history--empty">
+        <p className="esi-ooo-history__intro">
+          A vault is a folder on disk. Trace files inside connect to OOO and land here as your history.
+        </p>
+        <p className="esi-ooo-history__empty-hint">No vaults yet.</p>
+        <Link href="/projects/new" className="esi-ooo-history__action esi-ooo-history__action--primary">
+          New vault
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <>
-      <div className="esi-chronicle-vaults">
-        <p className="esi-chronicle-vaults__label">Your vaults — fork keeps OOO History</p>
-        <p className="esi-chronicle-vaults__hint">
-          A vault is a folder on disk. Trace files inside connect to OOO and land on this Chronicle.
+      <div className="esi-ooo-history">
+        <p className="esi-ooo-history__intro">
+          A vault is a folder on disk. Trace files inside connect to OOO and land here. Open the Time
+          Machine to scrub a vault, or fork it to branch its history.
         </p>
-        <ul className="esi-chronicle-vaults__list">
+        <ul className="esi-ooo-history__list">
           {vaults.map((v) => (
-            <li key={v.id} className="esi-chronicle-vaults__row">
-              <Link href={`/projects/${v.id}`} className="esi-chronicle-vaults__title">
-                {v.title || "Untitled vault"}
-              </Link>
-              <div className="esi-chronicle-vaults__actions">
+            <li key={v.id} className="esi-ooo-history__row">
+              <div className="esi-ooo-history__info">
+                <Link href={`/projects/${v.id}`} className="esi-ooo-history__title">
+                  {v.title || "Untitled vault"}
+                </Link>
+                <p className="esi-ooo-history__meta">
+                  {traceLabel(v)}
+                  {v.visibility !== "private" ? ` · ${v.visibility}` : ""}
+                </p>
+              </div>
+              <div className="esi-ooo-history__actions">
                 <Link
                   href={`/studio?vault=${encodeURIComponent(v.id)}`}
-                  className="esi-chronicle-vaults__link"
+                  className="esi-ooo-history__action esi-ooo-history__action--primary"
                 >
-                  OOO History
+                  Open Time Machine
                 </Link>
                 <button
                   type="button"
-                  className="esi-chronicle-vaults__link"
+                  className="esi-ooo-history__action esi-ooo-history__action--ghost"
                   onClick={() => setForkProject(v)}
                 >
                   Fork
