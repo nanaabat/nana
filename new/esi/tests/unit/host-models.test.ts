@@ -75,4 +75,32 @@ describe("product model versions + host models", () => {
     expect(active.capabilities.echo_capture).toBe(false);
     expect(active.capabilities.orwd_suggest).toBe(true);
   });
+
+  it("falls back when preferred host model is locked", () => {
+    const models = buildHostModelsForUser(ent(["OOO-COMMIT-1", "OOO-FILE-1"]));
+    expect(models.find((m) => m.id === "mist")?.entitled).toBe(false);
+    const active = resolveActiveHostModel(models, "mist");
+    expect(active.entitled).toBe(true);
+    expect(active.id).toBe("echo");
+  });
+});
+
+describe("host model preference keys", () => {
+  it("exports stable cookie/header/pref key names", async () => {
+    const {
+      OOO_HOST_MODEL_COOKIE,
+      OOO_HOST_MODEL_HEADER,
+      OOO_HOST_MODEL_PREF_KEY,
+      hostModelIdFromRequest,
+    } = await import("@/lib/ooo/host-model-pref");
+    expect(OOO_HOST_MODEL_COOKIE).toBe("esi_ooo_host_model_id");
+    expect(OOO_HOST_MODEL_HEADER).toBe("x-ooo-host-model");
+    expect(OOO_HOST_MODEL_PREF_KEY).toBe("ooo_host_model_id");
+    const req = new Request("https://example.test/api/ooo/session", {
+      headers: { "x-ooo-host-model": "echo_orwd" },
+    });
+    expect(hostModelIdFromRequest(req)).toBe("echo_orwd");
+    const q = new Request("https://example.test/api/ooo/host-model?host_model=orwd");
+    expect(hostModelIdFromRequest(q)).toBe("orwd");
+  });
 });

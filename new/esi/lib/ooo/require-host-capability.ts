@@ -1,6 +1,6 @@
 /**
  * Resolve active host-model capabilities for a request and gate product APIs.
- * Preference order matches session: header → cookie → default entitled model.
+ * Preference order matches session: header → server user pref → cookie → default entitled.
  */
 
 import type { NextResponse } from "next/server";
@@ -11,10 +11,7 @@ import {
   resolveActiveHostModel,
   type OooHostModel,
 } from "@/lib/ooo/host-models";
-import {
-  hostModelIdFromCookie,
-  hostModelIdFromRequest,
-} from "@/lib/ooo/host-model-pref";
+import { resolvePreferredHostModelId } from "@/lib/ooo/host-model-pref";
 import type { OooCapabilities } from "@/lib/ooo/product-capabilities";
 
 export type HostCapabilityKey = keyof OooCapabilities;
@@ -25,8 +22,7 @@ export async function resolveRequestActiveHostModel(
 ): Promise<OooHostModel> {
   const entitlements = await getEffectiveOOOEntitlements(userId);
   const hostModels = buildHostModelsForUser(entitlements);
-  const preferred =
-    hostModelIdFromRequest(request) ?? (await hostModelIdFromCookie()) ?? null;
+  const preferred = await resolvePreferredHostModelId(request, userId);
   return resolveActiveHostModel(hostModels, preferred);
 }
 

@@ -208,6 +208,7 @@ function openOooModelsPanel() {
   closeComposerIntentPanel();
   p.classList.remove("hidden");
   $("oooVersionTrigger")?.setAttribute("aria-expanded", "true");
+  void loadOooHostModelsFromSession();
   const s = $("oooModelsSearch");
   if (s) {
     s.value = "";
@@ -235,7 +236,7 @@ function renderOooModelsList() {
     sel.appendChild(new Option("Echo", "echo"));
     sel.appendChild(new Option("None", "none"));
   }
-  const models = oooHostModelsState.models.filter((m) => m.entitled);
+  const models = oooHostModelsState.models;
   if (models.length === 0) {
     const empty = document.createElement("div");
     empty.className = "ooo-models-panel-hint";
@@ -246,20 +247,23 @@ function renderOooModelsList() {
   for (const m of models) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "ooo-models-row";
+    btn.className = "ooo-models-row" + (m.entitled ? "" : " is-locked");
     btn.setAttribute("role", "option");
     btn.dataset.value = m.id;
+    if (!m.entitled) btn.disabled = true;
     btn.setAttribute(
       "data-search",
       `${m.id} ${m.label} ${m.tag || ""} ${m.description || ""} ${m.search_text || ""}`,
     );
+    const sub = m.entitled ? m.tag || m.size || "" : "Locked";
     btn.innerHTML = `
       <span class="ooo-models-row-main">${escapeHtml(m.label)}</span>
-      <span class="ooo-models-row-sub">${escapeHtml(m.tag || m.size || "")}</span>
+      <span class="ooo-models-row-sub">${escapeHtml(sub)}</span>
       <span class="ooo-models-check" aria-hidden="true">✓</span>
     `;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (!m.entitled) return;
       void selectOooHostModel(m.id);
       closeOooModelsPanel();
     });
@@ -321,29 +325,33 @@ async function selectOooHostModel(modelId) {
   saveDomToActiveTab();
 }
 
+/**
+ * Re-fetch account host model from Esi session (no x-ooo-host-model override)
+ * so Web / Rhino / other machines stay aligned for this signed-in user.
+ */
 async function loadOooHostModelsFromSession() {
   if (!state.token) return;
   try {
-    const local =
-      readLocalHostModelId() ||
-      (await window.esiDesktopApi?.readHostModelPref?.())?.model_id ||
-      null;
-    const headers = {};
-    if (local) headers["x-ooo-host-model"] = local;
-    const res = await apiFetch("/api/ooo/session", { method: "GET", headers });
+    // Intentionally omit x-ooo-host-model so server returns account pref.
+    const res = await apiFetch("/api/ooo/session", {
+      method: "GET",
+      skipHostModelHeader: true,
+    });
     if (!res?.ok) return;
     const data = await res.json();
     const list = Array.isArray(data.host_models) ? data.host_models : [];
     oooHostModelsState.models = list;
     oooHostModelsState.versions = data.versions || null;
     const pick =
-      (local && list.find((m) => m.id === local && m.entitled)?.id) ||
-      data.active_host_model_id ||
+      (data.active_host_model_id &&
+        list.find((m) => m.id === data.active_host_model_id && m.entitled)?.id) ||
       data.default_host_model_id ||
       list.find((m) => m.entitled)?.id ||
       "echo";
     const active = list.find((m) => m.id === pick) || list.find((m) => m.entitled);
-    oooHostModelsState.activeId = active?.id || pick;
+    const nextId = active?.id || pick;
+    const changed = nextId !== oooHostModelsState.activeId;
+    oooHostModelsState.activeId = nextId;
     oooHostModelsState.capabilities = active?.capabilities || data.capabilities || {};
     writeLocalHostModelId(oooHostModelsState.activeId);
     try {
@@ -354,6 +362,7 @@ async function loadOooHostModelsFromSession() {
     renderOooModelsList();
     applyOooHostModelCapabilities();
     renderDesktopSettingsHostModels();
+    if (changed) saveDomToActiveTab();
     const footer = $("oooModelsPanelFooter");
     if (footer && data.versions?.ooo_protocol) {
       footer.textContent = `OOO ${data.versions.ooo_protocol}`;
@@ -361,6 +370,24 @@ async function loadOooHostModelsFromSession() {
   } catch (e) {
     console.warn("[ooo host models]", e);
   }
+}
+
+let oooHostModelSyncTimer = null;
+
+function startOooHostModelAccountSync() {
+  if (oooHostModelSyncTimer) return;
+  oooHostModelSyncTimer = setInterval(() => {
+    if (!state.token) return;
+    void loadOooHostModelsFromSession();
+  }, 45_000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.token) {
+      void loadOooHostModelsFromSession();
+    }
+  });
+  window.addEventListener("focus", () => {
+    if (state.token) void loadOooHostModelsFromSession();
+  });
 }
 
 function renderDesktopSettingsHostModels() {
@@ -1879,14 +1906,20 @@ async function apiFetch(path, init = {}) {
     });
   }
   const url = `${base.replace(/\/+$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
+  const { skipHostModelHeader, ...fetchInit } = init;
   const callWithCurrentToken = () => {
-    const headers = { ...(init.headers || {}) };
+    const headers = { ...(fetchInit.headers || {}) };
     if (state.token) headers.Authorization = `Bearer ${state.token}`;
-    const hid = oooHostModelsState.activeId || readLocalHostModelId();
-    if (hid && !headers["x-ooo-host-model"] && !headers["X-Ooo-Host-Model"]) {
-      headers["x-ooo-host-model"] = hid;
+    if (!skipHostModelHeader) {
+      const hid = oooHostModelsState.activeId || readLocalHostModelId();
+      if (hid && !headers["x-ooo-host-model"] && !headers["X-Ooo-Host-Model"]) {
+        headers["x-ooo-host-model"] = hid;
+      }
+    } else {
+      delete headers["x-ooo-host-model"];
+      delete headers["X-Ooo-Host-Model"];
     }
-    return fetch(url, { ...init, headers });
+    return fetch(url, { ...fetchInit, headers });
   };
   let res = await callWithCurrentToken();
   if (res.status === 401 && state.token && state.refreshToken) {
@@ -13446,6 +13479,7 @@ void (async () => {
   updateAccountChrome();
   await refreshProjectList();
   await loadOooHostModelsFromSession();
+  startOooHostModelAccountSync();
   startProjectsSyncLoop();
 startFolderSyncLoop();
   await refreshOpenWebTooltips();

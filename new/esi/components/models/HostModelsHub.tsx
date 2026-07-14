@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   HostModelSwitcher,
-  readStoredHostModelId,
   writeStoredHostModelId,
   type HostModelSwitcherItem,
 } from "@/components/models/HostModelSwitcher";
 
 type SessionShape = {
   default_host_model_id?: string;
+  active_host_model_id?: string;
   host_models?: HostModelSwitcherItem[];
+  capabilities?: Record<string, boolean>;
   versions?: {
     ooo_protocol?: string;
     product_models?: Record<string, { name: string; version: string }>;
@@ -30,10 +31,17 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
   const [protocolHint, setProtocolHint] = useState<string | null>(null);
   const [activeCaps, setActiveCaps] = useState<string>("");
 
+  const applyActive = useCallback((list: HostModelSwitcherItem[], id: string) => {
+    setActiveId(id);
+    writeStoredHostModelId(id);
+    setActiveCaps(summarizeCaps(list.find((m) => m.id === id)));
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        // No x-ooo-host-model: resolve from account server pref → cookie → default.
         const res = await fetch("/api/ooo/session", { credentials: "include" });
         if (!res.ok) {
           throw new Error(res.status === 401 ? "Sign in to pick models." : `Session ${res.status}`);
@@ -42,15 +50,13 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
         if (cancelled) return;
         const list = data.host_models ?? [];
         setModels(list);
-        const stored = readStoredHostModelId();
         const pick =
-          (stored && list.find((m) => m.id === stored && m.entitled)?.id) ||
-          (data as { active_host_model_id?: string }).active_host_model_id ||
+          (data.active_host_model_id &&
+            list.find((m) => m.id === data.active_host_model_id && m.entitled)?.id) ||
           data.default_host_model_id ||
           list.find((m) => m.entitled)?.id ||
           "echo";
-        setActiveId(pick);
-        writeStoredHostModelId(pick);
+        applyActive(list, pick);
         const echoV = data.versions?.product_models?.echo;
         const proto = data.versions?.ooo_protocol;
         setProtocolHint(
@@ -58,7 +64,6 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
             .filter(Boolean)
             .join(" · "),
         );
-        setActiveCaps(summarizeCaps(list.find((m) => m.id === pick)));
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load models");
       } finally {
@@ -68,23 +73,49 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyActive]);
 
   const onSelect = useCallback(
-    (id: string) => {
-      setActiveId(id);
-      writeStoredHostModelId(id);
-      setActiveCaps(summarizeCaps(models.find((m) => m.id === id)));
-      void fetch("/api/ooo/host-model", {
-        method: "PUT",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model_id: id }),
-      }).catch(() => {
-        /* local pick still applies */
-      });
+    async (id: string) => {
+      const m = models.find((x) => x.id === id && x.entitled);
+      if (!m) return;
+      applyActive(models, id);
+      try {
+        const res = await fetch("/api/ooo/host-model", {
+          method: "PUT",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model_id: id }),
+        });
+        if (!res.ok) {
+          // Revert caps hint if server rejected (e.g. entitlement race).
+          const session = await fetch("/api/ooo/session", { credentials: "include" });
+          if (session.ok) {
+            const data = (await session.json()) as SessionShape;
+            const list = data.host_models ?? models;
+            setModels(list);
+            const pick = data.active_host_model_id || id;
+            applyActive(list, pick);
+          }
+          return;
+        }
+        const body = (await res.json()) as {
+          capabilities?: Record<string, boolean>;
+          active_host_model_id?: string;
+        };
+        if (body.capabilities) {
+          setActiveCaps(
+            summarizeCaps({
+              ...m,
+              capabilities: body.capabilities,
+            }),
+          );
+        }
+      } catch {
+        /* local pick still applies until next session load */
+      }
     },
-    [models],
+    [models, applyActive],
   );
 
   const body = (
@@ -99,7 +130,9 @@ export function HostModelsHub({ variant = "page" }: HostModelsHubProps) {
             <HostModelSwitcher
               models={models}
               activeId={activeId}
-              onSelect={onSelect}
+              onSelect={(id) => {
+                void onSelect(id);
+              }}
               protocolHint={protocolHint}
             />
           </div>

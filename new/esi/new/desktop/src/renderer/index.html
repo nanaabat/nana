@@ -2826,6 +2826,9 @@
       .esi-settings-models-row.hidden-by-search {
         display: none;
       }
+      .esi-settings-models-row.is-locked {
+        opacity: 0.55;
+      }
       .esi-settings-models-ico {
         flex-shrink: 0;
         width: 18px;
@@ -9416,6 +9419,15 @@
       }
       .ooo-models-row.is-selected {
         background: rgba(255, 255, 255, 0.06);
+      }
+      .ooo-models-row.is-locked,
+      .ooo-models-row:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .ooo-models-row.is-locked:hover,
+      .ooo-models-row:disabled:hover {
+        background: transparent;
       }
       .ooo-models-row-main {
         grid-column: 1;

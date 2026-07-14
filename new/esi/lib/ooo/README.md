@@ -18,6 +18,12 @@ lib/ooo/
 
 Import vocabulary and module maps from here — do not scatter OOO terms across the app.
 
+## Host model preference (Echo / ORWD / Mist / Inum)
+
+Account-scoped active model: `user_preferences.preferences.ooo_host_model_id`.
+Resolution: header → server user pref → cookie → default entitled.
+See [`ooo/docs/ooo-host-models.md`](../../../ooo/docs/ooo-host-models.md).
+
 ## API
 
 `GET /api/ooo/engine-manifest` — `positioning`, `vocabulary`, `module_ids`, `named_bundles`, `release_pulse`
