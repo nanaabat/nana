@@ -54,7 +54,9 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _zip = new()
     {
         Text = "Zip",
-        ToolTip = "Same vault: marry branch into parent (Merge ↑). Cross-vault Zip is on Esi Time Machine.",
+        ToolTip =
+            "Marry this branch into its parent (same vault). On a knifed child, Zip folds the knife line "
+            + "and clears the soft link. Cross-vault Zip is on Esi Time Machine.",
     };
 
     private readonly Label _hint;
@@ -148,13 +150,31 @@ public class HistoryPanel : Panel, IPanel
     {
         Text = "Compare",
         ToolTip =
-            "Looking vs Working on this sheet (one viewport). "
-            + "Click rows to Look; Working tip is held. OooCompare.",
+            "Looking vs Working on this sheet: any History version or Seal vs the Working tip "
+            + "(one viewport + labels). On a knifed child, Looking can also be the parent tip "
+            + "(other Rhino window = dual view). OooCompare.",
     };
     private readonly Button _compareWorking = new()
     {
         Text = "Back to Working",
         ToolTip = "Show the Working tip in this viewport (Compare stays on).",
+        Visible = false,
+    };
+    private readonly Button _compareLookParent = new()
+    {
+        Text = "Look parent tip",
+        ToolTip = "Knifed child only: Land Looking at the parent tip from the soft link.",
+        Visible = false,
+    };
+    private readonly DropDown _lookSeal = new()
+    {
+        ToolTip = "Look at a Seal (or clear). Compare must be on.",
+        Visible = false,
+        Width = 160,
+    };
+    private readonly Label _lookSealLabel = new()
+    {
+        Text = "Look Seal:",
         Visible = false,
     };
     private readonly Label _compareRoles = new()
@@ -163,6 +183,44 @@ public class HistoryPanel : Panel, IPanel
         Visible = false,
         Font = SystemFonts.Bold(),
     };
+    private readonly Label _knifeLink = new()
+    {
+        Text = "",
+        Visible = false,
+        TextColor = Colors.Gray,
+    };
+    private readonly Button _tracePad = new()
+    {
+        Text = "Trace pad",
+        ToolTip = "Open or refresh the Trace pad (starter underlay + Working page). OooTrace.",
+    };
+    private readonly Button _tracePush = new()
+    {
+        Text = "Push page",
+        ToolTip = "New trace page on top; pages below go dim. OooTracePush.",
+    };
+    private readonly Button _traceFlipOlder = new()
+    {
+        Text = "Flip older",
+        ToolTip = "Focus the page below (older, dimmer side). OooTraceFlip.",
+    };
+    private readonly Button _traceFlipNewer = new()
+    {
+        Text = "Flip newer",
+        ToolTip = "Focus the page above (newer). OooTraceFlip.",
+    };
+    private readonly Button _traceCarry = new()
+    {
+        Text = "Carry forward",
+        ToolTip = "Bake the dim page below focus into Working (pool refs, no mesh copies). OooTraceCarry.",
+    };
+    private readonly Label _traceStatus = new()
+    {
+        Text = "",
+        TextColor = Colors.Gray,
+        Visible = false,
+    };
+    private readonly StackLayout _traceRow;
     private readonly DropDown _hostModel = new() { ToolTip = "OOO model — Echo / ORWD / Mist / Inum / combos." };
     private readonly Label _hostModelLabel = new() { Text = "OOO model:" };
     private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
@@ -176,6 +234,7 @@ public class HistoryPanel : Panel, IPanel
     private bool _suppressPreview;
     private bool _suppressBranch;
     private bool _suppressHostModel;
+    private bool _suppressLookSeal;
     private bool _analyticsPanelOpened;
     private DateTime _lastHostModelAccountSync = DateTime.MinValue;
 
@@ -204,8 +263,8 @@ public class HistoryPanel : Panel, IPanel
         {
             Text = OooRhinoFeature.LandEnabled
                 ? "This sheet’s story. Click a row to preview. Seal names a tip. "
-                  + "Compare = Looking vs Working in this viewport (labels below). "
-                  + "Editing the past: stay, explore, or merge back (Zip)."
+                  + "Compare = Looking vs Working (any version or Seal vs tip). "
+                  + "Knife opens a second window; Zip marries back."
                 : "This sheet’s story as you work. Land (travel) ships with OOO_MVP1B=1. Seal still names moments.",
             TextColor = Colors.Gray,
         };
@@ -262,6 +321,8 @@ public class HistoryPanel : Panel, IPanel
         _seal.Click += (_, _) => OnSeal();
         _compare.Click += (_, _) => OnCompareToggle();
         _compareWorking.Click += (_, _) => OnCompareBackToWorking();
+        _compareLookParent.Click += (_, _) => OnCompareLookParentTip();
+        _lookSeal.SelectedKeyChanged += (_, _) => OnLookSealChanged();
 
         _grid.SelectionChanged += (_, _) => OnRowSelected();
         _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
@@ -286,6 +347,11 @@ public class HistoryPanel : Panel, IPanel
         _returnToMain.Click += (_, _) => OnReturnToMain();
         _refreshSuggest.Click += (_, _) => RefreshOrwdSuggestions();
         _hostModel.SelectedKeyChanged += (_, _) => OnHostModelChanged();
+        _tracePad.Click += (_, _) => OnTracePad();
+        _tracePush.Click += (_, _) => OnTracePush();
+        _traceFlipOlder.Click += (_, _) => OnTraceFlip(-1);
+        _traceFlipNewer.Click += (_, _) => OnTraceFlip(1);
+        _traceCarry.Click += (_, _) => OnTraceCarry();
 
         _suggestGrid.Columns.Add(new GridColumn
         {
@@ -344,6 +410,15 @@ public class HistoryPanel : Panel, IPanel
             Items = { _newExplore, _returnToMain, _refreshSuggest },
         };
 
+        _traceRow = new StackLayout
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Visible = OooRhinoFeature.TraceEnabled,
+            Items = { _tracePad, _tracePush, _traceFlipOlder, _traceFlipNewer, _traceCarry },
+        };
+
 
 
         var actionRow = new StackLayout
@@ -354,7 +429,7 @@ public class HistoryPanel : Panel, IPanel
 
             Spacing = 8,
 
-            Items = { _refresh, _sealName, _seal, _compare, _compareWorking, _knife, _fork, _zip },
+            Items = { _refresh, _sealName, _seal, _compare, _compareWorking, _lookSealLabel, _lookSeal, _compareLookParent, _knife, _fork, _zip },
 
         };
 
@@ -382,12 +457,15 @@ public class HistoryPanel : Panel, IPanel
             {
                 new Label { Text = "OOO History · Sheet", Font = SystemFonts.Bold() },
                 _hint,
+                _knifeLink,
                 _compareRoles,
                 _status,
                 hostModelRow,
                 branchRow,
                 mistRow,
                 forwardRow,
+                _traceRow,
+                _traceStatus,
                 _suggestHint,
                 _suggestGrid,
                 new StackLayoutItem(_grid, VerticalAlignment.Stretch) { Expand = true },
@@ -440,9 +518,10 @@ public class HistoryPanel : Panel, IPanel
         if (session.CompareActive)
         {
             session.CompareLookingRecordId = row.RecordId;
-            session.CompareLookingLabel = row.Label;
-            ApplyLand(row.RecordId, row.Label, force: true, previewOnly: true);
+            session.CompareLookingLabel = LookingLabelFor(session, row.RecordId, row.Label);
+            ApplyLand(row.RecordId, session.CompareLookingLabel, force: true, previewOnly: true);
             UpdateCompareChrome(session);
+            SyncLookSealSelection(session);
             return;
         }
 
@@ -567,6 +646,156 @@ public class HistoryPanel : Panel, IPanel
         EndCompareInternal(doc, DocumentSession.ForDocument(_docSerial), restoreWorking);
     }
 
+    private void OnLookSealChanged()
+    {
+        if (_suppressLookSeal) return;
+        if (_lookSeal.SelectedKey is not string key || key.Length == 0 || key == "_") return;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (!session.CompareActive) return;
+
+        var label = LookingLabelFor(session, key, null);
+        session.CompareLookingRecordId = key;
+        session.CompareLookingLabel = label;
+        ApplyLand(key, label, force: true, previewOnly: true);
+        UpdateCompareChrome(session);
+        _status.Text = $"Looking: {label} · Working tip held: {session.CompareWorkingLabel ?? "tip"}";
+    }
+
+    private static string LookingLabelFor(DocumentSession session, string recordId, string? fallback)
+    {
+        if (!string.IsNullOrEmpty(session.ProjectId))
+        {
+            var seal = SealStore.NameFor(session.ProjectId!, recordId);
+            if (!string.IsNullOrEmpty(seal))
+                return $"Seal \"{seal}\"";
+        }
+
+        if (session.IsKnifedChild
+            && !string.IsNullOrEmpty(session.KnifeFromRecordId)
+            && string.Equals(recordId, session.KnifeFromRecordId, StringComparison.Ordinal))
+            return $"parent tip ({BranchService.ShortRecordId(recordId)})";
+
+        if (!string.IsNullOrWhiteSpace(fallback))
+            return fallback!.Trim();
+
+        return BranchService.ShortRecordId(recordId);
+    }
+
+    private void PopulateLookSeals(DocumentSession session)
+    {
+        _suppressLookSeal = true;
+        try
+        {
+            _lookSeal.Items.Clear();
+            if (!session.CompareActive || string.IsNullOrEmpty(session.ProjectId))
+            {
+                _lookSeal.Visible = false;
+                _lookSealLabel.Visible = false;
+                return;
+            }
+
+            _lookSeal.Visible = true;
+            _lookSealLabel.Visible = true;
+            _lookSeal.Items.Add(new ListItem { Key = "_", Text = "(pick Seal / version)" });
+
+            foreach (var seal in SealStore.ForProject(session.ProjectId!))
+            {
+                _lookSeal.Items.Add(new ListItem
+                {
+                    Key = seal.RecordId,
+                    Text = $"◆ {seal.Name}",
+                });
+            }
+
+            if (session.IsKnifedChild && !string.IsNullOrEmpty(session.KnifeFromRecordId))
+            {
+                var cut = session.KnifeFromRecordId!;
+                var hasCut = _lookSeal.Items.OfType<ListItem>()
+                    .Any(i => string.Equals(i.Key, cut, StringComparison.Ordinal));
+                if (!hasCut)
+                {
+                    _lookSeal.Items.Add(new ListItem
+                    {
+                        Key = cut,
+                        Text = $"parent tip ({BranchService.ShortRecordId(cut)})",
+                    });
+                }
+            }
+
+            // Phase C multi-look: Trace pages with a record source are Looking targets too.
+            if (OooRhinoFeature.TraceEnabled && session.TraceLastStack is { } pad)
+            {
+                foreach (var page in pad.Pages)
+                {
+                    var recordId = page.Source?.RecordId;
+                    if (string.IsNullOrEmpty(recordId)) continue;
+                    if (_lookSeal.Items.OfType<ListItem>()
+                        .Any(i => string.Equals(i.Key, recordId, StringComparison.Ordinal)))
+                        continue;
+                    _lookSeal.Items.Add(new ListItem
+                    {
+                        Key = recordId,
+                        Text = $"Trace page {page.Index + 1}: {page.Label}",
+                    });
+                }
+            }
+
+            SyncLookSealSelection(session);
+        }
+        finally
+        {
+            _suppressLookSeal = false;
+        }
+    }
+
+    private void SyncLookSealSelection(DocumentSession session)
+    {
+        _suppressLookSeal = true;
+        try
+        {
+            var looking = session.CompareLookingRecordId;
+            if (!string.IsNullOrEmpty(looking)
+                && _lookSeal.Items.OfType<ListItem>()
+                    .Any(i => string.Equals(i.Key, looking, StringComparison.Ordinal)))
+                _lookSeal.SelectedKey = looking;
+            else
+                _lookSeal.SelectedKey = "_";
+        }
+        finally
+        {
+            _suppressLookSeal = false;
+        }
+    }
+
+    private void OnCompareLookParentTip()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (doc is null || plugin.Client is null) return;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (!session.CompareActive)
+        {
+            _status.Text = "Turn Compare on first.";
+            return;
+        }
+
+        if (!session.IsKnifedChild || string.IsNullOrEmpty(session.KnifeFromRecordId))
+        {
+            _status.Text = "No parent tip soft link on this sheet.";
+            return;
+        }
+
+        var parentTip = session.KnifeFromRecordId!;
+        var parentLabel = $"parent tip ({BranchService.ShortRecordId(parentTip)})";
+        session.CompareLookingRecordId = parentTip;
+        session.CompareLookingLabel = parentLabel;
+        ApplyLand(parentTip, parentLabel, force: true, previewOnly: true);
+        UpdateCompareChrome(session);
+        _status.Text = $"Looking: {parentLabel} · Working tip held (knife). Other Rhino window = dual view.";
+    }
+
     private void BeginCompareInternal(RhinoDoc doc, DocumentSession session)
     {
         if (!OooRhinoFeature.LandEnabled)
@@ -592,20 +821,43 @@ public class HistoryPanel : Panel, IPanel
 
         session.CompareActive = true;
         session.CompareWorkingRecordId = workingId;
-        session.CompareWorkingLabel = session.LandedRecordLabel
-                                      ?? (string.Equals(workingId, session.TimelineHead, StringComparison.Ordinal)
-                                          ? "latest tip"
-                                          : workingId);
+        session.CompareWorkingLabel = session.IsKnifedChild
+            ? (session.LandedRecordLabel ?? "knife tip")
+            : (session.LandedRecordLabel
+               ?? (string.Equals(workingId, session.TimelineHead, StringComparison.Ordinal)
+                   ? "latest tip"
+                   : workingId));
+
+        // Knifed child dual Compare: Looking = parent tip at cut; Working = knife tip.
+        // The other Rhino window (parent sheet) is the second viewport.
+        if (session.IsKnifedChild && !string.IsNullOrEmpty(session.KnifeFromRecordId))
+        {
+            var parentTip = session.KnifeFromRecordId!;
+            session.CompareLookingRecordId = parentTip;
+            session.CompareLookingLabel = $"parent tip ({BranchService.ShortRecordId(parentTip)})";
+            ApplyLand(parentTip, session.CompareLookingLabel, force: true, previewOnly: true);
+            UpdateCompareChrome(session);
+            UpdateKnifeChrome(session);
+            EsiPlatformClient.EmitFireAndForget("echo.compare.on", new Dictionary<string, object>
+            {
+                ["mode"] = "knife_dual",
+            });
+            _status.Text =
+                $"Compare on (knifed sheet). Looking: parent tip · Working: {session.CompareWorkingLabel}. "
+                + "Or pick Look Seal / click any History version. Zip when ready.";
+            return;
+        }
+
         session.CompareLookingRecordId = workingId;
         session.CompareLookingLabel = session.CompareWorkingLabel;
 
-        // Start Looking = Working so the viewport and labels agree.
         ApplyLand(workingId!, session.CompareWorkingLabel!, force: true, previewOnly: true);
         UpdateCompareChrome(session);
+        UpdateKnifeChrome(session);
         EsiPlatformClient.EmitFireAndForget("echo.compare.on");
         _status.Text =
-            $"Compare on. Looking and Working both start at: {session.CompareWorkingLabel}. "
-            + "Click a History row to Look (Working tip stays held).";
+            $"Compare on. Working tip held: {session.CompareWorkingLabel}. "
+            + "Click any History row or pick Look Seal to Look (Seals and versions).";
     }
 
     private void EndCompareInternal(RhinoDoc doc, DocumentSession session, bool restoreWorking)
@@ -626,6 +878,7 @@ public class HistoryPanel : Panel, IPanel
 
         EsiPlatformClient.EmitFireAndForget("echo.compare.off");
         _status.Text = "Compare off. Viewport is Working.";
+        UpdateKnifeChrome(session);
         RefreshHistory();
     }
 
@@ -633,7 +886,16 @@ public class HistoryPanel : Panel, IPanel
     {
         _compare.Text = session.CompareActive ? "Close compare" : "Compare";
         _compareWorking.Visible = session.CompareActive;
+        _compareLookParent.Visible = session.CompareActive && session.IsKnifedChild
+            && !string.IsNullOrEmpty(session.KnifeFromRecordId);
         _compareRoles.Visible = session.CompareActive;
+        if (session.CompareActive)
+            PopulateLookSeals(session);
+        else
+        {
+            _lookSeal.Visible = false;
+            _lookSealLabel.Visible = false;
+        }
         if (!session.CompareActive)
         {
             _compareRoles.Text = "";
@@ -646,12 +908,46 @@ public class HistoryPanel : Panel, IPanel
             session.CompareLookingRecordId,
             session.CompareWorkingRecordId,
             StringComparison.Ordinal);
-        _compareRoles.Text = same
-            ? $"Looking: {looking}  ·  Working: {working}  (same tip)"
-            : $"Looking: {looking}  ·  Working: {working}  (Working tip held)";
+        if (session.IsKnifedChild)
+        {
+            _compareRoles.Text = same
+                ? $"Looking = Working: {looking}"
+                : $"Looking: {looking}  ·  Working (knife): {working}";
+        }
+        else
+        {
+            _compareRoles.Text = same
+                ? $"Looking: {looking}  ·  Working: {working}  (same tip)"
+                : $"Looking: {looking}  ·  Working: {working}  (any Seal / version vs tip)";
+        }
+        if (session.TraceActive && session.TraceGhosts.Count > 0)
+            _compareRoles.Text += "  ·  Trace pad stays on the desk (dim)";
         _status.Text = same
             ? $"Compare · Looking = Working: {looking}"
             : $"Compare · Looking: {looking}  ·  Working tip held: {working}";
+    }
+
+    private void UpdateKnifeChrome(DocumentSession session)
+    {
+        if (!session.IsKnifedChild)
+        {
+            _knifeLink.Visible = false;
+            _knifeLink.Text = "";
+            _zip.Text = "Zip";
+            return;
+        }
+
+        var parentName = string.IsNullOrWhiteSpace(session.KnifeFromHostPath)
+            ? "parent sheet"
+            : System.IO.Path.GetFileName(session.KnifeFromHostPath);
+        var cut = string.IsNullOrEmpty(session.KnifeFromRecordId)
+            ? ""
+            : $" · cut {BranchService.ShortRecordId(session.KnifeFromRecordId)}";
+        _knifeLink.Visible = true;
+        _knifeLink.Text =
+            $"Knife soft link · from {parentName}{cut}. "
+            + "Compare = Looking parent tip vs Working knife. Zip marries into parent.";
+        _zip.Text = "Zip ↑";
     }
 
     private static string? StripHistoryPrefixes(string? label)
@@ -1044,10 +1340,13 @@ public class HistoryPanel : Panel, IPanel
         }
 
         var session = DocumentSession.ForDocument(_docSerial);
+        var wasKnife = session.IsKnifedChild;
         var result = MergeBackService.TryMergeIntoParent(doc, session, plugin.Client);
         _status.Text = result.Ok
-            ? $"Married into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} — {result.MomentsFolded} moment(s)"
-            : $"Merge failed: {result.Error}";
+            ? (wasKnife
+                ? $"Zipped knife into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} — {result.MomentsFolded} moment(s). Soft link cleared."
+                : $"Married into {BranchLabel(session.ProjectId!, result.ParentTimeline ?? TimelineFamily.RootTimelineId)} — {result.MomentsFolded} moment(s)")
+            : $"Zip failed: {result.Error}";
         if (result.Ok)
             RefreshHistory();
     }
@@ -1258,6 +1557,152 @@ public class HistoryPanel : Panel, IPanel
             RefreshHistory();
     }
 
+    private bool TraceReady(out OooHttpClient client, out DocumentSession session)
+    {
+        client = null!;
+        session = DocumentSession.ForDocument(_docSerial);
+        if (!TraceService.EnsureEnabled(out var gate))
+        {
+            _status.Text = gate;
+            return false;
+        }
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null || string.IsNullOrEmpty(session.ProjectId))
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return false;
+        }
+        client = plugin.Client;
+        return true;
+    }
+
+    private void OnTracePad()
+    {
+        if (!TraceReady(out var client, out var session)) return;
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var stack = TraceService.EnsureStarterPad(client, session, doc, out var error);
+        if (stack == null)
+        {
+            _status.Text = $"Trace: {error}";
+            return;
+        }
+        UpdateTraceChrome(session, stack);
+        _status.Text = "Trace pad ready. Push adds a page; Flip turns pages; Carry bakes dim geometry into Working.";
+    }
+
+    private void OnTracePush()
+    {
+        if (!TraceReady(out var client, out var session)) return;
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+
+        string? label = null;
+        if (_grid.SelectedItem is HistoryRow row)
+        {
+            // Selected History row becomes the page source (moment underlay).
+            var stackFromRow = TraceService.Push(
+                client,
+                session,
+                doc,
+                StripHistoryPrefixes(row.Label) ?? "Moment",
+                new TraceLookingSourceDto
+                {
+                    Kind = "record",
+                    SheetId = TraceService.WorkingSheetId(session),
+                    RecordId = row.RecordId,
+                },
+                out var rowError);
+            if (stackFromRow == null)
+            {
+                _status.Text = $"Trace push: {rowError}";
+                return;
+            }
+            UpdateTraceChrome(session, stackFromRow);
+            _status.Text = $"Trace: pushed page from {StripHistoryPrefixes(row.Label) ?? row.RecordId}.";
+            return;
+        }
+
+        var stack = TraceService.Push(
+            client, session, doc, label, new TraceLookingSourceDto { Kind = "blank" }, out var error);
+        if (stack == null)
+        {
+            _status.Text = $"Trace push: {error}";
+            return;
+        }
+        UpdateTraceChrome(session, stack);
+        _status.Text = "Trace: new blank page on top; pages below are dim.";
+    }
+
+    private void OnTraceFlip(int delta)
+    {
+        if (!TraceReady(out var client, out var session)) return;
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+
+        var stack = TraceService.Flip(client, session, doc, delta, out var error);
+        if (stack == null)
+        {
+            _status.Text = $"Trace flip: {error}";
+            return;
+        }
+        UpdateTraceChrome(session, stack);
+        _status.Text = delta < 0
+            ? "Trace: flipped to the older page (dim side)."
+            : "Trace: flipped to the newer page.";
+    }
+
+    private void OnTraceCarry()
+    {
+        if (!TraceReady(out var client, out var session)) return;
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var stack = TraceService.CarryForward(client, session, doc, null, out var error);
+        if (stack == null)
+        {
+            _status.Text = $"Trace carry: {error}";
+            return;
+        }
+        UpdateTraceChrome(session, stack);
+        _status.Text = "Trace: carried the dim page into Working (pool refs baked).";
+        RefreshHistory();
+    }
+
+    private void UpdateTraceChrome(DocumentSession session, TraceStackDto? stack)
+    {
+        stack ??= session.TraceLastStack;
+        var enabled = OooRhinoFeature.TraceEnabled;
+        _traceRow.Visible = enabled;
+        if (!enabled)
+        {
+            _traceStatus.Visible = false;
+            return;
+        }
+
+        var pageCount = stack?.Pages.Length ?? session.TracePageCount;
+        var focus = stack?.FocusIndex ?? session.TraceFocusIndex;
+        if (!session.TraceActive || pageCount == 0)
+        {
+            _traceStatus.Visible = true;
+            _traceStatus.Text = "Trace: no pad yet. Trace pad seeds an underlay + Working page.";
+            _traceCarry.Enabled = false;
+            _traceFlipOlder.Enabled = false;
+            _traceFlipNewer.Enabled = false;
+            return;
+        }
+
+        _traceStatus.Visible = true;
+        var dimBelow = focus;
+        var carried = stack?.Pages.Count(p => p.CarriedForward) ?? 0;
+        _traceStatus.Text =
+            $"Trace pad: page {focus + 1} of {pageCount} in focus"
+            + (dimBelow > 0 ? $" · {dimBelow} dim below" : "")
+            + (carried > 0 ? $" · {carried} carried" : "");
+        _traceFlipOlder.Enabled = focus > 0;
+        _traceFlipNewer.Enabled = focus < pageCount - 1;
+        _traceCarry.Enabled = focus > 0;
+    }
+
     private void OnRenameBranch()
     {
         var session = DocumentSession.ForDocument(_docSerial);
@@ -1315,8 +1760,10 @@ public class HistoryPanel : Panel, IPanel
         _status.Text = "Knife: writing child sheet and opening new Rhino…";
         var result = KnifeService.KnifeAtTip(doc, session, plugin.Client, cutId);
         _status.Text = result.Ok
-            ? $"Knifed → {result.ChildPath} (same vault). Zip when ready."
+            ? $"Knifed → {result.ChildPath}. Dual Compare: this window stays Working; child Compare Looks at parent tip. Zip from the knifed child when ready."
             : $"Knife failed: {result.Error}";
+        if (result.Ok)
+            UpdateKnifeChrome(session);
     }
 
     private void ForkSelected()
@@ -1743,6 +2190,7 @@ public class HistoryPanel : Panel, IPanel
                         : " — select a row to preview"))
                 + " · " + MistCollabService.FormatLiveStatus(session);
             UpdateCompareChrome(session);
+            UpdateKnifeChrome(session);
             if (!_analyticsPanelOpened)
             {
                 _analyticsPanelOpened = true;
@@ -1923,6 +2371,8 @@ public class HistoryPanel : Panel, IPanel
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
         _land.Enabled = OooRhinoFeature.LandEnabled;
+
+        UpdateTraceChrome(DocumentSession.ForDocument(_docSerial), stack: null);
 
         _presence.Visible = mist;
         _liveStart.Visible = mist;

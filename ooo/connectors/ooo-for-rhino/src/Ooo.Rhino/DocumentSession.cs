@@ -41,9 +41,9 @@ public sealed class DocumentSession
     public string? LandedRecordLabel { get; set; }
 
     /// <summary>
-    /// Echo Compare: Looking vs Working on this sheet.
-    /// Phase A = one viewport with clear Looking / Working labels.
-    /// Dual viewport ships with Knife in Phase B.
+    /// Echo Compare: Looking vs Working.
+    /// Same sheet: any History version or Seal vs Working tip (one viewport + labels).
+    /// Knifed child: Looking may be parent tip; second Rhino window is the other viewport.
     /// </summary>
     public bool CompareActive { get; set; }
     /// <summary>Working tip record when Compare started (return target).</summary>
@@ -53,11 +53,32 @@ public sealed class DocumentSession
     public string? CompareLookingRecordId { get; set; }
     public string? CompareLookingLabel { get; set; }
 
+    /// <summary>Soft link: parent sheet path when this doc is a knifed child (until Zip).</summary>
+    public string? KnifeFromHostPath { get; set; }
+    /// <summary>Parent tip / cut record id when knifed.</summary>
+    public string? KnifeFromRecordId { get; set; }
+
+    /// <summary>True when this sheet was opened as a Knife child (soft link until Zip).</summary>
+    public bool IsKnifedChild =>
+        !string.IsNullOrWhiteSpace(KnifeFromHostPath)
+        || (!string.IsNullOrEmpty(TimelineId)
+            && TimelineId.StartsWith("tl_knife_", StringComparison.Ordinal));
+
+    /// <summary>Clear soft link after Zip / marriage.</summary>
+    public void ClearKnifeSoftLink()
+    {
+        KnifeFromHostPath = null;
+        KnifeFromRecordId = null;
+    }
+
     /// <summary>Trace pad active for this document (ADR-017).</summary>
     public bool TraceActive { get; set; }
     public string? TraceWorkingSheetId { get; set; }
     public int TraceFocusIndex { get; set; }
     public int TracePageCount { get; set; }
+
+    /// <summary>Last pad snapshot from Core (panel chrome + Compare multi-look).</summary>
+    public TraceStackDto? TraceLastStack { get; set; }
 
     /// <summary>Dim Trace page ghosts (untracked, pool-realized). Not captured.</summary>
     public List<TraceGhostEntry> TraceGhosts { get; } = new();

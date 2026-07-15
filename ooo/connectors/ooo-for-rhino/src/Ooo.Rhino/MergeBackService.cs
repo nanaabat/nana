@@ -117,12 +117,14 @@ public static class MergeBackService
 
         BranchRegistry.MarkMerged(session.ProjectId, childTimeline, newHead);
 
+        var wasKnife = session.IsKnifedChild;
         session.TimelineId = parentTimeline;
         session.TimelineHead = newHead;
         session.LandedRecordId = null;
         session.LandedRecordLabel = null;
         session.ViewingRecordId = newHead;
         session.HistoryPreviewActive = false;
+        session.ClearKnifeSoftLink();
 
         session.SuppressCapture = true;
         session.MaterialCaptureSuspended = true;
@@ -156,9 +158,24 @@ public static class MergeBackService
             session.MaterialCaptureSuspended = false;
         }
 
+        // Drop soft-link fields from the child sheet anchor after Zip.
+        if (wasKnife && !string.IsNullOrWhiteSpace(doc.Path))
+        {
+            try
+            {
+                SaveSyncService.PersistAnchor(doc, session, client, newHead);
+            }
+            catch
+            {
+                /* best-effort */
+            }
+        }
+
         RhinoApp.WriteLine(
-            $"OOO: married \"{childName}\" into {parentName} — {branchOnly} moment(s), head "
-            + $"{BranchService.ShortRecordId(newHead)}");
+            wasKnife
+                ? $"OOO Zip: knifed sheet married into {parentName} — {branchOnly} moment(s), soft link cleared."
+                : $"OOO: married \"{childName}\" into {parentName} — {branchOnly} moment(s), head "
+                  + $"{BranchService.ShortRecordId(newHead)}");
 
         if (TimelineFamily.IsRoot(parentTimeline))
             MistCollabService.EmitMainTip(client, session, newHead, $"[married] {childName}");

@@ -97,10 +97,21 @@ public static class ConnectService
                 session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(anchor.EsiProjectUrl);
                 if (!string.IsNullOrWhiteSpace(anchor.TimelineId))
                     session.TimelineId = anchor.TimelineId.Trim();
+                if (!string.IsNullOrWhiteSpace(anchor.KnifeFromHostPath))
+                    session.KnifeFromHostPath = anchor.KnifeFromHostPath.Trim();
+                if (!string.IsNullOrWhiteSpace(anchor.KnifeFromRecordId))
+                    session.KnifeFromRecordId = anchor.KnifeFromRecordId.Trim();
                 if (!quiet)
                 {
                     RhinoApp.WriteLine($"OOO: vault anchor for this file → {projectId}");
                     RhinoApp.WriteLine($"OOO: anchor file → {VaultAnchor.ConfigPathForDocument(doc.Path) ?? VaultAnchor.LegacyConfigPathForDocument(doc.Path)}");
+                    if (session.IsKnifedChild)
+                    {
+                        RhinoApp.WriteLine(
+                            $"OOO Knife: soft-linked from {System.IO.Path.GetFileName(session.KnifeFromHostPath)} "
+                            + $"(cut {BranchService.ShortRecordId(session.KnifeFromRecordId ?? "")}). "
+                            + "Compare Looking = parent tip; Zip marries back.");
+                    }
                 }
             }
             else if (!string.IsNullOrWhiteSpace(session.ProjectId)
@@ -489,6 +500,13 @@ public static class ConnectService
                 && !string.IsNullOrEmpty(existingAnchor.LastSyncedRecordId)
                 ? existingAnchor.LastSyncedRecordId
                 : session.SyncedRecordId,
+            // Preserve Knife soft link + child timeline across Connect/save rewrites.
+            TimelineId = !string.IsNullOrWhiteSpace(session.TimelineId)
+                && !TimelineFamily.IsRoot(session.TimelineId)
+                ? session.TimelineId
+                : existingAnchor.TimelineId,
+            KnifeFromHostPath = session.KnifeFromHostPath ?? existingAnchor.KnifeFromHostPath,
+            KnifeFromRecordId = session.KnifeFromRecordId ?? existingAnchor.KnifeFromRecordId,
         };
 
         try

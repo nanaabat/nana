@@ -26,10 +26,11 @@ pub struct AppState {
 }
 
 pub fn router(data: DataRoot) -> Router {
+    let trace = TraceState::with_root(data.root());
     let state = AppState {
         data: Arc::new(data),
         mist: Arc::new(MistState::new()),
-        trace: Arc::new(TraceState::new()),
+        trace: Arc::new(trace),
     };
     Router::new()
         .route("/health", get(routes::health))

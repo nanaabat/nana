@@ -21,7 +21,7 @@ Echo needs calm Rhino UX for milestones, side-by-side looking, same-vault explor
 | **Knife** | Same vault: cut at a tip/seal, open **new host window** with geometry, soft link until Zip. |
 | **Fork** | New vault (own or foreign). Never hollow. Foreign requires license accept + dual credit. |
 | **Zip** | Rejoin / marry child line into parent (Merge ↑ / Esi Zip propose). |
-| **Compare** | Looking vs Working. Phase A: one viewport + clear labels. Phase B: dual pane with Knife. Looking is read-only. |
+| **Compare** | Looking vs Working. Same sheet: any moment or Seal vs tip (one viewport + labels). Knifed child: Looking can be parent tip; second Rhino window is the other viewport. Looking is read-only. |
 | **Trace** | Echo-family host model (trace-paper overlay). Not a file. Not a vault. Not Knife. See [ADR-017](017-trace-paper-overlay.md). |
 
 Mist **Checkpoint** stays live-collab durable publish. Solo Echo uses **Seal**.
