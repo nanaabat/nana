@@ -250,7 +250,7 @@ function Install-EchoViaRegistry {
   # LoadPlugIn during startup ("LoadPlugIn cannot be called while a plug-in is being loaded").
   # Rhino fills CommandList after the first successful load.
   # Use cmd.exe so a missing key never raises under $ErrorActionPreference=Stop.
-  cmd.exe /c ('reg delete "' + $base + '\CommandList" /f >nul 2>&1') | Out-Null
+  cmd.exe /c ('reg delete "' + $base + '\\CommandList" /f >nul 2>&1') | Out-Null
   Enable-EchoLoadProtection $Major
   if ($StartRhino) {
     [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $env:TEMP -Macro "_-Exit" -TimeoutSec 60)
