@@ -116,6 +116,19 @@ try {
   Write-Host "  [OK] Enabled timeline travel (Land + merge)" -ForegroundColor Green
 } catch {}
 
+# Never leave a localhost OOO_API override when Esi wrote a hosted Core URL.
+if ($config.ooo_endpoint -and ($config.ooo_endpoint -notmatch "127\\.0\\.0\\.1|localhost")) {
+  foreach ($scope in @("User", "Machine")) {
+    try {
+      $v = [Environment]::GetEnvironmentVariable("OOO_API", $scope)
+      if ($v -and ($v -match "127\\.0\\.0\\.1|localhost")) {
+        [Environment]::SetEnvironmentVariable("OOO_API", $null, $scope)
+        Write-Host "  [OK] Cleared $scope OOO_API localhost override (using hosted Core)" -ForegroundColor Green
+      }
+    } catch {}
+  }
+}
+
 # --- 2. Close Rhino if running (plugin DLLs lock on Windows) ---
 $rhinoProc = Get-Process -Name "Rhino" -ErrorAction SilentlyContinue
 if ($rhinoProc) {
@@ -123,6 +136,33 @@ if ($rhinoProc) {
   $rhinoProc | Stop-Process -Force
   Start-Sleep -Seconds 3
 }
+
+# Yak Package Manager "echo" (and echo.retired-*) still loads if left under packages\\N.0.
+# Rename alone is not enough: Rhino rewrites PlugIn\\FileName back to the Yak .rhp on boot.
+function Disable-StaleYakEchoPackage {
+  $quarantineRoot = Join-Path $env:LOCALAPPDATA "Esi\\echo-yak-retired"
+  New-Item -ItemType Directory -Force -Path $quarantineRoot | Out-Null
+  foreach ($Major in @("8", "7")) {
+    $pkgRoot = Join-Path $env:APPDATA "McNeel\\Rhinoceros\\packages\\$Major.0"
+    if (-not (Test-Path -LiteralPath $pkgRoot)) { continue }
+    Get-ChildItem -LiteralPath $pkgRoot -Directory -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -eq "echo" -or $_.Name -like "echo.retired-*" } |
+      ForEach-Object {
+        $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+        $dest = Join-Path $quarantineRoot ("$($_.Name)-rh$Major-$stamp")
+        try {
+          if (Test-Path -LiteralPath $dest) {
+            Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          Move-Item -LiteralPath $_.FullName -Destination $dest -Force
+          Write-Host "  [OK] Quarantined Yak $($_.Name) (Rhino $Major) so ProgramData install loads" -ForegroundColor Green
+        } catch {
+          Write-Host "  [WARN] Could not quarantine Yak $($_.Name) (Rhino $Major): $($_.Exception.Message)" -ForegroundColor Yellow
+        }
+      }
+  }
+}
+Disable-StaleYakEchoPackage
 
 $pf = $env:ProgramFiles
 $pf86 = \${env:ProgramFiles(x86)}
@@ -147,7 +187,10 @@ function Test-EchoPluginInstalled([string]$Major) {
     $fileOut = reg query "$plugKey\\PlugIn" /v FileName 2>$null
     if (-not $fileOut) { return $false }
     $file = ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
-    return [bool]($file -and (Test-Path -LiteralPath $file))
+    if (-not ($file -and (Test-Path -LiteralPath $file))) { return $false }
+    # Reject Yak / retired package paths; only ProgramData Esi\\Echo counts as installed.
+    $norm = $file.Replace('/', '\\').ToLowerInvariant()
+    return $norm.Contains("\\esi\\echo\\ooo.rhino.rhp")
   } catch {
     return $false
   }
@@ -203,7 +246,11 @@ function Install-EchoViaRegistry {
   if ($StartRhino) {
     [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $env:TEMP -Macro "_-Exit" -TimeoutSec 60)
   }
-  return (Test-EchoPluginInstalled $Major)
+  $ok = Test-EchoPluginInstalled $Major
+  if ($ok) {
+    Write-Host "  Registry FileName -> $rhp" -ForegroundColor DarkGray
+  }
+  return $ok
 }
 
 function Install-EchoViaPlugInsLoad {
@@ -292,12 +339,18 @@ function Install-EchoForRhino {
   }
 
   if ($ok) {
+    # Rhino Package Manager can resurrect Yak paths on boot; quarantine again after register.
+    Disable-StaleYakEchoPackage
+    if (-not (Test-EchoPluginInstalled $Major)) {
+      Write-Host "  Re-applying ProgramData registry after Yak quarantine..." -ForegroundColor Yellow
+      $ok = Install-EchoViaRegistry -InstallDir $installDir -RhinoExe $RhinoExe -Major $Major
+    }
     if ($wasInstalled) {
       Write-Host "  [OK] Echo refreshed for $Label (OooConnect available)" -ForegroundColor Green
     } else {
       Write-Host "  [OK] Echo newly installed for $Label (OooConnect available)" -ForegroundColor Green
     }
-    return $true
+    return $ok
   }
 
   Write-Host "  Auto-install could not register Echo in $Label" -ForegroundColor Red

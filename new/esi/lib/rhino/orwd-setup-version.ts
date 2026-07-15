@@ -1,5 +1,5 @@
 /** Bump when ORWDSetup auth / explore-enable behavior changes. */
-export const ORWD_SETUP_VERSION = "1.0.2";
+export const ORWD_SETUP_VERSION = "1.0.3";
 
 export const ORWD_SETUP_INSTALL_METHOD = "orwd-optional-echo" as const;
 

@@ -29,9 +29,19 @@ public class OooRhinoPlugin : PlugIn
 
     protected override LoadReturnCode OnLoad(ref string errorMessage)
     {
-        var baseUrl = Environment.GetEnvironmentVariable("OOO_API")
-            ?? EsiPlatformClient.ConfiguredCoreEndpoint
-            ?? "http://127.0.0.1:8080";
+        // Prefer hosted Core from ~/.esi/config.json (Echo/ORWD Setup).
+        // Only honor OOO_API when it is an explicit non-localhost override (local Core dev).
+        var fromEnv = Environment.GetEnvironmentVariable("OOO_API");
+        var fromConfig = EsiPlatformClient.ConfiguredCoreEndpoint;
+        var envIsLocal =
+            !string.IsNullOrWhiteSpace(fromEnv)
+            && (fromEnv!.IndexOf("127.0.0.1", StringComparison.OrdinalIgnoreCase) >= 0
+                || fromEnv.IndexOf("localhost", StringComparison.OrdinalIgnoreCase) >= 0);
+        var baseUrl = !string.IsNullOrWhiteSpace(fromConfig) && (string.IsNullOrWhiteSpace(fromEnv) || envIsLocal)
+            ? fromConfig
+            : (fromEnv
+                ?? fromConfig
+                ?? "http://127.0.0.1:8080");
         try
         {
             Client = new OooHttpClient(baseUrl);
