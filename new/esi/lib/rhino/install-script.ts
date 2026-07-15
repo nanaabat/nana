@@ -105,9 +105,9 @@ try {
 $config | ConvertTo-Json | Set-Content -Path (Join-Path $esiDir "config.json") -Encoding UTF8
 Write-Host "  [OK] Authorized this PC for Esi sync" -ForegroundColor Green
 if ($RefreshToken) {
-  Write-Host "  [OK] refreshToken saved — Rhino can renew session after long idle" -ForegroundColor Green
+  Write-Host "  [OK] refreshToken saved - Rhino can renew session after long idle" -ForegroundColor Green
 } else {
-  Write-Host "  [WARN] No refreshToken in this download — after ~1h idle you may need Echo Setup again." -ForegroundColor Yellow
+  Write-Host "  [WARN] No refreshToken in this download - after ~1h idle you may need Echo Setup again." -ForegroundColor Yellow
   Write-Host "         Sign in at $AppUrl/echo and re-download while the browser session is active." -ForegroundColor Yellow
 }
 try {

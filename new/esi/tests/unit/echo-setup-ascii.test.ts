@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { buildEchoSetupCmd, buildFullInstallScript } from "@/lib/rhino/install-script";
+
+const ASCII_ONLY = /^[\x09\x0A\x0D\x20-\x7E]*$/;
+
+describe("EchoSetup payload ASCII safety", () => {
+  it("buildFullInstallScript is ASCII-only (Windows PS 5.1)", () => {
+    const ps1 = buildFullInstallScript("https://tryesi.com", "access-token", "8", "refresh-token");
+    expect(ps1).toMatch(ASCII_ONLY);
+  });
+
+  it("buildEchoSetupCmd succeeds and embeds base64 payload", () => {
+    const cmd = buildEchoSetupCmd("https://tryesi.com", "access-token", "8", "refresh-token");
+    expect(cmd).toContain("@echo off");
+    expect(cmd).toMatch(/[A-Za-z0-9+/=]{80,}\s*$/);
+    expect(cmd).toMatch(ASCII_ONLY);
+  });
+});
