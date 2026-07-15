@@ -115,6 +115,45 @@ if ($rhinoProc) {
   Start-Sleep -Seconds 3
 }
 
+# Yak "echo" / echo.retired-* under packages still loads and rewrites PlugIn\\FileName.
+function Disable-StaleYakEchoPackage {
+  $quarantineRoot = Join-Path $env:LOCALAPPDATA "Esi\\echo-yak-retired"
+  New-Item -ItemType Directory -Force -Path $quarantineRoot | Out-Null
+  foreach ($Major in @("8", "7")) {
+    $pkgRoot = Join-Path $env:APPDATA "McNeel\\Rhinoceros\\packages\\$Major.0"
+    if (-not (Test-Path -LiteralPath $pkgRoot)) { continue }
+    Get-ChildItem -LiteralPath $pkgRoot -Directory -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -eq "echo" -or $_.Name -like "echo.retired-*" } |
+      ForEach-Object {
+        $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+        $dest = Join-Path $quarantineRoot ("$($_.Name)-rh$Major-$stamp")
+        try {
+          if (Test-Path -LiteralPath $dest) {
+            Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          Move-Item -LiteralPath $_.FullName -Destination $dest -Force
+          Write-Host "  [OK] Quarantined Yak $($_.Name) (Rhino $Major)" -ForegroundColor Green
+        } catch {
+          Write-Host "  [WARN] Could not quarantine Yak $($_.Name) (Rhino $Major): $($_.Exception.Message)" -ForegroundColor Yellow
+        }
+      }
+  }
+}
+Disable-StaleYakEchoPackage
+
+# Prefer hosted Core from config; clear localhost OOO_API override.
+if ($config.ooo_endpoint -and ($config.ooo_endpoint -notmatch "127\\.0\\.0\\.1|localhost")) {
+  foreach ($scope in @("User", "Machine")) {
+    try {
+      $v = [Environment]::GetEnvironmentVariable("OOO_API", $scope)
+      if ($v -and ($v -match "127\\.0\\.0\\.1|localhost")) {
+        [Environment]::SetEnvironmentVariable("OOO_API", $null, $scope)
+        Write-Host "  [OK] Cleared $scope OOO_API localhost override" -ForegroundColor Green
+      }
+    } catch {}
+  }
+}
+
 New-Item -ItemType Directory -Force -Path $installDir | Out-Null
 $zipPath = Join-Path $env:TEMP ("orwd-rhino-" + [guid]::NewGuid().ToString("n") + ".zip")
 $downloadUrl = "$AppUrl/api/rhino/download?version=$PreferredVersion&format=zip"

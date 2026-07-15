@@ -1,5 +1,5 @@
 /** Bump when MistSetup auth / canvas-enable behavior changes. */
-export const MIST_SETUP_VERSION = "1.1.0";
+export const MIST_SETUP_VERSION = "1.1.1";
 
 export const MIST_SETUP_INSTALL_METHOD = "mist-standalone-cad" as const;
 

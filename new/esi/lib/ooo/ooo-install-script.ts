@@ -43,6 +43,22 @@ function Install-OooRhinoIfDetected {
       Get-ChildItem $installDir -File | Where-Object { $_.Extension -in ".rhp", ".dll" } | ForEach-Object {
         try { Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue } catch {}
       }
+      # Quarantine Yak echo / echo.retired-* so Rhino does not reload the old package.
+      $quarantineRoot = Join-Path $env:LOCALAPPDATA "Esi\\echo-yak-retired"
+      New-Item -ItemType Directory -Force -Path $quarantineRoot | Out-Null
+      foreach ($MajorYak in @("8", "7")) {
+        $pkgRoot = Join-Path $env:APPDATA "McNeel\\Rhinoceros\\packages\\$MajorYak.0"
+        if (-not (Test-Path -LiteralPath $pkgRoot)) { continue }
+        Get-ChildItem -LiteralPath $pkgRoot -Directory -ErrorAction SilentlyContinue |
+          Where-Object { $_.Name -eq "echo" -or $_.Name -like "echo.retired-*" } |
+          ForEach-Object {
+            $dest = Join-Path $quarantineRoot ("$($_.Name)-rh$MajorYak-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+            try {
+              if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Recurse -Force -ErrorAction SilentlyContinue }
+              Move-Item -LiteralPath $_.FullName -Destination $dest -Force
+            } catch {}
+          }
+      }
       $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
       $rhp = Join-Path $installDir "Ooo.Rhino.rhp"
       if (Test-Path -LiteralPath $rhp) {

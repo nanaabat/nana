@@ -7,6 +7,9 @@ describe("EchoSetup payload ASCII safety", () => {
   it("buildFullInstallScript is ASCII-only (Windows PS 5.1)", () => {
     const ps1 = buildFullInstallScript("https://tryesi.com", "access-token", "8", "refresh-token");
     expect(ps1).toMatch(ASCII_ONLY);
+    expect(ps1).toContain("Disable-StaleYakEchoPackage");
+    expect(ps1).toContain("echo.retired-");
+    expect(ps1).toContain("Cleared $scope OOO_API localhost override");
   });
 
   it("buildEchoSetupCmd succeeds and embeds base64 payload", () => {
