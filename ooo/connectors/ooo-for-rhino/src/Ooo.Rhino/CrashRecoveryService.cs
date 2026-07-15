@@ -57,7 +57,17 @@ internal static class CrashRecoveryService
         session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
         if (plugin.Client is null) return;
 
-        var land = LandService.ReturnToLatest(doc, session, plugin.Client);
+        var target = RecoverHistory.ResolveRecoverLandTarget(
+            plugin.Client, session, candidate.ProjectId, requireLocalPool: true);
+        if (string.IsNullOrEmpty(target))
+        {
+            RhinoApp.WriteLine(
+                "OOO: session found but no geometry-backed recover head on this machine — try OooRecover.");
+            return;
+        }
+
+        var land = LandService.ApplySpatial(
+            doc, session, plugin.Client, target, force: true, previewOnly: false);
         HistoryPanelHost.RefreshAll();
         if (!land.Ok)
         {
@@ -66,13 +76,15 @@ internal static class CrashRecoveryService
             return;
         }
 
+        SelfLearnService.RehydrateCorePool(plugin.Client, candidate.ProjectId, target);
+
         var merged = RecoverHistory.LoadMerged(plugin.Client, candidate.ProjectId, session.TimelineId);
         RhinoApp.WriteLine(
             $"OOO: recovered {land.Applied} object(s) from {docLabel} ({merged.Entries.Length} history row(s)). Save the .3dm to keep this identity.");
-        if (land.Applied == 0 && merged.Entries.Length > 1)
+        if (land.Applied == 0)
         {
             RhinoApp.WriteLine(
-                "OOO: history restored from Esi/local memory; geometry pool was empty on Core — scrub History for labels.");
+                "OOO: no geometry rebuilt — try OooRecover for other sessions.");
         }
     }
 
@@ -80,6 +92,8 @@ internal static class CrashRecoveryService
     {
         if (string.IsNullOrWhiteSpace(e.ProjectId) || e.RecordCount <= 0) return false;
         if (e.ClosedCleanly) return false;
+        if (!string.IsNullOrEmpty(SelfLearnService.BestRecoverableHead(e.ProjectId))) return true;
+        if (e.GeometryRecoverable) return true;
         if (!DateTime.TryParse(e.UpdatedAt, out var at)) return true;
         return (DateTime.UtcNow - at.ToUniversalTime()).TotalHours <= 48;
     }

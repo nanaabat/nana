@@ -29,10 +29,15 @@ public class OooRecoverCommand : Command
         for (var i = 0; i < entries.Count; i++)
         {
             var e = entries[i];
-            var localN = SelfLearnService.ListRecordIds(e.ProjectId).Count;
-            var localNote = localN > 0 ? $", {localN} local snapshot(s)" : "";
+            var recoverableHead = SelfLearnService.BestRecoverableHead(e.ProjectId);
+            var localN = e.LocalSnapshotCount > 0 ? e.LocalSnapshotCount : SelfLearnService.ListRecordIds(e.ProjectId).Count;
+            var geomNote = !string.IsNullOrEmpty(recoverableHead) || e.GeometryRecoverable
+                ? ", geometry recoverable"
+                : localN > 0
+                    ? ", labels only (no local pool)"
+                    : "";
             RhinoApp.WriteLine(
-                $"  [{i + 1}] {e.DocName} — {e.RecordCount} record(s){localNote}, last {e.UpdatedAt} — {e.ProjectId}");
+                $"  [{i + 1}] {e.DocName} — {e.RecordCount} record(s){geomNote}, last {e.UpdatedAt} — {e.ProjectId}");
         }
 
         var index = 1;
@@ -55,11 +60,24 @@ public class OooRecoverCommand : Command
         if (plugin.Client is null)
             return Result.Failure;
 
-        // Prefer local/Esi-rich head over empty Core genesis after a hosted wipe.
+        // Prefer local pool-backed head over empty Core genesis after a hosted wipe.
         var target = RecoverHistory.ResolveRecoverLandTarget(plugin.Client, session, chosen.ProjectId);
         if (string.IsNullOrEmpty(target))
         {
-            RhinoApp.WriteLine("OOO: attached, but no recoverable head found.");
+            RhinoApp.WriteLine(
+                "OOO: attached, but no geometry-backed recover head found on this machine.");
+            RhinoApp.WriteLine(
+                "OOO: Esi may still have labels from an older session that never finished a local snapshot.");
+            HistoryPanelHost.RefreshAll();
+            return Result.Failure;
+        }
+
+        if (!SelfLearnService.HasRecoverableGeometry(chosen.ProjectId, target))
+        {
+            RhinoApp.WriteLine(
+                $"OOO: head {target} has history labels but no local geometry pool on this machine.");
+            RhinoApp.WriteLine(
+                "OOO: recover full shapes only when OOO was connected and captured during that session.");
             HistoryPanelHost.RefreshAll();
             return Result.Failure;
         }
@@ -74,20 +92,19 @@ public class OooRecoverCommand : Command
             return Result.Failure;
         }
 
+        SelfLearnService.RehydrateCorePool(plugin.Client, chosen.ProjectId, target);
+
         var merged = RecoverHistory.LoadMerged(plugin.Client, chosen.ProjectId, session.TimelineId);
         RhinoApp.WriteLine(
             $"OOO: recovered — {land.Applied} object(s) restored, {merged.Entries.Length} history row(s) available.");
-        if (land.Applied == 0 && merged.Entries.Length > 1)
+        if (land.Applied == 0)
         {
             RhinoApp.WriteLine(
-                "OOO: history labels restored from Esi/local memory, but geometry pool blobs are missing on Core.");
-            RhinoApp.WriteLine(
-                "OOO: open OOO History to scrub moments. New sessions now keep a local pool mirror for crash recovery.");
+                "OOO: land completed but no objects were rebuilt — local pool bytes may be incomplete.");
+            return Result.Failure;
         }
-        else
-        {
-            RhinoApp.WriteLine("OOO: Save the file to keep this identity.");
-        }
+
+        RhinoApp.WriteLine("OOO: Save the file to keep this identity.");
 
         return Result.Success;
     }

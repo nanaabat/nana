@@ -489,9 +489,8 @@ public static class CaptureService
     }
 
     /// <summary>
-    /// Persist a created object's genesis (identity-pose) geometry to the Core pool so it can be
-    /// rebuilt after a reopen — even if the .3dm was never re-saved with this edit. Best-effort:
-    /// any failure returns null and we fall back to the in-memory genesis snapshot.
+    /// Persist identity-pose geometry to the local pool mirror first, then Core. Connected sessions
+    /// must keep bytes on this machine so OooRecover can rebuild even when hosted Core wipes the pool.
     /// </summary>
     private static RecordBuilder.GeometryRefPayload? PersistGenesisGeometry(
         RhinoDoc doc,
@@ -510,7 +509,18 @@ public static class CaptureService
             var bytes = RhinoGeometryBlob.Serialize(genesisGeo, AppearanceState.ForGeometryPool(obj.Attributes));
             if (bytes is null || bytes.Length == 0) return null;
 
-            var contentHash = client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+            var (contentHash, _) = OooHttpClient.PoolAddress(bytes);
+            LocalGeometryPool.Put(projectId, contentHash, bytes);
+
+            try
+            {
+                contentHash = client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                RhinoApp.WriteLine(
+                    $"OOO: Core pool upload pending ({ex.Message}); geometry kept on this machine.");
+            }
 
             var box = genesisGeo.GetBoundingBox(true);
             var min = box.IsValid ? new[] { box.Min.X, box.Min.Y, box.Min.Z } : new[] { 0.0, 0.0, 0.0 };
@@ -844,6 +854,15 @@ public static class CaptureService
             LearningJournal.RecordReshape(observedCommand, modifies.Count);
 
         TimelineRepair.LearnFromUndo(doc, session, client, observedCommand, revivedGuids, createdGuids);
+
+        // Durability before the next command: connected sessions must snapshot geometry now, not on a
+        // later idle tick (crash between record and idle used to leave labels-only recover).
+        var geometryRecoverable = SelfLearnService.CaptureGroundTruth(doc, session, client, recordId);
+        SessionJournal.TouchAfterRecord(
+            projectId,
+            head,
+            SelfLearnService.ListRecordIds(projectId).Count,
+            geometryRecoverable);
 
         PostRecordWorkService.Schedule(doc, session, client, recordId, recordLabel);
     }

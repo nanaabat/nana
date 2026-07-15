@@ -34,6 +34,8 @@ internal static class SessionJournal
         [JsonPropertyName("doc_uid")] public string? DocUid { get; set; }
         [JsonPropertyName("timeline_head")] public string? TimelineHead { get; set; }
         [JsonPropertyName("record_count")] public int RecordCount { get; set; }
+        [JsonPropertyName("local_snapshot_count")] public int LocalSnapshotCount { get; set; }
+        [JsonPropertyName("geometry_recoverable")] public bool GeometryRecoverable { get; set; }
         [JsonPropertyName("updated_at")] public string UpdatedAt { get; set; } = "";
         [JsonPropertyName("closed_cleanly")] public bool ClosedCleanly { get; set; }
     }
@@ -56,6 +58,42 @@ internal static class SessionJournal
         {
             // Journaling is best-effort; never let it interfere with the session.
         }
+    }
+
+    /// <summary>Append an updated row after each capture while connected.</summary>
+    internal static void TouchAfterRecord(
+        string projectId,
+        string? timelineHead,
+        int localSnapshotCount,
+        bool geometryRecoverable)
+    {
+        if (string.IsNullOrWhiteSpace(projectId)) return;
+        if (SandboxGuard.IsSandbox(projectId)) return;
+
+        var recent = ReadRecent(50).FirstOrDefault(e =>
+            string.Equals(e.ProjectId, projectId, StringComparison.Ordinal));
+
+        var entry = recent is null
+            ? new Entry { ProjectId = projectId }
+            : new Entry
+            {
+                ProjectId = projectId,
+                Endpoint = recent.Endpoint,
+                DocName = recent.DocName,
+                DocPath = recent.DocPath,
+                DocUid = recent.DocUid,
+                RecordCount = recent.RecordCount,
+                LocalSnapshotCount = recent.LocalSnapshotCount,
+                GeometryRecoverable = recent.GeometryRecoverable,
+            };
+
+        if (!string.IsNullOrWhiteSpace(timelineHead))
+            entry.TimelineHead = timelineHead;
+        entry.RecordCount = Math.Max(entry.RecordCount + 1, localSnapshotCount);
+        entry.LocalSnapshotCount = localSnapshotCount;
+        entry.GeometryRecoverable = geometryRecoverable;
+        entry.ClosedCleanly = false;
+        Record(entry);
     }
 
     /// <summary>Most recent entry per project, newest first.</summary>
@@ -108,6 +146,8 @@ internal static class SessionJournal
             DocUid = recent.DocUid,
             TimelineHead = recent.TimelineHead,
             RecordCount = recent.RecordCount,
+            LocalSnapshotCount = recent.LocalSnapshotCount,
+            GeometryRecoverable = recent.GeometryRecoverable,
             ClosedCleanly = true,
         });
     }

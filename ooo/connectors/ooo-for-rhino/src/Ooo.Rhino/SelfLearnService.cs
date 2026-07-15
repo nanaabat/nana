@@ -40,20 +40,24 @@ internal static class SelfLearnService
     }
 
     /// <summary>Observed viewport state right after a record was written — authoritative for Land.</summary>
-    internal static void CaptureGroundTruth(
+    /// <returns>True when every alive tracked object has local pool bytes for recover.</returns>
+    internal static bool CaptureGroundTruth(
         RhinoDoc doc, DocumentSession session, OooHttpClient client, string recordId)
     {
-        if (string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(recordId)) return;
+        if (string.IsNullOrEmpty(session.ProjectId) || string.IsNullOrEmpty(recordId)) return false;
+        if (HasRecoverableGeometry(session.ProjectId!, recordId)) return true;
 
         var projectId = session.ProjectId!;
         var snap = new RecordSnapshot();
         var aliveNodes = new HashSet<string>(StringComparer.Ordinal);
+        var trackedAlive = 0;
 
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
             if (obj.IsDeleted || obj.Geometry is null) continue;
             if (!session.TryGetObject(obj.Id, out var st) || string.IsNullOrEmpty(st.NodeId)) continue;
 
+            trackedAlive++;
             var matrix = ObjectRegistry.ObservedLogicalMatrix(session, obj);
             var geoRef = CaptureService.PersistGenesisGeometryForRepair(
                 doc, session, client, projectId, obj, matrix);
@@ -74,6 +78,11 @@ internal static class SelfLearnService
 
         session.SetGroundTruth(recordId, snap);
         PersistSnapshot(projectId, recordId, snap);
+
+        if (trackedAlive == 0)
+            return snap.Removed.Count > 0;
+
+        return snap.Alive.Count > 0 && AllPoolBlobsPresent(projectId, snap);
     }
 
     /// <summary>Prefer observed truth over imperfect Core replay when rebuilding a moment.</summary>
@@ -275,6 +284,113 @@ internal static class SelfLearnService
         catch
         {
             return false;
+        }
+    }
+
+    /// <summary>Ground-truth snapshot exists and every alive node has a local pool blob.</summary>
+    internal static bool HasRecoverableGeometry(string projectId, string recordId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord)
+                    || !byRecord.TryGetValue(recordId, out var snap))
+                    return false;
+
+                if (snap.Alive.Count == 0)
+                    return snap.Removed.Count > 0;
+
+                return AllPoolBlobsPresent(projectId, snap);
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool AllPoolBlobsPresent(string projectId, RecordSnapshot snap)
+    {
+        foreach (var node in snap.Alive.Values)
+        {
+            if (string.IsNullOrWhiteSpace(node.ContentHash)) return false;
+            if (!LocalGeometryPool.Has(projectId, node.ContentHash)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Richest local head whose pool mirror can rebuild every alive node.</summary>
+    internal static string? BestRecoverableHead(string projectId)
+    {
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord) || byRecord.Count == 0)
+                    return null;
+
+                string? best = null;
+                var bestAlive = -1;
+                foreach (var kvp in byRecord)
+                {
+                    var snap = kvp.Value;
+                    if (snap.Alive.Count <= 0) continue;
+                    if (!AllPoolBlobsPresent(projectId, snap)) continue;
+
+                    var alive = snap.Alive.Count;
+                    if (alive > bestAlive
+                        || (alive == bestAlive
+                            && string.CompareOrdinal(kvp.Key, best ?? "") > 0))
+                    {
+                        bestAlive = alive;
+                        best = kvp.Key;
+                    }
+                }
+                return best;
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Upload local pool bytes back to Core after recover (best-effort, idle-safe).</summary>
+    internal static void RehydrateCorePool(OooHttpClient client, string projectId, string recordId)
+    {
+        if (string.IsNullOrWhiteSpace(projectId) || string.IsNullOrWhiteSpace(recordId)) return;
+
+        RecordSnapshot snap;
+        try
+        {
+            lock (StoreGate)
+            {
+                if (!LoadAll().TryGetValue(projectId, out var byRecord)
+                    || !byRecord.TryGetValue(recordId, out snap!))
+                    return;
+            }
+        }
+        catch
+        {
+            return;
+        }
+
+        foreach (var node in snap.Alive.Values)
+        {
+            if (string.IsNullOrWhiteSpace(node.ContentHash)) continue;
+            if (!LocalGeometryPool.TryGet(projectId, node.ContentHash, out var bytes)) continue;
+
+            try
+            {
+                if (client.PoolHasAsync(projectId, node.ContentHash).GetAwaiter().GetResult())
+                    continue;
+                client.PoolPutAsync(projectId, bytes).GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // best-effort — local mirror still authoritative for this machine
+            }
         }
     }
 

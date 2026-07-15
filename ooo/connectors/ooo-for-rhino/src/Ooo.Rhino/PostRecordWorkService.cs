@@ -52,7 +52,8 @@ internal static class PostRecordWorkService
                     || !string.Equals(session2.ProjectId, projectId, System.StringComparison.Ordinal))
                     return;
 
-                SelfLearnService.CaptureGroundTruth(doc2, session2, client, recordId);
+                if (!SelfLearnService.HasRecoverableGeometry(projectId, recordId))
+                    SelfLearnService.CaptureGroundTruth(doc2, session2, client, recordId);
             }
 
             RhinoApp.Idle += GroundTruthWhenIdle;
