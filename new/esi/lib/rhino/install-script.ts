@@ -242,8 +242,15 @@ function Install-EchoViaRegistry {
   reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
   reg add $base /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
   reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  # Yak packages set DirectoryInstall=1. With ProgramData (rhp + dependency DLLs in one
+  # folder), that makes Rhino try LoadPlugIn on sibling DLLs mid-load and fail with
+  # "LoadPlugIn cannot be called while a plug-in is being loaded."
+  reg add $base /v DirectoryInstall /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add $base /v Name /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
+  reg add $base /v IsDotNETPlugIn /t REG_DWORD /d 1 /f 2>$null | Out-Null
   # CommandList so Test-EchoPluginInstalled / OooConnect discovery works without a full Rhino boot
   reg add "$base\\CommandList" /v OooConnect /t REG_SZ /d "OooConnect" /f 2>$null | Out-Null
+  reg add "$base\\CommandList" /v OooVersion /t REG_SZ /d "OooVersion" /f 2>$null | Out-Null
   reg add "$base\\CommandList" /v OooRecover /t REG_SZ /d "OooRecover" /f 2>$null | Out-Null
   reg add "$base\\CommandList" /v OooLand /t REG_SZ /d "OooLand" /f 2>$null | Out-Null
   Enable-EchoLoadProtection $Major
@@ -252,7 +259,7 @@ function Install-EchoViaRegistry {
   }
   $ok = Test-EchoPluginInstalled $Major
   if ($ok) {
-    Write-Host "  Registry FileName -> $rhp" -ForegroundColor DarkGray
+    Write-Host "  Registry FileName -> $rhp (DirectoryInstall=0)" -ForegroundColor DarkGray
   }
   return $ok
 }

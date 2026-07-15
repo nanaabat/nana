@@ -166,6 +166,9 @@ foreach ($Major in @("8", "7")) {
   if (-not (Test-Path -LiteralPath $rhp)) { continue }
   $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
   reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$rhp" /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add $base /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add $base /v DirectoryInstall /t REG_DWORD /d 0 /f 2>$null | Out-Null
   reg add "$base\\CommandList" /v OooConnect /t REG_SZ /d "OooConnect" /f 2>$null | Out-Null
   reg add "$base\\CommandList" /v OooSelectHostModel /t REG_SZ /d "OooSelectHostModel" /f 2>$null | Out-Null
   reg add "$base\\CommandList" /v OooMistSelfTest /t REG_SZ /d "OooMistSelfTest" /f 2>$null | Out-Null
