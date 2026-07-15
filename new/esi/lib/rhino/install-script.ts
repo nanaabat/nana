@@ -200,7 +200,9 @@ function Enable-EchoLoadProtection([string]$Major) {
   $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
   $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
   reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add $base /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
+  # 0 = Enabled (load at Rhino start). Demand-load (2) hides OOO until a command runs,
+  # so users think install failed when they mistype OooVersion.
+  reg add $base /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
 }
 
 function Invoke-RhinoMacro {
@@ -237,7 +239,9 @@ function Install-EchoViaRegistry {
   reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$rhp" /f 2>$null | Out-Null
   reg add "$base\\PlugIn" /v Name /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
   reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 2 /f 2>$null | Out-Null
+  reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add $base /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
   # CommandList so Test-EchoPluginInstalled / OooConnect discovery works without a full Rhino boot
   reg add "$base\\CommandList" /v OooConnect /t REG_SZ /d "OooConnect" /f 2>$null | Out-Null
   reg add "$base\\CommandList" /v OooRecover /t REG_SZ /d "OooRecover" /f 2>$null | Out-Null
