@@ -29,8 +29,10 @@ Decisions that shape OOO's protocol and implementation. Format follows [ADR](htt
 | [013](013-mist-collaboration.md) | Mist collaboration layer (durable before live) | Accepted |
 | [014](014-mist-live-session.md) | Mist live session (2 mutators + observe) | Accepted |
 | [015](015-mist-canvas-linked-documents.md) | Mist canvas, linked documents, pool-first access | Accepted |
+| [016](016-echo-sheet-knife-seal-compare.md) | Echo Sheet, Knife, Seal, Compare (Fork / Zip) | Accepted |
+| [017](017-trace-paper-overlay.md) | Trace (trace-paper overlay) host model | Accepted |
 
-Related model docs: [mist-model.md](../mist-model.md) · [mist-use-cases.md](../mist-use-cases.md) · [mist-host-adapter.md](../mist-host-adapter.md)
+Related model docs: [mist-model.md](../mist-model.md) · [mist-use-cases.md](../mist-use-cases.md) · [mist-host-adapter.md](../mist-host-adapter.md) · [echo-sheet-model.md](../echo-sheet-model.md) · [fork-package.md](../fork-package.md) · [trace-model.md](../trace-model.md) · [trace-host-adapter.md](../trace-host-adapter.md)
 
 ## Template
 

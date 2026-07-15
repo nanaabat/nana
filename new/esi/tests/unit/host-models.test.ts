@@ -27,35 +27,46 @@ const FULL = [
   "OOO-MERGE-1",
   "OOO-ORWD-PATTERN-1",
   "OOO-FILE-1",
+  "OOO-TRACE-1",
 ] as const;
 
 describe("product model versions + host models", () => {
-  it("enumerates 15 combos (4 solo + 6 pair + 4 trio + 1 all)", () => {
-    expect(enumerateProductCombos()).toHaveLength(15);
+  it("enumerates 31 combos (5 solo + 10 pair + 10 trio + 5 quartet + 1 all)", () => {
+    expect(enumerateProductCombos()).toHaveLength(31);
   });
 
   it("formats Echo 1.5 style marketing versions", () => {
     expect(PRODUCT_MODEL_VERSIONS.echo.major).toBe(1);
     expect(PRODUCT_MODEL_VERSIONS.echo.minor).toBe(5);
+    expect(PRODUCT_MODEL_VERSIONS.trace.tag).toBe("Overlay");
     expect(formatHostModelTitle(["echo"])).toBe("Echo 1.5");
     expect(formatHostModelTitle(["echo", "orwd"])).toBe("Echo 1.5 + ORWD 0.1");
+    expect(formatHostModelTitle(["echo", "trace"])).toBe("Echo 1.5 + Trace 0.1");
     expect(hostModelIdFromProducts(["orwd", "echo"])).toBe("echo_orwd");
-    expect(hostModelIdFromProducts(["echo", "orwd", "mist", "inum"])).toBe("all");
+    expect(hostModelIdFromProducts(["echo", "orwd", "mist", "inum"])).toBe(
+      "echo_orwd_mist_inum",
+    );
+    expect(
+      hostModelIdFromProducts(["echo", "orwd", "mist", "inum", "trace"]),
+    ).toBe("all");
   });
 
-  it("derives all four products from full modules", () => {
+  it("derives all five products from full modules", () => {
     const products = resolveEntitledProducts(ent([...FULL]));
-    expect(products).toEqual(["echo", "orwd", "mist", "inum"]);
+    expect(products).toEqual(["echo", "orwd", "mist", "inum", "trace"]);
     expect(capabilitiesFromProducts(products).inum_multihost).toBe(true);
+    expect(capabilitiesFromProducts(products).trace_overlay).toBe(true);
   });
 
-  it("builds 15 host models when fully entitled", () => {
+  it("builds 31 host models when fully entitled", () => {
     const models = buildHostModelsForUser(ent([...FULL]));
-    expect(models).toHaveLength(15);
+    expect(models).toHaveLength(31);
     expect(models.every((m) => m.entitled)).toBe(true);
     expect(models.find((m) => m.id === "inum")?.label).toBe("Inum 0.1");
+    expect(models.find((m) => m.id === "trace")?.label).toBe("Trace 0.1");
     expect(models.find((m) => m.id === "all")?.usage_limit?.monthly_suggest_calls).toBe(500);
     expect(models.find((m) => m.id === "echo_orwd_mist")?.size).toBe("Trio");
+    expect(models.find((m) => m.id === "echo_orwd_mist_inum")?.size).toBe("Quartet");
   });
 
   it("echo-only locks combos that need other products", () => {
@@ -63,6 +74,7 @@ describe("product model versions + host models", () => {
     expect(models.find((m) => m.id === "echo")?.entitled).toBe(true);
     expect(models.find((m) => m.id === "orwd")?.entitled).toBe(false);
     expect(models.find((m) => m.id === "inum")?.entitled).toBe(false);
+    expect(models.find((m) => m.id === "trace")?.entitled).toBe(false);
     expect(pickDefaultHostModelId(models)).toBe("echo");
   });
 

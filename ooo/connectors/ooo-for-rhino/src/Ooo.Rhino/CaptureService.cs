@@ -71,7 +71,7 @@ public static class CaptureService
         var session = DocumentSession.ForDocument(e.Document.RuntimeSerialNumber);
         session.ActiveCommandName = e.CommandEnglishName;
 
-        if (string.IsNullOrEmpty(session.ProjectId)) return;
+        if (string.IsNullOrEmpty(session.ProjectId) || session.AccessPaused) return;
 
         // Land preview is wrapped in a Rhino undo record; reverting it is navigation, not a user edit.
         if (IsUndoLike(e.CommandEnglishName) && session.ExpectLandUndoRevert)
@@ -112,7 +112,7 @@ public static class CaptureService
         if (doc is null) return;
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
-        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture) return;
+        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture || session.AccessPaused) return;
         if (OooRhinoPlugin.Instance.Client is null) return;
         if (string.IsNullOrEmpty(session.TimelineHead)) return;
 
@@ -148,7 +148,7 @@ public static class CaptureService
         if (doc is null) return;
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
-        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture) return;
+        if (string.IsNullOrEmpty(session.ProjectId) || session.SuppressCapture || session.AccessPaused) return;
         if (OooRhinoPlugin.Instance.Client is null) return;
 
         try
@@ -1078,6 +1078,7 @@ public static class CaptureService
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject))
         {
             if (obj.IsDeleted || obj.Geometry is null) continue;
+            if (session.IsTraceGhost(obj.Id)) continue;
             if (session.TryGetObject(obj.Id, out _)) continue;
 
             var resolved = client.ResolveNodeAsync(projectId, RecordBuilder.NativeRef(obj.Id))

@@ -39,6 +39,49 @@ public sealed class DocumentSession
     public string? LandedRecordId { get; set; }
     /// <summary>Human label of the record last landed on — shown in branch prompts and History panel.</summary>
     public string? LandedRecordLabel { get; set; }
+
+    /// <summary>
+    /// Echo Compare: Looking vs Working on this sheet.
+    /// Phase A = one viewport with clear Looking / Working labels.
+    /// Dual viewport ships with Knife in Phase B.
+    /// </summary>
+    public bool CompareActive { get; set; }
+    /// <summary>Working tip record when Compare started (return target).</summary>
+    public string? CompareWorkingRecordId { get; set; }
+    public string? CompareWorkingLabel { get; set; }
+    /// <summary>Current Looking record while Compare is on.</summary>
+    public string? CompareLookingRecordId { get; set; }
+    public string? CompareLookingLabel { get; set; }
+
+    /// <summary>Trace pad active for this document (ADR-017).</summary>
+    public bool TraceActive { get; set; }
+    public string? TraceWorkingSheetId { get; set; }
+    public int TraceFocusIndex { get; set; }
+    public int TracePageCount { get; set; }
+
+    /// <summary>Dim Trace page ghosts (untracked, pool-realized). Not captured.</summary>
+    public List<TraceGhostEntry> TraceGhosts { get; } = new();
+
+    public bool IsTraceGhost(Guid id)
+    {
+        for (var i = 0; i < TraceGhosts.Count; i++)
+        {
+            if (TraceGhosts[i].ObjectId == id) return true;
+        }
+        return false;
+    }
+
+    public void ClearTraceGhosts()
+    {
+        TraceGhosts.Clear();
+    }
+
+    /// <summary>True while Esi auth or Core is unavailable; geometry stays, capture pauses.</summary>
+    public bool AccessPaused { get; set; }
+
+    /// <summary>Human reason shown in History when <see cref="AccessPaused"/>.</summary>
+    public string? AccessPausedReason { get; set; }
+
     public bool SuppressCapture { get; set; }
     /// <summary>Nested Rhino commands (e.g. Trim picking) — defer idle appearance reconcile.</summary>
     public int CommandCaptureDepth { get; set; }
@@ -90,6 +133,31 @@ public sealed class DocumentSession
             s.EsiProjectUrl = null;
             s.ConnectedDocumentPath = null;
             s.TimelineHead = null;
+            s.AccessPaused = false;
+            s.AccessPausedReason = null;
+        }
+    }
+
+    /// <summary>
+    /// Soft-pause OOO (auth or Core down) without wiping vault identity or geometry.
+    /// History stays bound so OooConnect can resume the same project.
+    /// </summary>
+    public static void PauseAllAccess(string reason)
+    {
+        foreach (var s in ByDoc.Values)
+        {
+            if (string.IsNullOrEmpty(s.ProjectId)) continue;
+            s.AccessPaused = true;
+            s.AccessPausedReason = reason;
+        }
+    }
+
+    public static void ClearAccessPause()
+    {
+        foreach (var s in ByDoc.Values)
+        {
+            s.AccessPaused = false;
+            s.AccessPausedReason = null;
         }
     }
 
@@ -407,4 +475,16 @@ public sealed class MistCompositionLink
     public string PartDocumentId { get; set; } = "";
     public string Label { get; set; } = "";
     public bool Visible { get; set; } = true;
+}
+
+/// <summary>Pool-realized dim object for a Trace page (not in OOO node map).</summary>
+public sealed class TraceGhostEntry
+{
+    public Guid ObjectId { get; set; }
+    public string PageId { get; set; } = "";
+    public string SourceNodeId { get; set; } = "";
+    public string? ContentHash { get; set; }
+    public double[] Matrix { get; set; } = Array.Empty<double>();
+    public string Kind { get; set; } = "brep";
+    public string GeometricClass { get; set; } = "solid";
 }

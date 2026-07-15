@@ -59,6 +59,7 @@ public static class ConnectService
             // Hosted Core requires the short-lived token minted for this (active) subscription.
             plugin.Client.SetBearerToken(gate.CoreToken);
             AccessRecheckService.Start();
+            DocumentSession.ClearAccessPause();
         }
 
         var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
@@ -312,41 +313,23 @@ public static class ConnectService
                     ViewportCaptureService.UploadForRecord(doc, session, session.TimelineHead, headLabel);
                 }
 
-                if (!quiet)
-                {
-                    RhinoApp.WriteLine($"OOO ↔ Esi: viewport + title sync → {esiProjectId} ({docTitle})");
-                }
+                OooLog.Debug($"OOO: viewport + title sync -> {esiProjectId}");
             }
             else if (EsiPlatformClient.IsConfigured && !quiet)
             {
-                RhinoApp.WriteLine("OOO ↔ Esi: vault link missing — re-download Echo Setup v1.5.3+ and run OooConnect");
+                OooLog.Info("OOO: vault link missing. Re-download Echo Setup, then OooConnect.");
             }
 
             WriteVaultAnchor(doc, plugin.Client, projectId, session, quiet, preserveSavedSync: true, esiProjectUrl);
             if (!quiet)
             {
-                RhinoApp.WriteLine(
-                    $"OOO connected: {projectId} — {history.Entries.Length} record(s), head={history.TimelineHead}");
-                if (!string.IsNullOrEmpty(session.SyncedRecordId))
-                {
-                    RhinoApp.WriteLine(
-                        $"OOO: saved file ↔ {session.SyncedRecordId}"
-                        + (unsaved > 0
-                            ? $" — {unsaved} newer record(s) in memory (preview without saving)"
-                            : " — matches timeline head"));
-                }
-
-                RhinoApp.WriteLine("OOO: use Move / Rotate / Scale on existing objects to grow history.");
-                if (OooRhinoFeature.LandEnabled)
-                {
-                    RhinoApp.WriteLine("OOO: change object/layer color or material — Appearance rows appear; Land restores look (1C).");
-                    if (history.Entries.Length > 1)
-                    {
-                        RhinoApp.WriteLine(
-                            "OOO: to travel the full timeline on this PC, pick a history row and click Land "
-                            + "(or run OooLand). Merge branches with OooMergeBranch.");
-                    }
-                }
+                OooLog.Info(
+                    $"OOO connected: {history.Entries.Length} record(s).");
+                OooLog.Debug(
+                    $"OOO connected detail: {projectId} head={history.TimelineHead}"
+                    + (string.IsNullOrEmpty(session.SyncedRecordId)
+                        ? ""
+                        : $" synced={session.SyncedRecordId} unsaved={unsaved}"));
             }
 
             session.ConnectedDocumentPath = doc.Path;

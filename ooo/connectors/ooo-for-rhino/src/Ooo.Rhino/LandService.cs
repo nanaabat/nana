@@ -38,15 +38,15 @@ public static class LandService
             {
                 pullTimeline = BranchLand.ResolvePullTimeline(client, session, atRecordId);
                 if (!string.Equals(pullTimeline, session.TimelineId, StringComparison.Ordinal))
-                    RhinoApp.WriteLine(
+                    OooLog.Debug(
                         $"OOO Land @ {atRecordId}: replaying shared history on main (branch view stays on {session.TimelineId.Replace("tl_", "")})");
 
                 entities = BranchLand.EntitiesForLand(client, session, atRecordId, out pullTimeline);
             }
             catch (Exception ex)
             {
-                // Core may have wiped the vault — land from local ground truth alone.
-                RhinoApp.WriteLine($"OOO Land: Core config unavailable ({ex.Message}) — using local recovery snapshot.");
+                // Core may have wiped the vault - land from local ground truth alone.
+                OooLog.Info($"OOO Land: using local recovery ({ex.Message}).");
                 pullTimeline = session.TimelineId;
                 entities = Array.Empty<SpatialEntityDto>();
             }
@@ -134,7 +134,7 @@ public static class LandService
                     if (newId == Guid.Empty)
                     {
                         skipped++;
-                        RhinoApp.WriteLine($"OOO Land SKIP [{node}]: could not add geometry to document.");
+                        OooLog.Debug($"OOO Land SKIP [{node}]: could not add geometry to document.");
                         continue;
                     }
 
@@ -163,13 +163,13 @@ public static class LandService
                         CaptureService.RefreshGeometryFingerprintAfterLand(
                             doc, session, client, realized, node);
 
-                        RhinoApp.WriteLine(
+                        OooLog.Debug(
                             $"OOO Land appearance [{node}]: {AppearanceState.DescribeLandAppearance(entity.Appearance.Properties, baseline, realized)}");
 
                         var bleed = AppearanceState.DiagnoseUnexpectedColor(
                             entity.Appearance.Properties, baseline, realized);
                         if (bleed is not null)
-                            RhinoApp.WriteLine($"OOO Land appearance WARN [{node}]: {bleed}");
+                            OooLog.Debug($"OOO Land appearance WARN [{node}]: {bleed}");
                     }
                 }
 
@@ -208,10 +208,13 @@ public static class LandService
 
             LearningJournal.RecordLand(applied, skipped, removed, rebuiltFromPool);
             if (rebuiltFromPool > 0)
-                RhinoApp.WriteLine(
+                OooLog.Debug(
                     $"OOO: rebuilt {rebuiltFromPool} object(s) from the Core pool (recovered after a close-without-save).");
-            RhinoApp.WriteLine(
-                $"OOO Land @ {atRecordId}: {desired.Count} node(s) in Core — {applied} realized, {skipped} skipped.");
+            // One-line summary for users; per-node appearance is OOO_DEBUG only.
+            OooLog.Info(
+                $"OOO Land: {applied} object(s)"
+                + (skipped > 0 ? $", {skipped} skipped" : "")
+                + ".");
             EsiPlatformClient.EmitFireAndForget("land.completed", new Dictionary<string, object>
             {
                 ["ok"] = true,
@@ -272,7 +275,7 @@ public static class LandService
             }
             catch (Exception ex)
             {
-                RhinoApp.WriteLine($"OOO: pool fetch failed for {node} ({ex.Message}).");
+                OooLog.Debug($"OOO: pool fetch failed for {node} ({ex.Message}).");
             }
         }
 
@@ -284,9 +287,9 @@ public static class LandService
         }
 
         if (hash is { Length: > 0 })
-            RhinoApp.WriteLine($"OOO Land WARN [{node}]: no pool geometry for {hash} at {atRecordId}.");
+            OooLog.Debug($"OOO Land WARN [{node}]: no pool geometry for {hash} at {atRecordId}.");
         else
-            RhinoApp.WriteLine($"OOO Land WARN [{node}]: no geometry ref in Core at {atRecordId}.");
+            OooLog.Debug($"OOO Land WARN [{node}]: no geometry ref in Core at {atRecordId}.");
 
         return null;
     }
@@ -326,7 +329,7 @@ public static class LandService
             }
             catch (Exception ex)
             {
-                RhinoApp.WriteLine($"OOO: render material restore failed for {node} ({ex.Message}).");
+                OooLog.Debug($"OOO: render material restore failed for {node} ({ex.Message}).");
             }
             return;
         }
@@ -378,7 +381,7 @@ public static class LandService
                 }
                 catch (Exception ex)
                 {
-                    RhinoApp.WriteLine($"OOO: layer material restore failed for {layer.Name} ({ex.Message}).");
+                    OooLog.Debug($"OOO: layer material restore failed for {layer.Name} ({ex.Message}).");
                 }
             }
             else if (matEl.ValueKind == System.Text.Json.JsonValueKind.Null)

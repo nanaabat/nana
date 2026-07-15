@@ -63,10 +63,23 @@ export const PRODUCT_MODEL_VERSIONS: Record<OooProductSku, OooProductModelVersio
     minor: 1,
     tag: "MultiCAD",
   },
+  trace: {
+    sku: "trace",
+    name: "Trace",
+    major: 0,
+    minor: 1,
+    tag: "Overlay",
+  },
 };
 
 /** Stable product order for combo ids and labels. */
-export const PRODUCT_SKU_ORDER: OooProductSku[] = ["echo", "orwd", "mist", "inum"];
+export const PRODUCT_SKU_ORDER: OooProductSku[] = [
+  "echo",
+  "orwd",
+  "mist",
+  "inum",
+  "trace",
+];
 
 export function formatProductModelVersion(v: OooProductModelVersion): string {
   return `${v.name} ${v.major}.${v.minor}`;
@@ -86,7 +99,7 @@ export function sortProducts(products: readonly OooProductSku[]): OooProductSku[
 export function hostModelIdFromProducts(products: readonly OooProductSku[]): string {
   const sorted = sortProducts(products);
   if (sorted.length === 0) return "echo";
-  if (sorted.length === 4) return "all";
+  if (sorted.length === PRODUCT_SKU_ORDER.length) return "all";
   return sorted.join("_");
 }
 
@@ -97,10 +110,11 @@ export function productsFromHostModelId(id: string): OooProductSku[] {
   return sortProducts(parts.filter((p) => PRODUCT_SKU_ORDER.includes(p)));
 }
 
-export type ComboSizeTag = "Solo" | "Pair" | "Trio" | "All";
+export type ComboSizeTag = "Solo" | "Pair" | "Trio" | "Quartet" | "All";
 
 export function comboSizeTag(n: number): ComboSizeTag {
-  if (n >= 4) return "All";
+  if (n >= PRODUCT_SKU_ORDER.length) return "All";
+  if (n === 4) return "Quartet";
   if (n === 3) return "Trio";
   if (n === 2) return "Pair";
   return "Solo";
@@ -110,7 +124,7 @@ export function comboSizeTag(n: number): ComboSizeTag {
 export function formatHostModelTitle(products: readonly OooProductSku[]): string {
   const sorted = sortProducts(products);
   if (sorted.length === 0) return "Echo 1.5";
-  if (sorted.length === 4) {
+  if (sorted.length === PRODUCT_SKU_ORDER.length) {
     return `All ${PRODUCT_MODEL_VERSIONS.echo.major}.${PRODUCT_MODEL_VERSIONS.echo.minor}`;
   }
   return sorted.map((p) => formatProductModelVersion(PRODUCT_MODEL_VERSIONS[p])).join(" + ");
@@ -176,11 +190,18 @@ export function buildOooVersionBundle(): OooVersionBundle {
         major: PRODUCT_MODEL_VERSIONS.inum.major,
         minor: PRODUCT_MODEL_VERSIONS.inum.minor,
       },
+      trace: {
+        name: "Trace",
+        version: `${PRODUCT_MODEL_VERSIONS.trace.major}.${PRODUCT_MODEL_VERSIONS.trace.minor}`,
+        tag: PRODUCT_MODEL_VERSIONS.trace.tag,
+        major: PRODUCT_MODEL_VERSIONS.trace.major,
+        minor: PRODUCT_MODEL_VERSIONS.trace.minor,
+      },
     },
   };
 }
 
-/** All non-empty subsets in Solo → Pair → Trio → All order. */
+/** All non-empty subsets in Solo → Pair → Trio → Quartet → All order. */
 export function enumerateProductCombos(): OooProductSku[][] {
   return enumerateProductCombosBitmask();
 }
@@ -190,6 +211,7 @@ function enumerateProductCombosBitmask(): OooProductSku[][] {
   const singles: OooProductSku[][] = [];
   const pairs: OooProductSku[][] = [];
   const trios: OooProductSku[][] = [];
+  const quartets: OooProductSku[][] = [];
   const all: OooProductSku[][] = [];
   const n = skus.length;
   for (let mask = 1; mask < 1 << n; mask++) {
@@ -200,7 +222,8 @@ function enumerateProductCombosBitmask(): OooProductSku[][] {
     if (combo.length === 1) singles.push(combo);
     else if (combo.length === 2) pairs.push(combo);
     else if (combo.length === 3) trios.push(combo);
+    else if (combo.length === 4) quartets.push(combo);
     else all.push(combo);
   }
-  return [...singles, ...pairs, ...trios, ...all];
+  return [...singles, ...pairs, ...trios, ...quartets, ...all];
 }

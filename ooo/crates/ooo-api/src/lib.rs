@@ -2,30 +2,34 @@ mod auth;
 mod error;
 mod mist;
 mod routes;
+mod trace;
 
 pub use error::ApiError;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::Router;
 use ooo_store::DataRoot;
 use tower_http::cors::CorsLayer;
 use tower_http::trace::TraceLayer;
 
 use mist::MistState;
+use trace::TraceState;
 
 #[derive(Clone)]
 pub struct AppState {
     pub data: Arc<DataRoot>,
     pub mist: Arc<MistState>,
+    pub trace: Arc<TraceState>,
 }
 
 pub fn router(data: DataRoot) -> Router {
     let state = AppState {
         data: Arc::new(data),
         mist: Arc::new(MistState::new()),
+        trace: Arc::new(TraceState::new()),
     };
     Router::new()
         .route("/health", get(routes::health))
@@ -119,6 +123,23 @@ pub fn router(data: DataRoot) -> Router {
             "/v1/projects/{project_id}/documents/{document_id}/live/{session_id}/ws",
             get(mist::live_ws),
         )
+        // Trace ADR-017: pad (push / flip / carry)
+        .route(
+            "/v1/projects/{project_id}/sheets/{sheet_id}/trace-stack",
+            get(trace::get_trace_stack).put(trace::put_trace_stack),
+        )
+        .route(
+            "/v1/projects/{project_id}/sheets/{sheet_id}/trace-stack/push",
+            post(trace::post_trace_push),
+        )
+        .route(
+            "/v1/projects/{project_id}/sheets/{sheet_id}/trace-stack/flip",
+            post(trace::post_trace_flip),
+        )
+        .route(
+            "/v1/projects/{project_id}/sheets/{sheet_id}/trace-stack/carry-forward",
+            post(trace::post_trace_carry),
+        )
         .with_state(state)
         .layer(axum::middleware::from_fn(auth::require_core_token))
         .layer(CorsLayer::permissive())
@@ -144,3 +165,5 @@ pub async fn serve(data: DataRoot, addr: SocketAddr) -> std::io::Result<()> {
 mod tests;
 #[cfg(test)]
 mod mist_tests;
+#[cfg(test)]
+mod trace_tests;

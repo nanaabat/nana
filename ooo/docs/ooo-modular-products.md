@@ -1,8 +1,8 @@
-# OOO modular products — Echo, ORWD, Mist, Inum alone or combined
+# OOO modular products — Echo, ORWD, Mist, Inum, Trace alone or combined
 
 **Goal:** OOO infrastructure supports **any product alone** or **any combination** — same engine, different entitlements and setup models.
 
-Related: [`../new/esi/docs/ooo-bundle-matrix.md`](../new/esi/docs/ooo-bundle-matrix.md) · [`ooo-orwd-engine-architecture.md`](ooo-orwd-engine-architecture.md) · [`../new/esi/lib/ooo/entitlements.ts`](../new/esi/lib/ooo/entitlements.ts)
+Related: [`../new/esi/docs/ooo-bundle-matrix.md`](../new/esi/docs/ooo-bundle-matrix.md) · [`ooo-orwd-engine-architecture.md`](ooo-orwd-engine-architecture.md) · [`trace-model.md`](trace-model.md) · [`../new/esi/lib/ooo/entitlements.ts`](../new/esi/lib/ooo/entitlements.ts)
 
 ---
 
@@ -10,7 +10,7 @@ Related: [`../new/esi/docs/ooo-bundle-matrix.md`](../new/esi/docs/ooo-bundle-mat
 
 ```
 OOO = shared infrastructure (Core + Esi platform + modules)
-Products = named bundles (Echo, ORWD, Mist, Inum) = subsets of modules + product APIs + setup
+Products = named bundles (Echo, ORWD, Mist, Inum, Trace) = subsets of modules + product APIs + setup
 ```
 
 | Sell | Customer gets |
@@ -20,6 +20,7 @@ Products = named bundles (Echo, ORWD, Mist, Inum) = subsets of modules + product
 | **Echo + ORWD** | Full time machine (today’s beta bundle) |
 | **Mist alone** | Collaboration / vault sharing layer (on shared Core + auth) |
 | **Inum alone** | Multi-CAD / host-agnostic spine (ToolRef, connectors) |
+| **Trace alone** | Trace-paper underlays from pool / tip refs (overlay; best with Echo) |
 | **Any combo** | Union of modules + union of capabilities |
 
 **One deploy** (Esi + Core + plugins). **Many SKUs** via entitlements — not separate Render services per product.
@@ -30,7 +31,7 @@ Products = named bundles (Echo, ORWD, Mist, Inum) = subsets of modules + product
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  Product SKUs (Echo | ORWD | Mist | Inum | combos)           │
+│  Product SKUs (Echo | ORWD | Mist | Inum | Trace | combos)   │
 │  entitlements · setup models · product APIs · host flags      │
 └───────────────────────────────┬─────────────────────────────┘
                                 │
@@ -63,6 +64,7 @@ Products = named bundles (Echo, ORWD, Mist, Inum) = subsets of modules + product
 | `OOO-ORWD-rN` | ORWD | PTR + **ORWD-PATTERN-1** (new) + optional COMMIT | `/orwd/suggest`, `/orwd/brief`, explore |
 | `OOO-MIST-rN` | Mist | MERGE + vault ACL modules | `/mist/…` (collab, share) |
 | `OOO-INUM-rN` | Inum | MAP + multi-host registry | `/inum/…`, connector registry |
+| `OOO-TRACE-rN` | Trace | **TRACE-1** + pool/read | `/v1/.../trace-stack`, host overlay |
 | `OOO-ECHO-rN + OOO-ORWD-rN` | Combo | union of pins | union of routes |
 
 Add **`OOO-ORWD-PATTERN-1`** (or similar) to the module registry when ORWD GA splits from Echo commercially.
@@ -85,6 +87,7 @@ type OooCapabilities = {
     orwd_brief: boolean;
     mist_collab: boolean;
     inum_multihost: boolean;
+    trace_overlay: boolean;
   };
 };
 ```
@@ -93,6 +96,7 @@ type OooCapabilities = {
 
 - `orwd_suggest` does **not** require `echo_capture` for billing — but **quality** improves when chronicle exists (warm vs cold start).
 - `echo_capture` without `orwd_*` = Echo-only (hide ORWD panel in Rhino).
+- `trace_overlay` does **not** require `echo_capture` for billing, but underlays from Moments/Seals need Echo chronicle.
 - Combo = both capability sets true.
 
 Derive capabilities from **module pins**, not hardcoded `requires_echo: true` in setup JSON.

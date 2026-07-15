@@ -104,6 +104,8 @@ Connectors must **never** block modeling with “session expired” while the ma
 3. **No student-facing expiry copy** during normal use — renewal is automatic; users keep working in CAD.
 4. **Re-setup only when refresh fails** (revoked refresh token, billing block, or missing `refreshToken` on old installs).
 5. **Same rule everywhere** — Rhino, Illustrator, Revit, InDesign, and future hosts share this contract (`lib/echo/echo-session-contract.ts` on Esi).
+6. **Serialize refresh** — one named mutex / lock per machine before `POST /api/desktop/auth/refresh`. Concurrent refresh burns Supabase tokens (`Already Used`) and hard-locks Connect.
+7. **Soft pause, not wipe** — on auth or Core failure: keep geometry + vault id, pause capture, alert once. `OooConnect` resumes the same History after re-auth / Core recovery.
 
 ---
 

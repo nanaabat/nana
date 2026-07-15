@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { DESIGN_LICENSES } from "@/lib/constants/project-create";
+import { licenseRequiresForkAccept } from "@/lib/ooo/fork-package";
 
 export type ForkVaultModalProps = {
   open: boolean;
@@ -35,6 +37,9 @@ export function ForkVaultModal({
   const [copyScope, setCopyScope] = useState<"to_point" | "head">(hasPoint ? "to_point" : "head");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [licenseKey, setLicenseKey] = useState<string | null>(null);
+  const [isForeign, setIsForeign] = useState(false);
+  const [licenseAccepted, setLicenseAccepted] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -47,7 +52,29 @@ export function ForkVaultModal({
     setCopyScope(hasPoint ? "to_point" : "head");
     setError(null);
     setLoading(false);
-  }, [open, defaultTitle, parentTitle, hasPoint]);
+    setLicenseAccepted(false);
+    setLicenseKey(null);
+    setIsForeign(false);
+
+    void (async () => {
+      try {
+        const res = await fetch(`/api/projects/${parentProjectId}/fork/gate`, {
+          cache: "no-store",
+          credentials: "include",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          license?: string | null;
+          is_foreign?: boolean;
+          license_requires_accept?: boolean;
+        };
+        setLicenseKey(data.license ?? null);
+        setIsForeign(Boolean(data.license_requires_accept || data.is_foreign));
+      } catch {
+        /* optional */
+      }
+    })();
+  }, [open, defaultTitle, parentTitle, hasPoint, parentProjectId]);
 
   const titleError = useMemo(() => {
     if (!title.trim()) return "Vault name is required.";
@@ -55,11 +82,24 @@ export function ForkVaultModal({
     return undefined;
   }, [title]);
 
+  const licenseLabel = useMemo(() => {
+    if (!licenseKey) return null;
+    return DESIGN_LICENSES.find((l) => l.value === licenseKey)?.label ?? licenseKey;
+  }, [licenseKey]);
+
+  const needsLicenseAccept = Boolean(
+    isForeign && licenseRequiresForkAccept(licenseKey)
+  );
+
   if (!open) return null;
 
   async function submit() {
     if (titleError) {
       setError(titleError);
+      return;
+    }
+    if (needsLicenseAccept && !licenseAccepted) {
+      setError("Accept the vault license to fork.");
       return;
     }
     setLoading(true);
@@ -70,6 +110,7 @@ export function ForkVaultModal({
         description: description.trim() || undefined,
         visibility,
         copy_scope: copyScope,
+        license_accepted: needsLicenseAccept ? licenseAccepted : undefined,
       };
       if (copyScope === "to_point") {
         if (atStateId?.trim()) body.at_state_id = atStateId.trim();
@@ -110,13 +151,14 @@ export function ForkVaultModal({
         if (e.target === e.currentTarget && !loading) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[var(--esi-border)] bg-[var(--esi-surface)] shadow-2xl">
-        <div className="border-b border-[var(--esi-border)] p-6">
+      <div className="w-full max-w-lg rounded-2xl border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] shadow-2xl">
+        <div className="border-b border-[var(--esi-border-subtle)] p-6">
           <h2 id="fork-vault-title" className="text-xl font-semibold text-[var(--esi-text)]">
             Fork vault
           </h2>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            Creates your own vault with OOO History copied in. Zip rejoins to the parent later.
+            Creates your own vault with History copied in. Never hollow: Echo-linked tips need Open
+            Exact from Rhino. Zip rejoins to the parent later.
           </p>
         </div>
 
@@ -140,7 +182,7 @@ export function ForkVaultModal({
             </label>
             <textarea
               id="fork-desc"
-              className="w-full rounded-lg border border-[var(--esi-border)] bg-transparent px-3 py-2 text-sm text-[var(--esi-text)]"
+              className="w-full rounded-lg border border-[var(--esi-border-subtle)] bg-transparent px-3 py-2 text-sm text-[var(--esi-text)]"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={350}
@@ -156,7 +198,7 @@ export function ForkVaultModal({
             </label>
             <select
               id="fork-vis"
-              className="w-full rounded-lg border border-[var(--esi-border)] bg-transparent px-3 py-2 text-sm text-[var(--esi-text)]"
+              className="w-full rounded-lg border border-[var(--esi-border-subtle)] bg-transparent px-3 py-2 text-sm text-[var(--esi-text)]"
               value={visibility}
               onChange={(e) =>
                 setVisibility(e.target.value as "private" | "unlisted" | "public")
@@ -179,14 +221,7 @@ export function ForkVaultModal({
                 disabled={loading || !hasPoint}
                 onChange={() => setCopyScope("to_point")}
               />
-              <span>
-                Up to this moment
-                {!hasPoint ? (
-                  <span className="block text-xs text-[var(--esi-text-muted)]">
-                    Scrub the timeline first to fork at a point.
-                  </span>
-                ) : null}
-              </span>
+              <span>Up to selected moment{!hasPoint ? " (select a moment first)" : ""}</span>
             </label>
             <label className="flex cursor-pointer items-start gap-2 text-sm text-[var(--esi-text)]">
               <input
@@ -196,34 +231,36 @@ export function ForkVaultModal({
                 disabled={loading}
                 onChange={() => setCopyScope("head")}
               />
-              <span>Entire vault (all history)</span>
+              <span>Entire vault History</span>
             </label>
           </fieldset>
 
-          {error ? (
-            <p className="text-sm text-red-400" role="alert">
-              {error}
-            </p>
+          {needsLicenseAccept && licenseLabel ? (
+            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-[var(--esi-border-subtle)] bg-[var(--esi-bg)] p-3 text-sm text-[var(--esi-text)]">
+              <input
+                type="checkbox"
+                checked={licenseAccepted}
+                disabled={loading}
+                onChange={(e) => setLicenseAccepted(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                I accept the parent vault license: <strong>{licenseLabel}</strong>. The child vault
+                will show Based on / Continued by credit.
+              </span>
+            </label>
           ) : null}
+
+          {error ? <p className="text-sm text-[var(--esi-error)]">{error}</p> : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--esi-border)] p-6">
-          <button
-            type="button"
-            className="rounded-lg border border-[var(--esi-border)] px-4 py-2 text-sm text-[var(--esi-text-muted)] opacity-60"
-            disabled
-            title="Zip rejoins your fork to the parent later"
-          >
-            Zip
-          </button>
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
-              Cancel
-            </Button>
-            <Button type="button" onClick={() => void submit()} disabled={loading || Boolean(titleError)}>
-              {loading ? "Forking…" : "Fork"}
-            </Button>
-          </div>
+        <div className="flex justify-end gap-2 border-t border-[var(--esi-border-subtle)] p-4">
+          <Button type="button" variant="ghost" disabled={loading} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="button" disabled={loading || Boolean(titleError)} onClick={() => void submit()}>
+            {loading ? "Forking…" : "Fork"}
+          </Button>
         </div>
       </div>
     </div>

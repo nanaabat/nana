@@ -26,6 +26,15 @@ public static class EsiPlatformClient
 
     private static string? _cachedToken;
 
+    /// <summary>
+    /// Cross-process lock so Rhino + Desk + install scripts never rotate the same
+    /// Supabase refresh token concurrently (that yields "Already Used" and hard-locks Connect).
+    /// </summary>
+    private static readonly Mutex RefreshMutex = new(false, @"Local\OooEsiDesktopRefresh");
+
+    /// <summary>Last refresh failure code for diagnostics (OooEsiStatus / Connect messages).</summary>
+    public static string? LastRefreshFailure { get; private set; }
+
     public static string? AppUrl
     {
         get
@@ -119,6 +128,29 @@ public static class EsiPlatformClient
             try
             {
                 var path = MistSetupFilePath();
+                if (File.Exists(path) && new FileInfo(path).Length > 10)
+                    return true;
+            }
+            catch
+            {
+                // ignore
+            }
+            return false;
+        }
+    }
+
+    /// <summary>True when Trace Setup wrote ~/.esi/trace-setup.json or OOO_TRACE=1.</summary>
+    public static bool IsTraceConfigured
+    {
+        get
+        {
+            var v = Environment.GetEnvironmentVariable("OOO_TRACE");
+            if (string.Equals(v, "1", StringComparison.Ordinal)
+                || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
+                return true;
+            try
+            {
+                var path = Path.Combine(ConfigDir(), "trace-setup.json");
                 if (File.Exists(path) && new FileInfo(path).Length > 10)
                     return true;
             }
@@ -244,28 +276,146 @@ public static class EsiPlatformClient
     /// <summary>Renew Supabase JWT using refresh_token stored by Echo Setup.</summary>
     public static async Task<bool> TryRefreshAccessTokenAsync(CancellationToken ct = default)
     {
-        var appUrl = AppUrl;
-        var refresh = RefreshToken;
-        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(refresh))
-            return false;
-
+        var acquired = false;
         try
         {
-            using var http = new HttpClient { BaseAddress = new Uri(NormalizeBaseUrl(appUrl)! + "/") };
-            var resp = await http
-                .PostAsJsonAsync("api/desktop/auth/refresh", new { refresh_token = refresh }, JsonOptions, ct)
-                .ConfigureAwait(false);
-            if (!resp.IsSuccessStatusCode) return false;
+            // Named mutex: serialize refresh across Rhino instances + other Esi desktop tools.
+            acquired = await Task.Run(() =>
+            {
+                try
+                {
+                    return RefreshMutex.WaitOne(TimeSpan.FromSeconds(30));
+                }
+                catch (AbandonedMutexException)
+                {
+                    return true;
+                }
+            }, ct).ConfigureAwait(false);
 
-            var body = await resp.Content.ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct).ConfigureAwait(false);
-            if (body?.Token is null || string.IsNullOrWhiteSpace(body.Token)) return false;
+            if (!acquired)
+            {
+                LastRefreshFailure = "refresh_lock_timeout";
+                return false;
+            }
 
-            PersistTokens(body.Token, body.RefreshToken ?? refresh);
-            return true;
+            // Re-read disk inside the lock: another process may have already rotated tokens.
+            var cfg = TryLoadConfig();
+            var appUrl = NormalizeBaseUrl(cfg?.AppUrl)
+                         ?? NormalizeBaseUrl(Environment.GetEnvironmentVariable("ESI_APP_URL")
+                                             ?? Environment.GetEnvironmentVariable("OOO_ESI_URL"));
+            var refresh = string.IsNullOrWhiteSpace(cfg?.RefreshToken) ? null : cfg!.RefreshToken!.Trim();
+            var accessOnDisk = string.IsNullOrWhiteSpace(cfg?.AccessToken) ? null : cfg!.AccessToken!.Trim();
+
+            if (!string.IsNullOrWhiteSpace(accessOnDisk)
+                && !TokenExpiresWithin(accessOnDisk, TimeSpan.FromMinutes(10)))
+            {
+                AccessToken = accessOnDisk;
+                LastRefreshFailure = null;
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(refresh))
+            {
+                LastRefreshFailure = "missing_refresh_token";
+                return false;
+            }
+
+            try
+            {
+                using var http = new HttpClient { BaseAddress = new Uri(appUrl.TrimEnd('/') + "/") };
+                var resp = await http
+                    .PostAsJsonAsync("api/desktop/auth/refresh", new { refresh_token = refresh }, JsonOptions, ct)
+                    .ConfigureAwait(false);
+                if (resp.IsSuccessStatusCode)
+                {
+                    var body = await resp.Content.ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
+                        .ConfigureAwait(false);
+                    if (body?.Token is null || string.IsNullOrWhiteSpace(body.Token))
+                    {
+                        LastRefreshFailure = "refresh_empty_token";
+                        return false;
+                    }
+
+                    PersistTokens(body.Token, body.RefreshToken ?? refresh);
+                    LastRefreshFailure = null;
+                    return true;
+                }
+
+                var errBody = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                var alreadyUsed = errBody.IndexOf("Already Used", StringComparison.OrdinalIgnoreCase) >= 0
+                                  || errBody.IndexOf("Invalid Refresh Token", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (alreadyUsed)
+                {
+                    // Winner of the race should have written new tokens; adopt them if present.
+                    await Task.Delay(250, ct).ConfigureAwait(false);
+                    var again = TryLoadConfig();
+                    var newAccess = string.IsNullOrWhiteSpace(again?.AccessToken)
+                        ? null
+                        : again!.AccessToken!.Trim();
+                    var newRefresh = string.IsNullOrWhiteSpace(again?.RefreshToken)
+                        ? null
+                        : again!.RefreshToken!.Trim();
+                    if (!string.IsNullOrWhiteSpace(newAccess)
+                        && !string.Equals(newAccess, accessOnDisk, StringComparison.Ordinal)
+                        && !TokenExpiresWithin(newAccess, TimeSpan.FromMinutes(2)))
+                    {
+                        AccessToken = newAccess;
+                        LastRefreshFailure = null;
+                        return true;
+                    }
+
+                    // Refresh was consumed but nothing useful landed on disk (or loser lost the write).
+                    if (!string.IsNullOrWhiteSpace(newRefresh)
+                        && !string.Equals(newRefresh, refresh, StringComparison.Ordinal))
+                    {
+                        // Disk has a different refresh token: retry once with that.
+                        using var http2 = new HttpClient { BaseAddress = new Uri(appUrl.TrimEnd('/') + "/") };
+                        var resp2 = await http2
+                            .PostAsJsonAsync(
+                                "api/desktop/auth/refresh",
+                                new { refresh_token = newRefresh },
+                                JsonOptions,
+                                ct)
+                            .ConfigureAwait(false);
+                        if (resp2.IsSuccessStatusCode)
+                        {
+                            var body2 = await resp2.Content
+                                .ReadFromJsonAsync<RefreshResponse>(JsonOptions, ct)
+                                .ConfigureAwait(false);
+                            if (body2?.Token is not null && !string.IsNullOrWhiteSpace(body2.Token))
+                            {
+                                PersistTokens(body2.Token, body2.RefreshToken ?? newRefresh);
+                                LastRefreshFailure = null;
+                                return true;
+                            }
+                        }
+                    }
+
+                    LastRefreshFailure = "refresh_token_already_used";
+                    return false;
+                }
+
+                LastRefreshFailure = $"refresh_http_{(int)resp.StatusCode}";
+                return false;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                LastRefreshFailure = "refresh_network";
+                return false;
+            }
         }
-        catch
+        finally
         {
-            return false;
+            if (acquired)
+            {
+                try { RefreshMutex.ReleaseMutex(); }
+                catch { /* ignore */ }
+            }
         }
     }
 
@@ -385,6 +535,42 @@ public static class EsiPlatformClient
 
         [JsonPropertyName("child_vault_id")]
         public string? ChildVaultId { get; set; }
+
+        [JsonPropertyName("open_exact_ready")]
+        public bool OpenExactReady { get; set; }
+    }
+
+    public sealed class ForkHostPackagePayload
+    {
+        [JsonPropertyName("host_tool")]
+        public string HostTool { get; set; } = "rhino";
+
+        [JsonPropertyName("tip_record_id")]
+        public string TipRecordId { get; set; } = "";
+
+        [JsonPropertyName("tip_artifact")]
+        public ForkTipArtifactPayload TipArtifact { get; set; } = new();
+
+        [JsonPropertyName("history_record_ids")]
+        public string[]? HistoryRecordIds { get; set; }
+
+        [JsonPropertyName("geometry_pool_hashes")]
+        public string[]? GeometryPoolHashes { get; set; }
+
+        [JsonPropertyName("parent_vault_id")]
+        public string? ParentVaultId { get; set; }
+    }
+
+    public sealed class ForkTipArtifactPayload
+    {
+        [JsonPropertyName("content_type")]
+        public string ContentType { get; set; } = "application/x-rhino-3dm";
+
+        [JsonPropertyName("content_hash")]
+        public string ContentHash { get; set; } = "";
+
+        [JsonPropertyName("byte_length")]
+        public long? ByteLength { get; set; }
     }
 
     /// <summary>Fork an Esi vault with OOO History copied (optional cutoff via at_event_id).</summary>
@@ -396,12 +582,15 @@ public static class EsiPlatformClient
         string copyScope = "head",
         string? atEventId = null,
         string? atStateId = null,
+        bool licenseAccepted = false,
+        ForkHostPackagePayload? hostPackage = null,
+        string? childVaultId = null,
         CancellationToken ct = default)
     {
         if (!IsConfigured || string.IsNullOrWhiteSpace(AccessToken))
-            return new ForkProjectResponse { Error = "Esi sign-in required — open Echo Setup." };
+            return new ForkProjectResponse { Error = "Esi sign-in required - open Echo Setup." };
         if (string.IsNullOrWhiteSpace(parentEsiProjectId))
-            return new ForkProjectResponse { Error = "No Esi project linked — run OooConnect / OooEsiStatus." };
+            return new ForkProjectResponse { Error = "No Esi project linked - run OooConnect / OooEsiStatus." };
 
         using var http = CreateAuthedHttp(AppUrl!, AccessToken!);
         var body = new Dictionary<string, object?>
@@ -413,6 +602,9 @@ public static class EsiPlatformClient
         };
         if (!string.IsNullOrWhiteSpace(atEventId)) body["at_event_id"] = atEventId;
         if (!string.IsNullOrWhiteSpace(atStateId)) body["at_state_id"] = atStateId;
+        if (licenseAccepted) body["license_accepted"] = true;
+        if (!string.IsNullOrWhiteSpace(childVaultId)) body["child_vault_id"] = childVaultId;
+        if (hostPackage is not null) body["host_package"] = hostPackage;
 
         var resp = await http
             .PostAsJsonAsync($"api/projects/{parentEsiProjectId}/fork", body, JsonOptions, ct)
@@ -430,9 +622,9 @@ public static class EsiPlatformClient
         if (parsed?.Project is { Id: { Length: > 0 } } project)
         {
             var vaultId = parsed.Fork?.ChildVaultId;
+            if (string.IsNullOrWhiteSpace(vaultId)) vaultId = childVaultId;
             if (string.IsNullOrWhiteSpace(vaultId)) vaultId = project.Id;
             RememberVaultLink(vaultId, project.Id, $"{AppUrl!.TrimEnd('/')}/projects/{project.Id}");
-            // Also bind vault_id == project id for chronicle identity.
             RememberVaultLink(project.Id, project.Id, $"{AppUrl!.TrimEnd('/')}/projects/{project.Id}");
         }
 
@@ -1116,13 +1308,28 @@ public static class EsiPlatformClient
 
             if (sessionResult.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
+                var echoUrl = appUrl.TrimEnd('/') + "/echo";
+                var msg = LastRefreshFailure switch
+                {
+                    "missing_refresh_token" =>
+                        "Esi auth missing refreshToken in ~/.esi/config.json. "
+                        + "Open Esi -> Echo, download Echo Setup while signed in, and double-click it ("
+                        + echoUrl + "). Geometry stays in the file.",
+                    "refresh_token_already_used" =>
+                        "Esi refresh token was already used (another Esi client rotated it). "
+                        + "Open Esi -> Echo, download Echo Setup once, and double-click it ("
+                        + echoUrl + "). Then OooConnect resumes History on this .3dm.",
+                    "refresh_network" or "refresh_lock_timeout" =>
+                        "Could not renew Esi sign-in (network). Geometry stays; retry OooConnect when online.",
+                    _ =>
+                        "Esi session expired. Open Esi -> Echo, download Echo Setup again, and double-click it ("
+                        + echoUrl + "). Geometry stays; OooConnect resumes History after re-auth.",
+                };
                 return new ConnectGateResult
                 {
                     Ok = false,
                     AccessDenied = true,
-                    Message =
-                        "Esi session expired — open Esi → Echo, download Echo Setup again, and double-click it "
-                        + "(or sign in at " + appUrl.TrimEnd('/') + "/echo).",
+                    Message = msg,
                 };
             }
 
@@ -1262,6 +1469,43 @@ public static class EsiPlatformClient
             catch
             {
                 // analytics must not break modeling
+            }
+        });
+    }
+
+    /// <summary>
+    /// Page ESI team (Ops todo + email) when Core is down/up. Deduped server-side.
+    /// Works while Core is down as long as Esi web + JWT are reachable.
+    /// </summary>
+    public static void ReportCoreHealthFireAndForget(string status, string endpoint, string? detail = null)
+    {
+        if (!IsConfigured) return;
+        var token = AccessToken;
+        if (string.IsNullOrWhiteSpace(token)) return;
+        var appUrl = AppUrl;
+        if (string.IsNullOrWhiteSpace(appUrl) || string.IsNullOrWhiteSpace(endpoint)) return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var http = CreateAuthedHttp(appUrl!, token!);
+                var body = new Dictionary<string, object?>
+                {
+                    ["status"] = status,
+                    ["endpoint"] = endpoint.TrimEnd('/'),
+                    ["detail"] = detail,
+                    ["connector"] = "rhino",
+                };
+                var resp = await http
+                    .PostAsJsonAsync("api/ooo/core-health/report", body, JsonOptions)
+                    .ConfigureAwait(false);
+                // Best-effort; 4xx on unknown endpoint is fine (local Core).
+                _ = resp;
+            }
+            catch
+            {
+                // team alert must not break modeling
             }
         });
     }

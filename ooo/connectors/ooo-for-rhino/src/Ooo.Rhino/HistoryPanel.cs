@@ -128,6 +128,36 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _newExplore = new() { Text = "New explore", ToolTip = "ORWD 2A — branch from main Now (OooNewExplore)." };
     private readonly Button _returnToMain = new() { Text = "Return to main", ToolTip = "Exit explore — restore main latest (OooReturnToMain)." };
     private readonly Button _refreshSuggest = new() { Text = "CAD next moves", ToolTip = "ORWD 2E — preview-only suggestions from Echo patterns." };
+    private readonly Button _seal = new()
+    {
+        Text = "Seal",
+        ToolTip = "Name this moment (milestone). Capture keeps running. Command: OooSeal.",
+    };
+    private readonly TextBox _sealName = new()
+    {
+        PlaceholderText = "Seal name…",
+        Width = 140,
+        ToolTip = "Short name for the tip or selected History row.",
+    };
+    private readonly Button _compare = new()
+    {
+        Text = "Compare",
+        ToolTip =
+            "Looking vs Working on this sheet (one viewport). "
+            + "Click rows to Look; Working tip is held. OooCompare.",
+    };
+    private readonly Button _compareWorking = new()
+    {
+        Text = "Back to Working",
+        ToolTip = "Show the Working tip in this viewport (Compare stays on).",
+        Visible = false,
+    };
+    private readonly Label _compareRoles = new()
+    {
+        Text = "",
+        Visible = false,
+        Font = SystemFonts.Bold(),
+    };
     private readonly DropDown _hostModel = new() { ToolTip = "OOO model — Echo / ORWD / Mist / Inum / combos." };
     private readonly Label _hostModelLabel = new() { Text = "OOO model:" };
     private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
@@ -167,9 +197,10 @@ public class HistoryPanel : Panel, IPanel
         _hint = new Label
         {
             Text = OooRhinoFeature.LandEnabled
-                ? "Land restores position (1B), color/material (1C), and shape (1D). Click a row to preview. "
-                  + "Editing the past on any line (main, child, grandchild…): stay on parent, branch+merge, or explore."
-                : "MVP 1A — view the story as you work. Land (1B–1D) ships with OOO_MVP1B=1.",
+                ? "This sheet’s story. Click a row to preview. Seal names a tip. "
+                  + "Compare = Looking vs Working in this viewport (labels below). "
+                  + "Editing the past: stay, explore, or merge back (Zip)."
+                : "This sheet’s story as you work. Land (travel) ships with OOO_MVP1B=1. Seal still names moments.",
             TextColor = Colors.Gray,
         };
 
@@ -221,6 +252,9 @@ public class HistoryPanel : Panel, IPanel
         _landSaved.Click += (_, _) => LandAtSavedSync();
         _fork.Click += (_, _) => ForkSelected();
         _zip.Click += (_, _) => OnMergeBranch();
+        _seal.Click += (_, _) => OnSeal();
+        _compare.Click += (_, _) => OnCompareToggle();
+        _compareWorking.Click += (_, _) => OnCompareBackToWorking();
 
         _grid.SelectionChanged += (_, _) => OnRowSelected();
         _grid.CellDoubleClick += (_, _) => LandSelected(force: true);
@@ -313,7 +347,7 @@ public class HistoryPanel : Panel, IPanel
 
             Spacing = 8,
 
-            Items = { _refresh, _fork, _zip },
+            Items = { _refresh, _sealName, _seal, _compare, _compareWorking, _fork, _zip },
 
         };
 
@@ -339,8 +373,9 @@ public class HistoryPanel : Panel, IPanel
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Items =
             {
-                new Label { Text = "OOO History", Font = SystemFonts.Bold() },
+                new Label { Text = "OOO History · Sheet", Font = SystemFonts.Bold() },
                 _hint,
+                _compareRoles,
                 _status,
                 hostModelRow,
                 branchRow,
@@ -395,7 +430,237 @@ public class HistoryPanel : Panel, IPanel
             return;
         }
 
+        if (session.CompareActive)
+        {
+            session.CompareLookingRecordId = row.RecordId;
+            session.CompareLookingLabel = row.Label;
+            ApplyLand(row.RecordId, row.Label, force: true, previewOnly: true);
+            UpdateCompareChrome(session);
+            return;
+        }
+
         ApplyLand(row.RecordId, row.Label, force: true, previewOnly: true);
+    }
+
+    private void OnSeal()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (doc is null || plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.IsNullOrEmpty(session.ProjectId))
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        string? recordId = null;
+        string? defaultLabel = null;
+        if (_grid.SelectedItem is HistoryRow row)
+        {
+            recordId = row.RecordId;
+            defaultLabel = row.Label;
+        }
+        else
+        {
+            recordId = session.ViewingRecordId ?? session.LandedRecordId ?? session.TimelineHead;
+            defaultLabel = session.LandedRecordLabel;
+        }
+
+        if (string.IsNullOrEmpty(recordId))
+        {
+            _status.Text = "Nothing to seal — select a History row or wait for a tip.";
+            return;
+        }
+
+        var typed = (_sealName.Text ?? "").Trim();
+        var existing = SealStore.NameFor(session.ProjectId!, recordId);
+        var name = typed.Length > 0
+            ? typed
+            : (existing ?? StripHistoryPrefixes(defaultLabel) ?? "Sealed tip");
+
+        var entry = SealStore.Upsert(session.ProjectId!, session.TimelineId, recordId, name);
+        if (entry is null)
+        {
+            _status.Text = "Seal name cannot be empty.";
+            return;
+        }
+
+        EsiPlatformClient.SyncMomentFireAndForget(
+            session.ProjectId!,
+            recordId,
+            session.TimelineId,
+            $"[seal] {entry.Name}",
+            session.Actor,
+            "OooSeal",
+            BranchService.DisplayLabel(session.ProjectId!, session.TimelineId));
+
+        _sealName.Text = "";
+        _status.Text = $"Sealed \"{entry.Name}\" on this sheet.";
+        EsiPlatformClient.EmitFireAndForget("echo.seal", new Dictionary<string, object>
+        {
+            ["record_id"] = recordId,
+            ["name"] = entry.Name,
+        });
+        RefreshHistory();
+    }
+
+    private void OnCompareToggle()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (session.CompareActive)
+            EndCompareInternal(doc, session, restoreWorking: true);
+        else
+            BeginCompareInternal(doc, session);
+    }
+
+    private void OnCompareBackToWorking()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        var plugin = OooRhinoPlugin.Instance;
+        if (doc is null || plugin.Client is null) return;
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (!session.CompareActive || string.IsNullOrEmpty(session.CompareWorkingRecordId))
+        {
+            _status.Text = "Compare is off: nothing to return to.";
+            return;
+        }
+
+        ApplyLand(
+            session.CompareWorkingRecordId!,
+            session.CompareWorkingLabel ?? "Working",
+            force: true,
+            previewOnly: true);
+        session.CompareLookingRecordId = session.CompareWorkingRecordId;
+        session.CompareLookingLabel = session.CompareWorkingLabel;
+        UpdateCompareChrome(session);
+        _status.Text =
+            $"Looking = Working · {session.CompareWorkingLabel ?? "tip"} (read-only view matches tip).";
+    }
+
+    internal void BeginCompareFromHost()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+        BeginCompareInternal(doc, DocumentSession.ForDocument(_docSerial));
+    }
+
+    internal void EndCompareFromHost(bool restoreWorking)
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+        EndCompareInternal(doc, DocumentSession.ForDocument(_docSerial), restoreWorking);
+    }
+
+    private void BeginCompareInternal(RhinoDoc doc, DocumentSession session)
+    {
+        if (!OooRhinoFeature.LandEnabled)
+        {
+            _status.Text = "Compare needs Land (timeline travel).";
+            return;
+        }
+
+        if (string.IsNullOrEmpty(session.ProjectId))
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var workingId = session.TimelineHead
+                        ?? session.LandedRecordId
+                        ?? session.ViewingRecordId;
+        if (string.IsNullOrEmpty(workingId))
+        {
+            _status.Text = "No Working tip yet: model a bit, then Compare.";
+            return;
+        }
+
+        session.CompareActive = true;
+        session.CompareWorkingRecordId = workingId;
+        session.CompareWorkingLabel = session.LandedRecordLabel
+                                      ?? (string.Equals(workingId, session.TimelineHead, StringComparison.Ordinal)
+                                          ? "latest tip"
+                                          : workingId);
+        session.CompareLookingRecordId = workingId;
+        session.CompareLookingLabel = session.CompareWorkingLabel;
+
+        // Start Looking = Working so the viewport and labels agree.
+        ApplyLand(workingId!, session.CompareWorkingLabel!, force: true, previewOnly: true);
+        UpdateCompareChrome(session);
+        EsiPlatformClient.EmitFireAndForget("echo.compare.on");
+        _status.Text =
+            $"Compare on. Looking and Working both start at: {session.CompareWorkingLabel}. "
+            + "Click a History row to Look (Working tip stays held).";
+    }
+
+    private void EndCompareInternal(RhinoDoc doc, DocumentSession session, bool restoreWorking)
+    {
+        var workingId = session.CompareWorkingRecordId;
+        var workingLabel = session.CompareWorkingLabel ?? "Working";
+        session.CompareActive = false;
+        session.CompareLookingRecordId = null;
+        session.CompareLookingLabel = null;
+        session.CompareWorkingRecordId = null;
+        session.CompareWorkingLabel = null;
+        UpdateCompareChrome(session);
+
+        if (restoreWorking && !string.IsNullOrEmpty(workingId) && OooRhinoFeature.LandEnabled)
+        {
+            ApplyLand(workingId!, workingLabel, force: true, previewOnly: false);
+        }
+
+        EsiPlatformClient.EmitFireAndForget("echo.compare.off");
+        _status.Text = "Compare off. Viewport is Working.";
+        RefreshHistory();
+    }
+
+    private void UpdateCompareChrome(DocumentSession session)
+    {
+        _compare.Text = session.CompareActive ? "Close compare" : "Compare";
+        _compareWorking.Visible = session.CompareActive;
+        _compareRoles.Visible = session.CompareActive;
+        if (!session.CompareActive)
+        {
+            _compareRoles.Text = "";
+            return;
+        }
+
+        var looking = session.CompareLookingLabel ?? "(none)";
+        var working = session.CompareWorkingLabel ?? "(none)";
+        var same = string.Equals(
+            session.CompareLookingRecordId,
+            session.CompareWorkingRecordId,
+            StringComparison.Ordinal);
+        _compareRoles.Text = same
+            ? $"Looking: {looking}  ·  Working: {working}  (same tip)"
+            : $"Looking: {looking}  ·  Working: {working}  (Working tip held)";
+        _status.Text = same
+            ? $"Compare · Looking = Working: {looking}"
+            : $"Compare · Looking: {looking}  ·  Working tip held: {working}";
+    }
+
+    private static string? StripHistoryPrefixes(string? label)
+    {
+        if (string.IsNullOrWhiteSpace(label)) return null;
+        var s = label.Trim();
+        foreach (var prefix in new[] { "[saved] ", "[fork] ", "[branch start] ", "[seal] " })
+        {
+            if (s.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                s = s.Substring(prefix.Length).Trim();
+        }
+        // "Name · rest" from seal formatting
+        var sep = s.IndexOf(" · ", StringComparison.Ordinal);
+        if (sep > 0 && s.StartsWith("◆", StringComparison.Ordinal))
+            return s.Substring(1, sep - 1).Trim();
+        return s;
     }
 
     private void LandSelected(bool force)
@@ -1133,16 +1398,64 @@ public class HistoryPanel : Panel, IPanel
             }
         }
 
-        _status.Text = "Forking vault on Esi…";
+        _status.Text = "Packaging tip for Open Exact (never hollow)…";
         try
         {
+            var tipRecordId = copyScope == "to_point" && !string.IsNullOrEmpty(selectedRecordId)
+                ? selectedRecordId!
+                : (session.TimelineHead ?? session.LandedRecordId ?? selectedRecordId);
+            if (string.IsNullOrEmpty(tipRecordId))
+            {
+                _status.Text = "No tip to package. Model a bit, then Fork.";
+                return;
+            }
+
+            var plugin = OooRhinoPlugin.Instance;
+            if (plugin.Client is null)
+            {
+                _status.Text = "OOO Core client missing. Run OooConnect.";
+                return;
+            }
+
+            var prepared = ForkPackageService.PrepareOpenExactFork(
+                doc,
+                plugin.Client,
+                session,
+                tipRecordId!,
+                tipCutoffInclusive: tipRecordId);
+            if (!prepared.Ok || prepared.Package is null)
+            {
+                _status.Text = $"Fork failed: {prepared.Error ?? "could not package tip"}";
+                return;
+            }
+
+            var pkg = prepared.Package;
+            _status.Text = "Forking vault on Esi…";
+
+            var hostPackage = new EsiPlatformClient.ForkHostPackagePayload
+            {
+                HostTool = "rhino",
+                TipRecordId = pkg.TipRecordId,
+                ParentVaultId = pkg.ParentVaultId,
+                HistoryRecordIds = pkg.HistoryRecordIds.ToArray(),
+                GeometryPoolHashes = pkg.PoolHashes.ToArray(),
+                TipArtifact = new EsiPlatformClient.ForkTipArtifactPayload
+                {
+                    ContentType = "application/x-rhino-3dm",
+                    ContentHash = pkg.TipArtifactHash,
+                    ByteLength = pkg.TipByteLength,
+                },
+            };
+
             var result = EsiPlatformClient.ForkProjectAsync(
                     esiProjectId!,
                     title,
                     description: null,
                     visibility: vis,
                     copyScope: copyScope,
-                    atEventId: copyScope == "to_point" ? selectedRecordId : null)
+                    atEventId: copyScope == "to_point" ? selectedRecordId : null,
+                    hostPackage: hostPackage,
+                    childVaultId: pkg.ChildVaultId)
                 .GetAwaiter().GetResult();
 
             if (result?.Error is { Length: > 0 } err || result?.Project is null)
@@ -1153,25 +1466,28 @@ public class HistoryPanel : Panel, IPanel
 
             var newProjectId = result.Project.Id;
             var newVaultId = result.Fork?.ChildVaultId;
+            if (string.IsNullOrWhiteSpace(newVaultId)) newVaultId = pkg.ChildVaultId;
             if (string.IsNullOrWhiteSpace(newVaultId)) newVaultId = newProjectId;
 
-            // Rebind this document to the forked vault so History continues on the copy.
+            // Open Exact: rebind to child Core vault (already cloned) and Land tip.
             var connect = ConnectService.Connect(
                 doc,
                 projectIdOverride: newVaultId,
                 projectNameForCreate: result.Project.Title,
                 quiet: false);
-            session = DocumentSession.ForDocument(_docSerial);
             session.EsiProjectId = newProjectId;
+
+            if (connect == Result.Success)
+            {
+                ApplyLand(pkg.TipRecordId, "fork tip", force: true, previewOnly: false);
+            }
 
             var copied = result.Fork;
             _status.Text = connect == Result.Success
-                ? $"Forked → {result.Project.Title} ({copied?.EventsCopied ?? 0} events, {copied?.MomentsCopied ?? 0} moments). History reloaded."
+                ? $"Forked Open Exact → {result.Project.Title} ({copied?.EventsCopied ?? 0} events, {copied?.MomentsCopied ?? 0} moments)."
                 : $"Fork created on Esi ({newProjectId}) but reconnect failed — run OooConnect to {newVaultId}.";
-
             RhinoApp.WriteLine(
-                $"OOO: forked Esi vault {esiProjectId} → {newProjectId}. "
-                + "Write .ooo/config.json vault.id to the new project id for other machines.");
+                $"OOO: forked Esi vault {esiProjectId} → {newProjectId}, Core {pkg.ParentVaultId} → {newVaultId}.");
             RefreshHistory();
         }
         catch (Exception ex)
@@ -1217,7 +1533,9 @@ public class HistoryPanel : Panel, IPanel
 
 
 
-        _status.Text = FormatLandStatus(label, result, recordId);
+        _status.Text = session.CompareActive
+            ? FormatCompareStatus(session, label)
+            : FormatLandStatus(label, result, recordId);
 
         if (force)
 
@@ -1234,6 +1552,24 @@ public class HistoryPanel : Panel, IPanel
     }
 
 
+
+    private static string FormatCompareStatus(DocumentSession session, string lookingLabel)
+    {
+        var working = session.CompareWorkingLabel ?? "tip";
+        var same = string.Equals(
+            session.CompareLookingRecordId,
+            session.CompareWorkingRecordId,
+            StringComparison.Ordinal);
+        return same
+            ? $"Compare · Looking = Working: {lookingLabel}"
+            : $"Compare · Looking: {lookingLabel}  ·  Working tip held: {working}";
+    }
+
+    private static string TruncateStatus(string text, int max = 160)
+    {
+        if (string.IsNullOrEmpty(text) || text.Length <= max) return text;
+        return text.Substring(0, max - 1) + "…";
+    }
 
     private static string FormatLandStatus(string label, LandService.LandResult result, string recordId)
 
@@ -1290,19 +1626,22 @@ public class HistoryPanel : Panel, IPanel
         _ = SyncHostModelFromAccountAsync(force: true);
 
         if (plugin.Client is null || string.IsNullOrEmpty(session.ProjectId))
-
         {
-
-            _status.Text = "Not connected — run OooConnect";
-
+            _status.Text = "Not connected - run OooConnect";
             _grid.DataStore = Array.Empty<HistoryRow>();
             _suggestGrid.DataStore = Array.Empty<SuggestRow>();
-
             _land.Enabled = false;
             RefreshHostModelDropDown();
-
             return;
+        }
 
+        if (session.AccessPaused)
+        {
+            // Quiet status only. Team is paged for Core-down separately; do not alarm the user.
+            _status.Text = "Sync paused";
+            _land.Enabled = false;
+            RefreshHostModelDropDown();
+            return;
         }
 
 
@@ -1351,13 +1690,16 @@ public class HistoryPanel : Panel, IPanel
                       ? $" ({history.Entries.Length} records, +{BranchHistory.BranchOnlyCount(history, session.TimelineId, branchEntry?.ForkRecordId)} on line)"
                       : "");
 
-            _status.Text = $"Project {session.ProjectId} — head: {history.TimelineHead ?? "—"}"
+            _status.Text = $"Sheet {session.ProjectId} — head: {history.TimelineHead ?? "—"}"
                 + branchNote
                 + savedNote
-                + (viewing is not null
-                    ? atLatest ? " — viewing: latest" : $" — preview: {viewing}"
-                    : " — select a row to preview")
+                + (session.CompareActive
+                    ? ""
+                    : (viewing is not null
+                        ? atLatest ? " — viewing: latest" : $" — preview: {viewing}"
+                        : " — select a row to preview"))
                 + " · " + MistCollabService.FormatLiveStatus(session);
+            UpdateCompareChrome(session);
             if (!_analyticsPanelOpened)
             {
                 _analyticsPanelOpened = true;
@@ -1390,6 +1732,10 @@ public class HistoryPanel : Panel, IPanel
                 if (!string.IsNullOrEmpty(forkRecordId)
                     && string.Equals(e.RecordId, forkRecordId, StringComparison.Ordinal))
                     label = "[fork] " + label;
+
+                var sealName = SealStore.NameFor(session.ProjectId!, e.RecordId);
+                if (!string.IsNullOrEmpty(sealName))
+                    label = $"◆ {sealName} · {label}";
 
                 return new HistoryRow
                 {
@@ -1727,6 +2073,36 @@ internal static class HistoryPanelHost
     {
         foreach (var p in Panels.ToList())
             p.RefreshHostModelUiOnly();
+    }
+
+    public static void BeginCompare(RhinoDoc doc)
+    {
+        foreach (var p in Panels.ToList())
+            p.BeginCompareFromHost();
+        if (Panels.Count == 0)
+        {
+            var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+            session.CompareActive = true;
+            session.CompareWorkingRecordId = session.TimelineHead ?? session.LandedRecordId;
+            session.CompareWorkingLabel = session.LandedRecordLabel ?? "latest tip";
+            session.CompareLookingRecordId = session.CompareWorkingRecordId;
+            session.CompareLookingLabel = session.CompareWorkingLabel;
+        }
+    }
+
+    public static void EndCompare(RhinoDoc doc)
+    {
+        foreach (var p in Panels.ToList())
+            p.EndCompareFromHost(restoreWorking: true);
+        if (Panels.Count == 0)
+        {
+            var session = DocumentSession.ForDocument(doc.RuntimeSerialNumber);
+            session.CompareActive = false;
+            session.CompareWorkingRecordId = null;
+            session.CompareWorkingLabel = null;
+            session.CompareLookingRecordId = null;
+            session.CompareLookingLabel = null;
+        }
     }
 
 }

@@ -1,6 +1,6 @@
-# OOO host models - Echo / ORWD / Mist / Inum + combos
+# OOO host models - Echo / ORWD / Mist / Inum / Trace + combos
 
-OOO models switcher: search, versioned labels, Solo / Pair / Trio / All.
+OOO models switcher: search, versioned labels, Solo / Pair / Trio / Quartet / All.
 
 **Account sync across Web / Desk / Rhino:** **implemented (v1)** — architecture in [ooo-host-model-sync-plan.md](ooo-host-model-sync-plan.md). Account-global preference in `user_preferences.preferences.ooo_host_model_id`.
 
@@ -9,19 +9,20 @@ OOO models switcher: search, versioned labels, Solo / Pair / Trio / All.
 | Track | Example | When to bump |
 |-------|---------|----------------|
 | **OOO protocol / Core** | `1.0.0-mvp`, `OOO-ECHO-r1` | Engine wire, geometry, deploy pin |
-| **Product model** | `Echo 1.5`, `ORWD 0.1` | Better training / product behavior |
+| **Product model** | `Echo 1.5`, `ORWD 0.1`, `Trace 0.1` | Better training / product behavior |
 
-Bump `PRODUCT_MODEL_VERSIONS` in `new/esi/lib/ooo/product-model-versions.ts` when a better Echo/ORWD/Mist/Inum model ships. Combos recompute labels automatically (`Echo 1.5 + ORWD 0.1`).
+Bump `PRODUCT_MODEL_VERSIONS` in `new/esi/lib/ooo/product-model-versions.ts` when a better Echo/ORWD/Mist/Inum/Trace model ships. Combos recompute labels automatically (`Echo 1.5 + Trace 0.1`).
 
 **Corpus:** never train on Core mesh/pool blobs - chronicle + descriptors + outcomes only.
 
-## Combinations (15)
+## Combinations (31)
 
-All non-empty subsets of `{echo, orwd, mist, inum}`:
+All non-empty subsets of `{echo, orwd, mist, inum, trace}`:
 
-- 4 Solo
-- 6 Pair
-- 4 Trio
+- 5 Solo
+- 10 Pair
+- 10 Trio
+- 5 Quartet
 - 1 All (`id: all`, usage caps)
 
 Locked / not-yet-entitled models still appear in every picker (web, Desk, Rhino) as **Locked** and are not selectable. Switching only among entitled models. Capabilities always come from the **active entitled** model. `PUT` to an unavailable model returns **403**.
@@ -62,12 +63,12 @@ Operational API calls (suggest, brief, …) still send `x-ooo-host-model` from t
 
 ## Setup vs switcher
 
-- **Setup** (Echo / Mist / Orwrd / OOO) writes local product enablement on this PC.
+- **Setup** (Echo / Mist / Orwrd / Trace / OOO) writes local product enablement on this PC.
 - **Switcher** picks the active combo among `entitled ∩ locally_enabled`.
 - See [ooo-setup-architecture.md](ooo-setup-architecture.md).
 
 CAD clients send `x-ooo-local-products: echo,mist` on session fetch so the switcher hides models that are not installed locally.
 
-## ORWD / Mist vs Echo setup
+## ORWD / Mist / Trace vs Echo setup
 
-Echo is **recommended** for warm chronicle memory, not required for Orwrd or Mist. Solo Orwrd = cold-start suggest. Solo Mist = canvas collab without History/Land until Echo is added.
+Echo is **recommended** for warm chronicle memory, not required for Orwrd, Mist, or Trace. Solo Orwrd = cold-start suggest. Solo Mist = canvas collab without History/Land until Echo is added. Solo Trace = underlays from pool/tip refs; Moments and Seals as Looking sources need Echo.

@@ -9,6 +9,7 @@ import { VaultConnectBanner } from "@/components/projects/VaultConnectBanner";
 import { VaultQuickSetup } from "@/components/projects/VaultQuickSetup";
 import { VaultLinkStrip } from "@/components/projects/VaultLinkStrip";
 import { VaultAccessControls } from "@/components/projects/VaultAccessControls";
+import { ForkCreditLine } from "@/components/projects/ForkCreditLine";
 import type { ProjectWithMeta } from "@/types/project";
 
 export default function ProjectPage() {
@@ -140,6 +141,15 @@ export default function ProjectPage() {
           <h1 className="text-xl font-semibold text-[var(--esi-text)]">{project.title}</h1>
           {project.description && (
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">{project.description}</p>
+          )}
+          {(project.fork_parent_id || project.fork_credit) && (
+            <div className="mt-2">
+              <ForkCreditLine
+                credit={project.fork_credit}
+                forkParentId={project.fork_parent_id}
+                licenseKey={project.license}
+              />
+            </div>
           )}
           <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
             Created {new Date(project.created_at).toLocaleDateString()}

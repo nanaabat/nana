@@ -149,6 +149,30 @@ export async function getOpsTodoById(id: string): Promise<OpsTodoRow | null> {
   return mapRow(data as Record<string, unknown>);
 }
 
+export async function findOpenOpsTodoBySourceRef(
+  sourceRef: string,
+): Promise<OpsTodoRow | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const ref = sourceRef.trim();
+  if (!ref) return null;
+
+  const { data, error } = await admin
+    .from("esi_ops_todos")
+    .select("*")
+    .eq("source_ref", ref)
+    .in("status", ["todo", "doing"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[ops-todos] findOpenBySourceRef", error.message);
+    return null;
+  }
+  return data ? mapRow(data as Record<string, unknown>) : null;
+}
+
 export async function createOpsTodo(input: {
   title: string;
   category: OpsTodoCategory;

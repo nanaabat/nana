@@ -10,6 +10,11 @@ export type ForkCopyInput = {
   copyScope: ForkCopyScope;
   atStateId?: string | null;
   atEventId?: string | null;
+  /**
+   * OOO Core vault id for the child (Rhino Open Exact).
+   * Defaults to childProjectId (Esi id) when omitted.
+   */
+  childVaultId?: string | null;
 };
 
 export type ForkCopyResult = {
@@ -380,7 +385,7 @@ export async function copyProjectMemoryForFork(
     if (insertEventsErr) throw new Error(insertEventsErr.message);
   }
 
-  // Vault link + moments: child vault_id = child project id (chronicle identity).
+  // Vault link + moments: prefer host Core vault id when provided (Open Exact).
   let momentsCopied = 0;
   let childVaultId: string | null = null;
   const { data: parentLink } = await admin
@@ -394,7 +399,7 @@ export async function copyProjectMemoryForFork(
       ? String((parentLink as { vault_id: string }).vault_id)
       : null;
 
-  childVaultId = input.childProjectId;
+  childVaultId = (input.childVaultId?.trim() || input.childProjectId).trim();
   const { error: linkErr } = await admin.from("ooo_vault_links").upsert(
     {
       vault_id: childVaultId,

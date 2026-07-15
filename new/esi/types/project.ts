@@ -1,5 +1,7 @@
 /** Project (world). Shared by UI and API. */
 
+import type { ForkPackage, ForkPackageCredit } from "@/lib/ooo/fork-package";
+
 export type Visibility = "private" | "unlisted" | "public";
 
 /** GitHub-style vault notification subscription (see project_watch_subscriptions). */
@@ -30,6 +32,11 @@ export interface ProjectWithMeta extends Project {
   star_count: number;
   public_page_visits: number;
   fork_count: number;
+  /** ForkPackage snapshot when this vault is a fork (ADR-016). */
+  fork_package?: ForkPackage | null;
+  /** Based on / Continued by credit for foreign forks. */
+  fork_credit?: ForkPackageCredit | null;
+  fork_license_accepted_at?: string | null;
   /** Present when the current session user has starred this project. */
   starred_by_me?: boolean;
   /** Current user’s watch level for this vault (from API; default participating if absent). */
