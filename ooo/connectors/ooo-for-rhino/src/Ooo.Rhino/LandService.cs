@@ -447,7 +447,8 @@ public static class LandService
         string? target = null;
         try
         {
-            target = RecoverHistory.ResolveRecoverLandTarget(client, session, session.ProjectId!);
+            target = RecoverHistory.ResolveRecoverLandTarget(
+                client, session, session.ProjectId!, requireLocalPool: false);
             session.TimelineHead = target;
         }
         catch

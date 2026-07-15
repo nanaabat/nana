@@ -84,7 +84,8 @@ internal static class RecoverHistory
             .ThenBy(e => e.RecordId, StringComparer.Ordinal)
             .ToArray();
 
-        var head = SelfLearnService.BestLocalHead(projectId)
+        var head = SelfLearnService.BestRecoverableHead(projectId)
+                   ?? SelfLearnService.BestLocalHead(projectId)
                    ?? ordered.LastOrDefault(e => !IsEmptyGenesisOnly(e, ordered))?.RecordId
                    ?? core.TimelineHead
                    ?? ordered.LastOrDefault()?.RecordId;
@@ -97,13 +98,21 @@ internal static class RecoverHistory
     }
 
     /// <summary>
-    /// Prefer a local ground-truth head with geometry over an empty Core genesis head.
+    /// Prefer a local ground-truth head with recoverable pool bytes over label-only Esi rows.
     /// </summary>
     internal static string ResolveRecoverLandTarget(
         OooHttpClient client,
         DocumentSession session,
-        string projectId)
+        string projectId,
+        bool requireLocalPool = true)
     {
+        var recoverable = SelfLearnService.BestRecoverableHead(projectId);
+        if (!string.IsNullOrEmpty(recoverable))
+            return recoverable!;
+
+        if (requireLocalPool)
+            return "";
+
         var localBest = SelfLearnService.BestLocalHead(projectId);
         if (!string.IsNullOrEmpty(localBest))
             return localBest!;
