@@ -185,10 +185,7 @@ foreach ($Major in @("8", "7")) {
   reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
   reg add $base /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
   reg add $base /v DirectoryInstall /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add "$base\\CommandList" /v OooConnect /t REG_SZ /d "OooConnect" /f 2>$null | Out-Null
-  reg add "$base\\CommandList" /v OooNewExplore /t REG_SZ /d "OooNewExplore" /f 2>$null | Out-Null
-  reg add "$base\\CommandList" /v OooReturnToMain /t REG_SZ /d "OooReturnToMain" /f 2>$null | Out-Null
-  reg add "$base\\CommandList" /v OooSelectHostModel /t REG_SZ /d "OooSelectHostModel" /f 2>$null | Out-Null
+  reg delete "$base\\CommandList" /f 2>$null | Out-Null
 }
 
 try {

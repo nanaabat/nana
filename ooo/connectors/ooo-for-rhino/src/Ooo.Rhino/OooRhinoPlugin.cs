@@ -54,50 +54,11 @@ public class OooRhinoPlugin : PlugIn
             RhinoDoc.EndOpenDocument += OnEndOpenDocument;
             RhinoDoc.EndSaveDocument += OnEndSaveDocument;
             RhinoDoc.CloseDocument += OnCloseDocument;
-            Panels.RegisterPanel(
-                this,
-                typeof(HistoryPanel),
-                "OOO History",
-                System.Drawing.SystemIcons.Information,
-                PanelType.PerDoc);
+            // Defer UI/panel + Esi background services until Rhino finishes plugin loading.
+            // RegisterPanel / starting watchers inside OnLoad can trigger nested LoadPlugIn and
+            // fail with: "LoadPlugIn cannot be called while a plug-in is being loaded."
+            RhinoApp.Idle += OnFirstIdleAfterLoad;
             RhinoApp.WriteLine($"OOO for Rhino v{OooPluginInfo.EchoSetupVersion} loaded. API: {baseUrl} (anchor: per-file .ooo/<name>.json)");
-            if (EsiPlatformClient.IsConfigured)
-            {
-                var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken);
-                var hasRefresh = EsiPlatformClient.HasRefreshToken;
-                RhinoApp.WriteLine(
-                    $"Esi Echo: {EsiPlatformClient.AppUrl} — signed in: {signedIn}"
-                    + (hasRefresh ? ", refreshToken: yes" : ", refreshToken: MISSING")
-                    + (signedIn
-                        ? " — open a saved .3dm to resume History; OooConnect reuses this vault."
-                        : " — re-run Echo Setup from /echo while signed in."));
-                AccessRecheckService.Start();
-                HostModelLiveSyncService.Start();
-            }
-            else
-            {
-                RhinoApp.WriteLine("Esi sync: OFF — install Echo Setup from your Esi site (/echo) to sync Studio.");
-            }
-            RhinoApp.WriteLine(OooRhinoFeature.LandEnabled
-                ? "Mode: MVP 1B–1D (Land on — spatial + appearance + geometry). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooLand, OooHistory"
-                : "Mode: MVP 1A (see history — Land off). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooHistory");
-            RhinoApp.WriteLine("Recovery: OooRecover (restore a lost/unsaved session). Crash prompt on Untitled reopen when a session was not closed cleanly.");
-            RhinoApp.WriteLine("Self-test: OooSelfTest. Mist live smoke: OooMistSelfTest.");
-            RhinoApp.WriteLine("Branches: fork from the past to name a creative future (OooRenameBranch or History panel Rename).");
-            RhinoApp.WriteLine("Marriage: OooMergeBranch — fold a branch back into a parent line (choose ancestor when nested).");
-            RhinoApp.WriteLine("Mist: History Start live / Join live (auto), Claim seat, Snap / Checkpoint. Pilot doc id = primary.");
-            RhinoApp.WriteLine("Trace appearance: OooTraceAppearance (debug sudden color/material).");
-            RhinoApp.WriteLine("Set OOO_MVP1B=1 to enable Land for MVP 1B testing.");
-            if (OooRhinoFeature.ForwardEnabled)
-            {
-                RhinoApp.WriteLine(
-                    "ORWD: ON — New explore, CAD suggestions (History panel). Commands: OooNewExplore, OooReturnToMain.");
-            }
-            else
-            {
-                RhinoApp.WriteLine(
-                    "ORWD: OFF — run ORWD Setup from Esi (/echo Step 2) or set OOO_FORWARD=1.");
-            }
         }
         catch (Exception ex)
         {
@@ -105,6 +66,53 @@ public class OooRhinoPlugin : PlugIn
             return LoadReturnCode.ErrorShowDialog;
         }
         return LoadReturnCode.Success;
+    }
+
+    private void OnFirstIdleAfterLoad(object? sender, EventArgs e)
+    {
+        RhinoApp.Idle -= OnFirstIdleAfterLoad;
+        try
+        {
+            Panels.RegisterPanel(
+                this,
+                typeof(HistoryPanel),
+                "OOO History",
+                System.Drawing.SystemIcons.Information,
+                PanelType.PerDoc);
+            if (EsiPlatformClient.IsConfigured)
+            {
+                var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken);
+                var hasRefresh = EsiPlatformClient.HasRefreshToken;
+                RhinoApp.WriteLine(
+                    $"Esi Echo: {EsiPlatformClient.AppUrl} - signed in: {signedIn}"
+                    + (hasRefresh ? ", refreshToken: yes" : ", refreshToken: MISSING")
+                    + (signedIn
+                        ? " - open a saved .3dm to resume History; OooConnect reuses this vault."
+                        : " - re-run Echo Setup from /echo while signed in."));
+                AccessRecheckService.Start();
+                HostModelLiveSyncService.Start();
+            }
+            else
+            {
+                RhinoApp.WriteLine("Esi sync: OFF - install Echo Setup from your Esi site (/echo) to sync Studio.");
+            }
+            RhinoApp.WriteLine(OooRhinoFeature.LandEnabled
+                ? "Mode: MVP 1B-1D (Land on). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooLand, OooHistory"
+                : "Mode: MVP 1A (see history - Land off). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooHistory");
+            RhinoApp.WriteLine("Recovery: OooRecover. Self-test: OooSelfTest. Mist: OooMistSelfTest.");
+            if (OooRhinoFeature.ForwardEnabled)
+            {
+                RhinoApp.WriteLine("ORWD: ON - OooNewExplore, OooReturnToMain.");
+            }
+            else
+            {
+                RhinoApp.WriteLine("ORWD: OFF - run Orwrd Setup from Esi or set OOO_FORWARD=1.");
+            }
+        }
+        catch (Exception ex)
+        {
+            RhinoApp.WriteLine($"OOO post-load init failed: {ex.Message}");
+        }
     }
 
     private void OnEndOpenDocument(object? sender, DocumentOpenEventArgs e)
@@ -131,7 +139,9 @@ public class OooRhinoPlugin : PlugIn
 
     protected override void OnShutdown()
     {
+        RhinoApp.Idle -= OnFirstIdleAfterLoad;
         AccessRecheckService.Stop();
+        HostModelLiveSyncService.Stop();
         RhinoDoc.EndOpenDocument -= OnEndOpenDocument;
         RhinoDoc.EndSaveDocument -= OnEndSaveDocument;
         RhinoDoc.CloseDocument -= OnCloseDocument;
