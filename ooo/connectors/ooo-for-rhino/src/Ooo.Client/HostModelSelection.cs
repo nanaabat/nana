@@ -150,6 +150,7 @@ public static class HostModelSelection
             OrwdBrief = orwd,
             MistCollab = mist,
             InumMultihost = false,
+            TraceOverlay = EsiPlatformClient.IsTraceConfigured,
         };
     }
 
@@ -212,6 +213,9 @@ public sealed class OooCapabilitiesDto
 
     [JsonPropertyName("inum_multihost")]
     public bool InumMultihost { get; set; }
+
+    [JsonPropertyName("trace_overlay")]
+    public bool TraceOverlay { get; set; }
 }
 
 public sealed class OooModelUsageLimitDto

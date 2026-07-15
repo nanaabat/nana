@@ -14,6 +14,8 @@ const ALLOWED_EVENTS = new Set([
   "history.panel.opened",
   "branch.forked",
   "branch.merged",
+  "core.unreachable",
+  "core.recovered",
 ]);
 
 export async function POST(request: Request) {

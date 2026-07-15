@@ -1,4 +1,4 @@
-   using System;
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -53,8 +53,17 @@ public sealed class OooHttpClient : IDisposable
 
     public async Task<bool> HealthAsync(CancellationToken ct = default)
     {
-        var resp = await _http.GetAsync("health", ct).ConfigureAwait(false);
-        return resp.IsSuccessStatusCode;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        linked.CancelAfter(TimeSpan.FromSeconds(2));
+        try
+        {
+            var resp = await _http.GetAsync("health", linked.Token).ConfigureAwait(false);
+            return resp.IsSuccessStatusCode;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return false;
+        }
     }
 
     public async Task<CreateProjectResponse> CreateProjectAsync(
@@ -524,6 +533,109 @@ public sealed class OooHttpClient : IDisposable
             .ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         return (await resp.Content.ReadFromJsonAsync<MistCompositionDto>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<TraceStackDto> GetTraceStackAsync(
+        string projectId,
+        string workingSheetId,
+        CancellationToken ct = default)
+    {
+        var resp = await _http
+            .GetAsync(
+                $"v1/projects/{projectId}/sheets/{Uri.EscapeDataString(workingSheetId)}/trace-stack",
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<TraceStackDto>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<TraceStackDto> PutTraceStackAsync(
+        string projectId,
+        string workingSheetId,
+        int focusIndex,
+        TracePageDto[] pages,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["focus_index"] = focusIndex,
+            ["pages"] = pages,
+        };
+        var resp = await _http
+            .PutAsJsonAsync(
+                $"v1/projects/{projectId}/sheets/{Uri.EscapeDataString(workingSheetId)}/trace-stack",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<TraceStackDto>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<TraceStackDto> TracePushAsync(
+        string projectId,
+        string workingSheetId,
+        string? label = null,
+        TraceLookingSourceDto? source = null,
+        float? opacity = null,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?>();
+        if (!string.IsNullOrWhiteSpace(label)) body["label"] = label;
+        if (source != null) body["source"] = source;
+        if (opacity.HasValue) body["opacity"] = opacity.Value;
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/sheets/{Uri.EscapeDataString(workingSheetId)}/trace-stack/push",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<TraceStackDto>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<TraceStackDto> TraceFlipAsync(
+        string projectId,
+        string workingSheetId,
+        int delta = -1,
+        int? focusIndex = null,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?> { ["delta"] = delta };
+        if (focusIndex.HasValue) body["focus_index"] = focusIndex.Value;
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/sheets/{Uri.EscapeDataString(workingSheetId)}/trace-stack/flip",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<TraceStackDto>(JsonOptions, ct)
+            .ConfigureAwait(false))!;
+    }
+
+    public async Task<TraceStackDto> TraceCarryForwardAsync(
+        string projectId,
+        string workingSheetId,
+        string fromPageId,
+        CancellationToken ct = default)
+    {
+        var body = new Dictionary<string, object?> { ["from_page_id"] = fromPageId };
+        var resp = await _http
+            .PostAsJsonAsync(
+                $"v1/projects/{projectId}/sheets/{Uri.EscapeDataString(workingSheetId)}/trace-stack/carry-forward",
+                body,
+                JsonOptions,
+                ct)
+            .ConfigureAwait(false);
+        resp.EnsureSuccessStatusCode();
+        return (await resp.Content.ReadFromJsonAsync<TraceStackDto>(JsonOptions, ct)
             .ConfigureAwait(false))!;
     }
 

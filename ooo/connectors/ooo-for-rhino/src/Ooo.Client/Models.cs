@@ -267,3 +267,70 @@ public sealed class MistCompositionDto
     [JsonPropertyName("links")]
     public MistCompositionLinkDto[] Links { get; set; } = Array.Empty<MistCompositionLinkDto>();
 }
+
+/// <summary>Trace pad page source (ADR-017). kind: blank | record | seal | sheet_tip | hashes.</summary>
+public sealed class TraceLookingSourceDto
+{
+    [JsonPropertyName("kind")]
+    public string Kind { get; set; } = "blank";
+
+    [JsonPropertyName("sheet_id")]
+    public string? SheetId { get; set; }
+
+    [JsonPropertyName("record_id")]
+    public string? RecordId { get; set; }
+
+    [JsonPropertyName("seal_id")]
+    public string? SealId { get; set; }
+
+    [JsonPropertyName("content_hashes")]
+    public string[]? ContentHashes { get; set; }
+}
+
+public sealed class TracePageDto
+{
+    [JsonPropertyName("page_id")]
+    public string PageId { get; set; } = "";
+
+    [JsonPropertyName("label")]
+    public string Label { get; set; } = "";
+
+    [JsonPropertyName("visible")]
+    public bool Visible { get; set; } = true;
+
+    [JsonPropertyName("opacity")]
+    public float Opacity { get; set; } = 0.35f;
+
+    [JsonPropertyName("carried_forward")]
+    public bool CarriedForward { get; set; }
+
+    [JsonPropertyName("source")]
+    public TraceLookingSourceDto? Source { get; set; }
+
+    [JsonPropertyName("index")]
+    public int Index { get; set; }
+
+    [JsonPropertyName("dimmed")]
+    public bool Dimmed { get; set; }
+
+    [JsonPropertyName("is_focus")]
+    public bool IsFocus { get; set; }
+
+    [JsonPropertyName("display_opacity")]
+    public float DisplayOpacity { get; set; } = 1f;
+}
+
+public sealed class TraceStackDto
+{
+    [JsonPropertyName("vault_id")]
+    public string VaultId { get; set; } = "";
+
+    [JsonPropertyName("working_sheet_id")]
+    public string WorkingSheetId { get; set; } = "";
+
+    [JsonPropertyName("focus_index")]
+    public int FocusIndex { get; set; }
+
+    [JsonPropertyName("pages")]
+    public TracePageDto[] Pages { get; set; } = Array.Empty<TracePageDto>();
+}

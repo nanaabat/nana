@@ -71,7 +71,8 @@ public class OooSelectHostModelCommand : Command
 
         RhinoApp.WriteLine(
             $"OOO gates - Land/Echo: {OooRhinoFeature.LandEnabled}; "
-            + $"ORWD: {OooRhinoFeature.ForwardEnabled}; Mist: {OooRhinoFeature.MistEnabled}");
+            + $"ORWD: {OooRhinoFeature.ForwardEnabled}; Mist: {OooRhinoFeature.MistEnabled}; "
+            + $"Trace: {OooRhinoFeature.TraceEnabled}");
 
         HistoryPanelHost.RefreshAll();
         return Result.Success;

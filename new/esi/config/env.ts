@@ -23,7 +23,7 @@ export const env = {
   /** Optional bundle label for /api/me (e.g. echo). */
   ESI_OOO_BUNDLE_HINT: getEnv("ESI_OOO_BUNDLE_HINT"),
   /**
-   * Comma-separated product SKUs the deploy sells: echo,orwd,mist,inum.
+   * Comma-separated product SKUs the deploy sells: echo,orwd,mist,inum,trace.
    * Empty = derive from module pins (see lib/ooo/product-capabilities.ts).
    */
   ESI_OOO_PRODUCT_SKUS: getEnv("ESI_OOO_PRODUCT_SKUS"),

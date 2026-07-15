@@ -9,10 +9,18 @@ import { canAddProject, resolvePlanForUser } from "@/lib/billing/resolve-plan";
 import { DESCRIPTION_MAX_WORDS } from "@/lib/constants/project-create";
 import { ownerSlugFromEmail, ownerSlugFromUserMetadata, slugify } from "@/lib/utils/slug";
 import type { Project, ProjectWithMeta, WatchLevel } from "@/types/project";
+import type { ForkPackage, ForkPackageCredit, ForkHostPackageInput } from "@/lib/ooo/fork-package";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
-const PROJECT_SELECT =
+const PROJECT_SELECT_CORE =
   "id, owner_id, title, description, visibility, created_at, updated_at, slug, owner_slug, license, readme, template_key, last_state_at, state_count, storage_bytes, fork_parent_id, star_count, public_page_visits, fork_count";
+
+const PROJECT_SELECT =
+  PROJECT_SELECT_CORE + ", fork_package, fork_credit, fork_license_accepted_at";
+
+function isMissingForkPackageColumn(message: string): boolean {
+  return /fork_package|fork_credit|fork_license_accepted_at|schema cache|column/i.test(message);
+}
 
 function normalizeProjectRow(row: Record<string, unknown>): Project {
   return {
@@ -50,6 +58,16 @@ function normalizeProjectWithMetaRow(row: Record<string, unknown>): ProjectWithM
         ? row.public_page_visits
         : Number(row.public_page_visits ?? 0),
     fork_count: typeof row.fork_count === "number" ? row.fork_count : Number(row.fork_count ?? 0),
+    fork_package:
+      row.fork_package != null && typeof row.fork_package === "object"
+        ? (row.fork_package as ForkPackage)
+        : null,
+    fork_credit:
+      row.fork_credit != null && typeof row.fork_credit === "object"
+        ? (row.fork_credit as ForkPackageCredit)
+        : null,
+    fork_license_accepted_at:
+      row.fork_license_accepted_at != null ? String(row.fork_license_accepted_at) : null,
   };
 }
 
@@ -172,14 +190,14 @@ export async function createProject(
         template_key,
         fork_parent_id: input.forkParentId?.trim() || null,
       })
-      .select(PROJECT_SELECT)
+      .select(PROJECT_SELECT_CORE)
       .single();
 
     if (!error && data) {
       return {
         project: await enrichProjectSessionMeta(
           supabase,
-          normalizeProjectWithMetaRow(data as Record<string, unknown>),
+          normalizeProjectWithMetaRow(data as unknown as Record<string, unknown>),
           ownerId
         ),
       };
@@ -197,15 +215,28 @@ export async function getProjectById(
   ownerId: string
 ): Promise<ProjectWithMeta | null> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
+  const primary = await supabase
     .from("projects")
     .select(PROJECT_SELECT)
     .eq("id", projectId)
     .eq("owner_id", ownerId)
     .single();
 
+  const fallback =
+    primary.error && isMissingForkPackageColumn(primary.error.message)
+      ? await supabase
+          .from("projects")
+          .select(PROJECT_SELECT_CORE)
+          .eq("id", projectId)
+          .eq("owner_id", ownerId)
+          .single()
+      : null;
+
+  const error = fallback?.error ?? primary.error;
+  const data = fallback?.data ?? primary.data;
+
   if (error || !data) return null;
-  const base = normalizeProjectWithMetaRow(data as Record<string, unknown>);
+  const base = normalizeProjectWithMetaRow(data as unknown as Record<string, unknown>);
   return enrichProjectSessionMeta(supabase, base, ownerId);
 }
 
@@ -222,17 +253,29 @@ export async function deleteProject(projectId: string, ownerId: string): Promise
 
 export async function listProjectsForUser(ownerId: string): Promise<ProjectWithMeta[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
+  const primary = await supabase
     .from("projects")
     .select(PROJECT_SELECT)
     .eq("owner_id", ownerId)
     .order("updated_at", { ascending: false });
 
+  const fallback =
+    primary.error && isMissingForkPackageColumn(primary.error.message)
+      ? await supabase
+          .from("projects")
+          .select(PROJECT_SELECT_CORE)
+          .eq("owner_id", ownerId)
+          .order("updated_at", { ascending: false })
+      : null;
+
+  const error = fallback?.error ?? primary.error;
+  const data = fallback?.data ?? primary.data;
+
   if (error) {
     throw new Error(`Failed to list projects: ${error.message}`);
   }
 
-  const rows = (data ?? []) as Record<string, unknown>[];
+  const rows = (data ?? []) as unknown as Record<string, unknown>[];
   const projects = rows.map(normalizeProjectWithMetaRow);
   if (projects.length === 0) return [];
   const ids = projects.map((p) => p.id);
@@ -282,11 +325,11 @@ export async function listForkableProjectsForUser(userId: string): Promise<Proje
 
   const { data: publicRows } = await supabase
     .from("projects")
-    .select(PROJECT_SELECT)
+    .select(PROJECT_SELECT_CORE)
     .in("visibility", ["public", "unlisted"])
     .order("updated_at", { ascending: false })
     .limit(100);
-  for (const row of (publicRows ?? []) as Record<string, unknown>[]) {
+  for (const row of (publicRows ?? []) as unknown as Record<string, unknown>[]) {
     const p = normalizeProjectWithMetaRow(row);
     if (!byId.has(p.id)) byId.set(p.id, p);
   }
@@ -302,9 +345,9 @@ export async function listForkableProjectsForUser(userId: string): Promise<Proje
     if (ids.length > 0) {
       const { data: shared } = await supabase
         .from("projects")
-        .select(PROJECT_SELECT)
+        .select(PROJECT_SELECT_CORE)
         .in("id", ids);
-      for (const row of (shared ?? []) as Record<string, unknown>[]) {
+      for (const row of (shared ?? []) as unknown as Record<string, unknown>[]) {
         const p = normalizeProjectWithMetaRow(row);
         byId.set(p.id, p);
       }
@@ -426,12 +469,12 @@ export async function listMyForksOfProject(
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("projects")
-    .select(PROJECT_SELECT)
+    .select(PROJECT_SELECT_CORE)
     .eq("owner_id", ownerId)
     .eq("fork_parent_id", parentProjectId)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  const rows = (data ?? []) as Record<string, unknown>[];
+  const rows = (data ?? []) as unknown as Record<string, unknown>[];
   const projects = rows.map(normalizeProjectWithMetaRow);
   if (projects.length === 0) return [];
   return Promise.all(projects.map((p) => enrichProjectSessionMeta(supabase, p, ownerId)));
@@ -448,6 +491,12 @@ export async function createProjectFork(
     copyScope?: "to_point" | "head";
     atStateId?: string | null;
     atEventId?: string | null;
+    /** Required for foreign forks when parent has a real license. */
+    licenseAccepted?: boolean;
+    /** CAD host tip package (Rhino / etc). Required when parent is Echo-linked. */
+    hostPackage?: ForkHostPackageInput | null;
+    /** OOO Core vault id for Open Exact (Rhino). Defaults to new Esi project id. */
+    childVaultId?: string | null;
   }
 ): Promise<
   | {
@@ -459,6 +508,8 @@ export async function createProjectFork(
         tip_state_id: string | null;
         tip_event_id: string | null;
         child_vault_id: string | null;
+        fork_package: ForkPackage | null;
+        open_exact_ready: boolean;
       };
     }
   | { limitReached: true; existing: ProjectWithMeta[] }
@@ -467,20 +518,64 @@ export async function createProjectFork(
   const supabase = await createSupabaseServerClient();
   const { data: parent, error: pErr } = await supabase
     .from("projects")
-    .select("id, owner_id, visibility, title")
+    .select("id, owner_id, visibility, title, license, slug, owner_slug")
     .eq("id", parentProjectId)
     .maybeSingle();
   if (pErr || !parent) return { error: "Vault not found" };
-  const row = parent as { id: string; owner_id: string; visibility: string; title: string };
+  const row = parent as {
+    id: string;
+    owner_id: string;
+    visibility: string;
+    title: string;
+    license: string | null;
+    slug: string;
+    owner_slug: string;
+  };
 
   const { getProjectRole } = await import("@/lib/db/project-access");
   const role = await getProjectRole(parentProjectId, user.id);
+  const isOwner = row.owner_id === user.id;
   const canFork =
-    row.owner_id === user.id ||
+    isOwner ||
     row.visibility === "public" ||
     row.visibility === "unlisted" ||
     role !== "none";
   if (!canFork) return { error: "You do not have permission to fork this vault" };
+
+  const {
+    licenseRequiresForkAccept,
+    licenseSnapshotFromKey,
+    buildForkCredit,
+    assembleForkPackage,
+    validateHostPackageInput,
+    isForkPackageOpenExactReady,
+  } = await import("@/lib/ooo/fork-package");
+  const { resolveForkTipGate, tipHostPackageFromEsiFiles } = await import("@/lib/ooo/fork-tip-gate");
+  const { env } = await import("@/config/env");
+
+  const foreign = !isOwner;
+  const licenseSnap = licenseSnapshotFromKey(row.license);
+  if (foreign && licenseRequiresForkAccept(row.license) && !input.licenseAccepted) {
+    return {
+      error: `Accept the vault license (${licenseSnap?.title ?? row.license}) to fork.`,
+    };
+  }
+
+  const tipGate = await resolveForkTipGate({
+    parentProjectId,
+    hostPackage: input.hostPackage,
+  });
+  if (!tipGate.ok) return { error: tipGate.error };
+
+  let hostPkg = input.hostPackage ?? null;
+  if (!hostPkg && tipGate.mode === "esi_tip_file") {
+    hostPkg = await tipHostPackageFromEsiFiles(parentProjectId);
+  }
+  if (hostPkg) {
+    const validated = validateHostPackageInput(hostPkg);
+    if (!validated.ok) return { error: validated.error };
+    hostPkg = validated.value;
+  }
 
   const title = input.title?.trim();
   if (!title || title.length < 2) {
@@ -490,10 +585,34 @@ export async function createProjectFork(
   const description =
     input.description?.trim() || `Fork of ${row.title}`;
 
+  const acceptedAt =
+    foreign && licenseRequiresForkAccept(row.license)
+      ? new Date().toISOString()
+      : null;
+
+  const meta = user.user_metadata as Record<string, unknown> | undefined;
+  const displayName =
+    (typeof meta?.full_name === "string" && meta.full_name) ||
+    (typeof meta?.name === "string" && meta.name) ||
+    user.email?.split("@")[0] ||
+    null;
+
+  const credit = buildForkCredit({
+    parentProjectId,
+    parentTitle: row.title,
+    parentSlug: row.slug,
+    parentOwnerSlug: row.owner_slug,
+    forkerUserId: user.id,
+    forkerDisplayName: displayName,
+    licenseKey: row.license,
+    appOrigin: env.NEXT_PUBLIC_APP_URL,
+  });
+
   const created = await createProject(user, {
     title,
     description,
     visibility,
+    license: row.license,
     forkParentId: parentProjectId,
   });
   if ("limitReached" in created) return created;
@@ -510,12 +629,57 @@ export async function createProjectFork(
     copyScope,
     atStateId: input.atStateId?.trim() || null,
     atEventId: input.atEventId?.trim() || null,
+    childVaultId: input.childVaultId?.trim() || null,
   });
+
+  const childVaultId = fork.child_vault_id ?? input.childVaultId?.trim() ?? created.project.id;
+  const parentVaultId =
+    hostPkg?.parent_vault_id?.trim() ||
+    childVaultId;
+
+  let forkPackage: ForkPackage | null = null;
+  if (hostPkg) {
+    forkPackage = assembleForkPackage({
+      host: hostPkg,
+      parentVaultId: hostPkg.parent_vault_id?.trim() || parentVaultId,
+      childVaultId,
+      license_snapshot: foreign ? licenseSnap : null,
+      credit: foreign ? credit : credit,
+      accepted_at: acceptedAt,
+    });
+    // Always store credit on forks (own + foreign); UI can still show Based on.
+    forkPackage.credit = credit;
+    if (!isForkPackageOpenExactReady(forkPackage)) {
+      // Roll back hollow child
+      await deleteProject(created.project.id, user.id);
+      return { error: "Fork package incomplete (never hollow). Tip artifact required." };
+    }
+  }
+
+  const admin = createSupabaseServiceRoleClient();
+  const writer = admin ?? supabase;
+  const { error: pkgErr } = await writer
+    .from("projects")
+    .update({
+      fork_package: forkPackage,
+      fork_credit: credit,
+      fork_license_accepted_at: acceptedAt,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", created.project.id);
+  if (pkgErr && !isMissingForkPackageColumn(pkgErr.message)) {
+    // Non-fatal for Open Exact (Core already cloned on Rhino); credit may be missing until migration.
+    console.warn("fork_package persist:", pkgErr.message);
+  }
 
   const refreshed = await getProjectById(created.project.id, user.id);
   return {
     project: refreshed ?? created.project,
-    fork,
+    fork: {
+      ...fork,
+      fork_package: forkPackage,
+      open_exact_ready: Boolean(forkPackage && isForkPackageOpenExactReady(forkPackage)),
+    },
   };
 }
 

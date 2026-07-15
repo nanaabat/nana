@@ -23,7 +23,11 @@ public class OooEsiStatusCommand : Command
         RhinoApp.WriteLine($"  App URL: {EsiPlatformClient.AppUrl ?? "(none)"}");
         RhinoApp.WriteLine($"  Signed in: {!string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken)}");
         RhinoApp.WriteLine($"  Refresh token: {!string.IsNullOrWhiteSpace(EsiPlatformClient.RefreshToken)}");
+        if (!string.IsNullOrWhiteSpace(EsiPlatformClient.LastRefreshFailure))
+            RhinoApp.WriteLine($"  Last refresh failure: {EsiPlatformClient.LastRefreshFailure}");
         RhinoApp.WriteLine($"  Vault id: {vaultId ?? "(not connected)"}");
+        if (session.AccessPaused)
+            RhinoApp.WriteLine($"  Access paused: {session.AccessPausedReason ?? "yes"}");
         RhinoApp.WriteLine($"  Timeline head: {session.TimelineHead ?? "(none)"}");
 
         if (string.IsNullOrWhiteSpace(vaultId))

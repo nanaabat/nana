@@ -83,31 +83,32 @@ public class OooRhinoPlugin : PlugIn
             {
                 var signedIn = !string.IsNullOrWhiteSpace(EsiPlatformClient.AccessToken);
                 var hasRefresh = EsiPlatformClient.HasRefreshToken;
-                RhinoApp.WriteLine(
-                    $"Esi Echo: {EsiPlatformClient.AppUrl} - signed in: {signedIn}"
-                    + (hasRefresh ? ", refreshToken: yes" : ", refreshToken: MISSING")
-                    + (signedIn
-                        ? " - open a saved .3dm to resume History; OooConnect reuses this vault."
-                        : " - re-run Echo Setup from /echo while signed in."));
+                if (!signedIn || !hasRefresh)
+                {
+                    OooLog.Info(
+                        "OOO: need Echo Setup once from Esi -> /echo (while signed in).");
+                }
+                else
+                {
+                    OooLog.Debug(
+                        $"Esi Echo: {EsiPlatformClient.AppUrl} - signed in, refreshToken ok.");
+                }
                 AccessRecheckService.Start();
                 HostModelLiveSyncService.Start();
+                CoreWatchService.Start();
             }
             else
             {
-                RhinoApp.WriteLine("Esi sync: OFF - install Echo Setup from your Esi site (/echo) to sync Studio.");
+                OooLog.Info("OOO: install Echo Setup from Esi -> /echo to sync History.");
             }
-            RhinoApp.WriteLine(OooRhinoFeature.LandEnabled
-                ? "Mode: MVP 1B-1D (Land on). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooLand, OooHistory"
-                : "Mode: MVP 1A (see history - Land off). Commands: OooConnect, OooVersion, OooEsiStatus, OooShowHistory, OooHistory");
-            RhinoApp.WriteLine("Recovery: OooRecover. Self-test: OooSelfTest. Mist: OooMistSelfTest.");
+            OooLog.Debug(OooRhinoFeature.LandEnabled
+                ? "Mode: MVP 1B-1D (Land on)."
+                : "Mode: MVP 1A (Land off).");
+            OooLog.Debug("Commands: OooConnect, OooHistory, OooLand, OooTrace, OooEsiStatus, OooRecover.");
             if (OooRhinoFeature.ForwardEnabled)
-            {
-                RhinoApp.WriteLine("ORWD: ON - OooNewExplore, OooReturnToMain.");
-            }
-            else
-            {
-                RhinoApp.WriteLine("ORWD: OFF - run Orwrd Setup from Esi or set OOO_FORWARD=1.");
-            }
+                OooLog.Debug("ORWD: ON");
+            if (OooRhinoFeature.TraceEnabled)
+                OooLog.Debug("Trace: ON (OooTrace / Push / Flip / Carry)");
         }
         catch (Exception ex)
         {

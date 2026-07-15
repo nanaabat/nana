@@ -14,6 +14,8 @@ export const OOO_MODULE_IDS = [
   "OOO-MERGE-1",
   /** ORWD pattern / suggest lane (commercial split from Echo). */
   "OOO-ORWD-PATTERN-1",
+  /** Trace paper overlay stack (ADR-017). */
+  "OOO-TRACE-1",
 ] as const;
 
 export type OOOModuleId = (typeof OOO_MODULE_IDS)[number];

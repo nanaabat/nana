@@ -39,7 +39,7 @@ OOO has four nearby ideas. Mixing them causes bad sync design.
 
 ### 1.1 Active host model (product lens)
 
-**What it is:** Which product combo the signed-in user is currently running as — a non-empty subset of `{echo, orwd, mist, inum}` (15 combos + marketing versions such as Echo 1.5).
+**What it is:** Which product combo the signed-in user is currently running as — a non-empty subset of `{echo, orwd, mist, inum, trace}` (31 combos + marketing versions such as Echo 1.5).
 
 **What it controls:**
 
@@ -254,7 +254,7 @@ Locked models remain locked regardless of vault membership. All/Trio `usage_limi
 
 | Rule | Detail |
 |------|--------|
-| Catalog | Always show all 15 combos |
+| Catalog | Always show all 31 combos |
 | UX | Locked label; not selectable; no fake “empty catalog” when locked rows exist |
 | PUT | `403 model_not_entitled` |
 | Active capabilities | Always from resolved **entitled** model |

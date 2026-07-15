@@ -10,7 +10,7 @@ import { env } from "@/config/env";
 import { isModuleEnabled, type OOOEntitlementsPayload } from "@/lib/ooo/entitlements";
 
 /** Marketed product keys (SKU atoms). */
-export type OooProductSku = "echo" | "orwd" | "mist" | "inum";
+export type OooProductSku = "echo" | "orwd" | "mist" | "inum" | "trace";
 
 export type OooCapabilities = {
   echo_capture: boolean;
@@ -20,6 +20,7 @@ export type OooCapabilities = {
   orwd_brief: boolean;
   mist_collab: boolean;
   inum_multihost: boolean;
+  trace_overlay: boolean;
 };
 
 export const EMPTY_OOO_CAPABILITIES: OooCapabilities = {
@@ -30,9 +31,10 @@ export const EMPTY_OOO_CAPABILITIES: OooCapabilities = {
   orwd_brief: false,
   mist_collab: false,
   inum_multihost: false,
+  trace_overlay: false,
 };
 
-const ALL_SKUS: OooProductSku[] = ["echo", "orwd", "mist", "inum"];
+const ALL_SKUS: OooProductSku[] = ["echo", "orwd", "mist", "inum", "trace"];
 
 /** Soft product grant from env (comma list). Empty → derive from modules. */
 function parseProductSkusFromEnv(): OooProductSku[] | null {
@@ -69,6 +71,7 @@ export function resolveEntitledProducts(ent: OOOEntitlementsPayload): OooProduct
   }
   if (isModuleEnabled(ent, "OOO-MERGE-1")) products.push("mist");
   if (isModuleEnabled(ent, "OOO-MAP-1")) products.push("inum");
+  if (isModuleEnabled(ent, "OOO-TRACE-1")) products.push("trace");
   return products;
 }
 
@@ -82,6 +85,7 @@ export function capabilitiesFromProducts(products: readonly OooProductSku[]): Oo
     orwd_brief: set.has("orwd"),
     mist_collab: set.has("mist"),
     inum_multihost: set.has("inum"),
+    trace_overlay: set.has("trace"),
   };
 }
 
@@ -98,6 +102,7 @@ export function intersectCapabilities(
     orwd_brief: requested.orwd_brief && entitled.orwd_brief,
     mist_collab: requested.mist_collab && entitled.mist_collab,
     inum_multihost: requested.inum_multihost && entitled.inum_multihost,
+    trace_overlay: requested.trace_overlay && entitled.trace_overlay,
   };
 }
 

@@ -39,6 +39,10 @@ import {
   type MistSessionInfo,
 } from "@/lib/ooo/mist-grants";
 import {
+  buildTraceSessionInfo,
+  type TraceSessionInfo,
+} from "@/lib/ooo/trace-session";
+import {
   resolveOooAccess,
   shouldRequirePaidSubscription,
   subscriptionSummaryFromRow,
@@ -71,7 +75,7 @@ export type OooSessionPayload = {
   /** Selectable engine profiles (bundle pins + behavior variants). */
   engine_profiles: OooEngineProfile[];
   default_engine_profile_id: string;
-  /** Product SKUs this account may use (echo | orwd | mist | inum). */
+  /** Product SKUs this account may use (echo | orwd | mist | inum | trace). */
   entitled_products: OooProductSku[];
   /**
    * Products available after entitled ∩ local (CAD sends x-ooo-local-products).
@@ -83,7 +87,7 @@ export type OooSessionPayload = {
   /** Capability claims for the *active* host model. */
   capabilities: OooCapabilities;
   /**
-   * Host plugin model presets (Echo / ORWD / Mist / Echo+ORWD / All).
+   * Host plugin model presets (Echo / ORWD / Mist / Trace / combos / All).
    * All-model carries usage_limit for commercial caps.
    */
   host_models: OooHostModel[];
@@ -105,6 +109,8 @@ export type OooSessionPayload = {
   linked_vaults?: Array<{ vault_id: string; esi_project_id: string; esi_project_url: string }>;
   /** Mist Phase 1+ entitlements and vault grants mirrored into Core v2 token. */
   mist?: MistSessionInfo;
+  /** Trace ADR-017: underlay overlay gate. */
+  trace?: TraceSessionInfo;
 };
 
 /** True when this deployment is esi-test, esi-main, or any non-localhost public URL. */
@@ -185,6 +191,17 @@ export async function buildOooSessionPayload(
   const mist = buildMistSessionInfo(plan, vaultGrants, {
     liveEnabled: mistLiveOk && (plan === "beta" || plan === "pro" || isStaff),
   });
+  const traceRing =
+    userId || email
+      ? await isFeatureEnabled("trace_overlay", { userId, email })
+      : { allowed: false, reason: "anonymous", flag: null };
+  const traceRingOk =
+    traceRing.allowed ||
+    (traceRing.reason === "unknown_flag" && (plan === "beta" || plan === "pro" || isStaff));
+  const trace = buildTraceSessionInfo({
+    capability: capabilities.trace_overlay,
+    ringAllowed: traceRingOk,
+  });
 
   return {
     ready,
@@ -199,6 +216,7 @@ export async function buildOooSessionPayload(
         }
       : {}),
     mist,
+    trace,
     protocol: OOO_PROTOCOL_VERSION,
     mvp1_ship: OOO_MVP1_SHIP,
     ooo_endpoint,

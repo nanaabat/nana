@@ -27,7 +27,7 @@ public static class ViewportCaptureService
         }
         catch (Exception ex)
         {
-            RhinoApp.WriteLine($"OOO: viewport capture skipped — {ex.Message}");
+            OooLog.Debug($"OOO: viewport capture skipped - {ex.Message}");
             return null;
         }
     }
@@ -45,7 +45,7 @@ public static class ViewportCaptureService
         var esiProjectId = EsiPlatformClient.ResolveEsiProjectId(session.ProjectId, session.EsiProjectId);
         if (string.IsNullOrWhiteSpace(esiProjectId))
         {
-            RhinoApp.WriteLine("OOO: Esi viewport skipped — vault not linked (run OooConnect after Echo Setup v1.5.3+)");
+            OooLog.Debug("OOO: Esi viewport skipped - vault not linked.");
             return;
         }
 
@@ -62,12 +62,12 @@ public static class ViewportCaptureService
                 await EsiPlatformClient.UploadViewportAsync(esiProjectId, capturedRecordId, pngCopy, capturedLabel)
                     .ConfigureAwait(false);
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine($"OOO: Esi viewport synced ({capturedRecordId})")));
+                    OooLog.Debug($"OOO: Esi viewport synced ({capturedRecordId})")));
             }
             catch (Exception ex)
             {
                 RhinoApp.InvokeOnUiThread(new Action(() =>
-                    RhinoApp.WriteLine($"OOO: Esi viewport failed — {ex.Message}")));
+                    OooLog.Debug($"OOO: Esi viewport failed - {ex.Message}")));
             }
         });
     }

@@ -7,6 +7,7 @@ import {
   isProjectsSchemaRelatedError,
   projectsSchemaErrorUserMessage,
 } from "@/lib/utils/db-setup";
+import type { ForkHostPackageInput } from "@/lib/ooo/fork-package";
 
 export async function POST(
   request: Request,
@@ -29,6 +30,9 @@ export async function POST(
     at_state_id?: string;
     at_event_id?: string;
     copy_scope?: string;
+    license_accepted?: boolean;
+    host_package?: ForkHostPackageInput;
+    child_vault_id?: string;
   };
   try {
     body = await request.json();
@@ -62,6 +66,9 @@ export async function POST(
       copyScope: body.copy_scope as "to_point" | "head" | undefined,
       atStateId: body.at_state_id,
       atEventId: body.at_event_id,
+      licenseAccepted: Boolean(body.license_accepted),
+      hostPackage: body.host_package ?? null,
+      childVaultId: body.child_vault_id ?? null,
     });
 
     if ("error" in result) {

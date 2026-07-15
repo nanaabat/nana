@@ -74,6 +74,10 @@ export {
   type HostCapabilityKey,
 } from "@/lib/ooo/require-host-capability";
 export {
+  buildTraceSessionInfo,
+  type TraceSessionInfo,
+} from "@/lib/ooo/trace-session";
+export {
   OOO_HOST_MODEL_COOKIE,
   OOO_HOST_MODEL_HEADER,
   OOO_HOST_MODEL_PREF_KEY,

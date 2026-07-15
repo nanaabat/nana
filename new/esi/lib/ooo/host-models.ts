@@ -1,8 +1,9 @@
 /**
- * Host model presets — every Solo / Pair / Trio / All combo of Echo, ORWD, Mist, Inum.
+ * Host model presets — every Solo / Pair / Trio / Quartet / All combo of
+ * Echo, ORWD, Mist, Inum, Trace.
  *
  * User picks one entitled model; plugin enables that capability mask.
- * The **all** model (and 3+/4 product combos) carry usage caps.
+ * The **all** model (and 3+/5 product combos) carry usage caps.
  *
  * Display versions come from product-model-versions.ts (Echo 1.5, …), separate from
  * OOO_PROTOCOL_VERSION / OOO-ECHO-rN deploy pins.
@@ -87,7 +88,7 @@ function hasAllProducts(
 
 function descriptionFor(products: OooProductSku[], size: ComboSizeTag): string {
   if (size === "All") {
-    return "Echo + ORWD + Mist + Inum. Usage limits apply.";
+    return "Echo + ORWD + Mist + Inum + Trace. Usage limits apply.";
   }
   if (size === "Solo") {
     const map: Record<OooProductSku, string> = {
@@ -95,6 +96,7 @@ function descriptionFor(products: OooProductSku[], size: ComboSizeTag): string {
       orwd: "Present to future: brief, suggest, explore.",
       mist: "Collaboration / vault sharing on shared Core.",
       inum: "Multi-CAD spine: ToolRef and cross-host chronicle.",
+      trace: "Trace paper pad: flip pages, dim below, carry forward.",
     };
     return map[products[0]!] ?? "OOO product model.";
   }
@@ -102,7 +104,7 @@ function descriptionFor(products: OooProductSku[], size: ComboSizeTag): string {
 }
 
 /**
- * Build selectable host models for this session (15 combos when fully entitled).
+ * Build selectable host models for this session (31 combos when fully entitled).
  * Optional `effectiveProducts` = entitled ∩ local; combos outside that set are not entitled.
  */
 export function buildHostModelsForUser(
@@ -137,7 +139,7 @@ export function buildHostModelsForUser(
     const usage_limit =
       entitled && size === "All"
         ? { ...DEFAULT_ALL_MODEL_USAGE_LIMIT }
-        : entitled && size === "Trio"
+        : entitled && (size === "Trio" || size === "Quartet")
           ? { ...DEFAULT_COMBO_USAGE_LIMIT }
           : null;
 

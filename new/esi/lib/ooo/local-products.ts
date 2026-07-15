@@ -5,7 +5,7 @@
 
 import type { OooProductSku } from "@/lib/ooo/product-capabilities";
 
-const ALL: OooProductSku[] = ["echo", "orwd", "mist", "inum"];
+const ALL: OooProductSku[] = ["echo", "orwd", "mist", "inum", "trace"];
 
 /** Parse `x-ooo-local-products: echo,mist` (or comma/space list). */
 export function parseLocalProductsHeader(

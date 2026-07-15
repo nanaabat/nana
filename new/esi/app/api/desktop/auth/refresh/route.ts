@@ -26,8 +26,12 @@ export async function POST(request: Request) {
     refresh_token: refreshToken,
   });
   if (error || !data?.session?.access_token) {
+    const message = error?.message || "Could not refresh desktop auth session";
     return NextResponse.json(
-      { error: error?.message || "Could not refresh desktop auth session" },
+      {
+        error: message,
+        code: /already used/i.test(message) ? "refresh_token_already_used" : "refresh_failed",
+      },
       { status: 401 }
     );
   }
@@ -38,4 +42,3 @@ export async function POST(request: Request) {
     token_type: "Bearer",
   });
 }
-
