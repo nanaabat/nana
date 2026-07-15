@@ -28,7 +28,7 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 @'
 ${JSON.stringify(config, null, 2)}
 '@ | Set-Content -Path (Join-Path $dir "config.json") -Encoding UTF8
-Write-Host "Echo authorized (refreshToken: ${refreshToken ? "yes" : "NO — re-download while signed in"}). Open Rhino — History resumes without wiping on reconnect."
+Write-Host "Echo authorized (refreshToken: ${refreshToken ? "yes" : "NO - re-download while signed in"}). Open Rhino - History resumes without wiping on reconnect."
 `;
 }
 
