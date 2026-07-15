@@ -173,11 +173,12 @@ Esi: SKU · combos · ring · session.trace
 
 ## Phased delivery
 
-| Phase | Delivers |
-|-------|----------|
-| **A** | Pad model + Core push/flip/carry; Rhino commands; dim ghosts from pool; carry creates in chronicle |
-| **B** | Ghost polish + History Trace chrome; carry when geometry already on Working (mark only) |
-| **C** | Trace + Compare together; multi-look; custody highlights |
+| Phase | Delivers | Status |
+|-------|----------|--------|
+| **A** | Pad model + Core push/flip/carry; Rhino commands; dim ghosts from pool; carry creates in chronicle | Shipped |
+| **B** | Ghost polish + History Trace chrome (pad row + status); carry when geometry already on Working (mark only); pad persists in Core `/data` | Shipped |
+| **C** | Trace + Compare together (ghosts survive Land while Looking); multi-look (Trace pages in the Look dropdown) | Shipped |
+| **C+** | Custody highlights | Open |
 
 ---
 

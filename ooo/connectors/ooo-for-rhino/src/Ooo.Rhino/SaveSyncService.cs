@@ -89,6 +89,12 @@ public static class SaveSyncService
             ?? Environment.GetEnvironmentVariable("ESI_PROJECT_URL");
         anchor.HostPath = doc.Path;
         anchor.LastSyncedRecordId = syncRecordId;
+        if (!string.IsNullOrWhiteSpace(session.TimelineId)
+            && !TimelineFamily.IsRoot(session.TimelineId))
+            anchor.TimelineId = session.TimelineId;
+        // Soft link survives save; Zip clears session fields before next persist.
+        anchor.KnifeFromHostPath = session.KnifeFromHostPath;
+        anchor.KnifeFromRecordId = session.KnifeFromRecordId;
         anchor.Save(doc.Path!);
     }
 }

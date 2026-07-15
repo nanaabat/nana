@@ -6,9 +6,9 @@ using Rhino.UI;
 namespace Ooo.Rhino;
 
 /// <summary>
-/// Echo Compare: Looking vs Working on this sheet.
-/// Phase A = one viewport with clear Looking / Working labels (the Phase A shape).
-/// Dual / floating CAD view comes with Knife in Phase B.
+/// Echo Compare: Looking vs Working.
+/// Same sheet: any History version or Seal vs the Working tip (one viewport + labels).
+/// Knifed child: Looking can be the parent tip; the other Rhino window is the second viewport.
 /// </summary>
 [Guid("F1B2C3D4-5E6F-4789-A0B1-C2D3E4F50617")]
 public class OooCompareCommand : Command
@@ -40,10 +40,18 @@ public class OooCompareCommand : Command
         else
         {
             HistoryPanelHost.BeginCompare(doc);
-            RhinoApp.WriteLine(
-                "OOO: Compare on. This viewport shows Looking (read-only). "
-                + "Working tip is held. Click History rows to Look; Back to Working restores the tip. "
-                + "Run OooCompare again or Close compare in the panel.");
+            if (session.IsKnifedChild)
+            {
+                RhinoApp.WriteLine(
+                    "OOO: Compare on (knifed). Looking = parent tip by default; Working = knife tip. "
+                    + "Pick Look Seal or click any version. Zip when ready.");
+            }
+            else
+            {
+                RhinoApp.WriteLine(
+                    "OOO: Compare on. Working tip is held. Click any History row or pick Look Seal "
+                    + "(Seals and versions) to Look. Back to Working restores the tip.");
+            }
         }
 
         return Result.Success;

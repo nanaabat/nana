@@ -104,6 +104,39 @@ async fn trace_pad_push_flip_carry() {
     assert_eq!(flipped["focus_index"], 0);
     assert_eq!(flipped["pages"][0]["is_focus"], true);
 
+    // Carry from the focus page is rejected: flip back up first.
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!(
+                    "/v1/projects/vault_trace/sheets/{sheet}/trace-stack/carry-forward"
+                ))
+                .header("content-type", "application/json")
+                .body(Body::from(format!(r#"{{"from_page_id":"{page_id}"}}"#)))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!(
+                    "/v1/projects/vault_trace/sheets/{sheet}/trace-stack/flip"
+                ))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"delta":1}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+
     let resp = app
         .clone()
         .oneshot(
@@ -121,4 +154,51 @@ async fn trace_pad_push_flip_carry() {
     assert_eq!(resp.status(), StatusCode::OK);
     let carried = body_json(resp).await;
     assert_eq!(carried["pages"][0]["carried_forward"], true);
+}
+
+#[tokio::test]
+async fn trace_pad_survives_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let sheet = "primary";
+
+    {
+        let data = DataRoot::new(dir.path()).unwrap();
+        let app = router(data);
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!(
+                        "/v1/projects/vault_persist/sheets/{sheet}/trace-stack/push"
+                    ))
+                    .header("content-type", "application/json")
+                    .body(Body::from(
+                        r#"{"label":"Survivor","source":{"kind":"seal","sheet_id":"primary","seal_id":"seal_1"}}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+    }
+
+    // New router over the same data root simulates a Core restart.
+    let data = DataRoot::new(dir.path()).unwrap();
+    let app = router(data);
+    let resp = app
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri(format!(
+                    "/v1/projects/vault_persist/sheets/{sheet}/trace-stack"
+                ))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let reloaded = body_json(resp).await;
+    assert_eq!(reloaded["pages"].as_array().unwrap().len(), 1);
+    assert_eq!(reloaded["pages"][0]["label"], "Survivor");
 }

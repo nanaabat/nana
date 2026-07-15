@@ -43,7 +43,7 @@ Per-entity classification and metrics delta attached to a record. Enables search
 Any application that speaks the OOO protocol: connectors, Esi platform services, firm-built tools, or AI agents.
 
 ### Compare
-Echo product: Looking vs Working. Phase A uses one viewport with clear Looking / Working labels. Dual pane ships with Knife in Phase B. Looking is read-only. See [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md).
+Echo product: Looking vs Working. Same sheet: any History moment or Seal vs the Working tip (one viewport + labels). Knifed child: Looking can be the parent tip; the second Rhino window is the other viewport. Looking is read-only. See [ADR-016](decisions/016-echo-sheet-knife-seal-compare.md).
 
 ### Connector
 Host plugin that bundles a memory UI and host adapter (e.g. **OOO for Rhino**). Talks to OOO Core over the protocol. Not the same as Esi.

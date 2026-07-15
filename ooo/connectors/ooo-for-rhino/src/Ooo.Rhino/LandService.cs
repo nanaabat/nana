@@ -87,7 +87,8 @@ public static class LandService
             {
                 // Absolute rebuild: wipe the viewport and remap from Core — incremental Replace left orphans
                 // when jumping between history rows (Mirror → Trim showed wrong shapes).
-                PurgeAllObjects(doc);
+                // Trace ghosts survive: the pad stays on the desk while Looking (Phase C).
+                PurgeAllObjects(doc, session);
                 session.BackupGenesisByNode();
                 session.PrepareForAbsoluteLand();
 
@@ -294,11 +295,12 @@ public static class LandService
         return null;
     }
 
-    private static void PurgeAllObjects(RhinoDoc doc)
+    private static void PurgeAllObjects(RhinoDoc doc, DocumentSession session)
     {
         foreach (var obj in doc.Objects.GetObjectList(ObjectType.AnyObject).ToList())
         {
             if (obj.IsDeleted) continue;
+            if (session.IsTraceGhost(obj.Id)) continue;
             doc.Objects.Delete(obj, quiet: true);
         }
     }

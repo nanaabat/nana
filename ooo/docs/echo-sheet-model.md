@@ -38,12 +38,12 @@ Vault A  --ForkPackage-->  Vault B (new id, license + credit)
 | Verb | Same vault? | New window? | User feeling |
 |------|-------------|-------------|--------------|
 | Seal | Yes | No | “This tip matters” |
-| Compare | Yes | No (Phase A: same viewport) | “Look back without losing Now” |
+| Compare | Yes | Optional (Knife window) | “Look at a Seal / version without losing Now” |
 | Knife | Yes | **Yes** | “New layer, still my project” |
 | Fork | No (new vault) | Open Exact in host | “My copy / their licensed copy” |
 | Zip | Yes (or propose) | Focus parent | “Bring explore home” |
 
-Phase B Compare can use a second pane when Knife opens another window; that is not a Phase A gap.
+Compare is Looking vs Working for **any** tip on the sheet (Seals and History versions), not Knife-only. Knife adds a second Rhino window so parent tip and knife tip can sit side by side.
 
 ---
 
@@ -88,14 +88,14 @@ Failure to package tip geometry = Fork fails (no hollow vault).
 
 ### Phase A
 - Seal tip (+ quiet optional soft-auto later) - **in Rhino History + `OooSeal`**
-- Compare: selected moment vs Now (Looking read-only) - **one viewport + Looking/Working labels (`OooCompare`)**. This is the Phase A shape, not a temporary limit. Dual CAD view comes with Knife in Phase B.
+- Compare: selected moment / Seal vs Now (Looking read-only) - **one viewport + Looking/Working labels (`OooCompare`)**. Same-sheet Seals and versions are first-class Looking targets (`Look Seal`). Knife adds a second window for parent tip vs knife tip.
 - Glossary + panel copy: Sheet, not Trace - **done**
 - ForkPackage + foreign license/credit on Esi - **shipped (gate + credit + host package)** ([fork-package.md](fork-package.md), migration `20260715160000_fork_package.sql`)
 - Open Exact for Rhino tip - **shipped in Rhino Fork** (`ForkPackageService` clones Core + tip .3dm, then Esi fork)
 
 ### Phase B
-- Knife: second Rhino + geometry + soft-link chrome + Zip - **Knife started (`OooKnife`, History button, child sheet anchor)**
-- Compare parent sheet tip vs knifed tip (dual viewport / second window) - **next with Knife**
+- Knife: second Rhino + geometry + soft-link chrome + Zip - **shipped** (`OooKnife`, soft-link banner, Zip clears link)
+- Compare parent sheet tip vs knifed tip (second window) - **shipped** alongside same-sheet Seal/version Compare
 - Seal nudges before Knife/Zip (skippable)
 - Illustrator (next host) same package shape
 

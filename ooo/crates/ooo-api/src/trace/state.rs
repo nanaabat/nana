@@ -1,6 +1,9 @@
-//! In-memory Trace pad registry (ADR-017): pages, focus, dim, carry.
+//! Trace pad registry (ADR-017): pages, focus, dim, carry.
+//! In-memory cache with optional write-through to
+//! `{root}/projects/{vault_id}/trace-pads.json` so pads survive restarts.
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
@@ -85,12 +88,53 @@ pub struct TraceStackView {
 
 #[derive(Default)]
 pub struct TraceState {
+    /// Data root (`{root}/projects/{vault_id}/trace-pads.json`). None = memory only (tests).
+    persist_root: Option<PathBuf>,
     /// Key: `{vault_id}\0{working_sheet_id}`
     stacks: Mutex<HashMap<String, TraceStack>>,
 }
 
 fn stack_key(vault_id: &str, sheet_id: &str) -> String {
     format!("{vault_id}\0{sheet_id}")
+}
+
+fn pads_file(root: &Path, vault_id: &str) -> PathBuf {
+    root.join("projects").join(vault_id).join("trace-pads.json")
+}
+
+fn load_vault_pads(root: &Path, vault_id: &str) -> HashMap<String, TraceStack> {
+    let path = pads_file(root, vault_id);
+    let Ok(bytes) = std::fs::read(&path) else {
+        return HashMap::new();
+    };
+    match serde_json::from_slice::<HashMap<String, TraceStack>>(&bytes) {
+        Ok(map) => map,
+        Err(err) => {
+            tracing::warn!("trace: ignoring unreadable {path:?}: {err}");
+            HashMap::new()
+        }
+    }
+}
+
+fn save_vault_pads(root: &Path, vault_id: &str, pads: &HashMap<String, TraceStack>) {
+    let path = pads_file(root, vault_id);
+    if let Some(dir) = path.parent() {
+        if let Err(err) = std::fs::create_dir_all(dir) {
+            tracing::warn!("trace: cannot create {dir:?}: {err}");
+            return;
+        }
+    }
+    let json = match serde_json::to_vec_pretty(pads) {
+        Ok(v) => v,
+        Err(err) => {
+            tracing::warn!("trace: serialize pads for {vault_id}: {err}");
+            return;
+        }
+    };
+    let tmp = path.with_extension("json.tmp");
+    if let Err(err) = std::fs::write(&tmp, &json).and_then(|_| std::fs::rename(&tmp, &path)) {
+        tracing::warn!("trace: persist {path:?}: {err}");
+    }
 }
 
 fn clamp_opacity(v: f32) -> f32 {
@@ -166,14 +210,55 @@ impl TraceState {
         Self::default()
     }
 
+    /// Persist pads under `{root}/projects/{vault_id}/trace-pads.json`.
+    pub fn with_root(root: impl Into<PathBuf>) -> Self {
+        Self {
+            persist_root: Some(root.into()),
+            stacks: Mutex::new(HashMap::new()),
+        }
+    }
+
     pub fn get_stack(&self, vault_id: &str, working_sheet_id: &str) -> TraceStack {
         let key = stack_key(vault_id, working_sheet_id);
-        let guard = self.stacks.lock().expect("trace stack lock");
-        guard.get(&key).cloned().unwrap_or(TraceStack {
+        {
+            let guard = self.stacks.lock().expect("trace stack lock");
+            if let Some(stack) = guard.get(&key) {
+                return stack.clone();
+            }
+        }
+        // Cache miss: hydrate this vault's pads from disk (e.g. after restart).
+        if let Some(root) = &self.persist_root {
+            let pads = load_vault_pads(root, vault_id);
+            if !pads.is_empty() {
+                let mut guard = self.stacks.lock().expect("trace stack lock");
+                for (sheet_id, stack) in &pads {
+                    guard
+                        .entry(stack_key(vault_id, sheet_id))
+                        .or_insert_with(|| stack.clone());
+                }
+                if let Some(stack) = guard.get(&key) {
+                    return stack.clone();
+                }
+            }
+        }
+        TraceStack {
             working_sheet_id: working_sheet_id.to_string(),
             focus_index: 0,
             pages: vec![],
-        })
+        }
+    }
+
+    fn store_stack(&self, vault_id: &str, working_sheet_id: &str, stack: TraceStack) {
+        let key = stack_key(vault_id, working_sheet_id);
+        {
+            let mut guard = self.stacks.lock().expect("trace stack lock");
+            guard.insert(key, stack.clone());
+        }
+        if let Some(root) = &self.persist_root {
+            let mut pads = load_vault_pads(root, vault_id);
+            pads.insert(working_sheet_id.to_string(), stack);
+            save_vault_pads(root, vault_id, &pads);
+        }
     }
 
     pub fn put_stack(
@@ -192,9 +277,7 @@ impl TraceState {
             pages,
         };
         clamp_focus(&mut stack);
-        let key = stack_key(vault_id, working_sheet_id);
-        let mut guard = self.stacks.lock().expect("trace stack lock");
-        guard.insert(key, stack.clone());
+        self.store_stack(vault_id, working_sheet_id, stack.clone());
         stack
     }
 
@@ -231,9 +314,7 @@ impl TraceState {
                 }
             }
         }
-        let key = stack_key(vault_id, working_sheet_id);
-        let mut guard = self.stacks.lock().expect("trace stack lock");
-        guard.insert(key, stack.clone());
+        self.store_stack(vault_id, working_sheet_id, stack.clone());
         stack
     }
 
@@ -256,9 +337,7 @@ impl TraceState {
             stack.focus_index = next.clamp(0, (stack.pages.len() - 1) as i32) as usize;
         }
         clamp_focus(&mut stack);
-        let key = stack_key(vault_id, working_sheet_id);
-        let mut guard = self.stacks.lock().expect("trace stack lock");
-        guard.insert(key, stack.clone());
+        self.store_stack(vault_id, working_sheet_id, stack.clone());
         stack
     }
 
@@ -287,9 +366,7 @@ impl TraceState {
         if let Some(page) = stack.pages.get_mut(from_idx) {
             page.carried_forward = true;
         }
-        let key = stack_key(vault_id, working_sheet_id);
-        let mut guard = self.stacks.lock().expect("trace stack lock");
-        guard.insert(key, stack.clone());
+        self.store_stack(vault_id, working_sheet_id, stack.clone());
         Ok(stack)
     }
 }
