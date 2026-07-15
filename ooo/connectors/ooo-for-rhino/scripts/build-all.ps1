@@ -42,7 +42,7 @@ if ($Pack) {
         $stage = Join-Path $Dist $pair.Name
         if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
         New-Item -ItemType Directory -Force -Path $stage | Out-Null
-        Copy-Item "$($pair.Bin)\*" $stage -Include "*.rhp", "*.dll" -Force
+        Copy-Item "$($pair.Bin)\Ooo.Rhino.rhp","$($pair.Bin)\Ooo.Client.dll" $stage -Force
         $zip = Join-Path $Dist "$($pair.Name).zip"
         if (Test-Path $zip) { Remove-Item -Force $zip }
         Compress-Archive -Path "$stage\*" -DestinationPath $zip
