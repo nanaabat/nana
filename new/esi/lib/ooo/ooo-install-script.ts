@@ -68,7 +68,7 @@ function Install-OooRhinoIfDetected {
           reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
           reg add $base /v LoadMode /t REG_DWORD /d 0 /f 2>$null | Out-Null
           reg add $base /v DirectoryInstall /t REG_DWORD /d 0 /f 2>$null | Out-Null
-          cmd.exe /c ('reg delete "' + $base + '\CommandList" /f >nul 2>&1') | Out-Null
+          cmd.exe /c ('reg delete "' + $base + '\\CommandList" /f >nul 2>&1') | Out-Null
         }
       }
       Write-Host "  [OK] Esi for Rhino -> $installDir" -ForegroundColor Green
