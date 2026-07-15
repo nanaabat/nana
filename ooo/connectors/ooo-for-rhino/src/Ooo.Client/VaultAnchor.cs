@@ -33,6 +33,17 @@ public sealed class VaultAnchor
     [JsonPropertyName("last_synced_record_id")]
     public string? LastSyncedRecordId { get; set; }
 
+    /// <summary>Active timeline on this sheet (Knife child sheets use a child timeline).</summary>
+    [JsonPropertyName("timeline_id")]
+    public string? TimelineId { get; set; }
+
+    /// <summary>Parent sheet path when this file was knifed from another (soft link until Zip).</summary>
+    [JsonPropertyName("knife_from_host_path")]
+    public string? KnifeFromHostPath { get; set; }
+
+    [JsonPropertyName("knife_from_record_id")]
+    public string? KnifeFromRecordId { get; set; }
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

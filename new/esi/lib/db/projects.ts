@@ -550,7 +550,8 @@ export async function createProjectFork(
     validateHostPackageInput,
     isForkPackageOpenExactReady,
   } = await import("@/lib/ooo/fork-package");
-  const { resolveForkTipGate, tipHostPackageFromEsiFiles } = await import("@/lib/ooo/fork-tip-gate");
+  const { resolveForkTipGate, tipHostPackageFromEsiFiles, resolveParentOooVaultId } =
+    await import("@/lib/ooo/fork-tip-gate");
   const { env } = await import("@/config/env");
 
   const foreign = !isOwner;
@@ -608,6 +609,12 @@ export async function createProjectFork(
     appOrigin: env.NEXT_PUBLIC_APP_URL,
   });
 
+  const parentOooVaultId = (await resolveParentOooVaultId(parentProjectId)) ?? parentProjectId;
+
+  if (hostPkg && !hostPkg.parent_vault_id?.trim()) {
+    hostPkg = { ...hostPkg, parent_vault_id: parentOooVaultId };
+  }
+
   const created = await createProject(user, {
     title,
     description,
@@ -633,9 +640,7 @@ export async function createProjectFork(
   });
 
   const childVaultId = fork.child_vault_id ?? input.childVaultId?.trim() ?? created.project.id;
-  const parentVaultId =
-    hostPkg?.parent_vault_id?.trim() ||
-    childVaultId;
+  const parentVaultId = hostPkg?.parent_vault_id?.trim() || parentOooVaultId;
 
   let forkPackage: ForkPackage | null = null;
   if (hostPkg) {

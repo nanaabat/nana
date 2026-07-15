@@ -94,8 +94,8 @@ Failure to package tip geometry = Fork fails (no hollow vault).
 - Open Exact for Rhino tip - **shipped in Rhino Fork** (`ForkPackageService` clones Core + tip .3dm, then Esi fork)
 
 ### Phase B
-- Knife: second Rhino + geometry + soft-link chrome + Zip
-- Compare parent sheet tip vs knifed tip (dual viewport / second window)
+- Knife: second Rhino + geometry + soft-link chrome + Zip - **Knife started (`OooKnife`, History button, child sheet anchor)**
+- Compare parent sheet tip vs knifed tip (dual viewport / second window) - **next with Knife**
 - Seal nudges before Knife/Zip (skippable)
 - Illustrator (next host) same package shape
 

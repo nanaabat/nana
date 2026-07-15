@@ -66,6 +66,10 @@ public static class BranchService
     public static string NewExploreId() =>
         $"tl_explore_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
 
+    /// <summary>Echo Knife child sheet timeline (tl_knife_*).</summary>
+    public static string NewKnifeId() =>
+        $"tl_knife_{DateTime.UtcNow:yyyyMMddHHmmssfff}";
+
     /// <summary>Interactive rename prompt used by explore create + Rename branch.</summary>
     public static string? PromptBranchNameInteractive(string suggested) =>
         PromptBranchName(suggested, allowCancel: true);

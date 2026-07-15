@@ -95,6 +95,8 @@ public static class ConnectService
             {
                 projectId = anchor.VaultId;
                 session.EsiProjectId = EsiPlatformClient.EsiProjectIdFromUrl(anchor.EsiProjectUrl);
+                if (!string.IsNullOrWhiteSpace(anchor.TimelineId))
+                    session.TimelineId = anchor.TimelineId.Trim();
                 if (!quiet)
                 {
                     RhinoApp.WriteLine($"OOO: vault anchor for this file → {projectId}");

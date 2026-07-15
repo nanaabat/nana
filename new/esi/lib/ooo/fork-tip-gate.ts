@@ -1,8 +1,16 @@
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import type { ForkHostPackageInput } from "@/lib/ooo/fork-package";
 
-function isMissingRelation(message: string): boolean {
-  return /relation|does not exist|schema cache|PGRST/i.test(message);
+export async function resolveParentOooVaultId(parentProjectId: string): Promise<string | null> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return null;
+  const { data } = await admin
+    .from("ooo_vault_links")
+    .select("vault_id")
+    .eq("esi_project_id", parentProjectId)
+    .maybeSingle();
+  if (!data || typeof (data as { vault_id?: string }).vault_id !== "string") return null;
+  return String((data as { vault_id: string }).vault_id);
 }
 
 /**
@@ -133,6 +141,7 @@ export async function tipHostPackageFromEsiFiles(
   return {
     host_tool,
     tip_record_id: tipStateId,
+    parent_vault_id: (await resolveParentOooVaultId(parentProjectId)) ?? undefined,
     tip_artifact: {
       content_type: tipFile.mime_type || "application/octet-stream",
       content_hash: tipFile.sha256.startsWith("sha256:")
