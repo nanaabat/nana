@@ -86,7 +86,16 @@ if (-not (Ensure-EchoAccessToken)) { exit 1 }
 
 # --- 1. Authorize this PC + fetch Esi cloud endpoint ---
 $esiDir = Join-Path $env:USERPROFILE ".esi"
-$installDir = Join-Path $env:ProgramData "Esi\\Echo"
+$EchoPluginGuid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+function Get-EchoRhinoInstallDir([string]$Major) {
+  $folder = "Ooo Echo ($EchoPluginGuid)"
+  return Join-Path $env:ProgramData "McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$folder"
+}
+function Remove-ExtraRhinoBundleFiles([string]$Dir) {
+  Get-ChildItem $Dir -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -notin @("Ooo.Rhino.rhp", "Ooo.Client.dll") } |
+    Remove-Item -Force -ErrorAction SilentlyContinue
+}
 New-Item -ItemType Directory -Force -Path $esiDir | Out-Null
 $config = @{
   appUrl = $AppUrl
@@ -180,24 +189,22 @@ function Test-ValidPluginBundle([string]$Dir) {
 
 function Test-EchoPluginInstalled([string]$Major) {
   try {
-    $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+    $guid = $EchoPluginGuid
     $plugKey = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
     $fileOut = reg query "$plugKey\\PlugIn" /v FileName 2>$null
     if (-not $fileOut) { return $false }
     $file = ($fileOut | Select-String "FileName" | ForEach-Object { ($_ -split "REG_SZ", 2)[1].Trim() })
     if (-not ($file -and (Test-Path -LiteralPath $file))) { return $false }
-    # Reject Yak / retired package paths; only ProgramData Esi\\Echo counts as installed.
+    # Rhino 8 loads .NET plugins from McNeel Plug-ins folder, not Esi\\Echo.
     $norm = $file.Replace('/', '\\').ToLowerInvariant()
-    return $norm.Contains("\\esi\\echo\\ooo.rhino.rhp")
+    return $norm.Contains("\\mcneel\\rhinoceros\\") -and $norm.Contains("ooo echo") -and $norm.EndsWith("\\ooo.rhino.rhp")
   } catch {
     return $false
   }
 }
 
 function Enable-EchoLoadProtection([string]$Major) {
-  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
-  $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
-  reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
+  $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$EchoPluginGuid"
   # PlugInLoadTime: Disabled=0, AtStartup=1, WhenNeeded=2. Use 1 so OOO loads at boot.
   # WhenNeeded (2) hides commands until first load, so mistyped OooVersion looks like install failed.
   reg add $base /v LoadMode /t REG_DWORD /d 1 /f 2>$null | Out-Null
@@ -230,22 +237,21 @@ function Install-EchoViaRegistry {
     [string]$Major,
     [switch]$StartRhino
   )
-  $guid = "4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b"
+  $guid = $EchoPluginGuid
   $rhp = Join-Path $InstallDir "Ooo.Rhino.rhp"
   if (-not (Test-Path -LiteralPath $rhp)) { return $false }
   $base = "HKCU\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-ins\\$guid"
   reg add "$base\\PlugIn" /v FileName /t REG_SZ /d "$rhp" /f 2>$null | Out-Null
   reg add "$base\\PlugIn" /v Name /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
-  reg add "$base\\PlugIn" /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
   reg add "$base\\PlugIn" /v LoadMode /t REG_DWORD /d 1 /f 2>$null | Out-Null
   reg add $base /v LoadMode /t REG_DWORD /d 1 /f 2>$null | Out-Null
-  reg add $base /v LoadProtection /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  # Yak packages set DirectoryInstall=1. With ProgramData (rhp + dependency DLLs in one
-  # folder), that makes Rhino try LoadPlugIn on sibling DLLs mid-load and fail with
-  # "LoadPlugIn cannot be called while a plug-in is being loaded."
   reg add $base /v DirectoryInstall /t REG_DWORD /d 0 /f 2>$null | Out-Null
-  reg add $base /v Name /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
+  reg add $base /v Name /t REG_SZ /d "Ooo Echo" /f 2>$null | Out-Null
+  reg add $base /v EnglishName /t REG_SZ /d "Ooo.Rhino" /f 2>$null | Out-Null
+  reg add $base /v Type /t REG_DWORD /d 2 /f 2>$null | Out-Null
+  reg add $base /v Organization /t REG_SZ /d "OOO" /f 2>$null | Out-Null
   reg add $base /v IsDotNETPlugIn /t REG_DWORD /d 1 /f 2>$null | Out-Null
+  reg add $base /v RegPath /t REG_SZ /d "\\\\HKEY_CURRENT_USER\\Software\\McNeel\\Rhinoceros\\$Major.0\\Plug-Ins\\$guid" /f 2>$null | Out-Null
   # Do NOT pre-write CommandList. Partial command registration makes Rhino try nested
   # LoadPlugIn during startup ("LoadPlugIn cannot be called while a plug-in is being loaded").
   # Rhino fills CommandList after the first successful load.
@@ -257,7 +263,7 @@ function Install-EchoViaRegistry {
   }
   $ok = Test-EchoPluginInstalled $Major
   if ($ok) {
-    Write-Host "  Registry FileName -> $rhp (DirectoryInstall=0, no CommandList)" -ForegroundColor DarkGray
+    Write-Host "  Registry FileName -> $rhp (McNeel Plug-ins, no CommandList prewrite)" -ForegroundColor DarkGray
   }
   return $ok
 }
@@ -285,6 +291,7 @@ function Install-EchoForRhino {
   )
   if (-not (Test-Path $RhinoExe)) { return $false }
 
+  $installDir = Get-EchoRhinoInstallDir $Major
   $wasInstalled = Test-EchoPluginInstalled $Major
   if ($wasInstalled) {
     Write-Host "  Echo already registered - refreshing from latest bundle..." -ForegroundColor Yellow
@@ -322,6 +329,8 @@ function Install-EchoForRhino {
     Write-Host "  Invalid plugin bundle (need Ooo.Rhino.rhp + Ooo.Client.dll together)" -ForegroundColor Red
     return $false
   }
+
+  Remove-ExtraRhinoBundleFiles $installDir
 
   Get-ChildItem $installDir -File | Where-Object { $_.Extension -in ".rhp", ".dll" } | ForEach-Object {
     try { Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue } catch {}
@@ -390,9 +399,10 @@ foreach ($row in ($first + $rest)) {
 
 Write-Host ""
 if (-not $installed) {
+  $fallbackDir = Get-EchoRhinoInstallDir $PreferredVersion
   Write-Host "  Echo could not be installed automatically." -ForegroundColor Yellow
   Write-Host "  Manual fallback: open Rhino and drag Ooo.Rhino.rhp from:" -ForegroundColor Yellow
-  Write-Host "  $installDir" -ForegroundColor Yellow
+  Write-Host "  $fallbackDir" -ForegroundColor Yellow
   Write-Host "  Or sign in again at $AppUrl/echo and re-download Echo Setup." -ForegroundColor Yellow
   exit 1
 }
@@ -435,7 +445,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { $lines = Get-Con
 if errorlevel 1 (
   echo.
   echo   Setup failed. Sign in at ${appUrl}/echo and download Echo Setup again.
-  echo   Or open Rhino, open Explorer to %%ProgramData%%\\Esi\\Echo, drag Ooo.Rhino.rhp in.
+  echo   Or open Rhino, open Explorer to %%ProgramData%%\\McNeel\\Rhinoceros\\8.0\\Plug-ins\\Ooo Echo (4e8f1a2b-3c5d-4e6f-9a0b-1c2d3e4f5a6b), drag Ooo.Rhino.rhp in.
   echo.
   pause
   exit /b 1
