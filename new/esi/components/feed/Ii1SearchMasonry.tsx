@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ForkVaultModal } from "@/components/projects/ForkVaultModal";
 import type { Ii1Pin } from "@/lib/morpho/ii1-pins";
 import { II1_ASPECT_RATIO } from "@/lib/morpho/post-formats";
 
@@ -35,8 +36,7 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
   const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [forkBusy, setForkBusy] = useState(false);
-  const [forkError, setForkError] = useState<string | null>(null);
+  const [forkPin, setForkPin] = useState<Ii1Pin | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -45,15 +45,11 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
       (p) =>
         p.title.toLowerCase().includes(q) ||
         p.handle.toLowerCase().includes(q) ||
-        (p.caption ?? "").toLowerCase().includes(q) ||
-        p.aspect.includes(q),
+        (p.caption?.toLowerCase().includes(q) ?? false)
     );
   }, [pins, query]);
 
-  const openPin = useMemo(
-    () => (openId ? filtered.find((p) => p.id === openId) ?? pins.find((p) => p.id === openId) : null),
-    [openId, filtered, pins],
-  );
+  const openPin = openId ? pins.find((p) => p.id === openId) ?? null : null;
 
   useEffect(() => {
     if (!openPin) return;
@@ -68,53 +64,6 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
       window.removeEventListener("keydown", onKey);
     };
   }, [openPin]);
-
-  useEffect(() => {
-    setForkError(null);
-    setForkBusy(false);
-  }, [openId]);
-
-  async function forkDesign(pin: Ii1Pin) {
-    if (!pin.projectId || forkBusy) return;
-    setForkBusy(true);
-    setForkError(null);
-    try {
-      const res = await fetch(`/api/projects/${pin.projectId}/fork`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          title: forkTitle(pin.title),
-          description: `Forked from @${pin.handle} · ${pin.title}`,
-          visibility: "private",
-          copy_scope: "head",
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        project?: { id?: string };
-      };
-      if (res.status === 401) {
-        const next = encodeURIComponent(pathname || "/explore/search");
-        router.push(`/login?redirect=${next}`);
-        return;
-      }
-      if (!res.ok) {
-        setForkError(data.error ?? "Could not fork this design.");
-        return;
-      }
-      const id = data.project?.id;
-      if (!id) {
-        setForkError("Fork created, but vault id was missing.");
-        return;
-      }
-      router.push(`/projects/${id}?forked=1`);
-    } catch {
-      setForkError("Network error. Try again.");
-    } finally {
-      setForkBusy(false);
-    }
-  }
 
   const when = relativeWhen(openPin?.createdAt);
 
@@ -205,26 +154,26 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
               </div>
 
               <p className="ii1-pin-expand__fork-note">
-                Fork starts your own Time Machine vault from this public design, same idea as
-                forking a repo on GitHub, for process instead of code.
-                {!openPin.projectId
-                  ? " Live public vaults show an active Fork control here."
-                  : null}
+                Fork starts your own Time Machine vault from this public design. Accept the parent
+                license when required. Echo-linked vaults need Rhino for Open Exact.
               </p>
 
               <div className="ii1-pin-expand__actions">
                 <button
                   type="button"
                   className="ii1-pin-expand__btn ii1-pin-expand__btn--primary"
-                  disabled={forkBusy || !openPin.projectId}
+                  disabled={!openPin.projectId}
                   title={
                     openPin.projectId
-                      ? "Create your own vault from this design (copies OOO History)"
+                      ? "Create your own vault (license + never hollow)"
                       : "Available on live public Time Machine vaults"
                   }
-                  onClick={() => void forkDesign(openPin)}
+                  onClick={() => {
+                    if (!openPin.projectId) return;
+                    setForkPin(openPin);
+                  }}
                 >
-                  {forkBusy ? "Forking…" : "Fork"}
+                  Fork
                 </button>
                 <button
                   type="button"
@@ -244,10 +193,24 @@ export function Ii1SearchMasonry({ pins = [], hideSearch = false }: Props) {
                   Open on profile
                 </Link>
               </div>
-              {forkError ? <p className="ii1-pin-expand__fork-error">{forkError}</p> : null}
             </div>
           </div>
         </div>
+      ) : null}
+
+      {forkPin?.projectId ? (
+        <ForkVaultModal
+          open
+          parentProjectId={forkPin.projectId}
+          parentTitle={forkPin.title}
+          defaultTitle={forkTitle(forkPin.title)}
+          onClose={() => setForkPin(null)}
+          onForked={(id) => {
+            setForkPin(null);
+            setOpenId(null);
+            router.push(`/projects/${id}?forked=1`);
+          }}
+        />
       ) : null}
     </section>
   );

@@ -16,6 +16,9 @@ internal static class BranchRegistry
     /// <summary>ORWD proactive explore branch (tl_explore_* from main Now).</summary>
     internal const string KindExplore = "explore";
 
+    /// <summary>Echo Knife: child sheet on same vault (tl_knife_*).</summary>
+    internal const string KindKnife = "knife";
+
     private const string FileName = "branches.json";
     private static readonly object Gate = new();
 

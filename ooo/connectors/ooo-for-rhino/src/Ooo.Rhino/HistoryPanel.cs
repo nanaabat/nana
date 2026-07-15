@@ -45,6 +45,11 @@ public class HistoryPanel : Panel, IPanel
     private readonly Button _landSaved = new() { Text = "Return to saved" };
 
     private readonly Button _fork = new() { Text = "Fork", ToolTip = "Copy this vault’s OOO History into your own Esi vault." };
+    private readonly Button _knife = new()
+    {
+        Text = "Knife",
+        ToolTip = "Same vault: new Rhino window + child sheet at cut. Soft link until Zip (OooKnife).",
+    };
 
     private readonly Button _zip = new()
     {
@@ -188,6 +193,7 @@ public class HistoryPanel : Panel, IPanel
 
         _land.Visible = OooRhinoFeature.LandEnabled;
         _landSaved.Visible = OooRhinoFeature.LandEnabled;
+        _knife.Visible = OooRhinoFeature.LandEnabled;
         _newExplore.Visible = OooRhinoFeature.ForwardEnabled;
         _returnToMain.Visible = OooRhinoFeature.ForwardEnabled;
         _refreshSuggest.Visible = OooRhinoFeature.ForwardEnabled;
@@ -251,6 +257,7 @@ public class HistoryPanel : Panel, IPanel
         _landHead.Click += (_, _) => LandAtHead();
         _landSaved.Click += (_, _) => LandAtSavedSync();
         _fork.Click += (_, _) => ForkSelected();
+        _knife.Click += (_, _) => OnKnife();
         _zip.Click += (_, _) => OnMergeBranch();
         _seal.Click += (_, _) => OnSeal();
         _compare.Click += (_, _) => OnCompareToggle();
@@ -347,7 +354,7 @@ public class HistoryPanel : Panel, IPanel
 
             Spacing = 8,
 
-            Items = { _refresh, _sealName, _seal, _compare, _compareWorking, _fork, _zip },
+            Items = { _refresh, _sealName, _seal, _compare, _compareWorking, _knife, _fork, _zip },
 
         };
 
@@ -1274,6 +1281,42 @@ public class HistoryPanel : Panel, IPanel
             PopulateBranches(plugin.Client, session);
         RefreshHistory();
         _status.Text = $"Branch renamed — {BranchLabel(session.ProjectId, session.TimelineId)}";
+    }
+
+    private void OnKnife()
+    {
+        var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+        if (doc is null) return;
+
+        var plugin = OooRhinoPlugin.Instance;
+        if (plugin.Client is null)
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        var session = DocumentSession.ForDocument(_docSerial);
+        if (string.IsNullOrEmpty(session.ProjectId))
+        {
+            _status.Text = "Connect first (OooConnect).";
+            return;
+        }
+
+        string? cutId = null;
+        if (_grid.SelectedItem is HistoryRow row)
+            cutId = row.RecordId;
+        cutId ??= session.ViewingRecordId ?? session.LandedRecordId ?? session.TimelineHead;
+        if (string.IsNullOrEmpty(cutId))
+        {
+            _status.Text = "Select a History row or wait for a tip, then Knife.";
+            return;
+        }
+
+        _status.Text = "Knife: writing child sheet and opening new Rhino…";
+        var result = KnifeService.KnifeAtTip(doc, session, plugin.Client, cutId);
+        _status.Text = result.Ok
+            ? $"Knifed → {result.ChildPath} (same vault). Zip when ready."
+            : $"Knife failed: {result.Error}";
     }
 
     private void ForkSelected()
