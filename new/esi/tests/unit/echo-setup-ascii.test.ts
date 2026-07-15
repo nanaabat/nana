@@ -12,6 +12,7 @@ describe("EchoSetup payload ASCII safety", () => {
     expect(ps1).toContain("Cleared $scope OOO_API localhost override");
     expect(ps1).toMatch(/LoadMode \/t REG_DWORD \/d 0/);
     expect(ps1).not.toMatch(/LoadMode \/t REG_DWORD \/d 2/);
+    expect(ps1).toMatch(/DirectoryInstall \/t REG_DWORD \/d 0/);
   });
 
   it("buildEchoSetupCmd succeeds and embeds base64 payload", () => {
