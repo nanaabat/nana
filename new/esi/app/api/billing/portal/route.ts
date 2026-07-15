@@ -1,9 +1,13 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { createCustomerPortalSession, isStripeConfigured } from "@/lib/billing/stripe";
 import { fetchUserSubscription } from "@/lib/db/subscriptions";
 
 export async function POST(request: Request) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const user = await getCurrentUser();
   if (!user) {
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });

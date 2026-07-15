@@ -1,3 +1,4 @@
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireAdminCapability } from "@/lib/auth/require-capability";
 import { markPayoutPaid } from "@/lib/db/head-lead-payouts";
@@ -5,6 +6,9 @@ import { markPayoutPaid } from "@/lib/db/head-lead-payouts";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, ctx: Ctx) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const gate = await requireAdminCapability(request, "beta_program");
   if (!gate.ok) return gate.response;
   const { admin } = gate;

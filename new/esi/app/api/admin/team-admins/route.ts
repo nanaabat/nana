@@ -1,6 +1,8 @@
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import {
   accessProfileForSource,
+  TEAM_GRANTABLE_CAPABILITIES,
   type AdminCapability,
 } from "@/lib/admin/team-access";
 import { isOgAdminEmail } from "@/lib/auth/require-admin";
@@ -55,6 +57,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const gate = await requireAdminCapability(request, "manage_team_roster");
   if (!gate.ok) return gate.response;
   const { admin } = gate;
@@ -98,6 +103,9 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const gate = await requireAdminCapability(request, "manage_team_roster");
   if (!gate.ok) return gate.response;
   const { admin } = gate;
@@ -120,7 +128,7 @@ export async function PATCH(request: Request) {
     return jsonError(request, 400, { code: "invalid_email", message: "Email required" });
   }
 
-  const allowed = new Set<string>(accessProfileForSource("db").capabilities);
+  const allowed = new Set<string>(TEAM_GRANTABLE_CAPABILITIES);
   let caps: string[] | null = null;
   if (body.capabilities != null) {
     if (!Array.isArray(body.capabilities)) {
@@ -155,6 +163,9 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const gate = await requireAdminCapability(request, "manage_team_roster");
   if (!gate.ok) return gate.response;
   const { admin } = gate;

@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { getProjectRole } from "@/lib/db/project-access";
+import { validateOutboundWebhookUrl } from "@/lib/security/outbound-webhook-url";
 
 const SETTINGS_SELECT = [
   "project_id",
@@ -163,11 +165,13 @@ function normalizeWebhooks(v: unknown): Array<{ url: string; name?: string | nul
     .map((x) => {
       if (!x || typeof x !== "object") return null;
       const o = x as Record<string, unknown>;
-      const url = String(o.url || "").trim();
-      if (!url) return null;
+      const rawUrl = String(o.url || "").trim();
+      if (!rawUrl) return null;
+      const checked = validateOutboundWebhookUrl(rawUrl);
+      if (!checked.ok) return null;
       return {
-        url,
-        name: o.name != null ? String(o.name) : null,
+        url: checked.url,
+        name: o.name != null ? String(o.name).slice(0, 120) : null,
         active: o.active === false ? false : true,
       };
     })
@@ -305,6 +309,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id: projectId } = await params;

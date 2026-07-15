@@ -1,11 +1,30 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
+import { checkLandingRateLimit, clientIpKey } from "@/lib/analytics/landing-security";
 import { activateComplimentaryBetaAccess } from "@/lib/billing/activate-invite";
 
 export async function POST(request: Request) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const user = await getCurrentUser();
   if (!user) {
     return jsonError(request, 401, { code: "unauthorized", message: "Sign in first" });
+  }
+
+  const ip = clientIpKey(request);
+  if (!checkLandingRateLimit(`activate-invite:ip:${ip}`, 10)) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many attempts. Try again shortly.",
+    });
+  }
+  if (!checkLandingRateLimit(`activate-invite:user:${user.id}`, 8)) {
+    return jsonError(request, 429, {
+      code: "rate_limited",
+      message: "Too many attempts. Try again shortly.",
+    });
   }
 
   let body: { invite_code?: string };

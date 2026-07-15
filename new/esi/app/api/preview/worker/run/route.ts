@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { getStateById } from "@/lib/db/states";
@@ -25,6 +26,8 @@ type JobRow = {
 const STORAGE_BUCKET = "state-files";
 const PREVIEW_W = 1600;
 const PREVIEW_H = 900;
+/** Cap artifact size before ImageMagick / Blender to limit DoS and parser surface. */
+const MAX_PREVIEW_SOURCE_BYTES = 40 * 1024 * 1024;
 
 function escapeSvgText(input: string): string {
   return String(input || "")
@@ -314,9 +317,16 @@ async function tryGenerateRenderedPreviewPng(
     return { ok: false, error: dl.error?.message || "Could not download source artifact for preview generation." };
   }
   const srcBytes = new Uint8Array(await dl.data.arrayBuffer());
+  if (srcBytes.byteLength > MAX_PREVIEW_SOURCE_BYTES) {
+    return {
+      ok: false,
+      error: `Source artifact exceeds ${MAX_PREVIEW_SOURCE_BYTES / (1024 * 1024)}MB preview limit.`,
+    };
+  }
   const workDir = path.join(os.tmpdir(), `ooo-preview-${input.stateId}-${Date.now()}`);
   ensureDir(workDir);
-  const inputPath = path.join(workDir, `source.${input.ext || "bin"}`);
+  const safeExt = ["pdf", "obj", "fbx"].includes(input.ext) ? input.ext : "bin";
+  const inputPath = path.join(workDir, `source.${safeExt}`);
   const outputPath = path.join(workDir, "preview.png");
   fs.writeFileSync(inputPath, srcBytes);
   let rendered: { ok: boolean; error?: string };
@@ -409,6 +419,9 @@ async function tryGenerateRenderedPreviewPng(
 }
 
 export async function POST(request: Request) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

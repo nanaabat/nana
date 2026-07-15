@@ -631,7 +631,7 @@ async function invokeDesktopExchangeAuth(payload) {
     if (/Request failed:\s*500|status code 500|Failed to exchange desktop auth|Failed to finalize desktop auth/i.test(msg)) {
       return { ok: false, status: 500, error: msg, details: null };
     }
-    if (/Request failed:\s*400|status code 400|exchange_key is required/i.test(msg)) {
+    if (/Request failed:\s*400|status code 400|exchange_key is required|device_id and exchange_key are required/i.test(msg)) {
       return { ok: false, status: 400, error: msg, details: null };
     }
     throw e;
@@ -3223,7 +3223,10 @@ async function pollForExchangeToken({
   const start = Date.now();
   let attempt = 0;
   while (Date.now() - start < timeoutMs) {
-    const res = await invokeDesktopExchangeAuth({ exchange_key: exchangeKey });
+    const res = await invokeDesktopExchangeAuth({
+      exchange_key: exchangeKey,
+      device_id: state.deviceId,
+    });
     if (res?.ok && res.token) {
       return { token: res.token, refresh_token: res.refresh_token ?? null, user_id: res.user_id };
     }

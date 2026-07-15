@@ -4,7 +4,7 @@ import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { etParts } from "@/lib/issues/et-time";
 import {
   bearerHmacSecret,
-  FORM_TOKEN_TTL_SEC,
+  TEST_STATION_TOKEN_TTL_SEC,
 } from "@/lib/security/bearer-token-limits";
 import type { TestWindow } from "@/lib/beta/join-beta-program";
 import { parseTestWindows } from "@/lib/beta/join-beta-program";
@@ -70,7 +70,7 @@ export function createTestStationToken(input: {
     etDate: input.etDate,
     hour: input.hour ?? null,
     betaRequestId: input.betaRequestId ?? null,
-    exp: Math.floor(Date.now() / 1000) + (input.ttlSec ?? FORM_TOKEN_TTL_SEC * 2),
+    exp: Math.floor(Date.now() / 1000) + (input.ttlSec ?? TEST_STATION_TOKEN_TTL_SEC),
   };
   const payloadB64 = b64url(JSON.stringify(payload));
   return `${payloadB64}.${sign(payloadB64, secret)}`;

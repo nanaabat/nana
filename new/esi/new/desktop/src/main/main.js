@@ -1854,10 +1854,10 @@ function ipcSafeJsonClone(value) {
  * Electron IPC structured-clone drops custom Error properties, so 409 vs 401 could not be distinguished.
  * Always return a plain, clone-safe object so the renderer can poll 409 and surface 401/500.
  */
-ipcMain.handle("esiDesktop.exchangeAuth", async (_event, { exchange_key }) => {
+ipcMain.handle("esiDesktop.exchangeAuth", async (_event, { exchange_key, device_id }) => {
   try {
     const url = `${requireWebBaseUrl()}/api/desktop/auth/exchange`;
-    const json = await postJson(url, { exchange_key });
+    const json = await postJson(url, { exchange_key, device_id });
     return {
       ok: true,
       token: json.token ?? null,
