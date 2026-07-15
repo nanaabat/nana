@@ -60,13 +60,22 @@ Signed in → `ooo_endpoint` should be `https://ooo-esi-test.onrender.com`, not 
 
 ---
 
-## CI auto-deploy (optional)
+## CI auto-deploy (per tier)
 
-After the Render service exists:
+Each Render service has its **own** deploy hook and its **own** GitHub secret. The
+workflow picks the hook by branch, so test and prod never cross.
 
-1. Render → **ooo-esi-test** → **Settings** → **Deploy Hook** → copy URL.
-2. GitHub → repo **Secrets** → `RENDER_OOO_CORE_DEPLOY_HOOK` = that URL.
-3. Push to `staging`/`main` under `ooo/` triggers `.github/workflows/ooo-core-render-deploy.yml`.
+| Branch | Render service | GitHub secret | Health URL |
+|--------|----------------|---------------|------------|
+| `staging` | `ooo-esi-test` | `RENDER_OOO_CORE_DEPLOY_HOOK` | `https://ooo-esi-test.onrender.com` |
+| `main` | `ooo-esi-main` | `RENDER_OOO_CORE_MAIN_DEPLOY_HOOK` | `https://ooo-esi-main.onrender.com` |
+
+For **each** service:
+
+1. Render → the service → **Settings** → **Deploy Hook** → copy URL.
+2. GitHub → repo **Settings → Secrets and variables → Actions** → set the matching secret above.
+3. Push under `ooo/` to `staging` deploys test; to `main` deploys prod. `.github/workflows/ooo-core-render-deploy.yml` selects the hook.
+4. Manual run: **Actions → OOO Core deploy → Run workflow**, pick `tier` (`test` or `main`).
 
 ---
 

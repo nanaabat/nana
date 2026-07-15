@@ -1,12 +1,12 @@
 name: OOO Core deploy (Render → primary per tier)
 
-# Primary OOO Core hosts:
-#   esi-test web  → https://ooo-esi-test.onrender.com
-#   p4x2q8/tryesi → https://ooo-esi-main.onrender.com (separate Render service + hook)
+# Primary OOO Core hosts (one Render service each):
+#   staging → esi-test web → https://ooo-esi-test.onrender.com
+#     secret: RENDER_OOO_CORE_DEPLOY_HOOK
+#   main    → p4x2q8/tryesi → https://ooo-esi-main.onrender.com
+#     secret: RENDER_OOO_CORE_MAIN_DEPLOY_HOOK
 # Canonical constants: new/esi/lib/config/ooo-hosts.ts
-# This workflow deploys the esi-test service (ooo-esi-test). Prod Core uses a
-# separate Render deploy hook / setup-ooo-production-core.mjs — do not point
-# tryesi.com at ooo-esi-test.
+# Never point tryesi.com at ooo-esi-test. Each branch deploys only its own tier.
 
 on:
   push:
@@ -14,31 +14,70 @@ on:
     paths:
       - "ooo/**"
       - ".github/workflows/ooo-core-render-deploy.yml"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "Which Core to deploy"
+        type: choice
+        default: test
+        options: [test, main]
 
 concurrency:
-  group: ooo-core-render
+  group: ooo-core-render-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Trigger Render deploy for ooo-esi-test
+    name: Trigger Render deploy
     runs-on: ubuntu-latest
     steps:
-      - name: Require Render deploy hook
+      - name: Resolve tier (test vs main)
+        id: tier
         env:
-          HOOK: ${{ secrets.RENDER_OOO_CORE_DEPLOY_HOOK }}
+          REF: ${{ github.ref }}
+          DISPATCH_TIER: ${{ github.event.inputs.tier }}
         run: |
-          if [ -z "$HOOK" ]; then
-            echo "::notice::Set GitHub secret RENDER_OOO_CORE_DEPLOY_HOOK (Render → ooo-esi-test → Settings → Deploy Hook)"
-            echo "::notice::One-time setup: ooo/docs/deploy-ooo-core-render.md"
-            exit 0
+          # main branch or explicit dispatch=main → prod Core; otherwise esi-test.
+          if [ "$REF" = "refs/heads/main" ] || [ "$DISPATCH_TIER" = "main" ]; then
+            echo "tier=main" >> "$GITHUB_OUTPUT"
+            echo "service=ooo-esi-main" >> "$GITHUB_OUTPUT"
+            echo "url=https://ooo-esi-main.onrender.com" >> "$GITHUB_OUTPUT"
+          else
+            echo "tier=test" >> "$GITHUB_OUTPUT"
+            echo "service=ooo-esi-test" >> "$GITHUB_OUTPUT"
+            echo "url=https://ooo-esi-test.onrender.com" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: POST deploy hook
+      - name: Select deploy hook
+        id: hook
         env:
-          HOOK: ${{ secrets.RENDER_OOO_CORE_DEPLOY_HOOK }}
+          TEST_HOOK: ${{ secrets.RENDER_OOO_CORE_DEPLOY_HOOK }}
+          MAIN_HOOK: ${{ secrets.RENDER_OOO_CORE_MAIN_DEPLOY_HOOK }}
+          TIER: ${{ steps.tier.outputs.tier }}
         run: |
+          if [ "$TIER" = "main" ]; then
+            HOOK="$MAIN_HOOK"
+            NAME="RENDER_OOO_CORE_MAIN_DEPLOY_HOOK"
+          else
+            HOOK="$TEST_HOOK"
+            NAME="RENDER_OOO_CORE_DEPLOY_HOOK"
+          fi
+          if [ -z "$HOOK" ]; then
+            echo "::notice::Set GitHub secret $NAME (Render → ${{ steps.tier.outputs.service }} → Settings → Deploy Hook)"
+            echo "::notice::One-time setup: ooo/docs/deploy-ooo-core-render.md"
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::add-mask::$HOOK"
+          echo "hook=$HOOK" >> "$GITHUB_OUTPUT"
+          echo "missing=false" >> "$GITHUB_OUTPUT"
+
+      - name: POST deploy hook
+        if: steps.hook.outputs.missing == 'false'
+        env:
+          HOOK: ${{ steps.hook.outputs.hook }}
+        run: |
+          echo "Deploying ${{ steps.tier.outputs.service }} (${{ steps.tier.outputs.tier }} tier)"
           code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$HOOK")
           echo "Render deploy hook returned $code"
           if [ "$code" != "200" ] && [ "$code" != "201" ] && [ "$code" != "202" ]; then
@@ -47,18 +86,18 @@ jobs:
           fi
 
       - name: Health check (optional)
+        if: steps.hook.outputs.missing == 'false'
         env:
-          OOO_URL: ${{ secrets.ESI_TEST_OOO_CORE_URL }}
+          OOO_URL: ${{ steps.tier.outputs.url }}
         run: |
-          URL="${OOO_URL:-https://ooo-esi-test.onrender.com}"
-          URL="${URL%/}"
+          URL="${OOO_URL%/}"
           for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
             code=$(curl -s -o /dev/null -w "%{http_code}" "${URL}/health" || true)
             if [ "$code" = "200" ]; then
               echo "OK: ${URL}/health"
               exit 0
             fi
-            echo "Waiting for ${URL}/health ($code)…"
+            echo "Waiting for ${URL}/health ($code)..."
             sleep 15
           done
           echo "::warning::Health check did not pass yet (Render may still be building or waking)"
