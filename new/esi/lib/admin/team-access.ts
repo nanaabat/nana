@@ -63,7 +63,22 @@ const OG_CAPABILITIES: AdminCapability[] = [
   "manage_team_roster",
 ];
 
-const TEAM_CAPABILITIES: AdminCapability[] = [
+/**
+ * Safe defaults for new DB team admins (least privilege).
+ * Sensitive caps (finance, people, beta payouts hub) require an explicit OG grant.
+ */
+const TEAM_DEFAULT_CAPABILITIES: AdminCapability[] = [
+  "admin_console",
+  "landing_analytics",
+  "app_analytics",
+  "issue_care",
+  "changelog_publish",
+  "team_blog_publish",
+  "view_team_roster",
+];
+
+/** Caps OG may assign to team admins (everything except roster mutate). */
+export const TEAM_GRANTABLE_CAPABILITIES: AdminCapability[] = [
   "admin_console",
   "landing_analytics",
   "app_analytics",
@@ -77,6 +92,13 @@ const TEAM_CAPABILITIES: AdminCapability[] = [
   "team_blog_publish",
   "view_team_roster",
 ];
+
+/** @deprecated alias kept for call sites; equals safe defaults. */
+const TEAM_CAPABILITIES = TEAM_DEFAULT_CAPABILITIES;
+
+export function defaultTeamCapabilities(): AdminCapability[] {
+  return [...TEAM_DEFAULT_CAPABILITIES];
+}
 
 export function accessProfileForSource(source: AdminSource): AdminAccessProfile {
   if (source === "env") {
@@ -94,7 +116,7 @@ export function accessProfileForSource(source: AdminSource): AdminAccessProfile 
   return {
     level: "team",
     label: "Team admin",
-    short: "Console + publishing (no roster control)",
+    short: "Console + analytics + publishing (no finance/payouts by default)",
     capabilities: TEAM_CAPABILITIES,
     canManageRoster: false,
     removableViaUi: true,
@@ -126,7 +148,7 @@ export const SECURITY_BEFORE_ADD: SecurityChecklistItem[] = [
     id: "need",
     title: "Least privilege",
     detail:
-      "Only add people who need the console or company ledger: analytics, ops ledger, changelog, team blog, or beta invites. They do not get Stripe, Supabase, or server secrets.",
+      "Only add people who need the console: analytics, Issue Care, changelog, or team blog by default. Grant company_finance, people_ops, or beta_program explicitly when required.",
   },
   {
     id: "mfa",
@@ -181,7 +203,7 @@ export const SECURITY_AFTER_ADD: SecurityChecklistItem[] = [
     id: "signin",
     title: "They sign in and verify",
     detail:
-      "Ask them to sign in, open /admin (and /q8n4x2), and confirm they see Analytics, the company finance strip, Changelog, Team blog, Beta invites, and the company ledger.",
+      "Ask them to sign in, open /admin, and confirm they see the surfaces you granted. Finance ledger and beta payouts require explicit OG capability grants.",
   },
   {
     id: "finance",

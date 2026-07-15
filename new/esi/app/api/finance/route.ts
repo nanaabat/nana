@@ -1,3 +1,4 @@
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { requireAdminCapability } from "@/lib/auth/require-capability";
 import {
@@ -35,6 +36,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const gate = await requireAdminCapability(request, "company_finance");
   if (!gate.ok) return gate.response;
   const admin = gate.admin;

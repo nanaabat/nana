@@ -1,5 +1,6 @@
 import {
   accessProfileForSource,
+  TEAM_GRANTABLE_CAPABILITIES,
   type AdminCapability,
 } from "@/lib/admin/team-access";
 import { isOgAdminEmail, getAdminUserOrNull } from "@/lib/auth/require-admin";
@@ -8,9 +9,7 @@ import type { User } from "@supabase/supabase-js";
 import { jsonError } from "@/lib/api/http-error";
 import type { NextResponse } from "next/server";
 
-const TEAM_ALLOWED = new Set<AdminCapability>(
-  accessProfileForSource("db").capabilities,
-);
+const TEAM_ALLOWED = new Set<AdminCapability>(TEAM_GRANTABLE_CAPABILITIES);
 
 /** Keep only known capabilities. Empty after sanitize stays empty (deny), never expands to full access. */
 function sanitizeTeamCapabilities(raw: string[]): AdminCapability[] {

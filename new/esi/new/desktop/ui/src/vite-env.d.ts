@@ -13,7 +13,10 @@ interface EsiDesktopApiShape {
     | { ok: true; authUrl?: string | null; auth_url?: string | null; expiresAt?: string | null; exchange_key_hash?: string | null }
     | { ok: false; status?: number; error?: string; details?: unknown }
   >;
-  exchangeAuth: (payload: { exchange_key: string }) => Promise<{
+  exchangeAuth: (payload: {
+    exchange_key: string;
+    device_id: string;
+  }) => Promise<{
     token?: string;
     user_id?: string | null;
   }>;

@@ -1,8 +1,4 @@
 import { describe, expect, it } from "vitest";
-import {
-  CAREERS_BOOK_TTL_SEC,
-  FORM_TOKEN_TTL_SEC,
-} from "@/lib/security/bearer-token-limits";
 import { assertTrainingIngestAllowed } from "@/lib/security/chronicle-ai-guardrails";
 import { POST as checkAccount } from "@/app/api/auth/check-account/route";
 
@@ -26,11 +22,12 @@ describe("account enumeration closed", () => {
 });
 
 describe("bearer token TTLs", () => {
-  it("keeps Issue Care and careers book links short-lived", () => {
+  it("keeps Issue Care, careers book, and test-station links at most 12h", async () => {
+    const { FORM_TOKEN_TTL_SEC, CAREERS_BOOK_TTL_SEC, TEST_STATION_TOKEN_TTL_SEC } =
+      await import("@/lib/security/bearer-token-limits");
     expect(FORM_TOKEN_TTL_SEC).toBe(60 * 60 * 12);
-    expect(CAREERS_BOOK_TTL_SEC).toBe(60 * 60 * 24);
-    expect(FORM_TOKEN_TTL_SEC).toBeLessThanOrEqual(60 * 60 * 24);
-    expect(CAREERS_BOOK_TTL_SEC).toBeLessThanOrEqual(60 * 60 * 24 * 3);
+    expect(CAREERS_BOOK_TTL_SEC).toBe(60 * 60 * 12);
+    expect(TEST_STATION_TOKEN_TTL_SEC).toBe(60 * 60 * 12);
   });
 });
 

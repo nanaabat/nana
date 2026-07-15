@@ -1,3 +1,4 @@
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { isBetaLoungeFeedKey } from "@/lib/beta/lounge-feed-keys";
 import { isBetaLoungeKind } from "@/lib/beta/lounge-kinds";
@@ -14,6 +15,9 @@ import { createBetaLoungeFeedMessage, fetchBetaLoungeFeed } from "@/lib/db/beta-
 
 export async function POST(request: Request) {
   try {
+    const originBlock = assertSameOrigin(request);
+    if (originBlock) return originBlock;
+
     const user = await getBetaLoungeUserOrNull();
     if (!user?.email) {
       return jsonError(request, 403, { code: "beta_required", message: "Active beta membership required" });

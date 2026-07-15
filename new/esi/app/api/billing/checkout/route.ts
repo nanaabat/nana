@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import {
   assertBillingEnvForCheckout,
@@ -10,6 +11,9 @@ import {
 } from "@/lib/billing/stripe";
 
 export async function POST(request: Request) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const user = await getCurrentUser();
   if (!user?.email) {
     return jsonError(request, 401, { code: "unauthorized", message: "Sign in first" });

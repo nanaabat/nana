@@ -5,7 +5,10 @@ import { env } from "@/config/env";
 export const FORM_TOKEN_TTL_SEC = 60 * 60 * 12; // 12 hours
 
 /** Careers interview book links — short window; consumed after successful book. */
-export const CAREERS_BOOK_TTL_SEC = 60 * 60 * 24; // 24 hours
+export const CAREERS_BOOK_TTL_SEC = 60 * 60 * 12; // 12 hours
+
+/** Beta test-station done links — short window; consumed after successful submit. */
+export const TEST_STATION_TOKEN_TTL_SEC = 60 * 60 * 12; // 12 hours
 
 export function sha256Hex(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");

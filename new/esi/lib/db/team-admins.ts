@@ -1,3 +1,4 @@
+import { defaultTeamCapabilities } from "@/lib/admin/team-access";
 import { parseAdminEmails } from "@/lib/billing/admin";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 
@@ -117,11 +118,24 @@ export async function addTeamAdminEmail(email: string, addedByUserId: string): P
   const admin = createSupabaseServiceRoleClient();
   if (!admin) throw new Error("SUPABASE_SERVICE_ROLE_KEY required");
 
-  const { data, error } = await admin
+  const safeCaps = defaultTeamCapabilities();
+  let { data, error } = await admin
     .from("esi_team_admins")
-    .insert({ email: normalized, added_by: addedByUserId })
-    .select("email, added_by, created_at")
+    .insert({
+      email: normalized,
+      added_by: addedByUserId,
+      capabilities: safeCaps,
+    })
+    .select("email, added_by, created_at, capabilities")
     .single();
+
+  if (error && /capabilities/i.test(error.message)) {
+    ({ data, error } = await admin
+      .from("esi_team_admins")
+      .insert({ email: normalized, added_by: addedByUserId })
+      .select("email, added_by, created_at")
+      .single());
+  }
 
   if (error) {
     if (/duplicate|unique/i.test(error.message)) throw new Error("Email already on the team");
@@ -133,7 +147,9 @@ export async function addTeamAdminEmail(email: string, addedByUserId: string): P
     source: "db",
     added_by: data.added_by ? String(data.added_by) : null,
     created_at: String(data.created_at),
-    capabilities: null,
+    capabilities: Array.isArray((data as { capabilities?: unknown }).capabilities)
+      ? ((data as { capabilities: string[] }).capabilities)
+      : safeCaps,
   };
 }
 

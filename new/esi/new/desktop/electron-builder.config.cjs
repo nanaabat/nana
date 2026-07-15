@@ -40,6 +40,11 @@ module.exports = {
     publisherName,
     timeStampServer: timestampServer,
     rfc3161TimeStampServer: timestampServer,
+    /**
+     * Local/dev rebuilds often lack symlink privilege for winCodeSign darwin stubs.
+     * Skip signing + rcedit when no cert is configured so NSIS packaging can finish.
+     */
+    signAndEditExecutable: Boolean(process.env.CSC_LINK || process.env.WIN_CSC_LINK),
   },
   publish: publishUrl
     ? [

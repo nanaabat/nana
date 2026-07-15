@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/lib/auth/session";
+import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { createSupabaseServerClient } from "@/lib/db/server";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 
@@ -103,6 +104,9 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const originBlock = assertSameOrigin(request);
+  if (originBlock) return originBlock;
+
   const user = await getCurrentUser();
   if (!user) {
     return jsonError(request, 401, { code: "unauthorized", message: "Unauthorized" });
