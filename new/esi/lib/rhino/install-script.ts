@@ -249,7 +249,8 @@ function Install-EchoViaRegistry {
   # Do NOT pre-write CommandList. Partial command registration makes Rhino try nested
   # LoadPlugIn during startup ("LoadPlugIn cannot be called while a plug-in is being loaded").
   # Rhino fills CommandList after the first successful load.
-  reg delete "$base\\CommandList" /f 2>$null | Out-Null
+  # Use cmd.exe so a missing key never raises under $ErrorActionPreference=Stop.
+  cmd.exe /c ('reg delete "' + $base + '\CommandList" /f >nul 2>&1') | Out-Null
   Enable-EchoLoadProtection $Major
   if ($StartRhino) {
     [void](Invoke-RhinoMacro -RhinoExe $RhinoExe -WorkDir $env:TEMP -Macro "_-Exit" -TimeoutSec 60)
