@@ -45,10 +45,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const user = await getCurrentUser();
 
   if (user) {
-    // Never auto-finalize from a query string (cookie-stuffing / phishing).
+    // Confirm on /desktop/connect (short cancel window), not silent finalize from a bare query.
     if (pendingDesktop) {
       redirect(
-        `/login/desktop-link?exchange_key_hash=${encodeURIComponent(desktopExchangeKeyHash)}`,
+        `/desktop/connect?desktop_exchange_key_hash=${encodeURIComponent(desktopExchangeKeyHash)}`,
       );
     }
     redirect(next);
@@ -89,7 +89,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </Suspense>
         {pendingDesktop ? (
           <p className="esi-auth__legal">
-            After you sign in, you’ll confirm linking this session to Esi Desktop.
+            After you sign in, we will connect this session to Esi Desktop automatically.
           </p>
         ) : null}
         <p className="esi-auth__legal">

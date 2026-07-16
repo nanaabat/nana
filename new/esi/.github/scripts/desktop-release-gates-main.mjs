@@ -1,4 +1,4 @@
-const DEFAULT_MAIN_BASE = "https://esi-main.vercel.app";
+const DEFAULT_MAIN_BASE = "https://tryesi.com";
 const DEFAULT_TEST_BASE = "https://esi-test.vercel.app";
 const mainBase = String(process.env.MAIN_ESI_WEB_BASE_URL || DEFAULT_MAIN_BASE).replace(/\/+$/, "");
 const testBase = String(process.env.TEST_ESI_WEB_BASE_URL || DEFAULT_TEST_BASE).replace(/\/+$/, "");

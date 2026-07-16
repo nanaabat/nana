@@ -38,7 +38,7 @@
       lines: [
         "Open the **Account** sidebar (profile area on the left).",
         "Choose **Sign in** the app opens the browser to the same Esi site as the API.",
-        "After the web session exists, use **Finish connecting** in the desktop if prompted.",
+        "If the browser tab closed early, use **Open connect page again** in the desktop.",
       ],
     },
     {

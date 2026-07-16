@@ -129,9 +129,8 @@ export default function ProjectPage() {
         >
           <p className="text-sm font-medium text-[var(--esi-text)]">Vault created</p>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            Run <strong className="text-[var(--esi-text)]">OooConnect</strong> in Rhino on your saved
-            file it binds the folder and syncs History. Use web upload only if this work never had
-            OOO History.
+            Seal your first sheet with Esi Desktop or set up the GOS CLI. Echo History (OooConnect)
+            is optional for Rhino timelines.
           </p>
         </div>
       )}
@@ -154,7 +153,7 @@ export default function ProjectPage() {
           <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
             Created {new Date(project.created_at).toLocaleDateString()}
             {isEmptyVault ? (
-              <> · Waiting for first History sync</>
+              <> · Ready for first Seal</>
             ) : (
               <>
                 {" "}

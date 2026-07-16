@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { formatRelativeTime, formatBytes } from "@/lib/utils/format";
+import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
 import type { ProjectWithMeta } from "@/types/project";
 
 interface ProjectCardProps {
@@ -27,7 +28,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
     : "No activity yet";
   const stateLabel =
     project.state_count === 0
-      ? "Waiting for first History sync"
+      ? GOS_VAULT_COPY.cardReadyMeta
       : project.state_count === 1
         ? "1 state"
         : `${project.state_count} states`;

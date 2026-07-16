@@ -3666,7 +3666,7 @@ async function pollForExchangeToken({
     await sleep(intervalMs);
   }
   throw new Error(
-    "Timed out waiting for desktop auth exchange. Finish sign-in in the browser on the same site as this app, then use Finish connecting. Ensure Supabase Auth → Redirect URLs includes …/auth/callback for that host."
+    "Timed out waiting for desktop auth exchange. Finish connect in the browser on the same site as this app, then use Open connect page again if needed."
   );
 }
 
@@ -8917,20 +8917,36 @@ async function handleImportSeal() {
  * Context for failed desktop sign-in. Redirect/callback hints help OAuth issues; they confuse when the
  * real problem is missing DB columns (migrations not applied on esi-test Supabase).
  */
-function hintForDesktopSignInFailure(errMessage, baseUrl) {
+function hintForDesktopSignInFailure(errMessage, baseUrl, details) {
   const msg = String(errMessage || "");
+  const detailBlob =
+    typeof details === "string"
+      ? details
+      : details && typeof details === "object"
+        ? JSON.stringify(details)
+        : "";
+  const combined = `${msg} ${detailBlob}`;
+  const host = baseUrl ? baseUrl.replace(/^https?:\/\//, "") : "";
   if (
-    /column|schema cache|does not exist|relation\b|migration|PGRST|supabase_refresh_token|desktop_auth_requests/i.test(
-      msg
+    /missing_table|column|schema cache|does not exist|relation\b|migration|PGRST|supabase_refresh_token|desktop_auth_requests/i.test(
+      combined
     )
   ) {
-    return baseUrl
-      ? ` Fix: apply Supabase migrations on the database used by ${baseUrl.replace(/^https?:\/\//, "")} (e.g. add column supabase_refresh_token).`
+    return host
+      ? ` Fix: apply Supabase migrations for desktop_auth_requests on the database used by ${host}.`
       : " Fix: apply Supabase migrations for desktop auth on the server database.";
   }
-  return baseUrl
-    ? ` Use the browser tab for ${baseUrl.replace(/^https?:\/\//, "")} and ensure Supabase redirect URLs include ${baseUrl}/auth/callback.`
-    : "";
+  if (/not_configured|SERVICE_ROLE|permission/i.test(combined)) {
+    return host
+      ? ` Fix: desktop auth is misconfigured on ${host} (service role / DB grants).`
+      : " Fix: desktop auth is misconfigured on the server.";
+  }
+  if (/auth\/callback|oauth|redirect/i.test(combined)) {
+    return host
+      ? ` Ensure Supabase redirect URLs include https://${host}/auth/callback.`
+      : "";
+  }
+  return host ? ` Check that ${host} is healthy and this app’s Web/API base matches it.` : "";
 }
 
 /** Recover auth (401) without explicit sign-out. */
@@ -8974,20 +8990,26 @@ async function handleStartSignIn() {
     });
     if (res && res.ok === false) {
       const d = res.details;
+      const hintFromServer =
+        d && typeof d === "object" && typeof d.hint === "string" ? d.hint : "";
+      const codeFromServer =
+        d && typeof d === "object" && typeof d.code === "string" ? d.code : "";
       const rawDetail =
         (d && typeof d === "object" && (d.details || d.error || d.message)) || (typeof d === "string" ? d : "");
       const detailText = String(rawDetail || JSON.stringify(d || ""));
       const missingDesktopAuthTable =
-        /desktop_auth_requests/i.test(detailText) && /(schema cache|does not exist|relation)/i.test(detailText);
+        codeFromServer === "missing_table" ||
+        (/desktop_auth_requests/i.test(detailText) && /(schema cache|does not exist|relation)/i.test(detailText));
       const base = await getWebBase().catch(() => "");
-      const reachHint = base
-        ? ` If this keeps happening, confirm ${base.replace(/^https?:\/\//, "")} is healthy and ESI_WEB_BASE_URL / esi-web-config.json point at the right deployment.`
-        : " Set ESI_WEB_BASE_URL or %APPDATA%\\Esi\\esi-web-config.json.";
-      const specialized = hintForDesktopSignInFailure(detailText || String(res.error || ""), base);
-      const suffix = specialized || reachHint;
+      const specialized = hintForDesktopSignInFailure(
+        detailText || String(res.error || ""),
+        base,
+        d
+      );
+      const suffix = hintFromServer ? ` ${hintFromServer}` : specialized ? `.${specialized}` : "";
       if (missingDesktopAuthTable) {
         signInStatus.textContent =
-          "Sign-in is blocked by backend migration state: missing table `public.desktop_auth_requests`. Apply Supabase migrations (e.g. `20260321090000_restore_desktop_tables.sql` and `20260325120000_desktop_auth_refresh_token.sql`) on the database used by this deployment, then retry.";
+          "Sign-in blocked: missing table public.desktop_auth_requests. Apply Supabase migration 20260716210000_ensure_desktop_auth_requests.sql (or the restore + refresh-token migrations) on this deployment’s database, then retry.";
       } else {
         signInStatus.textContent = `Sign-in failed: ${res.error || "Request failed"}.${suffix}`;
       }
@@ -9029,7 +9051,7 @@ async function handleStartSignIn() {
 
   state.pendingWebSignIn = true;
   updateAccountChrome();
-  signInStatus.textContent = "Complete sign-in in the browser. Waiting for sync…";
+  signInStatus.textContent = "Complete connect in the browser. Waiting for sync…";
   try {
     const res = await pollForExchangeToken({
       exchangeKey,
@@ -9038,7 +9060,7 @@ async function handleStartSignIn() {
           handoffStatus && typeof handoffStatus === "string"
             ? ` Server: ${handoffStatus}.`
             : "";
-        signInStatus.textContent = `Waiting for the web app to finish linking this session… (${sec}s). If you’re already signed in, click “Finish connecting”.${extra}`;
+        signInStatus.textContent = `Waiting for the browser to finish linking… (${sec}s). If the tab closed early, click “Open connect page again”.${extra}`;
       },
     });
     state.token = res.token;
@@ -9074,14 +9096,14 @@ async function handleStartSignIn() {
 async function handleFinishDesktopConnect() {
   const url = state.pendingDesktopAuthUrl;
   if (!url || typeof url !== "string") {
-    signInStatus.textContent = "Start sign-in first, then use this if you’re already logged in on the web.";
+    signInStatus.textContent = "Click Connect first, then use this if the browser tab closed early.";
     return;
   }
-  signInStatus.textContent = "Opening connection page in your browser…";
+  signInStatus.textContent = "Opening connect page in your browser…";
   try {
     await window.esiDesktopApi.openExternal(url);
     signInStatus.textContent =
-      "Complete the connection in the browser (one short page). This app will keep waiting for sync…";
+      "Finish in the browser (auto-connect if already signed in). This app keeps waiting for sync…";
   } catch (e) {
     signInStatus.textContent = `Could not open browser: ${e?.message ?? e}`;
   }

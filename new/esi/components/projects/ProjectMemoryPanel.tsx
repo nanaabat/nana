@@ -360,16 +360,15 @@ export function ProjectMemoryPanel({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-[var(--esi-text)]">
-              Legacy upload (no OOO History)
+              Web seed (optional)
             </h2>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              Only if this work never had OOO History seed the vault with a file from your
-              computer. If you use Rhino, run OooConnect instead; it binds the folder and syncs
-              History automatically.
+              Upload a file from the browser only if you are not using Desktop or GOS yet. Prefer
+              Seal from Desktop or the CLI for CAD sheets.
             </p>
           </div>
           <div className="rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] px-3 py-2 text-xs text-[var(--esi-text-muted)]">
-            Prefer OOO Connect
+            Secondary to GOS
           </div>
         </div>
 
@@ -387,8 +386,8 @@ export function ProjectMemoryPanel({
           </summary>
           <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
             <p className="text-sm text-[var(--esi-text-muted)]">
-              Pick files from a local folder to assemble one web commit not a substitute for
-              OooConnect folder binding.
+              Pick files from a local folder to assemble one web commit. Not a substitute for
+              Desktop Seal or GOS CLI.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" onClick={openFolderPicker}>
