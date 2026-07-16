@@ -25,15 +25,20 @@ Local folder = vault working tree. .gos owns local history.
 gos status is cheap (size + mtime; no full hash unless --hash).
 
 Commands:
+  gos clone --vault <id> [--dir <path>] [--web-origin <url>] [--lane <key>]
   gos init --vault <id> [--web-origin <url>]
   gos status [--lane <key>] [--hash]
   gos plan <file>
   gos seal <file> [--label <text>] [--sheet-key <path>] [--lane <key>]
-  gos seal --vault [--lane <key>] [--label <text>]   # Seal all dirty sheets
+  gos seal --vault [--lane <key>] [--label <text>]   # Seal all dirty sheets (push sheets)
   gos log [--sheet-key <path>] [--lane <key>] [--remote]
   gos pull [--moment <id>] [--sheet-key <path>] [--lane <key>] [--out <file>]
   gos pull --vault [--lane <key>]                    # Pull all main tips into folder
   gos version | help
+
+Clone = create working-tree folder + .gos + pull vault tips (design source control).
+Seal = push sheet pieces + moment. Pull = fetch objects into working tree.
+Parallel work = lanes (not Git branch culture). CAS units = pieces (not "blobs").
 
 Env:
   ESI_ACCESS_TOKEN   Bearer JWT (required for Seal/pull/remote log)
@@ -135,6 +140,8 @@ function parseArgs(argv) {
       out.out = argv[++i];
     } else if (a === "--lane" && argv[i + 1]) {
       out.lane = argv[++i];
+    } else if (a === "--dir" && argv[i + 1]) {
+      out.dir = argv[++i];
     } else if (a === "--hash") {
       out.flags.hash = true;
     } else if (a === "--remote") {
@@ -174,6 +181,119 @@ function initCmd(argv) {
       2
     ) + "\n"
   );
+}
+
+/** Pull every sheet_file tip on a lane into the current working tree. */
+async function pullVaultTips(cfg, laneKey) {
+  const q = new URLSearchParams({ vault_id: cfg.vault_id, lane_key: laneKey });
+  const data = await api(cfg, "GET", `/api/gos/tips?${q.toString()}`);
+  const tips = data.tips || [];
+  const results = [];
+  for (const tip of tips) {
+    try {
+      const momentMeta = (data.moments || []).find((m) => m.id === tip.moment_id) || {
+        id: tip.moment_id,
+        vault_id: cfg.vault_id,
+        sheet_key: tip.sheet_key,
+        lane_key: laneKey,
+        label: tip.label || tip.sheet_key,
+        mode: tip.mode || "sheet_file",
+        manifest: {
+          schema: "gos_sheet_manifest_v1",
+          sheet_key: tip.sheet_key,
+          file_blob_hash: tip.file_blob_hash,
+          total_size: tip.total_size,
+        },
+        created_at: tip.created_at,
+      };
+      const one = await pullOneMoment(cfg, {
+        momentId: tip.moment_id,
+        sheetKey: tip.sheet_key,
+        laneKey,
+        momentMeta,
+      });
+      results.push(one);
+    } catch (e) {
+      results.push({
+        sheet_key: tip.sheet_key,
+        ok: false,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+  return {
+    ok: true,
+    mode: "vault",
+    lane_key: laneKey,
+    pulled: results.filter((r) => r.ok !== false).length,
+    failed: results.filter((r) => r.ok === false).length,
+    results,
+    local_history: ".gos",
+  };
+}
+
+/**
+ * Clone a vault into a new working-tree folder (design source control).
+ * = mkdir + .gos init + pull all tip sheets.
+ */
+async function cloneCmd(argv) {
+  const args = parseArgs(argv);
+  if (!args.vault) {
+    process.stderr.write("gos clone requires --vault <id>\n");
+    process.exit(1);
+  }
+  const laneKey = args.lane || "main";
+  const short = String(args.vault).replace(/-/g, "").slice(0, 8);
+  const target = path.resolve(args.dir || `./gos-vault-${short}`);
+  if (fs.existsSync(target)) {
+    const entries = fs.readdirSync(target).filter((n) => n !== "." && n !== "..");
+    if (entries.length) {
+      throw new Error(`Clone target not empty: ${target}`);
+    }
+  } else {
+    fs.mkdirSync(target, { recursive: true });
+  }
+
+  const prev = process.cwd();
+  process.chdir(target);
+  try {
+    if (fs.existsSync(local.configPath())) {
+      throw new Error(`Refusing to overwrite ${local.configPath()}`);
+    }
+    const webOrigin =
+      (args.webOrigin || process.env.ESI_WEB_ORIGIN || "").replace(/\/+$/, "") || null;
+    const cfg = local.initLocalVault({
+      vaultId: args.vault,
+      webOrigin,
+      cwd: target,
+    });
+    // initLocalVault used cwd opt but we're already chdir'd; reload from cwd
+    const liveCfg = local.loadConfig();
+    if (!liveCfg.web_origin && webOrigin) {
+      liveCfg.web_origin = webOrigin;
+      local.saveConfig(liveCfg);
+    }
+    const pullReport = await pullVaultTips(local.loadConfig(), laneKey);
+    process.stdout.write(
+      JSON.stringify(
+        {
+          ok: true,
+          cloned: true,
+          working_tree: target,
+          vault_id: args.vault,
+          lane_key: laneKey,
+          gos_root: local.gosRoot(),
+          config: cfg,
+          pull: pullReport,
+          note: "Working tree = folder of sheets. Seal pushes pieces; pull fetches objects. Parallel work = lanes.",
+        },
+        null,
+        2
+      ) + "\n"
+    );
+  } finally {
+    process.chdir(prev);
+  }
 }
 
 function statusCmd(argv) {
@@ -497,57 +617,8 @@ async function pullCmd(argv) {
   const laneKey = args.lane || "main";
 
   if (args.flags.vault) {
-    const q = new URLSearchParams({ vault_id: cfg.vault_id, lane_key: laneKey });
-    const data = await api(cfg, "GET", `/api/gos/tips?${q.toString()}`);
-    const tips = data.tips || [];
-    const results = [];
-    for (const tip of tips) {
-      try {
-        const momentMeta = (data.moments || []).find((m) => m.id === tip.moment_id) || {
-          id: tip.moment_id,
-          vault_id: cfg.vault_id,
-          sheet_key: tip.sheet_key,
-          lane_key: laneKey,
-          label: tip.label || tip.sheet_key,
-          mode: tip.mode || "sheet_file",
-          manifest: {
-            schema: "gos_sheet_manifest_v1",
-            sheet_key: tip.sheet_key,
-            file_blob_hash: tip.file_blob_hash,
-            total_size: tip.total_size,
-          },
-          created_at: tip.created_at,
-        };
-        const one = await pullOneMoment(cfg, {
-          momentId: tip.moment_id,
-          sheetKey: tip.sheet_key,
-          laneKey,
-          momentMeta,
-        });
-        results.push(one);
-      } catch (e) {
-        results.push({
-          sheet_key: tip.sheet_key,
-          ok: false,
-          error: e instanceof Error ? e.message : String(e),
-        });
-      }
-    }
-    process.stdout.write(
-      JSON.stringify(
-        {
-          ok: true,
-          mode: "vault",
-          lane_key: laneKey,
-          pulled: results.filter((r) => r.ok !== false).length,
-          failed: results.filter((r) => r.ok === false).length,
-          results,
-          local_history: ".gos",
-        },
-        null,
-        2
-      ) + "\n"
-    );
+    const report = await pullVaultTips(cfg, laneKey);
+    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
     return;
   }
 
@@ -598,6 +669,7 @@ async function main() {
       return;
     }
     if (cmd === "init") return initCmd(rest);
+    if (cmd === "clone") return await cloneCmd(rest);
     if (cmd === "status") return statusCmd(rest);
     if (cmd === "plan") return await planCmd(rest);
     if (cmd === "seal") return await sealCmd(rest);

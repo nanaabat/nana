@@ -155,9 +155,26 @@ Use this table for eng intuition. **Do not use Git names in the designer UI.**
 | Branch | Lane / Knife direction (Law 5) |
 | Checkout | Land / materialize (Law 7) |
 | Merge | Zip / Marriage, human only (Law 6) |
-| Clone | Pull vault pieces + heads into linked folder |
-| Working tree | Local folder of CAD sheets |
+| Clone | **`gos clone`**: new working-tree folder + `.gos` + pull vault tip sheets |
+| Working tree | Local **folder of CAD sheet files** |
+| Push | Seal: upload missing **pieces** + create moment |
+| Pull / fetch | Materialize tip sheets into working tree |
+| Branch | **Lane** (design direction). Not Git branch culture; Zip is human |
+
 | `.git` | **`.gos`** (local history; status index; tip refs) |
+
+### Pieces by hash (not “blobs by hash”)
+
+Same CAS idea as Git blobs: **hash of bytes = identity**. GOS says **piece** on purpose:
+
+| | Git “blob” | GOS “piece” |
+|--|------------|-------------|
+| What it is | Opaque file bytes in a code repo | CAD storage unit in a design vault |
+| Kinds | Basically one kind | `sheet_whole`, `sheet_chunk`, **`geometry`** (Mode A) |
+| Product language | Engineer / Git | CAD / design memory |
+| UI risk | “Blob” sounds like Git LFS cosplay | “Piece” matches Seal → pieces → exact rebuild |
+
+So: **same mechanism** (content-addressed bytes). **Different word** so designers and eng do not import Git’s whole model. Under the hood you still store `blob_hash` in APIs for interoperability with `cas_objects`.
 
 ---
 

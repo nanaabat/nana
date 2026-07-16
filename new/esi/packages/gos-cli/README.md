@@ -13,6 +13,7 @@ The current directory is the vault **working tree**. **`.gos/` owns local histor
 export ESI_WEB_ORIGIN=https://your-esi-host
 export ESI_ACCESS_TOKEN=<bearer jwt>
 
+node packages/gos-cli/bin/gos.js clone --vault <vault_uuid> --dir ./my-vault --web-origin "$ESI_WEB_ORIGIN"
 node packages/gos-cli/bin/gos.js init --vault <vault_uuid> --web-origin "$ESI_WEB_ORIGIN"
 node packages/gos-cli/bin/gos.js status
 node packages/gos-cli/bin/gos.js seal ./model.3dm --label "Massing v1"
