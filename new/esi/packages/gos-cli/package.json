@@ -14,5 +14,18 @@
     "bin",
     "lib",
     "README.md"
-  ]
+  ],
+  "pkg": {
+    "assets": [
+      "package.json",
+      "lib/**/*"
+    ],
+    "scripts": [
+      "lib/**/*.js"
+    ],
+    "targets": [
+      "node18-win-x64"
+    ],
+    "outputPath": "../../data/gos-cli"
+  }
 }

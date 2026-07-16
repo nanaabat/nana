@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
     "/api/echo/setup/route": ["./data/**/*"],
     "/api/gos/cli/download": ["./packages/gos-cli/**/*"],
     "/api/gos/cli/download/route": ["./packages/gos-cli/**/*"],
+    "/api/gos/cli/setup": ["./data/gos-cli/**/*", "./packages/gos-cli/**/*"],
+    "/api/gos/cli/setup/route": ["./data/gos-cli/**/*", "./packages/gos-cli/**/*"],
   },
   async headers() {
     const stripeCsp = [
