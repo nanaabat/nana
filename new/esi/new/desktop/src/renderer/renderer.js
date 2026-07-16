@@ -1641,6 +1641,138 @@ async function handleGosSealVault() {
 }
 
 /**
+ * GOS Zip: same-sheet human rejoin. Primary file must already be the post-merge CAD.
+ * Lands onto main tip (ours); prompts for theirs moment id (usually concurrent-* tip).
+ */
+async function handleGosZip() {
+  const el = $("commitStatus");
+  if (!window.EsiGos?.zipSheet) {
+    if (el) el.textContent = "GOS client not loaded.";
+    return;
+  }
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to use GOS Zip.";
+    return;
+  }
+  if (!state.projectId) {
+    if (el) el.textContent = "Select a vault first.";
+    return;
+  }
+  const { primaryFile } = getIntentFilesForActiveTab();
+  if (!primaryFile) {
+    if (el) el.textContent = "Attach the merged CAD file as primary, then GOS Zip.";
+    return;
+  }
+  const sheetKey =
+    relativePathForCommittedFile(primaryFile) ||
+    String(primaryFile.name || "sheet.bin").replace(/\\/g, "/");
+
+  const ok = window.confirm(
+    `GOS Zip seals this file as the merged result onto main for:\n${sheetKey}\n\n` +
+      "Apply merge in CAD first (same sheet), then Accept here.\nContinue?"
+  );
+  if (!ok) {
+    if (el) el.textContent = "GOS Zip canceled.";
+    return;
+  }
+
+  if (el) el.textContent = `GOS Zip: loading main tip for ${sheetKey}…`;
+  let oursMomentId = "";
+  try {
+    const q = new URLSearchParams({
+      vault_id: state.projectId,
+      sheet_key: sheetKey,
+      lane_key: "main",
+      head: "1",
+    });
+    const head = await apiJson(`/api/gos/moments?${q.toString()}`, { method: "GET" });
+    oursMomentId = String(head?.moment?.id || "").trim();
+  } catch (e) {
+    const err = e?.message || String(e);
+    if (el) el.textContent = `GOS Zip failed (main tip): ${err}`;
+    appendCommitActivityLine(`GOS Zip failed: ${err}`);
+    return;
+  }
+  if (!oursMomentId) {
+    if (el) el.textContent = "No main tip for this sheet. Seal main first, then Zip.";
+    return;
+  }
+
+  const theirsRaw = String(
+    window.prompt(
+      "GOS Zip: theirs moment id (concurrent lane tip to rejoin)",
+      ""
+    ) || ""
+  ).trim();
+  if (!theirsRaw) {
+    if (el) el.textContent = "GOS Zip canceled (need theirs moment id).";
+    return;
+  }
+
+  let fromLaneKey = "";
+  try {
+    const q = new URLSearchParams({
+      vault_id: state.projectId,
+      sheet_key: sheetKey,
+      limit: "50",
+    });
+    const listed = await apiJson(`/api/gos/moments?${q.toString()}`, { method: "GET" });
+    const m = (listed?.moments || []).find((row) => String(row?.id) === theirsRaw);
+    if (!m) {
+      if (el) el.textContent = "GOS Zip: theirs moment not found for this sheet.";
+      return;
+    }
+    if (m.lane_key) fromLaneKey = String(m.lane_key);
+    if (m.sheet_key && String(m.sheet_key) !== sheetKey) {
+      if (el) {
+        el.textContent = `GOS Zip blocked: theirs sheet ${m.sheet_key} ≠ ${sheetKey} (same sheet only).`;
+      }
+      return;
+    }
+  } catch {
+    /* from_lane optional; server validates theirs */
+  }
+
+  const label =
+    String(getComposerTextarea()?.value || "").trim() ||
+    `Zip ${fromLaneKey || "lane"} → main (${sheetKey})`;
+
+  if (el) el.textContent = "GOS Zip: hashing and uploading merged sheet…";
+  appendCommitActivityLine(`GOS Zip started: ${sheetKey} (ours ${oursMomentId.slice(0, 8)}…)`);
+  try {
+    const buf = await primaryFile.arrayBuffer();
+    const result = await window.EsiGos.zipSheet({
+      apiJson,
+      vaultId: state.projectId,
+      bytes: buf,
+      filename: primaryFile.name || "sheet.bin",
+      sheetKey,
+      label,
+      oursMomentId,
+      theirsMomentId: theirsRaw,
+      fromLaneKey: fromLaneKey || undefined,
+      intoLaneKey: "main",
+      ops: [],
+    });
+    let msg = `GOS Zip ok ${sheetKey} → main · moment ${String(result.moment_id || "").slice(0, 8)} (uploaded ${result.uploaded_bytes} B, reused ${result.reused_bytes} B)`;
+    if (result.concurrent) {
+      msg += ` · concurrent lane ${result.lane_key || ""}`;
+      if (result.concurrent_message) msg += ` · ${result.concurrent_message}`;
+    }
+    if (el) el.textContent = msg;
+    appendCommitActivityLine(msg);
+  } catch (e) {
+    const err = e?.message || String(e);
+    const tipHint =
+      /ZIP_STALE_OURS|into_tip/i.test(err)
+        ? " Land main tip, re-apply merge preview, then Zip again."
+        : "";
+    if (el) el.textContent = `GOS Zip failed: ${err}${tipHint}`;
+    appendCommitActivityLine(`GOS Zip failed: ${err}`);
+  }
+}
+
+/**
  * GOS Pull: materialize exact sealed sheet into the linked vault folder.
  */
 async function handleGosPull() {
@@ -10949,6 +11081,10 @@ function dispatchAppMenuAction(action, el) {
       closeAllAppMenus();
       void handleGosPull();
       break;
+    case "gos-zip":
+      closeAllAppMenus();
+      void handleGosZip();
+      break;
     case "commit-lane":
       closeAllAppMenus();
       if (el?.dataset?.lane) setActiveLane(el.dataset.lane);
@@ -13656,6 +13792,7 @@ function bindUi() {
   $("btnCreateCommit").addEventListener("click", () => void handleComposerPrimaryAction());
   $("btnGosSeal")?.addEventListener("click", () => void handleGosSeal());
   $("btnGosPull")?.addEventListener("click", () => void handleGosPull());
+  $("btnGosZip")?.addEventListener("click", () => void handleGosZip());
   $("btnGosSealVault")?.addEventListener("click", () => void handleGosSealVault());
   $("btnGosPullVault")?.addEventListener("click", () => void handleGosPullVault());
   $("btnSignOut").addEventListener("click", resetToSignIn);
