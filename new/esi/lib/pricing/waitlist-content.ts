@@ -9,14 +9,14 @@ export type WaitlistVisual =
   | "org-chronicle";
 
 export const waitlistBetaBlock = {
-  kicker: "Pro beta",
-  line: "Pro beta is invite-only. Request a code and we email you if a spot opens.",
-  panelNote: "Pro beta is invite-only.",
-  tryLabel: "Join beta program",
-  applyHref: "/beta",
+  kicker: "Beta Test",
+  line: "Public Beta Test includes GOS. Pay monthly at checkout. No invite code required.",
+  panelNote: "Beta Test is public monthly checkout with GOS.",
+  tryLabel: "Join beta test",
+  applyHref: "/checkout",
   checkoutHref: "/checkout",
-  ctaLabel: "Request beta code",
-  hint: "We email a code if a spot opens and you are approved.",
+  ctaLabel: "Join beta test",
+  hint: "Checkout confirms the monthly amount with tax. No invite code for GOS.",
   haveCodeLabel: "Already have a code?",
   successMessage: "Request received. We will email you if a beta spot opens and next steps are ready.",
 } as const;
@@ -48,9 +48,22 @@ export type WaitlistTierContent = {
 };
 
 export const waitlistByTier: Record<
-  Exclude<PricingTierId, "free" | "pro">,
+  Exclude<PricingTierId, "free" | "beta-test">,
   WaitlistTierContent
 > = {
+  pro: {
+    tierId: "pro",
+    kicker: "Pro · more vaults & collab",
+    hook: "Outgrow solo Beta Test.",
+    tagline: "More private vaults and collaboration when your timeline needs a crew.",
+    visual: "shared-branch",
+    perks: [
+      "More private vaults than Beta Test",
+      "Collaboration seats for small studio work",
+    ],
+    ctaLabel: "Hold my spot",
+    legalNote: "No charge. We email you if Pro opens.",
+  },
   "pro-plus": {
     tierId: "pro-plus",
     kicker: "Pro+ · deeper Chronicle",
@@ -76,6 +89,19 @@ export const waitlistByTier: Record<
     ],
     ctaLabel: "Hold my spot",
     legalNote: "No charge. We email you if Plus opens.",
+  },
+  "teams-core": {
+    tierId: "teams-core",
+    kicker: "Teams Core · studio GOS",
+    hook: "Stop the handoff panic.",
+    tagline: "More collaboration and private team vaults when the studio is ready.",
+    visual: "studio-rail",
+    perks: [
+      "GOS for the studio, not just solo Seal",
+      "More private team vaults and seats",
+    ],
+    ctaLabel: "Hold my spot",
+    legalNote: "No charge. We email you if Teams Core opens.",
   },
   "teams-standard": {
     tierId: "teams-standard",
@@ -105,22 +131,22 @@ export const waitlistByTier: Record<
   },
   enterprise: {
     tierId: "enterprise",
-    kicker: "Enterprise · org Chronicle",
+    kicker: "Enterprise · org GOS",
     hook: "Stop losing studio memory.",
-    tagline: "Every office, one design timeline. Campuses stay connected on the Chronicle.",
+    tagline: "Custom GOS deployment, dedicated support, and security review.",
     visual: "org-chronicle",
     perks: [
-      "Chronicle deployment options inside your boundary (planned)",
+      "GOS deployment options inside your boundary (planned)",
       "Org-wide memory, not siloed project folders",
     ],
-    ctaLabel: "Hold my spot",
-    legalNote: "No charge. We reach out if Enterprise opens.",
+    ctaLabel: "Contact sales for GOS",
+    legalNote: "Talk to sales about Enterprise GOS and custom deployment.",
   },
 };
 
 const WAITLIST_TIER_IDS = new Set<PricingTierId>(
   Object.values(pricingTiers)
-    .filter((t) => t.status === "coming_soon")
+    .filter((t) => t.status === "coming_soon" && t.id !== "enterprise")
     .map((t) => t.id),
 );
 
@@ -142,8 +168,10 @@ export function buildWaitlistPath(tierId?: PricingTierId | null): string {
   return "/waitlist";
 }
 
+export const CONTACT_SALES_GOS_PATH = "/contact-sales";
+
 export const waitlistTierOptions = (
-  ["pro-plus", "plus", "teams-standard", "teams-premium", "enterprise"] as const
+  ["pro", "pro-plus", "plus", "teams-core", "teams-standard", "teams-premium"] as const
 ).map((id) => ({
   id,
   label: pricingTiers[id].label,

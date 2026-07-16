@@ -57,6 +57,11 @@ export const env = {
   /** Stripe Price ID for Esi Beta Access ($20/mo). */
   STRIPE_PRICE_BETA_MONTHLY: getEnv("STRIPE_PRICE_BETA_MONTHLY"),
   /**
+   * Stripe Price ID for public GOS Core monthly ($10/mo). No invite code.
+   * Falls back to STRIPE_PRICE_BETA_MONTHLY only if unset (transition).
+   */
+  STRIPE_PRICE_GOS_MONTHLY: getEnv("STRIPE_PRICE_GOS_MONTHLY"),
+  /**
    * Optional revenue margin baked into the charged price as a "Service fee"
    * (NOT tax). A number like "5" adds 5% on top of the base price. Empty/0
    * disables it. Capped at 50% for safety.
@@ -132,6 +137,16 @@ export const env = {
    * Keep unset on preview so testers are not emailed from non-prod.
    */
   ESI_ISSUE_PROMPTS_ENABLED: getEnv("ESI_ISSUE_PROMPTS_ENABLED"),
+  /**
+   * "1" allows /api/cron/host-health to run checks on this deploy.
+   * Keep unset until the outage pilot is agreed. Admin dry-run does not need this.
+   */
+  ESI_HOST_HEALTH_ENABLED: getEnv("ESI_HOST_HEALTH_ENABLED"),
+  /**
+   * "1" lets host-health cron email ESI_ADMIN_EMAILS and open Ops/Issue Care rows.
+   * Keep unset during dry-run evaluation. Never enables remediations.
+   */
+  ESI_HOST_HEALTH_ALERT: getEnv("ESI_HOST_HEALTH_ALERT"),
   /**
    * "1" enables Chronicle AI (LLM Ask / RAG). Default off — Desktop Ask stays keyword help.
    * Do not enable until prompt/data isolation and tool allowlists are reviewed.

@@ -7,7 +7,7 @@ import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
 
 const WAITLIST_TIERS = new Set<PricingTierId>(
   Object.values(pricingTiers)
-    .filter((t) => t.status === "coming_soon")
+    .filter((t) => t.status === "coming_soon" && t.id !== "enterprise")
     .map((t) => t.id)
 );
 

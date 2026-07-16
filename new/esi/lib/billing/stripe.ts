@@ -195,7 +195,8 @@ export async function previewTax(params: {
 export async function createBetaCheckoutSession(params: {
   userId: string;
   email: string;
-  inviteCode: string;
+  /** Optional. Public Beta Test / GOS does not require an invite. */
+  inviteCode?: string | null;
   billingCycle?: "monthly" | "yearly";
   /** "hosted" redirects to Stripe; "embedded" returns a client_secret for inline checkout. */
   uiMode?: "hosted" | "embedded";
@@ -264,7 +265,7 @@ export async function createBetaCheckoutSession(params: {
     cancel_url: appUrl(
       buildCheckoutPath({
         cycle: params.billingCycle ?? "monthly",
-        invite: params.inviteCode,
+        invite: params.inviteCode?.trim() || undefined,
         canceled: true,
       })
     ),
@@ -283,6 +284,83 @@ export async function createBetaCheckoutSession(params: {
 }
 
 /**
+ * Public GOS Core monthly checkout. No beta invite code.
+ */
+export async function createGosCoreCheckoutSession(params: {
+  userId: string;
+  email: string;
+  uiMode?: "hosted" | "embedded";
+}): Promise<{ url?: string; clientSecret?: string }> {
+  const { resolveGosMonthlyPriceId } = await import("@/lib/billing/checkout-guards");
+  const {
+    GOS_CORE_CHECKOUT_CANCEL_PATH,
+    GOS_CORE_CHECKOUT_SUCCESS_PATH,
+    GOS_CORE_PRODUCT_KEY,
+  } = await import("@/lib/constants/gos");
+
+  const priceId = resolveGosMonthlyPriceId();
+  if (!priceId) {
+    throw new Error("gos_price_not_configured");
+  }
+
+  const stripe = getStripe();
+  const uiMode = params.uiMode ?? "hosted";
+  const common = {
+    mode: "subscription" as const,
+    customer_email: params.email,
+    line_items: [{ price: priceId, quantity: 1 }],
+    client_reference_id: params.userId,
+    metadata: {
+      user_id: params.userId,
+      product: GOS_CORE_PRODUCT_KEY,
+      billing_cycle: "monthly",
+    },
+    subscription_data: {
+      metadata: {
+        user_id: params.userId,
+        product: GOS_CORE_PRODUCT_KEY,
+      },
+    },
+  };
+
+  if (uiMode === "embedded") {
+    const session = await stripe.checkout.sessions.create({
+      ...common,
+      ui_mode: "embedded",
+      return_url: appUrl(
+        `${GOS_CORE_CHECKOUT_SUCCESS_PATH}&session_id={CHECKOUT_SESSION_ID}`
+      ),
+    });
+    await insertAnalyticsEventAdmin({
+      user_id: params.userId,
+      event: "gos.checkout.started",
+      props: { product: GOS_CORE_PRODUCT_KEY, billing_cycle: "monthly", ui: "embedded" },
+    });
+    if (!session.client_secret) {
+      throw new Error("checkout_session_missing_client_secret");
+    }
+    return { clientSecret: session.client_secret };
+  }
+
+  const session = await stripe.checkout.sessions.create({
+    ...common,
+    success_url: appUrl(GOS_CORE_CHECKOUT_SUCCESS_PATH),
+    cancel_url: appUrl(GOS_CORE_CHECKOUT_CANCEL_PATH),
+  });
+
+  await insertAnalyticsEventAdmin({
+    user_id: params.userId,
+    event: "gos.checkout.started",
+    props: { product: GOS_CORE_PRODUCT_KEY, billing_cycle: "monthly", ui: "hosted" },
+  });
+
+  if (!session.url) {
+    throw new Error("checkout_session_missing_url");
+  }
+  return { url: session.url };
+}
+
+/**
  * Creates a subscription with an incomplete first invoice and returns the
  * PaymentIntent client secret so the browser can confirm payment inline using
  * the Stripe Payment Element (no redirect, fully styled inside our own page).
@@ -290,7 +368,8 @@ export async function createBetaCheckoutSession(params: {
 export async function createBetaSubscriptionIntent(params: {
   userId: string;
   email: string;
-  inviteCode: string;
+  /** Optional. Public Beta Test / GOS does not require an invite. */
+  inviteCode?: string | null;
   billingCycle?: "monthly" | "yearly";
   address?: BillingAddress;
 }): Promise<{ clientSecret: string; subscriptionId: string; amountUsd: number }> {

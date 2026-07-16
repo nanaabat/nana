@@ -5,19 +5,19 @@ export const FREE_SIGNUP = {
   eyebrow: TIME_MACHINE_BRAND.eyebrow,
   title: "Begin your public Chronicle.",
   appleLead: {
-    strong: "Free plan.",
-    soft: "A portfolio the world can browse: every public vault, every moment, one timeline.",
+    strong: "Free Plan.",
+    soft: "Create an account and browse public work on /explore. Looking is free; acting is paid.",
   },
   lede:
-    "Sign up once. Claim your @handle. Share work, browse other designers, and message on Esi. No credit card.",
+    "Sign up once. Claim your @handle. Browse public work on /explore. No credit card. GOS, vaults, and collaboration are paid.",
   features: pricingTiers.free.features,
   ctaNote: "Google or email. Your account is created on first sign-in.",
   card: {
-    kicker: "Free plan",
+    kicker: "Free Plan",
     title: "Create your account",
-    lede: "Public Chronicle & portfolio. Google or email, no credit card.",
+    lede: "Account + /explore. Looking is free. Google or email, no credit card.",
     footnote:
-      "Free plan: public Chronicle & portfolio. No credit card. Want more? Join the beta program or compare plans below. Plans and features may change.",
+      "Free Plan: account and /explore. No credit card. Want GOS? Join Individual Beta Test on pricing. Plans and features may change.",
   },
   welcome: {
     title: "Claim your handle",
@@ -28,7 +28,7 @@ export const FREE_SIGNUP = {
   },
   explore: {
     title: "Browse designers",
-    lede: "Public portfolios on Esi: vaults, moments, and timelines shared by the community.",
+    lede: "Public work on /explore: looking is free. GOS, vaults, and collaboration are paid.",
   },
 } as const;
 

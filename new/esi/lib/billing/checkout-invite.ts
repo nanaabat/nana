@@ -12,12 +12,13 @@ export type CheckoutInviteContext = {
 export async function resolveCheckoutInvite(
   inviteCode?: string | null
 ): Promise<
-  | { ok: true; invite: CheckoutInviteContext }
+  | { ok: true; invite: CheckoutInviteContext | null }
   | { ok: false; reason: string }
 > {
   const trimmed = inviteCode?.trim();
+  // Public Beta Test / GOS path: pay monthly with no invite code.
   if (!trimmed) {
-    return { ok: false, reason: "required" };
+    return { ok: true, invite: null };
   }
 
   const inspection = await inspectInviteCode(trimmed);
@@ -44,11 +45,18 @@ export async function resolveCheckoutInvite(
   };
 }
 
-export function inviteMetadata(invite: CheckoutInviteContext): {
+export function inviteMetadata(invite: CheckoutInviteContext | null): {
   invite_code_id: string | null;
   invite_code: string;
   cohort_id: string;
 } {
+  if (!invite) {
+    return {
+      invite_code_id: null,
+      invite_code: "",
+      cohort_id: "",
+    };
+  }
   return {
     invite_code_id: invite.id,
     invite_code: invite.code,
@@ -70,7 +78,7 @@ export async function redeemCheckoutInvite(
 
 export async function trackCheckoutStarted(params: {
   userId: string;
-  invite: CheckoutInviteContext;
+  invite: CheckoutInviteContext | null;
   billingCycle: string;
 }): Promise<void> {
   const meta = inviteMetadata(params.invite);
@@ -80,6 +88,8 @@ export async function trackCheckoutStarted(params: {
     props: {
       billing_cycle: params.billingCycle,
       open_checkout: false,
+      product: "beta_test",
+      invite_optional: !params.invite,
     },
     cohort_id: meta.cohort_id || null,
     invite_code_id: meta.invite_code_id,

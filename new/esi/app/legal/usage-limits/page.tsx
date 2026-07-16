@@ -27,14 +27,16 @@ export default function UsageLimitsPage() {
           <h2>Plans (beta)</h2>
           <ul>
             <li>
-              Free: public profile, explore feed, messaging. No Echo cloud sync or private vault timeline.
+              Free Plan: account and /explore (browse public work). Looking is free. No GOS Seal, private vault
+              storage, or paid collaboration.
             </li>
             <li>
-              Pro (beta): ${BETA_PRICE_USD}/month + tax. Web workspace, Esi desk, Echo for Rhino, hosted timeline sync,
-              branch &amp; merge workflows. Invite code required during beta.
+              Individual Beta Test: ${BETA_PRICE_USD}/month + tax. Includes GOS. Public monthly checkout; no invite
+              code required for this path. Web workspace, private vaults, and desk.
             </li>
             <li>
-              Higher tiers (Pro+, Teams, Enterprise) are listed on <Link href="/pricing">pricing</Link> as coming soon.
+              Higher tiers (Pro, Pro+, Plus, Teams, Enterprise) are listed on <Link href="/pricing">pricing</Link>.
+              Teams join the waitlist; Enterprise contacts sales for GOS.
             </li>
           </ul>
         </section>

@@ -8,7 +8,7 @@ import { buildPageMetadata } from "@/lib/seo/site-metadata";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Pricing · Esi",
-  description: "Plans for the Esi design time machine — personal, studio, and enterprise.",
+  description: "Plans for the Esi design time machine: Free Plan, Individual Beta Test with GOS, Teams, and Enterprise.",
   path: "/pricing",
 });
 

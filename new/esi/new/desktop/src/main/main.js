@@ -1475,6 +1475,40 @@ ipcMain.handle("esiDesktop.writeReadmeInFolder", async (_event, payload = {}) =>
   return { ok: true, filePath: dest };
 });
 
+/** Write binary bytes under folderPath (base64). Same path rules as writeReadmeInFolder. */
+ipcMain.handle("esiDesktop.writeBinaryFileInFolder", async (_event, payload = {}) => {
+  const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";
+  if (!root) return { ok: false, error: "folderPath_required" };
+  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+    return { ok: false, error: "folder_not_found" };
+  }
+  const rootAbs = path.resolve(root);
+  const relRaw = String(payload.relativePath || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .trim();
+  if (!relRaw || relRaw.includes("..")) return { ok: false, error: "invalid_relative_path" };
+  const dest = path.normalize(path.join(rootAbs, relRaw));
+  const relCheck = path.relative(rootAbs, dest);
+  if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
+    return { ok: false, error: "path_escape" };
+  }
+  const overwrite = Boolean(payload.overwrite);
+  if (fs.existsSync(dest) && !overwrite) {
+    return { ok: false, error: "exists", filePath: dest };
+  }
+  const b64 = typeof payload.base64 === "string" ? payload.base64 : "";
+  if (!b64) return { ok: false, error: "base64_required" };
+  try {
+    const dir = path.dirname(dest);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(dest, Buffer.from(b64, "base64"));
+  } catch (e) {
+    return { ok: false, error: e?.code || "write_failed", message: e?.message || String(e) };
+  }
+  return { ok: true, filePath: dest };
+});
+
 /** Read a UTF-8 text file under folderPath (same path rules as write). */
 ipcMain.handle("esiDesktop.readTextFileInFolder", async (_event, payload = {}) => {
   const root = typeof payload.folderPath === "string" ? payload.folderPath.trim() : "";

@@ -55,13 +55,8 @@ export async function POST(request: Request) {
     return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
   }
 
-  const inviteCode = body.invite_code?.trim();
-  if (!inviteCode) {
-    return jsonError(request, 400, {
-      code: "invite_required",
-      message: "Invite code is required for beta access",
-    });
-  }
+  // Public Beta Test / GOS: invite optional. Codes still work when provided.
+  const inviteCode = body.invite_code?.trim() || undefined;
 
   const billingCycle = body.billing_cycle === "yearly" ? "yearly" : "monthly";
 
@@ -106,11 +101,11 @@ export async function POST(request: Request) {
       return jsonError(request, 400, {
         code: msg,
         message:
-          msg === "invite_required" || msg === "invite_invalid"
-            ? "This invite code is not valid for beta access"
+          msg === "invite_invalid"
+            ? "This invite code is not valid"
             : msg === "invite_complimentary_use_activate"
               ? "This code activates access without payment use Activate instead"
-              : "This invite code is not valid for beta access",
+              : "This invite code is not valid",
       });
     }
     if (msg === "yearly_not_configured") {
