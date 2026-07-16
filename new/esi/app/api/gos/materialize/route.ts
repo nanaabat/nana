@@ -3,7 +3,7 @@ import { parseJsonBody, requireGosVaultReader } from "@/lib/gos/http";
 import { getGosMomentById } from "@/lib/gos/moment-store";
 import { materializeGosMoment } from "@/lib/gos/materialize";
 
-/** POST /api/gos/materialize — signed URLs to assemble the exact CAD sheet. */
+/** POST /api/gos/materialize — signed URLs to assemble the exact CAD sheet (or host pieces). */
 export async function POST(request: Request) {
   const parsed = await parseJsonBody(request);
   if (!parsed.ok) return parsed.response;
@@ -21,7 +21,6 @@ export async function POST(request: Request) {
     const moment = await getGosMomentById({
       momentId,
       vaultId: gate.vaultId,
-      ownerUserId: gate.user.id,
     });
     if (!moment) {
       return NextResponse.json({ error: "Moment not found" }, { status: 404 });
@@ -30,7 +29,7 @@ export async function POST(request: Request) {
     const expiresInSec = Number(parsed.body.expires_in_sec ?? 900);
     const result = await materializeGosMoment({
       moment,
-      ownerUserId: gate.user.id,
+      pieceOwnerUserId: moment.created_by,
       expiresInSec: Number.isFinite(expiresInSec) ? expiresInSec : 900,
     });
     return NextResponse.json({ ok: true, ...result });

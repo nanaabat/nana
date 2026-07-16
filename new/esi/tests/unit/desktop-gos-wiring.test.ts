@@ -47,6 +47,8 @@ describe("Esi Desk GOS wiring", () => {
     expect(gos).toContain("pullSheet");
     expect(gos).toContain("EsiGos");
     expect(gos).toContain("/api/gos/");
+    expect(gos).toContain("parent_moment_id");
+    expect(gos).toContain("lane_key");
   });
 
   it("exposes writeBinaryFileInFolder for GOS pull", () => {

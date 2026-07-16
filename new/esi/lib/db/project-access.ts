@@ -48,3 +48,13 @@ export function canReadProject(role: ProjectRole): boolean {
   return role !== "none";
 }
 
+/** GOS Seal / piece write: owner, maintainer, contributor. */
+export function canGosSealVault(role: ProjectRole): boolean {
+  return role === "owner" || role === "maintainer" || role === "contributor";
+}
+
+/** GOS read / materialize: any vault member including viewer/reviewer. */
+export function canGosReadVault(role: ProjectRole): boolean {
+  return role !== "none";
+}
+

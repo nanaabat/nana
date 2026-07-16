@@ -119,6 +119,23 @@
       });
     }
 
+    let parentMomentId = String(opts.parentMomentId || "").trim() || null;
+    const laneKey = String(opts.laneKey || "main").trim() || "main";
+    if (!parentMomentId) {
+      try {
+        const q = new URLSearchParams({
+          vault_id: vaultId,
+          sheet_key: sheetKey,
+          lane_key: laneKey,
+          head: "1",
+        });
+        const head = await opts.apiJson(`/api/gos/moments?${q.toString()}`, { method: "GET" });
+        parentMomentId = head?.moment?.id || null;
+      } catch {
+        parentMomentId = null;
+      }
+    }
+
     const sealed = await opts.apiJson("/api/gos/seal", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -131,6 +148,9 @@
         chunk_size: planned.chunk_size,
         file_blob_hash: fileHash,
         chunks: chunkRefs,
+        parent_moment_id: parentMomentId,
+        lane_key: laneKey,
+        mode: "sheet_file",
       }),
     });
 
@@ -142,6 +162,9 @@
       reused_bytes: reusedBytes,
       file_blob_hash: fileHash,
       sheet_key: sheetKey,
+      lane_key: sealed.moment?.lane_key || laneKey,
+      concurrent: Boolean(sealed.concurrent),
+      concurrent_message: sealed.message || null,
     };
   }
 

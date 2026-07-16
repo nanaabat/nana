@@ -248,14 +248,17 @@ Better for CAD: chunked huge files, no fake text merge, Seal ≠ Save, pool + ma
 
 ### Phase G4 — Collaboration (after G0–G3 solid)
 
-- [ ] Collaborator ACL on vault  
-- [ ] Invite limits (Core 5, then paid add-ons)  
-- [ ] Concurrent seal policy (no silent overwrite)  
+- [x] Collaborator ACL on vault (`getProjectRole` + Seal roles)  
+- [x] Invite limits via existing `project_collaborators` + `maxCollaborators` (Core-class 5; paid add-on SKU later)  
+- [x] Concurrent seal policy: tip + `lane_key`; auto `concurrent-*` lane; `CONCURRENT_SUBMIT` (no silent overwrite)  
+- [x] Migration `20260724120000_gos_lanes_and_host_delta.sql`  
 
 ### Phase G5 — Plugins (Mode A)
 
-- [ ] Host adapters write geometry pieces into same pool  
-- [ ] Land per OOO laws  
+- [x] Universal `host_delta` contract ([gos-host-delta-contract.md](gos-host-delta-contract.md)) + same pool  
+- [x] Rhino adapter service: `GosHostDeltaService` (Seal geometry pieces + materialize plan)  
+- [ ] Host Land apply into open Rhino doc (wire History / Land UI)  
+- [ ] Illustrator / Revit adapters (same contract)  
 
 ---
 
@@ -302,3 +305,15 @@ Migration: `new/esi/supabase/migrations/20260716010000_gos_moments.sql`
 Code: `new/esi/lib/gos/*`  
 CLI: `new/esi/packages/gos-cli` (`gos init|seal|pull|log`)  
 Env: `STRIPE_PRICE_GOS_MONTHLY` (falls back to beta monthly price if unset)
+
+### G4 / G5 API notes
+
+| Field / mode | Meaning |
+|--------------|---------|
+| `lane_key` | Tip namespace; default `main` |
+| `parent_moment_id` | Expected tip; stale → concurrent lane |
+| `mode: sheet_file` | Mode B any CAD binary (forever) |
+| `mode: host_delta` | Mode A host geometry pieces (adapters) |
+| `concurrent: true` | Seal saved; check `your_lane_key` / message |
+
+Seat invites: `POST /api/projects/[id]/collaborators` (existing Mist/GOS vault ACL).
