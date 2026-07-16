@@ -183,6 +183,7 @@
       const q = new URLSearchParams({
         vault_id: vaultId,
         sheet_key: sheetKey,
+        lane_key: String(opts.laneKey || "main").trim() || "main",
         head: "1",
       });
       const head = await opts.apiJson(`/api/gos/moments?${q.toString()}`, { method: "GET" });
@@ -223,10 +224,119 @@
     };
   }
 
+  /**
+   * List tip moment per sheet on a lane (vault pull).
+   * @param {{ apiJson: Function, vaultId: string, laneKey?: string }} opts
+   */
+  async function listTips(opts) {
+    const vaultId = String(opts.vaultId || "").trim();
+    if (!vaultId) throw new Error("Select a vault first");
+    const laneKey = String(opts.laneKey || "main").trim() || "main";
+    const q = new URLSearchParams({ vault_id: vaultId, lane_key: laneKey });
+    return opts.apiJson(`/api/gos/tips?${q.toString()}`, { method: "GET" });
+  }
+
+  /**
+   * Pull all sheet_file tips on a lane into memory (Desk writes into linked folder).
+   * @param {{ apiJson: Function, vaultId: string, laneKey?: string, onProgress?: Function }} opts
+   */
+  async function pullVault(opts) {
+    const laneKey = String(opts.laneKey || "main").trim() || "main";
+    const listed = await listTips(opts);
+    const tips = listed.tips || [];
+    const results = [];
+    for (let i = 0; i < tips.length; i += 1) {
+      const tip = tips[i];
+      if (typeof opts.onProgress === "function") {
+        opts.onProgress({ index: i, total: tips.length, sheet_key: tip.sheet_key });
+      }
+      try {
+        const pulled = await pullSheet({
+          apiJson: opts.apiJson,
+          vaultId: opts.vaultId,
+          momentId: tip.moment_id,
+          sheetKey: tip.sheet_key,
+        });
+        results.push({
+          ok: true,
+          sheet_key: tip.sheet_key,
+          moment_id: tip.moment_id,
+          bytes: pulled.bytes,
+          file_blob_hash: pulled.file_blob_hash,
+          total_size: pulled.total_size,
+        });
+      } catch (e) {
+        results.push({
+          ok: false,
+          sheet_key: tip.sheet_key,
+          moment_id: tip.moment_id,
+          error: e?.message || String(e),
+        });
+      }
+    }
+    return {
+      ok: true,
+      mode: "vault",
+      lane_key: laneKey,
+      pulled: results.filter((r) => r.ok).length,
+      failed: results.filter((r) => !r.ok).length,
+      results,
+    };
+  }
+
+  /**
+   * Seal many sheets (vault mode batch). Each entry: { bytes, filename, sheetKey?, label? }
+   * @param {{ apiJson: Function, vaultId: string, laneKey?: string, sheets: Array, onProgress?: Function }} opts
+   */
+  async function sealVault(opts) {
+    const sheets = Array.isArray(opts.sheets) ? opts.sheets : [];
+    const laneKey = String(opts.laneKey || "main").trim() || "main";
+    const results = [];
+    for (let i = 0; i < sheets.length; i += 1) {
+      const row = sheets[i];
+      if (typeof opts.onProgress === "function") {
+        opts.onProgress({
+          index: i,
+          total: sheets.length,
+          sheet_key: row.sheetKey || row.filename,
+        });
+      }
+      try {
+        const sealed = await sealSheet({
+          apiJson: opts.apiJson,
+          vaultId: opts.vaultId,
+          bytes: row.bytes,
+          filename: row.filename || "sheet.bin",
+          sheetKey: row.sheetKey || row.filename,
+          label: row.label || `Vault Seal ${row.sheetKey || row.filename}`,
+          laneKey,
+        });
+        results.push({ ok: true, ...sealed });
+      } catch (e) {
+        results.push({
+          ok: false,
+          sheet_key: row.sheetKey || row.filename,
+          error: e?.message || String(e),
+        });
+      }
+    }
+    return {
+      ok: true,
+      mode: "vault",
+      lane_key: laneKey,
+      sealed: results.filter((r) => r.ok).length,
+      failed: results.filter((r) => !r.ok).length,
+      results,
+    };
+  }
+
   global.EsiGos = {
     planChunks,
     sealSheet,
     pullSheet,
+    listTips,
+    pullVault,
+    sealVault,
     CHUNK_DEFAULT,
     WHOLE_THRESHOLD,
   };
