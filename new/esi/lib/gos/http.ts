@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isEmailAdmin } from "@/lib/auth/require-admin";
 import {
   canGosReadVault,
   canGosSealVault,
@@ -65,6 +66,18 @@ export async function requireGosVaultWriter(vaultIdRaw: string): Promise<
     };
   }
 
+  // Staff: full GOS access on any vault (do not lock admin behind collaborator ACL).
+  if (await isEmailAdmin(user.email)) {
+    const role = await getProjectRole(vaultId, user.id);
+    return {
+      ok: true,
+      user,
+      vaultId,
+      plan: access.plan,
+      role: role === "none" ? "owner" : role,
+    };
+  }
+
   const role = await getProjectRole(vaultId, user.id);
   if (!canGosSealVault(role)) {
     return {
@@ -104,6 +117,18 @@ export async function requireGosVaultReader(vaultIdRaw: string): Promise<
     return {
       ok: false,
       response: NextResponse.json({ error: "vault_id is required" }, { status: 400 }),
+    };
+  }
+
+  // Staff: read any vault (Admin is not locked out of GOS history).
+  if (await isEmailAdmin(user.email)) {
+    const role = await getProjectRole(vaultId, user.id);
+    return {
+      ok: true,
+      user,
+      vaultId,
+      plan: access.plan,
+      role: role === "none" ? "owner" : role,
     };
   }
 
