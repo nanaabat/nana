@@ -52,7 +52,10 @@ export function CheckoutClient({
     isGos ? "monthly" : initialCycle
   );
   const [step, setStep] = useState<CheckoutStep>("payment");
-  const [inviteCode, setInviteCode] = useState(initialInviteCode.trim().toUpperCase());
+  // GOS is pay-only; never surface or send invite codes on this product path.
+  const [inviteCode, setInviteCode] = useState(
+    isGos ? "" : initialInviteCode.trim().toUpperCase()
+  );
   const [complimentary, setComplimentary] = useState(false);
   const [valid, setValid] = useState<boolean | null>(initialInviteCode.trim() ? null : null);
   const [invalidReason, setInvalidReason] = useState<string | null>(null);
@@ -175,7 +178,7 @@ export function CheckoutClient({
   }
 
   async function pay() {
-    if (inviteCode.trim() && valid !== true) {
+    if (!isGos && inviteCode.trim() && valid !== true) {
       setError("Enter a valid invite code, or clear the field to continue without one");
       setStep("invite");
       return;
@@ -207,7 +210,7 @@ export function CheckoutClient({
       }).catch(() => undefined);
 
       const result = await startProCheckout({
-        inviteCode: inviteCode.trim() || undefined,
+        inviteCode: isGos ? undefined : inviteCode.trim() || undefined,
         billingCycle: isGos ? "monthly" : billingCycle,
         product: isGos ? "gos" : "beta-test",
       });
@@ -351,7 +354,7 @@ export function CheckoutClient({
             <p className="esi-checkout-split__notice">Payment was canceled. Try again below.</p>
           ) : null}
 
-          {step === "invite" ? (
+          {step === "invite" && !isGos ? (
             <>
               <p className="esi-checkout-split__section-label">Invite code (optional)</p>
               <label className="esi-checkout-split__field esi-checkout-split__field--plain">
@@ -373,9 +376,7 @@ export function CheckoutClient({
                 <p className="esi-checkout-split__hint">{inviteCodeErrorMessage(invalidReason)}</p>
               ) : (
                 <p className="esi-checkout-split__hint">
-                  {isGos
-                    ? "Leave blank for Individual GOS. Pay monthly with no invite."
-                    : "Leave blank for public Beta Test / GOS. Pay monthly with no invite."}
+                  Leave blank for public Beta Test / GOS. Pay monthly with no invite.
                 </p>
               )}
 
@@ -390,22 +391,26 @@ export function CheckoutClient({
             </>
           ) : (
             <>
-              <p className="esi-checkout-split__section-label">Access</p>
-              <div className="esi-checkout-split__method-card">
-                <div className="esi-checkout-split__method-row">
-                  <span className="esi-checkout-split__method-radio" aria-hidden />
-                  <span className="esi-checkout-split__method-name">
-                    {inviteCode.trim()
-                      ? inviteCode
-                      : isGos
-                        ? "Individual GOS (no invite)"
-                        : "Public Beta Test (no invite)"}
-                  </span>
-                  <button type="button" className="esi-checkout-split__link-btn" onClick={() => setStep("invite")}>
-                    {inviteCode.trim() ? "Change" : "Add code"}
-                  </button>
-                </div>
-              </div>
+              {!isGos ? (
+                <>
+                  <p className="esi-checkout-split__section-label">Access</p>
+                  <div className="esi-checkout-split__method-card">
+                    <div className="esi-checkout-split__method-row">
+                      <span className="esi-checkout-split__method-radio" aria-hidden />
+                      <span className="esi-checkout-split__method-name">
+                        {inviteCode.trim() ? inviteCode : "Public Beta Test (no invite)"}
+                      </span>
+                      <button
+                        type="button"
+                        className="esi-checkout-split__link-btn"
+                        onClick={() => setStep("invite")}
+                      >
+                        {inviteCode.trim() ? "Change" : "Add code"}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : null}
 
               {userEmail ? (
                 <>
