@@ -125,7 +125,7 @@ jobs:
         run: |
           set -e
           if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
-            echo "::warning::Missing RENDER_API_KEY or service id; skipping build status poll"
+            echo "::warning::Missing RENDER_API_KEY or service id; will rely on /health markers"
             exit 0
           fi
           echo "Polling Render deploys for $SERVICE_NAME ($SERVICE_ID)"
@@ -133,18 +133,25 @@ jobs:
           if [ "$STATUS_ONLY" = "true" ]; then
             MAX=6
           fi
+          auth_failed=0
           for i in $(seq 1 "$MAX"); do
             http=$(curl -sS -o /tmp/render_deploys.json -w "%{http_code}" \
               -H "Authorization: Bearer ${RENDER_API_KEY}" \
               -H "Accept: application/json" \
-              "https://api.render.com/v1/services/${SERVICE_ID}/deploys?limit=3")
+              "https://api.render.com/v1/services/${SERVICE_ID}/deploys?limit=3" || echo "000")
             echo "Render API HTTP $http"
+            if [ "$http" = "401" ] || [ "$http" = "403" ]; then
+              echo "::warning::Render API auth failed (HTTP $http). Update RENDER_API_KEY. Falling back to /health."
+              auth_failed=1
+              break
+            fi
             if [ "$http" != "200" ]; then
               echo "Render API body:"
               head -c 800 /tmp/render_deploys.json; echo
               if [ "$i" -ge 3 ]; then
-                echo "::error::Render API HTTP $http (check RENDER_API_KEY / service id)"
-                exit 1
+                echo "::warning::Render API HTTP $http; falling back to /health"
+                auth_failed=1
+                break
               fi
               sleep 10
               continue
@@ -172,9 +179,9 @@ jobs:
                 ;;
               empty|parse_error|unknown)
                 if [ "$i" -ge 3 ]; then
-                  echo "::error::Could not read Render deploys (status=$status)"
-                  head -c 2000 /tmp/render_deploys.json; echo
-                  exit 1
+                  echo "::warning::Could not parse Render deploys; falling back to /health"
+                  auth_failed=1
+                  break
                 fi
                 sleep 10
                 ;;
@@ -184,29 +191,38 @@ jobs:
                 ;;
             esac
           done
-          echo "::error::Timed out waiting for Render deploy to become live"
-          exit 1
+          if [ "$auth_failed" = "1" ]; then
+            exit 0
+          fi
+          echo "::warning::Timed out waiting for Render API live status; falling back to /health"
+          exit 0
 
-      - name: Health check
+      - name: Health check (require Trace markers)
         if: steps.hook.outputs.missing == 'false'
         env:
           OOO_URL: ${{ steps.tier.outputs.url }}
+          STATUS_ONLY: ${{ github.event.inputs.status_only || 'false' }}
         run: |
           URL="${OOO_URL%/}"
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          # Docker + cargo release can take a while after the hook returns.
+          MAX=36
+          if [ "$STATUS_ONLY" = "true" ]; then
+            MAX=6
+          fi
+          for i in $(seq 1 "$MAX"); do
             code=$(curl -s -o /tmp/ooo_health.json -w "%{http_code}" "${URL}/health" || true)
             if [ "$code" = "200" ]; then
               echo "OK: ${URL}/health"
               cat /tmp/ooo_health.json; echo
               if grep -q 'trace_persist' /tmp/ooo_health.json; then
-                echo "Confirmed: features.trace_persist present (new Core binary)"
-              else
-                echo "::warning::/health has no features.trace_persist yet (old binary or still swapping)"
+                echo "Confirmed: features.trace_persist present (Trace persistence Core is live)"
+                exit 0
               fi
-              exit 0
+              echo "attempt $i: healthy but missing features.trace_persist (old binary still serving?)"
+            else
+              echo "attempt $i: Waiting for ${URL}/health ($code)..."
             fi
-            echo "Waiting for ${URL}/health ($code)..."
-            sleep 15
+            sleep 20
           done
-          echo "::error::Health check did not pass after Render reported live"
+          echo "::error::/health never advertised features.trace_persist. Render build may have failed or old Core is still live."
           exit 1
