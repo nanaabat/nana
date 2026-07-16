@@ -22,6 +22,7 @@ import {
 } from "@/lib/db/subscriptions";
 import { createCompanyRevenue } from "@/lib/db/company-finance";
 import type { SubscriptionStatus } from "@/types/billing";
+import { GOS_CORE_MONTHLY_USD, GOS_CORE_PRODUCT_KEY } from "@/lib/constants/gos";
 
 let stripeClient: Stripe | null = null;
 
@@ -284,36 +285,114 @@ export async function createBetaCheckoutSession(params: {
 }
 
 /**
- * Public GOS Core monthly checkout. No beta invite code.
+ * Resolve or create the Stripe Product used for GOS price_data line items.
+ * Prefers STRIPE_PRICE_GOS_MONTHLY when set; otherwise finds/creates a product
+ * tagged metadata.esi_product=gos_core (so invoices say Esi GOS, not Beta).
+ */
+async function resolveGosCatalogProductId(stripe: Stripe): Promise<string> {
+  const dedicatedPriceId = env.STRIPE_PRICE_GOS_MONTHLY?.trim();
+  if (dedicatedPriceId) {
+    const basePrice = await stripe.prices.retrieve(dedicatedPriceId);
+    return typeof basePrice.product === "string" ? basePrice.product : basePrice.product.id;
+  }
+
+  try {
+    const found = await stripe.products.search({
+      query: `metadata['esi_product']:'${GOS_CORE_PRODUCT_KEY}' AND active:'true'`,
+      limit: 1,
+    });
+    if (found.data[0]?.id) return found.data[0].id;
+  } catch {
+    // search may be unavailable on some accounts; fall through to create/list
+  }
+
+  const listed = await stripe.products.list({ limit: 100, active: true });
+  const existing = listed.data.find(
+    (p) => p.metadata?.esi_product === GOS_CORE_PRODUCT_KEY
+  );
+  if (existing?.id) return existing.id;
+
+  const product = await stripe.products.create({
+    name: "Esi GOS",
+    description:
+      "Geometry Object Store. Seal, store, and restore CAD sheets. Billed monthly.",
+    metadata: { esi_product: GOS_CORE_PRODUCT_KEY },
+  });
+
+  // Catalog list price ($10). Checkout still charges fee-grossed price_data amounts.
+  await stripe.prices.create({
+    product: product.id,
+    currency: "usd",
+    unit_amount: Math.round(GOS_CORE_MONTHLY_USD * 100),
+    recurring: { interval: "month" },
+    tax_behavior: "inclusive",
+    metadata: { esi_product: GOS_CORE_PRODUCT_KEY, role: "list_price" },
+  });
+
+  return product.id;
+}
+
+function gosChargeableMonthly(): {
+  subtotalUsd: number;
+  bufferUsd: number;
+  bufferPercent: number;
+  processingFeeUsd: number;
+  chargeableUsd: number;
+  unitAmount: number;
+} {
+  const subtotalUsd = subtotalForCycle("monthly", GOS_CORE_MONTHLY_USD);
+  const bufferPercent = resolveBufferPercent(env.ESI_PRICE_BUFFER_PERCENT);
+  const { bufferUsd, bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
+  const { chargeableUsd, processingFeeUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
+  return {
+    subtotalUsd,
+    bufferUsd,
+    bufferPercent,
+    processingFeeUsd,
+    chargeableUsd,
+    unitAmount: Math.round(chargeableUsd * 100),
+  };
+}
+
+/**
+ * Public GOS Core monthly checkout (hosted Stripe). Same fee math as Payment Element.
+ * No beta invite code.
  */
 export async function createGosCoreCheckoutSession(params: {
   userId: string;
   email: string;
   uiMode?: "hosted" | "embedded";
 }): Promise<{ url?: string; clientSecret?: string }> {
-  const { resolveGosMonthlyPriceId } = await import("@/lib/billing/checkout-guards");
-  const {
-    GOS_CORE_CHECKOUT_CANCEL_PATH,
-    GOS_CORE_CHECKOUT_SUCCESS_PATH,
-    GOS_CORE_PRODUCT_KEY,
-  } = await import("@/lib/constants/gos");
-
-  const priceId = resolveGosMonthlyPriceId();
-  if (!priceId) {
-    throw new Error("gos_price_not_configured");
-  }
+  const { GOS_CORE_CHECKOUT_SUCCESS_PATH } = await import("@/lib/constants/gos");
 
   const stripe = getStripe();
+  const productId = await resolveGosCatalogProductId(stripe);
+  const { subtotalUsd, processingFeeUsd, unitAmount } = gosChargeableMonthly();
   const uiMode = params.uiMode ?? "hosted";
+  const cancelPath = buildCheckoutPath({ product: "gos", canceled: true });
+
   const common = {
     mode: "subscription" as const,
     customer_email: params.email,
-    line_items: [{ price: priceId, quantity: 1 }],
+    line_items: [
+      {
+        price_data: {
+          currency: "usd",
+          product: productId,
+          unit_amount: unitAmount,
+          recurring: { interval: "month" as const },
+          tax_behavior: "inclusive" as const,
+        },
+        quantity: 1,
+      },
+    ],
     client_reference_id: params.userId,
     metadata: {
       user_id: params.userId,
       product: GOS_CORE_PRODUCT_KEY,
       billing_cycle: "monthly",
+      subtotal_usd: subtotalUsd.toFixed(2),
+      processing_fee_usd: processingFeeUsd.toFixed(2),
     },
     subscription_data: {
       metadata: {
@@ -345,7 +424,7 @@ export async function createGosCoreCheckoutSession(params: {
   const session = await stripe.checkout.sessions.create({
     ...common,
     success_url: appUrl(GOS_CORE_CHECKOUT_SUCCESS_PATH),
-    cancel_url: appUrl(GOS_CORE_CHECKOUT_CANCEL_PATH),
+    cancel_url: appUrl(cancelPath),
   });
 
   await insertAnalyticsEventAdmin({
@@ -358,6 +437,138 @@ export async function createGosCoreCheckoutSession(params: {
     throw new Error("checkout_session_missing_url");
   }
   return { url: session.url };
+}
+
+/**
+ * GOS Payment Element intent (same UI as Beta checkout, GOS base price + service fee + processing).
+ * No invite required.
+ */
+export async function createGosSubscriptionIntent(params: {
+  userId: string;
+  email: string;
+  inviteCode?: string | null;
+  address?: BillingAddress;
+}): Promise<{ clientSecret: string; subscriptionId: string; amountUsd: number }> {
+  const resolved = await resolveCheckoutInvite(params.inviteCode);
+  if (!resolved.ok) {
+    if (resolved.reason === "complimentary_use_activate") {
+      throw new Error("invite_complimentary_use_activate");
+    }
+    throw new Error(`invite_${resolved.reason}`);
+  }
+  const invite = resolved.invite;
+  const meta = inviteMetadata(invite);
+
+  const stripe = getStripe();
+  const productId = await resolveGosCatalogProductId(stripe);
+  const { subtotalUsd, processingFeeUsd, chargeableUsd, unitAmount } = gosChargeableMonthly();
+
+  const address = params.address ?? {};
+  const stripeAddress = {
+    country: address.country || "US",
+    state: address.state || undefined,
+    postal_code: address.postalCode || undefined,
+    line1: address.line1 || undefined,
+    line2: address.line2 || undefined,
+    city: address.city || undefined,
+  };
+
+  const existing = await fetchUserSubscription(params.userId);
+  const customerId = await ensureStripeCustomer({
+    stripe,
+    userId: params.userId,
+    email: params.email,
+    address: stripeAddress,
+    existingCustomerId: existing?.stripe_customer_id ?? null,
+  });
+
+  try {
+    const incompletes = await stripe.subscriptions.list({
+      customer: customerId,
+      status: "incomplete",
+      limit: 20,
+    });
+    await Promise.all(
+      incompletes.data.map((sub) => stripe.subscriptions.cancel(sub.id).catch(() => null))
+    );
+  } catch {
+    // best-effort cleanup
+  }
+
+  const subscription = await stripe.subscriptions.create({
+    customer: customerId,
+    items: [
+      {
+        price_data: {
+          currency: "usd",
+          product: productId,
+          unit_amount: unitAmount,
+          recurring: { interval: "month" },
+          tax_behavior: "inclusive",
+        },
+        quantity: 1,
+      },
+    ],
+    automatic_tax: { enabled: false },
+    payment_behavior: "default_incomplete",
+    payment_settings: {
+      save_default_payment_method: "on_subscription",
+      payment_method_types: ["card"],
+    },
+    expand: ["latest_invoice.payment_intent"],
+    metadata: {
+      user_id: params.userId,
+      product: GOS_CORE_PRODUCT_KEY,
+      invite_code_id: meta.invite_code_id ?? "",
+      invite_code: meta.invite_code,
+      cohort_id: meta.cohort_id,
+      billing_cycle: "monthly",
+      subtotal_usd: subtotalUsd.toFixed(2),
+      processing_fee_usd: processingFeeUsd.toFixed(2),
+      tax_usd: "0.00",
+      tax_jurisdiction: "",
+    },
+  });
+
+  await upsertUserSubscription({
+    user_id: params.userId,
+    stripe_customer_id: customerId,
+    stripe_subscription_id: subscription.id,
+    status: mapStripeSubscriptionStatus(subscription.status),
+    invite_code_id: meta.invite_code_id ?? null,
+  });
+
+  const invoice = subscription.latest_invoice as Stripe.Invoice | null;
+  const paymentIntent =
+    invoice && typeof invoice !== "string"
+      ? (invoice.payment_intent as Stripe.PaymentIntent | null)
+      : null;
+
+  if (!paymentIntent?.client_secret) {
+    throw new Error("subscription_missing_client_secret");
+  }
+
+  const amountUsd =
+    invoice && typeof invoice !== "string" && invoice.total != null
+      ? invoice.total / 100
+      : chargeableUsd;
+
+  await insertAnalyticsEventAdmin({
+    user_id: params.userId,
+    event: "gos.checkout.started",
+    props: {
+      product: GOS_CORE_PRODUCT_KEY,
+      billing_cycle: "monthly",
+      ui: "elements",
+      amount_usd: amountUsd,
+    },
+  });
+
+  return {
+    clientSecret: paymentIntent.client_secret,
+    subscriptionId: subscription.id,
+    amountUsd,
+  };
 }
 
 /**

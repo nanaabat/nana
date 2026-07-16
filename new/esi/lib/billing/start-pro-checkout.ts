@@ -12,8 +12,10 @@ export type StartProCheckoutResult =
 export async function startProCheckout(params: {
   inviteCode?: string | null;
   billingCycle?: BillingCycle;
+  product?: "gos" | "beta-test";
 }): Promise<StartProCheckoutResult> {
   const inviteCode = params.inviteCode?.trim() ?? "";
+  const product = params.product === "gos" ? "gos" : "beta-test";
 
   let complimentary = false;
   if (inviteCode) {
@@ -32,7 +34,8 @@ export async function startProCheckout(params: {
   const endpoint = complimentary ? "/api/billing/activate-invite" : "/api/billing/checkout";
   const body = {
     invite_code: inviteCode || undefined,
-    billing_cycle: params.billingCycle ?? "monthly",
+    billing_cycle: product === "gos" ? "monthly" : params.billingCycle ?? "monthly",
+    product,
   };
 
   try {

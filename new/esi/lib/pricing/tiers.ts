@@ -361,12 +361,16 @@ export function tierCtaLabel(tier: PricingTierOption, variant?: "auth" | "page" 
   }
 }
 
+export type CheckoutProduct = "beta-test" | "gos";
+
 export function buildCheckoutPath(params?: {
   cycle?: BillingCycle;
   invite?: string;
   canceled?: boolean;
+  product?: CheckoutProduct;
 }): string {
   const q = new URLSearchParams();
+  if (params?.product === "gos") q.set("product", "gos");
   if (params?.cycle === "yearly") q.set("cycle", "yearly");
   const invite = params?.invite?.trim();
   if (invite) q.set("invite", invite.toUpperCase());
@@ -376,6 +380,7 @@ export function buildCheckoutPath(params?: {
 }
 
 export function checkoutPathForTier(tierId: PricingTierId, cycle: BillingCycle = "monthly"): string | null {
+  if (tierId === "gos") return buildCheckoutPath({ product: "gos", cycle: "monthly" });
   if (tierId === "beta-test") return buildCheckoutPath({ cycle });
   return null;
 }
@@ -391,7 +396,9 @@ export function tierCtaHref(
   if (tierId === "free") {
     return opts?.isLoggedIn ? "/workspace" : "/begin";
   }
-  if (tier.gosStart) return GOS_START_PATH;
+  if (tierId === "gos" || tier.gosStart) {
+    return buildCheckoutPath({ product: "gos", cycle: "monthly" });
+  }
   if (tier.checkout) return buildCheckoutPath({ cycle });
   if (tier.ctaKind === "contact_sales") return CONTACT_SALES_PATH;
   return `/waitlist?tier=${encodeURIComponent(tierId)}`;

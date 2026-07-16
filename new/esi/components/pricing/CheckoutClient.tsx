@@ -12,6 +12,7 @@ import {
   tierPriceSubline,
   yearlyEffectiveMonthly,
   type BillingCycle,
+  type CheckoutProduct,
 } from "@/lib/pricing/tiers";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
@@ -27,6 +28,8 @@ type CheckoutClientProps = {
   canceled?: boolean;
   billingCycle?: BillingCycle;
   upgradeRequired?: boolean;
+  /** Individual GOS uses the same checkout chrome as Beta Test with GOS list price. */
+  product?: CheckoutProduct;
 };
 
 function formatUsd(amount: number): string {
@@ -40,10 +43,14 @@ export function CheckoutClient({
   canceled = false,
   billingCycle: initialCycle = "monthly",
   upgradeRequired = false,
+  product = "beta-test",
 }: CheckoutClientProps) {
   const router = useRouter();
-  const tier = pricingTiers["beta-test"];
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>(initialCycle);
+  const isGos = product === "gos";
+  const tier = pricingTiers[isGos ? "gos" : "beta-test"];
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>(
+    isGos ? "monthly" : initialCycle
+  );
   const [step, setStep] = useState<CheckoutStep>("payment");
   const [inviteCode, setInviteCode] = useState(initialInviteCode.trim().toUpperCase());
   const [complimentary, setComplimentary] = useState(false);
@@ -65,19 +72,24 @@ export function CheckoutClient({
 
   function syncCheckoutUrl(cycle: BillingCycle, code = inviteCode) {
     const path = buildCheckoutPath({
-      cycle,
+      product: isGos ? "gos" : undefined,
+      cycle: isGos ? "monthly" : cycle,
       invite: code.trim() || undefined,
     });
     router.replace(path, { scroll: false });
   }
 
   function onBillingCycleChange(cycle: BillingCycle) {
+    if (isGos) return;
     setBillingCycle(cycle);
     syncCheckoutUrl(cycle);
   }
 
   const loadEstimate = useCallback(async () => {
-    const params = new URLSearchParams({ cycle: billingCycle });
+    const params = new URLSearchParams({
+      cycle: isGos ? "monthly" : billingCycle,
+    });
+    if (isGos) params.set("product", "gos");
     if (complimentary) params.set("complimentary", "1");
     try {
       const res = await fetch(`/api/billing/estimate?${params.toString()}`);
@@ -100,7 +112,7 @@ export function CheckoutClient({
     } catch {
       // keep last estimate
     }
-  }, [billingCycle, complimentary]);
+  }, [billingCycle, complimentary, isGos]);
 
   useEffect(() => {
     void loadEstimate();
@@ -146,7 +158,8 @@ export function CheckoutClient({
 
   function checkoutReturnPath(): string {
     return buildCheckoutPath({
-      cycle: billingCycle,
+      product: isGos ? "gos" : undefined,
+      cycle: isGos ? "monthly" : billingCycle,
       invite: inviteCode.trim() || undefined,
     });
   }
@@ -195,7 +208,8 @@ export function CheckoutClient({
 
       const result = await startProCheckout({
         inviteCode: inviteCode.trim() || undefined,
-        billingCycle,
+        billingCycle: isGos ? "monthly" : billingCycle,
+        product: isGos ? "gos" : "beta-test",
       });
       if (!result.ok) {
         setError(result.message);
@@ -270,13 +284,15 @@ export function CheckoutClient({
               <span className="esi-checkout-split__product-price">${formatUsd(subtotal)}</span>
             </div>
             <p className="esi-checkout-split__product-desc">
-              Public Beta Test with GOS included. Seal, store, and restore CAD sheets. No invite code required.
+              {isGos
+                ? "Geometry Object Store. Seal, store, and restore CAD sheets. No invite code required."
+                : "Public Beta Test with GOS included. Seal, store, and restore CAD sheets. No invite code required."}
             </p>
             <p className="esi-checkout-split__product-meta">
               {billingCycle === "yearly" ? priceSub ?? "Billed annually" : "Billed monthly"}
             </p>
 
-            {!complimentary ? (
+            {!complimentary && !isGos ? (
               <div className="esi-checkout-split__cycle">
                 <label className="esi-checkout-split__cycle-label">
                   <input
@@ -325,7 +341,9 @@ export function CheckoutClient({
         <div className="esi-checkout-split__payment-inner">
           {upgradeRequired ? (
             <p className="esi-checkout-split__notice">
-              Beta Test with GOS is required for paid workspace actions. Complete checkout below.
+              {isGos
+                ? "GOS is required for Seal and paid CAD memory. Complete checkout below."
+                : "Beta Test with GOS is required for paid workspace actions. Complete checkout below."}
             </p>
           ) : null}
 
@@ -355,7 +373,9 @@ export function CheckoutClient({
                 <p className="esi-checkout-split__hint">{inviteCodeErrorMessage(invalidReason)}</p>
               ) : (
                 <p className="esi-checkout-split__hint">
-                  Leave blank for public Beta Test / GOS. Pay monthly with no invite.
+                  {isGos
+                    ? "Leave blank for Individual GOS. Pay monthly with no invite."
+                    : "Leave blank for public Beta Test / GOS. Pay monthly with no invite."}
                 </p>
               )}
 
@@ -375,7 +395,11 @@ export function CheckoutClient({
                 <div className="esi-checkout-split__method-row">
                   <span className="esi-checkout-split__method-radio" aria-hidden />
                   <span className="esi-checkout-split__method-name">
-                    {inviteCode.trim() ? inviteCode : "Public Beta Test (no invite)"}
+                    {inviteCode.trim()
+                      ? inviteCode
+                      : isGos
+                        ? "Individual GOS (no invite)"
+                        : "Public Beta Test (no invite)"}
                   </span>
                   <button type="button" className="esi-checkout-split__link-btn" onClick={() => setStep("invite")}>
                     {inviteCode.trim() ? "Change" : "Add code"}
@@ -411,7 +435,12 @@ export function CheckoutClient({
                 <span>
                   I accept the <Link href="/legal/terms">Terms</Link> and{" "}
                   <Link href="/legal/privacy">Privacy Policy</Link>
-                  {!complimentary ? " (including Echo beta, billing, and cancellation)" : ""}.
+                  {!complimentary
+                    ? isGos
+                      ? " (including GOS billing and cancellation)"
+                      : " (including Echo beta, billing, and cancellation)"
+                    : ""}
+                  .
                 </span>
               </label>
 
@@ -420,7 +449,8 @@ export function CheckoutClient({
                   <p className="esi-checkout-split__section-label">Payment method</p>
                   <CheckoutPaymentForm
                     inviteCode={inviteCode.trim()}
-                    billingCycle={billingCycle}
+                    billingCycle={isGos ? "monthly" : billingCycle}
+                    product={isGos ? "gos" : "beta-test"}
                     country="US"
                     region=""
                     userEmail={userEmail}

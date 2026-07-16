@@ -8,7 +8,10 @@ import {
 import {
   createBetaCheckoutSession,
   createBetaSubscriptionIntent,
+  createGosCoreCheckoutSession,
+  createGosSubscriptionIntent,
 } from "@/lib/billing/stripe";
+import { assertBillingEnvForGosCheckout } from "@/lib/billing/checkout-guards";
 
 export async function POST(request: Request) {
   const originBlock = assertSameOrigin(request);
@@ -40,6 +43,7 @@ export async function POST(request: Request) {
     invite_code?: string;
     billing_cycle?: "monthly" | "yearly";
     ui_mode?: "hosted" | "embedded" | "elements";
+    product?: "gos" | "beta-test";
     address?: {
       country?: string;
       state?: string;
@@ -57,10 +61,55 @@ export async function POST(request: Request) {
 
   // Public Beta Test / GOS: invite optional. Codes still work when provided.
   const inviteCode = body.invite_code?.trim() || undefined;
+  const product = body.product === "gos" ? "gos" : "beta-test";
+  const billingCycle =
+    product === "gos" ? "monthly" : body.billing_cycle === "yearly" ? "yearly" : "monthly";
 
-  const billingCycle = body.billing_cycle === "yearly" ? "yearly" : "monthly";
+  if (product === "gos") {
+    const gosEnv = assertBillingEnvForGosCheckout();
+    if (!gosEnv.ok) {
+      return jsonError(request, 503, {
+        code: gosEnv.code,
+        message: gosEnv.message,
+      });
+    }
+  }
+
+  const address = body.address
+    ? {
+        country: body.address.country,
+        state: body.address.state,
+        postalCode: body.address.postal_code,
+        line1: body.address.line1,
+        line2: body.address.line2,
+        city: body.address.city,
+      }
+    : undefined;
 
   try {
+    if (product === "gos") {
+      if (body.ui_mode === "elements") {
+        const { clientSecret, subscriptionId, amountUsd } = await createGosSubscriptionIntent({
+          userId: user.id,
+          email: user.email,
+          inviteCode,
+          address,
+        });
+        return jsonOk(request, {
+          client_secret: clientSecret,
+          subscription_id: subscriptionId,
+          amount_usd: amountUsd,
+          product: "gos",
+        });
+      }
+      const { url, clientSecret } = await createGosCoreCheckoutSession({
+        userId: user.id,
+        email: user.email,
+        uiMode: body.ui_mode === "embedded" ? "embedded" : "hosted",
+      });
+      return jsonOk(request, { url, client_secret: clientSecret, product: "gos" });
+    }
+
     if (body.ui_mode === "elements") {
       const { clientSecret, subscriptionId, amountUsd } =
         await createBetaSubscriptionIntent({
@@ -68,16 +117,7 @@ export async function POST(request: Request) {
           email: user.email,
           inviteCode,
           billingCycle,
-          address: body.address
-            ? {
-                country: body.address.country,
-                state: body.address.state,
-                postalCode: body.address.postal_code,
-                line1: body.address.line1,
-                line2: body.address.line2,
-                city: body.address.city,
-              }
-            : undefined,
+          address,
         });
       return jsonOk(request, {
         client_secret: clientSecret,

@@ -1,41 +1,30 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { assertBillingEnvForGosCheckout } from "@/lib/billing/checkout-guards";
-import { createGosCoreCheckoutSession } from "@/lib/billing/stripe";
+import { buildCheckoutPath } from "@/lib/pricing/tiers";
 
 /**
  * GET /gos/start
- * Individual GOS + Teams Core get-started: account if needed, then GOS Core checkout.
- * Not waitlist. Not invite-required beta program.
+ * Individual GOS get-started: account if needed, then same checkout UI as Beta Test
+ * (fee breakdown + Payment Element) with GOS pricing. No invite code required.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const nextPath = "/gos/start";
+  const checkoutPath = buildCheckoutPath({ product: "gos", cycle: "monthly" });
 
   const user = await getCurrentUser();
   if (!user?.email) {
-    return NextResponse.redirect(new URL(`/begin?next=${encodeURIComponent(nextPath)}`, url.origin));
+    return NextResponse.redirect(
+      new URL(`/begin?next=${encodeURIComponent(checkoutPath)}`, url.origin)
+    );
   }
 
   const billingEnv = assertBillingEnvForGosCheckout();
   if (!billingEnv.ok) {
     return NextResponse.redirect(
-      new URL("/account/plan?product=gos&billing=unavailable", url.origin),
+      new URL("/account/plan?product=gos&billing=unavailable", url.origin)
     );
   }
 
-  try {
-    const { url: checkoutUrl } = await createGosCoreCheckoutSession({
-      userId: user.id,
-      email: user.email,
-      uiMode: "hosted",
-    });
-    if (checkoutUrl) {
-      return NextResponse.redirect(checkoutUrl);
-    }
-  } catch (err) {
-    console.error("[gos/start]", err instanceof Error ? err.message : err);
-  }
-
-  return NextResponse.redirect(new URL("/account/plan?product=gos", url.origin));
+  return NextResponse.redirect(new URL(checkoutPath, url.origin));
 }
