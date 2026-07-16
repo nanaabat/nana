@@ -42,18 +42,30 @@ This keeps status fast on multi-GB CAD folders.
 ## Commands
 
 ```bash
+gos clone --vault <id> [--dir ./my-project]   # new working tree + pull all tip sheets
 gos init --vault <id>
 gos status                 # cheap vault status (working tree vs tips)
 gos status --hash          # verify content (slow on huge sheets)
-gos seal ./tower.3dm       # one sheet
+gos seal ./tower.3dm       # one sheet (push pieces + moment)
 gos seal --vault           # Seal all dirty/untracked sheets (batch sheet Seals)
 gos pull --sheet-key tower.3dm
-gos pull --vault           # Pull all main tip sheets into this folder
+gos pull --vault           # Pull all main tip sheets into folder
 gos log                    # local .gos moments
 gos log --remote           # fetch Esi moments into .gos
 ```
 
 Desk: link a folder to a vault (writes the same `.gos/config.json`), then **Pull vault** / **Seal vault**.
+
+## Mapping (Git-like ops → GOS)
+
+| You want | GOS |
+|----------|-----|
+| Working tree = folder of files | Linked / cloned folder of **sheets** |
+| Clone | `gos clone --vault …` |
+| Sync remote (push) | `gos seal` / `gos seal --vault` (pieces + moments) |
+| Sync remote (pull) | `gos pull` / `gos pull --vault` |
+| Parallel work | **Lanes** (not Git branches; no auto-merge) |
+| CAS unit | **Piece** by hash (kinds include geometry; API field still `blob_hash`) |
 
 ## Vault mode (folder-connected)
 
