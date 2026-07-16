@@ -3,10 +3,16 @@ name: OOO Core deploy (Render → primary per tier)
 # Primary OOO Core hosts (one Render service each):
 #   staging → esi-test web → https://ooo-esi-test.onrender.com
 #     secret: RENDER_OOO_CORE_DEPLOY_HOOK
+#     service id: RENDER_OOO_CORE_SERVICE_ID
 #   main    → p4x2q8/tryesi → https://ooo-esi-main.onrender.com
 #     secret: RENDER_OOO_CORE_MAIN_DEPLOY_HOOK
+#     service id: RENDER_OOO_CORE_MAIN_SERVICE_ID
 # Canonical constants: new/esi/lib/config/ooo-hosts.ts
 # Never point tryesi.com at ooo-esi-test. Each branch deploys only its own tier.
+#
+# Hook success only starts the build. This workflow also polls Render's API
+# (RENDER_API_KEY) until the deploy is live or failed, so a Rust compile
+# error cannot leave the old Core online unnoticed.
 
 on:
   push:
@@ -21,6 +27,10 @@ on:
         type: choice
         default: test
         options: [test, main]
+      status_only:
+        description: "Only check latest Render deploy status (no new hook)"
+        type: boolean
+        default: false
 
 concurrency:
   group: ooo-core-render-${{ github.ref_name }}
@@ -36,16 +46,20 @@ jobs:
         env:
           REF: ${{ github.ref }}
           DISPATCH_TIER: ${{ github.event.inputs.tier }}
+          TEST_SERVICE_ID: ${{ secrets.RENDER_OOO_CORE_SERVICE_ID }}
+          MAIN_SERVICE_ID: ${{ secrets.RENDER_OOO_CORE_MAIN_SERVICE_ID }}
         run: |
           # main branch or explicit dispatch=main → prod Core; otherwise esi-test.
           if [ "$REF" = "refs/heads/main" ] || [ "$DISPATCH_TIER" = "main" ]; then
             echo "tier=main" >> "$GITHUB_OUTPUT"
             echo "service=ooo-esi-main" >> "$GITHUB_OUTPUT"
             echo "url=https://ooo-esi-main.onrender.com" >> "$GITHUB_OUTPUT"
+            echo "service_id=$MAIN_SERVICE_ID" >> "$GITHUB_OUTPUT"
           else
             echo "tier=test" >> "$GITHUB_OUTPUT"
             echo "service=ooo-esi-test" >> "$GITHUB_OUTPUT"
             echo "url=https://ooo-esi-test.onrender.com" >> "$GITHUB_OUTPUT"
+            echo "service_id=$TEST_SERVICE_ID" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Select deploy hook
@@ -54,7 +68,14 @@ jobs:
           TEST_HOOK: ${{ secrets.RENDER_OOO_CORE_DEPLOY_HOOK }}
           MAIN_HOOK: ${{ secrets.RENDER_OOO_CORE_MAIN_DEPLOY_HOOK }}
           TIER: ${{ steps.tier.outputs.tier }}
+          STATUS_ONLY: ${{ github.event.inputs.status_only }}
         run: |
+          if [ "$STATUS_ONLY" = "true" ]; then
+            echo "missing=false" >> "$GITHUB_OUTPUT"
+            echo "skip_hook=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip_hook=false" >> "$GITHUB_OUTPUT"
           if [ "$TIER" = "main" ]; then
             HOOK="$MAIN_HOOK"
             NAME="RENDER_OOO_CORE_MAIN_DEPLOY_HOOK"
@@ -73,7 +94,7 @@ jobs:
           echo "missing=false" >> "$GITHUB_OUTPUT"
 
       - name: POST deploy hook
-        if: steps.hook.outputs.missing == 'false'
+        if: steps.hook.outputs.missing == 'false' && steps.hook.outputs.skip_hook != 'true'
         env:
           HOOK: ${{ steps.hook.outputs.hook }}
         run: |
@@ -85,7 +106,87 @@ jobs:
             exit 1
           fi
 
-      - name: Health check (optional)
+      # Hook success only starts the build. Poll Render until live or failed so a
+      # Rust compile error cannot leave the old Core online unnoticed.
+      - name: Wait for Render build (API)
+        if: steps.hook.outputs.missing == 'false'
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ steps.tier.outputs.service_id }}
+          SERVICE_NAME: ${{ steps.tier.outputs.service }}
+          STATUS_ONLY: ${{ github.event.inputs.status_only }}
+        run: |
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
+            echo "::warning::Missing RENDER_API_KEY or service id; skipping build status poll"
+            echo "::notice::Set RENDER_API_KEY + RENDER_OOO_CORE_SERVICE_ID (test) / RENDER_OOO_CORE_MAIN_SERVICE_ID (main)"
+            exit 0
+          fi
+          echo "Polling Render deploys for $SERVICE_NAME ($SERVICE_ID)"
+          # Docker + cargo release often takes 5–15 min on free tier.
+          # status_only: fewer attempts (report latest and exit if already terminal).
+          MAX=60
+          if [ "$STATUS_ONLY" = "true" ]; then
+            MAX=6
+          fi
+          for i in $(seq 1 "$MAX"); do
+            body=$(curl -sS -H "Authorization: Bearer $RENDER_API_KEY" \
+              -H "Accept: application/json" \
+              "https://api.render.com/v1/services/${SERVICE_ID}/deploys?limit=3")
+            python3 - "$body" <<'PY'
+import json, sys
+body = sys.argv[1]
+rows = json.loads(body)
+if not rows:
+    print("status=empty")
+    raise SystemExit(0)
+d = rows[0].get("deploy") or rows[0]
+status = d.get("status") or "unknown"
+commit = ""
+c = d.get("commit")
+if isinstance(c, dict):
+    commit = (c.get("id") or "")[:12]
+created = d.get("createdAt") or d.get("created_at") or ""
+finished = d.get("finishedAt") or d.get("finished_at") or ""
+print(f"status={status}")
+print(f"deploy_id={d.get('id') or ''}")
+print(f"commit={commit}")
+print(f"created={created}")
+print(f"finished={finished}")
+# Also print a short summary of the last 3
+for i, row in enumerate(rows[:3]):
+    dd = row.get("deploy") or row
+    cc = dd.get("commit") if isinstance(dd.get("commit"), dict) else {}
+    print(f"  [{i}] {dd.get('status')} {(cc.get('id') or '')[:12]} {dd.get('createdAt') or dd.get('created_at') or ''}")
+PY
+            status=$(echo "$body" | python3 -c 'import json,sys; rows=json.load(sys.stdin); d=(rows[0].get("deploy") or rows[0]) if rows else {}; print(d.get("status") or "empty")')
+            echo "attempt $i: status=$status"
+            case "$status" in
+              live)
+                echo "OK: Render deploy is live"
+                exit 0
+                ;;
+              build_failed|update_failed|canceled|deactivated)
+                echo "::error::Render deploy ended with status=$status"
+                echo "$body" | python3 -m json.tool | head -n 100 || echo "$body"
+                exit 1
+                ;;
+              created|queued|build_in_progress|update_in_progress|pre_deploy_in_progress)
+                if [ "$STATUS_ONLY" = "true" ] && [ "$i" -ge "$MAX" ]; then
+                  echo "::warning::Latest deploy still in progress ($status)"
+                  exit 0
+                fi
+                sleep 20
+                ;;
+              *)
+                echo "Unknown status=$status; waiting..."
+                sleep 20
+                ;;
+            esac
+          done
+          echo "::error::Timed out waiting for Render deploy to become live"
+          exit 1
+
+      - name: Health check
         if: steps.hook.outputs.missing == 'false'
         env:
           OOO_URL: ${{ steps.tier.outputs.url }}
@@ -95,9 +196,12 @@ jobs:
             code=$(curl -s -o /dev/null -w "%{http_code}" "${URL}/health" || true)
             if [ "$code" = "200" ]; then
               echo "OK: ${URL}/health"
+              curl -sS "${URL}/health" || true
+              echo
               exit 0
             fi
             echo "Waiting for ${URL}/health ($code)..."
             sleep 15
           done
-          echo "::warning::Health check did not pass yet (Render may still be building or waking)"
+          echo "::error::Health check did not pass after Render reported live"
+          exit 1

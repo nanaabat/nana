@@ -17,7 +17,17 @@ use crate::error::{ApiError, ApiResult};
 use crate::AppState;
 
 pub async fn health() -> impl IntoResponse {
-    Json(serde_json::json!({ "status": "ok", "service": "ooo-api", "version": "0.1.0" }))
+    let git_commit = std::env::var("RENDER_GIT_COMMIT")
+        .or_else(|_| std::env::var("GIT_COMMIT"))
+        .unwrap_or_else(|_| "unknown".into());
+    Json(serde_json::json!({
+        "status": "ok",
+        "service": "ooo-api",
+        "version": "0.1.0",
+        "git_commit": git_commit,
+        // Presence of this key proves the Trace pad persistence build is live.
+        "features": { "trace_persist": true },
+    }))
 }
 
 #[derive(Debug, Deserialize)]
