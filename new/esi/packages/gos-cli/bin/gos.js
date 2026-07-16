@@ -31,6 +31,7 @@ Commands:
   gos plan <file>
   gos seal <file> [--label <text>] [--sheet-key <path>] [--lane <key>]
   gos seal --vault [--lane <key>] [--label <text>]   # Seal all dirty sheets (push sheets)
+  gos zip <file> --ours <moment> --theirs <moment> [--ops <json>] [--label <text>]
   gos log [--sheet-key <path>] [--lane <key>] [--remote]
   gos pull [--moment <id>] [--sheet-key <path>] [--lane <key>] [--out <file>]
   gos pull --vault [--lane <key>]                    # Pull all main tips into folder
@@ -38,6 +39,7 @@ Commands:
 
 Clone = create working-tree folder + .gos + pull vault tips (design source control).
 Seal = push sheet pieces + moment. Pull = fetch objects into working tree.
+Zip = human rejoin same sheet (post-merge file) onto main. See ooo/docs/gos-zip.md.
 Parallel work = lanes (not Git branch culture). CAS units = pieces (not "blobs").
 
 Env:
@@ -142,6 +144,18 @@ function parseArgs(argv) {
       out.lane = argv[++i];
     } else if (a === "--dir" && argv[i + 1]) {
       out.dir = argv[++i];
+    } else if (a === "--ours" && argv[i + 1]) {
+      out.ours = argv[++i];
+    } else if (a === "--theirs" && argv[i + 1]) {
+      out.theirs = argv[++i];
+    } else if (a === "--ops" && argv[i + 1]) {
+      out.ops = argv[++i];
+    } else if (a === "--from-lane" && argv[i + 1]) {
+      out.fromLane = argv[++i];
+    } else if (a === "--into-lane" && argv[i + 1]) {
+      out.intoLane = argv[++i];
+    } else if (a === "--host-tool" && argv[i + 1]) {
+      out.hostTool = argv[++i];
     } else if (a === "--hash") {
       out.flags.hash = true;
     } else if (a === "--remote") {
@@ -611,6 +625,147 @@ async function pullOneMoment(cfg, opts) {
   };
 }
 
+/**
+ * Zip: Seal post-merge geometry for the same sheet onto into-lane (default main).
+ * Host/user must have applied merge into <file> before calling.
+ * Docs: ooo/docs/gos-zip.md
+ */
+async function zipCmd(argv) {
+  const args = parseArgs(argv);
+  const cfg = local.loadConfig();
+  const file = args._[0];
+  if (!file) throw new Error("gos zip <file> --ours <moment> --theirs <moment>");
+  if (!args.ours || !args.theirs) {
+    throw new Error("gos zip requires --ours <moment_id> and --theirs <moment_id>");
+  }
+
+  let ops = [];
+  if (args.ops) {
+    const raw = fs.existsSync(args.ops) ? fs.readFileSync(args.ops, "utf8") : args.ops;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error("--ops must be a JSON array");
+    ops = parsed;
+  }
+
+  const abs = path.resolve(file);
+  const st = fs.statSync(abs);
+  const fd = fs.openSync(abs, "r");
+  const planned = planChunks(st.size);
+  const fileHash = sha256File(abs);
+  const cwd = process.cwd();
+  const rel = path.relative(cwd, abs).replace(/\\/g, "/");
+  const sheetKey =
+    args.sheetKey || (rel && !rel.startsWith("..") ? rel : path.basename(abs));
+  const intoLane = args.intoLane || "main";
+  const fromLane = args.fromLane || null;
+  const label = args.label || `Zip → ${intoLane} (${sheetKey})`;
+
+  const chunkRefs = [];
+  let uploadedBytes = 0;
+  let reusedBytes = 0;
+  try {
+    for (const c of planned.chunks) {
+      const buf = Buffer.alloc(c.length);
+      fs.readSync(fd, buf, 0, c.length, c.offset);
+      const blobHash = sha256Buf(buf);
+      const has = await api(cfg, "POST", "/api/gos/pieces/has", {
+        vault_id: cfg.vault_id,
+        blob_hash: blobHash,
+        byte_size: c.length,
+      });
+      if (!has.exists) {
+        const pre = await api(cfg, "POST", "/api/gos/pieces/presign", {
+          vault_id: cfg.vault_id,
+          blob_hash: blobHash,
+          byte_size: c.length,
+          mime_type: "application/octet-stream",
+        });
+        if (!pre.exists) {
+          const put = await fetch(pre.signedUrl, {
+            method: "PUT",
+            headers: {
+              "content-type": pre.mime_type || "application/octet-stream",
+            },
+            body: buf,
+          });
+          if (!put.ok) {
+            throw new Error(`Upload failed for chunk ${c.index}: ${put.status}`);
+          }
+          await api(cfg, "POST", "/api/gos/pieces/complete", {
+            vault_id: cfg.vault_id,
+            blob_hash: blobHash,
+            byte_size: c.length,
+            mime_type: "application/octet-stream",
+          });
+          uploadedBytes += c.length;
+        } else {
+          reusedBytes += c.length;
+        }
+      } else {
+        reusedBytes += c.length;
+      }
+      chunkRefs.push({
+        index: c.index,
+        blob_hash: blobHash,
+        byte_size: c.length,
+        kind: c.kind,
+      });
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+
+  const body = {
+    vault_id: cfg.vault_id,
+    mode: "sheet_file",
+    label,
+    sheet_key: sheetKey,
+    ours_moment_id: args.ours,
+    theirs_moment_id: args.theirs,
+    into_lane_key: intoLane,
+    host_tool: args.hostTool || null,
+    ops,
+    original_filename: path.basename(abs),
+    total_size: st.size,
+    chunk_size: planned.chunk_size,
+    file_blob_hash: fileHash,
+    chunks: chunkRefs,
+  };
+  if (fromLane) body.from_lane_key = fromLane;
+
+  const zipped = await api(cfg, "POST", "/api/gos/zip", body);
+  if (zipped.moment) {
+    local.recordLocalMoment(zipped.moment, {
+      workPath: abs,
+      relPath: sheetKey,
+      fileBlobHash: fileHash,
+      totalSize: st.size,
+      laneKey: zipped.moment.lane_key || intoLane,
+    });
+  }
+
+  process.stdout.write(
+    JSON.stringify(
+      {
+        ok: true,
+        zip: true,
+        sheet_key: sheetKey,
+        moment_id: zipped.moment?.id,
+        file_bytes: st.size,
+        uploaded_bytes: uploadedBytes,
+        reused_bytes: reusedBytes,
+        concurrent: Boolean(zipped.concurrent),
+        lane_key: zipped.moment?.lane_key || intoLane,
+        zip_record: zipped.zip_record || null,
+        message: zipped.message || null,
+        local_history: ".gos",
+      },
+      null,
+      2
+    ) + "\n"
+  );
+}
+
 async function pullCmd(argv) {
   const args = parseArgs(argv);
   const cfg = local.loadConfig();
@@ -673,6 +828,7 @@ async function main() {
     if (cmd === "status") return statusCmd(rest);
     if (cmd === "plan") return await planCmd(rest);
     if (cmd === "seal") return await sealCmd(rest);
+    if (cmd === "zip") return await zipCmd(rest);
     if (cmd === "log") return await logCmd(rest);
     if (cmd === "pull") return await pullCmd(rest);
     usage();

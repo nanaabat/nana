@@ -2,7 +2,8 @@
 
 **GOS** = Geometry Object Store (OOO memory infrastructure)  
 **Goal (v1):** Work with **every CAD file** (Mode B: sheet Seal → pieces → exact download).  
-**Later:** Collaboration, lanes, Zip, plugins (Mode A).  
+**Later:** Collaboration polish, Assemble across sheets, more host plugins.  
+**Shipped / shipping:** Lanes, concurrent Seal, Mode A contract, **Zip API** (same-sheet human rejoin; see [gos-zip.md](gos-zip.md)).
 **Laws:** [gos-laws.md](gos-laws.md) · **Pool ADR:** [003](decisions/003-content-addressed-geometry-pool.md) · **Esi CAS:** `new/esi/docs/ooo-content-addressing-spec.md`
 
 GOS is **Git-like only where immutability helps**. It is **better for CAD** where Git is weak: huge binaries, no line merge, intentional Seals, machine + pool.

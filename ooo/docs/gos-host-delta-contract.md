@@ -40,3 +40,7 @@ If `parent_moment_id` is not the tip of `(sheet_key, lane_key)`, the moment is s
 2. Seal `host_delta` with `host_tool`  
 3. On pull/Land: download pieces + apply; never invent merge geometry  
 4. Keep Mode B Seal available for whole-file export / any CAD without adapter  
+
+## Zip (same sheet)
+
+After human Accept of a lane rejoin, call `POST /api/gos/zip` with Mode A pieces **or** Mode B file chunks. Server attaches `host_payload.zip` / `manifest.zip`. Full contract: [gos-zip.md](gos-zip.md).

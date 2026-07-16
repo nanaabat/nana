@@ -30,6 +30,48 @@ export type GosChunkRef = {
   kind: GosPieceKind;
 };
 
+/** Human Zip ops (host executed; GOS stores audit + sealed geometry). */
+export type GosZipOpKind =
+  | "keep_ours"
+  | "keep_theirs"
+  | "transfer_in_place"
+  | "boolean_union"
+  | "boolean_difference"
+  | "boolean_intersection"
+  | "join"
+  | "keep_both_offset"
+  | "reparent"
+  | "instance_swap";
+
+export type GosZipOp = {
+  op: GosZipOpKind;
+  object_id?: string;
+  object_ids?: string[];
+  a?: string;
+  b?: string;
+  /** For transfer_in_place: drop from source lane after place. */
+  remove_source?: boolean;
+  /** World offset when keep_both_offset (dx, dy, dz). */
+  offset?: [number, number, number];
+  note?: string;
+};
+
+/**
+ * Zip audit on a sealed moment. Geometry bytes are authoritative;
+ * ops explain what the human accepted (same sheet only).
+ */
+export type GosZipRecord = {
+  schema: "gos_zip_v1";
+  sheet_key: string;
+  ours_moment_id: string;
+  theirs_moment_id: string;
+  from_lane_key: string;
+  into_lane_key: string;
+  host_tool: string | null;
+  ops: GosZipOp[];
+  accepted_at: string;
+};
+
 export type GosSheetManifest = {
   schema: "gos_sheet_manifest_v1";
   sheet_key: string;
@@ -41,6 +83,8 @@ export type GosSheetManifest = {
   /** Hash of the full assembled file (bit-exact identity). */
   file_blob_hash: string;
   chunks: GosChunkRef[];
+  /** Present when this moment is an accepted Zip result (Mode B). */
+  zip?: GosZipRecord | null;
 };
 
 /** Mode A: host geometry pieces (same pool). Universal contract; adapters per CAD. */
