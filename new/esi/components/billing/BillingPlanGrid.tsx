@@ -100,9 +100,11 @@ export function BillingPlanGrid({
     initiallyActive: Boolean(subscription?.active),
   });
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
-  const [columnId, setColumnId] = useState<PricingColumnId>(
-    subscription?.active || activated || initialProduct === "gos" ? "individual" : "free",
-  );
+  const [columnId, setColumnId] = useState<PricingColumnId>(() => {
+    if (initialProduct === "teams-core") return "teams";
+    if (subscription?.active || activated || initialProduct === "gos") return "individual";
+    return "free";
+  });
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>(() =>
     initialSelection(initialProduct),
   );
@@ -122,7 +124,11 @@ export function BillingPlanGrid({
   const tierBlurb = TIER_BLURBS[tierId] ?? COLUMN_BLURBS[columnId];
   const isCurrentFree = !proActive && columnId === "free";
   const isActivePaid =
-    proActive && columnId === "individual" && (tierId === "beta-test" || tierId === "gos");
+    proActive &&
+    ((columnId === "individual" && (tierId === "beta-test" || tierId === "gos")) ||
+      (columnId === "teams" && tierId === "teams-core") ||
+      initialProduct === "gos" ||
+      initialProduct === "teams-core");
   const cycleLabel = billingCycle === "yearly" ? "Yearly (2 months free)" : "Monthly";
 
   const goToCheckout = useCallback(() => {
@@ -385,6 +391,7 @@ export function BillingPlanGrid({
                     checkoutSuccess={checkoutSuccess}
                     activating={activating}
                     timedOut={timedOut}
+                    product={initialProduct || (tierId === "gos" ? "gos" : tierId === "teams-core" ? "teams-core" : "")}
                   />
                 ) : resolveCta && "disabled" in resolveCta && resolveCta.disabled ? (
                   <span className="esi-billing-panel__cta esi-billing-panel__cta--current" aria-disabled="true">

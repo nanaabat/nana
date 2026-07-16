@@ -47,3 +47,5 @@ export const CONTACT_SALES_HREF = "/contact-sales";
 export const ESI_DESK_DOWNLOAD_HREF = "/download/desktop";
 /** Direct Windows installer file (used by the download page CTA / auto-start). */
 export const ESI_DESK_INSTALLER_HREF = "/api/desktop/download/windows";
+/** Optional Git-style GOS CLI download page. */
+export const GOS_CLI_DOWNLOAD_HREF = "/download/gos";

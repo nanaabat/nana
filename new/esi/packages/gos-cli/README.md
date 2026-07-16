@@ -4,6 +4,9 @@ GOS (Geometry Object Store) client for **any CAD sheet**.
 
 Public product: create an Esi account, pay monthly for GOS Core, Seal files. **No beta invite code.**
 
+**Download (tryesi):** [/download/gos](https://tryesi.com/download/gos) → `esi-gos-cli.zip`  
+Optional Git-style path. Most people use Desk or Desktop instead.
+
 ## Local vault folder
 
 The current directory is the vault **working tree**. **`.gos/` owns local history** (tips, moments, status index).  
