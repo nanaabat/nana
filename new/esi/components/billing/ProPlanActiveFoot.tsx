@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { SubscriptionSummary } from "@/types/billing";
-import { GOS_CLI_DOWNLOAD_PATH } from "@/lib/constants/gos";
+import { GOS_CLI_SETUP_PATH } from "@/lib/constants/gos";
 
 type ProPlanActiveFootProps = {
   subscription: SubscriptionSummary | null;
@@ -70,8 +70,8 @@ export function ProPlanActiveFoot({
           <Link href="/workspace" className="esi-pricing__cta esi-pricing__cta--primary">
             Open workspace
           </Link>
-          <Link href={GOS_CLI_DOWNLOAD_PATH} className="esi-pricing__cta">
-            Download GOS CLI
+          <Link href={GOS_CLI_SETUP_PATH} className="esi-pricing__cta">
+            Set up GOS CLI
           </Link>
           <Link href="/download/desktop" className="esi-pricing__cta">
             Download Desktop
