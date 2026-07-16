@@ -12,7 +12,7 @@ import {
 import type { BillingCycle } from "@/lib/pricing/tiers";
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
-const SUCCESS_PATH = "/account/plan?checkout=success";
+type CheckoutProduct = "beta-test" | "gos";
 
 type CheckoutPaymentFormProps = {
   inviteCode: string;
@@ -21,20 +21,29 @@ type CheckoutPaymentFormProps = {
   region: string;
   userEmail?: string | null;
   termsAccepted?: boolean;
+  product?: CheckoutProduct;
   onError: (message: string) => void;
   onRequestHostedCheckout?: () => void;
 };
+
+function successPathForProduct(product: CheckoutProduct): string {
+  return product === "gos"
+    ? "/account/plan?checkout=success&product=gos"
+    : "/account/plan?checkout=success";
+}
 
 function PaymentFormInner({
   userEmail,
   subscriptionId,
   termsAccepted = true,
+  successPath,
   onError,
   onRequestHostedCheckout,
 }: {
   userEmail?: string | null;
   subscriptionId?: string | null;
   termsAccepted?: boolean;
+  successPath: string;
   onError: (message: string) => void;
   onRequestHostedCheckout?: () => void;
 }) {
@@ -67,7 +76,7 @@ function PaymentFormInner({
 
     setSubmitting(true);
     await recordCheckoutAcceptance();
-    const returnUrl = `${window.location.origin}${SUCCESS_PATH}`;
+    const returnUrl = `${window.location.origin}${successPath}`;
     const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: {
@@ -103,7 +112,7 @@ function PaymentFormInner({
       } catch {
         // plan page will poll / fulfill again
       }
-      router.push(SUCCESS_PATH);
+      router.push(successPath);
       return;
     }
 
@@ -152,9 +161,11 @@ export function CheckoutPaymentForm({
   region,
   userEmail,
   termsAccepted = true,
+  product = "beta-test",
   onError,
   onRequestHostedCheckout,
 }: CheckoutPaymentFormProps) {
+  const successPath = successPathForProduct(product);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -193,6 +204,7 @@ export function CheckoutPaymentForm({
           body: JSON.stringify({
             invite_code: inviteCode,
             billing_cycle: billingCycle,
+            product,
             ui_mode: "elements",
             address: {
               country,
@@ -225,7 +237,7 @@ export function CheckoutPaymentForm({
     return () => {
       cancelled = true;
     };
-  }, [inviteCode, billingCycle, country, region, onError]);
+  }, [inviteCode, billingCycle, country, region, product, onError]);
 
   if (!publishableKey) {
     return (
@@ -271,6 +283,7 @@ export function CheckoutPaymentForm({
         userEmail={userEmail}
         subscriptionId={subscriptionId}
         termsAccepted={termsAccepted}
+        successPath={successPath}
         onError={onError}
         onRequestHostedCheckout={onRequestHostedCheckout}
       />
