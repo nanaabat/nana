@@ -1,4 +1,4 @@
-import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
+import { CONTACT_SALES_PATH, pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
 
 /** Time-machine scene each tier gets a different Chronicle animation. */
 export type WaitlistVisual =
@@ -47,8 +47,23 @@ export type WaitlistTierContent = {
   legalNote: string;
 };
 
+const WAITLIST_TIER_IDS = new Set<PricingTierId>([
+  "pro",
+  "pro-plus",
+  "plus",
+  "teams-standard",
+  "teams-premium",
+  "enterprise-custom",
+]);
+
+/** Legacy waitlist keys still accepted in URLs / forms. */
+const WAITLIST_ALIASES: Record<string, PricingTierId> = {
+  enterprise: "enterprise-custom",
+  "teams-core": "teams-standard",
+};
+
 export const waitlistByTier: Record<
-  Exclude<PricingTierId, "free" | "beta-test">,
+  "pro" | "pro-plus" | "plus" | "teams-standard" | "teams-premium" | "enterprise-custom",
   WaitlistTierContent
 > = {
   pro: {
@@ -61,7 +76,7 @@ export const waitlistByTier: Record<
       "More private vaults than Beta Test",
       "Collaboration seats for small studio work",
     ],
-    ctaLabel: "Hold my spot",
+    ctaLabel: "Join waitlist",
     legalNote: "No charge. We email you if Pro opens.",
   },
   "pro-plus": {
@@ -74,7 +89,7 @@ export const waitlistByTier: Record<
       "Scrub years of saves, not just last week",
       "Restore the assembly. Skip the zip archaeology",
     ],
-    ctaLabel: "Hold my spot",
+    ctaLabel: "Join waitlist",
     legalNote: "No charge. We email you if Pro+ opens.",
   },
   plus: {
@@ -87,21 +102,8 @@ export const waitlistByTier: Record<
       "Two designers, one rail. No more v3_final_FINAL",
       "Compare moments side by side before you commit",
     ],
-    ctaLabel: "Hold my spot",
+    ctaLabel: "Join waitlist",
     legalNote: "No charge. We email you if Plus opens.",
-  },
-  "teams-core": {
-    tierId: "teams-core",
-    kicker: "Teams Core · studio GOS",
-    hook: "Stop the handoff panic.",
-    tagline: "More collaboration and private team vaults when the studio is ready.",
-    visual: "studio-rail",
-    perks: [
-      "GOS for the studio, not just solo Seal",
-      "More private team vaults and seats",
-    ],
-    ctaLabel: "Hold my spot",
-    legalNote: "No charge. We email you if Teams Core opens.",
   },
   "teams-standard": {
     tierId: "teams-standard",
@@ -113,8 +115,8 @@ export const waitlistByTier: Record<
       "Every teammate's save lands on one Chronicle",
       "Restore their last moment. Don't chase the file",
     ],
-    ctaLabel: "Hold my spot",
-    legalNote: "No charge. We email you if Teams opens.",
+    ctaLabel: "Join waitlist",
+    legalNote: "No charge. We email you if Teams Standard opens.",
   },
   "teams-premium": {
     tierId: "teams-premium",
@@ -126,54 +128,66 @@ export const waitlistByTier: Record<
       "SSO into every vault, one sign-in (planned)",
       "Restore logs for admin review, without copy-paste hell (planned)",
     ],
-    ctaLabel: "Hold my spot",
+    ctaLabel: "Join waitlist",
     legalNote: "No charge. We email you if Premium opens.",
   },
-  enterprise: {
-    tierId: "enterprise",
-    kicker: "Enterprise · org GOS",
+  "enterprise-custom": {
+    tierId: "enterprise-custom",
+    kicker: "Enterprise Custom · beyond Core GOS",
     hook: "Stop losing studio memory.",
-    tagline: "Custom GOS deployment, dedicated support, and security review.",
+    tagline: "Other enterprise products, custom packs, and deployment paths.",
     visual: "org-chronicle",
     perks: [
-      "GOS deployment options inside your boundary (planned)",
+      "Products beyond Enterprise Core GOS (planned)",
       "Org-wide memory, not siloed project folders",
     ],
-    ctaLabel: "Contact sales for GOS",
-    legalNote: "Talk to sales about Enterprise GOS and custom deployment.",
+    ctaLabel: "Join waitlist",
+    legalNote: "No charge. We email you if Custom opens. For Core GOS, contact sales.",
   },
 };
 
-const WAITLIST_TIER_IDS = new Set<PricingTierId>(
-  Object.values(pricingTiers)
-    .filter((t) => t.status === "coming_soon" && t.id !== "enterprise")
-    .map((t) => t.id),
-);
+export function normalizeWaitlistTierId(tierId: string | undefined | null): PricingTierId | null {
+  if (!tierId) return null;
+  const mapped = WAITLIST_ALIASES[tierId] ?? tierId;
+  if (WAITLIST_TIER_IDS.has(mapped as PricingTierId)) {
+    return mapped as PricingTierId;
+  }
+  return null;
+}
 
 export function isWaitlistTier(tierId: string | undefined | null): tierId is PricingTierId {
-  return Boolean(tierId && WAITLIST_TIER_IDS.has(tierId as PricingTierId));
+  return Boolean(normalizeWaitlistTierId(tierId));
 }
 
 export function waitlistContentForTier(tierId: PricingTierId): WaitlistTierContent | null {
-  if (tierId in waitlistByTier) {
-    return waitlistByTier[tierId as keyof typeof waitlistByTier];
+  const normalized = normalizeWaitlistTierId(tierId);
+  if (normalized && normalized in waitlistByTier) {
+    return waitlistByTier[normalized as keyof typeof waitlistByTier];
   }
   return null;
 }
 
 export function buildWaitlistPath(tierId?: PricingTierId | null): string {
-  if (tierId && WAITLIST_TIER_IDS.has(tierId)) {
-    return `/waitlist?tier=${encodeURIComponent(tierId)}`;
+  const normalized = normalizeWaitlistTierId(tierId ?? null);
+  if (normalized) {
+    return `/waitlist?tier=${encodeURIComponent(normalized)}`;
   }
   return "/waitlist";
 }
 
-export const CONTACT_SALES_GOS_PATH = "/contact-sales";
+export const CONTACT_SALES_GOS_PATH = CONTACT_SALES_PATH;
 
 export const waitlistTierOptions = (
-  ["pro", "pro-plus", "plus", "teams-core", "teams-standard", "teams-premium"] as const
+  ["pro", "pro-plus", "plus", "teams-standard", "teams-premium", "enterprise-custom"] as const
 ).map((id) => ({
   id,
-  label: pricingTiers[id].label,
+  label:
+    id === "teams-standard"
+      ? "Teams Standard"
+      : id === "teams-premium"
+        ? "Teams Premium"
+        : id === "enterprise-custom"
+          ? "Enterprise Custom"
+          : pricingTiers[id].label,
   path: buildWaitlistPath(id),
 }));

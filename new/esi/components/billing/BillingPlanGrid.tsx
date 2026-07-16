@@ -8,25 +8,27 @@ import { useSubscriptionActivation } from "@/hooks/useSubscriptionActivation";
 import {
   buildCheckoutPath,
   checkoutPathForTier,
+  CONTACT_SALES_PATH,
+  GOS_START_PATH,
   pricingColumns,
   pricingPage,
   pricingTiers,
+  tierCtaHref,
+  tierCtaLabel,
   tierPriceDisplay,
   tierPriceSubline,
   type BillingCycle,
   type PricingColumnId,
   type PricingTierId,
 } from "@/lib/pricing/tiers";
-import {
-  buildWaitlistPath,
-  CONTACT_SALES_GOS_PATH,
-} from "@/lib/pricing/waitlist-content";
+import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
 import type { SubscriptionSummary } from "@/types/billing";
 
 type BillingPlanGridProps = {
   subscription: SubscriptionSummary | null;
   checkoutSuccess?: boolean;
   initialInviteCode?: string;
+  initialProduct?: string;
 };
 
 function CheckIcon() {
@@ -46,35 +48,51 @@ function CheckIcon() {
 
 const COLUMN_BLURBS: Record<PricingColumnId, string> = {
   free: "Looking is free: account and /explore. Acting is paid.",
-  individual: "Public Beta Test with GOS, then Pro and up for more vaults and collab.",
-  teams: "More collaboration and private vaults when the studio is ready.",
-  enterprise: "Custom GOS deployment, dedicated support, and security review.",
+  individual: "GOS first, then Beta Test, then Pro and up on the waitlist.",
+  teams: "Core gets GOS plus team collaboration and private vaults.",
+  enterprise: "Core starts with contact sales for GOS. Custom is waitlist.",
 };
 
 /** Lounge-style rail hints short channel descriptions under each plan tab. */
 const COLUMN_RAIL_HINTS: Record<PricingColumnId, string> = {
   free: "Look only",
-  individual: "GOS beta test",
+  individual: "GOS + beta",
   teams: "Studio seats",
-  enterprise: "Custom GOS",
+  enterprise: "Org GOS",
 };
 
 const TIER_BLURBS: Partial<Record<PricingTierId, string>> = {
   free: "Account + /explore. Looking is free.",
+  gos: "GOS Core: Seal, store, restore. Get started.",
   "beta-test": "Public Beta Test: GOS included, pay monthly, no invite.",
   pro: "More private vaults & collab. Waitlist.",
   "pro-plus": "Higher limits & early connectors. Waitlist.",
   plus: "Expanded collaboration. Waitlist.",
-  "teams-core": "Studio GOS, more collab & private vaults. Waitlist.",
+  "teams-core": "Studio GOS, team collab & private vaults. Get started.",
   "teams-standard": "Shared vaults & team billing. Waitlist.",
   "teams-premium": "SSO, admin, priority. Waitlist.",
-  enterprise: "Custom GOS. Contact sales.",
+  "enterprise-core": "Enterprise GOS. Get started via contact sales.",
+  "enterprise-custom": "Other enterprise products. Waitlist.",
 };
+
+function initialSelection(product?: string): Record<PricingColumnId, PricingTierId> {
+  const base: Record<PricingColumnId, PricingTierId> = {
+    free: "free",
+    individual: "gos",
+    teams: "teams-core",
+    enterprise: "enterprise-core",
+  };
+  if (product === "gos") {
+    base.individual = "gos";
+  }
+  return base;
+}
 
 export function BillingPlanGrid({
   subscription,
   checkoutSuccess = false,
   initialInviteCode = "",
+  initialProduct = "",
 }: BillingPlanGridProps) {
   const router = useRouter();
   const { activating, active: activated, timedOut } = useSubscriptionActivation({
@@ -83,14 +101,11 @@ export function BillingPlanGrid({
   });
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [columnId, setColumnId] = useState<PricingColumnId>(
-    subscription?.active || activated ? "individual" : "free",
+    subscription?.active || activated || initialProduct === "gos" ? "individual" : "free",
   );
-  const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
-    free: "free",
-    individual: "beta-test",
-    teams: "teams-core",
-    enterprise: "enterprise",
-  });
+  const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>(() =>
+    initialSelection(initialProduct),
+  );
 
   useEffect(() => {
     if (subscription?.active || activated) {
@@ -106,7 +121,8 @@ export function BillingPlanGrid({
   const subline = tierPriceSubline(tier, billingCycle);
   const tierBlurb = TIER_BLURBS[tierId] ?? COLUMN_BLURBS[columnId];
   const isCurrentFree = !proActive && columnId === "free";
-  const isActiveBeta = proActive && columnId === "individual" && tierId === "beta-test";
+  const isActivePaid =
+    proActive && columnId === "individual" && (tierId === "beta-test" || tierId === "gos");
   const cycleLabel = billingCycle === "yearly" ? "Yearly (2 months free)" : "Monthly";
 
   const goToCheckout = useCallback(() => {
@@ -124,7 +140,7 @@ export function BillingPlanGrid({
       return { href: "/dashboard", label: "Open portfolio", primary: false };
     }
 
-    if (columnId === "individual" && tierId === "beta-test") {
+    if (tierId === "beta-test") {
       if (proActive) return null;
       const path =
         checkoutPathForTier("beta-test", billingCycle) ??
@@ -135,15 +151,24 @@ export function BillingPlanGrid({
       return { href: path, label: "Join beta test", primary: true };
     }
 
-    if (columnId === "enterprise") {
-      return { href: CONTACT_SALES_GOS_PATH, label: "Contact sales for GOS", primary: false };
+    if (tier.gosStart) {
+      if (proActive) return null;
+      return { href: GOS_START_PATH, label: "Get started", primary: true };
     }
 
-    if (tier.status === "coming_soon" || !tier.checkout) {
-      return { href: buildWaitlistPath(tierId), label: "Join the waitlist", primary: false };
+    if (tier.ctaKind === "contact_sales") {
+      return { href: CONTACT_SALES_PATH, label: "Get started", primary: false };
     }
 
-    return { href: buildWaitlistPath(tierId), label: "Join the waitlist", primary: false };
+    if (tier.ctaKind === "waitlist") {
+      return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
+    }
+
+    return {
+      href: tierCtaHref(tierId, { cycle: billingCycle }),
+      label: tierCtaLabel(tier),
+      primary: false,
+    };
   }, [billingCycle, columnId, initialInviteCode, proActive, tier, tierId]);
 
   return (
@@ -216,6 +241,14 @@ export function BillingPlanGrid({
               .filter((col) => col.id === "teams" || col.id === "enterprise")
               .map((col) => {
                 const active = col.id === columnId;
+                const optId = selected[col.id];
+                const optTier = pricingTiers[optId];
+                const badge =
+                  optTier.ctaKind === "contact_sales"
+                    ? "Sales"
+                    : optTier.ctaKind === "waitlist"
+                      ? "Soon"
+                      : "Open";
                 return (
                   <li key={col.id}>
                     <button
@@ -228,9 +261,7 @@ export function BillingPlanGrid({
                         <span className="esi-billing-panel__rail-title">{col.title}</span>
                         <span className="esi-billing-panel__rail-hint">{COLUMN_RAIL_HINTS[col.id]}</span>
                       </span>
-                      <span className="esi-billing-panel__rail-badge">
-                        {col.id === "enterprise" ? "Sales" : "Soon"}
-                      </span>
+                      <span className="esi-billing-panel__rail-badge">{badge}</span>
                     </button>
                   </li>
                 );
@@ -257,6 +288,16 @@ export function BillingPlanGrid({
             <div className="esi-billing-panel__tabs" role="tablist" aria-label={`${column.title} tiers`}>
               {column.options.map((opt) => {
                 const optTier = pricingTiers[opt.id];
+                const meta =
+                  optTier.ctaKind === "waitlist"
+                    ? "Waitlist"
+                    : optTier.ctaKind === "contact_sales"
+                      ? "Sales"
+                      : optTier.checkout
+                        ? "Beta"
+                        : optTier.gosStart
+                          ? "GOS"
+                          : "Open";
                 return (
                   <button
                     key={opt.id}
@@ -267,15 +308,7 @@ export function BillingPlanGrid({
                     onClick={() => setSelected((s) => ({ ...s, [columnId]: opt.id }))}
                   >
                     <span className="esi-billing-panel__tab-label">{opt.label}</span>
-                    <span className="esi-billing-panel__tab-meta">
-                      {optTier.status === "coming_soon"
-                        ? columnId === "enterprise"
-                          ? "Sales"
-                          : "Waitlist"
-                        : optTier.checkout
-                          ? "Beta"
-                          : "Open"}
-                    </span>
+                    <span className="esi-billing-panel__tab-meta">{meta}</span>
                   </button>
                 );
               })}
@@ -314,15 +347,17 @@ export function BillingPlanGrid({
               <p className="esi-billing-panel__row-value">
                 {isCurrentFree
                   ? "Current plan"
-                  : isActiveBeta
+                  : isActivePaid
                     ? activating
                       ? "Activating"
                       : "Active on this account"
-                    : columnId === "enterprise"
+                    : tier.ctaKind === "contact_sales"
                       ? "Talk to sales for GOS"
-                      : tier.status === "coming_soon"
+                      : tier.ctaKind === "waitlist"
                         ? "Waitlist: seats open in order"
-                        : "Available: pay monthly, no invite"}
+                        : tier.gosStart
+                          ? "Available: GOS get started"
+                          : "Available: pay monthly, no invite"}
               </p>
             </div>
 
@@ -331,18 +366,20 @@ export function BillingPlanGrid({
                 <h3>Access</h3>
                 <p>
                   {isCurrentFree
-                    ? "You are on Free Plan. Upgrade to Individual Beta Test for GOS (pay monthly, no invite)."
-                    : isActiveBeta
-                      ? "Beta Test is live on this account. Manage Stripe or open Studio."
-                      : columnId === "enterprise"
-                        ? "Enterprise GOS is a sales conversation for custom deployment."
-                        : tier.status === "coming_soon"
+                    ? "You are on Free Plan. Upgrade to Individual GOS or Beta Test for paid acting."
+                    : isActivePaid
+                      ? "Paid plan is live on this account. Manage Stripe or open Studio."
+                      : tier.ctaKind === "contact_sales"
+                        ? "Enterprise Core GOS starts with a sales conversation."
+                        : tier.ctaKind === "waitlist"
                           ? "This tier is on the waitlist. Seats open as capacity allows."
-                          : "Checkout confirms the final amount with tax. No invite code for GOS."}
+                          : tier.gosStart
+                            ? "Get started opens account + GOS Core checkout. No invite code."
+                            : "Checkout confirms the final amount with tax. No invite code for GOS."}
                 </p>
               </div>
               <div className="esi-billing-panel__actions">
-                {isActiveBeta ? (
+                {isActivePaid ? (
                   <ProPlanActiveFoot
                     subscription={subscription}
                     checkoutSuccess={checkoutSuccess}
@@ -354,7 +391,7 @@ export function BillingPlanGrid({
                     {resolveCta.label}
                   </span>
                 ) : resolveCta && "href" in resolveCta && resolveCta.href ? (
-                  columnId === "individual" && tierId === "beta-test" && !proActive ? (
+                  tierId === "beta-test" && !proActive ? (
                     <button
                       type="button"
                       className="esi-billing-panel__cta esi-billing-panel__cta--primary"

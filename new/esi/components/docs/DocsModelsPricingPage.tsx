@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GOS_CORE_MONTHLY_USD } from "@/lib/constants/gos";
 import { BETA_PRICE_USD } from "@/types/billing";
 import { productPages } from "@/lib/product/product-pages";
 import { DocsArticle } from "./DocsArticle";
@@ -115,8 +116,9 @@ export function DocsModelsPricingPage() {
 
       <h2 id="plans">Plans</h2>
       <p className="docs-prose">
-        From the live pricing page. Only <strong>Individual Beta Test</strong> has public checkout (GOS included, no
-        invite code). Pro and up are waitlist; Enterprise contacts sales for GOS.
+        From the live pricing page. Individual <strong>GOS</strong> and <strong>Beta Test</strong> are available
+        now. Pro and up are waitlist. Teams Core is get started (GOS + team). Enterprise Core contacts sales;
+        Custom is waitlist.
       </p>
       <div className="docs-table-wrap">
         <table className="docs-table">
@@ -136,6 +138,12 @@ export function DocsModelsPricingPage() {
               <td>Account + /explore. Looking is free</td>
             </tr>
             <tr>
+              <td>Individual GOS</td>
+              <td>${GOS_CORE_MONTHLY_USD}/mo</td>
+              <td>Get started</td>
+              <td>GOS Seal, store, restore. No invite code</td>
+            </tr>
+            <tr>
               <td>Beta Test</td>
               <td>${BETA_PRICE_USD}/mo</td>
               <td>Public checkout</td>
@@ -148,21 +156,33 @@ export function DocsModelsPricingPage() {
               <td>More private vaults and collaboration. Waitlist</td>
             </tr>
             <tr>
-              <td>Teams Core+</td>
+              <td>Teams Core</td>
               <td>From $40/user</td>
-              <td>Coming soon</td>
-              <td>More collab and private team vaults. Waitlist</td>
+              <td>Get started</td>
+              <td>GOS + team collaboration and private vaults</td>
             </tr>
             <tr>
-              <td>Enterprise</td>
+              <td>Teams Standard / Premium</td>
+              <td>From $40/user</td>
+              <td>Coming soon</td>
+              <td>Higher studio tiers. Waitlist</td>
+            </tr>
+            <tr>
+              <td>Enterprise Core</td>
               <td>Custom</td>
-              <td>Contact sales</td>
+              <td>Get started</td>
               <td>
-                GOS custom deployment.{" "}
+                GOS for enterprises.{" "}
                 <Link href="/contact-sales" className="docs-inline-link">
                   Contact sales
                 </Link>
               </td>
+            </tr>
+            <tr>
+              <td>Enterprise Custom</td>
+              <td>Custom</td>
+              <td>Coming soon</td>
+              <td>Other enterprise products. Waitlist</td>
             </tr>
           </tbody>
         </table>

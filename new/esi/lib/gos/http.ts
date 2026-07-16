@@ -38,7 +38,12 @@ export async function requireGosVaultWriter(vaultIdRaw: string): Promise<
   const user = await getCurrentUser();
   const access = await requireGosWriteAccess({ userId: user?.id, email: user?.email });
   if (!access.ok) return { ok: false, response: gosDeniedResponse(access) };
-  if (!user) return { ok: false, response: gosDeniedResponse(access) };
+  if (!user) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Unauthorized", code: "unauthorized" }, { status: 401 }),
+    };
+  }
 
   const vaultId = String(vaultIdRaw || "").trim();
   if (!vaultId) {

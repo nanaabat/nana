@@ -17,7 +17,7 @@ export const FREE_SIGNUP = {
     title: "Create your account",
     lede: "Account + /explore. Looking is free. Google or email, no credit card.",
     footnote:
-      "Free Plan: account and /explore. No credit card. Want GOS? Join Individual Beta Test on pricing. Plans and features may change.",
+      "Free Plan: account and /explore. No credit card. Want GOS? Get started on Individual GOS from pricing. Plans and features may change.",
   },
   welcome: {
     title: "Claim your handle",

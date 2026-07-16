@@ -136,14 +136,21 @@ describe("issuePromptsEnabled host gate", () => {
 });
 
 describe("admin capability sanitization", () => {
-  it("team defaults include issue_care; manage_team_roster is OG-only", async () => {
-    const { accessProfileForSource } = await import("@/lib/admin/team-access");
+  it("team defaults include issue_care; sensitive caps and manage_team_roster stay OG/explicit", async () => {
+    const { accessProfileForSource, TEAM_GRANTABLE_CAPABILITIES } = await import(
+      "@/lib/admin/team-access"
+    );
     const team = accessProfileForSource("db");
     const og = accessProfileForSource("env");
+    // Least privilege: issue_care is default; people_ops / beta_testers need explicit OG grant.
     expect(team.capabilities).toContain("issue_care");
-    expect(team.capabilities).toContain("people_ops");
-    expect(team.capabilities).toContain("beta_testers");
+    expect(team.capabilities).not.toContain("people_ops");
+    expect(team.capabilities).not.toContain("beta_testers");
     expect(team.capabilities).not.toContain("manage_team_roster");
+    expect(TEAM_GRANTABLE_CAPABILITIES).toContain("people_ops");
+    expect(TEAM_GRANTABLE_CAPABILITIES).toContain("beta_testers");
+    expect(og.capabilities).toContain("people_ops");
+    expect(og.capabilities).toContain("beta_testers");
     expect(og.capabilities).toContain("manage_team_roster");
     expect(og.capabilities).toContain("issue_care");
   });

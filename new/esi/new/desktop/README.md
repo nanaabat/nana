@@ -23,15 +23,33 @@ npm install
 npm run dev
 ```
 
+## Build smoke (CI-safe)
+
+Validates electron-builder config load + GOS wiring (`gos-client.js`, preload `writeBinaryFileInFolder`, etc.) without packaging:
+
+```powershell
+npm run test:smoke
+```
+
+From the web package (`new/esi`):
+
+```powershell
+npm run test:desktop
+```
+
 ## Optional Commit HUD
 
 Tray → **Show commit HUD** opens the Next-style commit panel (not the old **E**). **×** closes it.
 
 ## Windows release build (installer)
 
+Heavy (downloads Electron tooling, produces NSIS). Not the default CI smoke.
+
 ```powershell
 npm install
 npm run build:win
+# or prepare release artifacts + latest.yml:
+npm run release:win:prepare
 ```
 
 ### One `.exe` cannot be both x64 and ia32

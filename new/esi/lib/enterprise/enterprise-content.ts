@@ -7,7 +7,7 @@ export const ENTERPRISE_CONTACT = {
   href: CONTACT_SALES_HREF,
 } as const;
 
-export const ENTERPRISE_WAITLIST_HREF = buildWaitlistPath("enterprise");
+export const ENTERPRISE_WAITLIST_HREF = buildWaitlistPath("enterprise-custom");
 
 export const enterpriseHero = {
   line: "When a studio becomes an organization, design memory should travel with the work, not restart alone.",

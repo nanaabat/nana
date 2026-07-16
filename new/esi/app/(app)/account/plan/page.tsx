@@ -5,7 +5,7 @@ import { fetchUserSubscription } from "@/lib/db/subscriptions";
 import { redirect } from "next/navigation";
 
 type AccountPlanPageProps = {
-  searchParams: Promise<{ checkout?: string; invite?: string }>;
+  searchParams: Promise<{ checkout?: string; invite?: string; product?: string }>;
 };
 
 export default async function AccountPlanPage({ searchParams }: AccountPlanPageProps) {
@@ -21,6 +21,7 @@ export default async function AccountPlanPage({ searchParams }: AccountPlanPageP
       subscription={subscription}
       checkoutSuccess={params.checkout === "success"}
       initialInviteCode={params.invite ?? ""}
+      initialProduct={params.product ?? ""}
     />
   );
 }
