@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 
 /**
  * GET /api/gos/cli/download
- * Optional Git-style GOS CLI zip (Node 18+). Seal still requires a paid GOS session.
+ * GOS CLI zip package (Node 18+). Prefer /api/gos/cli/setup for one-click install.
+ * Seal still requires a paid GOS session.
  */
 export async function GET() {
   try {
