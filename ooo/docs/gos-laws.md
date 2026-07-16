@@ -107,11 +107,13 @@ CAD reality: not every tool has a connector on day one.
 
 ---
 
-## Law 8 — Vault binding
+## Law 8 — Vault binding + local `.gos` history
 
 1. One active vault per connected sheet session unless the user Forks or explicitly switches.
-2. Anchor minimum: `vault_id`, endpoint, engine profile, `document_key` / sheet id, last synced moment.
-3. Stale vault (gone on Core) → clear anchor and start clean; do not trap the designer in API errors.
+2. A vault working tree is a **local folder**. **`.gos/` owns local history** (tip refs, moment records, status index). The Esi pool owns shared CAS for collab sync.
+3. Anchor minimum: `vault_id`, endpoint, engine profile, `document_key` / sheet id, last synced moment (in `.gos` and/or host anchor).
+4. Stale vault (gone on Core) → clear local anchor and start clean; do not trap the designer in API errors.
+5. **`gos status` must stay cheap:** compare size + mtime to `.gos/index` by default. Full-file hash only on Seal or explicit verify (`--hash`).
 
 ---
 
@@ -151,9 +153,9 @@ Use this table for eng intuition. **Do not use Git names in the designer UI.**
 | Branch | Lane / Knife direction (Law 5) |
 | Checkout | Land / materialize (Law 7) |
 | Merge | Zip / Marriage, human only (Law 6) |
-| Clone | Pull vault pieces + heads |
-| Working tree | Open sheet in CAD or **linked local folder** |
-| Local history (`.gos/`) | Refs + moment cache + working index ([gos-local.md](gos-local.md)); `gos status` is cheap |
+| Clone | Pull vault pieces + heads into linked folder |
+| Working tree | Local folder of CAD sheets |
+| `.git` | **`.gos`** (local history; status index; tip refs) |
 
 ---
 

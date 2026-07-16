@@ -1498,6 +1498,149 @@ function uint8ToBase64(u8) {
 }
 
 /**
+ * GOS Pull vault: materialize all main tip sheets into the linked folder.
+ */
+async function handleGosPullVault() {
+  const el = $("commitStatus");
+  if (!window.EsiGos?.pullVault) {
+    if (el) el.textContent = "GOS client not loaded.";
+    return;
+  }
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to use GOS Pull vault.";
+    return;
+  }
+  if (!state.projectId) {
+    if (el) el.textContent = "Select a vault first.";
+    return;
+  }
+  const folderPath = getVaultLinkedPath(state.projectId);
+  if (!folderPath) {
+    if (el) el.textContent = "Link a local folder to this vault, then GOS Pull vault.";
+    return;
+  }
+  await ensureGosBindInFolder(state.projectId, folderPath);
+  if (el) el.textContent = "GOS Pull vault: fetching tips…";
+  appendCommitActivityLine("GOS Pull vault started");
+  try {
+    const report = await window.EsiGos.pullVault({
+      apiJson,
+      vaultId: state.projectId,
+      laneKey: "main",
+      onProgress: ({ index, total, sheet_key }) => {
+        if (el) el.textContent = `GOS Pull vault ${index + 1}/${total}: ${sheet_key}`;
+      },
+    });
+    for (const row of report.results || []) {
+      if (!row.ok || !row.bytes) continue;
+      const write = await window.esiDesktopApi.writeBinaryFileInFolder({
+        folderPath,
+        relativePath: row.sheet_key,
+        base64: uint8ToBase64(row.bytes),
+        overwrite: true,
+      });
+      if (!write?.ok) {
+        row.ok = false;
+        row.error = write?.error || write?.message || "write_failed";
+      }
+    }
+    const pulled = (report.results || []).filter((r) => r.ok).length;
+    const failed = (report.results || []).filter((r) => !r.ok).length;
+    const msg = `GOS Pull vault done: ${pulled} sheets${failed ? `, ${failed} failed` : ""} → ${folderPath}`;
+    if (el) el.textContent = msg;
+    appendCommitActivityLine(msg);
+  } catch (e) {
+    const err = e?.message || String(e);
+    if (el) el.textContent = `GOS Pull vault failed: ${err}`;
+    appendCommitActivityLine(`GOS Pull vault failed: ${err}`);
+  }
+}
+
+/**
+ * GOS Seal vault: Seal dirty/untracked sheets under the linked folder (batch sheet Seals).
+ */
+async function handleGosSealVault() {
+  const el = $("commitStatus");
+  if (!window.EsiGos?.sealVault) {
+    if (el) el.textContent = "GOS client not loaded.";
+    return;
+  }
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to use GOS Seal vault.";
+    return;
+  }
+  if (!state.projectId) {
+    if (el) el.textContent = "Select a vault first.";
+    return;
+  }
+  const folderPath = getVaultLinkedPath(state.projectId);
+  if (!folderPath) {
+    if (el) el.textContent = "Link a local folder to this vault, then GOS Seal vault.";
+    return;
+  }
+  await ensureGosBindInFolder(state.projectId, folderPath);
+  const preview = projectFolderPreviewById[state.projectId];
+  const files = Array.isArray(preview?.files) ? preview.files : [];
+  const sheetRels = files
+    .map((f) =>
+      String(f.relative_path || f.relativePath || f.path || f.filename || f.name || "")
+        .replace(/\\/g, "/")
+        .replace(/^\/+/, "")
+    )
+    .filter(
+      (rel) =>
+        rel &&
+        !rel.startsWith(".gos/") &&
+        !rel.startsWith(".ooo/") &&
+        !rel.startsWith(".git/") &&
+        !/^readme(\.|$)/i.test(rel.split("/").pop() || "")
+    );
+  if (!sheetRels.length) {
+    if (el) el.textContent = "No local sheets in linked folder. Refresh vault map, then try again.";
+    return;
+  }
+  if (el) el.textContent = `GOS Seal vault: reading ${sheetRels.length} sheets…`;
+  appendCommitActivityLine(`GOS Seal vault started (${sheetRels.length} candidates)`);
+  try {
+    const sheets = [];
+    for (const rel of sheetRels) {
+      const raw = await window.esiDesktopApi.readBinaryFileInFolder({
+        folderPath,
+        relativePath: rel,
+      }).catch(() => null);
+      if (!raw?.ok || !raw.base64) continue;
+      const bin = Uint8Array.from(atob(raw.base64), (c) => c.charCodeAt(0));
+      sheets.push({
+        bytes: bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength),
+        filename: rel.split("/").pop() || rel,
+        sheetKey: rel,
+        label: `Vault Seal ${rel}`,
+      });
+    }
+    if (!sheets.length) {
+      if (el) el.textContent = "GOS Seal vault: no readable sheets.";
+      return;
+    }
+    const report = await window.EsiGos.sealVault({
+      apiJson,
+      vaultId: state.projectId,
+      laneKey: "main",
+      sheets,
+      onProgress: ({ index, total, sheet_key }) => {
+        if (el) el.textContent = `GOS Seal vault ${index + 1}/${total}: ${sheet_key}`;
+      },
+    });
+    const msg = `GOS Seal vault done: ${report.sealed} sealed${report.failed ? `, ${report.failed} failed` : ""}`;
+    if (el) el.textContent = msg;
+    appendCommitActivityLine(msg);
+  } catch (e) {
+    const err = e?.message || String(e);
+    if (el) el.textContent = `GOS Seal vault failed: ${err}`;
+    appendCommitActivityLine(`GOS Seal vault failed: ${err}`);
+  }
+}
+
+/**
  * GOS Pull: materialize exact sealed sheet into the linked vault folder.
  */
 async function handleGosPull() {
@@ -3666,6 +3809,46 @@ function persistVaultFolderLink(projectId, folderPath, folderLabel) {
   } catch {
     /* ignore */
   }
+  void ensureGosBindInFolder(projectId, folderPath);
+}
+
+/** Write/update `.gos/config.json` so CLI and Desk share the same vault bind. */
+async function ensureGosBindInFolder(projectId, folderPath) {
+  const api = window.esiDesktopApi;
+  if (!api?.writeReadmeInFolder || !projectId || !folderPath) return;
+  const webOrigin = String(window.location?.origin || "").replace(/\/+$/, "");
+  let existing = null;
+  try {
+    const read = await api.readTextFileInFolder({
+      folderPath,
+      relativePath: ".gos/config.json",
+    });
+    if (read?.ok && read.content) {
+      existing = JSON.parse(read.content);
+    }
+  } catch {
+    existing = null;
+  }
+  const cfg = {
+    schema_version: 2,
+    product: "gos_core",
+    vault_id: projectId,
+    web_origin: (existing && existing.web_origin) || webOrigin || null,
+    working_tree: folderPath,
+    note: ".gos owns local history. Desk + CLI share this bind. gos status is cheap (size+mtime).",
+  };
+  await api.writeReadmeInFolder({
+    folderPath,
+    relativePath: ".gos/config.json",
+    content: `${JSON.stringify(cfg, null, 2)}\n`,
+    overwrite: true,
+  }).catch(() => null);
+  await api.writeReadmeInFolder({
+    folderPath,
+    relativePath: ".gos/HEAD",
+    content: "ref: tips/main\n",
+    overwrite: false,
+  }).catch(() => null);
 }
 
 function removeVaultFolderLink(projectId) {
@@ -13473,6 +13656,8 @@ function bindUi() {
   $("btnCreateCommit").addEventListener("click", () => void handleComposerPrimaryAction());
   $("btnGosSeal")?.addEventListener("click", () => void handleGosSeal());
   $("btnGosPull")?.addEventListener("click", () => void handleGosPull());
+  $("btnGosSealVault")?.addEventListener("click", () => void handleGosSealVault());
+  $("btnGosPullVault")?.addEventListener("click", () => void handleGosPullVault());
   $("btnSignOut").addEventListener("click", resetToSignIn);
   $("btnImportCancel")?.addEventListener("click", closeImportModal);
   $("btnImportRescan")?.addEventListener("click", () => void runImportFolderScanAndStage());

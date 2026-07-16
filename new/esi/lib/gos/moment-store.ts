@@ -360,3 +360,31 @@ export async function getGosHeadMoment(params: {
   });
   return list[0] ?? null;
 }
+
+/**
+ * Tip moment per sheet_key on a lane (newest first scan).
+ * Used for vault pull (materialize all tips into linked folder).
+ */
+export async function listGosLaneTips(params: {
+  vaultId: string;
+  laneKey?: string | null;
+  limitPerScan?: number;
+}): Promise<GosMoment[]> {
+  const laneKey = params.laneKey ?? GOS_LANE_MAIN;
+  const scan = await listGosMoments({
+    vaultId: params.vaultId,
+    laneKey,
+    limit: Math.min(Math.max(Number(params.limitPerScan) || 200, 1), 500),
+  });
+  const seen = new Set<string>();
+  const tips: GosMoment[] = [];
+  for (const m of scan) {
+    if (!m.sheet_key || seen.has(m.sheet_key)) continue;
+    // Only sheet_file tips for vault folder materialize (host_delta needs host apply).
+    if (m.mode === GOS_MODE_HOST_DELTA) continue;
+    seen.add(m.sheet_key);
+    tips.push(m);
+  }
+  tips.sort((a, b) => a.sheet_key.localeCompare(b.sheet_key));
+  return tips;
+}

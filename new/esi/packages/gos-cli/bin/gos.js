@@ -1,21 +1,17 @@
 #!/usr/bin/env node
 /**
  * GOS CLI — Geometry Object Store (CAD sheet Seal / pull).
- * Auth: ESI_ACCESS_TOKEN (Bearer) or cookie session via ESI_WEB_ORIGIN + browser.
- * Local history: .gos/ owns refs, moment cache, working index (see ooo/docs/gos-local.md).
+ *
+ * `.gos/` owns local history (tips, moments, cheap status index).
+ * Esi pool owns shared CAS for collab. `gos status` is local and cheap.
+ *
+ * Auth: ESI_ACCESS_TOKEN. Config: .gos/config.json
  */
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const pkg = require("../package.json");
-const {
-  ensureGosLayout,
-  recordWorkingSheet,
-  listLocalMoments,
-  readRef,
-  readMomentCache,
-} = require("../lib/local-store");
-const { computeGosStatus } = require("../lib/status");
+const local = require("../lib/local-history.js");
 
 const CHUNK_DEFAULT = 4 * 1024 * 1024;
 const WHOLE_THRESHOLD = 64 * 1024 * 1024;
@@ -24,39 +20,25 @@ function usage() {
   process.stdout.write(`gos ${pkg.version} — GOS (Geometry Object Store) for CAD sheets
 
 Public monthly product: pay on Esi, then Seal. No beta invite code.
-Local history lives in .gos/ (status is cheap: size+mtime, no full hash by default).
+
+Local folder = vault working tree. .gos owns local history.
+gos status is cheap (size + mtime; no full hash unless --hash).
 
 Commands:
   gos init --vault <id> [--web-origin <url>]
-  gos status [--verify] [--untracked]
+  gos status [--lane <key>] [--hash]
   gos plan <file>
   gos seal <file> [--label <text>] [--sheet-key <path>] [--lane <key>]
+  gos seal --vault [--lane <key>] [--label <text>]   # Seal all dirty sheets
   gos log [--sheet-key <path>] [--lane <key>] [--remote]
   gos pull [--moment <id>] [--sheet-key <path>] [--lane <key>] [--out <file>]
+  gos pull --vault [--lane <key>]                    # Pull all main tips into folder
   gos version | help
 
 Env:
-  ESI_ACCESS_TOKEN   Bearer JWT (required for API calls)
+  ESI_ACCESS_TOKEN   Bearer JWT (required for Seal/pull/remote log)
   ESI_WEB_ORIGIN     Default API origin (or set in .gos/config.json)
 `);
-}
-
-function configPath() {
-  return path.join(process.cwd(), ".gos", "config.json");
-}
-
-function loadConfig() {
-  const p = configPath();
-  if (!fs.existsSync(p)) {
-    throw new Error(`Missing ${p}. Run: gos init --vault <vault_id>`);
-  }
-  return JSON.parse(fs.readFileSync(p, "utf8"));
-}
-
-function saveConfig(cfg) {
-  const dir = path.join(process.cwd(), ".gos");
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(configPath(), JSON.stringify(cfg, null, 2), "utf8");
 }
 
 function originFrom(cfg) {
@@ -136,7 +118,7 @@ function planChunks(totalSize) {
 }
 
 function parseArgs(argv) {
-  const out = { _: [] };
+  const out = { _: [], flags: {} };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--vault" && argv[i + 1]) {
@@ -153,24 +135,17 @@ function parseArgs(argv) {
       out.out = argv[++i];
     } else if (a === "--lane" && argv[i + 1]) {
       out.lane = argv[++i];
-    } else if (a === "--verify") {
-      out.verify = true;
-    } else if (a === "--untracked") {
-      out.untracked = true;
+    } else if (a === "--hash") {
+      out.flags.hash = true;
     } else if (a === "--remote") {
-      out.remote = true;
+      out.flags.remote = true;
+    } else if (a === "--vault") {
+      out.flags.vault = true;
     } else if (!a.startsWith("-")) {
       out._.push(a);
     }
   }
   return out;
-}
-
-function sheetKeyFromFile(abs, explicit) {
-  if (explicit) return String(explicit).replace(/\\/g, "/").replace(/^\/+/, "");
-  const rel = path.relative(process.cwd(), abs).replace(/\\/g, "/");
-  if (!rel || rel.startsWith("..")) return path.basename(abs);
-  return rel;
 }
 
 function initCmd(argv) {
@@ -179,33 +154,36 @@ function initCmd(argv) {
     process.stderr.write("gos init requires --vault <id>\n");
     process.exit(1);
   }
-  if (fs.existsSync(configPath())) {
-    process.stderr.write(`Refusing to overwrite ${configPath()}\n`);
+  if (fs.existsSync(local.configPath())) {
+    process.stderr.write(`Refusing to overwrite ${local.configPath()}\n`);
     process.exit(1);
   }
-  ensureGosLayout(process.cwd());
-  const cfg = {
-    schema_version: 2,
-    product: "gos_core",
-    vault_id: args.vault,
-    web_origin: (args.webOrigin || process.env.ESI_WEB_ORIGIN || "").replace(/\/+$/, "") || null,
-    note: ".gos owns local history. Pay on Esi (no beta code), set ESI_ACCESS_TOKEN, then gos seal <file>.",
-  };
-  saveConfig(cfg);
-  process.stdout.write(`Created ${configPath()} (local history layout ready)\n`);
+  const cfg = local.initLocalVault({
+    vaultId: args.vault,
+    webOrigin: (args.webOrigin || process.env.ESI_WEB_ORIGIN || "").replace(/\/+$/, "") || null,
+  });
+  process.stdout.write(
+    JSON.stringify(
+      {
+        ok: true,
+        gos_root: local.gosRoot(),
+        config: cfg,
+        note: ".gos owns local history. gos status is cheap (size+mtime).",
+      },
+      null,
+      2
+    ) + "\n"
+  );
 }
 
 function statusCmd(argv) {
   const args = parseArgs(argv);
-  if (!fs.existsSync(configPath()) && !fs.existsSync(path.join(process.cwd(), ".gos"))) {
-    throw new Error("No .gos/ here. Run: gos init --vault <vault_id>");
-  }
-  const status = computeGosStatus({
-    cwd: process.cwd(),
-    verify: Boolean(args.verify),
-    untracked: Boolean(args.untracked),
+  local.loadConfig();
+  const report = local.computeStatus({
+    laneKey: args.lane || "main",
+    verifyHash: Boolean(args.flags.hash),
   });
-  process.stdout.write(JSON.stringify(status, null, 2) + "\n");
+  process.stdout.write(JSON.stringify(report, null, 2) + "\n");
 }
 
 async function planCmd(argv) {
@@ -219,19 +197,18 @@ async function planCmd(argv) {
   );
 }
 
-async function sealCmd(argv) {
-  const args = parseArgs(argv);
-  const file = args._[0];
-  if (!file) throw new Error("gos seal <file>");
-  const cfg = loadConfig();
-  const abs = path.resolve(file);
+async function sealOneSheet(cfg, opts) {
+  const abs = path.resolve(opts.file);
   const st = fs.statSync(abs);
   const fd = fs.openSync(abs, "r");
   const planned = planChunks(st.size);
   const fileHash = sha256File(abs);
-  const sheetKey = sheetKeyFromFile(abs, args.sheetKey);
-  const label = args.label || `Seal ${path.basename(abs)}`;
-  ensureGosLayout(process.cwd());
+  const cwd = process.cwd();
+  const rel = path.relative(cwd, abs).replace(/\\/g, "/");
+  const sheetKey =
+    opts.sheetKey || (rel && !rel.startsWith("..") ? rel : path.basename(abs));
+  const label = opts.label || `Seal ${path.basename(abs)}`;
+  const laneKey = opts.laneKey || "main";
 
   const chunkRefs = [];
   let uploadedBytes = 0;
@@ -289,9 +266,12 @@ async function sealCmd(argv) {
     fs.closeSync(fd);
   }
 
-  const laneKey = args.lane || "main";
-  let parentMomentId = readRef(sheetKey, laneKey, process.cwd());
-  if (!parentMomentId) {
+  let parentMomentId = null;
+  const localTips = local.listLocalTips(laneKey);
+  const localTip = localTips.find((t) => t.sheet_key === sheetKey);
+  if (localTip && localTip.moment_id) {
+    parentMomentId = localTip.moment_id;
+  } else {
     try {
       const hq = new URLSearchParams({
         vault_id: cfg.vault_id,
@@ -321,93 +301,134 @@ async function sealCmd(argv) {
   });
 
   if (sealed.moment) {
-    recordWorkingSheet(
-      {
-        sheetKey,
-        absPath: abs,
-        moment: sealed.moment,
-        laneKey: sealed.moment.lane_key || laneKey,
-        fileBlobHash: fileHash,
-      },
-      process.cwd()
-    );
+    local.recordLocalMoment(sealed.moment, {
+      workPath: abs,
+      relPath: sheetKey,
+      fileBlobHash: fileHash,
+      totalSize: st.size,
+      laneKey: sealed.moment.lane_key || laneKey,
+    });
   }
 
-  process.stdout.write(
-    JSON.stringify(
-      {
-        ok: true,
-        moment_id: sealed.moment?.id,
-        file_bytes: st.size,
-        uploaded_bytes: uploadedBytes,
-        reused_bytes: reusedBytes,
-        concurrent: Boolean(sealed.concurrent),
-        lane_key: sealed.moment?.lane_key || laneKey,
-        message: sealed.message || null,
-        moment: sealed.moment,
-        local_history: ".gos updated",
-      },
-      null,
-      2
-    ) + "\n"
-  );
+  return {
+    ok: true,
+    sheet_key: sheetKey,
+    moment_id: sealed.moment?.id,
+    file_bytes: st.size,
+    uploaded_bytes: uploadedBytes,
+    reused_bytes: reusedBytes,
+    concurrent: Boolean(sealed.concurrent),
+    lane_key: sealed.moment?.lane_key || laneKey,
+    message: sealed.message || null,
+    moment: sealed.moment,
+  };
+}
+
+async function sealCmd(argv) {
+  const args = parseArgs(argv);
+  const cfg = local.loadConfig();
+  const laneKey = args.lane || "main";
+
+  if (args.flags.vault) {
+    const status = local.computeStatus({ laneKey, verifyHash: false });
+    const dirty = (status.sheets || []).filter(
+      (s) => s.status === local.STATUS_MODIFIED || s.status === local.STATUS_UNTRACKED
+    );
+    const results = [];
+    for (const row of dirty) {
+      const abs = path.resolve(process.cwd(), row.sheet_key);
+      if (!fs.existsSync(abs)) {
+        results.push({ sheet_key: row.sheet_key, ok: false, error: "file_missing" });
+        continue;
+      }
+      try {
+        const one = await sealOneSheet(cfg, {
+          file: abs,
+          sheetKey: row.sheet_key,
+          laneKey,
+          label: args.label || `Vault Seal ${row.sheet_key}`,
+        });
+        results.push(one);
+      } catch (e) {
+        results.push({
+          sheet_key: row.sheet_key,
+          ok: false,
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
+    process.stdout.write(
+      JSON.stringify(
+        {
+          ok: true,
+          mode: "vault",
+          lane_key: laneKey,
+          sealed: results.filter((r) => r.ok !== false).length,
+          failed: results.filter((r) => r.ok === false).length,
+          results,
+        },
+        null,
+        2
+      ) + "\n"
+    );
+    return;
+  }
+
+  const file = args._[0];
+  if (!file) throw new Error("gos seal <file>  or  gos seal --vault");
+  const one = await sealOneSheet(cfg, {
+    file,
+    sheetKey: args.sheetKey,
+    laneKey,
+    label: args.label,
+  });
+  process.stdout.write(JSON.stringify({ ...one, local_history: ".gos" }, null, 2) + "\n");
 }
 
 async function logCmd(argv) {
   const args = parseArgs(argv);
-  const local = listLocalMoments(
-    { sheetKey: args.sheetKey || null, laneKey: args.lane || null },
-    process.cwd()
-  );
-  if (!args.remote && local.length) {
+  const cfg = local.loadConfig();
+
+  if (!args.flags.remote) {
+    const moments = local.listLocalMoments({
+      sheetKey: args.sheetKey || null,
+      laneKey: args.lane || null,
+    });
     process.stdout.write(
-      JSON.stringify({ source: "local", moments: local }, null, 2) + "\n"
+      JSON.stringify(
+        {
+          source: "local:.gos",
+          moments,
+        },
+        null,
+        2
+      ) + "\n"
     );
     return;
   }
-  const cfg = loadConfig();
+
   const q = new URLSearchParams({ vault_id: cfg.vault_id });
   if (args.sheetKey) q.set("sheet_key", args.sheetKey);
   if (args.lane) q.set("lane_key", args.lane);
   const data = await api(cfg, "GET", `/api/gos/moments?${q.toString()}`);
+  // Cache remote moments into .gos
+  for (const m of data.moments || []) {
+    local.recordLocalMoment(m, { laneKey: m.lane_key || args.lane || "main" });
+  }
   process.stdout.write(
     JSON.stringify({ source: "remote", ...data }, null, 2) + "\n"
   );
 }
 
-async function pullCmd(argv) {
-  const args = parseArgs(argv);
-  const cfg = loadConfig();
-  ensureGosLayout(process.cwd());
-  let momentId = args.moment;
-  const sheetKey = args.sheetKey || null;
-  const laneKey = args.lane || "main";
-
-  if (!momentId && sheetKey) {
-    momentId = readRef(sheetKey, laneKey, process.cwd());
-  }
-  if (!momentId) {
-    if (!sheetKey) throw new Error("gos pull needs --moment <id> or --sheet-key <path>");
-    const q = new URLSearchParams({
-      vault_id: cfg.vault_id,
-      sheet_key: sheetKey,
-      lane_key: laneKey,
-      head: "1",
-    });
-    const head = await api(cfg, "GET", `/api/gos/moments?${q.toString()}`);
-    momentId = head.moment?.id;
-    if (!momentId) throw new Error("No head moment for that sheet_key / lane");
-  }
-
+async function pullOneMoment(cfg, opts) {
+  const laneKey = opts.laneKey || "main";
+  const momentId = opts.momentId;
   const mat = await api(cfg, "POST", "/api/gos/materialize", {
     vault_id: cfg.vault_id,
     moment_id: momentId,
   });
-
-  const sheetKeyOut = sheetKey || mat.sheet_key || mat.original_filename || "sheet.bin";
-  const outPath = path.resolve(
-    args.out || (sheetKey ? path.join(process.cwd(), sheetKey) : null) || mat.original_filename || "sheet.bin"
-  );
+  const sheetKey = opts.sheetKey || mat.sheet_key || mat.original_filename || "sheet.bin";
+  const outPath = path.resolve(opts.out || sheetKey);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const parts = [];
   for (const c of mat.chunks) {
@@ -422,42 +443,149 @@ async function pullCmd(argv) {
   }
   fs.writeFileSync(outPath, assembled);
 
-  const cached = readMomentCache(momentId, process.cwd());
-  const moment = cached || {
+  const momentForLocal = opts.momentMeta || {
     id: momentId,
-    sheet_key: sheetKeyOut,
-    lane_key: mat.lane_key || laneKey,
+    vault_id: cfg.vault_id,
+    sheet_key: sheetKey,
+    lane_key: laneKey,
+    label: `Pull ${sheetKey}`,
+    mode: "sheet_file",
     manifest: {
-      file_blob_hash: mat.file_blob_hash || got,
-      total_size: mat.total_size || assembled.length,
+      schema: "gos_sheet_manifest_v1",
+      sheet_key: sheetKey,
       original_filename: mat.original_filename || path.basename(outPath),
+      total_size: assembled.length,
+      file_blob_hash: got,
+      chunks: [],
     },
+    created_at: new Date().toISOString(),
   };
-  recordWorkingSheet(
-    {
-      sheetKey: sheetKeyOut,
-      absPath: outPath,
-      moment,
-      laneKey: moment.lane_key || laneKey,
-      fileBlobHash: got,
-    },
-    process.cwd()
-  );
+  if (!momentForLocal.manifest) {
+    momentForLocal.manifest = {
+      schema: "gos_sheet_manifest_v1",
+      sheet_key: sheetKey,
+      file_blob_hash: got,
+      total_size: assembled.length,
+    };
+  } else {
+    momentForLocal.manifest.file_blob_hash =
+      momentForLocal.manifest.file_blob_hash || got;
+  }
 
-  process.stdout.write(
-    JSON.stringify(
-      {
-        ok: true,
-        out: outPath,
-        bytes: assembled.length,
-        file_blob_hash: got,
-        moment_id: momentId,
-        local_history: ".gos updated",
-      },
-      null,
-      2
-    ) + "\n"
-  );
+  const rel = path.relative(process.cwd(), outPath).replace(/\\/g, "/");
+  local.recordLocalMoment(momentForLocal, {
+    workPath: outPath,
+    relPath: rel && !rel.startsWith("..") ? rel : sheetKey,
+    fileBlobHash: got,
+    totalSize: assembled.length,
+    laneKey,
+  });
+
+  return {
+    ok: true,
+    sheet_key: sheetKey,
+    out: outPath,
+    bytes: assembled.length,
+    file_blob_hash: got,
+    moment_id: momentId,
+  };
+}
+
+async function pullCmd(argv) {
+  const args = parseArgs(argv);
+  const cfg = local.loadConfig();
+  const laneKey = args.lane || "main";
+
+  if (args.flags.vault) {
+    const q = new URLSearchParams({ vault_id: cfg.vault_id, lane_key: laneKey });
+    const data = await api(cfg, "GET", `/api/gos/tips?${q.toString()}`);
+    const tips = data.tips || [];
+    const results = [];
+    for (const tip of tips) {
+      try {
+        const momentMeta = (data.moments || []).find((m) => m.id === tip.moment_id) || {
+          id: tip.moment_id,
+          vault_id: cfg.vault_id,
+          sheet_key: tip.sheet_key,
+          lane_key: laneKey,
+          label: tip.label || tip.sheet_key,
+          mode: tip.mode || "sheet_file",
+          manifest: {
+            schema: "gos_sheet_manifest_v1",
+            sheet_key: tip.sheet_key,
+            file_blob_hash: tip.file_blob_hash,
+            total_size: tip.total_size,
+          },
+          created_at: tip.created_at,
+        };
+        const one = await pullOneMoment(cfg, {
+          momentId: tip.moment_id,
+          sheetKey: tip.sheet_key,
+          laneKey,
+          momentMeta,
+        });
+        results.push(one);
+      } catch (e) {
+        results.push({
+          sheet_key: tip.sheet_key,
+          ok: false,
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
+    process.stdout.write(
+      JSON.stringify(
+        {
+          ok: true,
+          mode: "vault",
+          lane_key: laneKey,
+          pulled: results.filter((r) => r.ok !== false).length,
+          failed: results.filter((r) => r.ok === false).length,
+          results,
+          local_history: ".gos",
+        },
+        null,
+        2
+      ) + "\n"
+    );
+    return;
+  }
+
+  let momentId = args.moment;
+  let momentMeta = null;
+
+  if (!momentId) {
+    if (!args.sheetKey) {
+      throw new Error("gos pull --vault  or  gos pull --sheet-key <path>  or  --moment <id>");
+    }
+    const localTip = local.listLocalTips(laneKey).find((t) => t.sheet_key === args.sheetKey);
+    if (localTip && localTip.moment_id) {
+      momentId = localTip.moment_id;
+      momentMeta = local.listLocalMoments({ sheetKey: args.sheetKey, laneKey }).find(
+        (m) => m.id === momentId
+      );
+    } else {
+      const q = new URLSearchParams({
+        vault_id: cfg.vault_id,
+        sheet_key: args.sheetKey,
+        lane_key: laneKey,
+        head: "1",
+      });
+      const head = await api(cfg, "GET", `/api/gos/moments?${q.toString()}`);
+      momentId = head.moment?.id;
+      momentMeta = head.moment;
+      if (!momentId) throw new Error("No head moment for that sheet_key / lane");
+    }
+  }
+
+  const one = await pullOneMoment(cfg, {
+    momentId,
+    sheetKey: args.sheetKey,
+    out: args.out,
+    laneKey,
+    momentMeta,
+  });
+  process.stdout.write(JSON.stringify({ ...one, local_history: ".gos" }, null, 2) + "\n");
 }
 
 async function main() {

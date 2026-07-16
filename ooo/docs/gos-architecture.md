@@ -241,10 +241,11 @@ Better for CAD: chunked huge files, no fake text merge, Seal ≠ Save, pool + ma
 
 ### Phase G3 — GOS client downloadable
 
-- [x] CLI: `packages/gos-cli` (`init`, `seal`, `log`, `pull`)  
+- [x] CLI: `packages/gos-cli` (`init`, `seal`, `log`, `pull`, **`status`**)  
 - [x] Desk: GOS Seal / GOS Pull in composer (`gos-client.js` + `writeBinaryFileInFolder`)  
 - [x] Show bytes uploaded vs reused on Seal status line  
-- [ ] Local cache of pieces optional  
+- [x] **`.gos` owns local history**; cheap status (size+mtime) — [gos-local-history.md](gos-local-history.md)  
+- [ ] Local piece object cache under `.gos/objects` (optional)  
 
 ### Phase G4 — Collaboration (after G0–G3 solid)
 
