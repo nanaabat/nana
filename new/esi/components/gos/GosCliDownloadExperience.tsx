@@ -22,6 +22,24 @@ function detectUnix(): boolean {
   return /Mac|Linux|X11/i.test(ua) && !/Windows/i.test(ua);
 }
 
+async function downloadSetup(url: string, filename: string) {
+  const res = await fetch(url, { credentials: "include", cache: "no-store" });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+    throw new Error(data.message || data.error || `Setup download failed (${res.status})`);
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
 export function GosCliDownloadExperience({
   isLoggedIn = false,
   hasPaidAccess = false,
@@ -30,13 +48,28 @@ export function GosCliDownloadExperience({
   const preferUnix = useMemo(() => detectUnix(), []);
   const [platform, setPlatform] = useState<"windows" | "unix">(preferUnix ? "unix" : "windows");
   const [setupStarted, setSetupStarted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
+  const setupFilename =
+    platform === "unix" ? "GosCliSetup.sh" : "GosCliSetup.cmd";
   const setupHref =
     platform === "unix"
       ? `${GOS_CLI_SETUP_API}?platform=unix`
       : `${GOS_CLI_SETUP_API}?platform=windows`;
-  const setupFilename =
-    platform === "unix" ? "GosCliSetup.sh" : "GosCliSetup.cmd";
+
+  async function onDownloadSetup() {
+    setError(null);
+    setLoading(true);
+    try {
+      await downloadSetup(setupHref, setupFilename);
+      setSetupStarted(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not download setup");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="esi-gos-cli-download space-y-8">
@@ -48,9 +81,9 @@ export function GosCliDownloadExperience({
           Set up GOS CLI
         </h1>
         <p className="max-w-xl text-sm leading-relaxed text-[var(--esi-text-muted)]">
-          One setup installs the terminal client for Seal, Pull, Zip, and status on this machine.
-          Most people use Desk or Desktop instead. Needs Node 18+ and a paid GOS account ($
-          {GOS_CORE_MONTHLY_USD}/mo list price).
+          Sign in, download setup, and run it. Setup installs the CLI and authorizes this machine
+          for your account (credentials stay private on your PC). Most people use Desk or Desktop
+          instead. Needs Node 18+ and GOS (${GOS_CORE_MONTHLY_USD}/mo list price).
         </p>
       </header>
 
@@ -84,30 +117,38 @@ export function GosCliDownloadExperience({
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <a
-          href={setupHref}
-          download={setupFilename}
-          className="inline-flex items-center justify-center rounded-[var(--esi-workspace-radius-sm)] bg-[var(--esi-accent)] px-6 py-3 text-sm font-semibold text-[var(--esi-on-accent)]"
-          onClick={() => setSetupStarted(true)}
-        >
-          Download setup
-        </a>
-        {!hasPaidAccess ? (
-          <Link
-            href={isLoggedIn ? checkoutHref : `${BEGIN_PATH}?next=${encodeURIComponent(checkoutHref)}`}
-            className="inline-flex items-center justify-center rounded-[var(--esi-workspace-radius-sm)] border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-6 py-3 text-sm font-semibold text-[var(--esi-text)]"
+        {isLoggedIn && hasPaidAccess ? (
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-[var(--esi-workspace-radius-sm)] bg-[var(--esi-accent)] px-6 py-3 text-sm font-semibold text-[var(--esi-on-accent)] disabled:opacity-60"
+            disabled={loading}
+            onClick={() => void onDownloadSetup()}
           >
-            {isLoggedIn ? "Subscribe to GOS" : "Get started"}
-          </Link>
+            {loading ? "Preparing setup…" : "Download setup"}
+          </button>
         ) : (
+          <Link
+            href={
+              isLoggedIn
+                ? checkoutHref
+                : `${BEGIN_PATH}?next=${encodeURIComponent("/gos/setup")}`
+            }
+            className="inline-flex items-center justify-center rounded-[var(--esi-workspace-radius-sm)] bg-[var(--esi-accent)] px-6 py-3 text-sm font-semibold text-[var(--esi-on-accent)]"
+          >
+            {isLoggedIn ? "Subscribe to GOS" : "Sign in to set up"}
+          </Link>
+        )}
+        {hasPaidAccess ? (
           <Link
             href="/workspace"
             className="inline-flex items-center justify-center rounded-[var(--esi-workspace-radius-sm)] border border-[var(--esi-border-subtle)] bg-[var(--esi-surface)] px-6 py-3 text-sm font-semibold text-[var(--esi-text)]"
           >
             Open workspace
           </Link>
-        )}
+        ) : null}
       </div>
+
+      {error ? <p className="text-sm text-[var(--esi-text)]">{error}</p> : null}
 
       {setupStarted ? (
         <p className="text-sm text-[var(--esi-text-muted)]">
@@ -120,23 +161,15 @@ export function GosCliDownloadExperience({
       <section className="space-y-3 rounded-[var(--esi-workspace-radius)] bg-[var(--esi-surface)] p-5">
         <h2 className="text-base font-semibold text-[var(--esi-text)]">Setup steps</h2>
         <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
+          <li>Sign in on tryesi.com with a GOS subscription.</li>
           <li>
-            Run <code className="text-[var(--esi-text)]">{setupFilename}</code>
-            {platform === "windows"
-              ? ". It installs GOS CLI and sets ESI_WEB_ORIGIN."
-              : ". It installs GOS CLI under ~/.local/share/esi/gos-cli."}
+            Download setup here, then run{" "}
+            <code className="text-[var(--esi-text)]">{setupFilename}</code>. It installs GOS CLI
+            and stores private credentials on this machine only.
           </li>
+          <li>Copy a vault id from Workspace.</li>
           <li>
-            {hasPaidAccess
-              ? "Copy a vault id from Workspace."
-              : "Subscribe to GOS, then copy a vault id from Workspace."}
-          </li>
-          <li>
-            Set <code className="text-[var(--esi-text)]">ESI_ACCESS_TOKEN</code> to your signed-in
-            Esi Bearer JWT (new terminal after Windows setup).
-          </li>
-          <li>
-            Connect a folder:{" "}
+            In a new terminal:{" "}
             <code className="text-[var(--esi-text)]">gos init --vault &lt;vault-id&gt;</code> then{" "}
             <code className="text-[var(--esi-text)]">gos seal ./model.3dm</code>.
           </li>
@@ -144,8 +177,12 @@ export function GosCliDownloadExperience({
       </section>
 
       <p className="text-sm text-[var(--esi-text-muted)]">
-        Prefer a zip only?{" "}
-        <a href={GOS_CLI_DOWNLOAD_API} download={GOS_CLI_ZIP_FILENAME} className="underline underline-offset-2">
+        Package only (no auth):{" "}
+        <a
+          href={GOS_CLI_DOWNLOAD_API}
+          download={GOS_CLI_ZIP_FILENAME}
+          className="underline underline-offset-2"
+        >
           Download {GOS_CLI_ZIP_FILENAME}
         </a>
         . Prefer the app?{" "}
