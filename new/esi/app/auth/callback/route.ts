@@ -158,10 +158,10 @@ export async function GET(request: Request) {
 
         if (desktopExchangeKeyHash) {
           cookieStore.delete(DESKTOP_EXCHANGE_COOKIE);
-          // Require explicit confirm — do not auto-bind tokens from a stuffed cookie/query.
+          // Connect page re-sets cookie and runs short cancel window before finalize.
           const normalized = normalizeDesktopExchangeKeyHash(desktopExchangeKeyHash);
           return NextResponse.redirect(
-            `${origin}/login/desktop-link?exchange_key_hash=${encodeURIComponent(normalized)}`,
+            `${origin}/desktop/connect?desktop_exchange_key_hash=${encodeURIComponent(normalized)}`,
           );
         }
 

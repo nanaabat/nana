@@ -12452,14 +12452,14 @@
       <div class="modal-card no-drag">
         <h2 id="signInTitle">Sign in</h2>
         <ol class="modal-signin-steps">
-          <li>We open your browser to this app’s Esi site (same as the API shown in the header).</li>
-          <li>Complete sign-in there, or if you’re <strong>already signed in</strong> on the web, click <strong>Finish connecting</strong> so the server can link this desktop session.</li>
-          <li>Keep that tab until you see <strong>“You’re connected”</strong> or your dashboard — then this app will sync automatically.</li>
+          <li>We open your browser to this app’s Esi site (same host as the API in the header).</li>
+          <li>If you’re already signed in, the page connects Desktop automatically (you can Cancel for a few seconds). Otherwise sign in once in that tab.</li>
+          <li>Keep the tab until you see <strong>You’re connected</strong>. This app syncs when the handoff finishes.</li>
         </ol>
         <div class="btn-row">
-          <button type="button" class="btn-primary" id="btnStartSignIn">Start sign-in</button>
-          <button type="button" class="btn-secondary" id="btnFinishDesktopConnect" title="Opens the same connection URL again">
-            Finish connecting
+          <button type="button" class="btn-primary" id="btnStartSignIn">Connect</button>
+          <button type="button" class="btn-secondary" id="btnFinishDesktopConnect" title="Re-opens the connect page if the browser tab closed early">
+            Open connect page again
           </button>
         </div>
         <div id="signInStatus" class="status-mini"></div>

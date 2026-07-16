@@ -82,5 +82,11 @@ export async function GET(request: Request) {
       { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } },
     );
   }
-  return NextResponse.redirect(`${origin}/login/desktop-link?${url.searchParams.toString()}`);
+  const hash = url.searchParams.get("exchange_key_hash") || url.searchParams.get("desktop_exchange_key_hash");
+  if (hash) {
+    return NextResponse.redirect(
+      `${origin}/desktop/connect?desktop_exchange_key_hash=${encodeURIComponent(hash)}`,
+    );
+  }
+  return NextResponse.redirect(`${origin}/desktop/connect`);
 }

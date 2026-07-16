@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { OOO_CONNECT_COPY } from "@/lib/ooo/chronicle-identity";
+import { useCallback, useState } from "react";
+import { GOS_VAULT_COPY } from "@/lib/copy/gos-vault";
 
 type VaultConnectBannerProps = {
   vaultTitle: string;
@@ -9,9 +10,17 @@ type VaultConnectBannerProps = {
   variant?: "compact" | "full";
 };
 
-/** Empty vault OooConnect binds the folder; no CLI wall on every vault click. */
+/** Empty vault: GOS-first Seal path; Echo History stays under Advanced setup. */
 export function VaultConnectBanner({ vaultTitle, vaultId, variant = "compact" }: VaultConnectBannerProps) {
   const isFull = variant === "full";
+  const [idCopied, setIdCopied] = useState(false);
+
+  const copyVaultId = useCallback(() => {
+    void navigator.clipboard.writeText(vaultId).then(() => {
+      setIdCopied(true);
+      setTimeout(() => setIdCopied(false), 2000);
+    });
+  }, [vaultId]);
 
   return (
     <section
@@ -20,47 +29,62 @@ export function VaultConnectBanner({ vaultTitle, vaultId, variant = "compact" }:
       aria-labelledby="vault-connect-heading"
     >
       <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">
-        OOO Connect
+        {GOS_VAULT_COPY.eyebrow}
       </p>
       <h2 id="vault-connect-heading" className="mt-1 text-lg font-semibold text-[var(--esi-text)]">
-        Waiting for first History sync
+        {GOS_VAULT_COPY.emptyTitle}
       </h2>
       <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-        <strong className="text-[var(--esi-text)]">{vaultTitle}</strong> is linked on web. In Rhino,
-        open your saved file and run <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">OooConnect</code>{" "}
-        it writes <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">.ooo/config.json</code> and
-        History appears here. {OOO_CONNECT_COPY.bind}
+        <strong className="text-[var(--esi-text)]">{vaultTitle}</strong>
+        {" is linked on the web. Seal CAD sheets with Esi Desktop or the GOS CLI. Use the vault id with "}
+        <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">gos init --vault</code>
+        {" when setting up a folder."}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
-          href="/get-ooo"
+          href={GOS_VAULT_COPY.desktopHref}
           className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-accent)] px-4 py-2 text-sm font-medium text-[var(--esi-on-accent)] hover:bg-[var(--esi-accent-hover)]"
         >
-          Connect in Rhino
+          {GOS_VAULT_COPY.desktopCta}
         </Link>
         <Link
-          href="/studio"
+          href={GOS_VAULT_COPY.cliHref}
           className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text)] hover:bg-[var(--esi-bg)]"
         >
-          Open Time machine
+          {GOS_VAULT_COPY.cliCta}
         </Link>
+        <button
+          type="button"
+          onClick={copyVaultId}
+          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text)] hover:bg-[var(--esi-bg)]"
+        >
+          {idCopied ? "Vault id copied" : "Copy vault id"}
+        </button>
         <Link
           href={`/projects/${vaultId}#legacy-upload`}
           className="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-[var(--esi-text-muted)] hover:text-[var(--esi-text)]"
         >
-          Legacy web upload
+          Web seed
         </Link>
       </div>
 
       {isFull ? (
-        <p className="mt-4 text-xs text-[var(--esi-text-muted)]">{OOO_CONNECT_COPY.legacyUpload}</p>
+        <p className="mt-4 text-xs text-[var(--esi-text-muted)]">
+          Optional: Echo History via OooConnect in Rhino for automatic timelines.{" "}
+          <Link href={`/projects/${vaultId}?setup=1#connect`} className="text-[var(--esi-accent)] hover:underline">
+            {GOS_VAULT_COPY.advancedEcho}
+          </Link>
+        </p>
       ) : (
         <p className="mt-4 text-xs text-[var(--esi-text-muted)]">
-          Vault id <code className="rounded bg-[var(--esi-bg)] px-1">{vaultId}</code> copied into
-          Connect automatically.{" "}
+          Vault id <code className="rounded bg-[var(--esi-bg)] px-1">{vaultId}</code>.{" "}
           <Link href={`/projects/${vaultId}?setup=1#connect`} className="text-[var(--esi-accent)] hover:underline">
             Advanced setup
+          </Link>
+          {" · "}
+          <Link href="/get-ooo" className="text-[var(--esi-accent)] hover:underline">
+            Echo / Rhino
           </Link>
         </p>
       )}

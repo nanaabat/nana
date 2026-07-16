@@ -268,9 +268,9 @@ export async function proxy(request: NextRequest) {
     if ((isLoginPage || isSignupPage) && isLoggedIn) {
       const desktopHash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
       if (desktopHash) {
-        // Never auto-finalize; require explicit confirm on desktop-link (POST + cookie).
-        const link = new URL("/login/desktop-link", request.url);
-        link.searchParams.set("exchange_key_hash", desktopHash.trim().toLowerCase());
+        // Connect page sets cookie + short cancel window before finalize (not silent).
+        const link = new URL("/desktop/connect", request.url);
+        link.searchParams.set("desktop_exchange_key_hash", desktopHash.trim().toLowerCase());
         return NextResponse.redirect(link);
       }
       const after =

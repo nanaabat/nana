@@ -189,39 +189,55 @@ function readMonorepoEnvWebBaseUrl() {
   return null;
 }
 
+/** Public production web host (Promote target). Prefer over sticky esi-main.vercel.app installs. */
+const PRODUCTION_WEB_BASE_URL = "https://tryesi.com";
+
+/**
+ * Map retired preview hosts to the public production origin so Desk auth/callbacks stay aligned.
+ * Does not rewrite esi-test or custom hosts.
+ */
+function normalizeProductionWebBase(url) {
+  if (!url || typeof url !== "string") return url;
+  const clean = url.trim().replace(/\/+$/, "");
+  if (clean === "https://esi-main.vercel.app" || clean === "http://esi-main.vercel.app") {
+    return PRODUCTION_WEB_BASE_URL;
+  }
+  return clean;
+}
+
 /**
  * Hosted Esi web/API origin (same host for OAuth, /api/me, /api/projects, updater feed).
  *
- * Resolution order (no production URL is hardcoded in source):
+ * Resolution order:
  * 1. ESI_WEB_BASE_URL or NEXT_PUBLIC_APP_URL (shell / CI)
  * 2. %APPDATA%/Esi/esi-web-config.json
- * 3. Packaged: resources/esi-web-default.json from `npm run web:default` at build time (CI sets ESI_WEB_BASE_URL per channel: esi-test vs esi-main)
+ * 3. Packaged: resources/esi-web-default.json from `npm run web:default` at build time
  * 4. Unpackaged dev: monorepo env files (`new/esi/.env*.local`) NEXT_PUBLIC_APP_URL
- * 5. Unpackaged dev fallback only: http://localhost:3000
- * 6. Packaged with no config: null (must fix install or config file)
+ * 5. Unpackaged dev fallback: http://localhost:3000
+ * 6. Packaged with no config: https://tryesi.com
  */
 function getWebBaseUrl() {
   const fromEnv = process.env.ESI_WEB_BASE_URL || process.env.NEXT_PUBLIC_APP_URL;
   if (fromEnv && String(fromEnv).trim()) {
-    return String(fromEnv).trim().replace(/\/+$/, "");
+    return normalizeProductionWebBase(String(fromEnv).trim());
   }
   const persisted = readPersistedWebBaseUrl();
-  if (persisted) return persisted;
+  if (persisted) return normalizeProductionWebBase(persisted);
   const bundled = readBundledWebDefault();
-  if (bundled) return bundled;
+  if (bundled) return normalizeProductionWebBase(bundled);
   const fromMonorepoEnv = readMonorepoEnvWebBaseUrl();
-  if (fromMonorepoEnv) return fromMonorepoEnv;
+  if (fromMonorepoEnv) return normalizeProductionWebBase(fromMonorepoEnv);
   if (!app.isPackaged) {
     return "http://localhost:3000";
   }
-  return null;
+  return PRODUCTION_WEB_BASE_URL;
 }
 
 function requireWebBaseUrl() {
   const u = getWebBaseUrl();
   if (u == null || (typeof u === "string" && !u.trim())) {
     throw new Error(
-      "Esi web API base URL is not configured. Use an installer built with ESI_WEB_BASE_URL (esi-test / esi-main), set %APPDATA%\\Esi\\esi-web-config.json with {\"webBaseUrl\":\"https://…\"}, or set ESI_WEB_BASE_URL for development."
+      "Esi web API base URL is not configured. Use an installer built with ESI_WEB_BASE_URL (esi-test / tryesi.com), set %APPDATA%\\Esi\\esi-web-config.json with {\"webBaseUrl\":\"https://…\"}, or set ESI_WEB_BASE_URL for development."
     );
   }
   return String(u).trim().replace(/\/+$/, "");

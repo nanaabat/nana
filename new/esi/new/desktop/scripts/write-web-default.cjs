@@ -18,7 +18,7 @@ if (fromEnv) {
   webBaseUrl = fromEnv.replace(/\/+$/, "");
 } else if (isCI) {
   console.error(
-    "[write-web-default] Refusing to bake a default URL: set ESI_WEB_BASE_URL for this channel (e.g. https://esi-test.vercel.app or https://esi-main.vercel.app). See new/desktop/docs/WEB_BASE_URL.md"
+    "[write-web-default] Refusing to bake a default URL: set ESI_WEB_BASE_URL for this channel (e.g. https://esi-test.vercel.app or https://tryesi.com). See new/desktop/docs/WEB_BASE_URL.md"
   );
   process.exit(1);
 } else {
