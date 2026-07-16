@@ -1,5 +1,13 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, writeFileSync, utimesSync, rmSync, existsSync, readFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  writeFileSync,
+  utimesSync,
+  rmSync,
+  existsSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
@@ -113,6 +121,8 @@ describe("GOS local history (.gos owns history; status is cheap)", () => {
     writeFileSync(file, "same");
     const now = Date.now() / 1000;
     utimesSync(file, now - 100, now - 100);
+    // Use the filesystem's actual mtime (Windows resolution can differ from requested).
+    const indexedMtime = Math.floor(statSync(file).mtimeMs);
     const row = local.classifyWorktreeEntry(
       {
         sheetKey: "a.bin",
@@ -121,13 +131,13 @@ describe("GOS local history (.gos owns history; status is cheap)", () => {
           tip_moment_id: "m1",
           tip_file_blob_hash: "b".repeat(64),
           size: 4,
-          mtime_ms: Math.floor((now - 100) * 1000),
+          mtime_ms: indexedMtime,
         },
       },
       { verifyHash: false }
     );
-    // bump mtime
-    utimesSync(file, now, now);
+    // bump mtime clearly past FS granularity
+    utimesSync(file, now + 10, now + 10);
     const dirty = local.classifyWorktreeEntry(
       {
         sheetKey: "a.bin",
@@ -136,7 +146,7 @@ describe("GOS local history (.gos owns history; status is cheap)", () => {
           tip_moment_id: "m1",
           tip_file_blob_hash: "b".repeat(64),
           size: 4,
-          mtime_ms: Math.floor((now - 100) * 1000),
+          mtime_ms: indexedMtime,
         },
       },
       { verifyHash: false }
