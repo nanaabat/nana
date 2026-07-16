@@ -71,6 +71,58 @@ export function assertBillingEnvForCheckout(): BillingEnvGuardResult {
   return { ok: true, mode: secretMode };
 }
 
+/** Preferred GOS monthly Price ID; falls back to beta monthly during transition. */
+export function resolveGosMonthlyPriceId(): string {
+  return (
+    env.STRIPE_PRICE_GOS_MONTHLY?.trim() ||
+    env.STRIPE_PRICE_BETA_MONTHLY?.trim() ||
+    ""
+  );
+}
+
+/**
+ * Public GOS Core checkout: same key rules as beta checkout.
+ * Accepts STRIPE_PRICE_GOS_MONTHLY or beta monthly fallback.
+ */
+export function assertBillingEnvForGosCheckout(): BillingEnvGuardResult {
+  const secret = env.STRIPE_SECRET_KEY?.trim() ?? "";
+  const publishable = env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() ?? "";
+  const price = resolveGosMonthlyPriceId();
+
+  if (!secret || !publishable || !price) {
+    return {
+      ok: false,
+      code: "stripe_gos_not_configured",
+      message: "GOS monthly billing is not configured yet",
+    };
+  }
+
+  const secretMode = stripeKeyMode(secret);
+  const pubMode = stripeKeyMode(publishable);
+  if (secretMode === "unknown" || pubMode === "unknown") {
+    return {
+      ok: false,
+      code: "stripe_key_invalid",
+      message: "Billing keys are invalid",
+    };
+  }
+  if (secretMode !== pubMode) {
+    return {
+      ok: false,
+      code: "stripe_mode_mismatch",
+      message: "Billing is misconfigured (key mode mismatch)",
+    };
+  }
+  if (isProductionBillingHost() && secretMode !== "live") {
+    return {
+      ok: false,
+      code: "stripe_test_keys_on_production",
+      message: "Production billing requires live Stripe keys",
+    };
+  }
+  return { ok: true, mode: secretMode };
+}
+
 export function isMissingStripeCustomerError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
   const e = err as { code?: string; message?: string };

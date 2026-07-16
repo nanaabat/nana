@@ -17,7 +17,10 @@ import {
   type PricingColumnId,
   type PricingTierId,
 } from "@/lib/pricing/tiers";
-import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
+import {
+  buildWaitlistPath,
+  CONTACT_SALES_GOS_PATH,
+} from "@/lib/pricing/waitlist-content";
 import type { SubscriptionSummary } from "@/types/billing";
 
 type BillingPlanGridProps = {
@@ -42,85 +45,30 @@ function CheckIcon() {
 }
 
 const COLUMN_BLURBS: Record<PricingColumnId, string> = {
-  free: "Public presence: portfolio, browse, and message. No card required.",
-  individual: "Your private time machine: timeline, desk, Echo, return to saved moments.",
-  teams: "Shared vaults and centralized billing when the studio is ready.",
-  enterprise: "Custom deployment, dedicated support, and security review.",
+  free: "Looking is free: account and /explore. Acting is paid.",
+  individual: "Public Beta Test with GOS, then Pro and up for more vaults and collab.",
+  teams: "More collaboration and private vaults when the studio is ready.",
+  enterprise: "Custom GOS deployment, dedicated support, and security review.",
 };
 
 /** Lounge-style rail hints short channel descriptions under each plan tab. */
 const COLUMN_RAIL_HINTS: Record<PricingColumnId, string> = {
-  free: "Public Chronicle",
-  individual: "Private timeline",
+  free: "Look only",
+  individual: "GOS beta test",
   teams: "Studio seats",
-  enterprise: "Custom deploy",
+  enterprise: "Custom GOS",
 };
 
 const TIER_BLURBS: Partial<Record<PricingTierId, string>> = {
-  free: "Share work, browse designers, message. No card.",
-  pro: "Full time machine: Chronicle, desk, Echo, restore.",
+  free: "Account + /explore. Looking is free.",
+  "beta-test": "Public Beta Test: GOS included, pay monthly, no invite.",
+  pro: "More private vaults & collab. Waitlist.",
   "pro-plus": "Higher limits & early connectors. Waitlist.",
   plus: "Expanded collaboration. Waitlist.",
+  "teams-core": "Studio GOS, more collab & private vaults. Waitlist.",
   "teams-standard": "Shared vaults & team billing. Waitlist.",
   "teams-premium": "SSO, admin, priority. Waitlist.",
-  enterprise: "Deployment, DPA, dedicated support. Waitlist.",
-};
-
-const TIER_DETAILS: Partial<Record<PricingTierId, readonly string[]>> = {
-  free: [
-    "Public profile & portfolio on Esi",
-    "Browse other designers' work",
-    "View project contents shared publicly",
-    "Message people on Esi",
-    "Desktop app download available",
-    "No credit card required",
-  ],
-  pro: [
-    "Web workspace & full version timeline",
-    "Desktop app: pair a project folder",
-    "Meaningful saves captured on the timeline",
-    "Restore any moment on the timeline",
-    "Echo for Rhino: design history in Rhino 7/8",
-    "Branch, compare & merge workflows",
-    "Private vaults (not public by default)",
-    "Invite code required during beta",
-  ],
-  "pro-plus": [
-    "Everything in Pro",
-    "Higher vault storage & retention",
-    "Priority sync & export queues",
-    "Early access to new connectors",
-    "Details finalize as beta expands",
-  ],
-  plus: [
-    "Everything in Pro",
-    "Expanded collaboration seats",
-    "Shared vault workflows",
-    "Studio-ready handoff tools",
-    "Details finalize as beta expands",
-  ],
-  "teams-standard": [
-    "Everything in Individual Pro",
-    "Centralized team billing",
-    "Shared team vaults",
-    "Role-based access controls",
-    "Channel-style studio coordination",
-    "Details coming soon. Join the waitlist",
-  ],
-  "teams-premium": [
-    "Everything in Teams Standard",
-    "SSO / SAML (planned)",
-    "Admin controls & audit trail (planned)",
-    "Priority support lane",
-    "Details coming soon. Join the waitlist",
-  ],
-  enterprise: [
-    "Everything in Teams",
-    "Custom deployment options",
-    "Dedicated support contact",
-    "Security review & DPA discussion",
-    "Volume licensing conversation",
-  ],
+  enterprise: "Custom GOS. Contact sales.",
 };
 
 export function BillingPlanGrid({
@@ -139,8 +87,8 @@ export function BillingPlanGrid({
   );
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
     free: "free",
-    individual: "pro",
-    teams: "teams-standard",
+    individual: "beta-test",
+    teams: "teams-core",
     enterprise: "enterprise",
   });
 
@@ -154,11 +102,11 @@ export function BillingPlanGrid({
   const column = pricingColumns.find((c) => c.id === columnId)!;
   const tierId = selected[columnId];
   const tier = pricingTiers[tierId];
-  const features = TIER_DETAILS[tierId] ?? tier.features;
+  const features = tier.features;
   const subline = tierPriceSubline(tier, billingCycle);
   const tierBlurb = TIER_BLURBS[tierId] ?? COLUMN_BLURBS[columnId];
   const isCurrentFree = !proActive && columnId === "free";
-  const isActivePro = proActive && columnId === "individual" && tierId === "pro";
+  const isActiveBeta = proActive && columnId === "individual" && tierId === "beta-test";
   const cycleLabel = billingCycle === "yearly" ? "Yearly (2 months free)" : "Monthly";
 
   const goToCheckout = useCallback(() => {
@@ -176,22 +124,26 @@ export function BillingPlanGrid({
       return { href: "/dashboard", label: "Open portfolio", primary: false };
     }
 
-    if (columnId === "individual" && tierId === "pro") {
+    if (columnId === "individual" && tierId === "beta-test") {
       if (proActive) return null;
       const path =
-        checkoutPathForTier("pro", billingCycle) ??
+        checkoutPathForTier("beta-test", billingCycle) ??
         buildCheckoutPath({
           cycle: billingCycle,
           invite: initialInviteCode.trim() || undefined,
         });
-      return { href: path, label: "Get Pro", primary: true };
+      return { href: path, label: "Join beta test", primary: true };
+    }
+
+    if (columnId === "enterprise") {
+      return { href: CONTACT_SALES_GOS_PATH, label: "Contact sales for GOS", primary: false };
     }
 
     if (tier.status === "coming_soon" || !tier.checkout) {
-      return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
+      return { href: buildWaitlistPath(tierId), label: "Join the waitlist", primary: false };
     }
 
-    return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
+    return { href: buildWaitlistPath(tierId), label: "Join the waitlist", primary: false };
   }, [billingCycle, columnId, initialInviteCode, proActive, tier, tierId]);
 
   return (
@@ -276,7 +228,9 @@ export function BillingPlanGrid({
                         <span className="esi-billing-panel__rail-title">{col.title}</span>
                         <span className="esi-billing-panel__rail-hint">{COLUMN_RAIL_HINTS[col.id]}</span>
                       </span>
-                      <span className="esi-billing-panel__rail-badge">Soon</span>
+                      <span className="esi-billing-panel__rail-badge">
+                        {col.id === "enterprise" ? "Sales" : "Soon"}
+                      </span>
                     </button>
                   </li>
                 );
@@ -315,7 +269,9 @@ export function BillingPlanGrid({
                     <span className="esi-billing-panel__tab-label">{opt.label}</span>
                     <span className="esi-billing-panel__tab-meta">
                       {optTier.status === "coming_soon"
-                        ? "Waitlist"
+                        ? columnId === "enterprise"
+                          ? "Sales"
+                          : "Waitlist"
                         : optTier.checkout
                           ? "Beta"
                           : "Open"}
@@ -358,13 +314,15 @@ export function BillingPlanGrid({
               <p className="esi-billing-panel__row-value">
                 {isCurrentFree
                   ? "Current plan"
-                  : isActivePro
+                  : isActiveBeta
                     ? activating
                       ? "Activating"
                       : "Active on this account"
-                    : tier.status === "coming_soon"
-                      ? "Waitlist: seats open in order"
-                      : "Available with invite"}
+                    : columnId === "enterprise"
+                      ? "Talk to sales for GOS"
+                      : tier.status === "coming_soon"
+                        ? "Waitlist: seats open in order"
+                        : "Available: pay monthly, no invite"}
               </p>
             </div>
 
@@ -373,16 +331,18 @@ export function BillingPlanGrid({
                 <h3>Access</h3>
                 <p>
                   {isCurrentFree
-                    ? "You are on Free. Upgrade Individual → Pro when you have an invite."
-                    : isActivePro
-                      ? "Pro is live on this account. Manage Stripe or open Studio."
-                      : tier.status === "coming_soon"
-                        ? "This tier is on the waitlist. Seats open as capacity allows."
-                        : "Checkout confirms the final amount with tax."}
+                    ? "You are on Free Plan. Upgrade to Individual Beta Test for GOS (pay monthly, no invite)."
+                    : isActiveBeta
+                      ? "Beta Test is live on this account. Manage Stripe or open Studio."
+                      : columnId === "enterprise"
+                        ? "Enterprise GOS is a sales conversation for custom deployment."
+                        : tier.status === "coming_soon"
+                          ? "This tier is on the waitlist. Seats open as capacity allows."
+                          : "Checkout confirms the final amount with tax. No invite code for GOS."}
                 </p>
               </div>
               <div className="esi-billing-panel__actions">
-                {isActivePro ? (
+                {isActiveBeta ? (
                   <ProPlanActiveFoot
                     subscription={subscription}
                     checkoutSuccess={checkoutSuccess}
@@ -394,7 +354,7 @@ export function BillingPlanGrid({
                     {resolveCta.label}
                   </span>
                 ) : resolveCta && "href" in resolveCta && resolveCta.href ? (
-                  columnId === "individual" && tierId === "pro" && !proActive ? (
+                  columnId === "individual" && tierId === "beta-test" && !proActive ? (
                     <button
                       type="button"
                       className="esi-billing-panel__cta esi-billing-panel__cta--primary"

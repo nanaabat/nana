@@ -1432,6 +1432,133 @@ async function uploadCasBlobViaPresigned(primaryFile, primaryHash, projectId) {
   return { ok: true, skipped: false };
 }
 
+/**
+ * GOS Seal: store the composer primary CAD sheet as content-addressed pieces.
+ * Separate from Chronicle commit (↑). Requires monthly GOS sub (no beta code).
+ */
+async function handleGosSeal() {
+  const el = $("commitStatus");
+  if (!window.EsiGos?.sealSheet) {
+    if (el) el.textContent = "GOS client not loaded.";
+    return;
+  }
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to use GOS Seal.";
+    return;
+  }
+  if (!state.projectId) {
+    if (el) el.textContent = "Select a vault first.";
+    return;
+  }
+  const { primaryFile } = getIntentFilesForActiveTab();
+  if (!primaryFile) {
+    if (el) el.textContent = "Attach a primary CAD file, then GOS Seal.";
+    return;
+  }
+  const label =
+    String(getComposerTextarea()?.value || "").trim() ||
+    `Seal ${primaryFile.name || "sheet"}`;
+  const sheetKey =
+    relativePathForCommittedFile(primaryFile) ||
+    String(primaryFile.name || "sheet.bin").replace(/\\/g, "/");
+
+  if (el) el.textContent = "GOS Seal: hashing and uploading pieces…";
+  appendCommitActivityLine(`GOS Seal started: ${sheetKey}`);
+  try {
+    const buf = await primaryFile.arrayBuffer();
+    const result = await window.EsiGos.sealSheet({
+      apiJson,
+      vaultId: state.projectId,
+      bytes: buf,
+      filename: primaryFile.name || "sheet.bin",
+      sheetKey,
+      label,
+    });
+    const msg = `GOS Sealed ${sheetKey} (uploaded ${result.uploaded_bytes} B, reused ${result.reused_bytes} B) · moment ${String(result.moment_id || "").slice(0, 8)}`;
+    if (el) el.textContent = msg;
+    appendCommitActivityLine(msg);
+  } catch (e) {
+    const err = e?.message || String(e);
+    if (el) el.textContent = `GOS Seal failed: ${err}`;
+    appendCommitActivityLine(`GOS Seal failed: ${err}`);
+  }
+}
+
+function uint8ToBase64(u8) {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+/**
+ * GOS Pull: materialize exact sealed sheet into the linked vault folder.
+ */
+async function handleGosPull() {
+  const el = $("commitStatus");
+  if (!window.EsiGos?.pullSheet) {
+    if (el) el.textContent = "GOS client not loaded.";
+    return;
+  }
+  if (!state.token) {
+    if (el) el.textContent = "Sign in to use GOS Pull.";
+    return;
+  }
+  if (!state.projectId) {
+    if (el) el.textContent = "Select a vault first.";
+    return;
+  }
+  const folderPath = getVaultLinkedPath(state.projectId);
+  if (!folderPath) {
+    if (el) el.textContent = "Link a local folder to this vault, then GOS Pull.";
+    return;
+  }
+
+  const { primaryFile } = getIntentFilesForActiveTab();
+  const suggested =
+    (primaryFile && (relativePathForCommittedFile(primaryFile) || primaryFile.name)) ||
+    "";
+  const sheetKey = String(
+    window.prompt("GOS Pull: sheet key (path in vault)", suggested || "model.3dm") || ""
+  )
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "");
+  if (!sheetKey) {
+    if (el) el.textContent = "GOS Pull canceled.";
+    return;
+  }
+
+  if (el) el.textContent = `GOS Pull: materializing ${sheetKey}…`;
+  appendCommitActivityLine(`GOS Pull started: ${sheetKey}`);
+  try {
+    const pulled = await window.EsiGos.pullSheet({
+      apiJson,
+      vaultId: state.projectId,
+      sheetKey,
+    });
+    const outRel = sheetKey;
+    const write = await window.esiDesktopApi.writeBinaryFileInFolder({
+      folderPath,
+      relativePath: outRel,
+      base64: uint8ToBase64(pulled.bytes),
+      overwrite: true,
+    });
+    if (!write?.ok) {
+      throw new Error(write?.error || write?.message || "write_failed");
+    }
+    const msg = `GOS Pull ok → ${outRel} (${pulled.bytes.byteLength} B, moment ${String(pulled.moment_id || "").slice(0, 8)})`;
+    if (el) el.textContent = msg;
+    appendCommitActivityLine(msg);
+  } catch (e) {
+    const err = e?.message || String(e);
+    if (el) el.textContent = `GOS Pull failed: ${err}`;
+    appendCommitActivityLine(`GOS Pull failed: ${err}`);
+  }
+}
+
 async function resolvePrimaryCommitTransport(primaryFile, primaryHash) {
   const size = Number(primaryFile?.size || 0);
   if (!primaryFile || !primaryHash || size <= COMMIT_INLINE_UPLOAD_MAX_BYTES) {
@@ -10627,6 +10754,14 @@ function dispatchAppMenuAction(action, el) {
       closeAllAppMenus();
       handleCreateCommit();
       break;
+    case "gos-seal":
+      closeAllAppMenus();
+      void handleGosSeal();
+      break;
+    case "gos-pull":
+      closeAllAppMenus();
+      void handleGosPull();
+      break;
     case "commit-lane":
       closeAllAppMenus();
       if (el?.dataset?.lane) setActiveLane(el.dataset.lane);
@@ -13332,6 +13467,8 @@ function bindUi() {
   $("btnRefreshVersion")?.addEventListener("click", refreshDesktopInfo);
   $("btnClaimPairing").addEventListener("click", handleClaimPairing);
   $("btnCreateCommit").addEventListener("click", () => void handleComposerPrimaryAction());
+  $("btnGosSeal")?.addEventListener("click", () => void handleGosSeal());
+  $("btnGosPull")?.addEventListener("click", () => void handleGosPull());
   $("btnSignOut").addEventListener("click", resetToSignIn);
   $("btnImportCancel")?.addEventListener("click", closeImportModal);
   $("btnImportRescan")?.addEventListener("click", () => void runImportFolderScanAndStage());

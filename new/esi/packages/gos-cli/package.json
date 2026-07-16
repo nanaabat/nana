@@ -1,0 +1,17 @@
+{
+  "name": "gos-cli",
+  "version": "0.1.0",
+  "description": "GOS client: Seal / pull CAD sheets via Esi Geometry Object Store",
+  "license": "UNLICENSED",
+  "private": true,
+  "bin": {
+    "gos": "bin/gos.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ]
+}

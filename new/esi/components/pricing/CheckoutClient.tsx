@@ -13,7 +13,6 @@ import {
   yearlyEffectiveMonthly,
   type BillingCycle,
 } from "@/lib/pricing/tiers";
-import { betaProgramCopy, buildBetaProgramPath } from "@/lib/pricing/beta-program";
 import { EsiLogoMark } from "@/components/brand/EsiLogo";
 import { EsiHomeLink } from "@/components/brand/EsiHomeLink";
 import { CheckoutPaymentForm } from "@/components/pricing/CheckoutPaymentForm";
@@ -43,9 +42,9 @@ export function CheckoutClient({
   upgradeRequired = false,
 }: CheckoutClientProps) {
   const router = useRouter();
-  const tier = pricingTiers.pro;
+  const tier = pricingTiers["beta-test"];
   const [billingCycle, setBillingCycle] = useState<BillingCycle>(initialCycle);
-  const [step, setStep] = useState<CheckoutStep>(initialInviteCode.trim() ? "payment" : "invite");
+  const [step, setStep] = useState<CheckoutStep>("payment");
   const [inviteCode, setInviteCode] = useState(initialInviteCode.trim().toUpperCase());
   const [complimentary, setComplimentary] = useState(false);
   const [valid, setValid] = useState<boolean | null>(initialInviteCode.trim() ? null : null);
@@ -153,8 +152,8 @@ export function CheckoutClient({
   }
 
   function continueFromInvite() {
-    if (!inviteCode.trim() || valid !== true) {
-      setError("Enter a valid invite code to continue");
+    if (inviteCode.trim() && valid !== true) {
+      setError("Enter a valid invite code, or clear the field to continue without one");
       return;
     }
     setError(null);
@@ -163,8 +162,8 @@ export function CheckoutClient({
   }
 
   async function pay() {
-    if (!inviteCode.trim() || valid !== true) {
-      setError("A valid invite code is required");
+    if (inviteCode.trim() && valid !== true) {
+      setError("Enter a valid invite code, or clear the field to continue without one");
       setStep("invite");
       return;
     }
@@ -195,7 +194,7 @@ export function CheckoutClient({
       }).catch(() => undefined);
 
       const result = await startProCheckout({
-        inviteCode: inviteCode.trim(),
+        inviteCode: inviteCode.trim() || undefined,
         billingCycle,
       });
       if (!result.ok) {
@@ -271,7 +270,7 @@ export function CheckoutClient({
               <span className="esi-checkout-split__product-price">${formatUsd(subtotal)}</span>
             </div>
             <p className="esi-checkout-split__product-desc">
-              Studio workspace, desktop pairing, and Echo in Rhino.
+              Public Beta Test with GOS included. Seal, store, and restore CAD sheets. No invite code required.
             </p>
             <p className="esi-checkout-split__product-meta">
               {billingCycle === "yearly" ? priceSub ?? "Billed annually" : "Billed monthly"}
@@ -326,7 +325,7 @@ export function CheckoutClient({
         <div className="esi-checkout-split__payment-inner">
           {upgradeRequired ? (
             <p className="esi-checkout-split__notice">
-              Pro is required for Studio and Rhino connect. Complete checkout below.
+              Beta Test with GOS is required for paid workspace actions. Complete checkout below.
             </p>
           ) : null}
 
@@ -336,9 +335,9 @@ export function CheckoutClient({
 
           {step === "invite" ? (
             <>
-              <p className="esi-checkout-split__section-label">Invite code</p>
+              <p className="esi-checkout-split__section-label">Invite code (optional)</p>
               <label className="esi-checkout-split__field esi-checkout-split__field--plain">
-                <span className="sr-only">Invite code</span>
+                <span className="sr-only">Invite code (optional)</span>
                 <input
                   type="text"
                   value={inviteCode}
@@ -354,17 +353,16 @@ export function CheckoutClient({
                 <p className="esi-checkout-split__hint">Checking code…</p>
               ) : valid === false ? (
                 <p className="esi-checkout-split__hint">{inviteCodeErrorMessage(invalidReason)}</p>
-              ) : null}
-
-              <p className="esi-checkout-split__beta-apply">
-                {betaProgramCopy.noCodeLabel}{" "}
-                <Link href={buildBetaProgramPath()}>{betaProgramCopy.noCodeApplyCta} →</Link>
-              </p>
+              ) : (
+                <p className="esi-checkout-split__hint">
+                  Leave blank for public Beta Test / GOS. Pay monthly with no invite.
+                </p>
+              )}
 
               <button
                 type="button"
                 className="esi-checkout-split__submit"
-                disabled={!inviteCode.trim() || valid !== true || validating}
+                disabled={Boolean(inviteCode.trim()) && (valid !== true || validating)}
                 onClick={continueFromInvite}
               >
                 Continue
@@ -372,13 +370,15 @@ export function CheckoutClient({
             </>
           ) : (
             <>
-              <p className="esi-checkout-split__section-label">Invite code</p>
+              <p className="esi-checkout-split__section-label">Access</p>
               <div className="esi-checkout-split__method-card">
                 <div className="esi-checkout-split__method-row">
                   <span className="esi-checkout-split__method-radio" aria-hidden />
-                  <span className="esi-checkout-split__method-name">{inviteCode}</span>
+                  <span className="esi-checkout-split__method-name">
+                    {inviteCode.trim() ? inviteCode : "Public Beta Test (no invite)"}
+                  </span>
                   <button type="button" className="esi-checkout-split__link-btn" onClick={() => setStep("invite")}>
-                    Change
+                    {inviteCode.trim() ? "Change" : "Add code"}
                   </button>
                 </div>
               </div>

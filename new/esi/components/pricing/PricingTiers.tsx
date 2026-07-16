@@ -16,8 +16,10 @@ import {
   type PricingColumnId,
   type PricingTierId,
 } from "@/lib/pricing/tiers";
-import { buildBetaProgramPath } from "@/lib/pricing/beta-program";
-import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
+import {
+  buildWaitlistPath,
+  CONTACT_SALES_GOS_PATH,
+} from "@/lib/pricing/waitlist-content";
 import type { SubscriptionSummary } from "@/types/billing";
 
 function CheckIcon() {
@@ -55,13 +57,13 @@ function ctaLabel(
 ): string {
   if (variant === "choose") {
     if (columnId === "free") return "Continue free";
-    if (tier.checkout) return "Continue with Pro";
+    if (tier.checkout) return "Continue with Beta Test";
   }
   if (columnId === "free") return "Get started";
-  if (tier.checkout) return "Join beta program";
-  if (columnId === "teams") return "Join waitlist";
-  if (columnId === "enterprise") return "Join waitlist";
-  return "Join waitlist";
+  if (tier.checkout) return "Join beta test";
+  if (columnId === "enterprise") return "Contact sales for GOS";
+  if (columnId === "teams") return "Join the waitlist";
+  return "Join the waitlist";
 }
 
 export function PricingTiers({
@@ -76,8 +78,8 @@ export function PricingTiers({
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
     free: "free",
-    individual: "pro",
-    teams: "teams-standard",
+    individual: "beta-test",
+    teams: "teams-core",
     enterprise: "enterprise",
   });
 
@@ -94,17 +96,21 @@ export function PricingTiers({
           return { href: "/dashboard", label: "Open portfolio", primary: false };
         }
 
-        if (columnId === "individual" && tierId === "pro") {
+        if (columnId === "individual" && tierId === "beta-test") {
           if (billing.proActive) {
             return null;
           }
           const path =
-            checkoutPathForTier("pro", billingCycle) ??
+            checkoutPathForTier("beta-test", billingCycle) ??
             buildCheckoutPath({
               cycle: billingCycle,
               invite: billing.initialInviteCode?.trim() || undefined,
             });
-          return { href: path, label: "Get Pro", primary: true };
+          return { href: path, label: "Join beta test", primary: true };
+        }
+
+        if (columnId === "enterprise") {
+          return { href: CONTACT_SALES_GOS_PATH, label: "Contact sales for GOS", primary: false };
         }
       }
 
@@ -116,19 +122,20 @@ export function PricingTiers({
             primary: true,
           };
         }
+        if (columnId === "enterprise") {
+          return { href: CONTACT_SALES_GOS_PATH, label: "Contact sales for GOS", primary: false };
+        }
         if (tier.status === "coming_soon") {
-          return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
+          return { href: buildWaitlistPath(tierId), label: "Join the waitlist", primary: false };
         }
         if (tier.checkout) {
-          // Paid path: beta options, then workspace picker (welcome if still needed).
-          const afterBeta = needsOnboarding ? "/welcome?next=/workspace" : "/workspace";
           return {
-            href: buildBetaProgramPath(afterBeta),
+            href: checkoutPathForTier("beta-test", billingCycle) ?? buildCheckoutPath({ cycle: billingCycle }),
             label,
             primary: true,
           };
         }
-        return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
+        return { href: buildWaitlistPath(tierId), label: "Join the waitlist", primary: false };
       }
 
       if (columnId === "free") {
@@ -137,27 +144,26 @@ export function PricingTiers({
           : { href: "/begin", label, primary: true };
       }
 
+      if (columnId === "enterprise") {
+        return { href: CONTACT_SALES_GOS_PATH, label: "Contact sales for GOS", primary: false };
+      }
+
       if (tier.status === "coming_soon") {
         return { href: buildWaitlistPath(tierId), label, primary: false };
       }
 
       if (tier.checkout) {
-        return { href: buildBetaProgramPath(), label, primary: true };
+        return {
+          href: checkoutPathForTier("beta-test", billingCycle) ?? buildCheckoutPath({ cycle: billingCycle }),
+          label,
+          primary: true,
+        };
       }
 
       return { href: buildWaitlistPath(tierId), label, primary: false };
     },
     [billing, billingCycle, isBilling, isChoose, isLoggedIn, needsOnboarding, variant],
   );
-
-  const goToBetaProgram = useCallback(() => {
-    if (isChoose) {
-      const afterBeta = needsOnboarding ? "/welcome?next=/workspace" : "/workspace";
-      router.push(buildBetaProgramPath(afterBeta));
-      return;
-    }
-    router.push(buildBetaProgramPath());
-  }, [isChoose, needsOnboarding, router]);
 
   const goToCheckout = useCallback(() => {
     router.push(
@@ -174,6 +180,10 @@ export function PricingTiers({
     },
     [router],
   );
+
+  const goToContactSales = useCallback(() => {
+    router.push(CONTACT_SALES_GOS_PATH);
+  }, [router]);
 
   return (
     <>
@@ -215,20 +225,20 @@ export function PricingTiers({
           const cta = resolveCta(column.id, tierId);
           const isPrimary = cta != null && "primary" in cta && cta.primary;
           const isCurrentFree = isBilling && billing && !billing.proActive && column.id === "free";
-          const isActivePro =
+          const isActiveBeta =
             isBilling &&
             billing &&
             billing.proActive &&
             column.id === "individual" &&
-            tierId === "pro";
+            tierId === "beta-test";
           const subline = tierPriceSubline(tier, billingCycle);
 
           return (
             <article
               key={column.id}
-              className={`esi-pricing__card${isPrimary || isActivePro ? " esi-pricing__card--featured" : ""}${
+              className={`esi-pricing__card${isPrimary || isActiveBeta ? " esi-pricing__card--featured" : ""}${
                 isCurrentFree ? " esi-pricing__card--current" : ""
-              }${isActivePro ? " esi-pricing__card--active" : ""}`}
+              }${isActiveBeta ? " esi-pricing__card--active" : ""}`}
               role="listitem"
             >
               <div className="esi-pricing__card-body">
@@ -238,7 +248,7 @@ export function PricingTiers({
                     {isCurrentFree ? (
                       <span className="esi-pricing__plan-badge">Current plan</span>
                     ) : null}
-                    {isActivePro ? (
+                    {isActiveBeta ? (
                       <span className="esi-pricing__plan-badge esi-pricing__plan-badge--active">
                         {billing?.activating ? "Activating" : "Active"}
                       </span>
@@ -258,7 +268,7 @@ export function PricingTiers({
                         aria-selected={tierId === opt.id}
                         className={`esi-pricing__tab${tierId === opt.id ? " is-active" : ""}`}
                         onClick={() => {
-                          if (column.id === "individual" && opt.id === "pro") {
+                          if (column.id === "individual" && opt.id === "beta-test") {
                             if (isBilling && billing?.proActive) {
                               setSelected((s) => ({ ...s, [column.id]: opt.id }));
                               return;
@@ -267,7 +277,11 @@ export function PricingTiers({
                               goToCheckout();
                               return;
                             }
-                            goToBetaProgram();
+                            goToCheckout();
+                            return;
+                          }
+                          if (column.id === "enterprise") {
+                            goToContactSales();
                             return;
                           }
                           const optTier = pricingTiers[opt.id];
@@ -301,7 +315,7 @@ export function PricingTiers({
               </div>
 
               <div className="esi-pricing__card-foot">
-                {isActivePro && billing ? (
+                {isActiveBeta && billing ? (
                   <ProPlanActiveFoot
                     subscription={billing.subscription}
                     checkoutSuccess={billing.checkoutSuccess}
@@ -313,19 +327,13 @@ export function PricingTiers({
                   </span>
                 ) : cta && "href" in cta && cta.href ? (
                   tier.checkout && !isBilling && !isChoose ? (
-                    <>
-                      <button
-                        type="button"
-                        className={`esi-pricing__cta${isPrimary ? " esi-pricing__cta--primary" : ""}`}
-                        onClick={goToBetaProgram}
-                      >
-                        {cta.label}
-                      </button>
-                      <p className="esi-pricing__beta-code-note">
-                        Have an invite code?{" "}
-                        <Link href={buildCheckoutPath({ cycle: billingCycle })}>Checkout →</Link>
-                      </p>
-                    </>
+                    <button
+                      type="button"
+                      className={`esi-pricing__cta${isPrimary ? " esi-pricing__cta--primary" : ""}`}
+                      onClick={goToCheckout}
+                    >
+                      {cta.label}
+                    </button>
                   ) : (
                     <Link
                       href={cta.href}

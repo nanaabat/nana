@@ -1,14 +1,16 @@
 /**
  * Esi pricing tiers Cursor-style layout.
- * Only `pro` (Beta stage) has live Stripe checkout; others are waitlist.
+ * Only `beta-test` (public Beta Test / GOS) has live Stripe checkout; others are waitlist or sales.
  */
 import { BETA_PRICE_FOOTNOTE, BETA_PRICE_USD } from "@/types/billing";
 
 export type PricingTierId =
   | "free"
+  | "beta-test"
   | "pro"
   | "pro-plus"
   | "plus"
+  | "teams-core"
   | "teams-standard"
   | "teams-premium"
   | "enterprise";
@@ -30,7 +32,7 @@ export type PricingTierOption = {
   /** Per-user suffix for Teams tiers. */
   perUser?: boolean;
   status: "available" | "coming_soon";
-  /** Live Stripe checkout only Pro (beta). */
+  /** Live Stripe checkout only Beta Test (public GOS path). */
   checkout?: boolean;
   includesLabel?: string;
   features: readonly string[];
@@ -89,40 +91,42 @@ export function tierPriceSubline(tier: PricingTierOption, cycle: BillingCycle): 
 export const pricingColumns: readonly PricingColumn[] = [
   {
     id: "free",
-    title: "Free",
+    title: "Free Plan",
     defaultOptionId: "free",
     cta: {
-      available: "Sign in",
-      comingSoon: "Join waitlist",
+      available: "Get started",
+      comingSoon: "Join the waitlist",
       free: "Get started",
     },
   },
   {
     id: "individual",
     title: "Individual",
-    defaultOptionId: "pro",
+    defaultOptionId: "beta-test",
     options: [
+      { id: "beta-test", label: "Beta Test" },
       { id: "pro", label: "Pro" },
       { id: "pro-plus", label: "Pro+" },
       { id: "plus", label: "Plus" },
     ],
     cta: {
-      available: "Get Pro",
-      comingSoon: "Join waitlist",
+      available: "Join beta test",
+      comingSoon: "Join the waitlist",
       free: "Get started",
     },
   },
   {
     id: "teams",
     title: "Teams",
-    defaultOptionId: "teams-standard",
+    defaultOptionId: "teams-core",
     options: [
+      { id: "teams-core", label: "Core" },
       { id: "teams-standard", label: "Standard" },
       { id: "teams-premium", label: "Premium" },
     ],
     cta: {
-      available: "Get Teams",
-      comingSoon: "Join waitlist",
+      available: "Join the waitlist",
+      comingSoon: "Join the waitlist",
       free: "Get started",
     },
   },
@@ -131,8 +135,8 @@ export const pricingColumns: readonly PricingColumn[] = [
     title: "Enterprise",
     defaultOptionId: "enterprise",
     cta: {
-      available: "Join waitlist",
-      comingSoon: "Join waitlist",
+      available: "Contact sales for GOS",
+      comingSoon: "Contact sales for GOS",
       free: "Get started",
     },
   },
@@ -141,34 +145,47 @@ export const pricingColumns: readonly PricingColumn[] = [
 export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
   free: {
     id: "free",
-    label: "Free",
+    label: "Free Plan",
     priceLabel: "Free",
     status: "available",
     features: [
-      "Public profile & portfolio",
-      "Browse other designers' work",
-      "View project contents shared publicly",
-      "Message people on Esi",
-      "Desktop app download available",
+      "Create an account",
+      "Browse public work on /explore",
+      "Public profile",
+      "Desktop app download",
+      "Looking is free; acting is paid",
       "No credit card required",
+    ],
+  },
+  "beta-test": {
+    id: "beta-test",
+    label: "Beta Test",
+    monthlyUsd: BETA_PRICE_USD,
+    status: "available",
+    checkout: true,
+    includesLabel: "Everything in Free Plan, plus:",
+    features: [
+      "GOS included (Seal, store, restore CAD sheets)",
+      "No invite code required",
+      "Private vaults for your own work",
+      "Web workspace & version timeline",
+      "Desktop app: pair a project folder",
+      "Pay monthly to join the public beta test",
     ],
   },
   pro: {
     id: "pro",
     label: "Pro",
-    monthlyUsd: BETA_PRICE_USD,
-    status: "available",
-    checkout: true,
-    includesLabel: "Everything in Free, plus:",
+    monthlyUsd: 30,
+    status: "coming_soon",
+    includesLabel: "Everything in Beta Test, plus:",
     features: [
-      "Web workspace & version timeline",
-      "Desktop app: pair a project folder",
-      "Meaningful saves captured on the timeline",
-      "Restore any moment on the timeline",
+      "More private vaults",
+      "More collaboration seats",
       "Echo for Rhino: design history in Rhino 7/8",
       "Branch, compare & merge workflows",
-      "Private vaults (not public by default)",
-      "Invite code required during beta",
+      "Higher vault storage & retention",
+      "Details finalize as beta expands",
     ],
   },
   "pro-plus": {
@@ -179,6 +196,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     includesLabel: "Everything in Pro, plus:",
     features: [
       "Higher vault storage & retention",
+      "More private vaults",
       "Priority sync & export queues",
       "Early access to new connectors",
       "Details finalize as beta expands",
@@ -192,9 +210,24 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     includesLabel: "Everything in Pro, plus:",
     features: [
       "Expanded collaboration seats",
-      "Shared vault workflows",
+      "More private vaults & shared vault workflows",
       "Studio-ready handoff tools",
       "Details finalize as beta expands",
+    ],
+  },
+  "teams-core": {
+    id: "teams-core",
+    label: "Core",
+    monthlyUsd: 40,
+    perUser: true,
+    status: "coming_soon",
+    includesLabel: "Everything in Individual, plus:",
+    features: [
+      "GOS for the studio",
+      "More collaboration seats",
+      "More private team vaults",
+      "Centralized team billing",
+      "Details coming soon. Join the waitlist",
     ],
   },
   "teams-standard": {
@@ -203,11 +236,10 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     monthlyUsd: 40,
     perUser: true,
     status: "coming_soon",
-    includesLabel: "Everything in Individual, plus:",
+    includesLabel: "Everything in Teams Core, plus:",
     features: [
-      "Centralized team billing",
-      "Shared team vaults",
-      "Role-based access controls",
+      "Shared team vaults at higher limits",
+      "More collaboration & role-based access",
       "Channel-style studio coordination",
       "Details coming soon. Join the waitlist",
     ],
@@ -223,6 +255,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "SSO / SAML (planned)",
       "Admin controls & audit trail (planned)",
       "Priority support lane",
+      "More private vaults & collaboration capacity",
       "Details coming soon. Join the waitlist",
     ],
   },
@@ -233,6 +266,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     status: "coming_soon",
     includesLabel: "Everything in Teams, plus:",
     features: [
+      "GOS for custom deployment",
       "Custom deployment options",
       "Dedicated support contact",
       "Security review & DPA discussion",
@@ -260,7 +294,7 @@ export function buildCheckoutPath(params?: {
 }
 
 export function checkoutPathForTier(tierId: PricingTierId, cycle: BillingCycle = "monthly"): string | null {
-  if (tierId === "pro") return buildCheckoutPath({ cycle });
+  if (tierId === "beta-test") return buildCheckoutPath({ cycle });
   return null;
 }
 
@@ -281,13 +315,13 @@ export const pricingFaq = [
   {
     id: "cost",
     question: "How much does it cost to use?",
-    answer: `Free is $0 for public profile and explore. Pro beta is $${BETA_PRICE_USD}/month + tax for timeline, Esi desk, and Echo for Rhino. See pricing for upcoming tiers.`,
+    answer: `Free Plan is $0 for an account and /explore. Individual Beta Test is $${BETA_PRICE_USD}/month + tax and includes GOS (no invite code). See pricing for upcoming Pro, Teams, and Enterprise tiers.`,
   },
   {
     id: "desktop-free",
     question: "Can I use the desktop app on Free?",
     answer:
-      "Yes. Download Esi desk and sign in with the same account. Pair a project folder once. Cloud timeline sync and private vault features depend on your plan; see usage limits for what Free includes.",
+      "Yes. Download Esi desk and sign in with the same account. Looking on /explore stays free. GOS Seal, private vaults, storage, and collaboration require a paid plan; see usage limits for what Free Plan includes.",
   },
   {
     id: "formats",
@@ -299,7 +333,7 @@ export const pricingFaq = [
     id: "teams",
     question: "Do you offer team or enterprise plans?",
     answer:
-      "Team billing and shared vaults are on the roadmap. Pro is built for studios today; reach out if you need volume licensing before team plans launch.",
+      "Teams Core and higher studio tiers are on the waitlist. For Enterprise GOS and custom deployment, contact sales. Individual Beta Test is available now for public monthly checkout.",
   },
 ] as const;
 

@@ -67,6 +67,18 @@
   /** App menu `data-action` only items that need a status badge for docs/sync */
   const MENU = {
     "commit-submit": { status: STATUS.LIVE, backend: "POST /api/projects/:id/states" },
+    "gos-seal": {
+      status: STATUS.LIVE,
+      backend: "POST /api/gos/pieces/* + /api/gos/seal",
+      label: "GOS Seal",
+      message: "Seal the composer primary CAD sheet into GOS (pieces + moment). Monthly sub; no beta code.",
+    },
+    "gos-pull": {
+      status: STATUS.LIVE,
+      backend: "POST /api/gos/materialize",
+      label: "GOS Pull",
+      message: "Materialize the exact sealed sheet into the linked vault folder.",
+    },
     "tl-refresh": { status: STATUS.LIVE, backend: "GET /api/projects" },
     "tl-open-web": { status: STATUS.LIVE, backend: "web" },
     "go-web-project": { status: STATUS.LIVE, backend: "web" },
