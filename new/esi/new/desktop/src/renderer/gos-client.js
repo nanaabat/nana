@@ -330,9 +330,160 @@
     };
   }
 
+  /**
+   * Zip: Seal post-merge geometry for the same sheet onto into_lane (default main).
+   * Host must have applied merge into `bytes` before calling.
+   * @param {{
+   *   apiJson: Function,
+   *   vaultId: string,
+   *   bytes: ArrayBuffer,
+   *   filename: string,
+   *   sheetKey?: string,
+   *   label?: string,
+   *   oursMomentId: string,
+   *   theirsMomentId: string,
+   *   fromLaneKey?: string,
+   *   intoLaneKey?: string,
+   *   hostTool?: string,
+   *   ops?: Array,
+   * }} opts
+   */
+  async function zipSheet(opts) {
+    const vaultId = String(opts.vaultId || "").trim();
+    if (!vaultId) throw new Error("Select a vault first");
+    if (!opts.apiJson) throw new Error("apiJson required");
+    const oursMomentId = String(opts.oursMomentId || "").trim();
+    const theirsMomentId = String(opts.theirsMomentId || "").trim();
+    if (!oursMomentId || !theirsMomentId) {
+      throw new Error("oursMomentId and theirsMomentId required for Zip");
+    }
+    const bytes = opts.bytes;
+    if (!bytes || !(bytes instanceof ArrayBuffer)) throw new Error("bytes ArrayBuffer required");
+    const filename = String(opts.filename || "sheet.bin").trim() || "sheet.bin";
+    const sheetKey = String(opts.sheetKey || filename).replace(/\\/g, "/").replace(/^\/+/, "");
+    const intoLaneKey = String(opts.intoLaneKey || "main").trim() || "main";
+    const label =
+      String(opts.label || "").trim() || `Zip → ${intoLaneKey} (${sheetKey})`;
+    const totalSize = bytes.byteLength;
+    const planned = planChunks(totalSize);
+    const fileHash = await sha256Hex(bytes);
+    const u8 = new Uint8Array(bytes);
+
+    let uploadedBytes = 0;
+    let reusedBytes = 0;
+    const chunkRefs = [];
+
+    for (const c of planned.chunks) {
+      const slice = u8.subarray(c.offset, c.offset + c.length);
+      const sliceBuf = slice.buffer.slice(slice.byteOffset, slice.byteOffset + slice.byteLength);
+      const blobHash = await sha256Hex(sliceBuf);
+
+      const has = await opts.apiJson("/api/gos/pieces/has", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vault_id: vaultId,
+          blob_hash: blobHash,
+          byte_size: c.length,
+        }),
+      });
+
+      if (!has?.exists) {
+        const pre = await opts.apiJson("/api/gos/pieces/presign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            vault_id: vaultId,
+            blob_hash: blobHash,
+            byte_size: c.length,
+            mime_type: "application/octet-stream",
+          }),
+        });
+        if (!pre?.exists) {
+          const putRes = await fetch(pre.signedUrl, {
+            method: "PUT",
+            headers: {
+              "Content-Type": pre.mime_type || "application/octet-stream",
+              ...(pre.token ? { Authorization: `Bearer ${pre.token}` } : {}),
+            },
+            body: sliceBuf,
+          });
+          if (!putRes.ok) {
+            const t = await putRes.text().catch(() => "");
+            throw new Error(`GOS upload chunk ${c.index} failed (${putRes.status}): ${t.slice(0, 120)}`);
+          }
+          await opts.apiJson("/api/gos/pieces/complete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              vault_id: vaultId,
+              blob_hash: blobHash,
+              byte_size: c.length,
+              mime_type: "application/octet-stream",
+            }),
+          });
+          uploadedBytes += c.length;
+        } else {
+          reusedBytes += c.length;
+        }
+      } else {
+        reusedBytes += c.length;
+      }
+
+      chunkRefs.push({
+        index: c.index,
+        blob_hash: blobHash,
+        byte_size: c.length,
+        kind: c.kind,
+      });
+    }
+
+    const body = {
+      vault_id: vaultId,
+      mode: "sheet_file",
+      label,
+      sheet_key: sheetKey,
+      ours_moment_id: oursMomentId,
+      theirs_moment_id: theirsMomentId,
+      into_lane_key: intoLaneKey,
+      host_tool: opts.hostTool || null,
+      ops: Array.isArray(opts.ops) ? opts.ops : [],
+      original_filename: filename,
+      total_size: totalSize,
+      chunk_size: planned.chunk_size,
+      file_blob_hash: fileHash,
+      chunks: chunkRefs,
+    };
+    const fromLane = String(opts.fromLaneKey || "").trim();
+    if (fromLane) body.from_lane_key = fromLane;
+
+    const zipped = await opts.apiJson("/api/gos/zip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    return {
+      moment: zipped.moment,
+      moment_id: zipped.moment?.id,
+      file_bytes: totalSize,
+      uploaded_bytes: uploadedBytes,
+      reused_bytes: reusedBytes,
+      file_blob_hash: fileHash,
+      sheet_key: sheetKey,
+      lane_key: zipped.moment?.lane_key || intoLaneKey,
+      concurrent: Boolean(zipped.concurrent),
+      concurrent_message: zipped.message || null,
+      zip_record: zipped.zip_record || null,
+      into_tip_id: zipped.into_tip_id || null,
+      code: zipped.code || null,
+    };
+  }
+
   global.EsiGos = {
     planChunks,
     sealSheet,
+    zipSheet,
     pullSheet,
     listTips,
     pullVault,

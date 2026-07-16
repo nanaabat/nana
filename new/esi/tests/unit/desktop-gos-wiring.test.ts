@@ -44,23 +44,27 @@ describe("Esi Desk GOS wiring", () => {
 
     const gos = readDesktop("src/renderer/gos-client.js");
     expect(gos).toContain("sealSheet");
+    expect(gos).toContain("zipSheet");
     expect(gos).toContain("pullSheet");
     expect(gos).toContain("pullVault");
     expect(gos).toContain("sealVault");
     expect(gos).toContain("listTips");
     expect(gos).toContain("EsiGos");
     expect(gos).toContain("/api/gos/");
+    expect(gos).toContain("/api/gos/zip");
     expect(gos).toContain("parent_moment_id");
     expect(gos).toContain("lane_key");
   });
 
-  it("wires Pull vault / Seal vault in the composer shell", () => {
+  it("wires Pull vault / Seal vault / Zip in the composer shell", () => {
     const html = readDesktop("src/renderer/index.html");
     expect(html).toContain("btnGosPullVault");
     expect(html).toContain("btnGosSealVault");
+    expect(html).toContain("btnGosZip");
     const renderer = readDesktop("src/renderer/renderer.js");
     expect(renderer).toContain("handleGosPullVault");
     expect(renderer).toContain("handleGosSealVault");
+    expect(renderer).toContain("handleGosZip");
     expect(renderer).toContain("ensureGosBindInFolder");
   });
 
