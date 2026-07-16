@@ -91,6 +91,13 @@
       label: "GOS Seal vault",
       message: "Seal all sheets in the linked folder (each sheet is still a sheet Seal).",
     },
+    "gos-zip": {
+      status: STATUS.STUB,
+      backend: "POST /api/gos/zip",
+      label: "GOS Zip",
+      message:
+        "Same-sheet human rejoin: host applies merge with preview, then Seal post-merge geometry onto main. CLI: gos zip. Docs: ooo/docs/gos-zip.md.",
+    },
     "tl-refresh": { status: STATUS.LIVE, backend: "GET /api/projects" },
     "tl-open-web": { status: STATUS.LIVE, backend: "web" },
     "go-web-project": { status: STATUS.LIVE, backend: "web" },

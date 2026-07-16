@@ -20,13 +20,15 @@ node packages/gos-cli/bin/gos.js seal ./model.3dm --label "Massing v1"
 node packages/gos-cli/bin/gos.js seal --vault
 node packages/gos-cli/bin/gos.js pull --sheet-key model.3dm --out ./restored.3dm
 node packages/gos-cli/bin/gos.js pull --vault
+node packages/gos-cli/bin/gos.js zip ./tower.3dm --ours <main_tip> --theirs <concurrent_tip> --ops '[{"op":"keep_theirs","object_id":"A"}]'
 node packages/gos-cli/bin/gos.js log
 node packages/gos-cli/bin/gos.js log --remote
 ```
 
-See `ooo/docs/gos-local-history.md`.
+See `ooo/docs/gos-local-history.md` and `ooo/docs/gos-zip.md`.
 
 Checkout (browser, signed in): `POST /api/gos/checkout` (no invite).
 
 **G4:** collaborators can Seal; concurrent Seals land on `concurrent-*` lanes.  
-**G5 Mode A:** `mode: "host_delta"` for host adapters; Mode B (`sheet_file`) for every CAD without a plugin.
+**G5 Mode A:** `mode: "host_delta"` for host adapters; Mode B (`sheet_file`) for every CAD without a plugin.  
+**Zip:** same-sheet human rejoin; host applies merge first, then `gos zip` Seals post-merge geometry onto main.

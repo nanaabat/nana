@@ -19,6 +19,7 @@ import {
   type GosMoment,
   type GosMomentMode,
   type GosSheetManifest,
+  type GosZipRecord,
   isGosHostDeltaManifest,
   isGosSheetManifest,
 } from "@/lib/gos/types";
@@ -58,6 +59,7 @@ export function buildGosSheetManifest(input: {
   chunk_size: number | null;
   file_blob_hash: string;
   chunks: GosChunkRef[];
+  zip?: GosZipRecord | null;
 }): GosSheetManifest {
   const sheet_key = normalizeGosSheetKey(input.sheet_key);
   const original_filename = String(input.original_filename || "").trim() || sheet_key;
@@ -67,7 +69,7 @@ export function buildGosSheetManifest(input: {
   for (const c of input.chunks) {
     assertSha256Hex(c.blob_hash);
   }
-  return {
+  const manifest: GosSheetManifest = {
     schema: "gos_sheet_manifest_v1",
     sheet_key,
     original_filename,
@@ -78,6 +80,13 @@ export function buildGosSheetManifest(input: {
     file_blob_hash,
     chunks: [...input.chunks].sort((a, b) => a.index - b.index),
   };
+  if (input.zip) {
+    if (normalizeGosSheetKey(input.zip.sheet_key) !== sheet_key) {
+      throw new Error("zip.sheet_key must match manifest sheet_key");
+    }
+    manifest.zip = input.zip;
+  }
+  return manifest;
 }
 
 export function buildGosHostDeltaManifest(input: {

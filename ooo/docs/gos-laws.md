@@ -95,8 +95,11 @@ CAD reality: not every tool has a connector on day one.
 
 1. CAD binaries do **not** auto-merge like text.
 2. Zip / Marriage = propose, compare, human choose: theirs / yours / new integration moment.
-3. Hashes classify conflicts (same piece = no binary conflict; different piece same path = decision required).
-4. GOS never invents geometry to “resolve” a conflict.
+3. **Same sheet only.** Zip rejoins two lanes / moments of one `sheet_key` (one CAD file). Never Zip across different files or formats. Cross-file work is Link, Pull, Assemble, or checkpoint (not Zip).
+4. **Geometry output is the product.** The host applies accepted ops (transfer in place, keep theirs, boolean, …) with preview; Zip Seals the **post-merge** file or host_delta pieces so Land/pull shows the merged model. Ops are audit; bytes are truth.
+5. Hashes classify conflicts (same piece = no binary conflict; different piece same path = decision required).
+6. GOS never invents geometry to “resolve” a conflict.
+7. API: `POST /api/gos/zip` (see [gos-zip.md](gos-zip.md)). Ours must be the into-lane tip (`409 ZIP_STALE_OURS` if not).
 
 ---
 
