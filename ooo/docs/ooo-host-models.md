@@ -71,4 +71,4 @@ CAD clients send `x-ooo-local-products: echo,mist` on session fetch so the switc
 
 ## ORWD / Mist / Trace vs Echo setup
 
-Echo is **recommended** for warm chronicle memory, not required for Orwrd, Mist, or Trace. Solo Orwrd = cold-start suggest. Solo Mist = canvas collab without History/Land until Echo is added. Solo Trace = underlays from pool/tip refs; Moments and Seals as Looking sources need Echo.
+Echo is **recommended** for warm chronicle memory, not required for Orwrd, Mist, or Trace. Solo Orwrd = cold-start suggest. Solo Mist = canvas collab without History/Land until Echo is added. **Solo Trace** = the Trace pad alone (flip / dim / carry); Moments and Seals as Looking sources need pairing with Echo. Trace chrome and dim ghosts stay off until the active host model is Solo Trace or an explicit Trace combo.
