@@ -20,6 +20,7 @@ on:
     paths:
       - "ooo/**"
       - ".github/workflows/ooo-core-render-deploy.yml"
+      - ".github/scripts/parse-render-deploys.py"
   workflow_dispatch:
     inputs:
       tier:
@@ -43,6 +44,13 @@ jobs:
     name: Trigger Render deploy
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout (poll helper)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/scripts/parse-render-deploys.py
+          sparse-checkout-cone-mode: false
+
       - name: Resolve tier (test vs main)
         id: tier
         env:
@@ -126,12 +134,23 @@ jobs:
             MAX=6
           fi
           for i in $(seq 1 "$MAX"); do
-            curl -sS -H "Authorization: Bearer ${RENDER_API_KEY}" \
+            http=$(curl -sS -o /tmp/render_deploys.json -w "%{http_code}" \
+              -H "Authorization: Bearer ${RENDER_API_KEY}" \
               -H "Accept: application/json" \
-              "https://api.render.com/v1/services/${SERVICE_ID}/deploys?limit=3" \
-              > /tmp/render_deploys.json
-            status=$(python3 -c 'import json; rows=json.load(open("/tmp/render_deploys.json")); d=(rows[0].get("deploy") or rows[0]) if rows else {}; print(d.get("status") or "empty")')
-            meta=$(python3 -c 'import json; rows=json.load(open("/tmp/render_deploys.json")); print(" | ".join("[%d] %s %s" % (i, (r.get("deploy") or r).get("status"), str(((r.get("deploy") or r).get("commit") or {}).get("id") or "")[:12]) for i,r in enumerate(rows[:3])))')
+              "https://api.render.com/v1/services/${SERVICE_ID}/deploys?limit=3")
+            echo "Render API HTTP $http"
+            if [ "$http" != "200" ]; then
+              echo "Render API body:"
+              head -c 800 /tmp/render_deploys.json; echo
+              if [ "$i" -ge 3 ]; then
+                echo "::error::Render API HTTP $http (check RENDER_API_KEY / service id)"
+                exit 1
+              fi
+              sleep 10
+              continue
+            fi
+            status=$(python3 .github/scripts/parse-render-deploys.py /tmp/render_deploys.json 2>/tmp/render_meta.txt)
+            meta=$(cat /tmp/render_meta.txt || true)
             echo "attempt $i: status=$status"
             echo "$meta"
             case "$status" in
@@ -141,7 +160,7 @@ jobs:
                 ;;
               build_failed|update_failed|canceled|deactivated)
                 echo "::error::Render deploy ended with status=$status"
-                python3 -m json.tool /tmp/render_deploys.json | head -n 80
+                python3 -m json.tool /tmp/render_deploys.json | head -n 80 || head -c 2000 /tmp/render_deploys.json
                 exit 1
                 ;;
               created|queued|build_in_progress|update_in_progress|pre_deploy_in_progress)
@@ -151,9 +170,13 @@ jobs:
                 fi
                 sleep 20
                 ;;
-              empty)
-                echo "::warning::No deploys returned yet"
-                sleep 20
+              empty|parse_error|unknown)
+                if [ "$i" -ge 3 ]; then
+                  echo "::error::Could not read Render deploys (status=$status)"
+                  head -c 2000 /tmp/render_deploys.json; echo
+                  exit 1
+                fi
+                sleep 10
                 ;;
               *)
                 echo "Unknown status=$status; waiting..."
@@ -171,11 +194,15 @@ jobs:
         run: |
           URL="${OOO_URL%/}"
           for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "${URL}/health" || true)
+            code=$(curl -s -o /tmp/ooo_health.json -w "%{http_code}" "${URL}/health" || true)
             if [ "$code" = "200" ]; then
               echo "OK: ${URL}/health"
-              curl -sS "${URL}/health" || true
-              echo
+              cat /tmp/ooo_health.json; echo
+              if grep -q 'trace_persist' /tmp/ooo_health.json; then
+                echo "Confirmed: features.trace_persist present (new Core binary)"
+              else
+                echo "::warning::/health has no features.trace_persist yet (old binary or still swapping)"
+              fi
               exit 0
             fi
             echo "Waiting for ${URL}/health ($code)..."
