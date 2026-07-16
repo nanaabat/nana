@@ -1,10 +1,11 @@
 /**
  * Esi pricing tiers Cursor-style layout.
  * Live paths: Individual GOS (`/gos/start`), Individual Beta Test (Stripe checkout),
- * Teams Core (GOS + team get started), Enterprise Core (contact sales).
+ * Teams Core (`/checkout?product=teams-core`), Enterprise Core (contact sales).
  * Everything else is waitlist.
  */
 import { GOS_CORE_MONTHLY_USD } from "@/lib/constants/gos";
+import { TEAMS_CORE_MONTHLY_USD } from "@/lib/constants/teams";
 import { BETA_PRICE_FOOTNOTE, BETA_PRICE_USD } from "@/types/billing";
 
 export type PricingTierId =
@@ -23,6 +24,9 @@ export type PricingTierId =
 export type PricingColumnId = "free" | "individual" | "teams" | "enterprise";
 
 export type BillingCycle = "monthly" | "yearly";
+
+/** Products that use `/checkout` (fee-aware Payment Element or Beta). */
+export type CheckoutProduct = "beta-test" | "gos" | "teams-core";
 
 /** Primary CTA kind for a tier. */
 export type PricingCtaKind = "get_started" | "join_beta" | "waitlist" | "contact_sales";
@@ -50,6 +54,8 @@ export type PricingTierOption = {
   checkout?: boolean;
   /** GOS Core get-started path (`/gos/start`). */
   gosStart?: boolean;
+  /** Fee-aware custom checkout product (GOS / Teams Core). */
+  productCheckout?: Exclude<CheckoutProduct, "beta-test">;
   ctaKind: PricingCtaKind;
   includesLabel?: string;
   features: readonly string[];
@@ -261,10 +267,10 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
   "teams-core": {
     id: "teams-core",
     label: "Core",
-    monthlyUsd: 40,
+    monthlyUsd: TEAMS_CORE_MONTHLY_USD,
     perUser: true,
     status: "available",
-    gosStart: true,
+    productCheckout: "teams-core",
     ctaKind: "get_started",
     includesLabel: "Everything in Individual GOS, plus:",
     features: [
@@ -278,7 +284,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
   "teams-standard": {
     id: "teams-standard",
     label: "Standard",
-    monthlyUsd: 40,
+    monthlyUsd: TEAMS_CORE_MONTHLY_USD,
     perUser: true,
     status: "coming_soon",
     ctaKind: "waitlist",
@@ -361,8 +367,6 @@ export function tierCtaLabel(tier: PricingTierOption, variant?: "auth" | "page" 
   }
 }
 
-export type CheckoutProduct = "beta-test" | "gos";
-
 export function buildCheckoutPath(params?: {
   cycle?: BillingCycle;
   invite?: string;
@@ -370,7 +374,9 @@ export function buildCheckoutPath(params?: {
   product?: CheckoutProduct;
 }): string {
   const q = new URLSearchParams();
-  if (params?.product === "gos") q.set("product", "gos");
+  if (params?.product === "gos" || params?.product === "teams-core") {
+    q.set("product", params.product);
+  }
   if (params?.cycle === "yearly") q.set("cycle", "yearly");
   const invite = params?.invite?.trim();
   if (invite) q.set("invite", invite.toUpperCase());
@@ -381,6 +387,7 @@ export function buildCheckoutPath(params?: {
 
 export function checkoutPathForTier(tierId: PricingTierId, cycle: BillingCycle = "monthly"): string | null {
   if (tierId === "gos") return buildCheckoutPath({ product: "gos", cycle: "monthly" });
+  if (tierId === "teams-core") return buildCheckoutPath({ product: "teams-core", cycle: "monthly" });
   if (tierId === "beta-test") return buildCheckoutPath({ cycle });
   return null;
 }
@@ -395,6 +402,9 @@ export function tierCtaHref(
 
   if (tierId === "free") {
     return opts?.isLoggedIn ? "/workspace" : "/begin";
+  }
+  if (tier.productCheckout) {
+    return buildCheckoutPath({ product: tier.productCheckout, cycle: "monthly" });
   }
   if (tierId === "gos" || tier.gosStart) {
     return buildCheckoutPath({ product: "gos", cycle: "monthly" });

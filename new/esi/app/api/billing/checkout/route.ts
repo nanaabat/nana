@@ -3,6 +3,7 @@ import { assertSameOrigin } from "@/lib/api/assert-same-origin";
 import { jsonError, jsonOk } from "@/lib/api/http-error";
 import {
   assertBillingEnvForCheckout,
+  assertBillingEnvForGosCheckout,
   assertCheckoutRateLimit,
 } from "@/lib/billing/checkout-guards";
 import {
@@ -10,8 +11,16 @@ import {
   createBetaSubscriptionIntent,
   createGosCoreCheckoutSession,
   createGosSubscriptionIntent,
+  createTeamsCoreCheckoutSession,
+  createTeamsCoreSubscriptionIntent,
 } from "@/lib/billing/stripe";
-import { assertBillingEnvForGosCheckout } from "@/lib/billing/checkout-guards";
+import type { CheckoutProduct } from "@/lib/pricing/tiers";
+
+function parseProduct(raw: string | undefined): CheckoutProduct {
+  if (raw === "gos") return "gos";
+  if (raw === "teams-core") return "teams-core";
+  return "beta-test";
+}
 
 export async function POST(request: Request) {
   const originBlock = assertSameOrigin(request);
@@ -43,7 +52,7 @@ export async function POST(request: Request) {
     invite_code?: string;
     billing_cycle?: "monthly" | "yearly";
     ui_mode?: "hosted" | "embedded" | "elements";
-    product?: "gos" | "beta-test";
+    product?: CheckoutProduct;
     address?: {
       country?: string;
       state?: string;
@@ -61,11 +70,15 @@ export async function POST(request: Request) {
 
   // Public Beta Test / GOS: invite optional. Codes still work when provided.
   const inviteCode = body.invite_code?.trim() || undefined;
-  const product = body.product === "gos" ? "gos" : "beta-test";
+  const product = parseProduct(body.product);
   const billingCycle =
-    product === "gos" ? "monthly" : body.billing_cycle === "yearly" ? "yearly" : "monthly";
+    product === "gos" || product === "teams-core"
+      ? "monthly"
+      : body.billing_cycle === "yearly"
+        ? "yearly"
+        : "monthly";
 
-  if (product === "gos") {
+  if (product === "gos" || product === "teams-core") {
     const gosEnv = assertBillingEnvForGosCheckout();
     if (!gosEnv.ok) {
       return jsonError(request, 503, {
@@ -87,6 +100,29 @@ export async function POST(request: Request) {
     : undefined;
 
   try {
+    if (product === "teams-core") {
+      if (body.ui_mode === "elements") {
+        const { clientSecret, subscriptionId, amountUsd } =
+          await createTeamsCoreSubscriptionIntent({
+            userId: user.id,
+            email: user.email,
+            address,
+          });
+        return jsonOk(request, {
+          client_secret: clientSecret,
+          subscription_id: subscriptionId,
+          amount_usd: amountUsd,
+          product: "teams-core",
+        });
+      }
+      const { url, clientSecret } = await createTeamsCoreCheckoutSession({
+        userId: user.id,
+        email: user.email,
+        uiMode: body.ui_mode === "embedded" ? "embedded" : "hosted",
+      });
+      return jsonOk(request, { url, client_secret: clientSecret, product: "teams-core" });
+    }
+
     if (product === "gos") {
       if (body.ui_mode === "elements") {
         const { clientSecret, subscriptionId, amountUsd } = await createGosSubscriptionIntent({

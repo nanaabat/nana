@@ -47,14 +47,17 @@ export function CheckoutClient({
 }: CheckoutClientProps) {
   const router = useRouter();
   const isGos = product === "gos";
-  const tier = pricingTiers[isGos ? "gos" : "beta-test"];
+  const isTeamsCore = product === "teams-core";
+  const isPayOnly = isGos || isTeamsCore;
+  const tier = pricingTiers[isTeamsCore ? "teams-core" : isGos ? "gos" : "beta-test"];
+  const productTitle = isTeamsCore ? "Teams Core" : tier.label;
   const [billingCycle, setBillingCycle] = useState<BillingCycle>(
-    isGos ? "monthly" : initialCycle
+    isPayOnly ? "monthly" : initialCycle
   );
   const [step, setStep] = useState<CheckoutStep>("payment");
-  // GOS is pay-only; never surface or send invite codes on this product path.
+  // GOS / Teams Core are pay-only; never surface invite codes on these paths.
   const [inviteCode, setInviteCode] = useState(
-    isGos ? "" : initialInviteCode.trim().toUpperCase()
+    isPayOnly ? "" : initialInviteCode.trim().toUpperCase()
   );
   const [complimentary, setComplimentary] = useState(false);
   const [valid, setValid] = useState<boolean | null>(initialInviteCode.trim() ? null : null);
@@ -75,24 +78,24 @@ export function CheckoutClient({
 
   function syncCheckoutUrl(cycle: BillingCycle, code = inviteCode) {
     const path = buildCheckoutPath({
-      product: isGos ? "gos" : undefined,
-      cycle: isGos ? "monthly" : cycle,
-      invite: code.trim() || undefined,
+      product: isPayOnly ? product : undefined,
+      cycle: isPayOnly ? "monthly" : cycle,
+      invite: isPayOnly ? undefined : code.trim() || undefined,
     });
     router.replace(path, { scroll: false });
   }
 
   function onBillingCycleChange(cycle: BillingCycle) {
-    if (isGos) return;
+    if (isPayOnly) return;
     setBillingCycle(cycle);
     syncCheckoutUrl(cycle);
   }
 
   const loadEstimate = useCallback(async () => {
     const params = new URLSearchParams({
-      cycle: isGos ? "monthly" : billingCycle,
+      cycle: isPayOnly ? "monthly" : billingCycle,
     });
-    if (isGos) params.set("product", "gos");
+    if (isPayOnly) params.set("product", product);
     if (complimentary) params.set("complimentary", "1");
     try {
       const res = await fetch(`/api/billing/estimate?${params.toString()}`);
@@ -115,7 +118,7 @@ export function CheckoutClient({
     } catch {
       // keep last estimate
     }
-  }, [billingCycle, complimentary, isGos]);
+  }, [billingCycle, complimentary, isPayOnly, product]);
 
   useEffect(() => {
     void loadEstimate();
@@ -161,9 +164,9 @@ export function CheckoutClient({
 
   function checkoutReturnPath(): string {
     return buildCheckoutPath({
-      product: isGos ? "gos" : undefined,
-      cycle: isGos ? "monthly" : billingCycle,
-      invite: inviteCode.trim() || undefined,
+      product: isPayOnly ? product : undefined,
+      cycle: isPayOnly ? "monthly" : billingCycle,
+      invite: isPayOnly ? undefined : inviteCode.trim() || undefined,
     });
   }
 
@@ -178,7 +181,7 @@ export function CheckoutClient({
   }
 
   async function pay() {
-    if (!isGos && inviteCode.trim() && valid !== true) {
+    if (!isPayOnly && inviteCode.trim() && valid !== true) {
       setError("Enter a valid invite code, or clear the field to continue without one");
       setStep("invite");
       return;
@@ -210,9 +213,9 @@ export function CheckoutClient({
       }).catch(() => undefined);
 
       const result = await startProCheckout({
-        inviteCode: isGos ? undefined : inviteCode.trim() || undefined,
-        billingCycle: isGos ? "monthly" : billingCycle,
-        product: isGos ? "gos" : "beta-test",
+        inviteCode: isPayOnly ? undefined : inviteCode.trim() || undefined,
+        billingCycle: isPayOnly ? "monthly" : billingCycle,
+        product,
       });
       if (!result.ok) {
         setError(result.message);
@@ -267,7 +270,7 @@ export function CheckoutClient({
             </EsiHomeLink>
           </div>
 
-          <p className="esi-checkout-split__kicker">Subscribe to Esi {tier.label}</p>
+          <p className="esi-checkout-split__kicker">Subscribe to Esi {productTitle}</p>
 
           <p className="esi-checkout-split__hero-total">
             <span className="esi-checkout-split__hero-amount">
@@ -282,20 +285,29 @@ export function CheckoutClient({
             <div className="esi-checkout-split__product-head">
               <div className="esi-checkout-split__product-brand">
                 <EsiLogoMark size={18} />
-                <span>Esi {tier.label}</span>
+                <span>Esi {productTitle}</span>
               </div>
-              <span className="esi-checkout-split__product-price">${formatUsd(subtotal)}</span>
+              <span className="esi-checkout-split__product-price">
+                ${formatUsd(subtotal)}
+                {tier.perUser ? "/user" : ""}
+              </span>
             </div>
             <p className="esi-checkout-split__product-desc">
-              {isGos
-                ? "Geometry Object Store. Seal, store, and restore CAD sheets. No invite code required."
-                : "Public Beta Test with GOS included. Seal, store, and restore CAD sheets. No invite code required."}
+              {isTeamsCore
+                ? "GOS for the studio. Team collaboration on shared timelines. Billed monthly per user."
+                : isGos
+                  ? "Geometry Object Store. Seal, store, and restore CAD sheets. No invite code required."
+                  : "Public Beta Test with GOS included. Seal, store, and restore CAD sheets. No invite code required."}
             </p>
             <p className="esi-checkout-split__product-meta">
-              {billingCycle === "yearly" ? priceSub ?? "Billed annually" : "Billed monthly"}
+              {billingCycle === "yearly"
+                ? priceSub ?? "Billed annually"
+                : isTeamsCore
+                  ? "Billed monthly per user"
+                  : "Billed monthly"}
             </p>
 
-            {!complimentary && !isGos ? (
+            {!complimentary && !isPayOnly ? (
               <div className="esi-checkout-split__cycle">
                 <label className="esi-checkout-split__cycle-label">
                   <input
@@ -344,9 +356,11 @@ export function CheckoutClient({
         <div className="esi-checkout-split__payment-inner">
           {upgradeRequired ? (
             <p className="esi-checkout-split__notice">
-              {isGos
-                ? "GOS is required for Seal and paid CAD memory. Complete checkout below."
-                : "Beta Test with GOS is required for paid workspace actions. Complete checkout below."}
+              {isTeamsCore
+                ? "Teams Core includes GOS for the studio. Complete checkout below."
+                : isGos
+                  ? "GOS is required for Seal and paid CAD memory. Complete checkout below."
+                  : "Beta Test with GOS is required for paid workspace actions. Complete checkout below."}
             </p>
           ) : null}
 
@@ -354,7 +368,7 @@ export function CheckoutClient({
             <p className="esi-checkout-split__notice">Payment was canceled. Try again below.</p>
           ) : null}
 
-          {step === "invite" && !isGos ? (
+          {step === "invite" && !isPayOnly ? (
             <>
               <p className="esi-checkout-split__section-label">Invite code (optional)</p>
               <label className="esi-checkout-split__field esi-checkout-split__field--plain">
@@ -391,7 +405,7 @@ export function CheckoutClient({
             </>
           ) : (
             <>
-              {!isGos ? (
+              {!isPayOnly ? (
                 <>
                   <p className="esi-checkout-split__section-label">Access</p>
                   <div className="esi-checkout-split__method-card">
@@ -441,9 +455,11 @@ export function CheckoutClient({
                   I accept the <Link href="/legal/terms">Terms</Link> and{" "}
                   <Link href="/legal/privacy">Privacy Policy</Link>
                   {!complimentary
-                    ? isGos
-                      ? " (including GOS billing and cancellation)"
-                      : " (including Echo beta, billing, and cancellation)"
+                    ? isTeamsCore
+                      ? " (including Teams Core billing and cancellation)"
+                      : isGos
+                        ? " (including GOS billing and cancellation)"
+                        : " (including Echo beta, billing, and cancellation)"
                     : ""}
                   .
                 </span>
@@ -454,8 +470,8 @@ export function CheckoutClient({
                   <p className="esi-checkout-split__section-label">Payment method</p>
                   <CheckoutPaymentForm
                     inviteCode={inviteCode.trim()}
-                    billingCycle={isGos ? "monthly" : billingCycle}
-                    product={isGos ? "gos" : "beta-test"}
+                    billingCycle={isPayOnly ? "monthly" : billingCycle}
+                    product={product}
                     country="US"
                     region=""
                     userEmail={userEmail}

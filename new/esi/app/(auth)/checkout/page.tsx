@@ -12,12 +12,22 @@ type CheckoutPageProps = {
   }>;
 };
 
+function parseProduct(raw: string | undefined): CheckoutProduct {
+  if (raw === "gos") return "gos";
+  if (raw === "teams-core") return "teams-core";
+  return "beta-test";
+}
+
 export default async function CheckoutPage({ searchParams }: CheckoutPageProps) {
   const params = await searchParams;
   const user = await getCurrentUser();
-  const product: CheckoutProduct = params.product === "gos" ? "gos" : "beta-test";
+  const product = parseProduct(params.product);
   const billingCycle =
-    product === "gos" ? "monthly" : params.cycle === "yearly" ? "yearly" : "monthly";
+    product === "gos" || product === "teams-core"
+      ? "monthly"
+      : params.cycle === "yearly"
+        ? "yearly"
+        : "monthly";
 
   return (
     <CheckoutClient

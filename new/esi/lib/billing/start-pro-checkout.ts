@@ -1,24 +1,30 @@
-import type { BillingCycle } from "@/lib/pricing/tiers";
+import type { BillingCycle, CheckoutProduct } from "@/lib/pricing/tiers";
 
 export type StartProCheckoutResult =
   | { ok: true; type: "stripe"; url: string }
   | { ok: true; type: "complimentary" }
   | { ok: false; message: string; code?: string };
 
+function normalizeProduct(product?: CheckoutProduct): CheckoutProduct {
+  if (product === "gos" || product === "teams-core") return product;
+  return "beta-test";
+}
+
 /**
- * Start Individual Beta Test checkout. Invite code is optional (public GOS path).
- * When a complimentary invite is provided, activates without Stripe.
+ * Start checkout for Beta Test, GOS, or Teams Core.
+ * Invite codes are optional (Beta / GOS). Teams Core is pay-only.
  */
 export async function startProCheckout(params: {
   inviteCode?: string | null;
   billingCycle?: BillingCycle;
-  product?: "gos" | "beta-test";
+  product?: CheckoutProduct;
 }): Promise<StartProCheckoutResult> {
   const inviteCode = params.inviteCode?.trim() ?? "";
-  const product = params.product === "gos" ? "gos" : "beta-test";
+  const product = normalizeProduct(params.product);
+  const payOnly = product === "gos" || product === "teams-core";
 
   let complimentary = false;
-  if (inviteCode) {
+  if (inviteCode && !payOnly) {
     try {
       const res = await fetch(`/api/invite/validate?code=${encodeURIComponent(inviteCode)}`);
       const data = await res.json();
@@ -33,8 +39,8 @@ export async function startProCheckout(params: {
 
   const endpoint = complimentary ? "/api/billing/activate-invite" : "/api/billing/checkout";
   const body = {
-    invite_code: inviteCode || undefined,
-    billing_cycle: product === "gos" ? "monthly" : params.billingCycle ?? "monthly",
+    invite_code: payOnly ? undefined : inviteCode || undefined,
+    billing_cycle: payOnly ? "monthly" : params.billingCycle ?? "monthly",
     product,
   };
 
