@@ -2,6 +2,8 @@
 
 **Rule:** `.gos` owns **local history**. `gos status` is **cheap**.
 
+**Sheet vs vault:** a **sheet** is one CAD file. Sheets live in a **vault**. The linked folder is the vault working tree (many sheets). Seal/pull stay sheet-level; vault pull/seal batch those sheets.
+
 ## Layout (vault working tree = linked folder)
 
 ```

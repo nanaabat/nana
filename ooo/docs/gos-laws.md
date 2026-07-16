@@ -20,10 +20,12 @@ If a rule helps text repos but hurts CAD (auto-merge binaries, line diffs, “st
 
 ## Vocabulary (CAD first)
 
+**What we ship today:** a **sheet** is one CAD file (`.3dm`, `.rvt`, `.dwg`, …). Sheets **live in a vault**. Seal, pull, status, and concurrent lanes are per sheet. Vault mode batches many sheets; it does not turn the vault into one blob.
+
 | GOS term | Meaning | Not this |
 |----------|---------|----------|
-| **Vault** | Project memory container | “repo” as the product word |
-| **Sheet** | One CAD document / file under a vault | spreadsheet |
+| **Vault** | Project memory container (holds many sheets) | “repo” as the product word |
+| **Sheet** | One CAD file under a vault | spreadsheet; the whole vault |
 | **Moment** | One committed design act on the timeline | git commit message culture |
 | **Piece** | Content-addressed object in the pool (geometry, chunk, or canonical buffer) | loose “blob” slang in UI |
 | **Head** | Current tip of a lane / sheet | detached HEAD rituals |
