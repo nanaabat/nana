@@ -13,5 +13,7 @@ export const GOS_CLI_SETUP_PATH = "/gos/setup";
 /** Legacy path; redirects to setup. */
 export const GOS_CLI_DOWNLOAD_PATH = "/download/gos";
 export const GOS_CLI_SETUP_API = "/api/gos/cli/setup";
+export const GOS_CLI_CREDENTIALS_API = "/api/gos/cli/credentials";
 export const GOS_CLI_DOWNLOAD_API = "/api/gos/cli/download";
 export const GOS_CLI_ZIP_FILENAME = "esi-gos-cli.zip";
+export const GOS_CLI_WIN_EXE_FILENAME = "gos.exe";

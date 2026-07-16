@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
+  GOS_CLI_CREDENTIALS_API,
   GOS_CLI_DOWNLOAD_API,
   GOS_CLI_SETUP_API,
+  GOS_CLI_WIN_EXE_FILENAME,
   GOS_CLI_ZIP_FILENAME,
   GOS_CORE_MONTHLY_USD,
 } from "@/lib/constants/gos";
@@ -22,22 +24,26 @@ function detectUnix(): boolean {
   return /Mac|Linux|X11/i.test(ua) && !/Windows/i.test(ua);
 }
 
-async function downloadSetup(url: string, filename: string) {
+async function downloadBlob(url: string, filename: string) {
   const res = await fetch(url, { credentials: "include", cache: "no-store" });
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
-    throw new Error(data.message || data.error || `Setup download failed (${res.status})`);
+    throw new Error(data.message || data.error || `Download failed (${res.status})`);
   }
+  const format = res.headers.get("X-Gos-Cli-Format");
+  const resolvedName =
+    format === "cmd" ? "GosCliSetup.cmd" : format === "exe" ? GOS_CLI_WIN_EXE_FILENAME : filename;
   const blob = await res.blob();
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = objectUrl;
-  a.download = filename;
+  a.download = resolvedName;
   a.rel = "noopener";
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(objectUrl);
+  return format;
 }
 
 export function GosCliDownloadExperience({
@@ -50,19 +56,33 @@ export function GosCliDownloadExperience({
   const [setupStarted, setSetupStarted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [winFormat, setWinFormat] = useState<"exe" | "cmd" | null>(null);
 
   const setupFilename =
-    platform === "unix" ? "GosCliSetup.sh" : "GosCliSetup.cmd";
-  const setupHref =
     platform === "unix"
-      ? `${GOS_CLI_SETUP_API}?platform=unix`
-      : `${GOS_CLI_SETUP_API}?platform=windows`;
+      ? "GosCliSetup.sh"
+      : winFormat === "cmd"
+        ? "GosCliSetup.cmd"
+        : GOS_CLI_WIN_EXE_FILENAME;
 
   async function onDownloadSetup() {
     setError(null);
     setLoading(true);
     try {
-      await downloadSetup(setupHref, setupFilename);
+      if (platform === "windows") {
+        const format = await downloadBlob(
+          `${GOS_CLI_SETUP_API}?platform=windows`,
+          GOS_CLI_WIN_EXE_FILENAME
+        );
+        const resolved = format === "cmd" ? "cmd" : "exe";
+        setWinFormat(resolved);
+        if (resolved === "exe") {
+          // Private credentials sidecar (not shown in the page copy as a JWT).
+          await downloadBlob(GOS_CLI_CREDENTIALS_API, "gos-credentials.json");
+        }
+      } else {
+        await downloadBlob(`${GOS_CLI_SETUP_API}?platform=unix`, "GosCliSetup.sh");
+      }
       setSetupStarted(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not download setup");
@@ -81,9 +101,10 @@ export function GosCliDownloadExperience({
           Set up GOS CLI
         </h1>
         <p className="max-w-xl text-sm leading-relaxed text-[var(--esi-text-muted)]">
-          Sign in, download setup, and run it. Setup installs the CLI and authorizes this machine
-          for your account (credentials stay private on your PC). Most people use Desk or Desktop
-          instead. Needs Node 18+ and GOS (${GOS_CORE_MONTHLY_USD}/mo list price).
+          Sign in, download setup, and run it. On Windows you get a standalone{" "}
+          <code className="text-[var(--esi-text)]">gos.exe</code> (no Node install). Credentials
+          stay private on your PC. Most people use Desk or Desktop instead. GOS is $
+          {GOS_CORE_MONTHLY_USD}/mo list price (admins skip payroll).
         </p>
       </header>
 
@@ -124,7 +145,11 @@ export function GosCliDownloadExperience({
             disabled={loading}
             onClick={() => void onDownloadSetup()}
           >
-            {loading ? "Preparing setup…" : "Download setup"}
+            {loading
+              ? "Preparing…"
+              : platform === "windows"
+                ? `Download ${GOS_CLI_WIN_EXE_FILENAME}`
+                : "Download setup"}
           </button>
         ) : (
           <Link
@@ -152,9 +177,11 @@ export function GosCliDownloadExperience({
 
       {setupStarted ? (
         <p className="text-sm text-[var(--esi-text-muted)]">
-          Setup download started. Run {setupFilename}
-          {platform === "windows" ? " (double-click)" : " in a terminal"}, then finish the steps
-          below.
+          Download started ({setupFilename}
+          {platform === "windows" && winFormat === "exe"
+            ? " + gos-credentials.json"
+            : ""}
+          ). Finish the steps below.
         </p>
       ) : null}
 
@@ -166,11 +193,26 @@ export function GosCliDownloadExperience({
               ? "Sign in on tryesi.com (admins do not need a GOS subscription)."
               : "Sign in on tryesi.com with a GOS subscription (admins skip payroll)."}
           </li>
-          <li>
-            Download setup here, then run{" "}
-            <code className="text-[var(--esi-text)]">{setupFilename}</code>. It installs GOS CLI
-            and stores private credentials on this machine only.
-          </li>
+          {platform === "windows" ? (
+            <>
+              <li>
+                Download <code className="text-[var(--esi-text)]">gos.exe</code>. Move the
+                credentials file to{" "}
+                <code className="text-[var(--esi-text)]">%USERPROFILE%\.esi\gos-credentials.json</code>
+                .
+              </li>
+              <li>
+                Put <code className="text-[var(--esi-text)]">gos.exe</code> somewhere on your PATH
+                (or run it by full path).
+              </li>
+            </>
+          ) : (
+            <li>
+              Download setup, then run{" "}
+              <code className="text-[var(--esi-text)]">GosCliSetup.sh</code>. It installs GOS CLI
+              and stores private credentials on this machine only.
+            </li>
+          )}
           <li>Copy a vault id from Workspace.</li>
           <li>
             In a new terminal:{" "}
@@ -181,7 +223,7 @@ export function GosCliDownloadExperience({
       </section>
 
       <p className="text-sm text-[var(--esi-text-muted)]">
-        Package only (no auth):{" "}
+        Source package (Node):{" "}
         <a
           href={GOS_CLI_DOWNLOAD_API}
           download={GOS_CLI_ZIP_FILENAME}
