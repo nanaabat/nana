@@ -43,28 +43,53 @@ Zip = human rejoin same sheet (post-merge file) onto main. See ooo/docs/gos-zip.
 Parallel work = lanes (not Git branch culture). CAS units = pieces (not "blobs").
 
 Env:
-  ESI_ACCESS_TOKEN   Bearer JWT (required for Seal/pull/remote log)
-  ESI_WEB_ORIGIN     Default API origin (or set in .gos/config.json)
+  ESI_ACCESS_TOKEN   Optional override. Prefer ~/.esi/gos-credentials.json from setup.
+  ESI_WEB_ORIGIN     Default API origin (or credentials / .gos/config.json)
 `);
 }
 
+function homeDir() {
+  return process.env.USERPROFILE || process.env.HOME || "";
+}
+
+function readUserCredentials() {
+  const home = homeDir();
+  if (!home) return null;
+  const p = path.join(home, ".esi", "gos-credentials.json");
+  try {
+    if (!fs.existsSync(p)) return null;
+    const j = JSON.parse(fs.readFileSync(p, "utf8"));
+    if (!j || typeof j !== "object") return null;
+    return j;
+  } catch {
+    return null;
+  }
+}
+
 function originFrom(cfg) {
+  const creds = readUserCredentials();
   const o = (
     process.env.ESI_WEB_ORIGIN ||
     process.env.NEXT_PUBLIC_APP_URL ||
+    (creds && creds.web_origin) ||
     cfg.web_origin ||
     ""
   )
     .toString()
     .replace(/\/+$/, "");
-  if (!o) throw new Error("Set web_origin in .gos/config.json or ESI_WEB_ORIGIN");
+  if (!o) throw new Error("Set web_origin in .gos/config.json or run GOS CLI setup while signed in");
   return o;
 }
 
 function token() {
-  const t = (process.env.ESI_ACCESS_TOKEN || "").trim();
-  if (!t) throw new Error("Set ESI_ACCESS_TOKEN (Bearer JWT from Esi session)");
-  return t;
+  const fromEnv = (process.env.ESI_ACCESS_TOKEN || "").trim();
+  if (fromEnv) return fromEnv;
+  const creds = readUserCredentials();
+  const fromFile = creds && typeof creds.access_token === "string" ? creds.access_token.trim() : "";
+  if (fromFile) return fromFile;
+  throw new Error(
+    "Not authorized. Run Set up GOS CLI while signed in on tryesi.com (writes ~/.esi/gos-credentials.json)."
+  );
 }
 
 async function api(cfg, method, apiPath, body) {
