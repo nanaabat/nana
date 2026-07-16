@@ -9,10 +9,9 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import type { BillingCycle } from "@/lib/pricing/tiers";
+import type { BillingCycle, CheckoutProduct } from "@/lib/pricing/tiers";
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
-type CheckoutProduct = "beta-test" | "gos";
 
 type CheckoutPaymentFormProps = {
   inviteCode: string;
@@ -27,9 +26,9 @@ type CheckoutPaymentFormProps = {
 };
 
 function successPathForProduct(product: CheckoutProduct): string {
-  return product === "gos"
-    ? "/account/plan?checkout=success&product=gos"
-    : "/account/plan?checkout=success";
+  if (product === "gos") return "/account/plan?checkout=success&product=gos";
+  if (product === "teams-core") return "/account/plan?checkout=success&product=teams-core";
+  return "/account/plan?checkout=success";
 }
 
 function PaymentFormInner({

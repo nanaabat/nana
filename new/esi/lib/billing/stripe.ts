@@ -23,6 +23,11 @@ import {
 import { createCompanyRevenue } from "@/lib/db/company-finance";
 import type { SubscriptionStatus } from "@/types/billing";
 import { GOS_CORE_MONTHLY_USD, GOS_CORE_PRODUCT_KEY } from "@/lib/constants/gos";
+import {
+  TEAMS_CORE_MONTHLY_USD,
+  TEAMS_CORE_PRODUCT_KEY,
+  TEAMS_CORE_CHECKOUT_SUCCESS_PATH,
+} from "@/lib/constants/teams";
 
 let stripeClient: Stripe | null = null;
 
@@ -558,6 +563,265 @@ export async function createGosSubscriptionIntent(params: {
     event: "gos.checkout.started",
     props: {
       product: GOS_CORE_PRODUCT_KEY,
+      billing_cycle: "monthly",
+      ui: "elements",
+      amount_usd: amountUsd,
+    },
+  });
+
+  return {
+    clientSecret: paymentIntent.client_secret,
+    subscriptionId: subscription.id,
+    amountUsd,
+  };
+}
+
+/**
+ * Resolve or create Stripe Product for Teams Core price_data line items.
+ */
+async function resolveTeamsCatalogProductId(stripe: Stripe): Promise<string> {
+  try {
+    const found = await stripe.products.search({
+      query: `metadata['esi_product']:'${TEAMS_CORE_PRODUCT_KEY}' AND active:'true'`,
+      limit: 1,
+    });
+    if (found.data[0]?.id) return found.data[0].id;
+  } catch {
+    // search may be unavailable; fall through
+  }
+
+  const listed = await stripe.products.list({ limit: 100, active: true });
+  const existing = listed.data.find(
+    (p) => p.metadata?.esi_product === TEAMS_CORE_PRODUCT_KEY
+  );
+  if (existing?.id) return existing.id;
+
+  const product = await stripe.products.create({
+    name: "Esi Teams Core",
+    description:
+      "Teams Core. GOS for the studio with shared timelines. Billed monthly per user.",
+    metadata: { esi_product: TEAMS_CORE_PRODUCT_KEY },
+  });
+
+  await stripe.prices.create({
+    product: product.id,
+    currency: "usd",
+    unit_amount: Math.round(TEAMS_CORE_MONTHLY_USD * 100),
+    recurring: { interval: "month" },
+    tax_behavior: "inclusive",
+    metadata: { esi_product: TEAMS_CORE_PRODUCT_KEY, role: "list_price" },
+  });
+
+  return product.id;
+}
+
+function teamsChargeableMonthly(): {
+  subtotalUsd: number;
+  processingFeeUsd: number;
+  chargeableUsd: number;
+  unitAmount: number;
+} {
+  const subtotalUsd = subtotalForCycle("monthly", TEAMS_CORE_MONTHLY_USD);
+  const bufferPercent = resolveBufferPercent(env.ESI_PRICE_BUFFER_PERCENT);
+  const { bufferedSubtotalUsd } = applyPriceBuffer(subtotalUsd, bufferPercent);
+  const { chargeableUsd, processingFeeUsd } = grossUpForStripeFee(bufferedSubtotalUsd);
+  return {
+    subtotalUsd,
+    processingFeeUsd,
+    chargeableUsd,
+    unitAmount: Math.round(chargeableUsd * 100),
+  };
+}
+
+/**
+ * Teams Core hosted/embedded Checkout (same fee math as Payment Element).
+ */
+export async function createTeamsCoreCheckoutSession(params: {
+  userId: string;
+  email: string;
+  uiMode?: "hosted" | "embedded";
+}): Promise<{ url?: string; clientSecret?: string }> {
+  const stripe = getStripe();
+  const productId = await resolveTeamsCatalogProductId(stripe);
+  const { subtotalUsd, processingFeeUsd, unitAmount } = teamsChargeableMonthly();
+  const uiMode = params.uiMode ?? "hosted";
+  const cancelPath = buildCheckoutPath({ product: "teams-core", canceled: true });
+
+  const common = {
+    mode: "subscription" as const,
+    customer_email: params.email,
+    line_items: [
+      {
+        price_data: {
+          currency: "usd",
+          product: productId,
+          unit_amount: unitAmount,
+          recurring: { interval: "month" as const },
+          tax_behavior: "inclusive" as const,
+        },
+        quantity: 1,
+      },
+    ],
+    client_reference_id: params.userId,
+    metadata: {
+      user_id: params.userId,
+      product: TEAMS_CORE_PRODUCT_KEY,
+      billing_cycle: "monthly",
+      seats: "1",
+      subtotal_usd: subtotalUsd.toFixed(2),
+      processing_fee_usd: processingFeeUsd.toFixed(2),
+    },
+    subscription_data: {
+      metadata: {
+        user_id: params.userId,
+        product: TEAMS_CORE_PRODUCT_KEY,
+        seats: "1",
+      },
+    },
+  };
+
+  if (uiMode === "embedded") {
+    const session = await stripe.checkout.sessions.create({
+      ...common,
+      ui_mode: "embedded",
+      return_url: appUrl(
+        `${TEAMS_CORE_CHECKOUT_SUCCESS_PATH}&session_id={CHECKOUT_SESSION_ID}`
+      ),
+    });
+    await insertAnalyticsEventAdmin({
+      user_id: params.userId,
+      event: "teams.checkout.started",
+      props: { product: TEAMS_CORE_PRODUCT_KEY, billing_cycle: "monthly", ui: "embedded" },
+    });
+    if (!session.client_secret) {
+      throw new Error("checkout_session_missing_client_secret");
+    }
+    return { clientSecret: session.client_secret };
+  }
+
+  const session = await stripe.checkout.sessions.create({
+    ...common,
+    success_url: appUrl(TEAMS_CORE_CHECKOUT_SUCCESS_PATH),
+    cancel_url: appUrl(cancelPath),
+  });
+
+  await insertAnalyticsEventAdmin({
+    user_id: params.userId,
+    event: "teams.checkout.started",
+    props: { product: TEAMS_CORE_PRODUCT_KEY, billing_cycle: "monthly", ui: "hosted" },
+  });
+
+  if (!session.url) {
+    throw new Error("checkout_session_missing_url");
+  }
+  return { url: session.url };
+}
+
+/**
+ * Teams Core Payment Element intent ($40/user list + service fee + processing).
+ */
+export async function createTeamsCoreSubscriptionIntent(params: {
+  userId: string;
+  email: string;
+  address?: BillingAddress;
+}): Promise<{ clientSecret: string; subscriptionId: string; amountUsd: number }> {
+  const stripe = getStripe();
+  const productId = await resolveTeamsCatalogProductId(stripe);
+  const { subtotalUsd, processingFeeUsd, chargeableUsd, unitAmount } = teamsChargeableMonthly();
+
+  const address = params.address ?? {};
+  const stripeAddress = {
+    country: address.country || "US",
+    state: address.state || undefined,
+    postal_code: address.postalCode || undefined,
+    line1: address.line1 || undefined,
+    line2: address.line2 || undefined,
+    city: address.city || undefined,
+  };
+
+  const existing = await fetchUserSubscription(params.userId);
+  const customerId = await ensureStripeCustomer({
+    stripe,
+    userId: params.userId,
+    email: params.email,
+    address: stripeAddress,
+    existingCustomerId: existing?.stripe_customer_id ?? null,
+  });
+
+  try {
+    const incompletes = await stripe.subscriptions.list({
+      customer: customerId,
+      status: "incomplete",
+      limit: 20,
+    });
+    await Promise.all(
+      incompletes.data.map((sub) => stripe.subscriptions.cancel(sub.id).catch(() => null))
+    );
+  } catch {
+    // best-effort cleanup
+  }
+
+  const subscription = await stripe.subscriptions.create({
+    customer: customerId,
+    items: [
+      {
+        price_data: {
+          currency: "usd",
+          product: productId,
+          unit_amount: unitAmount,
+          recurring: { interval: "month" },
+          tax_behavior: "inclusive",
+        },
+        quantity: 1,
+      },
+    ],
+    automatic_tax: { enabled: false },
+    payment_behavior: "default_incomplete",
+    payment_settings: {
+      save_default_payment_method: "on_subscription",
+      payment_method_types: ["card"],
+    },
+    expand: ["latest_invoice.payment_intent"],
+    metadata: {
+      user_id: params.userId,
+      product: TEAMS_CORE_PRODUCT_KEY,
+      billing_cycle: "monthly",
+      seats: "1",
+      subtotal_usd: subtotalUsd.toFixed(2),
+      processing_fee_usd: processingFeeUsd.toFixed(2),
+      tax_usd: "0.00",
+      tax_jurisdiction: "",
+    },
+  });
+
+  await upsertUserSubscription({
+    user_id: params.userId,
+    stripe_customer_id: customerId,
+    stripe_subscription_id: subscription.id,
+    status: mapStripeSubscriptionStatus(subscription.status),
+    invite_code_id: null,
+  });
+
+  const invoice = subscription.latest_invoice as Stripe.Invoice | null;
+  const paymentIntent =
+    invoice && typeof invoice !== "string"
+      ? (invoice.payment_intent as Stripe.PaymentIntent | null)
+      : null;
+
+  if (!paymentIntent?.client_secret) {
+    throw new Error("subscription_missing_client_secret");
+  }
+
+  const amountUsd =
+    invoice && typeof invoice !== "string" && invoice.total != null
+      ? invoice.total / 100
+      : chargeableUsd;
+
+  await insertAnalyticsEventAdmin({
+    user_id: params.userId,
+    event: "teams.checkout.started",
+    props: {
+      product: TEAMS_CORE_PRODUCT_KEY,
       billing_cycle: "monthly",
       ui: "elements",
       amount_usd: amountUsd,

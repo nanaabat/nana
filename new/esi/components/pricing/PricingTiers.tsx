@@ -94,6 +94,15 @@ export function PricingTiers({
           return { href: path, label: "Join beta test", primary: true };
         }
 
+        if (tier.productCheckout) {
+          if (billing.proActive) return null;
+          return {
+            href: buildCheckoutPath({ product: tier.productCheckout, cycle: "monthly" }),
+            label: "Get started",
+            primary: true,
+          };
+        }
+
         if (tier.gosStart) {
           if (billing.proActive) return null;
           return { href: GOS_START_PATH, label: "Get started", primary: true };
@@ -119,6 +128,13 @@ export function PricingTiers({
         if (tier.ctaKind === "contact_sales") {
           return { href: CONTACT_SALES_PATH, label: "Get started", primary: false };
         }
+        if (tier.productCheckout) {
+          return {
+            href: buildCheckoutPath({ product: tier.productCheckout, cycle: "monthly" }),
+            label,
+            primary: true,
+          };
+        }
         if (tier.gosStart) {
           return { href: GOS_START_PATH, label, primary: true };
         }
@@ -139,7 +155,7 @@ export function PricingTiers({
       }
 
       const href = tierCtaHref(tierId, { cycle: billingCycle, isLoggedIn });
-      const primary = tier.gosStart || Boolean(tier.checkout);
+      const primary = tier.gosStart || Boolean(tier.checkout) || Boolean(tier.productCheckout);
       return { href, label, primary };
     },
     [billing, billingCycle, isBilling, isChoose, isLoggedIn, needsOnboarding, variant],
