@@ -161,7 +161,11 @@ export function GosCliDownloadExperience({
       <section className="space-y-3 rounded-[var(--esi-workspace-radius)] bg-[var(--esi-surface)] p-5">
         <h2 className="text-base font-semibold text-[var(--esi-text)]">Setup steps</h2>
         <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
-          <li>Sign in on tryesi.com with a GOS subscription.</li>
+          <li>
+            {hasPaidAccess
+              ? "Sign in on tryesi.com (admins do not need a GOS subscription)."
+              : "Sign in on tryesi.com with a GOS subscription (admins skip payroll)."}
+          </li>
           <li>
             Download setup here, then run{" "}
             <code className="text-[var(--esi-text)]">{setupFilename}</code>. It installs GOS CLI

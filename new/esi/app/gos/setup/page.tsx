@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { GosCliDownloadExperience } from "@/components/gos/GosCliDownloadExperience";
 import { getCurrentUser } from "@/lib/auth/session";
-import { isSubscriptionStatusActive } from "@/lib/billing/require-subscription";
-import { fetchUserSubscription } from "@/lib/db/subscriptions";
+import { requireGosWriteAccess } from "@/lib/gos/access";
 
 export const metadata: Metadata = {
   title: "Set up GOS CLI",
@@ -12,10 +11,14 @@ export const metadata: Metadata = {
 
 export default async function GosCliSetupPage() {
   const user = await getCurrentUser();
-  let hasPaidAccess = false;
+  let hasGosAccess = false;
   if (user?.id) {
-    const sub = await fetchUserSubscription(user.id);
-    hasPaidAccess = Boolean(sub && isSubscriptionStatusActive(sub.status));
+    // Admins always bypass payroll (same rule as Seal / vault write).
+    const access = await requireGosWriteAccess({
+      userId: user.id,
+      email: user.email,
+    });
+    hasGosAccess = access.ok;
   }
 
   return (
@@ -23,7 +26,7 @@ export default async function GosCliSetupPage() {
       <div className="mx-auto max-w-2xl">
         <GosCliDownloadExperience
           isLoggedIn={Boolean(user)}
-          hasPaidAccess={hasPaidAccess}
+          hasPaidAccess={hasGosAccess}
         />
       </div>
     </main>
