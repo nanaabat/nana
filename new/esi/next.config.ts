@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
     "/api/illustrator/setup/route": ["./data/illustrator-beta/**/*"],
     "/api/echo/setup": ["./data/**/*"],
     "/api/echo/setup/route": ["./data/**/*"],
+    "/api/gos/cli/download": ["./packages/gos-cli/**/*"],
+    "/api/gos/cli/download/route": ["./packages/gos-cli/**/*"],
   },
   async headers() {
     const stripeCsp = [
