@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getProjectById } from "@/lib/db/projects";
+import {
+  canGosReadVault,
+  canGosSealVault,
+  getProjectRole,
+  type ProjectRole,
+} from "@/lib/db/project-access";
 import {
   assertGosSheetWithinPlan,
   requireGosWriteAccess,
@@ -30,10 +35,17 @@ export function gosDeniedResponse(denied: GosAccessDenied): NextResponse {
   );
 }
 
-/** Auth + paid GOS write + vault ownership (v1 = owner only). */
+export type GosVaultGateOk = {
+  ok: true;
+  user: User;
+  vaultId: string;
+  plan: PlanSlug;
+  role: ProjectRole;
+};
+
+/** Auth + paid GOS + vault Seal role (owner / maintainer / contributor). */
 export async function requireGosVaultWriter(vaultIdRaw: string): Promise<
-  | { ok: true; user: User; vaultId: string; plan: PlanSlug }
-  | { ok: false; response: NextResponse }
+  GosVaultGateOk | { ok: false; response: NextResponse }
 > {
   const user = await getCurrentUser();
   const access = await requireGosWriteAccess({ userId: user?.id, email: user?.email });
@@ -53,24 +65,29 @@ export async function requireGosVaultWriter(vaultIdRaw: string): Promise<
     };
   }
 
-  const project = await getProjectById(vaultId, user.id);
-  if (!project) {
+  const role = await getProjectRole(vaultId, user.id);
+  if (!canGosSealVault(role)) {
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Vault not found or you are not the owner." },
-        { status: 400 }
+        {
+          error:
+            role === "none"
+              ? "Vault not found or you are not a collaborator."
+              : "Your vault role cannot Seal (need owner, maintainer, or contributor).",
+          code: role === "none" ? "vault_forbidden" : "gos_seal_role_denied",
+        },
+        { status: 403 }
       ),
     };
   }
 
-  return { ok: true, user, vaultId, plan: access.plan };
+  return { ok: true, user, vaultId, plan: access.plan, role };
 }
 
-/** Auth + vault ownership for read (v1 owner only; still blocks anonymous). */
+/** Auth + paid GOS + vault read role (any member). */
 export async function requireGosVaultReader(vaultIdRaw: string): Promise<
-  | { ok: true; user: User; vaultId: string; plan: PlanSlug }
-  | { ok: false; response: NextResponse }
+  GosVaultGateOk | { ok: false; response: NextResponse }
 > {
   const user = await getCurrentUser();
   if (!user) {
@@ -79,7 +96,6 @@ export async function requireGosVaultReader(vaultIdRaw: string): Promise<
       response: NextResponse.json({ error: "Unauthorized", code: "unauthorized" }, { status: 401 }),
     };
   }
-  // Read of own Seals requires paid too for CAD IP (same as write in v1 product stance).
   const access = await requireGosWriteAccess({ userId: user.id, email: user.email });
   if (!access.ok) return { ok: false, response: gosDeniedResponse(access) };
 
@@ -90,17 +106,19 @@ export async function requireGosVaultReader(vaultIdRaw: string): Promise<
       response: NextResponse.json({ error: "vault_id is required" }, { status: 400 }),
     };
   }
-  const project = await getProjectById(vaultId, user.id);
-  if (!project) {
+
+  const role = await getProjectRole(vaultId, user.id);
+  if (!canGosReadVault(role)) {
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Vault not found or you are not the owner." },
-        { status: 400 }
+        { error: "Vault not found or you are not a collaborator.", code: "vault_forbidden" },
+        { status: 403 }
       ),
     };
   }
-  return { ok: true, user, vaultId, plan: access.plan };
+
+  return { ok: true, user, vaultId, plan: access.plan, role };
 }
 
 export function enforceSheetSize(plan: PlanSlug, totalSize: number): NextResponse | null {

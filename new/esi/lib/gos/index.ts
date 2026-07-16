@@ -5,8 +5,10 @@
 
 export * from "@/lib/gos/types";
 export * from "@/lib/gos/chunk";
+export * from "@/lib/gos/lanes";
 export * from "@/lib/gos/sheet-key";
 export * from "@/lib/gos/access";
+export * from "@/lib/gos/host-delta";
 export * from "@/lib/gos/piece-store";
 export * from "@/lib/gos/moment-store";
 export * from "@/lib/gos/materialize";

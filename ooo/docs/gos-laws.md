@@ -81,10 +81,11 @@ CAD reality: not every tool has a connector on day one.
 
 ## Law 5 — Lanes are design directions
 
-1. A **lane** is a parallel design direction on a vault/sheet family (study vs client, option A/B).
-2. Contributors do not silently overwrite **main** / protected tips. Concurrent Seals follow OOO concurrent-submit rules (auto-fork / conflict set), not text merge.
-3. **Knife** = new sheet (or host window) soft-linked in the same vault until Zip.
-4. **Fork** = new vault when the work should diverge as its own project memory.
+1. A **lane** is a parallel design direction on a vault/sheet family (study vs client, option A/B). Default lane key = `main`.
+2. Contributors do not silently overwrite **main** / protected tips. Concurrent Seals follow OOO concurrent-submit rules: **keep both moments**; the loser lands on an auto `concurrent-*` lane (`CONCURRENT_SUBMIT`). No text merge. No silent last-write-wins.
+3. Tip of a sheet = newest moment on `(sheet_key, lane_key)`. Seal should send `parent_moment_id` = tip the client believes.
+4. **Knife** = intentional named lane or new sheet / host window soft-linked in the same vault until Zip. Concurrent lanes are system-created; Knife lanes are user-named.
+5. **Fork** = new vault when the work should diverge as its own project memory.
 
 ---
 

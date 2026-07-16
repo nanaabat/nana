@@ -1474,7 +1474,11 @@ async function handleGosSeal() {
       sheetKey,
       label,
     });
-    const msg = `GOS Sealed ${sheetKey} (uploaded ${result.uploaded_bytes} B, reused ${result.reused_bytes} B) · moment ${String(result.moment_id || "").slice(0, 8)}`;
+    let msg = `GOS Sealed ${sheetKey} (uploaded ${result.uploaded_bytes} B, reused ${result.reused_bytes} B) · moment ${String(result.moment_id || "").slice(0, 8)}`;
+    if (result.concurrent) {
+      msg += ` · concurrent lane ${result.lane_key || ""}`;
+      if (result.concurrent_message) msg += ` · ${result.concurrent_message}`;
+    }
     if (el) el.textContent = msg;
     appendCommitActivityLine(msg);
   } catch (e) {

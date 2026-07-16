@@ -20,9 +20,9 @@ Public monthly product: pay on Esi, then Seal. No beta invite code.
 Commands:
   gos init --vault <id> [--web-origin <url>]
   gos plan <file>
-  gos seal <file> [--label <text>] [--sheet-key <path>]
-  gos log [--sheet-key <path>]
-  gos pull [--moment <id>] [--sheet-key <path>] [--out <file>]
+  gos seal <file> [--label <text>] [--sheet-key <path>] [--lane <key>]
+  gos log [--sheet-key <path>] [--lane <key>]
+  gos pull [--moment <id>] [--sheet-key <path>] [--lane <key>] [--out <file>]
   gos version | help
 
 Env:
@@ -141,6 +141,8 @@ function parseArgs(argv) {
       out.moment = argv[++i];
     } else if (a === "--out" && argv[i + 1]) {
       out.out = argv[++i];
+    } else if (a === "--lane" && argv[i + 1]) {
+      out.lane = argv[++i];
     } else if (!a.startsWith("-")) {
       out._.push(a);
     }
@@ -249,6 +251,21 @@ async function sealCmd(argv) {
     fs.closeSync(fd);
   }
 
+  const laneKey = args.lane || "main";
+  let parentMomentId = null;
+  try {
+    const hq = new URLSearchParams({
+      vault_id: cfg.vault_id,
+      sheet_key: sheetKey,
+      lane_key: laneKey,
+      head: "1",
+    });
+    const head = await api(cfg, "GET", `/api/gos/moments?${hq.toString()}`);
+    parentMomentId = head.moment?.id || null;
+  } catch {
+    parentMomentId = null;
+  }
+
   const sealed = await api(cfg, "POST", "/api/gos/seal", {
     vault_id: cfg.vault_id,
     label,
@@ -258,6 +275,9 @@ async function sealCmd(argv) {
     chunk_size: planned.chunk_size,
     file_blob_hash: fileHash,
     chunks: chunkRefs,
+    parent_moment_id: parentMomentId,
+    lane_key: laneKey,
+    mode: "sheet_file",
   });
 
   process.stdout.write(
@@ -268,6 +288,9 @@ async function sealCmd(argv) {
         file_bytes: st.size,
         uploaded_bytes: uploadedBytes,
         reused_bytes: reusedBytes,
+        concurrent: Boolean(sealed.concurrent),
+        lane_key: sealed.moment?.lane_key || laneKey,
+        message: sealed.message || null,
         moment: sealed.moment,
       },
       null,
@@ -281,6 +304,7 @@ async function logCmd(argv) {
   const cfg = loadConfig();
   const q = new URLSearchParams({ vault_id: cfg.vault_id });
   if (args.sheetKey) q.set("sheet_key", args.sheetKey);
+  if (args.lane) q.set("lane_key", args.lane);
   const data = await api(cfg, "GET", `/api/gos/moments?${q.toString()}`);
   process.stdout.write(JSON.stringify(data, null, 2) + "\n");
 }
@@ -294,11 +318,12 @@ async function pullCmd(argv) {
     const q = new URLSearchParams({
       vault_id: cfg.vault_id,
       sheet_key: args.sheetKey,
+      lane_key: args.lane || "main",
       head: "1",
     });
     const head = await api(cfg, "GET", `/api/gos/moments?${q.toString()}`);
     momentId = head.moment?.id;
-    if (!momentId) throw new Error("No head moment for that sheet_key");
+    if (!momentId) throw new Error("No head moment for that sheet_key / lane");
   }
 
   const mat = await api(cfg, "POST", "/api/gos/materialize", {

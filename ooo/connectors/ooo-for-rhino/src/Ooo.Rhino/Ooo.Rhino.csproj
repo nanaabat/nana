@@ -11,7 +11,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="RhinoCommon" Version="8.30.26103.11001" />
+    <PackageReference Include="System.Text.Json" Version="7.0.4" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Ooo.Client\Ooo.Client.csproj" />
