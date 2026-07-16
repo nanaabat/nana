@@ -141,6 +141,7 @@ export async function addTeamAdminEmail(email: string, addedByUserId: string): P
     if (/duplicate|unique/i.test(error.message)) throw new Error("Email already on the team");
     throw new Error(error.message);
   }
+  if (!data) throw new Error("Insert succeeded but no row returned");
 
   return {
     email: String(data.email),

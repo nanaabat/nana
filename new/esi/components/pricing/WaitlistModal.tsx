@@ -23,7 +23,7 @@ export function WaitlistModal({ tierId, onClose, onSuccess }: WaitlistModalProps
           ×
         </button>
         <h2 id="waitlist-title" className="esi-pricing-modal__title">
-          Join the waitlist
+          Join waitlist
         </h2>
         <p className="esi-pricing-modal__lede">
           <strong>{tier.label}</strong> is coming soon.{" "}

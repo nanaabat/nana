@@ -13,7 +13,7 @@ import {
   type PricingTierId,
 } from "@/lib/pricing/tiers";
 import {
-  isWaitlistTier,
+  normalizeWaitlistTierId,
   waitlistBetaBlock,
   waitlistContentForTier,
   waitlistPageCopy,
@@ -28,7 +28,7 @@ type WaitlistClientProps = {
 
 export function WaitlistClient({ tierId, userEmail }: WaitlistClientProps) {
   const router = useRouter();
-  const validTier = tierId && isWaitlistTier(tierId) ? tierId : null;
+  const validTier = normalizeWaitlistTierId(tierId);
   const content = validTier ? waitlistContentForTier(validTier) : null;
   const tier = validTier ? pricingTiers[validTier] : null;
   const billingCycle: BillingCycle = "monthly";

@@ -7,19 +7,20 @@ import { ProPlanActiveFoot } from "@/components/billing/ProPlanActiveFoot";
 import {
   buildCheckoutPath,
   checkoutPathForTier,
+  CONTACT_SALES_PATH,
+  GOS_START_PATH,
   pricingColumns,
   pricingPage,
   pricingTiers,
+  tierCtaHref,
+  tierCtaLabel,
   tierPriceDisplay,
   tierPriceSubline,
   type BillingCycle,
   type PricingColumnId,
   type PricingTierId,
 } from "@/lib/pricing/tiers";
-import {
-  buildWaitlistPath,
-  CONTACT_SALES_GOS_PATH,
-} from "@/lib/pricing/waitlist-content";
+import { buildWaitlistPath } from "@/lib/pricing/waitlist-content";
 import type { SubscriptionSummary } from "@/types/billing";
 
 function CheckIcon() {
@@ -50,22 +51,6 @@ type PricingTiersProps = {
   };
 };
 
-function ctaLabel(
-  columnId: PricingColumnId,
-  tier: (typeof pricingTiers)[PricingTierId],
-  variant: PricingTiersProps["variant"],
-): string {
-  if (variant === "choose") {
-    if (columnId === "free") return "Continue free";
-    if (tier.checkout) return "Continue with Beta Test";
-  }
-  if (columnId === "free") return "Get started";
-  if (tier.checkout) return "Join beta test";
-  if (columnId === "enterprise") return "Contact sales for GOS";
-  if (columnId === "teams") return "Join the waitlist";
-  return "Join the waitlist";
-}
-
 export function PricingTiers({
   isLoggedIn = false,
   variant = "page",
@@ -78,15 +63,15 @@ export function PricingTiers({
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [selected, setSelected] = useState<Record<PricingColumnId, PricingTierId>>({
     free: "free",
-    individual: "beta-test",
+    individual: "gos",
     teams: "teams-core",
-    enterprise: "enterprise",
+    enterprise: "enterprise-core",
   });
 
   const resolveCta = useCallback(
     (columnId: PricingColumnId, tierId: PricingTierId) => {
       const tier = pricingTiers[tierId];
-      const label = ctaLabel(columnId, tier, variant);
+      const label = tierCtaLabel(tier, variant);
 
       if (isBilling && billing) {
         if (columnId === "free") {
@@ -96,7 +81,7 @@ export function PricingTiers({
           return { href: "/dashboard", label: "Open portfolio", primary: false };
         }
 
-        if (columnId === "individual" && tierId === "beta-test") {
+        if (tierId === "beta-test") {
           if (billing.proActive) {
             return null;
           }
@@ -109,8 +94,17 @@ export function PricingTiers({
           return { href: path, label: "Join beta test", primary: true };
         }
 
-        if (columnId === "enterprise") {
-          return { href: CONTACT_SALES_GOS_PATH, label: "Contact sales for GOS", primary: false };
+        if (tier.gosStart) {
+          if (billing.proActive) return null;
+          return { href: GOS_START_PATH, label: "Get started", primary: true };
+        }
+
+        if (tier.ctaKind === "contact_sales") {
+          return { href: CONTACT_SALES_PATH, label: "Get started", primary: false };
+        }
+
+        if (tier.ctaKind === "waitlist") {
+          return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
         }
       }
 
@@ -122,11 +116,11 @@ export function PricingTiers({
             primary: true,
           };
         }
-        if (columnId === "enterprise") {
-          return { href: CONTACT_SALES_GOS_PATH, label: "Contact sales for GOS", primary: false };
+        if (tier.ctaKind === "contact_sales") {
+          return { href: CONTACT_SALES_PATH, label: "Get started", primary: false };
         }
-        if (tier.status === "coming_soon") {
-          return { href: buildWaitlistPath(tierId), label: "Join the waitlist", primary: false };
+        if (tier.gosStart) {
+          return { href: GOS_START_PATH, label, primary: true };
         }
         if (tier.checkout) {
           return {
@@ -135,32 +129,18 @@ export function PricingTiers({
             primary: true,
           };
         }
-        return { href: buildWaitlistPath(tierId), label: "Join the waitlist", primary: false };
+        return { href: buildWaitlistPath(tierId), label: "Join waitlist", primary: false };
       }
 
       if (columnId === "free") {
         return isLoggedIn
           ? { href: "/workspace", label: "Open workspace", primary: false }
-          : { href: "/begin", label, primary: true };
+          : { href: "/begin", label: "Get started", primary: true };
       }
 
-      if (columnId === "enterprise") {
-        return { href: CONTACT_SALES_GOS_PATH, label: "Contact sales for GOS", primary: false };
-      }
-
-      if (tier.status === "coming_soon") {
-        return { href: buildWaitlistPath(tierId), label, primary: false };
-      }
-
-      if (tier.checkout) {
-        return {
-          href: checkoutPathForTier("beta-test", billingCycle) ?? buildCheckoutPath({ cycle: billingCycle }),
-          label,
-          primary: true,
-        };
-      }
-
-      return { href: buildWaitlistPath(tierId), label, primary: false };
+      const href = tierCtaHref(tierId, { cycle: billingCycle, isLoggedIn });
+      const primary = tier.gosStart || Boolean(tier.checkout);
+      return { href, label, primary };
     },
     [billing, billingCycle, isBilling, isChoose, isLoggedIn, needsOnboarding, variant],
   );
@@ -173,17 +153,6 @@ export function PricingTiers({
       }),
     );
   }, [billing?.initialInviteCode, billingCycle, router]);
-
-  const goToWaitlist = useCallback(
-    (tierId: PricingTierId) => {
-      router.push(buildWaitlistPath(tierId));
-    },
-    [router],
-  );
-
-  const goToContactSales = useCallback(() => {
-    router.push(CONTACT_SALES_GOS_PATH);
-  }, [router]);
 
   return (
     <>
@@ -225,20 +194,20 @@ export function PricingTiers({
           const cta = resolveCta(column.id, tierId);
           const isPrimary = cta != null && "primary" in cta && cta.primary;
           const isCurrentFree = isBilling && billing && !billing.proActive && column.id === "free";
-          const isActiveBeta =
+          const isActivePaid =
             isBilling &&
             billing &&
             billing.proActive &&
             column.id === "individual" &&
-            tierId === "beta-test";
+            (tierId === "beta-test" || tierId === "gos");
           const subline = tierPriceSubline(tier, billingCycle);
 
           return (
             <article
               key={column.id}
-              className={`esi-pricing__card${isPrimary || isActiveBeta ? " esi-pricing__card--featured" : ""}${
+              className={`esi-pricing__card${isPrimary || isActivePaid ? " esi-pricing__card--featured" : ""}${
                 isCurrentFree ? " esi-pricing__card--current" : ""
-              }${isActiveBeta ? " esi-pricing__card--active" : ""}`}
+              }${isActivePaid ? " esi-pricing__card--active" : ""}`}
               role="listitem"
             >
               <div className="esi-pricing__card-body">
@@ -248,7 +217,7 @@ export function PricingTiers({
                     {isCurrentFree ? (
                       <span className="esi-pricing__plan-badge">Current plan</span>
                     ) : null}
-                    {isActiveBeta ? (
+                    {isActivePaid ? (
                       <span className="esi-pricing__plan-badge esi-pricing__plan-badge--active">
                         {billing?.activating ? "Activating" : "Active"}
                       </span>
@@ -267,30 +236,7 @@ export function PricingTiers({
                         role="tab"
                         aria-selected={tierId === opt.id}
                         className={`esi-pricing__tab${tierId === opt.id ? " is-active" : ""}`}
-                        onClick={() => {
-                          if (column.id === "individual" && opt.id === "beta-test") {
-                            if (isBilling && billing?.proActive) {
-                              setSelected((s) => ({ ...s, [column.id]: opt.id }));
-                              return;
-                            }
-                            if (isBilling) {
-                              goToCheckout();
-                              return;
-                            }
-                            goToCheckout();
-                            return;
-                          }
-                          if (column.id === "enterprise") {
-                            goToContactSales();
-                            return;
-                          }
-                          const optTier = pricingTiers[opt.id];
-                          if (optTier.status === "coming_soon") {
-                            goToWaitlist(opt.id);
-                            return;
-                          }
-                          setSelected((s) => ({ ...s, [column.id]: opt.id }));
-                        }}
+                        onClick={() => setSelected((s) => ({ ...s, [column.id]: opt.id }))}
                       >
                         {opt.label}
                       </button>
@@ -315,7 +261,7 @@ export function PricingTiers({
               </div>
 
               <div className="esi-pricing__card-foot">
-                {isActiveBeta && billing ? (
+                {isActivePaid && billing ? (
                   <ProPlanActiveFoot
                     subscription={billing.subscription}
                     checkoutSuccess={billing.checkoutSuccess}

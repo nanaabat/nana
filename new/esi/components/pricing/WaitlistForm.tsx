@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
-import { isWaitlistTier } from "@/lib/pricing/waitlist-content";
+import { normalizeWaitlistTierId } from "@/lib/pricing/waitlist-content";
 
 type WaitlistFormProps = {
   tierId?: PricingTierId | null;
@@ -23,7 +23,8 @@ export function WaitlistForm({
   ctaLabel = "Join waitlist",
   legalNote,
 }: WaitlistFormProps) {
-  const tier = tierId && isWaitlistTier(tierId) ? pricingTiers[tierId] : null;
+  const normalizedTier = normalizeWaitlistTierId(tierId);
+  const tier = normalizedTier ? pricingTiers[normalizedTier] : null;
   const [email, setEmail] = useState(userEmail ?? "");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -32,7 +33,7 @@ export function WaitlistForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!tierId || !isWaitlistTier(tierId)) {
+    if (!normalizedTier) {
       setError("Choose a plan on the pricing page, then join from there.");
       return;
     }
@@ -43,7 +44,7 @@ export function WaitlistForm({
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tier: tierId, email: email.trim() || undefined }),
+        body: JSON.stringify({ tier: normalizedTier, email: email.trim() || undefined }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -97,7 +98,7 @@ export function WaitlistForm({
         <button
           type="submit"
           className="esi-checkout-split__submit"
-          disabled={loading || !tierId}
+          disabled={loading || !normalizedTier}
         >
           {loading ? "Saving…" : ctaLabel}
         </button>
@@ -131,7 +132,7 @@ export function WaitlistForm({
           ? "We can use your account email if you leave this blank."
           : "We only email about this tier and related early access."}
       </p>
-      <button type="submit" className="esi-waitlist__submit" disabled={loading || !tierId}>
+      <button type="submit" className="esi-waitlist__submit" disabled={loading || !normalizedTier}>
         {loading ? "Joining…" : ctaLabel}
       </button>
       {error ? <p className="esi-waitlist__error">{error}</p> : null}

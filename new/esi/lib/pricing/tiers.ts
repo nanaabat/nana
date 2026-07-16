@@ -1,11 +1,15 @@
 /**
  * Esi pricing tiers Cursor-style layout.
- * Only `beta-test` (public Beta Test / GOS) has live Stripe checkout; others are waitlist or sales.
+ * Live paths: Individual GOS (`/gos/start`), Individual Beta Test (Stripe checkout),
+ * Teams Core (GOS + team get started), Enterprise Core (contact sales).
+ * Everything else is waitlist.
  */
+import { GOS_CORE_MONTHLY_USD } from "@/lib/constants/gos";
 import { BETA_PRICE_FOOTNOTE, BETA_PRICE_USD } from "@/types/billing";
 
 export type PricingTierId =
   | "free"
+  | "gos"
   | "beta-test"
   | "pro"
   | "pro-plus"
@@ -13,14 +17,24 @@ export type PricingTierId =
   | "teams-core"
   | "teams-standard"
   | "teams-premium"
-  | "enterprise";
+  | "enterprise-core"
+  | "enterprise-custom";
 
 export type PricingColumnId = "free" | "individual" | "teams" | "enterprise";
 
 export type BillingCycle = "monthly" | "yearly";
 
+/** Primary CTA kind for a tier. */
+export type PricingCtaKind = "get_started" | "join_beta" | "waitlist" | "contact_sales";
+
 /** Annual = 10 months (2 months free). */
 export const YEARLY_BILLING_MONTHS = 10;
+
+/** Account + GOS Core checkout (no invite, not beta program). */
+export const GOS_START_PATH = "/gos/start";
+
+/** Enterprise GOS / sales conversation. */
+export const CONTACT_SALES_PATH = "/contact-sales";
 
 export type PricingTierOption = {
   id: PricingTierId;
@@ -32,8 +46,11 @@ export type PricingTierOption = {
   /** Per-user suffix for Teams tiers. */
   perUser?: boolean;
   status: "available" | "coming_soon";
-  /** Live Stripe checkout only Beta Test (public GOS path). */
+  /** Live Stripe checkout only Beta Test. */
   checkout?: boolean;
+  /** GOS Core get-started path (`/gos/start`). */
+  gosStart?: boolean;
+  ctaKind: PricingCtaKind;
   includesLabel?: string;
   features: readonly string[];
 };
@@ -95,23 +112,24 @@ export const pricingColumns: readonly PricingColumn[] = [
     defaultOptionId: "free",
     cta: {
       available: "Get started",
-      comingSoon: "Join the waitlist",
+      comingSoon: "Join waitlist",
       free: "Get started",
     },
   },
   {
     id: "individual",
     title: "Individual",
-    defaultOptionId: "beta-test",
+    defaultOptionId: "gos",
     options: [
+      { id: "gos", label: "GOS" },
       { id: "beta-test", label: "Beta Test" },
       { id: "pro", label: "Pro" },
       { id: "pro-plus", label: "Pro+" },
       { id: "plus", label: "Plus" },
     ],
     cta: {
-      available: "Join beta test",
-      comingSoon: "Join the waitlist",
+      available: "Get started",
+      comingSoon: "Join waitlist",
       free: "Get started",
     },
   },
@@ -125,18 +143,22 @@ export const pricingColumns: readonly PricingColumn[] = [
       { id: "teams-premium", label: "Premium" },
     ],
     cta: {
-      available: "Join the waitlist",
-      comingSoon: "Join the waitlist",
+      available: "Get started",
+      comingSoon: "Join waitlist",
       free: "Get started",
     },
   },
   {
     id: "enterprise",
     title: "Enterprise",
-    defaultOptionId: "enterprise",
+    defaultOptionId: "enterprise-core",
+    options: [
+      { id: "enterprise-core", label: "Core" },
+      { id: "enterprise-custom", label: "Custom" },
+    ],
     cta: {
-      available: "Contact sales for GOS",
-      comingSoon: "Contact sales for GOS",
+      available: "Get started",
+      comingSoon: "Join waitlist",
       free: "Get started",
     },
   },
@@ -148,6 +170,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     label: "Free Plan",
     priceLabel: "Free",
     status: "available",
+    ctaKind: "get_started",
     features: [
       "Create an account",
       "Browse public work on /explore",
@@ -157,13 +180,30 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
       "No credit card required",
     ],
   },
+  gos: {
+    id: "gos",
+    label: "GOS",
+    monthlyUsd: GOS_CORE_MONTHLY_USD,
+    status: "available",
+    gosStart: true,
+    ctaKind: "get_started",
+    includesLabel: "Everything in Free Plan, plus:",
+    features: [
+      "GOS included (Seal, store, restore CAD sheets)",
+      "No invite code required",
+      "Private vaults for your own work",
+      "Pay monthly for Geometry Object Store",
+      "Account + GOS checkout path",
+    ],
+  },
   "beta-test": {
     id: "beta-test",
     label: "Beta Test",
     monthlyUsd: BETA_PRICE_USD,
     status: "available",
     checkout: true,
-    includesLabel: "Everything in Free Plan, plus:",
+    ctaKind: "join_beta",
+    includesLabel: "Everything in GOS, plus:",
     features: [
       "GOS included (Seal, store, restore CAD sheets)",
       "No invite code required",
@@ -178,6 +218,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     label: "Pro",
     monthlyUsd: 30,
     status: "coming_soon",
+    ctaKind: "waitlist",
     includesLabel: "Everything in Beta Test, plus:",
     features: [
       "More private vaults",
@@ -193,6 +234,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     label: "Pro+",
     monthlyUsd: 33.33,
     status: "coming_soon",
+    ctaKind: "waitlist",
     includesLabel: "Everything in Pro, plus:",
     features: [
       "Higher vault storage & retention",
@@ -207,6 +249,7 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     label: "Plus",
     monthlyUsd: 44.44,
     status: "coming_soon",
+    ctaKind: "waitlist",
     includesLabel: "Everything in Pro, plus:",
     features: [
       "Expanded collaboration seats",
@@ -220,14 +263,16 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     label: "Core",
     monthlyUsd: 40,
     perUser: true,
-    status: "coming_soon",
-    includesLabel: "Everything in Individual, plus:",
+    status: "available",
+    gosStart: true,
+    ctaKind: "get_started",
+    includesLabel: "Everything in Individual GOS, plus:",
     features: [
       "GOS for the studio",
-      "More collaboration seats",
-      "More private team vaults",
-      "Centralized team billing",
-      "Details coming soon. Join the waitlist",
+      "Team collaboration on shared timelines",
+      "Private team vaults",
+      "Centralized team billing (planned)",
+      "Get started with GOS + team perks",
     ],
   },
   "teams-standard": {
@@ -236,12 +281,13 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     monthlyUsd: 40,
     perUser: true,
     status: "coming_soon",
+    ctaKind: "waitlist",
     includesLabel: "Everything in Teams Core, plus:",
     features: [
       "Shared team vaults at higher limits",
       "More collaboration & role-based access",
       "Channel-style studio coordination",
-      "Details coming soon. Join the waitlist",
+      "Details coming soon. Join waitlist",
     ],
   },
   "teams-premium": {
@@ -250,23 +296,39 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
     monthlyUsd: 80,
     perUser: true,
     status: "coming_soon",
+    ctaKind: "waitlist",
     includesLabel: "Everything in Teams Standard, plus:",
     features: [
       "SSO / SAML (planned)",
       "Admin controls & audit trail (planned)",
       "Priority support lane",
       "More private vaults & collaboration capacity",
-      "Details coming soon. Join the waitlist",
+      "Details coming soon. Join waitlist",
     ],
   },
-  enterprise: {
-    id: "enterprise",
-    label: "Enterprise",
+  "enterprise-core": {
+    id: "enterprise-core",
+    label: "Core",
+    priceLabel: "Custom",
+    status: "available",
+    ctaKind: "contact_sales",
+    includesLabel: "GOS for enterprises:",
+    features: [
+      "GOS for enterprise orgs",
+      "Org-wide Seal, store, restore path",
+      "Sales-led onboarding",
+      "Security and deployment conversation",
+    ],
+  },
+  "enterprise-custom": {
+    id: "enterprise-custom",
+    label: "Custom",
     priceLabel: "Custom",
     status: "coming_soon",
-    includesLabel: "Everything in Teams, plus:",
+    ctaKind: "waitlist",
+    includesLabel: "Beyond Core GOS:",
     features: [
-      "GOS for custom deployment",
+      "Other enterprise products and packs",
       "Custom deployment options",
       "Dedicated support contact",
       "Security review & DPA discussion",
@@ -277,6 +339,26 @@ export const pricingTiers: Record<PricingTierId, PricingTierOption> = {
 
 export function getTier(id: PricingTierId): PricingTierOption {
   return pricingTiers[id];
+}
+
+export function tierCtaLabel(tier: PricingTierOption, variant?: "auth" | "page" | "billing" | "choose"): string {
+  if (variant === "choose") {
+    if (tier.id === "free") return "Continue free";
+    if (tier.checkout) return "Continue with Beta Test";
+    if (tier.gosStart) return "Continue with GOS";
+    if (tier.ctaKind === "contact_sales") return "Get started";
+  }
+  switch (tier.ctaKind) {
+    case "get_started":
+      return "Get started";
+    case "join_beta":
+      return "Join beta test";
+    case "contact_sales":
+      return "Get started";
+    case "waitlist":
+    default:
+      return "Join waitlist";
+  }
 }
 
 export function buildCheckoutPath(params?: {
@@ -298,6 +380,23 @@ export function checkoutPathForTier(tierId: PricingTierId, cycle: BillingCycle =
   return null;
 }
 
+/** Href for a tier CTA (pricing grid / billing). */
+export function tierCtaHref(
+  tierId: PricingTierId,
+  opts?: { cycle?: BillingCycle; isLoggedIn?: boolean },
+): string {
+  const tier = pricingTiers[tierId];
+  const cycle = opts?.cycle ?? "monthly";
+
+  if (tierId === "free") {
+    return opts?.isLoggedIn ? "/workspace" : "/begin";
+  }
+  if (tier.gosStart) return GOS_START_PATH;
+  if (tier.checkout) return buildCheckoutPath({ cycle });
+  if (tier.ctaKind === "contact_sales") return CONTACT_SALES_PATH;
+  return `/waitlist?tier=${encodeURIComponent(tierId)}`;
+}
+
 /** Original FAQ copy kept as-is for the pricing page. */
 export const pricingFaq = [
   {
@@ -315,7 +414,7 @@ export const pricingFaq = [
   {
     id: "cost",
     question: "How much does it cost to use?",
-    answer: `Free Plan is $0 for an account and /explore. Individual Beta Test is $${BETA_PRICE_USD}/month + tax and includes GOS (no invite code). See pricing for upcoming Pro, Teams, and Enterprise tiers.`,
+    answer: `Free Plan is $0 for an account and /explore. Individual GOS is $${GOS_CORE_MONTHLY_USD}/month + tax. Individual Beta Test is $${BETA_PRICE_USD}/month + tax. See pricing for Pro, Teams, and Enterprise tiers.`,
   },
   {
     id: "desktop-free",
@@ -333,7 +432,7 @@ export const pricingFaq = [
     id: "teams",
     question: "Do you offer team or enterprise plans?",
     answer:
-      "Teams Core and higher studio tiers are on the waitlist. For Enterprise GOS and custom deployment, contact sales. Individual Beta Test is available now for public monthly checkout.",
+      "Teams Core gets you started with GOS plus team collaboration and private vaults. Higher Teams tiers are on the waitlist. Enterprise Core starts with contact sales for GOS; Custom is on the waitlist. Individual GOS and Beta Test are available now.",
   },
 ] as const;
 

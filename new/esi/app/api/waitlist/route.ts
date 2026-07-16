@@ -3,13 +3,8 @@ import { jsonError, jsonOk } from "@/lib/api/http-error";
 import { insertWaitlistSignup } from "@/lib/db/waitlist";
 import { sendWaitlistNotify } from "@/lib/email/send-waitlist-notify";
 import { isResendConfigured } from "@/lib/email/resend";
-import { pricingTiers, type PricingTierId } from "@/lib/pricing/tiers";
-
-const WAITLIST_TIERS = new Set<PricingTierId>(
-  Object.values(pricingTiers)
-    .filter((t) => t.status === "coming_soon" && t.id !== "enterprise")
-    .map((t) => t.id)
-);
+import { normalizeWaitlistTierId } from "@/lib/pricing/waitlist-content";
+import type { PricingTierId } from "@/lib/pricing/tiers";
 
 export async function POST(request: Request) {
   let body: { tier?: string; email?: string };
@@ -19,8 +14,8 @@ export async function POST(request: Request) {
     return jsonError(request, 400, { code: "invalid_json", message: "Invalid JSON body" });
   }
 
-  const tier = body.tier?.trim() as PricingTierId | undefined;
-  if (!tier || !WAITLIST_TIERS.has(tier)) {
+  const tier = normalizeWaitlistTierId(body.tier?.trim()) as PricingTierId | null;
+  if (!tier) {
     return jsonError(request, 400, {
       code: "invalid_tier",
       message: "This tier is not open for waitlist signup",

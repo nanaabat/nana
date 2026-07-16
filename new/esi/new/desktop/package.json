@@ -1,12 +1,13 @@
 {
   "name": "esi-desktop",
-  "version": "0.7.24",
+  "version": "0.7.25",
   "private": true,
   "author": "Aba, Inc",
   "description": "Esi Desktop (Windows) - Electron + auto-updater",
   "main": "src/main/main.js",
   "scripts": {
     "dev": "electron .",
+    "test:smoke": "node scripts/smoke-desktop-build.cjs",
     "icons:win": "node scripts/generate-windows-icons.cjs",
     "license:win": "node scripts/prep-license.cjs",
     "web:default": "node scripts/write-web-default.cjs",
