@@ -152,7 +152,8 @@ Use this table for eng intuition. **Do not use Git names in the designer UI.**
 | Checkout | Land / materialize (Law 7) |
 | Merge | Zip / Marriage, human only (Law 6) |
 | Clone | Pull vault pieces + heads |
-| Working tree | Open sheet in CAD or folder |
+| Working tree | Open sheet in CAD or **linked local folder** |
+| Local history (`.gos/`) | Refs + moment cache + working index ([gos-local.md](gos-local.md)); `gos status` is cheap |
 
 ---
 
