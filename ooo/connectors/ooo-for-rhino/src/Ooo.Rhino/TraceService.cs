@@ -25,8 +25,9 @@ public static class TraceService
         if (!OooRhinoFeature.TraceEnabled)
         {
             message =
-                "Trace is off for this host model. Select a model that includes Trace "
-                + "(or set OOO_TRACE=1 / trace-setup.json).";
+                "Trace is its own host model. Select \"Trace\" in the OOO model dropdown "
+                + "(or a Trace combo such as Echo + Trace). Local OOO_TRACE only unlocks "
+                + "entitlement; it does not turn Trace on while another Solo is selected.";
             return false;
         }
         message = "";

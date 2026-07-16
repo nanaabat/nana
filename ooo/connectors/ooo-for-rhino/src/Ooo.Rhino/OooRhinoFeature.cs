@@ -76,7 +76,12 @@ public static class OooRhinoFeature
         }
     }
 
-    /// <summary>Trace pad (push / flip / dim / carry). Requires trace_overlay on active model.</summary>
+    /// <summary>
+    /// Trace pad (push / flip / dim / carry). Only when the <b>active host model</b>
+    /// includes Trace (Solo Trace or an explicit Trace combo). Local setup
+    /// (OOO_TRACE / trace-setup.json) unlocks entitlement; it does not turn Trace
+    /// on while Echo / Mist / ORWD is selected.
+    /// </summary>
     public static bool TraceEnabled
     {
         get
@@ -85,11 +90,13 @@ public static class OooRhinoFeature
             if (string.Equals(v, "0", StringComparison.Ordinal)
                 || string.Equals(v, "false", StringComparison.OrdinalIgnoreCase))
                 return false;
+            // Host models loaded: only the selected model (or Trace combo) enables the pad.
+            if (HostModelSelection.Models.Count > 0)
+                return HostModelSelection.Capabilities.TraceOverlay;
+            // Pre-Connect / offline: local Trace setup may enable for smoke tests.
             if (string.Equals(v, "1", StringComparison.Ordinal)
                 || string.Equals(v, "true", StringComparison.OrdinalIgnoreCase))
                 return true;
-            if (HostModelSelection.Models.Count > 0)
-                return HostModelSelection.Capabilities.TraceOverlay;
             return EsiPlatformClient.IsTraceConfigured;
         }
     }

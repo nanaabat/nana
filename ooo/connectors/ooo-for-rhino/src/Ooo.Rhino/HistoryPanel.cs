@@ -221,7 +221,7 @@ public class HistoryPanel : Panel, IPanel
         Visible = false,
     };
     private readonly StackLayout _traceRow;
-    private readonly DropDown _hostModel = new() { ToolTip = "OOO model — Echo / ORWD / Mist / Inum / combos." };
+    private readonly DropDown _hostModel = new() { ToolTip = "OOO model — Solo Trace, Echo, ORWD, Mist, Inum, or an explicit combo." };
     private readonly Label _hostModelLabel = new() { Text = "OOO model:" };
     private readonly GridView _suggestGrid = new() { ShowHeader = true, AllowMultipleSelection = false, Visible = false, Height = 110 };
     private readonly Label _suggestHint = new()
@@ -2344,6 +2344,8 @@ public class HistoryPanel : Panel, IPanel
             finally { _suppressHostModel = false; }
             return;
         }
+
+        var traceWasOn = OooRhinoFeature.TraceEnabled;
         if (!HostModelSelection.TrySelect(key, out var message))
         {
             _status.Text = message;
@@ -2353,10 +2355,25 @@ public class HistoryPanel : Panel, IPanel
             return;
         }
 
+        // Leaving Solo Trace / Trace combo: put the pad away (ghosts belong to Trace only).
+        if (traceWasOn && !OooRhinoFeature.TraceEnabled)
+        {
+            var doc = RhinoDoc.FromRuntimeSerialNumber(_docSerial);
+            var session = DocumentSession.ForDocument(_docSerial);
+            if (doc is not null)
+                TraceGeometryService.ClearDimGhosts(doc, session);
+            session.TraceActive = false;
+            session.TraceLastStack = null;
+            session.TracePageCount = 0;
+            session.TraceFocusIndex = 0;
+        }
+
         ApplyHostModelUi();
         _status.Text = message;
         if (OooRhinoFeature.ForwardEnabled)
             RefreshOrwdSuggestions();
+        if (OooRhinoFeature.TraceEnabled)
+            _status.Text = message + " · Trace pad available (Trace is its own model until paired).";
     }
 
     private void ApplyHostModelUi()

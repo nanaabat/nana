@@ -182,6 +182,9 @@ public static class TraceGeometryService
         return 0;
     }
 
+    public static void ClearDimGhosts(RhinoDoc doc, DocumentSession session) =>
+        ClearAllGhosts(doc, session);
+
     private static void ClearAllGhosts(RhinoDoc doc, DocumentSession session)
     {
         foreach (var ghost in session.TraceGhosts.ToList())
