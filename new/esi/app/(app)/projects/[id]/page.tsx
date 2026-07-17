@@ -129,8 +129,8 @@ export default function ProjectPage() {
         >
           <p className="text-sm font-medium text-[var(--esi-text)]">Vault created</p>
           <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-            Seal your first sheet with Esi Desktop or set up the GOS CLI. Echo History (OooConnect)
-            is optional for Rhino timelines.
+            Next: open this vault in Desktop and Bind your working folder. Save in CAD as usual;
+            Seal when you want a Chronicle moment. Download Desktop if you do not have it yet.
           </p>
         </div>
       )}
