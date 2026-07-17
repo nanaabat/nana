@@ -165,6 +165,7 @@ function adminTitleForPath(pathname: string): string {
   if (pathname.startsWith("/team-chat")) return "Team chat";
   if (pathname === "/admin" || pathname === "/admin/") return "Admin OS";
   if (pathname.startsWith("/admin/application")) return "Applications";
+  if (pathname.startsWith("/admin/waitlist")) return "Pricing waitlist";
   if (pathname.startsWith("/admin/ops")) return "Operations";
   if (pathname.startsWith("/admin/finance")) return "Finance";
   if (pathname.startsWith("/admin/people")) return "People";
