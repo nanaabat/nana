@@ -48,7 +48,7 @@ export function WaitlistForm({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.message ?? "Could not join waitlist");
+        setError(data.error ?? data.message ?? "Could not join waitlist");
         return;
       }
       setDone(true);
