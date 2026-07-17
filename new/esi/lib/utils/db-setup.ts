@@ -12,12 +12,26 @@ export function isProjectMemorySchemaRelatedError(raw: string): boolean {
     /table.*states|table.*state_files|relation.*states.*does not exist|relation.*state_files.*does not exist|could not find the table.*states|could not find the table.*state_files/i.test(
       raw
     ) ||
-    /column.*\b(last_state_at|state_count|storage_bytes|lane_key|lineage_type|artifact_role)\b.*does not exist/i.test(
+    /table.*provenance_events|relation.*provenance_events.*does not exist|could not find the table.*provenance_events/i.test(
       raw
     ) ||
+    /column.*\b(last_state_at|state_count|storage_bytes|lane_key|lineage_type|artifact_role|ooo_version|branch_name|source_relative_path)\b.*does not exist/i.test(
+      raw
+    ) ||
+    /Could not find the '(ooo_version|branch_name|source_relative_path)' column/i.test(raw) ||
     /bucket.*state-files.*not found|storage.*bucket|new row violates row-level security policy for table "objects"/i.test(
       raw
     )
+  );
+}
+
+/** Optional Chronicle columns/tables lagging behind deploy: treat as empty, not a hard fail in UI. */
+export function isSoftChronicleSchemaLagError(raw: string): boolean {
+  const msg = String(raw || "");
+  if (!msg) return false;
+  return (
+    /ooo_version|branch_name|source_relative_path|provenance_events|ooo_events/i.test(msg) &&
+    /(column|schema cache|does not exist|relation|PGRST|Could not find the table)/i.test(msg)
   );
 }
 
