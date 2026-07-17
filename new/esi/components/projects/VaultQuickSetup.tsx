@@ -145,8 +145,9 @@ export function VaultQuickSetup({
         {GOS_VAULT_COPY.emptyTitle}
       </h2>
       <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-        Seal CAD sheets for <strong className="text-[var(--esi-text)]">{vaultTitle}</strong> with
-        Desktop or the GOS CLI. Same vault id on every machine.
+        Connect any working folder to{" "}
+        <strong className="text-[var(--esi-text)]">{vaultTitle}</strong> in Desktop.
+        Saved files become sheets, and only a human Seal creates a GOS moment.
       </p>
 
       <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
@@ -158,19 +159,16 @@ export function VaultQuickSetup({
             Download Esi Desktop
           </Link>
           {" "}
-          and sign in, or{" "}
+          and sign in. The{" "}
           <Link href={GOS_VAULT_COPY.cliHref} className="font-medium text-[var(--esi-accent)] hover:underline">
-            set up the GOS CLI
+            GOS CLI
           </Link>
-          .
+          {" "}is optional.
         </li>
         <li>
-          Point the tool at this vault (
-          <code className="rounded bg-[var(--esi-bg)] px-1 text-xs">gos init --vault</code>
-          {" "}
-          or pick the vault in Desktop).
+          Open this vault in Desktop, then choose <strong className="text-[var(--esi-text)]">Bind folder</strong>.
         </li>
-        <li>Seal your first sheet. It appears in this vault timeline.</li>
+        <li>Save normally in CAD. When ready, Seal the sheet into Chronicle.</li>
       </ol>
 
       <div className="mt-5 flex flex-wrap gap-2">

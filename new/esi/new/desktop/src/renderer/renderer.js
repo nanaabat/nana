@@ -4012,7 +4012,7 @@ function persistVaultFolderLink(projectId, folderPath, folderLabel) {
 async function ensureGosBindInFolder(projectId, folderPath) {
   const api = window.esiDesktopApi;
   if (!api?.writeReadmeInFolder || !projectId || !folderPath) return;
-  const webOrigin = String(window.location?.origin || "").replace(/\/+$/, "");
+  const webOrigin = String((await getWebBase().catch(() => "")) || "").replace(/\/+$/, "");
   let existing = null;
   try {
     const read = await api.readTextFileInFolder({
@@ -4153,7 +4153,7 @@ function applyLinkedFolderForVault(projectId) {
 
 const VAULT_LANE_ORDER = ["model", "drawings", "boards", "renders", "references", "admin", "other"];
 const VAULT_LANE_LABEL = {
-  model: "3D / Model",
+  model: "3D / CAD Sheets",
   drawings: "Drawings",
   boards: "Boards / Sheets",
   renders: "Renders / Export",
@@ -6295,10 +6295,10 @@ function renderVaultInspectorHtml(projectId, grouped, selectedPath, fileFallback
 
   return [
     `<div class="vault-inspector-card">`,
-    `<div class="vault-inspector-kicker">${type === "file" ? "Artifact" : "Folder"} · ${escapeHtml(VAULT_LANE_LABEL[lane] || "Other")}</div>`,
+    `<div class="vault-inspector-kicker">${type === "file" ? "Sheet" : "Folder"} · ${escapeHtml(VAULT_LANE_LABEL[lane] || "Other")}</div>`,
     `<div class="vault-inspector-title">${escapeHtml(selection.split("/").pop() || selection)}</div>`,
     `<div class="vault-inspector-path">${escapeHtml(selection)}</div>`,
-    `<div class="vault-inspector-meta"><span>${escapeHtml(type === "file" ? `Type: ${ext || "unknown"}` : "Type: folder")}</span><span>Vault: ${escapeHtml(
+    `<div class="vault-inspector-meta"><span>${escapeHtml(type === "file" ? `Sheet type: ${ext || "unknown"}` : "Type: folder")}</span><span>Vault: ${escapeHtml(
       projectId
     )}</span></div>`,
     `<div class="vault-inspector-section"><div class="vault-inspector-section-title">Local preview & compare</div>`,
@@ -6320,7 +6320,13 @@ function renderVaultInspectorHtml(projectId, grouped, selectedPath, fileFallback
   ].join("");
 }
 
-function renderVaultLaneMapHtml(grouped, projectId, fileFallbackByPath = null) {
+function renderVaultLaneMapHtml(
+  grouped,
+  projectId,
+  fileFallbackByPath = null,
+  vaultLabel = "Vault",
+  totalSheetCount = null
+) {
   const view = getVaultMapView(projectId);
   const zoom = normalizeMapZoom(view.zoom);
   const filter = view.laneFilter || "all";
@@ -6377,10 +6383,17 @@ function renderVaultLaneMapHtml(grouped, projectId, fileFallbackByPath = null) {
       )}</span><span class="vault-lane-latest-msg" title="${laneMsg}"><span class="vault-lane-latest-msg-wrap">${laneBranchChip}${laneDebugChip}<span class="vault-lane-latest-msg-text">${laneMsg}</span></span></span><span class="vault-lane-latest-time">${laneTime}</span><span class="vault-lane-count">${escapeHtml(countLabel)}</span></summary><div class="vault-lane-branch-body">${treeHtml}</div></details>`
     );
   }
+  const groupedSheetCount = Object.values(grouped).reduce(
+    (count, paths) => count + (Array.isArray(paths) ? paths.length : 0),
+    0
+  );
+  const sheetCount = Number.isFinite(totalSheetCount) ? totalSheetCount : groupedSheetCount;
   const html = parts.length
-    ? `<div class="vault-folder-map-stage" style="--vault-map-scale:${zoom}"><div class="vault-folder-map" role="tree">${parts.join(
+    ? `<div class="vault-folder-map-stage" style="--vault-map-scale:${zoom}"><div class="vault-folder-map" role="tree"><details class="vault-root-details" open><summary class="vault-root-summary"><span class="vault-root-icon" aria-hidden="true">▣</span><span class="vault-root-copy"><span class="vault-root-kicker">Vault</span><span class="vault-root-name">${escapeHtml(
+        vaultLabel
+      )}</span></span><span class="vault-root-count">${sheetCount} sheet${sheetCount === 1 ? "" : "s"}</span></summary><div class="vault-root-body">${parts.join(
         ""
-      )}</div></div>`
+      )}</div></details></div></div>`
     : "";
   return { html, laneDebug: { branchByLane: laneDebugByLane, sourceByLane: laneSourceByLane } };
 }
@@ -7576,8 +7589,8 @@ function renderProjectTab(projectId, opts = {}) {
     if (!total) return [];
     return items.filter((x) => x.count > 0).sort((a, b) => b.count - a.count);
   };
-  const countPresentationAssets = (paths) =>
-    (paths || []).filter((p) => /\.(pdf|png|jpe?g|tiff?|webp)$/i.test(String(p || ""))).length;
+  const countSheets = (paths) =>
+    (paths || []).filter((p) => /\.(3dm|pdf|png|jpe?g|tiff?|webp)$/i.test(String(p || ""))).length;
   const renderReadmeCard = (paths) => {
     if (!readmeCard) return;
     if (artifactUi.readmeEditorOpen) return;
@@ -7696,7 +7709,7 @@ function renderProjectTab(projectId, opts = {}) {
     if (!metaPanel) return;
     const usage = computeLanguageAndSoftwareUsage(allPaths || []);
     const laneMix = computeLaneMixFromGrouped(grouped || {});
-    const presCount = countPresentationAssets(allPaths || []);
+    const sheetCount = countSheets(allPaths || []);
     const releases = typeof p?.state_count === "number" ? p.state_count : 0;
     const deployments = Array.isArray(state.pushHistory) ? state.pushHistory.length : 0;
     const contributorLabel = state.userDisplayName || state.userEmail || "Local designer";
@@ -7805,9 +7818,9 @@ function renderProjectTab(projectId, opts = {}) {
           <li class="contents-meta-kv">
             <span class="contents-meta-kv-ico" aria-hidden="true">▦</span>
             <div class="contents-meta-kv-text">
-              <span class="contents-meta-kv-label">Sheets &amp; images</span>
-              <span class="contents-meta-kv-value">${escapeHtml(String(presCount))} files</span>
-              <span class="contents-meta-file-types">PDF · PNG · JPEG · WebP · TIFF</span>
+              <span class="contents-meta-kv-label">Sheets</span>
+              <span class="contents-meta-kv-value">${escapeHtml(String(sheetCount))} sheets</span>
+              <span class="contents-meta-file-types">Rhino 3DM · PDF · PNG · JPEG · WebP · TIFF</span>
             </div>
           </li>
         </ul>
@@ -7891,10 +7904,31 @@ function renderProjectTab(projectId, opts = {}) {
       folderList.innerHTML = "";
       folderEmpty.style.display = "block";
       const mapStats = $("projectMapStats");
-      if (mapStats) mapStats.textContent = "0 files · 100%";
-      folderEmpty.textContent = linkedPath
-        ? "Linked folder is empty or still scanningtry Refresh."
-        : "No vault contents yet. Use Folder setup to bind or import a folder.";
+      if (mapStats) mapStats.textContent = "0 sheets · 100%";
+      if (linkedPath) {
+        folderEmpty.innerHTML = `
+          <div class="vault-empty-connect">
+            <p class="vault-empty-connect-title">No sheets detected yet</p>
+            <p class="vault-empty-connect-copy">This working folder is linked. Save a CAD or design file here, then Refresh. GOS will wait for a human Seal before creating a Chronicle moment.</p>
+          </div>`;
+      } else {
+        folderEmpty.innerHTML = `
+          <div class="vault-empty-connect">
+            <p class="vault-empty-connect-title">Connect a working folder</p>
+            <p class="vault-empty-connect-copy">Desktop will watch saved files and show them as sheets. OOO Connect is not required; a human Seal creates each immutable GOS moment.</p>
+            <div class="vault-empty-connect-actions">
+              <button type="button" class="btn-primary" id="vaultEmptyBindFolder">Bind folder</button>
+              <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
+            </div>
+            <p class="vault-empty-connect-note">Optional later: connect Rhino with OOO for live, object-aware moments.</p>
+          </div>`;
+        $("vaultEmptyBindFolder")?.addEventListener("click", () =>
+          void triggerFolderPicker({ openContentsAfterBind: true })
+        );
+        $("vaultEmptyOpenWeb")?.addEventListener("click", () =>
+          void openProjectOnWeb(`/projects/${projectId}`)
+        );
+      }
       const inspector = $("projectTabInspector");
       if (inspector) inspector.innerHTML = renderVaultInspectorHtml(projectId, {}, null);
       const drawingsList = $("projectDrawingsList");
@@ -7976,17 +8010,23 @@ function renderProjectTab(projectId, opts = {}) {
         const latestTime = vaultSnap?.latest?.time ? String(vaultSnap.latest.time) : "";
         const latestPart = latestMsg ? ` · latest: ${latestMsg}${latestTime ? ` (${latestTime})` : ""}` : "";
         mapStats.textContent = q
-          ? `Showing matches · ${zoomPct}% (scan cap 400 files)${latestPart}`
-          : `${files.length} files · ${zoomPct}%${latestPart}`;
+          ? `Showing sheet matches · ${zoomPct}% (scan cap 400 sheets)${latestPart}`
+          : `${files.length} sheets · ${zoomPct}%${latestPart}`;
       }
       const laneSel = $("projectMapLaneFilter");
       if (laneSel) laneSel.value = mapView.laneFilter || "all";
       const searchEl = $("projectMapSearch");
       if (searchEl) searchEl.value = mapView.searchQuery || "";
-      const mapRender = renderVaultLaneMapHtml(grouped, projectId, fileFallbackByPath);
+      const mapRender = renderVaultLaneMapHtml(
+        grouped,
+        projectId,
+        fileFallbackByPath,
+        pathBasenameOnly(linkedPath) || p?.title || "Vault",
+        files.length
+      );
       folderList.innerHTML = mapRender.html || "";
       if (!folderList.innerHTML.trim() && files.length) {
-        folderList.innerHTML = `<div class="vault-map-no-match">No files match this search or lane filter. Clear the search box or choose <strong>All lanes</strong>.</div>`;
+        folderList.innerHTML = `<div class="vault-map-no-match">No sheets match this search or lane filter. Clear the search box or choose <strong>All lanes</strong>.</div>`;
       }
       const inspector = $("projectTabInspector");
       if (inspector) {
@@ -8630,7 +8670,7 @@ async function populateVaultQuickSetup(project) {
     `# Ensure vault in .ooo/config.json matches this vault (init usually writes this):`,
     `"vault": { "id": "${id}", "title": "${titleEsc}", "slug": "${slugEsc}" }`,
     ``,
-    `# Echo: “Bind folder to vault” above works without the CLI.`,
+    `# Desktop + GOS: "Bind folder to vault" above works without the CLI.`,
   ].join("\n");
   const exSnippet = [
     `# OOO existing workspace folder`,
@@ -8652,7 +8692,7 @@ function bindVaultQuickSetupUi() {
     showCreateVaultWizardStep("form");
     if (pid) {
       openProjectVaultContents(pid);
-      if (commitStatus) commitStatus.textContent = "Vault ready. Open Setup to bind/import files if needed.";
+      if (commitStatus) commitStatus.textContent = "Vault ready. Bind a working folder when you are ready.";
     } else {
       setCenterStageView("home");
     }
@@ -8698,14 +8738,33 @@ function updateCreateProjectVisButtons() {
   });
 }
 
+function createProjectSlugPreview(raw) {
+  const slug = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  return slug || "vault-name";
+}
+
 function updateCreateProjectFormState() {
   const n = countWordsRaw($("createProjectDescription")?.value || "");
   const countEl = $("createProjectDescCount");
   if (countEl) {
     countEl.textContent = `${n} / ${CREATE_PROJECT_DESC_MAX_WORDS} words`;
-    countEl.style.color = n > CREATE_PROJECT_DESC_MAX_WORDS ? "#f87171" : "";
+    countEl.style.color = "";
+    countEl.style.fontWeight = n > CREATE_PROJECT_DESC_MAX_WORDS ? "700" : "";
   }
   const title = ($("createProjectTitleInput")?.value || "").trim();
+  const customSlug = ($("createProjectSlugInput")?.value || "").trim();
+  const slugPreview = createProjectSlugPreview(customSlug || title);
+  const owner = $("createProjectOwnerName");
+  const ownerSlug = $("createProjectOwnerSlug");
+  if (owner) owner.textContent = state.userDisplayName || state.userEmail || "You";
+  if (ownerSlug) ownerSlug.textContent = slugPreview;
+  const readmeEnabled = Boolean($("createProjectReadmeEnabled")?.checked);
+  $("createProjectReadme")?.classList.toggle("hidden", !readmeEnabled);
   const sub = $("btnCreateProjectSubmit");
   if (sub) sub.disabled = title.length < 2 || n > CREATE_PROJECT_DESC_MAX_WORDS;
 }
@@ -8728,11 +8787,21 @@ function openCreateProjectModal() {
     err.textContent = "";
   }
   const titleInput = $("createProjectTitleInput");
+  const slugInput = $("createProjectSlugInput");
   const desc = $("createProjectDescription");
   const vis = $("createProjectVisibility");
+  const template = $("createProjectTemplate");
+  const readmeEnabled = $("createProjectReadmeEnabled");
+  const readme = $("createProjectReadme");
+  const license = $("createProjectLicense");
   if (titleInput) titleInput.value = "";
+  if (slugInput) slugInput.value = "";
   if (desc) desc.value = "";
   if (vis) vis.value = "private";
+  if (template) template.value = "none";
+  if (readmeEnabled) readmeEnabled.checked = false;
+  if (readme) readme.value = "";
+  if (license) license.value = "none";
   updateCreateProjectVisButtons();
   updateCreateProjectFormState();
   const prefQuick = $("createVaultShowQuickSetup");
@@ -8747,16 +8816,25 @@ function openCreateProjectModal() {
 
 async function submitCreateProject() {
   const titleInput = $("createProjectTitleInput");
+  const slugInput = $("createProjectSlugInput");
   const descInput = $("createProjectDescription");
   const visInput = $("createProjectVisibility");
+  const templateInput = $("createProjectTemplate");
+  const readmeEnabled = Boolean($("createProjectReadmeEnabled")?.checked);
+  const readmeInput = $("createProjectReadme");
+  const licenseInput = $("createProjectLicense");
   const title = (titleInput?.value || "").trim();
+  const slug = (slugInput?.value || "").trim();
   const description = (descInput?.value || "").trim();
   const visibility = visInput?.value || "private";
+  const templateKey = templateInput?.value || "none";
+  const readme = readmeEnabled ? String(readmeInput?.value || "").trim() : "";
+  const license = licenseInput?.value || "none";
   const errEl = $("createProjectError");
   if (title.length < 2) {
     if (errEl) {
       errEl.classList.remove("hidden");
-      errEl.textContent = "Vault name is requiredat least 2 characters (same as the web app).";
+      errEl.textContent = "Vault name is required and must be at least 2 characters.";
     }
     return;
   }
@@ -8779,8 +8857,12 @@ async function submitCreateProject() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         title,
+        slug: slug ? createProjectSlugPreview(slug) : undefined,
         description: description || undefined,
         visibility,
+        template_key: templateKey,
+        readme: readme || null,
+        license: license === "none" ? null : license,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -8808,12 +8890,13 @@ async function submitCreateProject() {
       setCenterStageView("createVault");
       showCreateVaultWizardStep("quick");
       if (commitStatus) {
-        commitStatus.textContent = `Vault “${project.title || title}” created link a folder or use the snippets below for OOO on disk.`;
+        commitStatus.textContent = `Vault “${project.title || title}” created. Link a working folder for Desktop + GOS.`;
       }
     } else {
-      closeCreateProjectModal();
+      ensureCreateTabVisible(false);
+      openProjectVaultContents(project.id);
       if (commitStatus) {
-        commitStatus.textContent = `Vault “${project.title || title}” created. Link a folder from the status bar or TIME MACHINE when you’re ready.`;
+        commitStatus.textContent = `Vault “${project.title || title}” created. Link a working folder when you are ready.`;
       }
     }
   } catch (e) {
@@ -9897,6 +9980,7 @@ async function bindOooFolderToVaultForCurrentSelection() {
 
 async function triggerFolderPicker(options = {}) {
   const openContentsAfterBind = Boolean(options?.openContentsAfterBind);
+  const connectOoo = Boolean(options?.connectOoo);
   if (typeof window.esiDesktopApi?.pickProjectFolder === "function") {
     try {
       const r = await window.esiDesktopApi.pickProjectFolder();
@@ -9911,12 +9995,17 @@ async function triggerFolderPicker(options = {}) {
         }
         setStatusDraftFromFolder();
         if (state.projectId && state.token) {
-          const res = await bindOooFolderToVaultForCurrentSelection();
+          persistVaultFolderLink(state.projectId, r.folderPath, state.folderLabel);
+          const res = connectOoo
+            ? await bindOooFolderToVaultForCurrentSelection()
+            : { ok: true, gosOnly: true };
           if (commitStatus) {
             if (res?.ok) {
-              commitStatus.textContent = res.created
-                ? "OOO bind created .ooo/config.json for this folder."
-                : "OOO bind updated .ooo/config.json for this folder.";
+              commitStatus.textContent = connectOoo
+                ? res.created
+                  ? "OOO Connect created .ooo/config.json for this folder."
+                  : "OOO Connect updated .ooo/config.json for this folder."
+                : "Working folder linked with GOS. Saved files now appear as sheets.";
               const previewIds = new Set();
               if (state.projectId) previewIds.add(state.projectId);
               if (openContentsAfterBind && quickSetupVaultId) previewIds.add(quickSetupVaultId);
@@ -9939,9 +10028,9 @@ async function triggerFolderPicker(options = {}) {
                 ensureProjectTab(quickSetupVaultId);
                 setActiveProject(quickSetupVaultId);
               }
-              // After binding, offer to bring the folder into the vault.
-              // We stage an import (preview) and let the user seal/publish explicitly.
-              if (window.esiDesktopApi?.scanProjectFolder) {
+              // OOO setup can still stage the older import flow. The normal GOS path
+              // simply watches the folder and waits for a human Seal.
+              if (connectOoo && window.esiDesktopApi?.scanProjectFolder) {
                 const ok = window.confirm(
                   "Bind complete. Import this folder into the vault now (preview + rearrange), so files show up on the vault?"
                 );
@@ -9955,7 +10044,7 @@ async function triggerFolderPicker(options = {}) {
             } else if (res?.canceledRebind) {
               commitStatus.textContent = "Folder binding unchanged.";
             } else if (res?.error) {
-              commitStatus.textContent = `OOO bind failed: ${res.error}`;
+              commitStatus.textContent = `Folder connection failed: ${res.error}`;
             }
           }
         }
@@ -11570,6 +11659,8 @@ function bindWelcomeHomeActions() {
   });
   $("createProjectDescription")?.addEventListener("input", () => updateCreateProjectFormState());
   $("createProjectTitleInput")?.addEventListener("input", () => updateCreateProjectFormState());
+  $("createProjectSlugInput")?.addEventListener("input", () => updateCreateProjectFormState());
+  $("createProjectReadmeEnabled")?.addEventListener("change", () => updateCreateProjectFormState());
 }
 
 /** One delegated listener survives toolbar re-renders; reads project id from data-project-id. */
