@@ -2268,19 +2268,27 @@ function accountStatusLabel() {
   return "Signed in";
 }
 
+/** Dashboard rail uses a single initial. */
 function accountInitials() {
-  if (state.userDisplayName) {
-    const parts = state.userDisplayName.trim().split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return `${parts[0][0] || ""}${parts[1][0] || ""}`.toUpperCase().slice(0, 2) || "ES";
-    }
-    return state.userDisplayName.slice(0, 2).toUpperCase();
-  }
-  if (state.userEmail?.includes("@")) {
-    return state.userEmail.slice(0, 2).toUpperCase();
-  }
-  if (state.userId) return String(state.userId).slice(0, 2).toUpperCase() || "ES";
-  return "ES";
+  const source = (state.userDisplayName || state.userEmail || "E").trim();
+  return (source.charAt(0) || "E").toUpperCase();
+}
+
+function accountPlanLabel() {
+  const plan = state.token ? state.plan || "free" : "free";
+  const map = { free: "Free", plus: "Plus", pro: "Pro" };
+  const label = map[plan] || "Free";
+  return `${label} plan`;
+}
+
+function isPaidDeskPlan() {
+  const t = String(state.plan || "free").toLowerCase();
+  return t.includes("pro") || t.includes("plus") || t.includes("staff") || t.includes("team");
+}
+
+function closeAccountDockMenus() {
+  $("accountDockNameMenu")?.classList.add("hidden");
+  $("accountDockPlanBox")?.classList.add("hidden");
 }
 
 async function refreshOpenWebTooltips() {
@@ -3527,15 +3535,51 @@ function updateCommitChromeEnabled() {
 }
 
 function updateAccountChrome() {
-  accountStatus.textContent = accountStatusLabel();
+  const label = accountStatusLabel();
+  if (accountStatus) accountStatus.textContent = label;
+
+  const nameBtn = $("accountDockName");
+  const planBtn = $("accountDockPlan");
+  const menuLogin = $("accountDockMenuLogin");
+  const menuLogout = $("accountDockMenuLogout");
+  const signedIn = Boolean(state.token);
+
   if (elAccountAvatar) {
-    if (state.token) {
-      elAccountAvatar.textContent = accountInitials();
-      elAccountAvatar.classList.remove("hidden");
+    elAccountAvatar.textContent = signedIn ? accountInitials() : "E";
+    elAccountAvatar.classList.remove("hidden");
+  }
+  if (nameBtn) {
+    nameBtn.textContent = label;
+    nameBtn.title = signedIn ? "Account menu" : "Log in";
+  }
+  if (planBtn) {
+    if (signedIn) {
+      planBtn.hidden = false;
+      planBtn.textContent = accountPlanLabel();
+      planBtn.title = isPaidDeskPlan() ? "Manage plan" : "Upgrade your plan";
     } else {
-      elAccountAvatar.classList.add("hidden");
+      planBtn.hidden = true;
     }
   }
+  if (menuLogin) menuLogin.hidden = signedIn;
+  if (menuLogout) menuLogout.hidden = !signedIn;
+  // Hide signed-in-only menu rows when logged out.
+  document.querySelectorAll('[data-dock-action="profile"], [data-dock-action="desktop"], [data-dock-action="contact"]').forEach((el) => {
+    el.hidden = !signedIn;
+  });
+
+  const planTitle = $("accountDockPlanTitle");
+  const planBody = $("accountDockPlanBody");
+  const planCta = $("accountDockPlanCta");
+  const paid = isPaidDeskPlan();
+  if (planTitle) planTitle.textContent = paid ? "Your plan" : "Upgrade your plan";
+  if (planBody) {
+    planBody.textContent = paid
+      ? `You are on ${accountPlanLabel()}. Manage billing or switch tiers anytime.`
+      : "Unlock Chronicle privacy, Echo, Orwrd, Inum, Mist, and more with Pro.";
+  }
+  if (planCta) planCta.textContent = paid ? "Manage plan" : "Upgrade plan";
+
   renderDesktopSettingsPlanPane();
   updatePairingVisibility();
   updateCommitChromeEnabled();
@@ -13869,6 +13913,64 @@ function bindUi() {
   $("btnSidebarSignIn")?.addEventListener("click", () => void sidebarStartSignInFlow());
   $("btnStartSignIn")?.addEventListener("click", () => void handleConfirmSignInEmail());
   $("btnFinishDesktopConnect")?.addEventListener("click", () => void handleFinishDesktopConnect());
+
+  // Dashboard-parity account dock (name menu, plan, settings gear).
+  $("accountBrandLink")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    void openProjectOnWeb("/workspace");
+  });
+  $("accountDockName")?.addEventListener("click", () => {
+    const menu = $("accountDockNameMenu");
+    const planBox = $("accountDockPlanBox");
+    planBox?.classList.add("hidden");
+    if (!state.token) {
+      void sidebarStartSignInFlow();
+      return;
+    }
+    menu?.classList.toggle("hidden");
+  });
+  $("accountDockPlan")?.addEventListener("click", () => {
+    if (!state.token) return;
+    $("accountDockNameMenu")?.classList.add("hidden");
+    $("accountDockPlanBox")?.classList.toggle("hidden");
+  });
+  $("accountDockSettings")?.addEventListener("click", () => {
+    closeAccountDockMenus();
+    if (!state.token) {
+      void sidebarStartSignInFlow();
+      return;
+    }
+    void openProjectOnWeb("/account/profile");
+  });
+  $("accountDockPlanCta")?.addEventListener("click", () => {
+    closeAccountDockMenus();
+    void openProjectOnWeb("/account/plan");
+  });
+  $("accountDockNameMenu")?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-dock-action]");
+    if (!btn) return;
+    const action = btn.getAttribute("data-dock-action");
+    closeAccountDockMenus();
+    if (action === "login") {
+      void sidebarStartSignInFlow();
+      return;
+    }
+    if (action === "logout") {
+      if (state.token) resetToSignIn();
+      return;
+    }
+    if (action === "profile") void openProjectOnWeb("/account/profile");
+    if (action === "desktop") void openProjectOnWeb("/account/desktop");
+    if (action === "contact") void openProjectOnWeb("/contact-sales");
+  });
+  document.addEventListener("mousedown", (e) => {
+    const dock = $("accountRailDock");
+    if (!dock || dock.contains(e.target)) return;
+    closeAccountDockMenus();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAccountDockMenus();
+  });
   if (typeof window.esiDesktopApi?.onAuthDeepLink === "function") {
     window.esiDesktopApi.onAuthDeepLink(() => {
       if (state.pendingWebSignIn) {
