@@ -6,16 +6,22 @@ export const GOS_VAULT_COPY = {
   eyebrow: "GOS",
   emptyTitle: "Ready for first Seal",
   emptyBody: (vaultTitle: string) =>
-    `${vaultTitle} is linked on the web. Seal CAD sheets with Esi Desktop or the GOS CLI. Use the vault id with gos init --vault when setting up a folder.`,
+    `${vaultTitle} is on the web. Open it in Desktop, Bind your working folder, then Seal when a sheet is ready. Save stays local; Seal writes Chronicle.`,
   cardEmptyMeta: "No sheets yet",
   cardReadyMeta: "Ready for first Seal",
   listEmpty:
-    "No vaults yet. Create your first vault, then Seal sheets with Desktop or the GOS CLI.",
+    "No vaults yet. Create your first vault, Bind a folder in Desktop, then Seal when ready.",
   createdToast:
-    "Seal your first sheet with Esi Desktop or set up the GOS CLI. Echo History (OooConnect) is optional for Rhino timelines.",
+    "Next: open this vault in Desktop and Bind your working folder. Save in CAD as usual; Seal when you want a Chronicle moment. Download Desktop if you do not have it yet.",
   emptyHeaderMeta: "Ready for first Seal",
+  /** Primary when Desktop may already be installed; download sits beside it. */
+  openDesktopCta: "Open in Desktop",
   desktopCta: "Download Desktop",
   cliCta: "Set up GOS CLI",
+  glossarySave: "Save = working copy on disk (overwritable)",
+  glossarySeal: "Seal = immutable moment on Chronicle (you choose)",
+  glossaryBranch: "Branch = parallel line of work (later)",
+  inviteHint: "You can invite teammates anytime, even before the first Seal.",
   advancedEcho: "Echo History (optional)",
   legacyTitle: "Web seed (optional)",
   legacyBody:

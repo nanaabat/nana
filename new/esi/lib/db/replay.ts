@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/db/server";
+import { missingSchemaColumn } from "@/lib/db/schema-compat";
 
 type ReplayEvent = {
   id: string;
@@ -79,10 +80,16 @@ async function listCoreReplayEvents(projectId: string, limit = 200): Promise<Rep
     .eq("project_id", projectId)
     .order("happened_at", { ascending: false })
     .limit(limit);
-  if (provErr) throw new Error(provErr.message);
-  const provEvents = ((provRows ?? []) as Record<string, unknown>[]).map(toReplayEventFromProv);
-  if (provEvents.length > 0) {
-    return provEvents;
+  if (provErr) {
+    const msg = String(provErr.message || "");
+    const missingProv = /provenance_events|relation .* does not exist|schema cache|PGRST/i.test(msg);
+    if (!missingProv) throw new Error(msg);
+    // Fall through to states synthesis when provenance_events is absent.
+  } else {
+    const provEvents = ((provRows ?? []) as Record<string, unknown>[]).map(toReplayEventFromProv);
+    if (provEvents.length > 0) {
+      return provEvents;
+    }
   }
 
   // Final fallback: synthesize replay events from states for older projects with no event logs.
@@ -108,53 +115,65 @@ async function listCoreReplayEvents(projectId: string, limit = 200): Promise<Rep
   }));
 }
 
+function mapReplayMomentRow(r: Record<string, unknown>, includeBranch: boolean) {
+  return {
+    id: String(r.id || ""),
+    created_at: String(r.created_at || ""),
+    commit_message: r.commit_message ? String(r.commit_message) : null,
+    lane_key: r.lane_key ? String(r.lane_key) : null,
+    parent_state_id: r.parent_state_id ? String(r.parent_state_id) : null,
+    branch_name: includeBranch && r.branch_name ? String(r.branch_name) : null,
+    current: Boolean(r.current),
+    ooo_version: r.ooo_version ? String(r.ooo_version) : null,
+  };
+}
+
 export async function listReplayMoments(projectId: string, limit = 80) {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("states")
-    .select("id, created_at, commit_message, lane_key, parent_state_id, branch_name, current, ooo_version")
-    .eq("project_id", projectId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) {
-    const msg = String(error.message || "");
-    if (/branch_name|column|schema cache|does not exist|unexpected input/i.test(msg)) {
-      const { data: fallback, error: fallbackErr } = await supabase
-        .from("states")
-        .select("id, created_at, commit_message, lane_key, parent_state_id, current, ooo_version")
-        .eq("project_id", projectId)
-        .order("created_at", { ascending: false })
-        .limit(limit);
-      if (fallbackErr) throw new Error(fallbackErr.message);
-      return (fallback ?? []).map((r) => ({
-        id: String((r as Record<string, unknown>).id || ""),
-        created_at: String((r as Record<string, unknown>).created_at || ""),
-        commit_message: (r as Record<string, unknown>).commit_message
-          ? String((r as Record<string, unknown>).commit_message)
-          : null,
-        lane_key: (r as Record<string, unknown>).lane_key ? String((r as Record<string, unknown>).lane_key) : null,
-        parent_state_id: (r as Record<string, unknown>).parent_state_id
-          ? String((r as Record<string, unknown>).parent_state_id)
-          : null,
-        branch_name: null,
-        current: Boolean((r as Record<string, unknown>).current),
-        ooo_version: (r as Record<string, unknown>).ooo_version
-          ? String((r as Record<string, unknown>).ooo_version)
-          : null,
-      }));
-    }
-    throw new Error(msg);
+  const runSelect = (includeBranch: boolean, includeOoo: boolean) => {
+    const cols = [
+      "id",
+      "created_at",
+      "commit_message",
+      "lane_key",
+      "parent_state_id",
+      "current",
+      ...(includeBranch ? ["branch_name"] : []),
+      ...(includeOoo ? ["ooo_version"] : []),
+    ].join(", ");
+    return supabase
+      .from("states")
+      .select(cols)
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+  };
+
+  let includeBranch = true;
+  let includeOoo = true;
+  let { data, error } = await runSelect(includeBranch, includeOoo);
+  let msg = String(error?.message || "");
+
+  if (error && missingSchemaColumn(msg, "ooo_version")) {
+    includeOoo = false;
+    ({ data, error } = await runSelect(includeBranch, includeOoo));
+    msg = String(error?.message || "");
   }
-  return (data ?? []).map((r) => ({
-    id: String((r as Record<string, unknown>).id || ""),
-    created_at: String((r as Record<string, unknown>).created_at || ""),
-    commit_message: (r as Record<string, unknown>).commit_message ? String((r as Record<string, unknown>).commit_message) : null,
-    lane_key: (r as Record<string, unknown>).lane_key ? String((r as Record<string, unknown>).lane_key) : null,
-    parent_state_id: (r as Record<string, unknown>).parent_state_id ? String((r as Record<string, unknown>).parent_state_id) : null,
-    branch_name: (r as Record<string, unknown>).branch_name ? String((r as Record<string, unknown>).branch_name) : null,
-    current: Boolean((r as Record<string, unknown>).current),
-    ooo_version: (r as Record<string, unknown>).ooo_version ? String((r as Record<string, unknown>).ooo_version) : null,
-  }));
+  if (error && missingSchemaColumn(msg, "branch_name")) {
+    includeBranch = false;
+    ({ data, error } = await runSelect(includeBranch, includeOoo));
+    msg = String(error?.message || "");
+    if (error && missingSchemaColumn(msg, "ooo_version") && includeOoo) {
+      includeOoo = false;
+      ({ data, error } = await runSelect(includeBranch, includeOoo));
+      msg = String(error?.message || "");
+    }
+  }
+  if (error) throw new Error(msg);
+
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) =>
+    mapReplayMomentRow(r, includeBranch),
+  );
 }
 
 export async function listReplayEvents(projectId: string, limit = 200) {
