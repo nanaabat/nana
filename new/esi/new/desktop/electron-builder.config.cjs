@@ -13,7 +13,7 @@ const timestampServer = process.env.ESI_WIN_SIGN_TIMESTAMP_URL || "http://timest
 module.exports = {
   appId: "com.esi.desktop",
   /** Display name in UAC / installer; Start menu uses nsis.shortcutName. */
-  productName: "Esi Setup",
+  productName: "Esi",
   asar: true,
   /** Cursor-style: Windows + arch (x64 | ia32 | arm64) + version — e.g. Esi-Windows-x64-Setup-0.7.0.exe */
   artifactName: "Esi-Windows-${arch}-Setup-${version}.${ext}",

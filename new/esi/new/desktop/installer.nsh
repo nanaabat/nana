@@ -7,6 +7,13 @@
 
 !include "WinMessages.nsh"
 
+; Before upgrade: quit running Desk and drop stale uninstall entries whose binary is gone
+; (Windows error 2 = file not found → "Failed to uninstall old application files.: 2").
+!macro customInit
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "& { Get-Process -Name ''Esi'' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 900; $$paths = @(''HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'', ''HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'', ''HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*''); foreach ($$pattern in $$paths) { Get-ItemProperty $$pattern -ErrorAction SilentlyContinue | Where-Object { ($$_.DisplayName -match ''^Esi(\s|$)'' -or $_.PSChildName -match ''esi\.desktop|com\.esi\.desktop'') } | ForEach-Object { $$raw = [string]$$_.UninstallString; if (-not $$raw) { return }; $$exe = ($$raw -replace ''^\"([^\"]+)\".*'',''$$1''); if ($$exe -and -not (Test-Path -LiteralPath $$exe)) { Remove-Item -LiteralPath $$_.PSPath -Recurse -Force -ErrorAction SilentlyContinue } } } }"'
+  Pop $0
+!macroend
+
 !macro customInstall
   ReadRegStr $0 HKCU "Environment" "Path"
   StrCmp $0 "" esi_path_only_inst

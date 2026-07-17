@@ -2120,25 +2120,37 @@ async function refreshWebProfile() {
     return;
   }
   try {
-    const res = await window.esiDesktopApi.fetchWebProfile?.({ token: state.token });
-    if (res?.ok) {
-      state.userDisplayName = res.displayName?.trim() || null;
-      state.userEmail = res.email?.trim() || null;
+    // Prefer refresh-aware HTTP so expired access tokens renew without browser sign-in.
+    let res = await apiFetch("/api/me", { method: "GET" });
+    if (res.status === 401 && state.refreshToken) {
+      const refreshed = await refreshDesktopAccessToken();
+      if (refreshed) res = await apiFetch("/api/me", { method: "GET" });
+    }
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) {
+      state.userDisplayName =
+        (typeof body.displayName === "string" && body.displayName.trim()) ||
+        (typeof body.name === "string" && body.name.trim()) ||
+        null;
+      state.userEmail = typeof body.email === "string" ? body.email.trim() || null : null;
       state.usage =
-        res.usage && typeof res.usage === "object"
+        body.usage && typeof body.usage === "object"
           ? {
-              storage_used_bytes: Number(res.usage.storage_used_bytes || 0),
-              storage_limit_bytes: Number(res.usage.storage_limit_bytes || 0),
+              storage_used_bytes: Number(body.usage.storage_used_bytes || 0),
+              storage_limit_bytes: Number(body.usage.storage_limit_bytes || 0),
             }
           : null;
-      const rawPlan = String(res.plan || "free").trim().toLowerCase();
+      const rawPlan = String(body.plan || "free").trim().toLowerCase();
       state.plan = ["free", "plus", "pro"].includes(rawPlan) ? rawPlan : "free";
-      if (res.ooo_entitlements && Array.isArray(res.ooo_entitlements.modules)) {
-        state.oooEntitlements = res.ooo_entitlements;
+      if (body.ooo_entitlements && Array.isArray(body.ooo_entitlements.modules)) {
+        state.oooEntitlements = body.ooo_entitlements;
       } else {
         state.oooEntitlements = null;
       }
       persistProfile();
+    } else if (res.status === 401) {
+      /* keep cached labels; projects list recovery handles soft reconnect */
+      state.oooEntitlements = null;
     } else {
       state.oooEntitlements = null;
     }
@@ -2501,7 +2513,10 @@ async function refreshProjectList() {
       if (res.status === 401 && state.token) {
         state.projectsError = "Reconnecting session…";
         renderProjectList();
-        void signInAgainFromApiAuthFailure({ auto: true });
+        if (!authRecoveryInFlight) {
+          void signInAgainFromApiAuthFailure({ auto: true });
+        }
+        return;
       }
       throw new Error(msg);
     }
@@ -2521,10 +2536,7 @@ async function refreshProjectList() {
     restoreCenterVaultTabs();
   } catch (e) {
     const msg = e?.message ?? String(e);
-    // Keep existing projects on transient failures so vault UI (incl. stars) does not vanish.
-    if (/unauthorized|401/i.test(msg)) {
-      state.projects = [];
-    }
+    // Keep existing projects on auth/transient failures so vault UI does not vanish.
     state.projectsError = msg;
   } finally {
     state.projectsLoading = false;
@@ -8949,15 +8961,35 @@ function hintForDesktopSignInFailure(errMessage, baseUrl, details) {
   return host ? ` Check that ${host} is healthy and this app’s Web/API base matches it.` : "";
 }
 
-/** Recover auth (401) without explicit sign-out. */
+/**
+ * Recover auth after API 401. Auto mode only silent-refreshes; never opens the browser.
+ * Browser connect is only for explicit user Sign in / Connect.
+ */
 async function signInAgainFromApiAuthFailure(options = {}) {
   if (authRecoveryInFlight) return;
   authRecoveryInFlight = true;
   const auto = Boolean(options?.auto);
-  // Keep current token/profile visible; only replace token after successful exchange.
-  state.projectsError = auto ? "Reconnecting session…" : "unauthorized";
-  renderProjectList();
   try {
+    if (auto) {
+      state.projectsError = "Reconnecting session…";
+      renderProjectList();
+      const refreshed = await refreshDesktopAccessToken();
+      if (refreshed) {
+        state.projectsError = null;
+        await refreshWebProfile();
+        await refreshProjectList();
+        updateAccountChrome();
+        return;
+      }
+      // Keep cached profile/projects chrome; prompt soft reconnect without signing the user out.
+      state.projectsError =
+        "Could not renew session. Click Connect to link again. Sign out only when you choose Sign out.";
+      renderProjectList();
+      updateAccountChrome();
+      return;
+    }
+    state.projectsError = "unauthorized";
+    renderProjectList();
     await sidebarStartSignInFlow();
   } finally {
     authRecoveryInFlight = false;
@@ -14072,12 +14104,16 @@ applyCommitDockSide();
 applyCommitPanelWidthFromStorage();
 refreshDesktopInfo();
 void (async () => {
+  // Stay signed in across restarts: renew access token before first web calls.
+  if (state.refreshToken) {
+    await refreshDesktopAccessToken();
+  }
   await refreshWebProfile();
   updateAccountChrome();
   await refreshProjectList();
   await loadOooHostModelsFromSession();
   startOooHostModelAccountSync();
   startProjectsSyncLoop();
-startFolderSyncLoop();
+  startFolderSyncLoop();
   await refreshOpenWebTooltips();
 })();
