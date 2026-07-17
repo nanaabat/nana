@@ -12678,9 +12678,10 @@
                 <details class="vqs-advanced">
                   <summary>Advanced: vault address and optional OOO CLI</summary>
                 <div class="vqs-addr">
-                  <div class="vqs-addr-label">Remote vault address</div>
+                  <div class="vqs-addr-label">Vault address</div>
                   <div class="vqs-toggle" id="vaultQuickSetupAddrToggle" role="group" aria-label="Address format">
-                    <button type="button" class="is-active" id="btnVaultQuickAddrWeb" data-addr="web">Web</button>
+                    <button type="button" class="is-active" id="btnVaultQuickAddrName" data-addr="name">Name</button>
+                    <button type="button" id="btnVaultQuickAddrWeb" data-addr="web">Web link</button>
                     <button type="button" id="btnVaultQuickAddrId" data-addr="id">Vault ID</button>
                   </div>
                   <div class="vqs-addr-row">
@@ -12689,6 +12690,9 @@
                       Copy
                     </button>
                   </div>
+                  <p class="vqs-lead" style="margin-top: 8px; font-size: 11px">
+                    Name is readable (<code>owner/vault</code>). Web link and Vault ID stay machine-stable if you rename the vault.
+                  </p>
                 </div>
                 <div class="vqs-snippet-wrap">
                   <div class="vqs-snippet-head">
