@@ -62,6 +62,7 @@ export async function finalizeDesktopAuthRequest(
       .update(payload)
       .eq("exchange_key_hash", exchangeKeyHash)
       .eq("status", "pending")
+      .gt("expires_at", new Date().toISOString())
       .select("id");
 
   let { data: updatedRows, error } = await updateOnce(updatePayloadWithRefresh);

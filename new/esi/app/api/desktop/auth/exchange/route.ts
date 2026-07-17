@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { checkLandingRateLimit, clientIpKey } from "@/lib/analytics/landing-security";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
+import {
+  desktopAuthClientError,
+  evaluateDesktopExchangeClaim,
+} from "@/lib/desktop/exchange-claim";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 
 function sha256Hex(input: string): string {
@@ -21,7 +25,7 @@ export async function POST(request: Request) {
   if (!body?.exchange_key || !body?.device_id) {
     return NextResponse.json(
       { error: "device_id and exchange_key are required" },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -34,20 +38,16 @@ export async function POST(request: Request) {
 
   const supabase = createSupabaseServiceRoleClient();
   if (!supabase) {
-    return NextResponse.json(
-      { error: "Desktop auth is not configured" },
-      { status: 503 }
-    );
+    return NextResponse.json({ error: "Desktop auth is not configured" }, { status: 503 });
   }
 
-  // We expect desktop_auth_requests to have been finalized already (browser signed in).
   const fetchWith = (includeRefresh: boolean) =>
     supabase
       .from("desktop_auth_requests")
       .select(
         includeRefresh
-          ? "id,status,user_id,device_id,supabase_access_token,supabase_refresh_token"
-          : "id,status,user_id,device_id,supabase_access_token"
+          ? "id,status,user_id,device_id,expires_at,supabase_access_token,supabase_refresh_token"
+          : "id,status,user_id,device_id,expires_at,supabase_access_token",
       )
       .eq("exchange_key_hash", exchangeKeyHash)
       .maybeSingle();
@@ -73,37 +73,40 @@ export async function POST(request: Request) {
         status: string;
         user_id: string | null;
         device_id: string | null;
+        expires_at?: string | null;
         supabase_access_token: string | null;
         supabase_refresh_token?: string | null;
       }
     | null);
 
-  if (!row) {
-    return NextResponse.json({ error: "Invalid or expired exchange key" }, { status: 401 });
-  }
-
-  if (!row.device_id || row.device_id !== deviceId) {
-    return NextResponse.json({ error: "Invalid or expired exchange key" }, { status: 401 });
-  }
-
-  if (row.status !== "authenticated") {
-    return NextResponse.json(
-      { error: "Auth handoff not complete yet", status: row.status },
-      { status: 409 }
+  const decision = evaluateDesktopExchangeClaim(row, deviceId);
+  if (!decision.ok) {
+    if (decision.markExpired && row?.id) {
+      void supabase
+        .from("desktop_auth_requests")
+        .update({
+          status: "expired",
+          supabase_access_token: null,
+          supabase_refresh_token: null,
+        })
+        .eq("id", row.id)
+        .then(({ error: clearErr }) => {
+          if (clearErr) {
+            console.error("[desktop/auth/exchange] expire clear failed", clearErr.message);
+          }
+        });
+    }
+    const { status, body: errBody } = desktopAuthClientError(
+      decision.status,
+      decision.error,
+      decision.status === 409 ? { status: row?.status } : undefined,
     );
+    return NextResponse.json(errBody, { status });
   }
 
-  if (!row.supabase_access_token) {
-    return NextResponse.json(
-      { error: "Auth finalized but token missing on server" },
-      { status: 500 }
-    );
-  }
+  const accessToken = row!.supabase_access_token!;
+  const refreshToken = row!.supabase_refresh_token ?? null;
 
-  const accessToken = row.supabase_access_token;
-  const refreshToken = row.supabase_refresh_token ?? null;
-
-  // Compare-and-swap: only one concurrent exchange may claim the tokens.
   const updateOnce = (clearRefresh: boolean) =>
     supabase
       .from("desktop_auth_requests")
@@ -119,11 +122,12 @@ export async function POST(request: Request) {
               status: "exchanged",
               exchanged_at: new Date().toISOString(),
               supabase_access_token: null,
-            }
+            },
       )
-      .eq("id", row.id)
+      .eq("id", row!.id)
       .eq("status", "authenticated")
       .eq("device_id", deviceId)
+      .gt("expires_at", new Date().toISOString())
       .select("id");
 
   let { data: claimed, error: updateError } = await updateOnce(true);
@@ -140,23 +144,18 @@ export async function POST(request: Request) {
     console.error("[desktop/auth/exchange] update failed", updateError.message);
     return NextResponse.json(
       { error: "Failed to finalize desktop auth exchange" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
   if (!claimed || (Array.isArray(claimed) && claimed.length === 0)) {
-    return NextResponse.json(
-      { error: "Invalid or expired exchange key" },
-      { status: 401 }
-    );
+    return NextResponse.json({ error: "Invalid or expired exchange key" }, { status: 401 });
   }
 
-  // Desktop uses access token in `Authorization: Bearer <token>`; refresh token is stored locally
-  // to renew JWTs via POST /api/desktop/auth/refresh (see route next to this file).
   return NextResponse.json({
     token: accessToken,
     refresh_token: refreshToken,
     token_type: "Bearer",
-    user_id: row.user_id,
+    user_id: row!.user_id,
   });
 }

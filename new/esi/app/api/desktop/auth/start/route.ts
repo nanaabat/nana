@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkLandingRateLimit, clientIpKey } from "@/lib/analytics/landing-security";
 import { createSupabaseServiceRoleClient } from "@/lib/db/service-role";
 import { env } from "@/config/env";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
@@ -41,16 +42,27 @@ function classifyStartInsertError(message: string): {
 }
 
 export async function POST(request: Request) {
+  const ip = clientIpKey(request);
+  if (!checkLandingRateLimit(`desktop-start:ip:${ip}`, 20)) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const body = (await request.json().catch(() => null)) as
     | { device_id?: string; exchange_key_hash?: string }
     | null;
 
   if (!body?.device_id || !body.exchange_key_hash) {
-    return NextResponse.json({ error: "device_id and exchange_key_hash are required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "device_id and exchange_key_hash are required" },
+      { status: 400 },
+    );
   }
 
-  const deviceId = String(body.device_id);
+  const deviceId = String(body.device_id).trim().slice(0, 200);
   const exchangeKeyHash = String(body.exchange_key_hash);
+  if (!deviceId || exchangeKeyHash.length < 16) {
+    return NextResponse.json({ error: "Invalid device_id or exchange_key_hash" }, { status: 400 });
+  }
   const effectiveExchangeKeyHash = normalizeDesktopExchangeKeyHash(exchangeKeyHash);
 
   const origin = normalizeOrigin(request.url);
@@ -63,7 +75,7 @@ export async function POST(request: Request) {
         code: "not_configured",
         hint: "Set SUPABASE_SERVICE_ROLE_KEY and NEXT_PUBLIC_SUPABASE_URL on this deployment.",
       },
-      { status: 503 }
+      { status: 503 },
     );
   }
 
@@ -83,26 +95,25 @@ export async function POST(request: Request) {
       supabase_access_token: null,
       supabase_refresh_token: null,
     },
-    { onConflict: "exchange_key_hash" }
+    { onConflict: "exchange_key_hash" },
   );
 
   if (error) {
     console.error("[desktop/auth/start] insert failed", error.message, error.code);
     const classified = classifyStartInsertError(error.message);
+    // Do not echo raw DB/Supabase messages to the client (ops hints only).
     return NextResponse.json(
       {
         error: "Failed to start desktop auth",
         code: classified.code,
         hint: classified.hint,
-        details: error.message.slice(0, 400),
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
-  // Dedicated connect page: auto-links when already signed in; otherwise continues to login.
   const authUrl = `${origin}/desktop/connect?desktop_exchange_key_hash=${encodeURIComponent(
-    effectiveExchangeKeyHash
+    effectiveExchangeKeyHash,
   )}&desktop_device_id=${encodeURIComponent(deviceId)}`;
 
   return NextResponse.json({

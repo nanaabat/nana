@@ -119,6 +119,21 @@ try {
     body: "{}",
   });
   ensureRoutePresent("auth/exchange", exchangeRes.status, [400]);
+  const exchangeText = await exchangeRes.text().catch(() => "");
+  if (/refresh_token|access_token|"token"\s*:\s*"eyJ/i.test(exchangeText)) {
+    fail("[desktop-release-gates-test] auth/exchange error body must not leak tokens.");
+  }
+
+  const refreshRes = await get(`${base}/api/desktop/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  ensureRoutePresent("auth/refresh", refreshRes.status, [400, 401, 429, 500]);
+  const refreshText = await refreshRes.text().catch(() => "");
+  if (/refresh_token|access_token|"token"\s*:\s*"eyJ/i.test(refreshText)) {
+    fail("[desktop-release-gates-test] auth/refresh error body must not leak tokens.");
+  }
 
   // GET with a hash redirects into /desktop/connect (Cursor-style handoff). done=1 returns HTML.
   const finalizeRes = await get(`${base}/api/desktop/auth/finalize?exchange_key_hash=missing`);

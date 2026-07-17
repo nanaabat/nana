@@ -23,6 +23,11 @@ export async function readLoginNextCookie(): Promise<string | null> {
   }
 }
 
+/**
+ * @deprecated Prefer POST /api/auth/set-next (route handler).
+ * Do not call from Server Component pages: cookies().set during RSC render
+ * crashes production (see scripts/assert-no-rsc-cookie-set.mjs).
+ */
 export async function setLoginNextCookie(path: string): Promise<void> {
   const safe = sanitizeLoginNext(path);
   if (!safe) return;
