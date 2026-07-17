@@ -6734,6 +6734,23 @@
         gap: 8px;
         margin-top: 14px;
       }
+      .vault-empty-glossary {
+        margin: 14px 0 0;
+        padding: 0 0 0 18px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.55;
+      }
+      .vault-empty-glossary li {
+        margin: 0 0 4px;
+      }
+      .vault-empty-glossary strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .vault-hub-tab--demoted {
+        display: none !important;
+      }
       .view-create-vault .cp-textarea,
       .view-project .cp-textarea {
         min-height: 72px;
@@ -12641,10 +12658,7 @@
                 <div class="vault-quick-setup-inner">
                 <h2 id="vaultQuickSetupHeading">Connect working folder</h2>
                   <p class="vqs-lead">
-                  Your vault exists on Esi. Link the folder where you already work. Desktop watches saved files, treats them as sheets, and uses GOS when you choose to Seal.
-                </p>
-                <p class="vqs-lead" style="margin-top: 8px">
-                  No plugin is required. OOO Connect remains an optional upgrade for live, object-aware CAD moments.
+                  Your vault exists on Esi. Bind the folder where you already design. No plugin required.
                 </p>
                 <p class="vqs-lead" style="margin-top: -8px">
                   Vault: <strong id="vaultQuickSetupTitle" style="color: var(--text)">Not selected</strong>
@@ -12653,8 +12667,13 @@
                   <button type="button" class="btn-primary" id="btnVaultQuickSetupLinkFolder">Bind folder to vault</button>
                   <button type="button" class="btn-secondary" id="btnVaultQuickSetupOpenWeb">Open vault on web</button>
                 </div>
+                <ul class="vault-empty-glossary" aria-label="Make glossary" style="margin-top: 12px">
+                  <li><strong>Save</strong> = working copy on disk (overwritable)</li>
+                  <li><strong>Seal</strong> = immutable Chronicle moment (you choose)</li>
+                  <li><strong>Branch</strong> = parallel line of work (later)</li>
+                </ul>
                 <p class="vqs-lead" style="margin-top: 12px; font-size: 12px">
-                  Once linked, saved files appear as sheets. Saves refresh the working copy; only a human Seal creates an immutable GOS moment.
+                  Once linked, saved files appear as sheets. Seal only when you mean to keep a moment.
                 </p>
                 <details class="vqs-advanced">
                   <summary>Advanced: vault address and optional OOO CLI</summary>

@@ -145,36 +145,42 @@ export function VaultQuickSetup({
         {GOS_VAULT_COPY.emptyTitle}
       </h2>
       <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-        Connect any working folder to{" "}
-        <strong className="text-[var(--esi-text)]">{vaultTitle}</strong> in Desktop.
-        Saved files become sheets, and only a human Seal creates a GOS moment.
+        Open <strong className="text-[var(--esi-text)]">{vaultTitle}</strong> in Desktop and Bind
+        the folder where you already work. Saved files become sheets. Only a human Seal creates a
+        GOS moment on Chronicle.
       </p>
+
+      <ul className="mt-4 space-y-1 text-xs text-[var(--esi-text-muted)]" aria-label="Make glossary">
+        <li>{GOS_VAULT_COPY.glossarySave}</li>
+        <li>{GOS_VAULT_COPY.glossarySeal}</li>
+        <li>{GOS_VAULT_COPY.glossaryBranch}</li>
+      </ul>
 
       <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm text-[var(--esi-text-muted)]">
         <li>
-          <Link
-            href={GOS_VAULT_COPY.desktopHref}
-            className="font-medium text-[var(--esi-accent)] hover:underline"
-          >
-            Download Esi Desktop
-          </Link>
-          {" "}
-          and sign in. The{" "}
+          Open this vault in Desktop (install from Download if needed), then choose{" "}
+          <strong className="text-[var(--esi-text)]">Bind folder</strong>.
+        </li>
+        <li>Save normally in CAD. Sheets show up in the vault map.</li>
+        <li>
+          When ready, Seal from Desktop or the{" "}
           <Link href={GOS_VAULT_COPY.cliHref} className="font-medium text-[var(--esi-accent)] hover:underline">
             GOS CLI
           </Link>
-          {" "}is optional.
+          .
         </li>
-        <li>
-          Open this vault in Desktop, then choose <strong className="text-[var(--esi-text)]">Bind folder</strong>.
-        </li>
-        <li>Save normally in CAD. When ready, Seal the sheet into Chronicle.</li>
       </ol>
 
       <div className="mt-5 flex flex-wrap gap-2">
         <Link
           href={GOS_VAULT_COPY.desktopHref}
           className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-accent)] px-4 py-2 text-sm font-medium text-[var(--esi-on-accent)] hover:bg-[var(--esi-accent-hover)]"
+        >
+          {GOS_VAULT_COPY.openDesktopCta}
+        </Link>
+        <Link
+          href={GOS_VAULT_COPY.desktopHref}
+          className="inline-flex items-center justify-center rounded-lg border border-[var(--esi-border)] bg-[var(--esi-surface)] px-4 py-2 text-sm font-medium text-[var(--esi-text)] hover:bg-[var(--esi-bg)]"
         >
           {GOS_VAULT_COPY.desktopCta}
         </Link>
@@ -191,6 +197,7 @@ export function VaultQuickSetup({
           Web seed
         </Link>
       </div>
+      <p className="mt-3 text-xs text-[var(--esi-text-muted)]">{GOS_VAULT_COPY.inviteHint}</p>
 
       <div className="mt-6">
         <p className="text-xs font-medium uppercase tracking-wide text-[var(--esi-text-muted)]">

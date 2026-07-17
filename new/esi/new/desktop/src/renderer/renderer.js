@@ -4261,27 +4261,50 @@ function syncVaultHubUi(projectId, shellPage) {
   const hub = normalizeVaultHubTab(artifactUi.vaultHubTab);
   artifactUi.vaultHubTab = hub;
   const onContents = shellPage === "contents";
+  const preview = projectFolderPreviewById[projectId] || null;
+  const hasSheets = Array.isArray(preview?.files) && preview.files.length > 0;
+  const makeFocus = onContents && !hasSheets;
   if (hubNav) {
     hubNav.classList.toggle("hidden", !onContents);
+    hubNav.classList.toggle("vault-hub-nav--make-focus", makeFocus);
     hubNav.querySelectorAll("[data-vault-hub]").forEach((btn) => {
       const k = btn.getAttribute("data-vault-hub");
+      // Empty vault Make cockpit: keep Code + Settings; demote hub noise.
+      if (makeFocus && k && k !== "code" && k !== "settings") {
+        btn.classList.add("vault-hub-tab--demoted");
+      } else {
+        btn.classList.remove("vault-hub-tab--demoted");
+      }
       const active = k === hub;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
+    if (makeFocus && hub !== "code" && hub !== "settings") {
+      artifactUi.vaultHubTab = "code";
+    }
   }
-  if (onContents && hub !== "code") {
+  const hubActive = normalizeVaultHubTab(artifactUi.vaultHubTab);
+  artifactUi.vaultHubTab = hubActive;
+  if (hubNav) {
+    hubNav.querySelectorAll("[data-vault-hub]").forEach((btn) => {
+      const k = btn.getAttribute("data-vault-hub");
+      const active = k === hubActive;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+  if (onContents && hubActive !== "code") {
     artifactUi.mapContentSplit = false;
   }
   for (const [key, id] of Object.entries(VAULT_HUB_PANEL_IDS)) {
     const el = $(id);
     if (!el) continue;
-    const show = onContents && hub === key;
+    const show = onContents && hubActive === key;
     el.classList.toggle("hidden", !show);
     el.setAttribute("aria-hidden", show ? "false" : "true");
   }
   const settingsInput = $("vaultHubSettingsNameInput");
-  if (settingsInput && onContents && hub === "settings") {
+  if (settingsInput && onContents && hubActive === "settings") {
     const p = state.projects.find((x) => x.id === projectId);
     settingsInput.value = p?.title || "";
   }
@@ -5014,8 +5037,15 @@ function mapReplayUiErrorMessage(raw) {
   }
   if (/unauthorized|jwt|token|401/i.test(msg)) return "Your session expired. Please sign in again.";
   if (/permission|forbidden|403/i.test(msg)) return "You do not have permission for this replay action.";
-  if (/relation .* does not exist|schema cache|PGRST/i.test(msg)) {
-    return "Replay schema is not fully deployed yet in this environment.";
+  // Schema lag on empty vaults: show ready state, not a red error.
+  if (
+    /ooo_version|provenance_events|ooo_events|branch_name/i.test(msg) &&
+    /relation .* does not exist|schema cache|PGRST|column|Could not find the table|does not exist/i.test(msg)
+  ) {
+    return "";
+  }
+  if (/relation .* does not exist|schema cache|PGRST|Could not find the table/i.test(msg)) {
+    return "";
   }
   if (/not found|404/i.test(msg)) return "Replay mode is not available yet on this server. Try Moments.";
   if (/timeout|network|fetch|502|503|504|service unavailable/i.test(msg)) {
@@ -6648,6 +6678,7 @@ function setProjectFolderPreview(projectId, scanFolderPath, files, vaultRootPath
     folderPath: scan || vaultRoot,
     files: list,
     fileSig: folderPreviewFileSig(list),
+    folderMissing: false,
     updatedAt: Date.now(),
   };
   if (vaultRoot) {
@@ -6686,12 +6717,13 @@ async function refreshProjectFolderPreview(projectId, folderPathMaybe) {
       maxFiles: 2500,
     });
   } catch {
-    removeVaultFolderLink(projectId);
+    // Keep the remembered path so the vault can offer Rebind instead of going silent.
     projectFolderPreviewById[projectId] = {
-      vaultRootPath: null,
-      folderPath: null,
+      vaultRootPath: vaultRoot,
+      folderPath: vaultRoot,
       files: [],
       fileSig: "0",
+      folderMissing: true,
       updatedAt: Date.now(),
     };
     applyLinkedFolderForVault(projectId);
@@ -6701,9 +6733,28 @@ async function refreshProjectFolderPreview(projectId, folderPathMaybe) {
     renderCenterStageTabs();
     return null;
   }
+  if (scan?.missing) {
+    projectFolderPreviewById[projectId] = {
+      vaultRootPath: vaultRoot,
+      folderPath: vaultRoot,
+      files: [],
+      fileSig: "0",
+      folderMissing: true,
+      updatedAt: Date.now(),
+    };
+    applyLinkedFolderForVault(projectId);
+    if (centerStage.active === "project" && centerStage.activeProjectId === projectId) {
+      renderProjectTab(projectId);
+    }
+    renderCenterStageTabs();
+    return { folderPath: vaultRoot, files: [], vaultRootPath: vaultRoot, folderMissing: true };
+  }
   const files = Array.isArray(scan?.files) ? scan.files : [];
   const prevSig = String(prev.fileSig || "");
   setProjectFolderPreview(projectId, scanPath, files, vaultRoot);
+  if (projectFolderPreviewById[projectId]) {
+    projectFolderPreviewById[projectId].folderMissing = false;
+  }
   const nextSig = String((projectFolderPreviewById[projectId] || {}).fileSig || "");
   const skipMetaReadme = Boolean(prevSig && prevSig === nextSig);
   void ensureLiveFolderWatchForProject(projectId);
@@ -7271,13 +7322,30 @@ async function refreshVaultMetaActivityPanel(projectId, genSnapshot) {
 
     setVaultActivityHtml(
       projectId,
-      `<p class="contents-meta-activity-muted">No Chronicle activity yet. Commit from this desktop or open the timeline on the web.</p>`
+      `<p class="contents-meta-activity-muted">No Chronicle activity yet. Seal a sheet when you are ready, or open the timeline on the web.</p>`
     );
   } catch (e) {
     if (genSnapshot !== vaultMetaPanelAsyncGen || projectId !== centerStage.activeProjectId) return;
     const raw = e instanceof Error ? e.message : String(e || "Failed to load");
+    if (
+      /ooo_version|provenance_events|ooo_events|branch_name/i.test(raw) &&
+      /relation|schema cache|PGRST|column|Could not find the table|does not exist/i.test(raw)
+    ) {
+      setVaultActivityHtml(
+        projectId,
+        `<p class="contents-meta-activity-muted">No Chronicle activity yet. Seal a sheet when you are ready.</p>`
+      );
+      return;
+    }
+    if (/relation .* does not exist|schema cache|PGRST|Could not find the table/i.test(raw)) {
+      setVaultActivityHtml(
+        projectId,
+        `<p class="contents-meta-activity-muted">No Chronicle activity yet. Seal a sheet when you are ready.</p>`
+      );
+      return;
+    }
     let friendly = raw;
-    if (/unauthorized|jwt|token|401/i.test(raw)) friendly = "Session expired sign in again.";
+    if (/unauthorized|jwt|token|401/i.test(raw)) friendly = "Session expired. Sign in again.";
     else if (/503|web_base_not_configured/i.test(raw)) friendly = "Web app URL is not configured.";
     else if (raw.length > 180) friendly = `${raw.slice(0, 177)}…`;
     setVaultActivityHtml(projectId, `<p class="contents-meta-activity-muted">${escapeHtml(friendly)}</p>`);
@@ -7288,6 +7356,15 @@ function renderVaultEngagementToolbar(projectId) {
   const mount = $("vaultEngagementToolbar");
   if (!mount) return;
   mount.dataset.projectId = projectId;
+  const preview = projectFolderPreviewById[projectId] || null;
+  const hasSheets = Array.isArray(preview?.files) && preview.files.length > 0;
+  // Designer Make path: hide Alerts/Star chrome until there are sheets.
+  if (!hasSheets) {
+    mount.innerHTML = "";
+    mount.classList.add("hidden");
+    return;
+  }
+  mount.classList.remove("hidden");
   ensureVaultEngOutsideClose();
   const p = state.projects.find((x) => x.id === projectId) || null;
   const s = getProjectEngagementStats(p);
@@ -7892,9 +7969,11 @@ function renderProjectTab(projectId, opts = {}) {
   };
   if (folderMeta) {
     const br = artifactUi.workingBranch || "main";
-    folderMeta.textContent = linkedPath
-      ? `Linked on this device (saved): ${linkedPath} · Branch: ${br}`
-      : "Bind a folder oncethis app remembers the path for this vault until you change it.";
+    folderMeta.textContent = preview?.folderMissing
+      ? `Folder missing: ${linkedPath}. Rebind to reconnect this vault.`
+      : linkedPath
+        ? `Linked on this device: ${linkedPath} · Branch: ${br}`
+        : "Bind a folder once. This app remembers the path for this vault until you change it.";
   }
   if (folderList && folderEmpty) {
     syncVaultRepoChromePanel(projectId);
@@ -7905,22 +7984,51 @@ function renderProjectTab(projectId, opts = {}) {
       folderEmpty.style.display = "block";
       const mapStats = $("projectMapStats");
       if (mapStats) mapStats.textContent = "0 sheets · 100%";
-      if (linkedPath) {
+      if (preview?.folderMissing && linkedPath) {
+        folderEmpty.innerHTML = `
+          <div class="vault-empty-connect">
+            <p class="vault-empty-connect-title">Folder missing</p>
+            <p class="vault-empty-connect-copy">This vault still remembers <code>${escapeHtml(linkedPath)}</code>, but that path is gone or moved. Rebind the folder where your sheets live. Chronicle history stays on the vault.</p>
+            <div class="vault-empty-connect-actions">
+              <button type="button" class="btn-primary" id="vaultEmptyRebindFolder">Rebind folder</button>
+              <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
+            </div>
+            <ul class="vault-empty-glossary" aria-label="Make glossary">
+              <li><strong>Save</strong> = working copy on disk</li>
+              <li><strong>Seal</strong> = immutable Chronicle moment</li>
+            </ul>
+          </div>`;
+        $("vaultEmptyRebindFolder")?.addEventListener("click", () =>
+          void triggerFolderPicker({ openContentsAfterBind: true })
+        );
+        $("vaultEmptyOpenWeb")?.addEventListener("click", () =>
+          void openProjectOnWeb(`/projects/${projectId}`)
+        );
+      } else if (linkedPath) {
         folderEmpty.innerHTML = `
           <div class="vault-empty-connect">
             <p class="vault-empty-connect-title">No sheets detected yet</p>
-            <p class="vault-empty-connect-copy">This working folder is linked. Save a CAD or design file here, then Refresh. GOS will wait for a human Seal before creating a Chronicle moment.</p>
+            <p class="vault-empty-connect-copy">This working folder is linked. Save a CAD or design file here, then Refresh. Seal only when you want a Chronicle moment.</p>
+            <ul class="vault-empty-glossary" aria-label="Make glossary">
+              <li><strong>Save</strong> = working copy on disk (overwritable)</li>
+              <li><strong>Seal</strong> = immutable GOS moment on Chronicle</li>
+            </ul>
           </div>`;
       } else {
         folderEmpty.innerHTML = `
           <div class="vault-empty-connect">
             <p class="vault-empty-connect-title">Connect a working folder</p>
-            <p class="vault-empty-connect-copy">Desktop will watch saved files and show them as sheets. OOO Connect is not required; a human Seal creates each immutable GOS moment.</p>
+            <p class="vault-empty-connect-copy">Pick the folder where you already design. Desktop shows saved files as sheets. No plugin required.</p>
             <div class="vault-empty-connect-actions">
               <button type="button" class="btn-primary" id="vaultEmptyBindFolder">Bind folder</button>
               <button type="button" class="btn-secondary" id="vaultEmptyOpenWeb">Open vault on web</button>
             </div>
-            <p class="vault-empty-connect-note">Optional later: connect Rhino with OOO for live, object-aware moments.</p>
+            <ul class="vault-empty-glossary" aria-label="Make glossary">
+              <li><strong>Save</strong> = working copy on disk</li>
+              <li><strong>Seal</strong> = immutable Chronicle moment (you choose)</li>
+              <li><strong>Branch</strong> = parallel line of work (later)</li>
+            </ul>
+            <p class="vault-empty-connect-note">Optional later: Rhino + OOO for live, object-aware moments.</p>
           </div>`;
         $("vaultEmptyBindFolder")?.addEventListener("click", () =>
           void triggerFolderPicker({ openContentsAfterBind: true })
