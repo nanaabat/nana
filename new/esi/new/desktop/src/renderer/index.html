@@ -1160,12 +1160,52 @@
         outline: none;
         border-color: var(--border-focus);
       }
-      .brand-mini {
-        font-size: 14px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
+      .account-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
         color: var(--text);
+        border-radius: var(--radius-sm);
+        padding: 2px;
+      }
+      .account-brand:hover {
+        background: var(--bg-hover);
+      }
+      .esi-logo__mark {
+        position: relative;
+        display: inline-block;
+        line-height: 0;
+        width: 26px;
+        height: 26px;
+        flex-shrink: 0;
+      }
+      .esi-logo__mark-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      /* Desk shell is dark: white mark. Light theme toggles if data-esi-theme=light. */
+      .esi-logo__mark-img--dark {
+        display: none;
+      }
+      html[data-esi-theme="light"] .esi-logo__mark-img--light {
+        display: none;
+      }
+      html[data-esi-theme="light"] .esi-logo__mark-img--dark {
+        display: block;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
       }
       .account-scroll {
         flex: 1;
@@ -1421,45 +1461,145 @@
         margin-top: 4px;
       }
       .account-foot {
+        position: relative;
         border-top: 1px solid var(--border);
-        padding: 12px 14px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        font-size: 12px;
-        color: var(--muted);
+        padding: 10px 10px 12px;
         background: rgba(0, 0, 0, 0.15);
       }
-      .account-foot-left {
+      .account-rail-dock {
+        position: relative;
+      }
+      .account-rail-dock__row {
         display: flex;
         align-items: center;
         gap: 10px;
-        min-width: 0;
+        width: 100%;
+        padding: 4px 6px;
+        border-radius: var(--radius-sm);
       }
       .account-avatar {
         flex-shrink: 0;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #6b5ce7 0%, #8b7cf7 100%);
-        color: #fff;
-        font-size: 11px;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--text) 12%, transparent);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 650;
+        display: grid;
+        place-items: center;
       }
-      .account-foot-status {
+      .account-avatar.hidden {
+        display: none;
+      }
+      .account-rail-dock__text {
+        display: flex;
+        flex: 1 1 auto;
         min-width: 0;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .account-rail-dock__name,
+      .account-rail-dock__plan {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        color: var(--text);
+      }
+      .account-rail-dock__name {
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
       }
-      .account-foot-actions {
-        display: flex;
-        gap: 4px;
+      .account-rail-dock__plan {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .account-rail-dock__plan[hidden] {
+        display: none !important;
+      }
+      .account-rail-dock__settings {
+        display: grid;
+        place-items: center;
         flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .account-rail-dock__settings:hover {
+        color: var(--text);
+        background: var(--bg-hover);
+      }
+      .account-rail-dock__menu,
+      .account-rail-dock__plan-box {
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        bottom: calc(100% + 6px);
+        z-index: 40;
+        padding: 6px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg-elevated, var(--bg-panel));
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      }
+      .account-rail-dock__menu.hidden,
+      .account-rail-dock__plan-box.hidden {
+        display: none !important;
+      }
+      .account-rail-dock__menu-item {
+        display: block;
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+      }
+      .account-rail-dock__menu-item:hover {
+        background: var(--bg-hover);
+      }
+      .account-rail-dock__plan-box-title {
+        margin: 4px 6px 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .account-rail-dock__plan-box-body {
+        margin: 0 6px 10px;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .account-rail-dock__plan-box-cta {
+        display: block;
+        width: 100%;
+        margin: 0;
+        padding: 8px 10px;
+        border: none;
+        border-radius: 6px;
+        background: var(--text);
+        color: var(--bg-panel);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        cursor: pointer;
       }
       .btn-icon-sm {
         width: 28px;
@@ -9671,7 +9811,13 @@
       <aside class="account-sidebar" id="accountSidebar" aria-label="Account">
         <div class="account-sidebar-inner">
           <div class="account-head">
-            <span class="brand-mini">esi</span>
+            <a href="#" class="account-brand no-drag" id="accountBrandLink" title="Esi">
+              <span class="esi-logo__mark" aria-hidden="true">
+                <img class="esi-logo__mark-img esi-logo__mark-img--light" src="brand/esi-e-iso-transparent-light.png" width="26" height="26" alt="" draggable="false" />
+                <img class="esi-logo__mark-img esi-logo__mark-img--dark" src="brand/esi-e-iso-transparent-dark.png" width="26" height="26" alt="" draggable="false" />
+              </span>
+              <span class="sr-only">Esi</span>
+            </a>
             <button type="button" class="account-close-btn no-drag" id="btnCloseAccountSidebar" aria-label="Close sidebar">×</button>
           </div>
           <div class="account-connection-line" id="accountConnectionLine">
@@ -9716,15 +9862,36 @@
             </div>
           </div>
           <div class="account-foot no-drag">
-            <div class="account-foot-left">
-              <div class="account-avatar hidden" id="accountAvatar" aria-hidden="true">—</div>
-              <div class="account-foot-status">
-                <span id="accountStatus">Not signed in</span>
+            <div class="account-rail-dock" id="accountRailDock">
+              <div class="account-rail-dock__row">
+                <span class="account-avatar" id="accountAvatar" aria-hidden="true">E</span>
+                <div class="account-rail-dock__text">
+                  <button type="button" class="account-rail-dock__name" id="accountDockName" title="Account menu">Not signed in</button>
+                  <button type="button" class="account-rail-dock__plan" id="accountDockPlan" hidden title="Plan">Free plan</button>
+                  <!-- Keep a status node for legacy callers -->
+                  <span id="accountStatus" class="sr-only">Not signed in</span>
+                </div>
+                <button type="button" class="account-rail-dock__settings" id="accountDockSettings" title="Settings" aria-label="Settings">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M6.4 1.6h3.2l.3 1.5a4.8 4.8 0 0 1 1.2.7l1.5-.5 1.6 1.6-.5 1.5c.3.4.5.8.7 1.2l1.5.3v3.2l-1.5.3a4.8 4.8 0 0 1-.7 1.2l.5 1.5-1.6 1.6-1.5-.5a4.8 4.8 0 0 1-1.2.7l-.3 1.5H6.4l-.3-1.5a4.8 4.8 0 0 1-1.2-.7l-1.5.5-1.6-1.6.5-1.5a4.8 4.8 0 0 1-.7-1.2L.8 8.8V5.6l1.5-.3c.2-.4.4-.8.7-1.2l-.5-1.5L4.1 1.1l1.5.5c.4-.3.8-.5 1.2-.7L6.4 1.6Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+                    <circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.1"/>
+                  </svg>
+                </button>
+                <button type="button" class="btn-icon-sm hidden" id="btnSidebarSignIn" title="Sign in" aria-hidden="true">Log in</button>
+                <button type="button" class="btn-icon-sm hidden" id="btnOpenWeb" title="Open web app" aria-hidden="true">↗</button>
               </div>
-            </div>
-            <div class="account-foot-actions">
-              <button type="button" class="btn-icon-sm" id="btnSidebarSignIn" title="Sign in">⎘</button>
-              <button type="button" class="btn-icon-sm" id="btnOpenWeb" title="Open web app">↗</button>
+              <div class="account-rail-dock__menu hidden" id="accountDockNameMenu" role="menu">
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="profile" role="menuitem">Profile</button>
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="desktop" role="menuitem">Download desktop</button>
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="contact" role="menuitem">Contact us</button>
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="login" role="menuitem" id="accountDockMenuLogin">Log in</button>
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="logout" role="menuitem" id="accountDockMenuLogout">Log out</button>
+              </div>
+              <div class="account-rail-dock__plan-box hidden" id="accountDockPlanBox" role="dialog" aria-label="Plan">
+                <p class="account-rail-dock__plan-box-title" id="accountDockPlanTitle">Upgrade your plan</p>
+                <p class="account-rail-dock__plan-box-body" id="accountDockPlanBody">Unlock Chronicle privacy, Echo, and more with Pro.</p>
+                <button type="button" class="account-rail-dock__plan-box-cta" id="accountDockPlanCta">Upgrade plan</button>
+              </div>
             </div>
           </div>
         </div>
@@ -10004,7 +10171,12 @@
               <div class="welcome-dashboard">
                 <div class="welcome-brand-block">
                   <div class="brand">
-                    <div class="brand-mark">esi</div>
+                    <div class="brand-mark" aria-label="Esi">
+                      <span class="esi-logo__mark" style="width:36px;height:36px" aria-hidden="true">
+                        <img class="esi-logo__mark-img esi-logo__mark-img--light" src="brand/esi-e-iso-transparent-light.png" width="36" height="36" alt="" draggable="false" />
+                        <img class="esi-logo__mark-img esi-logo__mark-img--dark" src="brand/esi-e-iso-transparent-dark.png" width="36" height="36" alt="" draggable="false" />
+                      </span>
+                    </div>
                   </div>
                   <div class="welcome-sublinks">
                     <button type="button" id="welcomeOpenSettings">Settings</button>
