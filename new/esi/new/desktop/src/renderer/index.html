@@ -10464,7 +10464,8 @@
                         <div style="width:28px;height:28px;border-radius:999px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text)">E</div>
                         <div style="min-width:0">
                         <p id="desktopSettingsUserEmail" style="margin:0;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">you@example.com</p>
-                        <p id="desktopSettingsPlan" class="cp-hint" style="margin:2px 0 0">Pro Plan</p>
+                        <p id="desktopSettingsPlan" class="cp-hint" style="margin:2px 0 0">Free plan</p>
+                        <p id="desktopSettingsDeskVersionAside" class="cp-hint" style="margin:4px 0 0;font-family:ui-monospace,Consolas,monospace">Desk …</p>
                         </div>
                       </div>
                       <input class="cp-input" placeholder="Search settings" style="margin:0 0 10px;width:100%" />
@@ -10506,9 +10507,24 @@
                             <div class="esi-settings-gen-row-text">
                               <p class="esi-settings-gen-row-title">Installed version</p>
                               <p class="esi-settings-gen-row-desc" id="desktopSettingsVersionLine">Loading Desk version…</p>
+                              <p class="esi-settings-gen-row-desc" id="desktopSettingsVersionCheckLine" style="margin-top:6px;font-family:ui-monospace,Consolas,monospace">
+                                Version check: …
+                              </p>
+                            </div>
+                            <div class="esi-settings-gen-actions" style="flex-direction: column; align-items: flex-end; gap: 8px">
+                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsAboutBtn">About</button>
+                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsRunVersionCheckBtn">
+                                Check version
+                              </button>
+                            </div>
+                          </div>
+                          <div class="esi-settings-gen-row">
+                            <div class="esi-settings-gen-row-text">
+                              <p class="esi-settings-gen-row-title">Plan</p>
+                              <p class="esi-settings-gen-row-desc" id="desktopSettingsPlanGeneralLine">Loading plan…</p>
                             </div>
                             <div class="esi-settings-gen-actions">
-                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsAboutBtn">About</button>
+                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsOpenPlanPaneBtn">Open plan</button>
                             </div>
                           </div>
                           <div class="esi-settings-gen-row esi-settings-gen-row--stack">
@@ -12923,7 +12939,7 @@
         <span class="status-accent" id="statusBranchLabel">main</span>
       </div>
       <div class="statusbar-mid" role="status" aria-live="polite">
-        <span id="desktopVersion">Web: …</span>
+        <span id="desktopVersion" title="Desk build and web host">Desk …</span>
         <span class="status-mid-sep" aria-hidden="true">·</span>
         <span id="desktopOooPulse" title="OOO pulse from web engine manifest">OOO …</span>
       </div>
