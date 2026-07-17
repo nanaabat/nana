@@ -4,17 +4,68 @@
 ; IMPORTANT: Do not define Function un.* here — NSIS warning 6020 ("Uninstaller script code
 ; found but WriteUninstaller never used") when electron-builder merges this file. Keep all
 ; uninstall steps inside !macro customUnInstall only.
+;
+; Upgrade note: electron-builder runs the *previous* uninstaller before writing new files.
+; On some machines that uninstaller returns Windows error 2 (file not found) or gets stuck
+; on "cannot be closed". We skip that broken step and overwrite in place (keep user data).
 
 !include "WinMessages.nsh"
 
-; Before upgrade: quit running Desk and drop stale uninstall entries whose binary is gone
-; (Windows error 2 = file not found → "Failed to uninstall old application files.: 2").
-!macro customInit
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "& { Get-Process -Name ''Esi'' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 900; $$paths = @(''HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'', ''HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'', ''HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*''); foreach ($$pattern in $$paths) { Get-ItemProperty $$pattern -ErrorAction SilentlyContinue | Where-Object { ($$_.DisplayName -match ''^Esi(\s|$)'' -or $_.PSChildName -match ''esi\.desktop|com\.esi\.desktop'') } | ForEach-Object { $$raw = [string]$$_.UninstallString; if (-not $$raw) { return }; $$exe = ($$raw -replace ''^\"([^\"]+)\".*'',''$$1''); if ($$exe -and -not (Test-Path -LiteralPath $$exe)) { Remove-Item -LiteralPath $$_.PSPath -Recurse -Force -ErrorAction SilentlyContinue } } } }"'
+; Force-stop Desk. Do not MessageBox/Quit if anything is still listed.
+!macro customCheckAppRunning
+  DetailPrint "Stopping Esi Desktop if it is running..."
+  nsExec::ExecToLog 'taskkill /F /IM Esi.exe /T'
   Pop $0
+  Sleep 800
+  nsExec::ExecToLog 'taskkill /F /IM Esi.exe /T'
+  Pop $0
+  Sleep 500
+!macroend
+
+; Before files are touched: kill Desk and remove UninstallString so the installer
+; does not ExecWait a missing/broken old-uninstaller.exe (error ": 2").
+!macro customInit
+  nsExec::ExecToLog 'taskkill /F /IM Esi.exe /T'
+  Pop $0
+  Sleep 800
+
+  SetRegView 64
+  DeleteRegValue HKCU "${UNINSTALL_REGISTRY_KEY}" "UninstallString"
+  DeleteRegValue HKCU "${UNINSTALL_REGISTRY_KEY}" "QuietUninstallString"
+  DeleteRegValue HKLM "${UNINSTALL_REGISTRY_KEY}" "UninstallString"
+  DeleteRegValue HKLM "${UNINSTALL_REGISTRY_KEY}" "QuietUninstallString"
+  !ifdef UNINSTALL_REGISTRY_KEY_2
+    DeleteRegValue HKCU "${UNINSTALL_REGISTRY_KEY_2}" "UninstallString"
+    DeleteRegValue HKCU "${UNINSTALL_REGISTRY_KEY_2}" "QuietUninstallString"
+    DeleteRegValue HKLM "${UNINSTALL_REGISTRY_KEY_2}" "UninstallString"
+    DeleteRegValue HKLM "${UNINSTALL_REGISTRY_KEY_2}" "QuietUninstallString"
+  !endif
+  SetRegView 32
+  DeleteRegValue HKCU "${UNINSTALL_REGISTRY_KEY}" "UninstallString"
+  DeleteRegValue HKCU "${UNINSTALL_REGISTRY_KEY}" "QuietUninstallString"
+  DeleteRegValue HKLM "${UNINSTALL_REGISTRY_KEY}" "UninstallString"
+  DeleteRegValue HKLM "${UNINSTALL_REGISTRY_KEY}" "QuietUninstallString"
+  !ifdef UNINSTALL_REGISTRY_KEY_2
+    DeleteRegValue HKCU "${UNINSTALL_REGISTRY_KEY_2}" "UninstallString"
+    DeleteRegValue HKCU "${UNINSTALL_REGISTRY_KEY_2}" "QuietUninstallString"
+    DeleteRegValue HKLM "${UNINSTALL_REGISTRY_KEY_2}" "UninstallString"
+    DeleteRegValue HKLM "${UNINSTALL_REGISTRY_KEY_2}" "QuietUninstallString"
+  !endif
+!macroend
+
+; If an old uninstaller still ran and failed, do not abort the upgrade.
+!macro customUnInstallCheck
+  ClearErrors
+  StrCpy $R0 0
+!macroend
+
+!macro customUnInstallCheckCurrentUser
+  ClearErrors
+  StrCpy $R0 0
 !macroend
 
 !macro customInstall
+  SetOverwrite on
   ReadRegStr $0 HKCU "Environment" "Path"
   StrCmp $0 "" esi_path_only_inst
   StrCpy $0 "$0;$INSTDIR"

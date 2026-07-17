@@ -1,6 +1,6 @@
 {
   "name": "esi-desktop",
-  "version": "0.7.27",
+  "version": "0.7.28",
   "private": true,
   "author": "Aba, Inc",
   "description": "Esi Desktop (Windows) - Electron + auto-updater",
@@ -23,7 +23,8 @@
     "release:win:prepare": "npm run build:win && npm run finalize:win",
     "release:win:prepare:dual": "node scripts/release-windows-dual.cjs",
     "release:win:dual": "node scripts/release-windows-dual.cjs",
-    "stop-old": "powershell -ExecutionPolicy Bypass -File scripts/stop-old-esi.ps1"
+    "stop-old": "powershell -ExecutionPolicy Bypass -File scripts/stop-old-esi.ps1",
+    "repair:win": "powershell -ExecutionPolicy Bypass -File scripts/repair-windows-install.ps1"
   },
   "dependencies": {
     "electron-updater": "^6.1.2"
