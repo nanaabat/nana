@@ -8,7 +8,10 @@ import { TimeMachineAskButton } from "@/components/ooo/TimeMachineAskButton";
 import { DatabaseSetupNotice } from "@/components/projects/DatabaseSetupNotice";
 import { formatBytes, formatRelativeTime } from "@/lib/utils/format";
 import { sha256Hex } from "@/lib/utils/hash";
-import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
+import {
+  isDatabaseSetupErrorMessage,
+  isSoftChronicleSchemaLagError,
+} from "@/lib/utils/db-setup";
 import { getInlinePreviewFile, getStateTitle } from "@/lib/utils/state-display";
 import type {
   StateLaneKey,
@@ -111,7 +114,14 @@ export function ProjectMemoryPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError((data as { error?: string }).error ?? "Failed to load Chronicle");
+        const raw = String((data as { error?: string }).error ?? "Failed to load Chronicle");
+        // Optional columns / event tables may lag prod; empty vault should feel ready, not broken.
+        if (isSoftChronicleSchemaLagError(raw)) {
+          setError(null);
+          setStates([]);
+          return;
+        }
+        setError(raw);
         setStates([]);
         return;
       }
@@ -823,10 +833,10 @@ export function ProjectMemoryPanel({
           <div className="mt-4 text-sm text-[var(--esi-text-muted)]">Loading Chronicle…</div>
         ) : states.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-[var(--esi-border)] bg-[var(--esi-surface-elevated)] p-5">
-            <p className="text-sm font-medium text-[var(--esi-text)]">No memory yet</p>
+            <p className="text-sm font-medium text-[var(--esi-text)]">No Chronicle activity yet</p>
             <p className="mt-1 text-sm text-[var(--esi-text-muted)]">
-              This vault exists, but nothing has been recorded yet. Add the first commit
-              above to make the Chronicle real.
+              Bind a working folder in Desktop, save your sheet in CAD, then Seal when you
+              want an immutable moment here. Web seed below is optional.
             </p>
           </div>
         ) : (
