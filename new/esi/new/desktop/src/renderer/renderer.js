@@ -3685,38 +3685,13 @@ async function pollForExchangeToken({
 function openSignInModal() {
   elModalSignIn.classList.remove("hidden");
   signInStatus.textContent = "";
-  const email =
-    (typeof state.userEmail === "string" && state.userEmail.trim()) ||
-    (() => {
-      try {
-        const raw = localStorage.getItem(LS_PROFILE);
-        if (!raw) return "";
-        const p = JSON.parse(raw);
-        return typeof p?.email === "string" ? p.email.trim() : "";
-      } catch {
-        return "";
-      }
-    })();
-  const emailLine = $("signInEmailLine");
   const prompt = $("signInEmailPrompt");
-  const confirmBtn = $("btnConfirmSignInEmail");
-  if (emailLine) {
-    if (email) {
-      emailLine.hidden = false;
-      emailLine.textContent = email;
-    } else {
-      emailLine.hidden = true;
-      emailLine.textContent = "";
-    }
-  }
   if (prompt) {
-    prompt.textContent = email
-      ? "Is this your account? Continue to sign in on this computer. You stay signed in until you Sign out."
-      : "Sign in on this computer. You stay signed in until you Sign out.";
+    prompt.textContent =
+      "We’ll open your browser to sign in. When you see “All set”, return here. You stay signed in until you Sign out.";
   }
-  if (confirmBtn) {
-    confirmBtn.textContent = email ? "Yes, continue as this email" : "Sign in";
-  }
+  const confirmBtn = $("btnConfirmSignInEmail");
+  if (confirmBtn) confirmBtn.textContent = "Log in";
 }
 
 function closeSignInModal() {
@@ -9029,22 +9004,21 @@ async function signInAgainFromApiAuthFailure(options = {}) {
   }
 }
 
-/** Sidebar / empty states: open in-app email confirm (no system-browser modal). */
+/** Sidebar / empty states: Cursor-style Log in (browser + wait). */
 async function sidebarStartSignInFlow() {
   openSignInModal();
+  await handleConfirmSignInEmail();
 }
 
-/** Try saved refresh token for the email shown in the modal. */
+/**
+ * Cursor-style login:
+ * 1) Try silent refresh if we already have a session
+ * 2) Else open the system browser and poll until connected
+ */
 async function handleConfirmSignInEmail() {
   openSignInModal();
-  const email =
-    (typeof state.userEmail === "string" && state.userEmail.trim()) ||
-    $("signInEmailLine")?.textContent?.trim() ||
-    "";
   if (state.refreshToken) {
-    signInStatus.textContent = email
-      ? `Signing in as ${email}…`
-      : "Renewing your saved session…";
+    signInStatus.textContent = "Signing you back in…";
     const refreshed = await refreshDesktopAccessToken();
     if (refreshed) {
       await refreshWebProfile();
@@ -9056,22 +9030,22 @@ async function handleConfirmSignInEmail() {
       return;
     }
   }
-  // No usable session: open in-app connect window on this computer.
-  await startInAppDesktopConnect({ forceNewAccount: false });
+  await startCursorStyleBrowserLogin();
 }
 
-async function handleSignInDifferentAccount() {
-  openSignInModal();
-  await startInAppDesktopConnect({ forceNewAccount: true });
+async function handleCancelSignIn() {
+  state.pendingWebSignIn = false;
+  closeSignInModal();
+  signInStatus.textContent = "";
+  updateAccountChrome();
 }
 
 /**
- * In-app BrowserWindow connect (staging → esi-test, main → tryesi.com via baked web base).
- * Does not open the system browser.
+ * Cursor pattern: system browser for login, Desk waits, esi:// brings app forward.
+ * Host: staging Desk → esi-test, main Desk → tryesi.com (baked ESI_WEB_BASE_URL).
  */
-async function startInAppDesktopConnect(options = {}) {
-  const forceNewAccount = Boolean(options?.forceNewAccount);
-  signInStatus.textContent = "Preparing secure handoff…";
+async function startCursorStyleBrowserLogin() {
+  signInStatus.textContent = "Opening browser…";
 
   const exchangeKeyBytes = crypto.getRandomValues(new Uint8Array(32));
   const exchangeKey = Array.from(exchangeKeyBytes)
@@ -9083,7 +9057,6 @@ async function startInAppDesktopConnect(options = {}) {
 
   let authUrl;
   try {
-    signInStatus.textContent = "Contacting Esi web…";
     const res = await window.esiDesktopApi.startAuth({
       device_id: state.deviceId,
       exchange_key_hash: exchangeKeyHash,
@@ -9109,7 +9082,7 @@ async function startInAppDesktopConnect(options = {}) {
       const suffix = hintFromServer ? ` ${hintFromServer}` : specialized ? `.${specialized}` : "";
       if (missingDesktopAuthTable) {
         signInStatus.textContent =
-          "Sign-in blocked: missing table public.desktop_auth_requests. Apply Supabase migration 20260716210000_ensure_desktop_auth_requests.sql on this host’s database (esi-test or tryesi), then retry.";
+          "Sign-in blocked: missing table public.desktop_auth_requests. Apply Supabase migration 20260716210000_ensure_desktop_auth_requests.sql on this host’s database, then retry.";
       } else {
         signInStatus.textContent = `Sign-in failed: ${res.error || "Request failed"}.${suffix}`;
       }
@@ -9118,15 +9091,6 @@ async function startInAppDesktopConnect(options = {}) {
     authUrl = res?.authUrl || res?.auth_url;
     if (!authUrl || typeof authUrl !== "string") {
       throw new Error("Server did not return authUrl. Check Web/API base (Settings).");
-    }
-    if (forceNewAccount) {
-      try {
-        const u = new URL(authUrl);
-        u.searchParams.set("desktop_force_login", "1");
-        authUrl = u.toString();
-      } catch {
-        /* keep */
-      }
     }
     state.pendingDesktopAuthUrl = authUrl;
   } catch (e) {
@@ -9139,36 +9103,31 @@ async function startInAppDesktopConnect(options = {}) {
   }
 
   try {
-    signInStatus.textContent = "Opening sign-in on this computer…";
-    if (typeof window.esiDesktopApi.openAuthWindow === "function") {
-      await window.esiDesktopApi.openAuthWindow(authUrl);
-    } else {
-      await window.esiDesktopApi.openExternal(authUrl);
-    }
+    await window.esiDesktopApi.openExternal(authUrl);
   } catch (e) {
-    signInStatus.textContent = `Could not open sign-in window: ${e?.message ?? e}`;
+    signInStatus.textContent = `Could not open browser: ${e?.message ?? e}`;
     return;
   }
 
   state.pendingWebSignIn = true;
   updateAccountChrome();
-  signInStatus.textContent = "Confirm your email in the sign-in window…";
+  signInStatus.textContent = "Waiting for login in your browser…";
   try {
     const res = await pollForExchangeToken({
       exchangeKey,
       onTick: (sec, handoffStatus) => {
         const extra =
           handoffStatus && typeof handoffStatus === "string"
-            ? ` Server: ${handoffStatus}.`
+            ? ` (${handoffStatus})`
             : "";
-        signInStatus.textContent = `Confirm in the sign-in window… (${sec}s).${extra}`;
+        signInStatus.textContent = `Waiting for login in your browser… ${sec}s${extra}`;
       },
     });
     state.token = res.token;
     state.refreshToken = typeof res.refresh_token === "string" ? res.refresh_token : null;
     state.userId = res.user_id ?? null;
     persistState();
-    signInStatus.textContent = "Signed in. Loading profile…";
+    signInStatus.textContent = "All set. Loading…";
     await refreshWebProfile();
     await refreshProjectList();
     closeSignInModal();
@@ -9186,30 +9145,25 @@ async function startInAppDesktopConnect(options = {}) {
   } finally {
     state.pendingWebSignIn = false;
     updateAccountChrome();
-    void window.esiDesktopApi?.closeAuthWindow?.().catch(() => null);
   }
 }
 
-/** @deprecated Kept for any leftover callers; opens in-app confirm only. */
 async function handleStartSignIn() {
   openSignInModal();
+  await handleConfirmSignInEmail();
 }
 
 async function handleFinishDesktopConnect() {
   const url = state.pendingDesktopAuthUrl;
   if (!url || typeof url !== "string") {
-    signInStatus.textContent = "Choose Continue in the sign-in dialog first.";
+    signInStatus.textContent = "Click Log in first.";
     return;
   }
-  signInStatus.textContent = "Re-opening sign-in window…";
   try {
-    if (typeof window.esiDesktopApi.openAuthWindow === "function") {
-      await window.esiDesktopApi.openAuthWindow(url);
-    } else {
-      await window.esiDesktopApi.openExternal(url);
-    }
+    await window.esiDesktopApi.openExternal(url);
+    signInStatus.textContent = "Waiting for login in your browser…";
   } catch (e) {
-    signInStatus.textContent = `Could not open sign-in window: ${e?.message ?? e}`;
+    signInStatus.textContent = `Could not open browser: ${e?.message ?? e}`;
   }
 }
 
@@ -13911,11 +13865,17 @@ function bindUi() {
   });
 
   $("btnConfirmSignInEmail")?.addEventListener("click", () => void handleConfirmSignInEmail());
-  $("btnSignInDifferentAccount")?.addEventListener("click", () => void handleSignInDifferentAccount());
+  $("btnCancelSignIn")?.addEventListener("click", () => void handleCancelSignIn());
   $("btnSidebarSignIn")?.addEventListener("click", () => void sidebarStartSignInFlow());
-  // Legacy id (if present in older HTML caches)
   $("btnStartSignIn")?.addEventListener("click", () => void handleConfirmSignInEmail());
   $("btnFinishDesktopConnect")?.addEventListener("click", () => void handleFinishDesktopConnect());
+  if (typeof window.esiDesktopApi?.onAuthDeepLink === "function") {
+    window.esiDesktopApi.onAuthDeepLink(() => {
+      if (state.pendingWebSignIn) {
+        signInStatus.textContent = "Finishing login…";
+      }
+    });
+  }
   $("btnRefreshVersion")?.addEventListener("click", refreshDesktopInfo);
   $("btnClaimPairing").addEventListener("click", handleClaimPairing);
   $("btnCreateCommit").addEventListener("click", () => void handleComposerPrimaryAction());

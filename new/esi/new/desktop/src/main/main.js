@@ -736,28 +736,74 @@ if (process.platform === "win32") {
   app.setAppUserModelId("com.esi.desktop");
 }
 
+/** Cursor-style: browser finishes login then opens esi://auth/complete to focus Desk. */
+function registerEsiProtocolClient() {
+  try {
+    if (process.defaultApp) {
+      if (process.argv.length >= 2) {
+        app.setAsDefaultProtocolClient("esi", process.execPath, [path.resolve(process.argv[1])]);
+      }
+    } else {
+      app.setAsDefaultProtocolClient("esi");
+    }
+  } catch (e) {
+    mainWarn("[esi-desktop] setAsDefaultProtocolClient:", e?.message ?? e);
+  }
+}
+
+function focusMainWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    return;
+  }
+  createMainWindow();
+}
+
+function handleEsiProtocolUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return;
+  const u = String(rawUrl).trim();
+  if (!/^esi:/i.test(u)) return;
+  mainLog("[esi-desktop] protocol open:", u.slice(0, 120));
+  focusMainWindow();
+  try {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("esi-desktop:auth-deep-link", { url: u });
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+registerEsiProtocolClient();
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 }
 
-app.on("second-instance", () => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.show();
-    mainWindow.focus();
-    // Dev: a second `npm run dev` would otherwise exit and leave this stale window.
-    if (!app.isPackaged) {
-      mainWindow.webContents.reloadIgnoringCache();
-      if (commitHudWindow && !commitHudWindow.isDestroyed()) {
-        commitHudWindow.webContents.reloadIgnoringCache();
-      }
+// Windows: deep link arrives as argv on second instance.
+app.on("second-instance", (_event, argv) => {
+  const proto = (argv || []).find((a) => typeof a === "string" && /^esi:/i.test(a));
+  if (proto) handleEsiProtocolUrl(proto);
+  focusMainWindow();
+  if (!app.isPackaged && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.reloadIgnoringCache();
+    if (commitHudWindow && !commitHudWindow.isDestroyed()) {
+      commitHudWindow.webContents.reloadIgnoringCache();
     }
-  } else {
-    createMainWindow();
   }
 });
 
+// macOS deep links
+app.on("open-url", (event, url) => {
+  event.preventDefault();
+  handleEsiProtocolUrl(url);
+});
+
 app.whenReady().then(async () => {
+  registerEsiProtocolClient();
   removeLegacyBubbleArtifacts();
   if (!app.isPackaged) {
     try {
@@ -778,6 +824,11 @@ app.whenReady().then(async () => {
   }
   createMainWindow();
   createTray();
+  // Cold start from esi:// on Windows (after the main window exists).
+  const coldProto = (process.argv || []).find((a) => typeof a === "string" && /^esi:/i.test(a));
+  if (coldProto) {
+    handleEsiProtocolUrl(coldProto);
+  }
   try {
     await setupAutoUpdates();
   } catch (e) {

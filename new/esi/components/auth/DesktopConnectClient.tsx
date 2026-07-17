@@ -69,9 +69,22 @@ export function DesktopConnectClient({
   }
 
   if (phase === "done") {
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        try {
+          window.location.href = "/api/desktop/auth/finalize?done=1";
+        } catch {
+          try {
+            window.location.href = "esi://auth/complete";
+          } catch {
+            /* ignore */
+          }
+        }
+      }, 200);
+    }
     return (
       <p className="esi-auth__legal" style={{ marginTop: "1.25rem" }}>
-        You are connected. You can close this window and return to Esi Desktop.
+        All set! Feel free to return to Esi Desktop.
       </p>
     );
   }

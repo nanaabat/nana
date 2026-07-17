@@ -72,12 +72,16 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const origin = normalizeOrigin(request.url);
   if (url.searchParams.get("done") === "1") {
+    // Cursor-style success: copy + deep link so the desktop app comes to the front.
     return new Response(
-      `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Esi Desktop connected</title></head><body style="font-family:system-ui,sans-serif;background:#111;color:#eee;padding:2rem;max-width:28rem;margin:2rem auto;">
-<h2 style="margin:0 0 0.5rem;">You’re connected</h2>
-<p style="color:#aaa;line-height:1.5;margin:0 0 1rem;">You can close this tab and return to <strong>Esi Desktop</strong>.</p>
+      `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>All set</title>
+<meta http-equiv="refresh" content="0;url=esi://auth/complete"/>
+</head><body style="font-family:system-ui,sans-serif;background:#111;color:#eee;padding:2rem;max-width:28rem;margin:2rem auto;">
+<h2 style="margin:0 0 0.5rem;">All set!</h2>
+<p style="color:#aaa;line-height:1.5;margin:0 0 1rem;">Feel free to return to <strong>Esi Desktop</strong>.</p>
+<p style="margin:0 0 1rem;"><a href="esi://auth/complete" style="color:#fff;">Open Esi Desktop</a></p>
 <p style="font-size:12px;color:#666;margin:0;">${origin}</p>
-<script>setTimeout(function(){try{window.close()}catch(e){}},800);</script>
+<script>try{location.href="esi://auth/complete"}catch(e){};setTimeout(function(){try{window.close()}catch(e){}},1200);</script>
 </body></html>`,
       { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } },
     );
