@@ -1991,7 +1991,10 @@ const state = {
 /** Last vault shown in Quick setup (copy / CLI); not persisted. */
 let quickSetupVaultUrl = "";
 let quickSetupVaultId = "";
-let vaultQuickAddrMode = "web";
+/** Human path: owner_slug/slug (e.g. you/uuj). */
+let quickSetupVaultNamePath = "";
+/** @type {"name"|"web"|"id"} */
+let vaultQuickAddrMode = "name";
 
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
@@ -2499,6 +2502,7 @@ async function refreshProjectList() {
     showCreateVaultWizardStep("form");
     quickSetupVaultUrl = "";
     quickSetupVaultId = "";
+    quickSetupVaultNamePath = "";
     renderProjectList();
     renderWelcomeRecent();
     renderLayoutSidebarProjects();
@@ -2977,6 +2981,7 @@ async function deleteWebProject(projectId, options = {}) {
     if (quickSetupVaultId === projectId) {
       quickSetupVaultUrl = "";
       quickSetupVaultId = "";
+      quickSetupVaultNamePath = "";
     }
     if (state.projects.length === 0) {
       // Keep creation flow immediately interactive after deleting the last vault.
@@ -6049,9 +6054,17 @@ function syncVaultRepoChromePanel(projectId) {
   void (async () => {
     const inp = $("vaultRepoVaultUrl");
     if (!inp) return;
+    const p = state.projects.find((x) => x.id === projectId) || null;
+    const owner = String(p?.owner_slug || "you").trim() || "you";
+    const slug = String(p?.slug || "").trim();
+    const namePath = slug ? `${owner}/${slug}` : "";
     const base = await getWebBase().catch(() => "");
     const clean = String(base || "").replace(/\/+$/, "");
-    inp.value = clean ? `${clean}/projects/${projectId}` : projectId;
+    // Prefer readable owner/slug in the chrome; keep UUID link as title for copy-open.
+    inp.value = namePath || (clean ? `${clean}/projects/${projectId}` : projectId);
+    inp.title = clean
+      ? `${namePath ? `${namePath} · ` : ""}${clean}/projects/${projectId}`
+      : namePath || projectId;
   })();
 }
 
@@ -8741,17 +8754,23 @@ function openProjectVaultContents(projectId) {
   setActiveProject(projectId);
 }
 
+function vaultQuickAddrDisplayText() {
+  if (vaultQuickAddrMode === "id") return quickSetupVaultId || "(vault id)";
+  if (vaultQuickAddrMode === "web") return quickSetupVaultUrl || "(set web API URL)";
+  return quickSetupVaultNamePath || "(owner/vault)";
+}
+
 function setVaultQuickAddrMode(mode) {
-  vaultQuickAddrMode = mode === "id" ? "id" : "web";
+  const m = String(mode || "").trim().toLowerCase();
+  vaultQuickAddrMode = m === "id" ? "id" : m === "web" ? "web" : "name";
   const disp = $("vaultQuickSetupAddrDisplay");
+  const btnN = $("btnVaultQuickAddrName");
   const btnW = $("btnVaultQuickAddrWeb");
   const btnI = $("btnVaultQuickAddrId");
+  if (btnN) btnN.classList.toggle("is-active", vaultQuickAddrMode === "name");
   if (btnW) btnW.classList.toggle("is-active", vaultQuickAddrMode === "web");
   if (btnI) btnI.classList.toggle("is-active", vaultQuickAddrMode === "id");
-  if (disp) {
-    disp.textContent =
-      vaultQuickAddrMode === "id" ? quickSetupVaultId : quickSetupVaultUrl || "(set web API URL)";
-  }
+  if (disp) disp.textContent = vaultQuickAddrDisplayText();
 }
 
 async function populateVaultQuickSetup(project) {
@@ -8760,15 +8779,19 @@ async function populateVaultQuickSetup(project) {
   const id = project.id;
   const title = project.title || "Vault";
   const slugRaw = project.slug || "my-vault";
+  const ownerRaw = project.owner_slug || "you";
   const slugEsc = String(slugRaw).replace(/"/g, '\\"');
   const titleEsc = String(title).replace(/"/g, '\\"');
+  const ownerEsc = String(ownerRaw).replace(/"/g, '\\"');
   quickSetupVaultUrl = clean ? `${clean}/projects/${id}` : "";
   quickSetupVaultId = id;
-  vaultQuickAddrMode = "web";
+  quickSetupVaultNamePath = `${String(ownerRaw).trim() || "you"}/${String(slugRaw).trim() || "vault"}`;
+  vaultQuickAddrMode = "name";
   const titleEl = $("vaultQuickSetupTitle");
-  if (titleEl) titleEl.textContent = title;
-  setVaultQuickAddrMode("web");
+  if (titleEl) titleEl.textContent = `${title} (${quickSetupVaultNamePath})`;
+  setVaultQuickAddrMode("name");
   const newSnippet = [
+    `# Readable vault: ${ownerEsc}/${slugEsc}`,
     `# OOO new workspace (any folder name)`,
     `mkdir my-workspace && cd my-workspace`,
     ``,
@@ -8781,6 +8804,7 @@ async function populateVaultQuickSetup(project) {
     `# Desktop + GOS: "Bind folder to vault" above works without the CLI.`,
   ].join("\n");
   const exSnippet = [
+    `# Readable vault: ${ownerEsc}/${slugEsc}`,
     `# OOO existing workspace folder`,
     `cd path/to/your/folder`,
     `ooo init --web-origin ${clean || "https://your-esi-site"}`,
@@ -8814,13 +8838,20 @@ function bindVaultQuickSetupUi() {
   });
   $("btnVaultQuickSetupOpenTimeline")?.addEventListener("click", () => setAccountSidebar(true));
   $("btnVaultQuickSetupCopyAddr")?.addEventListener("click", () => {
-    const text =
-      vaultQuickAddrMode === "id" ? quickSetupVaultId : quickSetupVaultUrl;
-    if (!text) return;
+    const text = vaultQuickAddrDisplayText();
+    if (!text || text.startsWith("(")) return;
     void navigator.clipboard.writeText(text).then(() => {
-      if (commitStatus) commitStatus.textContent = "Copied to clipboard.";
+      if (commitStatus) {
+        commitStatus.textContent =
+          vaultQuickAddrMode === "name"
+            ? "Copied readable vault name."
+            : vaultQuickAddrMode === "id"
+              ? "Copied vault id."
+              : "Copied web link.";
+      }
     });
   });
+  $("btnVaultQuickAddrName")?.addEventListener("click", () => setVaultQuickAddrMode("name"));
   $("btnVaultQuickAddrWeb")?.addEventListener("click", () => setVaultQuickAddrMode("web"));
   $("btnVaultQuickAddrId")?.addEventListener("click", () => setVaultQuickAddrMode("id"));
   $("btnVaultQuickCopyNew")?.addEventListener("click", () => {
@@ -9504,6 +9535,7 @@ function resetToSignIn() {
   setCommitPanelOpen(false);
   quickSetupVaultUrl = "";
   quickSetupVaultId = "";
+  quickSetupVaultNamePath = "";
   ensureCreateTabVisible(false);
   showCreateVaultWizardStep("form");
   setCenterStageView("home");
@@ -11250,8 +11282,10 @@ function renderDeskUpdateUi(state) {
 
   const ready = s.status === "ready";
   const downloading = s.status === "downloading" || s.status === "available";
+  // Show banner for download + ready so designers see updates without reinstalling.
   const showBanner =
-    ready && deskUpdateBannerDismissedFor !== String(s.version || "ready");
+    (ready || downloading) &&
+    deskUpdateBannerDismissedFor !== String(s.version || s.status || "update");
 
   if (banner) {
     banner.hidden = !showBanner;
@@ -11259,22 +11293,22 @@ function renderDeskUpdateUi(state) {
   }
   if (title) {
     title.textContent = ready
-      ? `Desk${s.version ? ` ${s.version}` : ""} is ready to install`
+      ? `Desk${s.version ? ` ${s.version}` : ""} is ready`
       : downloading
-        ? `Downloading Desk${s.version ? ` ${s.version}` : ""}…`
+        ? `Desk${s.version ? ` ${s.version}` : ""} update downloading…`
         : "Desk update";
   }
   if (meta) {
     meta.textContent = ready
       ? "Restart Desk to apply. No reinstall needed."
       : downloading
-        ? "Update downloads in the background. You can keep working."
+        ? "Downloading in the background. Restart when it is ready. No reinstall needed."
         : s.error
           ? String(s.error)
-          : "Desk checks the update feed on launch and every few hours.";
+          : "Desk checks for updates on launch. When one is ready, restart to apply (no reinstall).";
   }
   if (restartBtn) restartBtn.style.display = ready ? "" : "none";
-  if (laterBtn) laterBtn.style.display = ready ? "" : "none";
+  if (laterBtn) laterBtn.style.display = showBanner ? "" : "none";
 
   if (statusBtn) {
     const showStatus = ready || downloading;
