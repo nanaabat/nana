@@ -3013,11 +3013,15 @@ async function deleteWebProject(projectId, options = {}) {
 }
 
 async function refreshDesktopInfo() {
+  const deskVer = await ensureDesktopAppVersion();
   try {
     const info = await window.esiDesktopApi.getInfo();
     if (info?.ok === false && info?.error === "web_base_not_configured") {
       appVersionLabel.innerHTML = `Echo … <span class="chev">▼</span>`;
-      desktopVersion.textContent = "Web: set API base (CI installer or esi-web-config.json)";
+      syncDesktopVersionStatusBar(deskVer, null);
+      if (desktopVersion && !deskVer) {
+        desktopVersion.textContent = "Desk: set API base";
+      }
       if (desktopOooPulse) {
         desktopOooPulse.textContent = "OOO: ";
         desktopOooPulse.title = "Configure web API URL to load engine manifest";
@@ -3025,17 +3029,19 @@ async function refreshDesktopInfo() {
       return;
     }
     const version = info?.app?.version ?? null;
-    const releaseDate = info?.app?.releaseDate ?? null;
     if (version) {
       appVersionLabel.innerHTML = `Echo ${escapeHtml(String(version))} <span class="chev">▼</span>`;
-      desktopVersion.textContent = `Web app ${version}${releaseDate ? ` · ${releaseDate}` : ""}`;
     } else {
       appVersionLabel.innerHTML = `Echo … <span class="chev">▼</span>`;
-      desktopVersion.textContent = "Web: version not published";
     }
+    // Status bar is Desk build first (so designers can verify updates), not web release date.
+    syncDesktopVersionStatusBar(deskVer, null);
+    void fetchDeskFeedLatestVersion().then((feed) => {
+      if (feed?.ok && feed.version) syncDesktopVersionStatusBar(deskVer, feed.version);
+    });
   } catch {
     appVersionLabel.innerHTML = `Echo … <span class="chev">▼</span>`;
-    desktopVersion.textContent = "Web: unavailable";
+    syncDesktopVersionStatusBar(deskVer, null);
   }
   void refreshWebOooManifest();
 }
@@ -6583,13 +6589,20 @@ function renderDesktopSettingsPlanPane() {
   const upDesc = $("desktopSettingsPlanUpgradeDesc");
   const upBtn = $("desktopSettingsPlanUpgradeBtn");
   const sidebarPlan = $("desktopSettingsPlan");
+  const generalPlan = $("desktopSettingsPlanGeneralLine");
 
+  // Always show a plan label (signed-out still reads Free until sign-in refreshes).
   if (sidebarPlan) {
-    sidebarPlan.textContent = state.token ? `${label} plan` : "";
+    sidebarPlan.textContent = state.token ? `${label} plan` : "Sign in for plan";
+  }
+  if (generalPlan) {
+    generalPlan.textContent = state.token
+      ? `${label} · ${price}/mo`
+      : "Sign in to load your plan from the web.";
   }
   if (!state.token) {
-    if (nameEl) nameEl.textContent = "";
-    if (priceEl) priceEl.textContent = "";
+    if (nameEl) nameEl.textContent = "Free";
+    if (priceEl) priceEl.textContent = `${ESI_PLAN_PRICES.free}/mo`;
     if (resetEl) resetEl.textContent = "Sign in to see billing cycle.";
     if (kickerEl) kickerEl.textContent = "Included storage";
   } else {
@@ -6630,23 +6643,127 @@ function renderDesktopSettingsPlanPane() {
   }
 }
 
-async function hydrateDesktopSettingsDeskRows() {
+function parseSemverParts(raw) {
+  const m = String(raw || "")
+    .trim()
+    .replace(/^v/i, "")
+    .match(/^(\d+)\.(\d+)\.(\d+)/);
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+/** @returns {-1|0|1|null} */
+function compareSemver(a, b) {
+  const pa = parseSemverParts(a);
+  const pb = parseSemverParts(b);
+  if (!pa || !pb) return null;
+  for (let i = 0; i < 3; i += 1) {
+    if (pa[i] < pb[i]) return -1;
+    if (pa[i] > pb[i]) return 1;
+  }
+  return 0;
+}
+
+async function ensureDesktopAppVersion() {
+  if (desktopAppVersion) return String(desktopAppVersion);
+  if (typeof window.esiDesktopApi?.getAppVersion !== "function") return "";
+  try {
+    const v = String((await window.esiDesktopApi.getAppVersion()) || "").trim();
+    if (v) desktopAppVersion = v;
+    return v;
+  } catch {
+    return "";
+  }
+}
+
+async function fetchDeskFeedLatestVersion() {
+  const base = String((await getWebBase().catch(() => "")) || "")
+    .trim()
+    .replace(/\/+$/, "");
+  if (!base) return { ok: false, error: "no_web_base", version: null, feedUrl: "" };
+  const arch =
+    typeof navigator !== "undefined" && /WOW64|Win64|x64/i.test(navigator.userAgent || "")
+      ? "x64"
+      : "x64";
+  const feedUrl = `${base}/api/desktop/updates/windows/${arch}/latest.yml`;
+  try {
+    const res = await fetch(feedUrl, { cache: "no-store" });
+    if (!res.ok) return { ok: false, error: `http_${res.status}`, version: null, feedUrl };
+    const text = await res.text();
+    const m = String(text || "").match(/^\s*version:\s*([^\s#]+)/m);
+    const version = m ? String(m[1]).trim() : null;
+    if (!version) return { ok: false, error: "parse", version: null, feedUrl };
+    return { ok: true, version, feedUrl };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e || "fetch"), version: null, feedUrl };
+  }
+}
+
+async function runDesktopVersionCheck({ triggerUpdater = false } = {}) {
+  const checkLine = $("desktopSettingsVersionCheckLine");
   const verLine = $("desktopSettingsVersionLine");
-  const hostLine = $("desktopSettingsWebHostLine");
-  let version = desktopAppVersion || "";
-  if (!version && typeof window.esiDesktopApi?.getAppVersion === "function") {
-    try {
-      version = String((await window.esiDesktopApi.getAppVersion()) || "").trim();
-      if (version) desktopAppVersion = version;
-    } catch {
-      version = "";
+  const asideVer = $("desktopSettingsDeskVersionAside");
+  const installed = await ensureDesktopAppVersion();
+  if (verLine) {
+    verLine.textContent = installed
+      ? `You are on Desk ${installed}. Restart applies downloads (no reinstall).`
+      : "Desk version unavailable (dev build or API missing).";
+  }
+  if (asideVer) asideVer.textContent = installed ? `Desk ${installed}` : "Desk …";
+  if (checkLine) checkLine.textContent = "Version check: contacting update feed…";
+
+  const feed = await fetchDeskFeedLatestVersion();
+  if (!feed.ok || !feed.version) {
+    if (checkLine) {
+      checkLine.textContent = installed
+        ? `Installed Desk ${installed} · feed unreachable (${feed.error || "error"})`
+        : `Feed unreachable (${feed.error || "error"})`;
+    }
+    syncDesktopVersionStatusBar(installed, null);
+    return { installed, latest: null, cmp: null, feed };
+  }
+
+  const cmp = installed ? compareSemver(installed, feed.version) : null;
+  if (checkLine) {
+    if (!installed) {
+      checkLine.textContent = `Feed latest Desk ${feed.version} · installed version unknown`;
+    } else if (cmp === 0) {
+      checkLine.textContent = `Up to date · Desk ${installed}`;
+    } else if (cmp === -1) {
+      checkLine.textContent = `Update available · installed ${installed} · latest ${feed.version}`;
+    } else if (cmp === 1) {
+      checkLine.textContent = `Installed ${installed} is newer than feed ${feed.version}`;
+    } else {
+      checkLine.textContent = `Installed ${installed} · feed ${feed.version}`;
     }
   }
-  if (verLine) {
-    verLine.textContent = version
-      ? `You are on Desk ${version}. Updates apply with Restart (no reinstall).`
-      : "Desk version unavailable in this session.";
+  syncDesktopVersionStatusBar(installed, feed.version);
+
+  if (triggerUpdater && typeof window.esiDesktopApi?.checkForUpdates === "function") {
+    void window.esiDesktopApi.checkForUpdates();
   }
+  return { installed, latest: feed.version, cmp, feed };
+}
+
+function syncDesktopVersionStatusBar(installed, latest) {
+  if (!desktopVersion) return;
+  const desk = installed || desktopAppVersion || "";
+  if (!desk && !latest) {
+    desktopVersion.textContent = "Desk …";
+    desktopVersion.title = "Desk version";
+    return;
+  }
+  if (desk && latest && compareSemver(desk, latest) === -1) {
+    desktopVersion.textContent = `Desk ${desk} → ${latest}`;
+    desktopVersion.title = `Update available: ${latest}. Open Settings → Check for updates, then Restart.`;
+    return;
+  }
+  desktopVersion.textContent = desk ? `Desk ${desk}` : `Desk feed ${latest}`;
+  desktopVersion.title = latest ? `Installed ${desk || "?"} · feed latest ${latest}` : `Desk ${desk}`;
+}
+
+async function hydrateDesktopSettingsDeskRows() {
+  const hostLine = $("desktopSettingsWebHostLine");
   const base = String((await getWebBase().catch(() => "")) || "")
     .trim()
     .replace(/\/+$/, "");
@@ -6655,13 +6772,15 @@ async function hydrateDesktopSettingsDeskRows() {
       ? `Connected to ${base} for sign-in, vaults, and Chronicle.`
       : "Web host is not configured. Set ESI_WEB_BASE_URL or esi-web-config.json.";
   }
-  // Keep update status line fresh when opening Settings → General.
+  await runDesktopVersionCheck({ triggerUpdater: true });
   if (deskUpdateState) renderDeskUpdateUi(deskUpdateState);
 }
 
 async function renderDesktopSettingsView() {
   const emailEl = $("desktopSettingsUserEmail");
   if (emailEl) emailEl.textContent = state.userEmail || state.userDisplayName || "Signed-in user";
+  // Refresh plan from /api/me whenever Settings opens.
+  if (state.token) await refreshWebProfile().catch(() => null);
   renderDesktopSettingsPlanPane();
   setDesktopSettingsPane("general");
   await hydrateDesktopSettingsDeskRows();
@@ -11405,14 +11524,26 @@ function bindDeskUpdateUi() {
     renderDeskUpdateUi(deskUpdateState);
   });
   $("desktopCheckForUpdatesBtn")?.addEventListener("click", () => {
-    if (typeof window.esiDesktopApi?.checkForUpdates !== "function") {
-      window.alert("Update checks require an installed Desk build.");
-      return;
-    }
-    void window.esiDesktopApi.checkForUpdates().then((res) => {
-      if (res?.ok === false && res?.reason === "unpackaged") {
-        window.alert("Updates apply to installed Desk builds. Dev mode has no OTA feed.");
+    void runDesktopVersionCheck({ triggerUpdater: false }).then((r) => {
+      if (typeof window.esiDesktopApi?.checkForUpdates !== "function") {
+        window.alert(
+          r?.installed
+            ? `You are on Desk ${r.installed}. Update checks require an installed Desk build.`
+            : "Update checks require an installed Desk build."
+        );
+        return;
       }
+      void window.esiDesktopApi.checkForUpdates().then((res) => {
+        if (res?.ok === false && res?.reason === "unpackaged") {
+          window.alert("Updates apply to installed Desk builds. Dev mode has no OTA feed.");
+          return;
+        }
+        if (r?.cmp === -1 && r.latest) {
+          if (commitStatus) {
+            commitStatus.textContent = `Desk ${r.installed} → ${r.latest} downloading or ready. Restart when prompted.`;
+          }
+        }
+      });
     });
   });
   $("desktopRestartToUpdateBtn")?.addEventListener("click", () => void installDeskUpdateAndRestart());
@@ -13699,6 +13830,20 @@ function bindUi() {
   });
   $("desktopSettingsAboutBtn")?.addEventListener("click", () => {
     void showAboutDesktop();
+  });
+  $("desktopSettingsRunVersionCheckBtn")?.addEventListener("click", () => {
+    void runDesktopVersionCheck({ triggerUpdater: true }).then((r) => {
+      if (commitStatus) {
+        commitStatus.textContent = r?.cmp === -1
+          ? `Desk ${r.installed} behind latest ${r.latest}. Use Check for updates, then Restart.`
+          : r?.installed
+            ? `Desk ${r.installed}${r?.latest ? ` · feed ${r.latest}` : ""}`
+            : "Desk version check finished.";
+      }
+    });
+  });
+  $("desktopSettingsOpenPlanPaneBtn")?.addEventListener("click", () => {
+    setDesktopSettingsPane("plan");
   });
   $("desktopSettingsOpenWebHostBtn")?.addEventListener("click", () => {
     void openProjectOnWeb("/");
