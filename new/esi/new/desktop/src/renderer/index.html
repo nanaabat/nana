@@ -1160,12 +1160,52 @@
         outline: none;
         border-color: var(--border-focus);
       }
-      .brand-mini {
-        font-size: 14px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
+      .account-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
         color: var(--text);
+        border-radius: var(--radius-sm);
+        padding: 2px;
+      }
+      .account-brand:hover {
+        background: var(--bg-hover);
+      }
+      .esi-logo__mark {
+        position: relative;
+        display: inline-block;
+        line-height: 0;
+        width: 26px;
+        height: 26px;
+        flex-shrink: 0;
+      }
+      .esi-logo__mark-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      /* Desk shell is dark: white mark. Light theme toggles if data-esi-theme=light. */
+      .esi-logo__mark-img--dark {
+        display: none;
+      }
+      html[data-esi-theme="light"] .esi-logo__mark-img--light {
+        display: none;
+      }
+      html[data-esi-theme="light"] .esi-logo__mark-img--dark {
+        display: block;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
       }
       .account-scroll {
         flex: 1;
@@ -1421,45 +1461,145 @@
         margin-top: 4px;
       }
       .account-foot {
+        position: relative;
         border-top: 1px solid var(--border);
-        padding: 12px 14px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        font-size: 12px;
-        color: var(--muted);
+        padding: 10px 10px 12px;
         background: rgba(0, 0, 0, 0.15);
       }
-      .account-foot-left {
+      .account-rail-dock {
+        position: relative;
+      }
+      .account-rail-dock__row {
         display: flex;
         align-items: center;
         gap: 10px;
-        min-width: 0;
+        width: 100%;
+        padding: 4px 6px;
+        border-radius: var(--radius-sm);
       }
       .account-avatar {
         flex-shrink: 0;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #6b5ce7 0%, #8b7cf7 100%);
-        color: #fff;
-        font-size: 11px;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--text) 12%, transparent);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 650;
+        display: grid;
+        place-items: center;
       }
-      .account-foot-status {
+      .account-avatar.hidden {
+        display: none;
+      }
+      .account-rail-dock__text {
+        display: flex;
+        flex: 1 1 auto;
         min-width: 0;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .account-rail-dock__name,
+      .account-rail-dock__plan {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        color: var(--text);
+      }
+      .account-rail-dock__name {
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
       }
-      .account-foot-actions {
-        display: flex;
-        gap: 4px;
+      .account-rail-dock__plan {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .account-rail-dock__plan[hidden] {
+        display: none !important;
+      }
+      .account-rail-dock__settings {
+        display: grid;
+        place-items: center;
         flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .account-rail-dock__settings:hover {
+        color: var(--text);
+        background: var(--bg-hover);
+      }
+      .account-rail-dock__menu,
+      .account-rail-dock__plan-box {
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        bottom: calc(100% + 6px);
+        z-index: 40;
+        padding: 6px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg-elevated, var(--bg-panel));
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      }
+      .account-rail-dock__menu.hidden,
+      .account-rail-dock__plan-box.hidden {
+        display: none !important;
+      }
+      .account-rail-dock__menu-item {
+        display: block;
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+      }
+      .account-rail-dock__menu-item:hover {
+        background: var(--bg-hover);
+      }
+      .account-rail-dock__plan-box-title {
+        margin: 4px 6px 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .account-rail-dock__plan-box-body {
+        margin: 0 6px 10px;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .account-rail-dock__plan-box-cta {
+        display: block;
+        width: 100%;
+        margin: 0;
+        padding: 8px 10px;
+        border: none;
+        border-radius: 6px;
+        background: var(--text);
+        color: var(--bg-panel);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        cursor: pointer;
       }
       .btn-icon-sm {
         width: 28px;
@@ -6384,7 +6524,8 @@
         margin-top: 14px;
       }
       .cp-input,
-      .cp-textarea {
+      .cp-textarea,
+      .cp-select {
         width: 100%;
         box-sizing: border-box;
         padding: 10px 12px;
@@ -6397,7 +6538,8 @@
         outline: none;
       }
       .cp-input:focus,
-      .cp-textarea:focus {
+      .cp-textarea:focus,
+      .cp-select:focus {
         border-color: var(--border-focus);
         box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
       }
@@ -6443,11 +6585,92 @@
       }
       .view-create-vault .cp-input,
       .view-create-vault .cp-textarea,
+      .view-create-vault .cp-select,
       .view-project .cp-input,
       .view-project .cp-textarea {
         padding: 8px 10px;
         border-radius: 7px;
         font-size: 12px;
+      }
+      .cp-owner-path {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 34px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--bg-elevated);
+        color: var(--text);
+        font-size: 12px;
+      }
+      .cp-owner-path-slug,
+      .cp-owner-path-sep {
+        color: var(--muted);
+      }
+      .cp-switch-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding-top: 12px;
+        margin-top: 12px;
+        border-top: 1px solid var(--border);
+      }
+      .cp-switch-row input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--muted);
+      }
+      .create-connect-choice {
+        margin-bottom: 16px;
+      }
+      .create-connect-choice label {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        cursor: pointer;
+        font-weight: 400;
+      }
+      .create-connect-choice input {
+        margin-top: 2px;
+        accent-color: var(--muted);
+      }
+      .vqs-advanced {
+        margin-top: 18px;
+        border-top: 1px solid var(--border);
+        padding-top: 14px;
+      }
+      .vqs-advanced > summary {
+        cursor: pointer;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .vault-empty-connect {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--bg-panel);
+        padding: 18px;
+        color: var(--text);
+      }
+      .vault-empty-connect-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .vault-empty-connect-copy,
+      .vault-empty-connect-note {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.5;
+      }
+      .vault-empty-connect-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
       }
       .view-create-vault .cp-textarea,
       .view-project .cp-textarea {
@@ -7956,17 +8179,17 @@
         gap: 8px;
         padding: 6px 14px;
         border-radius: 8px;
-        border: 1px solid rgba(46, 160, 67, 0.65);
-        background: #238636;
-        color: #fff;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        color: var(--text);
         font-size: 13px;
         font-weight: 600;
         font-family: inherit;
         cursor: pointer;
       }
       .vault-repo-code-btn:hover {
-        background: #2ea043;
-        border-color: rgba(46, 160, 67, 0.9);
+        background: var(--bg-hover);
+        border-color: var(--border-focus);
       }
       .vault-repo-dropdown {
         position: absolute;
@@ -8451,6 +8674,63 @@
         width: 100%;
         min-width: 0;
         box-sizing: border-box;
+      }
+      .vault-root-details {
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        background: var(--bg-panel);
+        overflow: hidden;
+      }
+      .vault-root-summary {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 14px;
+        color: var(--text);
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+      }
+      .vault-root-summary::-webkit-details-marker {
+        display: none;
+      }
+      .vault-root-icon {
+        color: var(--accent-text);
+        font-size: 16px;
+      }
+      .vault-root-copy {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .vault-root-kicker {
+        color: var(--muted);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .vault-root-name {
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .vault-root-count {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .vault-root-body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 0 8px 8px 18px;
+        border-left: 1px solid var(--border);
+        margin-left: 20px;
       }
       .vault-lane-details {
         border: 1px solid rgba(255, 255, 255, 0.08);
@@ -9671,7 +9951,13 @@
       <aside class="account-sidebar" id="accountSidebar" aria-label="Account">
         <div class="account-sidebar-inner">
           <div class="account-head">
-            <span class="brand-mini">esi</span>
+            <a href="#" class="account-brand no-drag" id="accountBrandLink" title="Esi">
+              <span class="esi-logo__mark" aria-hidden="true">
+                <img class="esi-logo__mark-img esi-logo__mark-img--light" src="brand/esi-e-iso-transparent-light.png" width="26" height="26" alt="" draggable="false" />
+                <img class="esi-logo__mark-img esi-logo__mark-img--dark" src="brand/esi-e-iso-transparent-dark.png" width="26" height="26" alt="" draggable="false" />
+              </span>
+              <span class="sr-only">Esi</span>
+            </a>
             <button type="button" class="account-close-btn no-drag" id="btnCloseAccountSidebar" aria-label="Close sidebar">×</button>
           </div>
           <div class="account-connection-line" id="accountConnectionLine">
@@ -9716,15 +10002,36 @@
             </div>
           </div>
           <div class="account-foot no-drag">
-            <div class="account-foot-left">
-              <div class="account-avatar hidden" id="accountAvatar" aria-hidden="true">—</div>
-              <div class="account-foot-status">
-                <span id="accountStatus">Not signed in</span>
+            <div class="account-rail-dock" id="accountRailDock">
+              <div class="account-rail-dock__row">
+                <span class="account-avatar" id="accountAvatar" aria-hidden="true">E</span>
+                <div class="account-rail-dock__text">
+                  <button type="button" class="account-rail-dock__name" id="accountDockName" title="Account menu">Not signed in</button>
+                  <button type="button" class="account-rail-dock__plan" id="accountDockPlan" hidden title="Plan">Free plan</button>
+                  <!-- Keep a status node for legacy callers -->
+                  <span id="accountStatus" class="sr-only">Not signed in</span>
+                </div>
+                <button type="button" class="account-rail-dock__settings" id="accountDockSettings" title="Settings" aria-label="Settings">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M6.4 1.6h3.2l.3 1.5a4.8 4.8 0 0 1 1.2.7l1.5-.5 1.6 1.6-.5 1.5c.3.4.5.8.7 1.2l1.5.3v3.2l-1.5.3a4.8 4.8 0 0 1-.7 1.2l.5 1.5-1.6 1.6-1.5-.5a4.8 4.8 0 0 1-1.2.7l-.3 1.5H6.4l-.3-1.5a4.8 4.8 0 0 1-1.2-.7l-1.5.5-1.6-1.6.5-1.5a4.8 4.8 0 0 1-.7-1.2L.8 8.8V5.6l1.5-.3c.2-.4.4-.8.7-1.2l-.5-1.5L4.1 1.1l1.5.5c.4-.3.8-.5 1.2-.7L6.4 1.6Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+                    <circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.1"/>
+                  </svg>
+                </button>
+                <button type="button" class="btn-icon-sm hidden" id="btnSidebarSignIn" title="Sign in" aria-hidden="true">Log in</button>
+                <button type="button" class="btn-icon-sm hidden" id="btnOpenWeb" title="Open web app" aria-hidden="true">↗</button>
               </div>
-            </div>
-            <div class="account-foot-actions">
-              <button type="button" class="btn-icon-sm" id="btnSidebarSignIn" title="Sign in">⎘</button>
-              <button type="button" class="btn-icon-sm" id="btnOpenWeb" title="Open web app">↗</button>
+              <div class="account-rail-dock__menu hidden" id="accountDockNameMenu" role="menu">
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="profile" role="menuitem">Profile</button>
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="desktop" role="menuitem">Download desktop</button>
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="contact" role="menuitem">Contact us</button>
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="login" role="menuitem" id="accountDockMenuLogin">Log in</button>
+                <button type="button" class="account-rail-dock__menu-item" data-dock-action="logout" role="menuitem" id="accountDockMenuLogout">Log out</button>
+              </div>
+              <div class="account-rail-dock__plan-box hidden" id="accountDockPlanBox" role="dialog" aria-label="Plan">
+                <p class="account-rail-dock__plan-box-title" id="accountDockPlanTitle">Upgrade your plan</p>
+                <p class="account-rail-dock__plan-box-body" id="accountDockPlanBody">Unlock Chronicle privacy, Echo, and more with Pro.</p>
+                <button type="button" class="account-rail-dock__plan-box-cta" id="accountDockPlanCta">Upgrade plan</button>
+              </div>
             </div>
           </div>
         </div>
@@ -10004,7 +10311,12 @@
               <div class="welcome-dashboard">
                 <div class="welcome-brand-block">
                   <div class="brand">
-                    <div class="brand-mark">esi</div>
+                    <div class="brand-mark" aria-label="Esi">
+                      <span class="esi-logo__mark" style="width:36px;height:36px" aria-hidden="true">
+                        <img class="esi-logo__mark-img esi-logo__mark-img--light" src="brand/esi-e-iso-transparent-light.png" width="36" height="36" alt="" draggable="false" />
+                        <img class="esi-logo__mark-img esi-logo__mark-img--dark" src="brand/esi-e-iso-transparent-dark.png" width="36" height="36" alt="" draggable="false" />
+                      </span>
+                    </div>
                   </div>
                   <div class="welcome-sublinks">
                     <button type="button" id="welcomeOpenSettings">Settings</button>
@@ -11401,7 +11713,7 @@
                           </label>
                           <select id="projectMapLaneFilter" class="cp-input vault-map-select">
                             <option value="all">All lanes</option>
-                            <option value="model">3D / Model</option>
+                            <option value="model">3D / CAD Sheets</option>
                             <option value="drawings">Drawings</option>
                             <option value="boards">Boards / Sheets</option>
                             <option value="renders">Renders / Export</option>
@@ -11418,7 +11730,7 @@
                           <span class="vault-toolbar-sep" aria-hidden="true"></span>
                           <button type="button" class="btn-ghost btn-ghost--compact" id="projectMapExpandAll">Expand all</button>
                           <button type="button" class="btn-ghost btn-ghost--compact" id="projectMapCollapseAll">Collapse all</button>
-                          <span id="projectMapStats" class="vault-map-stats">0 files · 100%</span>
+                          <span id="projectMapStats" class="vault-map-stats">0 sheets · 100%</span>
                           <button type="button" class="btn-ghost" id="btnProjectTabRefreshFolder">Refresh</button>
                         </div>
                       </div>
@@ -12126,17 +12438,24 @@
                 >
                   <h2 id="createProjectHeading">Create a new vault</h2>
                   <p class="cp-lead">
-                    A vault holds your states (drafts and commits) and the files you attach to each state. You add design files when you
-                    create states—mirrors the web app’s vault setup.
+                    A vault is the home for your design sheets and their sealed moments. Create it here, then link any working folder with Desktop and GOS.
                   </p>
                   <p class="cp-lead">
-                    The commit panel stays on the side. After you click <strong style="color: var(--text)">Create vault</strong>, you can open an optional <strong style="color: var(--text)">OOO quick setup</strong> on this tab (link a local folder, copy vault address, optional CLI) — or skip it and work only in Echo.
+                    OOO Connect is optional. Without a plugin, Desktop watches saved files and a human Seal creates each immutable Chronicle moment.
                   </p>
                   <p class="cp-required-note">Required fields are marked with an asterisk (*).</p>
 
                   <section class="cp-block">
                     <h3 class="cp-section-title"><span class="cp-num">1</span> General</h3>
                     <div class="cp-card">
+                      <label class="cp-label">Owner *</label>
+                      <div class="cp-owner-path" aria-label="Vault owner and public path">
+                        <span id="createProjectOwnerName">You</span>
+                        <span class="cp-owner-path-sep">/</span>
+                        <span class="cp-owner-path-slug" id="createProjectOwnerSlug">vault-name</span>
+                      </div>
+                      <p class="cp-hint">Public path when your vault is public (owner comes from your account).</p>
+
                       <label class="cp-label" for="createProjectTitleInput">Vault name *</label>
                       <input
                         class="cp-input"
@@ -12145,6 +12464,18 @@
                         placeholder="e.g. spring-2026-pavilion"
                         autocomplete="off"
                       />
+                      <p class="cp-hint">Good names are short and memorable.</p>
+
+                      <label class="cp-label cp-label--mt" for="createProjectSlugInput">URL slug (optional)</label>
+                      <input
+                        class="cp-input"
+                        id="createProjectSlugInput"
+                        type="text"
+                        placeholder="vault-name"
+                        autocomplete="off"
+                      />
+                      <p class="cp-hint">Leave blank to generate from the vault name. Letters, numbers, and hyphens only.</p>
+
                       <label class="cp-label cp-label--mt" for="createProjectDescription">Description</label>
                       <textarea
                         class="cp-textarea"
@@ -12167,17 +12498,52 @@
                         <button type="button" class="cp-vis-btn" data-vis="unlisted">Unlisted</button>
                         <button type="button" class="cp-vis-btn" data-vis="public">Public</button>
                       </div>
-                      <p class="cp-hint cp-hint--dim">Matches <strong>esi-test</strong> — create here, then import or commit.</p>
+
+                      <label class="cp-label cp-label--mt" for="createProjectTemplate">Start with a template</label>
+                      <p class="cp-hint">Templates suggest how you might structure your design README (optional).</p>
+                      <select class="cp-select" id="createProjectTemplate">
+                        <option value="none">No template</option>
+                        <option value="portfolio-showcase">Portfolio showcase</option>
+                        <option value="client-handoff">Client handoff</option>
+                        <option value="studio-research">Studio / research</option>
+                        <option value="competition-pitch">Competition / pitch</option>
+                      </select>
+
+                      <div class="cp-switch-row">
+                        <div>
+                          <label class="cp-label" for="createProjectReadmeEnabled">Design README</label>
+                          <p class="cp-hint">Context for viewers: intent, audience, and references.</p>
+                        </div>
+                        <input type="checkbox" id="createProjectReadmeEnabled" aria-controls="createProjectReadme" />
+                      </div>
+                      <textarea
+                        class="cp-textarea hidden"
+                        id="createProjectReadme"
+                        placeholder="What should someone know when they open this vault?"
+                        rows="5"
+                      ></textarea>
+
+                      <label class="cp-label cp-label--mt" for="createProjectLicense">License</label>
+                      <p class="cp-hint">How others may use your work when the vault is shared publicly.</p>
+                      <select class="cp-select" id="createProjectLicense">
+                        <option value="none">No license</option>
+                        <option value="all-rights-reserved">All rights reserved</option>
+                        <option value="cc-by-4.0">CC BY 4.0 (share with credit)</option>
+                        <option value="cc-by-nc-4.0">CC BY-NC 4.0 (non-commercial)</option>
+                        <option value="cc-by-sa-4.0">CC BY-SA 4.0 (share-alike)</option>
+                        <option value="cc0-1.0">CC0 (public domain dedication)</option>
+                      </select>
+                      <p class="cp-hint cp-hint--dim">Free plan: up to 5 vaults.</p>
                     </div>
                   </section>
 
                   <div id="createProjectError" class="cp-error hidden" role="alert"></div>
 
-                  <div class="cp-card" style="margin-bottom: 16px">
-                    <label class="cp-label" style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: 400">
-                      <input type="checkbox" id="createVaultShowQuickSetup" checked style="margin-top: 3px" />
+                  <div class="cp-card create-connect-choice">
+                    <label class="cp-label">
+                      <input type="checkbox" id="createVaultShowQuickSetup" checked />
                       <span>
-                        After creating, show <strong style="color: var(--text)">OOO quick setup</strong> (link folder, vault address, CLI). Turn off if you only need Echo — you can link a folder from the status bar anytime.
+                        After creating, show <strong style="color: var(--text)">Connect working folder</strong>. This uses Desktop + GOS and does not require OOO Connect.
                       </span>
                     </label>
                   </div>
@@ -12191,21 +12557,25 @@
               </div>
               <div id="createVaultQuickPanel" class="vault-quick-setup hidden" aria-live="polite">
                 <div class="vault-quick-setup-inner">
-                <h2 id="vaultQuickSetupHeading">OOO quick setup</h2>
+                <h2 id="vaultQuickSetupHeading">Connect working folder</h2>
                   <p class="vqs-lead">
-                  Your vault exists on the Esi server. <strong style="color: var(--text)">Echo only:</strong> choose <strong style="color: var(--text)">Bind folder</strong> below (or the folder control in the status bar) — no special folder name and no <code style="font-size: 11px">.ooo</code> folder required for commits from this app.
+                  Your vault exists on Esi. Link the folder where you already work. Desktop watches saved files, treats them as sheets, and uses GOS when you choose to Seal.
                 </p>
                 <p class="vqs-lead" style="margin-top: 8px">
-                  <strong style="color: var(--text)">OOO on disk:</strong> the CLI expects a <code style="font-size: 11px">.ooo/</code> directory (usually created by <code style="font-size: 11px">ooo init</code>) with config that points at this vault’s id and your web origin. Use any workspace folder name you want — there is no required <code style="font-size: 11px">*.ooo</code> naming convention.
+                  No plugin is required. OOO Connect remains an optional upgrade for live, object-aware CAD moments.
                 </p>
                 <p class="vqs-lead" style="margin-top: -8px">
-                  Vault: <strong id="vaultQuickSetupTitle" style="color: var(--text)">—</strong>
+                  Vault: <strong id="vaultQuickSetupTitle" style="color: var(--text)">Not selected</strong>
                 </p>
                   <div class="vqs-actions">
                   <button type="button" class="btn-primary" id="btnVaultQuickSetupLinkFolder">Bind folder to vault</button>
                   <button type="button" class="btn-secondary" id="btnVaultQuickSetupOpenWeb">Open vault on web</button>
-                  <button type="button" class="btn-ghost" id="btnVaultQuickSetupOpenTimeline">Show TIME MACHINE</button>
                 </div>
+                <p class="vqs-lead" style="margin-top: 12px; font-size: 12px">
+                  Once linked, saved files appear as sheets. Saves refresh the working copy; only a human Seal creates an immutable GOS moment.
+                </p>
+                <details class="vqs-advanced">
+                  <summary>Advanced: vault address and optional OOO CLI</summary>
                 <div class="vqs-addr">
                   <div class="vqs-addr-label">Remote vault address</div>
                   <div class="vqs-toggle" id="vaultQuickSetupAddrToggle" role="group" aria-label="Address format">
@@ -12221,7 +12591,7 @@
                 </div>
                 <div class="vqs-snippet-wrap">
                   <div class="vqs-snippet-head">
-                    <span>…or create a new folder (OOO CLI)</span>
+                    <span>Create a new folder with OOO CLI (optional)</span>
                     <button type="button" class="btn-ghost" id="btnVaultQuickCopyNew" style="font-size: 11px; padding: 4px 10px">
                       Copy
                     </button>
@@ -12230,7 +12600,7 @@
                 </div>
                 <div class="vqs-snippet-wrap">
                   <div class="vqs-snippet-head">
-                    <span>…or use an existing folder</span>
+                    <span>Connect an existing folder with OOO CLI (optional)</span>
                     <button type="button" class="btn-ghost" id="btnVaultQuickCopyExisting" style="font-size: 11px; padding: 4px 10px">
                       Copy
                     </button>
@@ -12238,10 +12608,11 @@
                   <pre id="vaultQuickSetupSnippetExisting"></pre>
                 </div>
                 <p class="vqs-lead" style="margin-top: 16px; font-size: 12px">
-                  Next in Echo: attach primary/preview files in the commit panel, then push — same Chronicle as the Esi web app.
+                  OOO Connect adds live object-aware capture. It is not required for Desktop + GOS file-aware Seals.
                 </p>
+                </details>
                 <div class="cp-footer" style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border)">
-                  <button type="button" class="btn-ghost" id="btnCreateVaultQuickDone">Done — open Vault contents</button>
+                  <button type="button" class="btn-ghost" id="btnCreateVaultQuickDone">Skip for now</button>
                 </div>
                 </div>
               </div>
