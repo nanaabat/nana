@@ -23,12 +23,14 @@ The app resolves **one** hosted Esi origin at runtime:
 
 Sticky `https://esi-main.vercel.app` (env, config, or bundled) is normalized at runtime to **`https://tryesi.com`** so auth redirects match the public host.
 
-## CI: esi-test vs production
+## CI: staging Desk vs main Desk
 
-| Workflow / job | Sets `ESI_WEB_BASE_URL` to | Example |
-|----------------|----------------------------|---------|
-| Test desktop build | `TEST_ESI_WEB_BASE_URL` / secret | `https://esi-test.vercel.app` |
-| Promote / main rebuild | `MAIN_ESI_WEB_BASE_URL` / secret | `https://tryesi.com` |
+| Git / channel | Desk API host | Example |
+|---------------|---------------|---------|
+| **staging** push → test desktop release | `TEST_ESI_WEB_BASE_URL` | `https://esi-test.vercel.app` |
+| **main** → main desktop release | `MAIN_ESI_WEB_BASE_URL` | `https://tryesi.com` |
+
+Do not point a staging Desk build at tryesi.com, or a main Desk build at esi-test. Sign-in and updates must match that host’s Supabase project.
 
 See **`esi-desktop-release-test-and-main.yml`**: each build runs `npm run web:default` with the right env so the **installer** embeds the matching host.
 

@@ -185,8 +185,10 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (pathname === "/login" || pathname === "/signup") {
-    const hash = request.nextUrl.searchParams.get("desktop_exchange_key_hash");
+  if (pathname === "/login" || pathname === "/signup" || pathname === "/desktop/connect") {
+    const hash =
+      request.nextUrl.searchParams.get("desktop_exchange_key_hash") ||
+      request.nextUrl.searchParams.get("exchange_key_hash");
     if (hash && /^[a-fA-F0-9]{64}$/.test(hash.trim())) {
       const normalized = hash.trim().toLowerCase();
       try {
@@ -204,7 +206,7 @@ export async function proxy(request: NextRequest) {
           });
         }
       } catch {
-        // Do not set cookie if pending check fails.
+        // Do not set cookie if pending check fails (e.g. missing desktop_auth_requests table).
       }
     }
   }
