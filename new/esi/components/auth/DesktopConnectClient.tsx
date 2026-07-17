@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-type Phase = "countdown" | "linking" | "done" | "cancelled" | "error";
+type Phase = "confirm" | "linking" | "done" | "cancelled" | "error";
 
 /**
- * After Desk opens /desktop/connect and the user already has a web session,
- * auto-finalize with a short cancel window (avoids email retype; still interruptible).
+ * Confirm the signed-in web email, then finalize desktop auth.
+ * Cookie is set by proxy on /desktop/connect; this only POSTs finalize.
  */
 export function DesktopConnectClient({
   exchangeKeyHash,
@@ -16,28 +16,22 @@ export function DesktopConnectClient({
   exchangeKeyHash: string;
   userEmail: string;
 }) {
-  const [phase, setPhase] = useState<Phase>("countdown");
-  const [secondsLeft, setSecondsLeft] = useState(2);
+  const [phase, setPhase] = useState<Phase>("confirm");
   const [error, setError] = useState<string | null>(null);
-  const cancelledRef = useRef(false);
   const startedRef = useRef(false);
 
   useEffect(() => {
-    if (phase !== "countdown") return;
-    if (secondsLeft <= 0) return;
-    const t = window.setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    if (phase !== "confirm" || startedRef.current) return;
+    const t = window.setTimeout(() => {
+      if (!startedRef.current) void runFinalize();
+    }, 2500);
     return () => window.clearTimeout(t);
-  }, [phase, secondsLeft]);
-
-  useEffect(() => {
-    if (phase !== "countdown" || secondsLeft > 0 || startedRef.current) return;
-    if (cancelledRef.current) return;
-    startedRef.current = true;
-    void runFinalize();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when countdown hits 0
-  }, [phase, secondsLeft]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   async function runFinalize() {
+    if (startedRef.current && phase === "linking") return;
+    startedRef.current = true;
     setPhase("linking");
     setError(null);
     try {
@@ -51,6 +45,7 @@ export function DesktopConnectClient({
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
         setError(body?.error || "Could not link Desktop. Try again from the app.");
         setPhase("error");
+        startedRef.current = false;
         return;
       }
       setPhase("done");
@@ -64,18 +59,19 @@ export function DesktopConnectClient({
     } catch {
       setError("Network error. Try again.");
       setPhase("error");
+      startedRef.current = false;
     }
   }
 
   function cancel() {
-    cancelledRef.current = true;
+    startedRef.current = true;
     setPhase("cancelled");
   }
 
   if (phase === "done") {
     return (
       <p className="esi-auth__legal" style={{ marginTop: "1.25rem" }}>
-        You are connected. You can close this tab and return to Esi Desktop.
+        You are connected. You can close this window and return to Esi Desktop.
       </p>
     );
   }
@@ -118,12 +114,15 @@ export function DesktopConnectClient({
   return (
     <div style={{ marginTop: "1.25rem" }}>
       <p className="esi-auth__legal">
-        Signed in as {userEmail}. Connecting this computer to Esi Desktop in {secondsLeft}s…
+        Is this you? <strong>{userEmail}</strong>
       </p>
       <p className="esi-auth__legal" style={{ marginTop: "0.5rem" }}>
-        Cancel if you did not start this from Desktop on a machine you control.
+        Confirm to link this computer. Connecting automatically in a moment…
       </p>
-      <button type="button" className="esi-auth__submit" style={{ marginTop: "1rem" }} onClick={cancel}>
+      <button type="button" className="esi-auth__submit" style={{ marginTop: "1rem" }} onClick={() => void runFinalize()}>
+        Yes, this is me
+      </button>
+      <button type="button" className="esi-auth__submit" style={{ marginTop: "0.75rem", marginLeft: "0.5rem" }} onClick={cancel}>
         Cancel
       </button>
     </div>

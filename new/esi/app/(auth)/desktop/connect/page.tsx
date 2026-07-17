@@ -1,17 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { LoginShell } from "@/components/auth/LoginShell";
 import { DesktopConnectClient } from "@/components/auth/DesktopConnectClient";
 import { getCurrentUser } from "@/lib/auth/session";
-import {
-  DESKTOP_EXCHANGE_COOKIE,
-  desktopExchangeCookieOptions,
-  isDesktopExchangeCookieSecure,
-} from "@/lib/desktop/exchange-cookie";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
-import { env } from "@/config/env";
 
 type Props = {
   searchParams: Promise<{
@@ -21,6 +14,10 @@ type Props = {
   }>;
 };
 
+/**
+ * Desktop connect handoff. Cookie is set in proxy.ts (not here): Server Components
+ * cannot mutate cookies during render in production.
+ */
 export default async function DesktopConnectPage({ searchParams }: Props) {
   const params = await searchParams;
   const raw = params.desktop_exchange_key_hash || params.exchange_key_hash || "";
@@ -43,7 +40,13 @@ export default async function DesktopConnectPage({ searchParams }: Props) {
     );
   }
 
-  const pending = await hasPendingDesktopExchange(hash);
+  let pending = false;
+  try {
+    pending = await hasPendingDesktopExchange(hash);
+  } catch {
+    pending = false;
+  }
+
   if (!pending) {
     return (
       <div className="esi-auth-page">
@@ -51,6 +54,8 @@ export default async function DesktopConnectPage({ searchParams }: Props) {
           <h1 className="esi-auth__title">Desktop link expired</h1>
           <p className="esi-auth__legal">
             This desktop sign-in request is missing or expired. Start again from Esi Desktop.
+            If this keeps happening on esi-test, apply the desktop_auth_requests migration on that
+            Supabase project.
           </p>
           <p className="esi-auth__legal">
             <Link href="/studio">Back to Studio</Link>
@@ -59,13 +64,6 @@ export default async function DesktopConnectPage({ searchParams }: Props) {
       </div>
     );
   }
-
-  const cookieStore = await cookies();
-  cookieStore.set(
-    DESKTOP_EXCHANGE_COOKIE,
-    hash,
-    desktopExchangeCookieOptions(isDesktopExchangeCookieSecure(env.NEXT_PUBLIC_APP_URL)),
-  );
 
   if (!user) {
     redirect(
@@ -80,7 +78,7 @@ export default async function DesktopConnectPage({ searchParams }: Props) {
       <LoginShell>
         <h1 className="esi-auth__title">Connect Desktop</h1>
         <p className="esi-auth__legal">
-          Linking your Esi session to the Desktop app that opened this page.
+          Is this you? Confirm to link <strong>{user.email}</strong> to Esi Desktop on this computer.
         </p>
         <DesktopConnectClient exchangeKeyHash={hash} userEmail={user.email ?? ""} />
       </LoginShell>

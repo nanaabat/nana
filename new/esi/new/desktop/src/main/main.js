@@ -1032,6 +1032,54 @@ ipcMain.handle("esiDesktop.openExternal", async (_event, targetUrl) => {
   return true;
 });
 
+/** In-app sign-in window (not the system browser). Persists cookies for this app only. */
+let authWindow = null;
+
+ipcMain.handle("esiDesktop.openAuthWindow", async (_event, targetUrl) => {
+  if (typeof targetUrl !== "string" || !String(targetUrl).trim()) {
+    throw new Error("openAuthWindow: URL required");
+  }
+  const u = String(targetUrl).trim();
+  if (!/^https?:\/\//i.test(u)) {
+    throw new Error("openAuthWindow: only http(s) URLs are allowed");
+  }
+  if (authWindow && !authWindow.isDestroyed()) {
+    authWindow.focus();
+    await authWindow.loadURL(u);
+    return { ok: true, reused: true };
+  }
+  authWindow = new BrowserWindow({
+    width: 480,
+    height: 720,
+    minWidth: 360,
+    minHeight: 480,
+    title: "Esi Desktop sign-in",
+    icon: loadAppIcon(),
+    backgroundColor: "#0c0c0c",
+    autoHideMenuBar: true,
+    parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
+    modal: false,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      partition: "persist:esi-desktop-auth",
+    },
+  });
+  authWindow.on("closed", () => {
+    authWindow = null;
+  });
+  await authWindow.loadURL(u);
+  return { ok: true, reused: false };
+});
+
+ipcMain.handle("esiDesktop.closeAuthWindow", async () => {
+  if (authWindow && !authWindow.isDestroyed()) {
+    authWindow.close();
+  }
+  authWindow = null;
+  return { ok: true };
+});
+
 /** Path-only route under the configured web base (e.g. /dashboard, /projects/abc). Rejects schemes and "//". */
 function sanitizeWebPathname(p) {
   const raw = typeof p === "string" ? p.trim() : "";

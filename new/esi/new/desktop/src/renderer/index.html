@@ -8995,6 +8995,13 @@
         color: var(--text);
         font-weight: 600;
       }
+      .modal-signin-email {
+        margin: 0 0 14px 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        word-break: break-all;
+      }
 
       .hidden {
         display: none !important;
@@ -12451,16 +12458,13 @@
     <div id="modalSignIn" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="signInTitle">
       <div class="modal-card no-drag">
         <h2 id="signInTitle">Sign in</h2>
-        <ol class="modal-signin-steps">
-          <li>We open your browser to this app’s Esi site (same host as the API in the header).</li>
-          <li>If you’re already signed in, the page connects Desktop automatically (you can Cancel for a few seconds). Otherwise sign in once in that tab.</li>
-          <li>Keep the tab until you see <strong>You’re connected</strong>. This app syncs when the handoff finishes.</li>
-        </ol>
+        <p id="signInEmailPrompt" class="modal-muted">
+          Continue with the account saved on this computer. You stay signed in until you Sign out.
+        </p>
+        <p id="signInEmailLine" class="modal-signin-email" hidden></p>
         <div class="btn-row">
-          <button type="button" class="btn-primary" id="btnStartSignIn">Connect</button>
-          <button type="button" class="btn-secondary" id="btnFinishDesktopConnect" title="Re-opens the connect page if the browser tab closed early">
-            Open connect page again
-          </button>
+          <button type="button" class="btn-primary" id="btnConfirmSignInEmail">Continue</button>
+          <button type="button" class="btn-secondary" id="btnSignInDifferentAccount">Use a different account</button>
         </div>
         <div id="signInStatus" class="status-mini"></div>
       </div>
