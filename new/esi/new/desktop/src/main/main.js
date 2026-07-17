@@ -461,12 +461,17 @@ function createCommitHudWindow() {
   commitHudWindow.on("moved", () => saveHudBounds());
 }
 
-/** Branded dial icon for window + tray (falls back to empty native image). */
+/** Branded icon for window + tray. Packaged builds read extraResources; dev reads build/. */
 function loadAppIcon() {
-  const candidates = [
-    path.join(__dirname, "../../build/icon.png"),
-    path.join(__dirname, "../../build/icon.ico"),
-  ];
+  const candidates = app.isPackaged
+    ? [
+        path.join(process.resourcesPath, "icon.ico"),
+        path.join(process.resourcesPath, "icon.png"),
+      ]
+    : [
+        path.join(__dirname, "../../build/icon.ico"),
+        path.join(__dirname, "../../build/icon.png"),
+      ];
   for (const p of candidates) {
     try {
       if (!fs.existsSync(p)) continue;
@@ -724,6 +729,11 @@ async function setupAutoUpdates() {
   } catch (e) {
     mainWarn("[autoUpdater] checkForUpdates failed:", e?.message ?? e);
   }
+}
+
+// Windows taskbar / jumplist: without this, Explorer often shows the Electron atom after a while.
+if (process.platform === "win32") {
+  app.setAppUserModelId("com.esi.desktop");
 }
 
 const gotLock = app.requestSingleInstanceLock();

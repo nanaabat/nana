@@ -22,29 +22,38 @@ module.exports = {
     output: process.env.ESI_ELECTRON_DIST_DIR || "dist",
     buildResources: "build",
   },
-  /** Shipped next to the app; main process reads `esi-web-default.json` when env/user override absent. */
+  /** Shipped next to the app; main process reads these from process.resourcesPath when packaged. */
   extraResources: [
     {
       from: "build",
       filter: "esi-web-default.json",
       to: ".",
     },
+    {
+      from: path.join(__dirname, "build", "icon.ico"),
+      to: "icon.ico",
+    },
+    {
+      from: path.join(__dirname, "build", "icon.png"),
+      to: "icon.png",
+    },
   ],
-  /** Branded icon (run `npm run icons:win` to regenerate from build/icon.svg). */
+  /** Branded icon (run `npm run icons:win` to regenerate). */
   icon: path.join(__dirname, "build", "icon.ico"),
   files: ["src/main/**/*", "src/renderer/**/*"],
   win: {
     target: ["nsis"],
+    icon: path.join(__dirname, "build", "icon.ico"),
     /** Actual .exe name in Program Files (no spaces). */
     executableName: "Esi",
     publisherName,
     timeStampServer: timestampServer,
     rfc3161TimeStampServer: timestampServer,
     /**
-     * Local/dev rebuilds often lack symlink privilege for winCodeSign darwin stubs.
-     * Skip signing + rcedit when no cert is configured so NSIS packaging can finish.
+     * Always embed icon + version metadata into Esi.exe (taskbar / Explorer).
+     * Authenticode signing still only runs when CSC_LINK / WIN_CSC_LINK is set.
      */
-    signAndEditExecutable: Boolean(process.env.CSC_LINK || process.env.WIN_CSC_LINK),
+    signAndEditExecutable: true,
   },
   publish: publishUrl
     ? [
