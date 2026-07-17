@@ -11,9 +11,17 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   readHostModelPref: () => ipcRenderer.invoke("esiDesktop.readHostModelPref"),
   writeHostModelPref: (payload) => ipcRenderer.invoke("esiDesktop.writeHostModelPref", payload),
   openExternal: (url) => ipcRenderer.invoke("esiDesktop.openExternal", url),
-  /** In-app BrowserWindow for desktop connect (same machine; not system browser). */
+  /** Optional in-app window; Cursor-style login uses openExternal (system browser). */
   openAuthWindow: (url) => ipcRenderer.invoke("esiDesktop.openAuthWindow", url),
   closeAuthWindow: () => ipcRenderer.invoke("esiDesktop.closeAuthWindow"),
+  onAuthDeepLink: (fn) => {
+    const channel = "esi-desktop:auth-deep-link";
+    const handler = (_event, payload) => {
+      if (typeof fn === "function") fn(payload || {});
+    };
+    ipcRenderer.on(channel, handler);
+    return () => ipcRenderer.removeListener(channel, handler);
+  },
   /** Open Esi web app at a path on the configured API host (e.g. /dashboard, /projects/x). */
   openWebPath: (payload) => ipcRenderer.invoke("esiDesktop.openWebPath", payload),
   /** Native folder picker; returns { canceled, folderPath, folderName }. */
