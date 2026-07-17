@@ -6381,6 +6381,68 @@
         padding: 2px 8px;
         font-size: 10px;
       }
+      .statusbar-update-btn {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        color: var(--text);
+        font-size: 10px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+      }
+      .statusbar-update-btn.is-visible {
+        display: inline-flex;
+      }
+      .statusbar-update-btn:hover {
+        background: var(--bg-hover);
+      }
+      .statusbar-update-btn.is-downloading {
+        color: var(--muted);
+      }
+      .desk-update-banner {
+        display: none;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg-panel);
+        color: var(--text);
+      }
+      .desk-update-banner.is-visible {
+        display: flex;
+      }
+      .desk-update-banner-copy {
+        min-width: 0;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .desk-update-banner-title {
+        font-weight: 600;
+      }
+      .desk-update-banner-meta {
+        color: var(--muted);
+        font-size: 11px;
+        margin-top: 2px;
+      }
+      .desk-update-banner-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .desk-update-banner-actions .btn-primary,
+      .desk-update-banner-actions .btn-ghost {
+        font-size: 11px;
+        padding: 6px 12px;
+      }
 
       /* —— Modals —— */
       .modal-overlay {
@@ -9947,6 +10009,17 @@
       </div>
     </header>
 
+    <div id="deskUpdateBanner" class="desk-update-banner no-drag" role="status" aria-live="polite" hidden>
+      <div class="desk-update-banner-copy">
+        <div class="desk-update-banner-title" id="deskUpdateBannerTitle">Update ready</div>
+        <div class="desk-update-banner-meta" id="deskUpdateBannerMeta">Restart Desk to apply the update. No reinstall needed.</div>
+      </div>
+      <div class="desk-update-banner-actions">
+        <button type="button" class="btn-ghost" id="deskUpdateBannerLater">Later</button>
+        <button type="button" class="btn-primary" id="deskUpdateBannerRestart">Restart to update</button>
+      </div>
+    </div>
+
     <div class="content-zone" id="contentZone">
       <aside class="account-sidebar" id="accountSidebar" aria-label="Account">
         <div class="account-sidebar-inner">
@@ -11400,14 +11473,23 @@
                             <div>
                               <p class="esi-settings-net-title">Update Access</p>
                               <p class="esi-settings-net-desc">
-                                By default, get notifications for stable updates. In Early Access, pre-release builds may be unstable for production work.
+                                Stable channel by default. Desk downloads updates in the background; restart to apply (no reinstall).
+                              </p>
+                              <p class="esi-settings-net-desc" id="desktopUpdateStatusLine" style="margin-top: 8px">
+                                Checking for updates…
                               </p>
                             </div>
-                            <div class="esi-settings-net-ctrl">
+                            <div class="esi-settings-net-ctrl" style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end">
                               <select class="esi-settings-gen-select" id="desktopBetaUpdateAccess" title="Update channel">
                                 <option value="default">Default</option>
                                 <option value="early">Early Access</option>
                               </select>
+                              <button type="button" class="esi-settings-gen-btn" id="desktopCheckForUpdatesBtn">
+                                Check for updates
+                              </button>
+                              <button type="button" class="esi-settings-gen-btn hidden" id="desktopRestartToUpdateBtn">
+                                Restart to update
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -12820,6 +12902,9 @@
         <span id="desktopOooPulse" title="OOO pulse from web engine manifest">OOO …</span>
       </div>
       <div class="statusbar-right">
+        <button type="button" class="statusbar-update-btn" id="deskUpdateStatusBtn" title="Desk update">
+          Update
+        </button>
         <span class="status-ico-bad" title="Errors">ⓧ <span id="statusErrCount">0</span></span>
         <span class="status-ico-bad" title="Warnings">△ <span id="statusWarnCount">0</span></span>
         <button type="button" class="btn-ghost" id="btnSignOut">Sign out</button>

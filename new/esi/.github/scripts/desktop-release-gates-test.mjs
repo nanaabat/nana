@@ -120,7 +120,8 @@ try {
   });
   ensureRoutePresent("auth/exchange", exchangeRes.status, [400]);
   const exchangeText = await exchangeRes.text().catch(() => "");
-  if (/refresh_token|access_token|"token"\s*:\s*"eyJ/i.test(exchangeText)) {
+  // Only flag JWT-looking values. Error copy may mention "refresh_token" as a field name.
+  if (/"((?:refresh_|access_)?token)"\s*:\s*"eyJ/i.test(exchangeText)) {
     fail("[desktop-release-gates-test] auth/exchange error body must not leak tokens.");
   }
 
@@ -131,7 +132,7 @@ try {
   });
   ensureRoutePresent("auth/refresh", refreshRes.status, [400, 401, 429, 500]);
   const refreshText = await refreshRes.text().catch(() => "");
-  if (/refresh_token|access_token|"token"\s*:\s*"eyJ/i.test(refreshText)) {
+  if (/"((?:refresh_|access_)?token)"\s*:\s*"eyJ/i.test(refreshText)) {
     fail("[desktop-release-gates-test] auth/refresh error body must not leak tokens.");
   }
 

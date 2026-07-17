@@ -11098,9 +11098,161 @@ async function showAboutDesktop() {
   } catch {
     /* ignore */
   }
+  const updateHint =
+    deskUpdateState?.status === "ready"
+      ? `\n\nUpdate ${deskUpdateState.version || ""} is ready. Restart Desk to apply (no reinstall).`
+      : deskUpdateState?.status === "downloading"
+        ? `\n\nDownloading Desk ${deskUpdateState.version || "update"}…`
+        : "";
   window.alert(
-    `Esi Desktop ${v}\n\n2D/3D time machine versioning for design.\n\nAccount and team settings live on the web app.`
+    `Esi Desktop ${v}\n\n2D/3D time machine versioning for design.\n\nAccount and team settings live on the web app.${updateHint}`
   );
+}
+
+/** @type {{ status?: string, version?: string|null, currentVersion?: string|null, percent?: number|null, error?: string|null, packaged?: boolean }|null} */
+let deskUpdateState = null;
+let deskUpdateBannerDismissedFor = null;
+
+function deskUpdateLabel(state) {
+  const s = state || {};
+  const ver = s.version ? ` ${s.version}` : "";
+  if (s.status === "ready") return `Restart to update${ver}`;
+  if (s.status === "downloading") {
+    const pct = typeof s.percent === "number" ? ` ${Math.round(s.percent)}%` : "";
+    return `Downloading update${ver}${pct}`;
+  }
+  if (s.status === "available") return `Update available${ver}`;
+  if (s.status === "checking") return "Checking for updates…";
+  if (s.status === "error") return "Update check failed";
+  if (s.status === "unsupported") return "Updates: installed builds only";
+  return s.currentVersion ? `Desk ${s.currentVersion}` : "Desk updates";
+}
+
+function renderDeskUpdateUi(state) {
+  deskUpdateState = state && typeof state === "object" ? state : null;
+  const s = deskUpdateState || {};
+  const banner = $("deskUpdateBanner");
+  const title = $("deskUpdateBannerTitle");
+  const meta = $("deskUpdateBannerMeta");
+  const restartBtn = $("deskUpdateBannerRestart");
+  const laterBtn = $("deskUpdateBannerLater");
+  const statusBtn = $("deskUpdateStatusBtn");
+  const settingsLine = $("desktopUpdateStatusLine");
+  const settingsRestart = $("desktopRestartToUpdateBtn");
+
+  const ready = s.status === "ready";
+  const downloading = s.status === "downloading" || s.status === "available";
+  const showBanner =
+    ready && deskUpdateBannerDismissedFor !== String(s.version || "ready");
+
+  if (banner) {
+    banner.hidden = !showBanner;
+    banner.classList.toggle("is-visible", showBanner);
+  }
+  if (title) {
+    title.textContent = ready
+      ? `Desk${s.version ? ` ${s.version}` : ""} is ready to install`
+      : downloading
+        ? `Downloading Desk${s.version ? ` ${s.version}` : ""}…`
+        : "Desk update";
+  }
+  if (meta) {
+    meta.textContent = ready
+      ? "Restart Desk to apply. No reinstall needed."
+      : downloading
+        ? "Update downloads in the background. You can keep working."
+        : s.error
+          ? String(s.error)
+          : "Desk checks the update feed on launch and every few hours.";
+  }
+  if (restartBtn) restartBtn.style.display = ready ? "" : "none";
+  if (laterBtn) laterBtn.style.display = ready ? "" : "none";
+
+  if (statusBtn) {
+    const showStatus = ready || downloading;
+    statusBtn.classList.toggle("is-visible", showStatus);
+    statusBtn.classList.toggle("is-downloading", downloading && !ready);
+    statusBtn.textContent = deskUpdateLabel(s);
+    statusBtn.title = ready
+      ? "Restart Desk to apply the downloaded update"
+      : downloading
+        ? "Desk is downloading an update"
+        : "Desk updates";
+  }
+
+  if (settingsLine) {
+    if (s.status === "ready") {
+      settingsLine.textContent = `Update ${s.version || ""} downloaded. Restart Desk to apply.`;
+    } else if (s.status === "downloading") {
+      const pct = typeof s.percent === "number" ? ` (${Math.round(s.percent)}%)` : "";
+      settingsLine.textContent = `Downloading ${s.version || "update"}${pct}…`;
+    } else if (s.status === "checking") {
+      settingsLine.textContent = "Checking for updates…";
+    } else if (s.status === "unsupported") {
+      settingsLine.textContent = "OTA updates run on installed Desk builds (not npm run dev).";
+    } else if (s.status === "error") {
+      settingsLine.textContent = `Update check failed: ${s.error || "unknown error"}`;
+    } else {
+      settingsLine.textContent = s.currentVersion
+        ? `You are on Desk ${s.currentVersion}. Updates download automatically; restart to apply.`
+        : "Updates download automatically; restart to apply.";
+    }
+  }
+  if (settingsRestart) {
+    settingsRestart.classList.toggle("hidden", !ready);
+  }
+}
+
+async function installDeskUpdateAndRestart() {
+  if (typeof window.esiDesktopApi?.installUpdateAndRestart !== "function") {
+    window.alert("Update install is not available in this build.");
+    return;
+  }
+  const res = await window.esiDesktopApi.installUpdateAndRestart();
+  if (!res?.ok) {
+    window.alert(
+      res?.error === "not_ready"
+        ? "The update is still downloading. Try again when it is ready."
+        : `Could not restart to update: ${res?.error || "unknown error"}`
+    );
+  }
+}
+
+function bindDeskUpdateUi() {
+  $("deskUpdateBannerRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
+  $("deskUpdateBannerLater")?.addEventListener("click", () => {
+    deskUpdateBannerDismissedFor = String(deskUpdateState?.version || "ready");
+    renderDeskUpdateUi(deskUpdateState);
+  });
+  $("deskUpdateStatusBtn")?.addEventListener("click", () => {
+    if (deskUpdateState?.status === "ready") {
+      void installDeskUpdateAndRestart();
+      return;
+    }
+    deskUpdateBannerDismissedFor = null;
+    renderDeskUpdateUi(deskUpdateState);
+  });
+  $("desktopCheckForUpdatesBtn")?.addEventListener("click", () => {
+    if (typeof window.esiDesktopApi?.checkForUpdates !== "function") {
+      window.alert("Update checks require an installed Desk build.");
+      return;
+    }
+    void window.esiDesktopApi.checkForUpdates().then((res) => {
+      if (res?.ok === false && res?.reason === "unpackaged") {
+        window.alert("Updates apply to installed Desk builds. Dev mode has no OTA feed.");
+      }
+    });
+  });
+  $("desktopRestartToUpdateBtn")?.addEventListener("click", () => void installDeskUpdateAndRestart());
+
+  if (typeof window.esiDesktopApi?.onUpdateStatus === "function") {
+    window.esiDesktopApi.onUpdateStatus((payload) => renderDeskUpdateUi(payload));
+  }
+  if (typeof window.esiDesktopApi?.getUpdateStatus === "function") {
+    void window.esiDesktopApi.getUpdateStatus().then((payload) => renderDeskUpdateUi(payload));
+  } else {
+    renderDeskUpdateUi({ status: "unsupported" });
+  }
 }
 
 function showShortcutsHelp() {
@@ -12396,6 +12548,7 @@ function bindUi() {
   bindVaultEngagementClickDelegation();
   bindWelcomeHomeActions();
   bindVaultRepoChromeUi();
+  bindDeskUpdateUi();
 
   $("btnProjectTabBindFolder")?.addEventListener("click", () => void triggerFolderPicker());
   $("btnProjectTabImportFolder")?.addEventListener("click", () => void runImportFolderScanAndStage());

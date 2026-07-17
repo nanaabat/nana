@@ -688,10 +688,88 @@ async function getJson(url, extraHeaders = {}) {
   return json ?? {};
 }
 
+/** Desk OTA state (Cursor-style: download in background, restart to apply). */
+let deskUpdateState = {
+  status: "idle",
+  currentVersion: null,
+  version: null,
+  percent: null,
+  error: null,
+  feedUrl: null,
+  packaged: false,
+};
+let deskUpdateCheckTimer = null;
+let deskUpdateChecking = false;
+
+function broadcastDeskUpdateState() {
+  const payload = { ...deskUpdateState };
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("esi-desktop:update-status", payload);
+  }
+}
+
+function setDeskUpdateState(patch) {
+  deskUpdateState = {
+    ...deskUpdateState,
+    ...patch,
+    currentVersion: app.getVersion(),
+    packaged: Boolean(app.isPackaged),
+  };
+  broadcastDeskUpdateState();
+}
+
+async function runDeskUpdateCheck({ silent = true } = {}) {
+  if (!app.isPackaged) {
+    setDeskUpdateState({
+      status: "unsupported",
+      error: "Updates apply to installed Desk builds. Dev mode has no OTA feed.",
+    });
+    return { ok: false, reason: "unpackaged" };
+  }
+  if (deskUpdateChecking) return { ok: false, reason: "busy" };
+  if (deskUpdateState.status === "ready") {
+    broadcastDeskUpdateState();
+    return { ok: true, status: "ready" };
+  }
+  deskUpdateChecking = true;
+  setDeskUpdateState({ status: "checking", error: null, percent: null });
+  try {
+    const result = await autoUpdater.checkForUpdates();
+    return { ok: true, result: result?.updateInfo?.version || null };
+  } catch (e) {
+    const msg = e?.message ?? String(e);
+    mainWarn("[autoUpdater] checkForUpdates failed:", msg);
+    if (!silent) {
+      setDeskUpdateState({ status: "error", error: msg });
+    } else if (deskUpdateState.status === "checking") {
+      setDeskUpdateState({ status: "idle", error: msg });
+    }
+    return { ok: false, error: msg };
+  } finally {
+    deskUpdateChecking = false;
+  }
+}
+
 async function setupAutoUpdates() {
+  deskUpdateState.currentVersion = app.getVersion();
+  deskUpdateState.packaged = Boolean(app.isPackaged);
+
+  if (!app.isPackaged) {
+    mainLog("[autoUpdater] skipped: unpackaged (npm run dev). Installed builds use OTA.");
+    setDeskUpdateState({
+      status: "unsupported",
+      error: "Updates apply to installed Desk builds.",
+    });
+    return;
+  }
+
   const base = getWebBaseUrl();
   if (!base || !/^https?:\/\//i.test(String(base))) {
     mainWarn("[autoUpdater] skipped: web base URL not configured (set ESI_WEB_BASE_URL or esi-web-config.json / bundled esi-web-default.json)");
+    setDeskUpdateState({
+      status: "error",
+      error: "Web base URL not configured for update feed.",
+    });
     return;
   }
   // Per-arch update channel (x64 / ia32 / arm64) so each Windows build follows its own latest.yml.
@@ -699,13 +777,16 @@ async function setupAutoUpdates() {
   const feedBaseUrl = `${String(base).replace(/\/+$/, "")}/api/desktop/updates/windows/${arch}/`;
 
   mainLog(`[autoUpdater] Windows arch=${arch} feed=${feedBaseUrl} (expects latest.yml under this path)`);
+  setDeskUpdateState({ feedUrl: feedBaseUrl, status: "idle", error: null });
 
   autoUpdater.logger = {
     info: (...a) => mainLog(...a),
     warn: (...a) => mainWarn(...a),
     error: (...a) => mainError(...a),
   };
+  // Download in the background; apply only when the user restarts (or quits).
   autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.setFeedURL({
     provider: "generic",
     url: feedBaseUrl,
@@ -713,22 +794,62 @@ async function setupAutoUpdates() {
 
   autoUpdater.on("error", (err) => {
     mainError("[autoUpdater] error", err);
+    setDeskUpdateState({
+      status: "error",
+      error: err?.message ?? String(err),
+    });
   });
 
-  autoUpdater.on("update-available", () => {
-    if (mainWindow) mainWindow.webContents.send("esi-desktop:update-available");
+  autoUpdater.on("checking-for-update", () => {
+    setDeskUpdateState({ status: "checking", error: null });
   });
 
-  autoUpdater.on("update-downloaded", () => {
-    if (mainWindow) mainWindow.webContents.send("esi-desktop:update-downloaded");
-    autoUpdater.quitAndInstall(false, true);
+  autoUpdater.on("update-available", (info) => {
+    const version = info?.version ? String(info.version) : null;
+    mainLog(`[autoUpdater] update available: ${version || "(unknown)"}`);
+    setDeskUpdateState({
+      status: "downloading",
+      version,
+      percent: 0,
+      error: null,
+    });
   });
 
-  try {
-    await autoUpdater.checkForUpdates();
-  } catch (e) {
-    mainWarn("[autoUpdater] checkForUpdates failed:", e?.message ?? e);
-  }
+  autoUpdater.on("update-not-available", () => {
+    if (deskUpdateState.status !== "ready" && deskUpdateState.status !== "downloading") {
+      setDeskUpdateState({ status: "idle", version: null, percent: null, error: null });
+    }
+  });
+
+  autoUpdater.on("download-progress", (progress) => {
+    const percent =
+      typeof progress?.percent === "number" && Number.isFinite(progress.percent)
+        ? Math.max(0, Math.min(100, progress.percent))
+        : null;
+    setDeskUpdateState({
+      status: "downloading",
+      percent,
+      error: null,
+    });
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    const version = info?.version ? String(info.version) : deskUpdateState.version;
+    mainLog(`[autoUpdater] update downloaded: ${version || "(unknown)"} (restart to apply)`);
+    setDeskUpdateState({
+      status: "ready",
+      version,
+      percent: 100,
+      error: null,
+    });
+  });
+
+  await runDeskUpdateCheck({ silent: true });
+
+  if (deskUpdateCheckTimer) clearInterval(deskUpdateCheckTimer);
+  deskUpdateCheckTimer = setInterval(() => {
+    void runDeskUpdateCheck({ silent: true });
+  }, 4 * 60 * 60 * 1000);
 }
 
 // Windows taskbar / jumplist: without this, Explorer often shows the Electron atom after a while.
@@ -937,6 +1058,34 @@ ipcMain.handle("esiDesktop.appQuit", () => {
 });
 
 ipcMain.handle("esiDesktop.getAppVersion", () => app.getVersion());
+
+ipcMain.handle("esiDesktop.getUpdateStatus", () => ({
+  ...deskUpdateState,
+  currentVersion: app.getVersion(),
+  packaged: Boolean(app.isPackaged),
+}));
+
+ipcMain.handle("esiDesktop.checkForUpdates", async () => runDeskUpdateCheck({ silent: false }));
+
+ipcMain.handle("esiDesktop.installUpdateAndRestart", async () => {
+  if (!app.isPackaged) {
+    return { ok: false, error: "unpackaged" };
+  }
+  if (deskUpdateState.status !== "ready") {
+    return { ok: false, error: "not_ready", status: deskUpdateState.status };
+  }
+  try {
+    // Apply the already-downloaded NSIS/differential update and relaunch.
+    autoUpdater.quitAndInstall(false, true);
+    return { ok: true };
+  } catch (e) {
+    const msg = e?.message ?? String(e);
+    mainError("[autoUpdater] quitAndInstall failed:", msg);
+    setDeskUpdateState({ status: "error", error: msg });
+    return { ok: false, error: msg };
+  }
+});
+
 ipcMain.handle("esiDesktop.terminal.start", async (_event, { cwd } = {}) => startTerminal(cwd));
 ipcMain.handle("esiDesktop.terminal.input", async (_event, { data } = {}) => {
   if (!terminalProc || !terminalProc.stdin || terminalProc.killed) return { ok: false, error: "not_running" };
