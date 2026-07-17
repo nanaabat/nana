@@ -9,7 +9,9 @@
 
 Commit `icon-source.png` (or `icon.svg`) **and** the generated `icon.ico` / `icon.png` so CI packages the branded icon.
 
-Installer title uses `productName: "Esi"` (not "Esi Setup"), so NSIS does not show "Esi Setup Setup". `installer.nsh` `customInit` stops running `Esi.exe` and clears stale uninstall registry entries (fixes upgrade error `: 2` when the old uninstaller path is missing).
+Installer title uses `productName: "Esi"` (not "Esi Setup"), so NSIS does not show "Esi Setup Setup".
+
+**Upgrade stuck on “cannot be closed” / “Failed to uninstall…: 2”:** `installer.nsh` force-kills `Esi.exe`, clears `UninstallString` so the broken old uninstaller is skipped, and overwrites files in place (app data kept). Immediate repair without a new build: `npm run repair:win` in `new/desktop`, then re-run the installer.
 
 ## Filename: OS + architecture + version
 
