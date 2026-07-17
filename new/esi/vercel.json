@@ -16,6 +16,10 @@
     {
       "path": "/api/cron/ooo-core-health",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/desktop-auth-purge",
+      "schedule": "35 * * * *"
     }
   ]
 }

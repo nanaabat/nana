@@ -18,6 +18,10 @@ export async function readAuthIntentCookie(): Promise<AuthIntent | null> {
   return parseAuthIntent(cookieStore.get(AUTH_INTENT_COOKIE)?.value);
 }
 
+/**
+ * Prefer POST /api/auth/set-intent. Safe from route handlers; never call from
+ * Server Component pages (RSC cannot mutate cookies in production).
+ */
 export async function setAuthIntentCookie(intent: AuthIntent): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(AUTH_INTENT_COOKIE, intent, {

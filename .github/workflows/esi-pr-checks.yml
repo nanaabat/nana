@@ -40,6 +40,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Guardrails (no cookies().set in RSC pages)
+        run: npm run guardrails:rsc-cookies
+
       - name: Unit tests
         run: npm run test
 
