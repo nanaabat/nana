@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/LoginForm";
@@ -12,17 +11,13 @@ import {
   resolveLoginDestination,
   sanitizeLoginNext,
 } from "@/lib/auth/login-next-cookie";
-import {
-  DESKTOP_EXCHANGE_COOKIE,
-  desktopExchangeCookieOptions,
-  isDesktopExchangeCookieSecure,
-} from "@/lib/desktop/exchange-cookie";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
-import { env } from "@/config/env";
 
 /**
  * Sign-in page for returning members. New visitors: use /signup or /begin.
+ * Desktop exchange cookie is set in proxy.ts (not here): Server Components
+ * cannot mutate cookies during render in production.
  */
 type LoginPageProps = {
   searchParams: Promise<{
@@ -39,9 +34,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const desktopExchangeKeyHash = rawDesktopHash
     ? normalizeDesktopExchangeKeyHash(rawDesktopHash)
     : "";
-  const pendingDesktop =
-    Boolean(desktopExchangeKeyHash) &&
-    (await hasPendingDesktopExchange(desktopExchangeKeyHash));
+  let pendingDesktop = false;
+  if (desktopExchangeKeyHash) {
+    try {
+      pendingDesktop = await hasPendingDesktopExchange(desktopExchangeKeyHash);
+    } catch {
+      pendingDesktop = false;
+    }
+  }
   const user = await getCurrentUser();
 
   if (user) {
@@ -55,16 +55,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   const safeNext = sanitizeLoginNext(params.next ?? params.redirect);
-
-  if (pendingDesktop) {
-    const cookieStore = await cookies();
-    cookieStore.set(
-      DESKTOP_EXCHANGE_COOKIE,
-      desktopExchangeKeyHash,
-      desktopExchangeCookieOptions(isDesktopExchangeCookieSecure(env.NEXT_PUBLIC_APP_URL)),
-    );
-  }
-
   const returning = await readReturningVisitor();
 
   return (

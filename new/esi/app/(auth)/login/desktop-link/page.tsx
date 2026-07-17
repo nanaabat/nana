@@ -1,22 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { LoginShell } from "@/components/auth/LoginShell";
 import { DesktopLinkConfirm } from "@/components/auth/DesktopLinkConfirm";
 import { getCurrentUser } from "@/lib/auth/session";
-import {
-  DESKTOP_EXCHANGE_COOKIE,
-  desktopExchangeCookieOptions,
-  isDesktopExchangeCookieSecure,
-} from "@/lib/desktop/exchange-cookie";
 import { normalizeDesktopExchangeKeyHash } from "@/lib/desktop/exchange-key-hash";
 import { hasPendingDesktopExchange } from "@/lib/desktop/pending-exchange";
-import { env } from "@/config/env";
 
 type Props = {
   searchParams: Promise<{ exchange_key_hash?: string }>;
 };
 
+/**
+ * Legacy desktop link confirm. Cookie is set in proxy.ts (not here): Server
+ * Components cannot mutate cookies during render in production.
+ */
 export default async function DesktopLinkPage({ searchParams }: Props) {
   const params = await searchParams;
   const raw = params.exchange_key_hash ?? "";
@@ -31,7 +28,14 @@ export default async function DesktopLinkPage({ searchParams }: Props) {
     );
   }
 
-  const pending = hash ? await hasPendingDesktopExchange(hash) : false;
+  let pending = false;
+  if (hash) {
+    try {
+      pending = await hasPendingDesktopExchange(hash);
+    } catch {
+      pending = false;
+    }
+  }
   if (!pending) {
     return (
       <div className="esi-auth-page">
@@ -48,19 +52,12 @@ export default async function DesktopLinkPage({ searchParams }: Props) {
     );
   }
 
-  const cookieStore = await cookies();
-  cookieStore.set(
-    DESKTOP_EXCHANGE_COOKIE,
-    hash,
-    desktopExchangeCookieOptions(isDesktopExchangeCookieSecure(env.NEXT_PUBLIC_APP_URL)),
-  );
-
   return (
     <div className="esi-auth-page">
       <LoginShell>
         <h1 className="esi-auth__title">Link Esi Desktop?</h1>
         <p className="esi-auth__legal">
-          Signed in as {user.email}. Do not continue if someone else sent you this link — confirming
+          Signed in as {user.email}. Do not continue if someone else sent you this link. Confirming
           gives that Desktop app access to your Esi session.
         </p>
         <DesktopLinkConfirm exchangeKeyHash={hash} userEmail={user.email ?? ""} />
