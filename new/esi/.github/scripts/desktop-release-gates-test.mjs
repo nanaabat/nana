@@ -120,8 +120,9 @@ try {
   });
   ensureRoutePresent("auth/exchange", exchangeRes.status, [400]);
 
+  // GET with a hash redirects into /desktop/connect (Cursor-style handoff). done=1 returns HTML.
   const finalizeRes = await get(`${base}/api/desktop/auth/finalize?exchange_key_hash=missing`);
-  ensureRoutePresent("auth/finalize", finalizeRes.status, [401, 500]);
+  ensureRoutePresent("auth/finalize", finalizeRes.status, [200, 302, 307, 401, 500]);
 
   const pairingRes = await get(`${base}/api/desktop/pairing/claim`, {
     method: "POST",
