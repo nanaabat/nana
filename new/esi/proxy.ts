@@ -185,7 +185,12 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (pathname === "/login" || pathname === "/signup" || pathname === "/desktop/connect") {
+  if (
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/desktop/connect" ||
+    pathname === "/login/desktop-link"
+  ) {
     const hash =
       request.nextUrl.searchParams.get("desktop_exchange_key_hash") ||
       request.nextUrl.searchParams.get("exchange_key_hash");
