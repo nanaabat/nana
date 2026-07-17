@@ -63,6 +63,17 @@ contextBridge.exposeInMainWorld("esiDesktopApi", {
   windowIsMaximized: () => ipcRenderer.invoke("esiDesktop.windowIsMaximized"),
   appQuit: () => ipcRenderer.invoke("esiDesktop.appQuit"),
   getAppVersion: () => ipcRenderer.invoke("esiDesktop.getAppVersion"),
+  getUpdateStatus: () => ipcRenderer.invoke("esiDesktop.getUpdateStatus"),
+  checkForUpdates: () => ipcRenderer.invoke("esiDesktop.checkForUpdates"),
+  installUpdateAndRestart: () => ipcRenderer.invoke("esiDesktop.installUpdateAndRestart"),
+  onUpdateStatus: (fn) => {
+    const channel = "esi-desktop:update-status";
+    const handler = (_event, payload) => {
+      if (typeof fn === "function") fn(payload || {});
+    };
+    ipcRenderer.on(channel, handler);
+    return () => ipcRenderer.removeListener(channel, handler);
+  },
   adjustZoom: (delta) => ipcRenderer.invoke("esiDesktop.adjustZoom", delta),
   resetZoom: () => ipcRenderer.invoke("esiDesktop.resetZoom"),
   terminalStart: (payload) => ipcRenderer.invoke("esiDesktop.terminal.start", payload),
