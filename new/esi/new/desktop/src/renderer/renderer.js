@@ -6630,11 +6630,41 @@ function renderDesktopSettingsPlanPane() {
   }
 }
 
+async function hydrateDesktopSettingsDeskRows() {
+  const verLine = $("desktopSettingsVersionLine");
+  const hostLine = $("desktopSettingsWebHostLine");
+  let version = desktopAppVersion || "";
+  if (!version && typeof window.esiDesktopApi?.getAppVersion === "function") {
+    try {
+      version = String((await window.esiDesktopApi.getAppVersion()) || "").trim();
+      if (version) desktopAppVersion = version;
+    } catch {
+      version = "";
+    }
+  }
+  if (verLine) {
+    verLine.textContent = version
+      ? `You are on Desk ${version}. Updates apply with Restart (no reinstall).`
+      : "Desk version unavailable in this session.";
+  }
+  const base = String((await getWebBase().catch(() => "")) || "")
+    .trim()
+    .replace(/\/+$/, "");
+  if (hostLine) {
+    hostLine.textContent = base
+      ? `Connected to ${base} for sign-in, vaults, and Chronicle.`
+      : "Web host is not configured. Set ESI_WEB_BASE_URL or esi-web-config.json.";
+  }
+  // Keep update status line fresh when opening Settings → General.
+  if (deskUpdateState) renderDeskUpdateUi(deskUpdateState);
+}
+
 async function renderDesktopSettingsView() {
   const emailEl = $("desktopSettingsUserEmail");
   if (emailEl) emailEl.textContent = state.userEmail || state.userDisplayName || "Signed-in user";
   renderDesktopSettingsPlanPane();
   setDesktopSettingsPane("general");
+  await hydrateDesktopSettingsDeskRows();
 }
 
 function setDesktopSettingsPane(pane) {
@@ -13667,11 +13697,11 @@ function bindUi() {
   $("desktopSettingsPlanUpgradeBtn")?.addEventListener("click", () => {
     void openProjectOnWeb("/settings");
   });
-  $("desktopSettingsEditorOpenBtn")?.addEventListener("click", () => {
-    void openProjectOnWeb("/settings");
+  $("desktopSettingsAboutBtn")?.addEventListener("click", () => {
+    void showAboutDesktop();
   });
-  $("desktopSettingsShortcutsOpenBtn")?.addEventListener("click", () => {
-    void openProjectOnWeb("/settings");
+  $("desktopSettingsOpenWebHostBtn")?.addEventListener("click", () => {
+    void openProjectOnWeb("/");
   });
   $("desktopSettingsResetDialogsBtn")?.addEventListener("click", () => {
     try {
