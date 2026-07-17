@@ -10495,11 +10495,53 @@
                         <p class="esi-settings-screen-kicker">Application</p>
                         <h1 class="esi-settings-screen-title">Settings</h1>
                         <p class="esi-settings-screen-desc">
-                          Your account, plan, and this desktop app — separate from each vault’s folder, map, and commits.
+                          Your account, plan, and this desktop app. Separate from each vault folder, map, and Seals.
                         </p>
                       </header>
                       <section data-settings-section="general" class="esi-settings-gen">
                         <h2 class="esi-settings-title">General</h2>
+                        <p class="esi-settings-gen-group-label">Desk app</p>
+                        <div class="esi-settings-gen-group">
+                          <div class="esi-settings-gen-row">
+                            <div class="esi-settings-gen-row-text">
+                              <p class="esi-settings-gen-row-title">Installed version</p>
+                              <p class="esi-settings-gen-row-desc" id="desktopSettingsVersionLine">Loading Desk version…</p>
+                            </div>
+                            <div class="esi-settings-gen-actions">
+                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsAboutBtn">About</button>
+                            </div>
+                          </div>
+                          <div class="esi-settings-gen-row esi-settings-gen-row--stack">
+                            <div class="esi-settings-gen-row-text">
+                              <p class="esi-settings-gen-row-title">Desk updates</p>
+                              <p class="esi-settings-gen-row-desc">
+                                Updates download in the background. Restart Desk to apply. No reinstall needed.
+                              </p>
+                              <p class="esi-settings-gen-row-desc" id="desktopUpdateStatusLine" style="margin-top: 8px">
+                                Checking for updates…
+                              </p>
+                            </div>
+                            <div class="esi-settings-gen-actions" style="flex-direction: column; align-items: flex-end; gap: 8px">
+                              <button type="button" class="esi-settings-gen-btn" id="desktopCheckForUpdatesBtn">
+                                Check for updates
+                              </button>
+                              <button type="button" class="esi-settings-gen-btn hidden" id="desktopRestartToUpdateBtn">
+                                Restart to update
+                              </button>
+                            </div>
+                          </div>
+                          <div class="esi-settings-gen-row">
+                            <div class="esi-settings-gen-row-text">
+                              <p class="esi-settings-gen-row-title">Web host</p>
+                              <p class="esi-settings-gen-row-desc" id="desktopSettingsWebHostLine">
+                                Desk uses this host for sign-in, vaults, and Chronicle.
+                              </p>
+                            </div>
+                            <div class="esi-settings-gen-actions">
+                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsOpenWebHostBtn" title="Open in browser"><span aria-hidden="true">↗</span> Open</button>
+                            </div>
+                          </div>
+                        </div>
                         <p class="esi-settings-gen-group-label">Manage account</p>
                         <div class="esi-settings-gen-group">
                           <div class="esi-settings-gen-row">
@@ -10512,7 +10554,7 @@
                             </div>
                           </div>
                         </div>
-                        <p class="esi-settings-gen-group-label">Preferences</p>
+                        <p class="esi-settings-gen-group-label">Layout</p>
                         <div class="esi-settings-gen-group">
                           <div class="esi-settings-gen-row">
                             <div class="esi-settings-gen-row-text">
@@ -10523,48 +10565,6 @@
                               ><input type="checkbox" id="desktopSettingsSyncLayoutsToggle" checked /><span class="esi-settings-switch-ui"></span
                             ></label>
                           </div>
-                          <div class="esi-settings-gen-row">
-                            <div class="esi-settings-gen-row-text">
-                              <p class="esi-settings-gen-row-title">Editor Settings</p>
-                              <p class="esi-settings-gen-row-desc">Configure font, theme, and editor behavior.</p>
-                            </div>
-                            <div class="esi-settings-gen-actions">
-                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsEditorOpenBtn" title="Open in browser"><span aria-hidden="true">↗</span> Open</button>
-                            </div>
-                          </div>
-                          <div class="esi-settings-gen-row">
-                            <div class="esi-settings-gen-row-text">
-                              <p class="esi-settings-gen-row-title">Keyboard Shortcuts</p>
-                              <p class="esi-settings-gen-row-desc">View and customize keybindings.</p>
-                            </div>
-                            <div class="esi-settings-gen-actions">
-                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsShortcutsOpenBtn" title="Open in browser"><span aria-hidden="true">↗</span> Open</button>
-                            </div>
-                          </div>
-                          <div class="esi-settings-gen-row">
-                            <div class="esi-settings-gen-row-text">
-                              <p class="esi-settings-gen-row-title">Import Settings from VS Code</p>
-                              <p class="esi-settings-gen-row-desc">Bring keybindings and editor preferences from VS Code.</p>
-                            </div>
-                            <div class="esi-settings-gen-actions">
-                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsImportBtn" disabled title="Coming soon">Import</button>
-                            </div>
-                          </div>
-                        </div>
-                        <p class="esi-settings-gen-group-label">Reset “Don’t ask again” dialogs</p>
-                        <div class="esi-settings-gen-group">
-                          <div class="esi-settings-gen-row">
-                            <div class="esi-settings-gen-row-text">
-                              <p class="esi-settings-gen-row-title">Reset confirmation dialogs</p>
-                              <p class="esi-settings-gen-row-desc">Show prompts you previously dismissed with “Don’t ask again.”</p>
-                            </div>
-                            <div class="esi-settings-gen-actions">
-                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsResetDialogsBtn">Show</button>
-                            </div>
-                          </div>
-                        </div>
-                        <p class="esi-settings-gen-group-label">Layout</p>
-                        <div class="esi-settings-gen-group">
                           <div class="esi-settings-gen-row">
                             <div class="esi-settings-gen-row-text">
                               <p class="esi-settings-gen-row-title">Status bar</p>
@@ -10612,6 +10612,18 @@
                             <label class="esi-settings-switch" title="Completion sound"
                               ><input type="checkbox" id="desktopSettingsCompletionSoundToggle" /><span class="esi-settings-switch-ui"></span
                             ></label>
+                          </div>
+                        </div>
+                        <p class="esi-settings-gen-group-label">Dialogs</p>
+                        <div class="esi-settings-gen-group">
+                          <div class="esi-settings-gen-row">
+                            <div class="esi-settings-gen-row-text">
+                              <p class="esi-settings-gen-row-title">Reset confirmation dialogs</p>
+                              <p class="esi-settings-gen-row-desc">Show prompts you previously dismissed with Don't ask again.</p>
+                            </div>
+                            <div class="esi-settings-gen-actions">
+                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsResetDialogsBtn">Show</button>
+                            </div>
                           </div>
                         </div>
                         <p class="esi-settings-gen-group-label">Privacy</p>
@@ -11488,12 +11500,9 @@
                         <div class="esi-settings-net-card">
                           <div class="esi-settings-net-row">
                             <div>
-                              <p class="esi-settings-net-title">Update Access</p>
+                              <p class="esi-settings-net-title">Update channel</p>
                               <p class="esi-settings-net-desc">
-                                Stable channel by default. Desk downloads updates in the background; restart to apply (no reinstall).
-                              </p>
-                              <p class="esi-settings-net-desc" id="desktopUpdateStatusLine" style="margin-top: 8px">
-                                Checking for updates…
+                                Stable by default. Check for updates and restart live under General → Desk updates.
                               </p>
                             </div>
                             <div class="esi-settings-net-ctrl" style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end">
@@ -11501,12 +11510,6 @@
                                 <option value="default">Default</option>
                                 <option value="early">Early Access</option>
                               </select>
-                              <button type="button" class="esi-settings-gen-btn" id="desktopCheckForUpdatesBtn">
-                                Check for updates
-                              </button>
-                              <button type="button" class="esi-settings-gen-btn hidden" id="desktopRestartToUpdateBtn">
-                                Restart to update
-                              </button>
                             </div>
                           </div>
                         </div>
