@@ -49,6 +49,12 @@ export function AdminFolderRail(props: AdminFolderRailProps) {
             isActive: (pathname) =>
               pathname === "/admin/application" || pathname.startsWith("/admin/application/"),
           },
+          {
+            href: "/admin/waitlist",
+            label: "Pricing waitlist",
+            isActive: (pathname) =>
+              pathname === "/admin/waitlist" || pathname.startsWith("/admin/waitlist/"),
+          },
         ],
       },
       ...consoleGroups,
