@@ -437,7 +437,7 @@ export const pricingFaq = [
     id: "desktop-free",
     question: "Can I use the desktop app on Free?",
     answer:
-      "Yes. Download Esi desk and sign in with the same account. Looking on /explore stays free. GOS Seal, private vaults, storage, and collaboration require a paid plan; see usage limits for what Free Plan includes.",
+      "Yes. Download Desk and sign in with the same account. Looking on /explore stays free. GOS Seal, private vaults, storage, and collaboration require a paid plan; see usage limits for what Free Plan includes.",
   },
   {
     id: "formats",

@@ -1,5 +1,5 @@
 /**
- * Esi Desktop **Ask** bundled help only (no AI, no external services).
+ * Desk **Ask** bundled help only (no AI, no external services).
  * Matches the user’s question to short, deterministic “where to click” steps.
  *
  * **Electron:** the same copy ships in `new/desktop/src/renderer/desktop-help.js` (offline).

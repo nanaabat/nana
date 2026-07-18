@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (path === "get-started/quickstart") {
     return {
       title: "Quickstart Esi Docs",
-      description: "Install Esi Desktop, sign in, and run your first vault workflows.",
+      description: "Install Desk, sign in, and run your first vault workflows.",
     };
   }
   if (path === "get-started/models-pricing") {

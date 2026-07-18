@@ -126,7 +126,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "desk",
         title: ESI_DESK,
         body: "Pair a project folder once. Desk watches saves and keeps the vault in sync.",
-        linkLabel: "Get Esi desk",
+        linkLabel: "Get Desk",
         linkHref: "/download/desktop",
       },
       {
@@ -286,7 +286,7 @@ export const productPages: Record<ProductSlug, ProductPageData> = {
         id: "desk",
         title: ESI_DESK,
         body: "Pair a folder once. Desk commits from disk; Studio scrubs the interconnected Chronicle.",
-        linkLabel: "Get Esi desk",
+        linkLabel: "Get Desk",
         linkHref: "/download/desktop",
       },
       {

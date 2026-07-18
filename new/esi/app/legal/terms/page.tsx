@@ -19,7 +19,7 @@ export default function TermsPage() {
 
       <div className="esi-careers-role__prose">
         <p>
-          These Terms govern your use of Esi websites, APIs, and applications (including Esi Desktop and Echo for
+          These Terms govern your use of Esi websites, APIs, and applications (including Desk and Echo for
           Rhino) offered by Aba, Inc doing business as Esi (&quot;Esi&quot;, &quot;we&quot;, &quot;us&quot;). By
           creating an account, using Esi, or subscribing, you agree to these Terms and our{" "}
           <Link href="/legal/privacy">Privacy Policy</Link>. If you do not agree, do not use the service.

@@ -30,7 +30,7 @@ export default async function DesktopConnectPage({ searchParams }: Props) {
         <LoginShell>
           <h1 className="esi-auth__title">Desktop connect</h1>
           <p className="esi-auth__legal">
-            Missing handoff code. Start sign-in again from Esi Desktop.
+            Missing handoff code. Start sign-in again from Desk.
           </p>
           <p className="esi-auth__legal">
             <Link href="/login">Sign in on the web</Link>
@@ -53,7 +53,7 @@ export default async function DesktopConnectPage({ searchParams }: Props) {
         <LoginShell>
           <h1 className="esi-auth__title">Desktop link expired</h1>
           <p className="esi-auth__legal">
-            This desktop sign-in request is missing or expired. Start again from Esi Desktop.
+            This desktop sign-in request is missing or expired. Start again from Desk.
             If this keeps happening on esi-test, apply the desktop_auth_requests migration on that
             Supabase project.
           </p>
@@ -78,7 +78,7 @@ export default async function DesktopConnectPage({ searchParams }: Props) {
       <LoginShell>
         <h1 className="esi-auth__title">Connect Desktop</h1>
         <p className="esi-auth__legal">
-          Is this you? Confirm to link <strong>{user.email}</strong> to Esi Desktop on this computer.
+          Is this you? Confirm to link <strong>{user.email}</strong> to Desk on this computer.
         </p>
         <DesktopConnectClient exchangeKeyHash={hash} userEmail={user.email ?? ""} />
       </LoginShell>
