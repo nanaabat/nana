@@ -2143,8 +2143,9 @@ async function refreshWebProfile() {
               storage_limit_bytes: Number(body.usage.storage_limit_bytes || 0),
             }
           : null;
+      // Matches web resolvePlanForUser: free | plus | pro | beta (staff/admin + paid beta).
       const rawPlan = String(body.plan || "free").trim().toLowerCase();
-      state.plan = ["free", "plus", "pro"].includes(rawPlan) ? rawPlan : "free";
+      state.plan = ["free", "plus", "pro", "beta"].includes(rawPlan) ? rawPlan : "free";
       if (body.ooo_entitlements && Array.isArray(body.ooo_entitlements.modules)) {
         state.oooEntitlements = body.ooo_entitlements;
       } else {
@@ -2278,15 +2279,14 @@ function accountInitials() {
 }
 
 function accountPlanLabel() {
-  const plan = state.token ? state.plan || "free" : "free";
-  const map = { free: "Free", plus: "Plus", pro: "Pro" };
-  const label = map[plan] || "Free";
+  const plan = state.token ? normalizeDesktopPlan(state.plan) : "free";
+  const label = ESI_PLAN_LABELS[plan] || "Free";
   return `${label} plan`;
 }
 
 function isPaidDeskPlan() {
-  const t = String(state.plan || "free").toLowerCase();
-  return t.includes("pro") || t.includes("plus") || t.includes("staff") || t.includes("team");
+  const p = normalizeDesktopPlan(state.plan);
+  return p === "plus" || p === "pro" || p === "beta";
 }
 
 function closeAccountDockMenus() {
@@ -6517,8 +6517,32 @@ const CENTER_STAGE_TAB_ICONS = {
   marketplace: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 5.5h2l1-2h5l1 2h2.5a1 1 0 011 1v7.5a1 1 0 01-1 1h-11a1 1 0 01-1-1V6.5a1 1 0 011-1z"/><path d="M2.5 7.5h11" opacity="0.5"/></svg>`,
 };
 
-const ESI_PLAN_LABELS = { free: "Free", plus: "Plus", pro: "Pro" };
-const ESI_PLAN_PRICES = { free: "$0", plus: "$33.33", pro: "$111.11" };
+/** Align with new/esi/lib/constants/plans.ts (Free / Plus / Pro / beta staff). */
+const ESI_PLAN_LABELS = {
+  free: "Free",
+  plus: "Plus",
+  pro: "Pro",
+  beta: "Staff",
+};
+const ESI_PLAN_PRICES = {
+  free: "$0",
+  plus: "$33.33",
+  pro: "$111.11",
+  beta: "Included",
+};
+const ESI_PLAN_ORDER = ["free", "plus", "pro"];
+
+function normalizeDesktopPlan(raw) {
+  const t = String(raw || "free").trim().toLowerCase();
+  if (t === "beta" || t === "staff" || t === "admin") return "beta";
+  if (t === "plus") return "plus";
+  if (t === "pro") return "pro";
+  return "free";
+}
+
+function isDesktopStaffPlan(plan) {
+  return normalizeDesktopPlan(plan) === "beta";
+}
 
 function formatBytesShort(n) {
   const x = Number(n) || 0;
@@ -6549,32 +6573,60 @@ function desktopPlanResetLine() {
 }
 
 function desktopUpgradeOffer(plan) {
-  if (plan === "free") {
+  const p = normalizeDesktopPlan(plan);
+  if (isDesktopStaffPlan(p)) {
     return {
+      kicker: "All plans open",
+      name: "Free · Plus · Pro",
+      price: "",
+      desc: "Staff access: every paid tier is unlocked on this account. Manage billing on the web if needed.",
+      cta: "Open billing",
+      staff: true,
+    };
+  }
+  if (p === "free") {
+    return {
+      kicker: "Upgrade available",
       name: "Plus",
       price: `${ESI_PLAN_PRICES.plus}/mo`,
       desc: "More storage, more vaults, and stronger collaboration.",
+      cta: "Upgrade",
+      staff: false,
     };
   }
-  if (plan === "plus") {
+  if (p === "plus") {
     return {
+      kicker: "Upgrade available",
       name: "Pro",
       price: `${ESI_PLAN_PRICES.pro}/mo`,
       desc: "Maximum included storage and vault limits for serious work.",
+      cta: "Upgrade",
+      staff: false,
     };
   }
   return {
-    name: "Pro+",
-    price: "",
-    desc: "Unlock higher limits, add-ons, and team features.",
+    kicker: "Current ceiling",
+    name: "Pro",
+    price: `${ESI_PLAN_PRICES.pro}/mo`,
+    desc: "You are on Pro. Manage billing or add-ons on the web.",
+    cta: "Manage",
+    staff: false,
   };
 }
 
+function desktopPlanPriceLine(plan) {
+  const p = normalizeDesktopPlan(plan);
+  if (isDesktopStaffPlan(p)) return "Included";
+  const price = ESI_PLAN_PRICES[p] ?? ESI_PLAN_PRICES.free;
+  return `${price}/mo`;
+}
+
 function renderDesktopSettingsPlanPane() {
-  const plan = state.token ? state.plan || "free" : "free";
+  const plan = state.token ? normalizeDesktopPlan(state.plan) : "free";
   const label = ESI_PLAN_LABELS[plan] || "Free";
-  const price = ESI_PLAN_PRICES[plan] ?? ESI_PLAN_PRICES.free;
+  const priceLine = desktopPlanPriceLine(plan);
   const up = desktopUpgradeOffer(plan);
+  const staff = state.token && isDesktopStaffPlan(plan);
 
   const nameEl = $("desktopSettingsPlanCurrentName");
   const priceEl = $("desktopSettingsPlanCurrentPrice");
@@ -6584,21 +6636,29 @@ function renderDesktopSettingsPlanPane() {
   const barEl = $("desktopSettingsPlanUsageBar");
   const storageLine = $("desktopSettingsPlanStorageLine");
   const usageSummary = $("desktopSettingsPlanUsageSummary");
+  const upKicker = $("desktopSettingsPlanUpgradeKicker");
   const upName = $("desktopSettingsPlanUpgradeName");
   const upPrice = $("desktopSettingsPlanUpgradePrice");
   const upDesc = $("desktopSettingsPlanUpgradeDesc");
   const upBtn = $("desktopSettingsPlanUpgradeBtn");
   const sidebarPlan = $("desktopSettingsPlan");
   const generalPlan = $("desktopSettingsPlanGeneralLine");
+  const catalogEl = $("desktopSettingsPlanCatalog");
 
-  // Always show a plan label (signed-out still reads Free until sign-in refreshes).
   if (sidebarPlan) {
     sidebarPlan.textContent = state.token ? `${label} plan` : "Sign in for plan";
   }
   if (generalPlan) {
     generalPlan.textContent = state.token
-      ? `${label} · ${price}/mo`
+      ? staff
+        ? `${label} · all tiers open (Free, Plus, Pro)`
+        : `${label} · ${priceLine}`
       : "Sign in to load your plan from the web.";
+  }
+  if (catalogEl) {
+    catalogEl.textContent = staff
+      ? "Catalog: Free ($0) · Plus ($33.33/mo) · Pro ($111.11/mo). Staff unlocks all."
+      : "Catalog: Free ($0) · Plus ($33.33/mo) · Pro ($111.11/mo).";
   }
   if (!state.token) {
     if (nameEl) nameEl.textContent = "Free";
@@ -6607,16 +6667,22 @@ function renderDesktopSettingsPlanPane() {
     if (kickerEl) kickerEl.textContent = "Included storage";
   } else {
     if (nameEl) nameEl.textContent = label;
-    if (priceEl) priceEl.textContent = `${price}/mo`;
-    if (resetEl) resetEl.textContent = desktopPlanResetLine();
+    if (priceEl) priceEl.textContent = priceLine;
+    if (resetEl) {
+      resetEl.textContent = staff
+        ? "Staff / admin access via tryesi. Not a Stripe Free tier."
+        : desktopPlanResetLine();
+    }
     if (kickerEl) kickerEl.textContent = `Included in ${label}`;
   }
+  if (upKicker) upKicker.textContent = up.kicker;
   if (upName) upName.textContent = up.name;
-  if (upPrice) upPrice.textContent = up.price === "" ? "" : up.price;
+  if (upPrice) upPrice.textContent = up.price || "";
   if (upDesc) upDesc.textContent = up.desc;
   if (upBtn) {
     upBtn.disabled = !state.token;
-    upBtn.textContent = plan === "pro" ? "View add-ons" : "Upgrade";
+    upBtn.textContent = up.cta;
+    upBtn.dataset.planAction = staff ? "billing" : plan === "pro" ? "manage" : "upgrade";
   }
   const manageBtn = $("desktopSettingsPlanManageBtn");
   if (manageBtn) manageBtn.disabled = !state.token;
@@ -13826,7 +13892,8 @@ function bindUi() {
     void openProjectOnWeb("/settings");
   });
   $("desktopSettingsPlanUpgradeBtn")?.addEventListener("click", () => {
-    void openProjectOnWeb("/settings");
+    const action = $("desktopSettingsPlanUpgradeBtn")?.dataset?.planAction || "upgrade";
+    void openProjectOnWeb(action === "upgrade" ? "/pricing" : "/settings");
   });
   $("desktopSettingsAboutBtn")?.addEventListener("click", () => {
     void showAboutDesktop();
