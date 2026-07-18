@@ -2743,6 +2743,16 @@
       .esi-settings-gen-btn:hover {
         background: rgba(255, 255, 255, 0.08);
       }
+      .esi-settings-gen-btn--primary {
+        background: var(--text);
+        color: var(--bg-app);
+        border-color: transparent;
+        font-weight: 600;
+      }
+      .esi-settings-gen-btn--primary:hover {
+        background: var(--accent-hover);
+        color: var(--bg-app);
+      }
       .esi-settings-switch {
         position: relative;
         display: inline-block;
@@ -6618,25 +6628,26 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 8px 14px;
-        border-bottom: 1px solid var(--border);
-        background: var(--bg-panel);
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border-strong);
+        background: color-mix(in srgb, var(--bg-surface) 88%, #3b82f6 12%);
         color: var(--text);
+        z-index: 50;
       }
       .desk-update-banner.is-visible {
         display: flex;
       }
       .desk-update-banner-copy {
         min-width: 0;
-        font-size: 12px;
+        font-size: 13px;
         line-height: 1.4;
       }
       .desk-update-banner-title {
-        font-weight: 600;
+        font-weight: 650;
       }
       .desk-update-banner-meta {
         color: var(--muted);
-        font-size: 11px;
+        font-size: 12px;
         margin-top: 2px;
       }
       .desk-update-banner-actions {
@@ -6648,8 +6659,100 @@
       }
       .desk-update-banner-actions .btn-primary,
       .desk-update-banner-actions .btn-ghost {
+        font-size: 12px;
+        padding: 7px 14px;
+      }
+      /* Cursor-like modal when an update is ready */
+      .desk-update-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 240;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        padding: 20px 22px 28px;
+        background: rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(4px);
+      }
+      .desk-update-modal[hidden] {
+        display: none !important;
+      }
+      .desk-update-modal__card {
+        width: min(380px, calc(100vw - 32px));
+        padding: 18px 18px 16px;
+        border-radius: 12px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        box-shadow: var(--shadow-float);
+        color: var(--text);
+      }
+      .desk-update-modal__kicker {
+        margin: 0 0 6px;
         font-size: 11px;
-        padding: 6px 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .desk-update-modal__title {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      .desk-update-modal__body {
+        margin: 0 0 16px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+      .desk-update-modal__actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .desk-update-modal__actions .btn-primary {
+        font-size: 13px;
+        padding: 8px 14px;
+        font-weight: 600;
+      }
+      /* Compact toast after "Later" so updates stay visible */
+      .desk-update-toast {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 230;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        max-width: min(360px, calc(100vw - 28px));
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        box-shadow: var(--shadow-float);
+        color: var(--text);
+      }
+      .desk-update-toast[hidden] {
+        display: none !important;
+      }
+      .desk-update-toast__text {
+        min-width: 0;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .desk-update-toast__text strong {
+        font-weight: 650;
+      }
+      .desk-update-toast__actions {
+        display: flex;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .desk-update-toast__actions .btn-primary,
+      .desk-update-toast__actions .btn-ghost {
+        font-size: 11px;
+        padding: 6px 10px;
       }
 
       /* —— Modals —— */
@@ -10245,6 +10348,30 @@
       </div>
     </div>
 
+    <div id="deskUpdateModal" class="desk-update-modal no-drag" role="dialog" aria-modal="true" aria-labelledby="deskUpdateModalTitle" hidden>
+      <div class="desk-update-modal__card">
+        <p class="desk-update-modal__kicker">Desk</p>
+        <h2 class="desk-update-modal__title" id="deskUpdateModalTitle">Update ready</h2>
+        <p class="desk-update-modal__body" id="deskUpdateModalBody">
+          A new Desk build is ready. Restart to apply. No website redownload needed.
+        </p>
+        <div class="desk-update-modal__actions">
+          <button type="button" class="btn-ghost" id="deskUpdateModalLater">Later</button>
+          <button type="button" class="btn-primary" id="deskUpdateModalRestart">Restart to update</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="deskUpdateToast" class="desk-update-toast no-drag" role="status" aria-live="polite" hidden>
+      <div class="desk-update-toast__text" id="deskUpdateToastText">
+        <strong>Update ready</strong> Restart Desk to apply.
+      </div>
+      <div class="desk-update-toast__actions">
+        <button type="button" class="btn-ghost" id="deskUpdateToastDismiss" title="Hide for now">×</button>
+        <button type="button" class="btn-primary" id="deskUpdateToastRestart">Restart</button>
+      </div>
+    </div>
+
     <div class="content-zone" id="contentZone">
       <aside class="account-sidebar" id="accountSidebar" aria-label="Account">
         <div class="account-sidebar-inner">
@@ -10747,7 +10874,8 @@
                             <div class="esi-settings-gen-row-text">
                               <p class="esi-settings-gen-row-title">Desk updates</p>
                               <p class="esi-settings-gen-row-desc">
-                                Updates download in the background. Restart Desk to apply. No reinstall needed.
+                                Desk checks on launch, on focus, and every 45 minutes. Updates download in the
+                                background. Restart to apply. No website redownload.
                               </p>
                               <p class="esi-settings-gen-row-desc" id="desktopUpdateStatusLine" style="margin-top: 8px">
                                 Checking for updates…
