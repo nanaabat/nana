@@ -2212,7 +2212,7 @@ function readDesktopPreferencesPayload() {
   return {
     share_data: shareData,
     sync_layouts: readGen("desktopSettingsSyncLayoutsToggle", LS_GEN_SYNC_LAYOUTS, true),
-    status_bar: readGen("desktopSettingsStatusBarToggle", LS_GEN_STATUS_BAR, true),
+    status_bar: readGen("desktopSettingsStatusBarToggle", LS_GEN_STATUS_BAR, false),
     auto_hide_editor: readGen("desktopSettingsAutoHideEditorToggle", LS_GEN_AUTO_HIDE_EDITOR, false),
     system_notifications: readGen("desktopSettingsSysNotifToggle", LS_GEN_SYS_NOTIF, true),
     tray_icon: readGen("desktopSettingsTrayToggle", LS_GEN_TRAY, true),
@@ -2250,6 +2250,7 @@ function applyDesktopPreferencesFromServer(prefs) {
   }
   applyBool("sync_layouts", LS_GEN_SYNC_LAYOUTS, "desktopSettingsSyncLayoutsToggle");
   applyBool("status_bar", LS_GEN_STATUS_BAR, "desktopSettingsStatusBarToggle");
+  syncDeskBottomChrome();
   applyBool("auto_hide_editor", LS_GEN_AUTO_HIDE_EDITOR, "desktopSettingsAutoHideEditorToggle");
   applyBool("system_notifications", LS_GEN_SYS_NOTIF, "desktopSettingsSysNotifToggle");
   applyBool("tray_icon", LS_GEN_TRAY, "desktopSettingsTrayToggle");
@@ -4127,9 +4128,24 @@ function handleTitlebarTeamChat() {
   );
 }
 
+function syncDeskBottomChrome() {
+  const railOpen = Boolean(elAccountSidebar?.classList.contains("open"));
+  document.body.classList.toggle("account-rail-open", railOpen);
+  let statusOn = true;
+  try {
+    const raw = localStorage.getItem(LS_GEN_STATUS_BAR);
+    if (raw === "0" || raw === "false") statusOn = false;
+    if (raw === null || raw === "") statusOn = false;
+  } catch {
+    statusOn = false;
+  }
+  document.body.classList.toggle("desk-statusbar-off", !statusOn || railOpen);
+}
+
 function setAccountSidebar(open) {
   elAccountSidebar.classList.toggle("open", open);
   elContentZone?.classList.toggle("account-open", open);
+  syncDeskBottomChrome();
   syncBookChrome();
 }
 
@@ -14461,6 +14477,7 @@ function bindUi() {
 
   bindDesktopGenToggle("desktopSettingsSyncLayoutsToggle", LS_GEN_SYNC_LAYOUTS);
   bindDesktopGenToggle("desktopSettingsStatusBarToggle", LS_GEN_STATUS_BAR);
+  $("desktopSettingsStatusBarToggle")?.addEventListener("change", () => syncDeskBottomChrome());
   bindDesktopGenToggle("desktopSettingsAutoHideEditorToggle", LS_GEN_AUTO_HIDE_EDITOR);
   bindDesktopGenToggle("desktopSettingsSysNotifToggle", LS_GEN_SYS_NOTIF);
   bindDesktopGenToggle("desktopSettingsTrayToggle", LS_GEN_TRAY);
@@ -15335,6 +15352,7 @@ void window.esiDesktopApi
   .catch(() => null);
 renderProjectList();
 syncProjectsToolbar();
+syncDeskBottomChrome();
 void updateAccountBackendIndicator();
 updateCollabTitlebarChrome();
 loadBottomTerminalPreference();
