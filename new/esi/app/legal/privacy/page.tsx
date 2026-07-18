@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         <p>
           This Privacy Policy explains how Aba, Inc doing business as Esi (&quot;Esi&quot;, &quot;we&quot;,
           &quot;us&quot;) collects, uses, shares, and protects information when you use tryesi.com, related apps
-          (including Esi Desktop and Echo for Rhino), APIs, emails, booking, beta, careers, and sales surfaces. Read
+          (including Desk and Echo for Rhino), APIs, emails, booking, beta, careers, and sales surfaces. Read
           together with our <Link href="/legal/terms">Terms of Service</Link>. This policy describes how we handle
           information today; material changes will appear here with an updated date.
         </p>

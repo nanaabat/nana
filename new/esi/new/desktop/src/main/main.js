@@ -495,7 +495,7 @@ function createMainWindow() {
     height: 820,
     minWidth: 720,
     minHeight: 480,
-    title: "Esi Desktop",
+    title: "Desk",
     icon: loadAppIcon(),
     backgroundColor: "#0c0c0c",
     frame: false,
@@ -581,11 +581,11 @@ function createTray() {
       icon = icon.resize({ width: 16, height: 16 });
     }
     tray = new Tray(icon);
-    tray.setToolTip("Esi Desktop");
+    tray.setToolTip("Desk");
     tray.setContextMenu(
       Menu.buildFromTemplate([
         {
-          label: "Open Esi Desktop",
+          label: "Open Desk",
           click: () => {
             if (mainWindow) {
               mainWindow.show();
@@ -1253,7 +1253,7 @@ ipcMain.handle("esiDesktop.openAuthWindow", async (_event, targetUrl) => {
     height: 720,
     minWidth: 360,
     minHeight: 480,
-    title: "Esi Desktop sign-in",
+    title: "Desk sign-in",
     icon: loadAppIcon(),
     backgroundColor: "#0c0c0c",
     autoHideMenuBar: true,

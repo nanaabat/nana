@@ -1,5 +1,5 @@
 /**
- * Esi Desktop bundled Ask / help text (offline, no API).
+ * Desk bundled Ask / help text (offline, no API).
  * Keep copy in sync with `lib/composer/esi-local-ask.ts` (buildDesktopHelpReply).
  */
 (function () {
@@ -148,7 +148,7 @@
 
   function getDesktopHelpReply(input) {
     var userMessage = input.userMessage || "";
-    var projectTitle = input.projectTitle || "Esi Desktop";
+    var projectTitle = input.projectTitle || "Desk";
     var projectId = input.projectId || "local";
     var q = norm(userMessage);
 
