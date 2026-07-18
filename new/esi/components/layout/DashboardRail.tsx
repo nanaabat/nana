@@ -34,7 +34,7 @@ const GROUPS: FolderNavGroup[] = [
       {
         href: "/account/desktop",
         label: "Desktop",
-        hint: "Esi desk download",
+        hint: "Desk download",
         isActive: (p) => dashboardNavActive(p, "desktop"),
       },
     ],

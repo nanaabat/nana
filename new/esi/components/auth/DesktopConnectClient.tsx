@@ -84,7 +84,7 @@ export function DesktopConnectClient({
     }
     return (
       <p className="esi-auth__legal" style={{ marginTop: "1.25rem" }}>
-        All set! Feel free to return to Esi Desktop.
+        All set! Feel free to return to Desk.
       </p>
     );
   }
@@ -92,7 +92,7 @@ export function DesktopConnectClient({
   if (phase === "cancelled") {
     return (
       <div style={{ marginTop: "1.25rem" }}>
-        <p className="esi-auth__legal">Connection cancelled. Start again from Esi Desktop if needed.</p>
+        <p className="esi-auth__legal">Connection cancelled. Start again from Desk if needed.</p>
         <p className="esi-auth__legal">
           <Link href="/studio">Back to Studio</Link>
         </p>

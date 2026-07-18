@@ -54,7 +54,7 @@ export const DOCS_NAV: readonly DocsNavSection[] = [
   {
     label: "Desk & connectors",
     items: [
-      { type: "link", href: "/download/desktop", title: "Download Esi desk" },
+      { type: "link", href: "/download/desktop", title: "Download Desk" },
       { type: "link", href: "/echo", title: "Echo for Rhino" },
       { type: "link", href: "/studio", title: "Open Studio" },
     ],

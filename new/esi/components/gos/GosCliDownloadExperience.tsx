@@ -233,7 +233,7 @@ export function GosCliDownloadExperience({
         </a>
         . Prefer the app?{" "}
         <Link href="/download/desktop" className="underline underline-offset-2">
-          Download Esi Desktop
+          Download Desk
         </Link>
         .
       </p>

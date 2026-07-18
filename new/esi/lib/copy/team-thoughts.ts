@@ -29,7 +29,7 @@ export const TEAM_THOUGHTS: readonly TeamThoughtItem[] = [
     teaser: "Why we stopped asking studios to export twice.",
     thoughts: [
       "Design files already live on disk in Rhino, AutoCAD, Illustrator. The web shouldn't be a second home you have to maintain by hand.",
-      "We're building Esi desk so pairing a folder is the only setup step. After that, every commit is a moment on Chronicle. Disk stays canonical; the web stays current.",
+      "We're building Desk so pairing a folder is the only setup step. After that, every commit is a moment on Chronicle. Disk stays canonical; the web stays current.",
       "Studios told us the friction wasn't the timeline it was getting work into the timeline without breaking flow. That's what II.I is about.",
     ],
     building: [

@@ -4,7 +4,7 @@ import installerLicense from "@/lib/legal/installer-license.json";
 
 export const metadata: Metadata = {
   title: "License Agreement (installer) | Esi",
-  description: "License shown in the Esi Desktop Windows installer and on the web.",
+  description: "License shown in the Desk Windows installer and on the web.",
 };
 
 export default function InstallerAgreementPage() {
@@ -20,11 +20,11 @@ export default function InstallerAgreementPage() {
   return (
     <article className="esi-legal-article">
       <header className="esi-careers-role__header">
-        <p className="esi-legal-index__eyebrow">Esi Desktop · Windows</p>
+        <p className="esi-legal-index__eyebrow">Desk · Windows</p>
         <h1 className="esi-careers-role__title">License Agreement</h1>
         <p className="esi-careers-role__meta">
           Please read the following important information before continuing. This text is aligned with the license page
-          in the Esi Desktop Setup wizard (NSIS). The installer also shows which CPU architecture (x64, ia32, or arm64)
+          in the Desk Setup wizard (NSIS). The installer also shows which CPU architecture (x64, ia32, or arm64)
           the downloaded file is built for.
         </p>
       </header>
@@ -58,7 +58,7 @@ export default function InstallerAgreementPage() {
 
       <footer className="esi-careers-role__footer">
         <Link href="/download/desktop" className="esi-changelog-index__link">
-          Download Esi Desktop
+          Download Desk
         </Link>
         {" · "}
         <Link href="/legal" className="esi-changelog-index__link">

@@ -50,7 +50,7 @@ export const landing = {
   },
 
   desktop: {
-    title: "Esi Desktop",
+    title: "Desk",
     line: "Windows · same account · pair a project · commit from disk.",
   },
 

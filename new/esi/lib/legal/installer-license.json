@@ -1,12 +1,12 @@
 {
-  "productName": "Esi Desktop",
+  "productName": "Desk",
   "company": "Aba, Inc",
-  "intro": "Read this agreement before you install Esi Desktop for Windows. By continuing with Setup, you agree to these terms.",
+  "intro": "Read this agreement before you install Desk for Windows. By continuing with Setup, you agree to these terms.",
   "termsLine": "For the full Terms of Service and Privacy Policy, open your browser at the links on the Esi website (same host as your download), for example /legal/terms and /legal/privacy.",
   "sections": [
     {
       "title": "License grant",
-      "body": "Subject to this agreement, Aba, Inc grants you a limited, non-exclusive, non-transferable license to install and use the Esi Desktop application for your own use in accordance with the documentation."
+      "body": "Subject to this agreement, Aba, Inc grants you a limited, non-exclusive, non-transferable license to install and use the Desk application for your own use in accordance with the documentation."
     },
     {
       "title": "Open source and third-party software",
