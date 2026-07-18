@@ -2719,10 +2719,8 @@ function syncProjectsToolbar() {
   }
 }
 
-/** Probe API quietly; host line is hidden in the account rail (Settings shows web host). */
+/** Quiet API probe for OOO manifest; host is shown under Settings → Network / General. */
 async function updateAccountBackendIndicator() {
-  const line = $("accountConnectionLine");
-  if (line) line.hidden = true;
   const base = await getWebBase();
   if (!base) return;
   try {
@@ -2979,15 +2977,56 @@ function selectWebProject(projectId) {
   setActiveProject(projectId);
 }
 
+/** In-app confirm for TIME MACHINE / vault delete (not the Home Recent × dismiss). */
+function confirmDeleteVault(title) {
+  return new Promise((resolve) => {
+    const modal = $("modalDeleteVault");
+    const body = $("deleteVaultBody");
+    const cancel = $("btnDeleteVaultCancel");
+    const confirmBtn = $("btnDeleteVaultConfirm");
+    if (!modal || !cancel || !confirmBtn) {
+      resolve(
+        window.confirm(
+          `Delete vault “${title}” permanently?\n\nThis removes it from your Esi account (web + Desk). This cannot be undone.`
+        )
+      );
+      return;
+    }
+    if (body) {
+      body.textContent = `Delete “${title}” permanently? This removes it from your Esi account (web + Desk). This cannot be undone.`;
+    }
+    const close = (ok) => {
+      modal.classList.add("hidden");
+      cancel.removeEventListener("click", onCancel);
+      confirmBtn.removeEventListener("click", onConfirm);
+      modal.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      resolve(ok);
+    };
+    const onCancel = () => close(false);
+    const onConfirm = () => close(true);
+    const onBackdrop = (e) => {
+      if (e.target === modal) close(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") close(false);
+    };
+    cancel.addEventListener("click", onCancel);
+    confirmBtn.addEventListener("click", onConfirm);
+    modal.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onKey);
+    modal.classList.remove("hidden");
+    confirmBtn.focus();
+  });
+}
+
 /** Same DELETE /api/projects/:id as the web app. */
 async function deleteWebProject(projectId, options = {}) {
   const proj = state.projects.find((p) => p.id === projectId);
   const title = proj?.title || "this vault";
   const skipConfirm = Boolean(options && options.skipConfirm);
   if (!skipConfirm) {
-    const ok = window.confirm(
-      `Delete vault “${title}” permanently?\n\nThis removes it from your Esi account (web + Desk). This cannot be undone.`
-    );
+    const ok = await confirmDeleteVault(title);
     if (!ok) return;
   }
   const deletingLastProject = state.projects.filter((p) => p.id !== projectId).length === 0;
@@ -6916,6 +6955,15 @@ async function hydrateDesktopSettingsDeskRows() {
   if (deskUpdateState) renderDeskUpdateUi(deskUpdateState);
 }
 
+function syncDesktopSettingsDesktopPane() {
+  const ver = $("desktopSettingsDesktopPaneVersionLine");
+  const src = $("desktopSettingsVersionLine");
+  if (ver && src) ver.textContent = src.textContent || "Desk …";
+  const trayMain = $("desktopSettingsTrayToggle");
+  const trayPane = $("desktopSettingsDesktopPaneTrayToggle");
+  if (trayPane && trayMain) trayPane.checked = Boolean(trayMain.checked);
+}
+
 async function renderDesktopSettingsView() {
   const emailEl = $("desktopSettingsUserEmail");
   if (emailEl) emailEl.textContent = state.userEmail || state.userDisplayName || "Signed-in user";
@@ -6924,6 +6972,7 @@ async function renderDesktopSettingsView() {
   renderDesktopSettingsPlanPane();
   setDesktopSettingsPane("general");
   await hydrateDesktopSettingsDeskRows();
+  syncDesktopSettingsDesktopPane();
 }
 
 function setDesktopSettingsPane(pane) {
@@ -13960,16 +14009,31 @@ function bindUi() {
       return;
     }
     setDesktopSettingsPane(pane);
+    if (pane === "desktop") syncDesktopSettingsDesktopPane();
   });
   $("desktopSettingsOpenExternalBtn")?.addEventListener("click", () => {
-    void openProjectOnWeb("/settings");
+    void openProjectOnWeb("/account/profile");
+  });
+  $("desktopSettingsOpenAccountDesktopBtn")?.addEventListener("click", () => {
+    void openProjectOnWeb("/account/desktop");
+  });
+  $("desktopSettingsDesktopPaneCheckUpdatesBtn")?.addEventListener("click", () => {
+    $("desktopCheckForUpdatesBtn")?.click();
+  });
+  $("desktopSettingsDesktopPaneTrayToggle")?.addEventListener("change", () => {
+    const main = $("desktopSettingsTrayToggle");
+    const pane = $("desktopSettingsDesktopPaneTrayToggle");
+    if (main && pane) {
+      main.checked = Boolean(pane.checked);
+      main.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   });
   $("desktopSettingsPlanManageBtn")?.addEventListener("click", () => {
-    void openProjectOnWeb("/settings");
+    void openProjectOnWeb("/account/plan");
   });
   $("desktopSettingsPlanUpgradeBtn")?.addEventListener("click", () => {
     const action = $("desktopSettingsPlanUpgradeBtn")?.dataset?.planAction || "upgrade";
-    void openProjectOnWeb(action === "upgrade" ? "/pricing" : "/settings");
+    void openProjectOnWeb(action === "upgrade" ? "/pricing" : "/account/plan");
   });
   $("desktopSettingsAboutBtn")?.addEventListener("click", () => {
     void showAboutDesktop();
