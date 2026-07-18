@@ -2143,9 +2143,9 @@ async function refreshWebProfile() {
               storage_limit_bytes: Number(body.usage.storage_limit_bytes || 0),
             }
           : null;
-      // Matches web resolvePlanForUser: free | plus | pro | beta (staff/admin + paid beta).
+      // Matches web resolvePlanForUser: free | plus | pro | beta | staff.
       const rawPlan = String(body.plan || "free").trim().toLowerCase();
-      state.plan = ["free", "plus", "pro", "beta"].includes(rawPlan) ? rawPlan : "free";
+      state.plan = ["free", "plus", "pro", "beta", "staff"].includes(rawPlan) ? rawPlan : "free";
       if (body.ooo_entitlements && Array.isArray(body.ooo_entitlements.modules)) {
         state.oooEntitlements = body.ooo_entitlements;
       } else {
@@ -6520,31 +6520,34 @@ const CENTER_STAGE_TAB_ICONS = {
   marketplace: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 5.5h2l1-2h5l1 2h2.5a1 1 0 011 1v7.5a1 1 0 01-1 1h-11a1 1 0 01-1-1V6.5a1 1 0 011-1z"/><path d="M2.5 7.5h11" opacity="0.5"/></svg>`,
 };
 
-/** Align with new/esi/lib/constants/plans.ts (Free / Plus / Pro / beta staff). */
+/** Align with new/esi/lib/constants/plans.ts (Free / Plus / Pro / Beta 200 / Staff unlimited). */
 const ESI_PLAN_LABELS = {
   free: "Free",
   plus: "Plus",
   pro: "Pro",
-  beta: "Staff",
+  beta: "Beta",
+  staff: "Staff",
 };
 const ESI_PLAN_PRICES = {
   free: "$0",
   plus: "$33.33",
   pro: "$111.11",
-  beta: "Included",
+  beta: "$111.11",
+  staff: "Included",
 };
 const ESI_PLAN_ORDER = ["free", "plus", "pro"];
 
 function normalizeDesktopPlan(raw) {
   const t = String(raw || "free").trim().toLowerCase();
-  if (t === "beta" || t === "staff" || t === "admin") return "beta";
+  if (t === "staff" || t === "admin") return "staff";
+  if (t === "beta") return "beta";
   if (t === "plus") return "plus";
   if (t === "pro") return "pro";
   return "free";
 }
 
 function isDesktopStaffPlan(plan) {
-  return normalizeDesktopPlan(plan) === "beta";
+  return normalizeDesktopPlan(plan) === "staff";
 }
 
 function formatBytesShort(n) {
@@ -6580,9 +6583,9 @@ function desktopUpgradeOffer(plan) {
   if (isDesktopStaffPlan(p)) {
     return {
       kicker: "All plans open",
-      name: "Free · Plus · Pro",
+      name: "Free · Plus · Pro · Beta",
       price: "",
-      desc: "Staff access: every paid tier is unlocked on this account. Manage billing on the web if needed.",
+      desc: "Staff / admin: unlimited vaults. Every paid tier is unlocked on this account.",
       cta: "Open billing",
       staff: true,
     };
@@ -6607,6 +6610,16 @@ function desktopUpgradeOffer(plan) {
       staff: false,
     };
   }
+  if (p === "beta") {
+    return {
+      kicker: "Beta / GOS",
+      name: "Beta",
+      price: `${ESI_PLAN_PRICES.beta}/mo`,
+      desc: "Up to 200 vaults on Beta. Staff / admin accounts have no vault limit.",
+      cta: "Manage",
+      staff: false,
+    };
+  }
   return {
     kicker: "Current ceiling",
     name: "Pro",
@@ -6624,8 +6637,8 @@ function desktopPlanPriceLine(plan) {
   return `${price}/mo`;
 }
 
-/** Matches web vaultPlanLimitHint / planLimits (Free 5, Plus 3, Pro 10; Staff unlimited). */
-const DESKTOP_VAULT_CAPS = { free: 5, plus: 3, pro: 10 };
+/** Matches web vaultPlanLimitHint / planLimits (Free 5, Plus 3, Pro 10, Beta 200; Staff unlimited). */
+const DESKTOP_VAULT_CAPS = { free: 5, plus: 3, pro: 10, beta: 200 };
 
 function desktopVaultPlanLimitHint(plan) {
   const p = normalizeDesktopPlan(plan);
@@ -6675,14 +6688,14 @@ function renderDesktopSettingsPlanPane() {
   if (generalPlan) {
     generalPlan.textContent = state.token
       ? staff
-        ? `${label} · all tiers open (Free, Plus, Pro)`
+        ? `${label} · unlimited vaults · all tiers open`
         : `${label} · ${priceLine}`
       : "Sign in to load your plan from the web.";
   }
   if (catalogEl) {
     catalogEl.textContent = staff
-      ? "Catalog: Free ($0) · Plus ($33.33/mo) · Pro ($111.11/mo). Staff unlocks all."
-      : "Catalog: Free ($0) · Plus ($33.33/mo) · Pro ($111.11/mo).";
+      ? "Catalog: Free ($0) · Plus ($33.33/mo) · Pro ($111.11/mo) · Beta (200 vaults). Staff: unlimited vaults."
+      : "Catalog: Free ($0) · Plus ($33.33/mo) · Pro ($111.11/mo) · Beta (200 vaults).";
   }
   if (!state.token) {
     if (nameEl) nameEl.textContent = "Free";

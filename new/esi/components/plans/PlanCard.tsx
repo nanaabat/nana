@@ -14,7 +14,8 @@ const PLAN_TAGLINES: Record<PlanSlug, string> = {
   free: "Get started · One project",
   plus: "Growth · Students · Small teams",
   pro: "Studios · Power users",
-  beta: "Beta engineers · Echo for Rhino",
+  beta: "Beta / GOS · up to 200 vaults",
+  staff: "Admin · unlimited vaults",
 };
 
 export function PlanCard({
@@ -26,7 +27,10 @@ export function PlanCard({
   const price = planPrices[slug];
   const label = planLabels[slug];
   const tagline = PLAN_TAGLINES[slug];
-  const limitsLine = `${limits.projects} project${limits.projects !== 1 ? "s" : ""} · ${limits.statesPerProject} states · ${limits.maxFileSizeBytes / (1024 * 1024)}MB`;
+  const limitsLine =
+    slug === "staff"
+      ? `Unlimited vaults · ${limits.statesPerProject} states · ${limits.maxFileSizeBytes / (1024 * 1024)}MB`
+      : `${limits.projects} project${limits.projects !== 1 ? "s" : ""} · ${limits.statesPerProject} states · ${limits.maxFileSizeBytes / (1024 * 1024)}MB`;
 
   return (
     <Card className="esi-plan-card flex flex-col gap-3">
@@ -36,7 +40,9 @@ export function PlanCard({
         </h3>
         <p className="esi-plan-card__price text-lg font-medium text-[var(--esi-text)]">
           {price}
-          {slug !== "free" && <span className="text-sm text-[var(--esi-text-muted)]">/mo</span>}
+          {slug !== "free" && slug !== "staff" && (
+            <span className="text-sm text-[var(--esi-text-muted)]">/mo</span>
+          )}
         </p>
       </div>
       <p className="esi-plan-card__tagline text-sm text-[var(--esi-text-muted)]">
