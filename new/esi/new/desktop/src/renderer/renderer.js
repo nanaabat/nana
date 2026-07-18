@@ -4142,9 +4142,20 @@ function syncDeskBottomChrome() {
   document.body.classList.toggle("desk-statusbar-off", !statusOn || railOpen);
 }
 
+function syncAccountSidebarButtonChrome(open) {
+  const btn = $("btnAccountSidebar");
+  if (!btn) return;
+  const isOpen = Boolean(open);
+  btn.classList.toggle("active", isOpen);
+  btn.setAttribute("aria-pressed", isOpen ? "true" : "false");
+  btn.setAttribute("aria-label", isOpen ? "Close vault board" : "Open vault board");
+  btn.title = isOpen ? "Close vault board" : "Open vault board";
+}
+
 function setAccountSidebar(open) {
   elAccountSidebar.classList.toggle("open", open);
   elContentZone?.classList.toggle("account-open", open);
+  syncAccountSidebarButtonChrome(open);
   syncDeskBottomChrome();
   syncBookChrome();
 }
@@ -14998,7 +15009,10 @@ function bindUi() {
     });
   });
 
-  $("btnAccountSidebar").addEventListener("click", () => setAccountSidebar(true));
+  $("btnAccountSidebar").addEventListener("click", () => {
+    const isOpen = elAccountSidebar?.classList.contains("open");
+    setAccountSidebar(!isOpen);
+  });
   $("btnCloseAccountSidebar").addEventListener("click", () => setAccountSidebar(false));
 
   initAppMenus();

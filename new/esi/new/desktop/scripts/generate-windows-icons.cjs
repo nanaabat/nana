@@ -57,7 +57,13 @@ async function loadSource() {
     }
     console.log("[generate-windows-icons] Using", label);
     return {
-      image: sharp(file).resize(512, 512, { fit: "cover" }),
+      // Contain + transparent pad keeps the isometric E without a solid plate.
+      image: sharp(file)
+        .ensureAlpha()
+        .resize(512, 512, {
+          fit: "contain",
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        }),
       rewriteSource,
     };
   }
@@ -65,7 +71,12 @@ async function loadSource() {
   if (fs.existsSync(SVG)) {
     console.log("[generate-windows-icons] Using build/icon.svg");
     return {
-      image: sharp(fs.readFileSync(SVG)),
+      image: sharp(fs.readFileSync(SVG))
+        .ensureAlpha()
+        .resize(512, 512, {
+          fit: "contain",
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        }),
       rewriteSource: true,
     };
   }
