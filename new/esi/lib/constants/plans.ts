@@ -1,6 +1,7 @@
 /**
  * Plan limits. Single source of truth for API and UI.
  * See product spec: Free, Plus ($33.33), Pro ($111.11).
+ * Beta / GOS: 200 vaults. Staff / admin: unlimited.
  * Mist collaborator caps: new/esi/docs/mist-beta-entitlements.md
  */
 
@@ -34,9 +35,16 @@ export const planLimits: Record<
     maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
     maxCollaborators: 5,
   },
-  /** Paid beta: invite up to 5 teammates per vault (Mist ADR-013). */
+  /** Paid beta / GOS: 200 vaults (Mist ADR-013 collaborators still apply). */
   beta: {
-    projects: 1000,
+    projects: 200,
+    statesPerProject: 1000,
+    maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
+    maxCollaborators: 5,
+  },
+  /** Admin / staff: no vault cap (enforced via isUnlimitedPlan). */
+  staff: {
+    projects: Number.MAX_SAFE_INTEGER,
     statesPerProject: 1000,
     maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
     maxCollaborators: 5,
@@ -51,19 +59,20 @@ export const planPrices: Record<PlanSlug, string> = {
   plus: "$33.33",
   pro: "$111.11",
   beta: "$111.11",
+  staff: "Included",
 };
 
 export const planLabels: Record<PlanSlug, string> = {
   free: "Free",
   plus: "Plus",
   pro: "Pro",
-  /** API slug for staff/admin and paid beta entitlements. */
-  beta: "Pro · Beta",
+  beta: "Beta",
+  staff: "Staff",
 };
 
 /** Short create-vault hint for the account's effective plan. */
 export function vaultPlanLimitHint(plan: PlanSlug): string {
-  if (plan === "beta") {
+  if (plan === "staff") {
     return "Staff / admin: no vault limit on this account.";
   }
   const n = planLimits[plan].projects;
@@ -76,4 +85,5 @@ export const planStorageBytes: Record<PlanSlug, number> = {
   plus: 100 * 1024 * 1024 * 1024, // 100 GB
   pro: 1024 * 1024 * 1024 * 1024, // 1 TB
   beta: 1024 * 1024 * 1024 * 1024, // 1 TB
+  staff: 1024 * 1024 * 1024 * 1024, // 1 TB (storage still metered; vault count unlimited)
 };
