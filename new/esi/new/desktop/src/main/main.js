@@ -14,6 +14,7 @@ const {
   nativeImage,
   screen,
   session,
+  Notification,
 } = require("electron");
 const { autoUpdater } = require("electron-updater");
 
@@ -842,14 +843,32 @@ async function setupAutoUpdates() {
       percent: 100,
       error: null,
     });
+    try {
+      if (Notification.isSupported()) {
+        const n = new Notification({
+          title: "Desk update ready",
+          body: `Desk ${version || "update"} is ready. Restart to apply (no reinstall).`,
+        });
+        n.on("click", () => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            if (mainWindow.isMinimized()) mainWindow.restore();
+            mainWindow.focus();
+          }
+        });
+        n.show();
+      }
+    } catch (e) {
+      mainWarn("[autoUpdater] notification failed:", e?.message ?? e);
+    }
   });
 
   await runDeskUpdateCheck({ silent: true });
 
   if (deskUpdateCheckTimer) clearInterval(deskUpdateCheckTimer);
+  // Frequent while shipping: also re-check when the window gains focus (renderer).
   deskUpdateCheckTimer = setInterval(() => {
     void runDeskUpdateCheck({ silent: true });
-  }, 4 * 60 * 60 * 1000);
+  }, 45 * 60 * 1000);
 }
 
 // Windows taskbar / jumplist: without this, Explorer often shows the Electron atom after a while.
