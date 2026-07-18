@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "ignoreCommand": "echo 'Skip legacy root Vercel project (nana). ESI ships via esi-test / esi-main only.' && exit 0"
+}
