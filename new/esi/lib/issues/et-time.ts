@@ -87,3 +87,24 @@ export function etDayBoundsIso(dateStr: string): { start: string; end: string } 
   const end = new Date(t + 24 * 60 * 60 * 1000);
   return { start: start.toISOString(), end: end.toISOString() };
 }
+
+/** Instant for a civil America/New_York date + clock time. */
+export function etLocalDateTimeToUtc(
+  dateStr: string,
+  hour: number,
+  minute = 0,
+): Date {
+  const { start, end } = etDayBoundsIso(dateStr);
+  let t = new Date(start).getTime();
+  const endMs = new Date(end).getTime();
+  for (; t < endMs; t += 60 * 1000) {
+    const p = etParts(new Date(t));
+    if (p.dateStr === dateStr && p.hour === hour && p.minute === minute) {
+      return new Date(t);
+    }
+  }
+  // Summer-biased fallback if the minute walk misses (should be rare).
+  return new Date(
+    `${dateStr}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00-04:00`,
+  );
+}

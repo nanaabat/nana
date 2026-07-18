@@ -278,6 +278,33 @@ export async function markTestStationDone(input: {
   return { marked };
 }
 
+export async function markAboutToStartSent(input: {
+  email: string;
+  etDate: string;
+  hour: number;
+  betaRequestId?: string | null;
+}): Promise<void> {
+  const admin = createSupabaseServiceRoleClient();
+  if (!admin) return;
+  const now = new Date().toISOString();
+  await ensureTestStationMark({
+    email: input.email,
+    etDate: input.etDate,
+    hour: input.hour,
+    betaRequestId: input.betaRequestId,
+  });
+  const { error } = await admin
+    .from("beta_test_session_marks")
+    .update({ about_to_start_sent_at: now })
+    .eq("email", input.email.trim().toLowerCase())
+    .eq("et_date", input.etDate)
+    .eq("hour", input.hour)
+    .is("about_to_start_sent_at", null);
+  if (error && !/about_to_start_sent_at/i.test(error.message)) {
+    console.error("[test-station] mark about-to-start", error.message);
+  }
+}
+
 export async function markPreTestSent(input: {
   email: string;
   etDate: string;

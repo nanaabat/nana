@@ -38,7 +38,7 @@ export function testStationStatusClass(
 
 /**
  * Derive ops status for one testing-station hour block.
- * Pretest cron fires at 8 AM ET; overdue after that on the session day.
+ * Pretest cron fires from 7 AM ET; overdue from 8 AM ET on the session day.
  */
 export function deriveTestStationSessionStatus(input: {
   startsAt: string | Date;
