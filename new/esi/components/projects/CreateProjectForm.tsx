@@ -10,7 +10,8 @@ import {
   DESIGN_TEMPLATES,
   DESCRIPTION_MAX_WORDS,
 } from "@/lib/constants/project-create";
-import { planLimits } from "@/lib/constants/plans";
+import { vaultPlanLimitHint } from "@/lib/constants/plans";
+import type { PlanSlug } from "@/types/user";
 import { slugify } from "@/lib/utils/slug";
 import { countWords } from "@/lib/utils/text";
 import { isDatabaseSetupErrorMessage } from "@/lib/utils/db-setup";
@@ -27,6 +28,7 @@ export function CreateProjectForm() {
   const router = useRouter();
   const [ownerHandle, setOwnerHandle] = useState("…");
   const [meLoading, setMeLoading] = useState(true);
+  const [plan, setPlan] = useState<PlanSlug>("free");
 
   const [title, setTitle] = useState("");
   const [slugCustom, setSlugCustom] = useState("");
@@ -79,7 +81,12 @@ export function CreateProjectForm() {
     fetch("/api/me", { credentials: "include" })
       .then((res) => res.json())
       .then((data) => {
-        if (!cancelled && data.ownerHandle) setOwnerHandle(data.ownerHandle);
+        if (cancelled) return;
+        if (data.ownerHandle) setOwnerHandle(data.ownerHandle);
+        const raw = String(data.plan || "free").trim().toLowerCase();
+        if (raw === "plus" || raw === "pro" || raw === "beta" || raw === "free") {
+          setPlan(raw);
+        }
       })
       .finally(() => {
         if (!cancelled) setMeLoading(false);
@@ -377,7 +384,7 @@ export function CreateProjectForm() {
           </div>
 
             <p className="text-xs text-[var(--esi-text-muted)]">
-            Free plan: up to {planLimits.free.projects} vaults.
+            {meLoading ? "Loading plan…" : vaultPlanLimitHint(plan)}
           </p>
         </div>
       </section>

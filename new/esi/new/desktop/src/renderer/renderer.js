@@ -2484,6 +2484,9 @@ async function apiJson(path, init = {}) {
 
 function normalizeApiErrorMessage(rawMessage, status, fallback) {
   const msg = typeof rawMessage === "string" ? rawMessage.trim() : "";
+  if (Number(status) === 401 || /^unauthorized$/i.test(msg)) {
+    return "Your session expired. Sign in again, then create the vault.";
+  }
   if (!msg) return fallback;
   // Some edge proxies return full HTML error pages in `error`.
   if (/<!doctype|<html|<head|<body/i.test(msg)) {
@@ -6621,6 +6624,27 @@ function desktopPlanPriceLine(plan) {
   return `${price}/mo`;
 }
 
+/** Matches web vaultPlanLimitHint / planLimits (Free 5, Plus 3, Pro 10; Staff unlimited). */
+const DESKTOP_VAULT_CAPS = { free: 5, plus: 3, pro: 10 };
+
+function desktopVaultPlanLimitHint(plan) {
+  const p = normalizeDesktopPlan(plan);
+  if (isDesktopStaffPlan(p)) return "Staff / admin: no vault limit on this account.";
+  const n = DESKTOP_VAULT_CAPS[p] ?? DESKTOP_VAULT_CAPS.free;
+  const label = ESI_PLAN_LABELS[p] || "Free";
+  return `${label} plan: up to ${n} vaults.`;
+}
+
+function syncCreateProjectPlanHint() {
+  const el = $("createProjectPlanHint");
+  if (!el) return;
+  if (!state.token) {
+    el.textContent = "Sign in to see your plan limits.";
+    return;
+  }
+  el.textContent = desktopVaultPlanLimitHint(state.plan);
+}
+
 function renderDesktopSettingsPlanPane() {
   const plan = state.token ? normalizeDesktopPlan(state.plan) : "free";
   const label = ESI_PLAN_LABELS[plan] || "Free";
@@ -9158,6 +9182,8 @@ function openCreateProjectModal() {
   if (license) license.value = "none";
   updateCreateProjectVisButtons();
   updateCreateProjectFormState();
+  syncCreateProjectPlanHint();
+  void refreshWebProfile().then(() => syncCreateProjectPlanHint()).catch(() => syncCreateProjectPlanHint());
   const prefQuick = $("createVaultShowQuickSetup");
   if (prefQuick) prefQuick.checked = true;
   ensureCreateTabVisible(true);
