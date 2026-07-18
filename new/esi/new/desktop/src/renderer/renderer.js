@@ -11975,7 +11975,12 @@ async function showAboutDesktop() {
 
 /** @type {{ status?: string, version?: string|null, currentVersion?: string|null, percent?: number|null, error?: string|null, packaged?: boolean }|null} */
 let deskUpdateState = null;
-let deskUpdateBannerDismissedFor = null;
+/** Version key for which the big modal was snoozed ("Later"). Toast still shows. */
+let deskUpdateModalSnoozedFor = null;
+/** Version key for which toast was dismissed entirely until next version. */
+let deskUpdateToastDismissedFor = null;
+let deskUpdateFocusCheckAt = 0;
+let deskUpdateModalShownFor = null;
 
 function deskUpdateLabel(state) {
   const s = state || {};
@@ -11992,6 +11997,10 @@ function deskUpdateLabel(state) {
   return s.currentVersion ? `Desk ${s.currentVersion}` : "Desk updates";
 }
 
+function deskUpdateVersionKey(s) {
+  return String((s && (s.version || s.status)) || "update");
+}
+
 function renderDeskUpdateUi(state) {
   deskUpdateState = state && typeof state === "object" ? state : null;
   const s = deskUpdateState || {};
@@ -12003,14 +12012,20 @@ function renderDeskUpdateUi(state) {
   const statusBtn = $("deskUpdateStatusBtn");
   const settingsLine = $("desktopUpdateStatusLine");
   const settingsRestart = $("desktopRestartToUpdateBtn");
+  const modal = $("deskUpdateModal");
+  const modalTitle = $("deskUpdateModalTitle");
+  const modalBody = $("deskUpdateModalBody");
+  const toast = $("deskUpdateToast");
+  const toastText = $("deskUpdateToastText");
 
   const ready = s.status === "ready";
   const downloading = s.status === "downloading" || s.status === "available";
-  // Show banner for download + ready so designers see updates without reinstalling.
-  const showBanner =
-    (ready || downloading) &&
-    deskUpdateBannerDismissedFor !== String(s.version || s.status || "update");
+  const vKey = deskUpdateVersionKey(s);
+  const modalSnoozed = deskUpdateModalSnoozedFor === vKey;
+  const toastDismissed = deskUpdateToastDismissedFor === vKey;
 
+  // Top strip: downloading always; ready unless user snoozed (toast covers that).
+  const showBanner = downloading || (ready && !modalSnoozed);
   if (banner) {
     banner.hidden = !showBanner;
     banner.classList.toggle("is-visible", showBanner);
@@ -12024,15 +12039,41 @@ function renderDeskUpdateUi(state) {
   }
   if (meta) {
     meta.textContent = ready
-      ? "Restart Desk to apply. No reinstall needed."
+      ? "Restart Desk to apply. No website redownload needed."
       : downloading
-        ? "Downloading in the background. Restart when it is ready. No reinstall needed."
+        ? "Downloading in the background. You will get a popup when it is ready."
         : s.error
           ? String(s.error)
-          : "Desk checks for updates on launch. When one is ready, restart to apply (no reinstall).";
+          : "Desk checks for updates on launch and when you return to the app.";
   }
   if (restartBtn) restartBtn.style.display = ready ? "" : "none";
-  if (laterBtn) laterBtn.style.display = showBanner ? "" : "none";
+  if (laterBtn) laterBtn.style.display = ready && showBanner ? "" : "none";
+
+  // Cursor-like modal when ready (once per version until Later).
+  const showModal = ready && !modalSnoozed;
+  if (modal) {
+    modal.hidden = !showModal;
+    if (showModal && deskUpdateModalShownFor !== vKey) {
+      deskUpdateModalShownFor = vKey;
+    }
+  }
+  if (modalTitle) {
+    modalTitle.textContent = s.version ? `Desk ${s.version} is ready` : "Desk update ready";
+  }
+  if (modalBody) {
+    modalBody.textContent = s.version
+      ? `Desk ${s.version} downloaded. Restart to apply. No website redownload needed.`
+      : "A new Desk build downloaded. Restart to apply. No website redownload needed.";
+  }
+
+  // Persistent toast after Later (until Restart or dismiss for this version).
+  const showToast = ready && modalSnoozed && !toastDismissed;
+  if (toast) toast.hidden = !showToast;
+  if (toastText) {
+    toastText.innerHTML = s.version
+      ? `<strong>Desk ${escapeHtml(s.version)} ready</strong> Restart to apply.`
+      : `<strong>Update ready</strong> Restart Desk to apply.`;
+  }
 
   if (statusBtn) {
     const showStatus = ready || downloading;
@@ -12048,7 +12089,7 @@ function renderDeskUpdateUi(state) {
 
   if (settingsLine) {
     if (s.status === "ready") {
-      settingsLine.textContent = `Update ${s.version || ""} downloaded. Restart Desk to apply.`;
+      settingsLine.textContent = `Update ${s.version || ""} downloaded. Restart Desk to apply (no redownload).`;
     } else if (s.status === "downloading") {
       const pct = typeof s.percent === "number" ? ` (${Math.round(s.percent)}%)` : "";
       settingsLine.textContent = `Downloading ${s.version || "update"}${pct}…`;
@@ -12060,13 +12101,35 @@ function renderDeskUpdateUi(state) {
       settingsLine.textContent = `Update check failed: ${s.error || "unknown error"}`;
     } else {
       settingsLine.textContent = s.currentVersion
-        ? `You are on Desk ${s.currentVersion}. Updates download automatically; restart to apply.`
-        : "Updates download automatically; restart to apply.";
+        ? `You are on Desk ${s.currentVersion}. Checks on launch, focus, and every 45 minutes.`
+        : "Checks on launch, focus, and every 45 minutes. Restart when ready.";
     }
   }
   if (settingsRestart) {
     settingsRestart.classList.toggle("hidden", !ready);
+    settingsRestart.classList.toggle("esi-settings-gen-btn--primary", ready);
   }
+}
+
+function snoozeDeskUpdateModal() {
+  const s = deskUpdateState || {};
+  deskUpdateModalSnoozedFor = deskUpdateVersionKey(s);
+  deskUpdateToastDismissedFor = null;
+  renderDeskUpdateUi(deskUpdateState);
+}
+
+function dismissDeskUpdateToast() {
+  const s = deskUpdateState || {};
+  deskUpdateToastDismissedFor = deskUpdateVersionKey(s);
+  renderDeskUpdateUi(deskUpdateState);
+}
+
+function requestDeskUpdateCheckOnFocus() {
+  const now = Date.now();
+  if (now - deskUpdateFocusCheckAt < 10 * 60 * 1000) return;
+  if (typeof window.esiDesktopApi?.checkForUpdates !== "function") return;
+  deskUpdateFocusCheckAt = now;
+  void window.esiDesktopApi.checkForUpdates();
 }
 
 async function installDeskUpdateAndRestart() {
@@ -12086,19 +12149,26 @@ async function installDeskUpdateAndRestart() {
 
 function bindDeskUpdateUi() {
   $("deskUpdateBannerRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
-  $("deskUpdateBannerLater")?.addEventListener("click", () => {
-    deskUpdateBannerDismissedFor = String(deskUpdateState?.version || "ready");
-    renderDeskUpdateUi(deskUpdateState);
+  $("deskUpdateBannerLater")?.addEventListener("click", () => snoozeDeskUpdateModal());
+  $("deskUpdateModalRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
+  $("deskUpdateModalLater")?.addEventListener("click", () => snoozeDeskUpdateModal());
+  $("deskUpdateToastRestart")?.addEventListener("click", () => void installDeskUpdateAndRestart());
+  $("deskUpdateToastDismiss")?.addEventListener("click", () => dismissDeskUpdateToast());
+  $("deskUpdateModal")?.addEventListener("click", (e) => {
+    if (e.target === $("deskUpdateModal")) snoozeDeskUpdateModal();
   });
   $("deskUpdateStatusBtn")?.addEventListener("click", () => {
     if (deskUpdateState?.status === "ready") {
       void installDeskUpdateAndRestart();
       return;
     }
-    deskUpdateBannerDismissedFor = null;
+    deskUpdateModalSnoozedFor = null;
+    deskUpdateToastDismissedFor = null;
     renderDeskUpdateUi(deskUpdateState);
   });
   $("desktopCheckForUpdatesBtn")?.addEventListener("click", () => {
+    deskUpdateModalSnoozedFor = null;
+    deskUpdateToastDismissedFor = null;
     void runDesktopVersionCheck({ triggerUpdater: false }).then((r) => {
       if (typeof window.esiDesktopApi?.checkForUpdates !== "function") {
         window.alert(
@@ -12122,6 +12192,11 @@ function bindDeskUpdateUi() {
     });
   });
   $("desktopRestartToUpdateBtn")?.addEventListener("click", () => void installDeskUpdateAndRestart());
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") requestDeskUpdateCheckOnFocus();
+  });
+  window.addEventListener("focus", () => requestDeskUpdateCheckOnFocus());
 
   if (typeof window.esiDesktopApi?.onUpdateStatus === "function") {
     window.esiDesktopApi.onUpdateStatus((payload) => renderDeskUpdateUi(payload));
