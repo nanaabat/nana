@@ -24,14 +24,14 @@ export const ESI_CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-06-14",
     dateLabel: "Jun 14, 2026",
     title: "Pair once. Commit from disk.",
-    teaser: "Esi desk watches your folder one commit updates Chronicle on the web.",
+    teaser: "Desk watches your folder one commit updates Chronicle on the web.",
     whatItIs:
-      "Your project lives on disk where you already work. Esi desk pairs that folder once; every commit becomes a moment on your timeline. No export dance, no duplicate files.",
+      "Your project lives on disk where you already work. Desk pairs that folder once; every commit becomes a moment on your timeline. No export dance, no duplicate files.",
     howToUse: [
-      "Download Esi desk and sign in with the same account as the web.",
+      "Download Desk and sign in with the same account as the web.",
       "Pair a project folder pick the vault root on disk.",
       "Save in Rhino, AutoCAD, Illustrator, or any tracked file.",
-      "Write a commit message in Esi desk and hit Commit & sync.",
+      "Write a commit message in Desk and hit Commit & sync.",
       "Open Chronicle on the web the new version is already there.",
     ],
   },
@@ -45,7 +45,7 @@ export const ESI_CHANGELOG: readonly ChangelogEntry[] = [
     whatItIs:
       "The Chronicle is your project's time machine. Every save sits on one line. Scrub backward to any checkpoint; geometry, materials, and intent stay intact.",
     howToUse: [
-      "Open a vault on the web or from Esi desk.",
+      "Open a vault on the web or from Desk.",
       "Find the timeline spindle at the top of Chronicle.",
       "Drag left to rewind watch versions light up as you pass them.",
       "Release on any node to land on that moment.",

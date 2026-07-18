@@ -78,8 +78,8 @@ export async function GET(request: Request) {
 <meta http-equiv="refresh" content="0;url=esi://auth/complete"/>
 </head><body style="font-family:system-ui,sans-serif;background:#111;color:#eee;padding:2rem;max-width:28rem;margin:2rem auto;">
 <h2 style="margin:0 0 0.5rem;">All set!</h2>
-<p style="color:#aaa;line-height:1.5;margin:0 0 1rem;">Feel free to return to <strong>Esi Desktop</strong>.</p>
-<p style="margin:0 0 1rem;"><a href="esi://auth/complete" style="color:#fff;">Open Esi Desktop</a></p>
+<p style="color:#aaa;line-height:1.5;margin:0 0 1rem;">Feel free to return to <strong>Desk</strong>.</p>
+<p style="margin:0 0 1rem;"><a href="esi://auth/complete" style="color:#fff;">Open Desk</a></p>
 <p style="font-size:12px;color:#666;margin:0;">${origin}</p>
 <script>try{location.href="esi://auth/complete"}catch(e){};setTimeout(function(){try{window.close()}catch(e){}},1200);</script>
 </body></html>`,

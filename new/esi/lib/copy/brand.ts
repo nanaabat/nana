@@ -11,5 +11,5 @@ export const ESI_TAGLINE = {
   heading: "Your time machine",
 } as const;
 
-/** Local desktop app never "Esi Desktop" in marketing UI */
-export const ESI_DESK = "Esi desk";
+/** Local desktop app product name in UI (never "Esi Desktop" / "Esi desk") */
+export const ESI_DESK = "Desk";

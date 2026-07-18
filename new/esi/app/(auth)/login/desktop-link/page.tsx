@@ -42,7 +42,7 @@ export default async function DesktopLinkPage({ searchParams }: Props) {
         <LoginShell>
           <h1 className="esi-auth__title">Desktop link expired</h1>
           <p className="esi-auth__legal">
-            This desktop sign-in request is missing or expired. Start again from Esi Desktop.
+            This desktop sign-in request is missing or expired. Start again from Desk.
           </p>
           <p className="esi-auth__legal">
             <Link href="/studio">Back to Studio</Link>
@@ -55,7 +55,7 @@ export default async function DesktopLinkPage({ searchParams }: Props) {
   return (
     <div className="esi-auth-page">
       <LoginShell>
-        <h1 className="esi-auth__title">Link Esi Desktop?</h1>
+        <h1 className="esi-auth__title">Link Desk?</h1>
         <p className="esi-auth__legal">
           Signed in as {user.email}. Do not continue if someone else sent you this link. Confirming
           gives that Desktop app access to your Esi session.
