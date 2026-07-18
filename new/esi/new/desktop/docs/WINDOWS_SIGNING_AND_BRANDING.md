@@ -2,9 +2,9 @@
 
 ## Branded icon (not the default NSIS globe)
 
-- **Source (preferred):** `build/icon-source.png` must be a **real PNG** (magic `89 50 4E 47`). JPEG bytes renamed to `.png` produce RGB-noise icons in NSIS / UAC.
+- **Source (preferred):** `build/icon-source.png` must be a **real PNG** (magic `89 50 4E 47`). Use the transparent isometric E mark (`public/brand/esi-e-iso-transparent-light.png`), not a solid black plate. JPEG bytes renamed to `.png` produce RGB-noise icons in NSIS / UAC.
 - **Fallback:** `../../public/icon.png`, then `build/icon.svg`.
-- **Generated:** `npm run icons:win` writes `build/icon.png` and **`build/icon.ico`** (multi-size). It skips JPEG-as-PNG sources.
+- **Generated:** `npm run icons:win` writes `build/icon.png` and **`build/icon.ico`** (multi-size) with `fit: contain` and preserved alpha. It skips JPEG-as-PNG sources.
 - **`npm run build:win`** runs `icons:win` first.
 
 Commit `icon-source.png` (or `icon.svg`) **and** the generated `icon.ico` / `icon.png` so CI packages the branded icon.
