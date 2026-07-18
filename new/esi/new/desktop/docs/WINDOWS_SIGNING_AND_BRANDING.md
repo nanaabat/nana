@@ -11,6 +11,8 @@ Commit `icon-source.png` (or `icon.svg`) **and** the generated `icon.ico` / `ico
 
 Packaged apps also ship `icon.ico` / `icon.png` under `resources/` for the window + tray at runtime. `signAndEditExecutable` stays **true** so `Esi.exe` itself embeds the brand (otherwise Windows can fall back to the Electron atom on the taskbar). `app.setAppUserModelId("com.esi.desktop")` keeps the taskbar entry pinned to that exe.
 
+**OTA (`app-update.yml`):** electron-builder must have a `publish` block (derived from `ESI_WEB_BASE_URL` or `ESI_DESKTOP_RELEASE_PUBLISH_URL`) so `resources/app-update.yml` is embedded. Without it, Settings → Check for updates fails with `ENOENT … app-update.yml`. Runtime `setFeedURL` still points Desk at the active web host + arch.
+
 Installer title uses `productName: "Esi"` (not "Esi Setup"), so NSIS does not show "Esi Setup Setup".
 
 **Upgrade stuck on “cannot be closed” / “Failed to uninstall…: 2”:** `installer.nsh` force-kills `Esi.exe`, clears `UninstallString` so the broken old uninstaller is skipped, and overwrites files in place (app data kept). Immediate repair without a new build: `npm run repair:win` in `new/desktop`, then re-run the installer.

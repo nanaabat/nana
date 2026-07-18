@@ -82,7 +82,24 @@ function main() {
     }
   }
 
-  console.log(`[verify-windows-release] OK — ${version} (${nsis.length} installer(s) in dist/)`);
+  // Packaged resources must include app-update.yml or installed Desk OTA hits ENOENT.
+  const unpackedCandidates = [
+    path.join(DIST, "win-unpacked", "resources", "app-update.yml"),
+    path.join(DIST, "win-unpacked", "resources", "app-update.yaml"),
+  ];
+  const appUpdateYml = unpackedCandidates.find((p) => fs.existsSync(p));
+  if (!appUpdateYml) {
+    throw new Error(
+      "[verify-windows-release] Missing dist/win-unpacked/resources/app-update.yml — OTA will fail with ENOENT. Ensure electron-builder publish is set."
+    );
+  }
+  const ymlText = fs.readFileSync(appUpdateYml, "utf8");
+  if (!/provider:\s*generic/i.test(ymlText) || !/url:\s*https?:\/\//i.test(ymlText)) {
+    throw new Error(`[verify-windows-release] ${path.relative(ROOT, appUpdateYml)} missing provider/url`);
+  }
+  console.log(`[verify-windows-release] OK app-update.yml (${path.relative(ROOT, appUpdateYml)})`);
+
+  console.log(`[verify-windows-release] OK - ${version} (${nsis.length} installer(s) in dist/)`);
 }
 
 main();

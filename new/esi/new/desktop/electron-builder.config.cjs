@@ -1,8 +1,32 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
+const fs = require("fs");
 const path = require("path");
 
-const publishUrl = process.env.ESI_DESKTOP_RELEASE_PUBLISH_URL || null;
-/** Shown as “Verified publisher” in UAC once the installer is Authenticode-signed. */
+/**
+ * electron-updater requires resources/app-update.yml inside the installed app.
+ * That file is only generated when `publish` is set at package time.
+ * Runtime still calls setFeedURL() so Desk can follow esi-test vs tryesi + arch.
+ */
+function resolvePublishUrl() {
+  const fromEnv = process.env.ESI_DESKTOP_RELEASE_PUBLISH_URL;
+  if (fromEnv && String(fromEnv).trim()) {
+    const u = String(fromEnv).trim().replace(/\/+$/, "");
+    return u.endsWith("/") ? u : `${u}/`;
+  }
+  const webBase = String(process.env.ESI_WEB_BASE_URL || "https://tryesi.com").replace(/\/+$/, "");
+  // x64 is the default CI target; runtime setFeedURL overrides arch/host.
+  return `${webBase}/api/desktop/updates/windows/x64/`;
+}
+
+function archFolder(arch) {
+  // electron-builder Arch enum: 0=ia32, 1=x64, 2=armv7l, 3=arm64, …
+  if (arch === 0 || arch === "ia32") return "ia32";
+  if (arch === 3 || arch === "arm64") return "arm64";
+  return "x64";
+}
+
+const publishUrl = resolvePublishUrl();
+/** Shown as "Verified publisher" in UAC once the installer is Authenticode-signed. */
 const publisherFromEnv = process.env.ESI_DESKTOP_PUBLISHER_NAME;
 const publisherName =
   publisherFromEnv && String(publisherFromEnv).trim()
@@ -22,7 +46,7 @@ module.exports = {
     },
   ],
   asar: true,
-  /** Cursor-style: Windows + arch (x64 | ia32 | arm64) + version — e.g. Esi-Windows-x64-Setup-0.7.0.exe */
+  /** Cursor-style: Windows + arch (x64 | ia32 | arm64) + version, e.g. Esi-Windows-x64-Setup-0.7.0.exe */
   artifactName: "Esi-Windows-${arch}-Setup-${version}.${ext}",
   directories: {
     /** Use `ESI_ELECTRON_DIST_DIR` when building x64 + ia32 separately so outputs do not overwrite each other. */
@@ -62,14 +86,34 @@ module.exports = {
      */
     signAndEditExecutable: true,
   },
-  publish: publishUrl
-    ? [
-        {
-          provider: "generic",
-          url: publishUrl,
-        },
-      ]
-    : undefined,
+  /** Always set so electron-builder writes resources/app-update.yml (OTA requires this file). */
+  publish: [
+    {
+      provider: "generic",
+      url: publishUrl,
+    },
+  ],
+  /**
+   * Belt-and-suspenders: if publish metadata was skipped for any reason, still write
+   * app-update.yml so installed Desk does not hit ENOENT on Check for updates.
+   */
+  afterPack: async (context) => {
+    const resourcesDir = path.join(context.appOutDir, "resources");
+    const ymlPath = path.join(resourcesDir, "app-update.yml");
+    if (fs.existsSync(ymlPath)) return;
+    fs.mkdirSync(resourcesDir, { recursive: true });
+    const webBase = String(process.env.ESI_WEB_BASE_URL || "https://tryesi.com").replace(/\/+$/, "");
+    const folder = archFolder(context.arch);
+    const url = `${webBase}/api/desktop/updates/windows/${folder}/`;
+    const body = [
+      "provider: generic",
+      `url: ${url}`,
+      "updaterCacheDirName: esi-updater",
+      "",
+    ].join("\n");
+    fs.writeFileSync(ymlPath, body, "utf8");
+    console.log(`[electron-builder] wrote missing ${path.relative(context.appOutDir, ymlPath)}`);
+  },
   nsis: {
     oneClick: false,
     /** NSIS 3 treats some includes as warnings; CI fails if those become errors. */
@@ -90,4 +134,3 @@ module.exports = {
     license: path.join(__dirname, "build", "license-installer.txt"),
   },
 };
-
