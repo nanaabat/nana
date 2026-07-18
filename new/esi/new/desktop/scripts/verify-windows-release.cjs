@@ -90,7 +90,7 @@ function main() {
   const appUpdateYml = unpackedCandidates.find((p) => fs.existsSync(p));
   if (!appUpdateYml) {
     throw new Error(
-      "[verify-windows-release] Missing dist/win-unpacked/resources/app-update.yml — OTA will fail with ENOENT. Ensure electron-builder publish is set."
+      "[verify-windows-release] Missing dist/win-unpacked/resources/app-update.yml. OTA will fail with ENOENT. Ensure electron-builder publish is set."
     );
   }
   const ymlText = fs.readFileSync(appUpdateYml, "utf8");
