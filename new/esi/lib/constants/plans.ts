@@ -57,8 +57,18 @@ export const planLabels: Record<PlanSlug, string> = {
   free: "Free",
   plus: "Plus",
   pro: "Pro",
+  /** API slug for staff/admin and paid beta entitlements. */
   beta: "Pro · Beta",
 };
+
+/** Short create-vault hint for the account's effective plan. */
+export function vaultPlanLimitHint(plan: PlanSlug): string {
+  if (plan === "beta") {
+    return "Staff / admin: no vault limit on this account.";
+  }
+  const n = planLimits[plan].projects;
+  return `${planLabels[plan]} plan: up to ${n} vaults.`;
+}
 
 /** Total storage quota per account (bytes) for desktop/web usage meter. */
 export const planStorageBytes: Record<PlanSlug, number> = {
