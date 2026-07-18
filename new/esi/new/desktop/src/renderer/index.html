@@ -1067,13 +1067,13 @@
         border-right: 1px solid transparent;
       }
       .account-sidebar.open {
-        width: 300px;
+        width: 280px;
         border-right-color: var(--border);
       }
       .account-sidebar-inner {
-        width: 300px;
+        width: 280px;
         height: 100%;
-        background: var(--bg-panel);
+        background: var(--bg-app);
         display: flex;
         flex-direction: column;
         min-height: 0;
@@ -1082,18 +1082,18 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 14px 16px;
+        padding: 10px 12px;
         border-bottom: 1px solid var(--border);
-        background: rgba(0, 0, 0, 0.2);
+        background: var(--bg-app);
       }
       .account-close-btn {
-        width: 32px;
-        height: 32px;
+        width: 28px;
+        height: 28px;
         border: none;
         border-radius: var(--radius-sm);
         background: transparent;
         color: var(--muted);
-        font-size: 18px;
+        font-size: 16px;
         line-height: 1;
         cursor: pointer;
         display: flex;
@@ -1108,20 +1108,21 @@
       .account-nav-stack {
         display: flex;
         flex-direction: column;
-        gap: 2px;
-        padding: 8px 10px 4px;
+        gap: 1px;
+        padding: 6px 8px 2px;
       }
       .account-nav-btn {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         width: 100%;
-        padding: 8px 10px;
+        padding: 6px 8px;
         border: none;
-        border-radius: var(--radius-md);
+        border-radius: 6px;
         background: transparent;
         color: var(--text);
-        font-size: 13px;
+        font-size: 12px;
+        font-weight: 500;
         font-family: inherit;
         cursor: pointer;
         transition: background 0.12s ease;
@@ -1131,8 +1132,8 @@
         background: var(--bg-hover);
       }
       .account-nav-icon {
-        width: 16px;
-        height: 16px;
+        width: 14px;
+        height: 14px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1141,10 +1142,12 @@
       }
       .account-nav-icon svg {
         display: block;
+        width: 14px;
+        height: 14px;
       }
       .account-search-wrap {
         position: relative;
-        padding: 4px 12px 8px;
+        padding: 2px 8px 6px;
       }
       .account-search-wrap[hidden] {
         display: none !important;
@@ -1170,9 +1173,9 @@
         align-items: center;
         gap: 6px;
         width: 100%;
-        padding: 7px 8px;
+        padding: 5px 6px;
         border: none;
-        border-radius: var(--radius-sm);
+        border-radius: 6px;
         background: transparent;
         color: var(--text);
         font: inherit;
@@ -1205,8 +1208,9 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 500;
+        letter-spacing: -0.01em;
       }
       .tm-vault-age {
         flex-shrink: 0;
@@ -1309,12 +1313,12 @@
       }
       .account-search-input {
         width: 100%;
-        padding: 8px 12px 8px 32px;
+        padding: 6px 10px 6px 28px;
         border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
-        background: var(--bg-elevated);
+        border-radius: 6px;
+        background: var(--bg-app);
         color: var(--text);
-        font-size: 13px;
+        font-size: 12px;
         font-family: inherit;
       }
       .account-search-input::placeholder {
@@ -1374,10 +1378,11 @@
       .account-scroll {
         flex: 1;
         overflow: auto;
-        padding: 12px;
+        padding: 6px 8px 8px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
+        min-height: 0;
       }
       .btn-new-commit {
         width: 100%;
@@ -1538,10 +1543,10 @@
       }
       .tm-label {
         font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
+        font-weight: 550;
+        letter-spacing: 0.01em;
         color: var(--dim);
-        margin-bottom: 6px;
+        margin-bottom: 4px;
         text-transform: none;
       }
       .tm-list {
@@ -1628,8 +1633,8 @@
       .account-foot {
         position: relative;
         border-top: 1px solid var(--border);
-        padding: 10px 10px 12px;
-        background: rgba(0, 0, 0, 0.15);
+        padding: 8px;
+        background: var(--bg-app);
       }
       .account-rail-dock {
         position: relative;
@@ -1676,7 +1681,7 @@
         color: var(--text);
       }
       .account-rail-dock__name {
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 600;
         white-space: nowrap;
         overflow: hidden;
@@ -6413,7 +6418,19 @@
       }
 
       /* —— Info strip + status —— */
+      /* Moments strip removed: vault rail + vault hub carry that context. */
       .info-strip {
+        display: none !important;
+      }
+      /* When vault rail is open, collapse bottom chrome so the rail fills to the window edge (Cursor-like). */
+      body.account-rail-open .statusbar,
+      body.account-rail-open .info-strip {
+        display: none !important;
+      }
+      body.desk-statusbar-off .statusbar {
+        display: none !important;
+      }
+      .info-strip.is-legacy {
         height: var(--info-h);
         flex-shrink: 0;
         display: flex;
@@ -6422,7 +6439,7 @@
         font-size: 11px;
         color: var(--dim);
         border-top: 1px solid var(--border);
-        background: rgba(0, 0, 0, 0.35);
+        background: var(--bg-app);
         gap: 10px;
       }
       .info-strip .ico-clock {
@@ -6473,7 +6490,7 @@
         height: var(--statusbar-h);
         flex-shrink: 0;
         border-top: 1px solid var(--border);
-        background: #141414;
+        background: var(--bg-app);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -13147,51 +13164,33 @@
       </div>
     </aside>
 
-    <div class="info-strip">
-      <span class="ico-clock" aria-hidden="true"></span>
-      <span id="statusMoments">0 moments on Chronicle</span>
-      <span>·</span>
-      <button type="button" class="folder-hint-btn" id="statusFolderHint" title="Choose vault folder">
-        Link a folder to commit files
-      </button>
+    <!-- Hidden: moments / folder strip. Vault rail + vault hub replace this. -->
+    <div class="info-strip" hidden aria-hidden="true">
+      <span id="statusMoments" class="sr-only">0 moments on Chronicle</span>
+      <button type="button" class="folder-hint-btn sr-only" id="statusFolderHint" tabindex="-1">Choose working folder</button>
     </div>
 
-    <footer class="statusbar no-drag">
+    <!-- Slim optional footer (Settings → Status bar). Hidden while vault rail is open. -->
+    <footer class="statusbar no-drag" id="deskStatusBar">
       <div class="statusbar-left" id="statusProjectContext">
-        <svg class="folder-ico svg-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path fill="currentColor" d="M2 4a1 1 0 0 1 1-1h3.38a1 1 0 0 1 .89.55L8 5h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4z"/>
-        </svg>
-        <span class="status-muted" title="Folder you linked for commits">Folder</span>
-        <span class="status-accent" id="statusDraftLabel">No folder linked</span>
+        <span class="status-accent" id="statusVaultLabel" title="Active vault">—</span>
         <span class="status-sep">|</span>
-        <svg class="vault-ico svg-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" title="Vault">
-          <path fill="currentColor" d="M8 1.5 2 4.2v3.6c0 3.1 2 5.9 6 6.7 4-.8 6-3.6 6-6.7V4.2L8 1.5zm0 1.7 4.6 2v2.6c0 2.4-1.5 4.6-4.6 5.4-3.1-.8-4.6-3-4.6-5.4V5.2l4.6-2z"/>
-        </svg>
-        <span class="status-muted">Vault</span>
-        <span class="status-accent" id="statusVaultLabel">—</span>
+        <span class="status-accent" id="statusBranchLabel" title="Branch">main</span>
         <span class="status-sep">|</span>
-        <svg class="lane-ico svg-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" title="Lane">
-          <path fill="currentColor" d="M2 3h12v2H2V3zm0 4h8v2H2V7zm0 4h12v2H2v-2z"/>
-        </svg>
-        <span class="status-muted">Lane</span>
-        <span class="status-accent" id="statusLane">3D / CAD</span>
-        <span class="status-sep">|</span>
-        <svg class="branch-ico svg-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" title="branch_id">
-          <path fill="currentColor" d="M4 3a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm0 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zm7.5-6.5a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0zM5.5 4.2v1.1c.85.35 1.45 1.18 1.45 2.15s-.6 1.8-1.45 2.15v1.1a3.5 3.5 0 0 0 2.95-3.25h1.55a1.5 1.5 0 1 0 0-1h-1.55A3.5 3.5 0 0 0 5.5 4.2z"/>
-        </svg>
-        <span class="status-accent" id="statusBranchLabel">main</span>
+        <span class="status-muted" id="statusLane" title="Lane">3D / CAD</span>
+        <span class="sr-only" id="statusDraftLabel">No folder linked</span>
       </div>
       <div class="statusbar-mid" role="status" aria-live="polite">
-        <span id="desktopVersion" title="Desk build and web host">Desk …</span>
+        <span id="desktopVersion" title="Desk build">Desk …</span>
         <span class="status-mid-sep" aria-hidden="true">·</span>
-        <span id="desktopOooPulse" title="OOO pulse from web engine manifest">OOO …</span>
+        <span id="desktopOooPulse" title="OOO pulse">OOO …</span>
       </div>
       <div class="statusbar-right">
         <button type="button" class="statusbar-update-btn" id="deskUpdateStatusBtn" title="Desk update">
           Update
         </button>
-        <span class="status-ico-bad" title="Errors">ⓧ <span id="statusErrCount">0</span></span>
-        <span class="status-ico-bad" title="Warnings">△ <span id="statusWarnCount">0</span></span>
+        <span class="status-ico-bad" title="Errors" hidden>ⓧ <span id="statusErrCount">0</span></span>
+        <span class="status-ico-bad" title="Warnings" hidden>△ <span id="statusWarnCount">0</span></span>
         <button type="button" class="btn-ghost" id="btnSignOut">Sign out</button>
       </div>
     </footer>
