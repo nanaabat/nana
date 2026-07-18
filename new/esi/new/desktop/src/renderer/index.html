@@ -1525,6 +1525,9 @@
       .account-rail-dock__plan[hidden] {
         display: none !important;
       }
+      .account-connection-line {
+        display: none !important;
+      }
       .account-rail-dock__settings {
         display: grid;
         place-items: center;
@@ -1536,6 +1539,11 @@
         background: transparent;
         color: var(--muted);
         cursor: pointer;
+      }
+      .account-rail-dock__settings svg {
+        display: block;
+        width: 16px;
+        height: 16px;
       }
       .account-rail-dock__settings:hover {
         color: var(--text);
@@ -4206,7 +4214,8 @@
         opacity: 0.85;
         line-height: 1.2;
       }
-      .wrp-delete {
+      .wrp-delete,
+      .wrp-dismiss {
         flex-shrink: 0;
         width: 20px;
         height: 20px;
@@ -4231,6 +4240,12 @@
         color: #f87171;
         border-color: rgba(248, 113, 113, 0.35);
         background: rgba(248, 113, 113, 0.08);
+      }
+      .wrp-dismiss:hover {
+        opacity: 1;
+        color: var(--text);
+        border-color: var(--border);
+        background: var(--bg-hover);
       }
       .welcome-recent-empty {
         padding: 16px 14px;
