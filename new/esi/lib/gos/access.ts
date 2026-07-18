@@ -33,7 +33,7 @@ export async function requireGosWriteAccess(params: {
   }
 
   if (await isEmailAdmin(params.email)) {
-    return { ok: true, plan: "beta" };
+    return { ok: true, plan: "staff" };
   }
 
   // Local / Stripe-off: allow authenticated users so eng can dogfood GOS.

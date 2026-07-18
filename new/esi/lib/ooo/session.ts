@@ -187,9 +187,11 @@ export async function buildOooSessionPayload(
   // Unknown flag (migration not applied) still allows beta/pro so Core mist routes can be dogfooded.
   const mistLiveOk =
     mistLiveRing.allowed ||
-    (mistLiveRing.reason === "unknown_flag" && (plan === "beta" || plan === "pro" || isStaff));
+    (mistLiveRing.reason === "unknown_flag" &&
+      (plan === "beta" || plan === "pro" || plan === "staff" || isStaff));
   const mist = buildMistSessionInfo(plan, vaultGrants, {
-    liveEnabled: mistLiveOk && (plan === "beta" || plan === "pro" || isStaff),
+    liveEnabled:
+      mistLiveOk && (plan === "beta" || plan === "pro" || plan === "staff" || isStaff),
   });
   const traceRing =
     userId || email
@@ -197,7 +199,8 @@ export async function buildOooSessionPayload(
       : { allowed: false, reason: "anonymous", flag: null };
   const traceRingOk =
     traceRing.allowed ||
-    (traceRing.reason === "unknown_flag" && (plan === "beta" || plan === "pro" || isStaff));
+    (traceRing.reason === "unknown_flag" &&
+      (plan === "beta" || plan === "pro" || plan === "staff" || isStaff));
   const trace = buildTraceSessionInfo({
     capability: capabilities.trace_overlay,
     ringAllowed: traceRingOk,
