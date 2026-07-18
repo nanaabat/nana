@@ -92,7 +92,7 @@ Your hours (ET):
 ${windowLines}
 
 Before you start:
-1. Open Esi desktop / Rhino plugin (or your lane tools)
+1. Open Desk / Rhino plugin (or your lane tools)
 2. Join Zoom if you want live help: ${z.joinUrl}
 3. Note anything that breaks — you can report later from /report
 
@@ -120,7 +120,7 @@ Esi`);
   </ul>
   <p style="margin:0 0 8px;"><strong>Before you start</strong></p>
   <ol style="margin:0 0 16px;padding-left:18px;">
-    <li>Open Esi desktop / your Rhino (or lane) tools</li>
+    <li>Open Desk / your Rhino (or lane) tools</li>
     <li>Use Zoom if you want live help</li>
     <li>Note anything that breaks — report from your issue link when ready</li>
   </ol>

@@ -3691,12 +3691,12 @@ function updateCollabTitlebarChrome() {
     btn.classList.toggle("tb-collab-ready", ready);
   }
   if (!signedIn) {
-    btnInvite.title = `Invite collaborators sign in and use Esi Desktop ${COLLAB_MIN_VERSION}+`;
-    btnChat.title = `Team chat sign in and use Esi Desktop ${COLLAB_MIN_VERSION}+`;
+    btnInvite.title = `Invite collaborators sign in and use Desk ${COLLAB_MIN_VERSION}+`;
+    btnChat.title = `Team chat sign in and use Desk ${COLLAB_MIN_VERSION}+`;
   } else if (!versionOk) {
     const v = ver || "unknown";
-    btnInvite.title = `Invite requires Esi Desktop ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
-    btnChat.title = `Team chat requires Esi Desktop ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
+    btnInvite.title = `Invite requires Desk ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
+    btnChat.title = `Team chat requires Desk ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
   } else {
     btnInvite.title =
       "Invite collaborators not available on your current plan (manage billing on the web)";
@@ -3711,13 +3711,13 @@ function handleTitlebarInvite() {
   const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
   if (!signedIn) {
     window.alert(
-      `Sign in to invite collaborators.\n\nUse Esi Desktop ${COLLAB_MIN_VERSION} or newer.`
+      `Sign in to invite collaborators.\n\nUse Desk ${COLLAB_MIN_VERSION} or newer.`
     );
     return;
   }
   if (!versionOk) {
     window.alert(
-      `This build is ${ver || "unknown"}. Update to Esi Desktop ${COLLAB_MIN_VERSION} or newer to use collaboration invites.`
+      `This build is ${ver || "unknown"}. Update to Desk ${COLLAB_MIN_VERSION} or newer to use collaboration invites.`
     );
     return;
   }
@@ -3738,13 +3738,13 @@ function handleTitlebarTeamChat() {
   const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
   if (!signedIn) {
     window.alert(
-      `Sign in to use team chat.\n\nUse Esi Desktop ${COLLAB_MIN_VERSION} or newer.`
+      `Sign in to use team chat.\n\nUse Desk ${COLLAB_MIN_VERSION} or newer.`
     );
     return;
   }
   if (!versionOk) {
     window.alert(
-      `This build is ${ver || "unknown"}. Update to Esi Desktop ${COLLAB_MIN_VERSION} or newer for team chat.`
+      `This build is ${ver || "unknown"}. Update to Desk ${COLLAB_MIN_VERSION} or newer for team chat.`
     );
     return;
   }
@@ -11585,7 +11585,7 @@ async function showAboutDesktop() {
         ? `\n\nDownloading Desk ${deskUpdateState.version || "update"}…`
         : "";
   window.alert(
-    `Esi Desktop ${v}\n\n2D/3D time machine versioning for design.\n\nAccount and team settings live on the web app.${updateHint}`
+    `Desk ${v}\n\n2D/3D time machine versioning for design.\n\nAccount and team settings live on the web app.${updateHint}`
   );
 }
 

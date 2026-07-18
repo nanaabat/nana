@@ -138,9 +138,9 @@ export const careersRoles: CareersRole[] = [
     employmentType: "Full-time",
     locations: ["Remote"],
     mission:
-      "Designers live on disk. Esi Desk pairs a Windows desktop app with the cloud vault so every local save can land on the timeline, even offline.",
+      "Designers live on disk. Desk pairs a Windows desktop app with the cloud vault so every local save can land on the timeline, even offline.",
     aboutRole:
-      "You will build and ship Esi Desk: auto-update, vault pairing codes, commit HUD, and the bridge between linked folders and cloud timeline. This role is for someone who loves native-feeling tools and cares about Windows release quality.",
+      "You will build and ship Desk: auto-update, vault pairing codes, commit HUD, and the bridge between linked folders and cloud timeline. This role is for someone who loves native-feeling tools and cares about Windows release quality.",
     responsibilities: [
       {
         items: [

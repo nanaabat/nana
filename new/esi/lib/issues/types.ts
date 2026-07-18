@@ -91,7 +91,7 @@ export const ISSUE_PRODUCT_LABELS: Record<IssueProduct, string> = {
   chronicle: "Chronicle / Time machine",
   vault: "Vault",
   portfolio: "Portfolio / II.I",
-  desktop: "Desktop / Esi desk",
+  desktop: "Desktop / Desk",
   orwrd: "Orwrd",
   mist: "Mist",
   inum: "Inum",

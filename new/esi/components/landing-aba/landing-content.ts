@@ -56,7 +56,7 @@ export const landing = {
 
   desktop: {
     title: "On disk, on the web",
-    line: "Pair a folder once. Commit from Esi desk. Your Chronicle updates as sync completes.",
+    line: "Pair a folder once. Commit from Desk. Your Chronicle updates as sync completes.",
   },
 
   /** Three beats title + hint only */

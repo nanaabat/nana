@@ -79,7 +79,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </Suspense>
         {pendingDesktop ? (
           <p className="esi-auth__legal">
-            After you sign in, we will connect this session to Esi Desktop automatically.
+            After you sign in, we will connect this session to Desk automatically.
           </p>
         ) : null}
         <p className="esi-auth__legal">

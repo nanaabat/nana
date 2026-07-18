@@ -16,7 +16,7 @@ export function AccountDesktopPanel() {
   return (
     <div className="esi-account-settings__stack esi-account-desktop-settings">
       <div className="esi-account-settings__group">
-        <p className="esi-account-settings__group-label">Esi Desk</p>
+        <p className="esi-account-settings__group-label">{ESI_DESK}</p>
         <div className="esi-account-settings__group-card">
           <div className="esi-account-settings__row esi-account-settings__row--stack">
             <div className="esi-account-settings__row-text">
