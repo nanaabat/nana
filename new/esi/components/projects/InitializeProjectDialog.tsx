@@ -3,11 +3,13 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { vaultPlanLimitHint } from "@/lib/constants/plans";
 
 const DESCRIPTION_MAX = 350;
 
 interface InitializeProjectDialogProps {
   open: boolean;
+  /** Full plan limit line (e.g. from vaultPlanLimitHint). */
   projectLimitLabel?: string;
   /** Shown next to the project name field (e.g. "Your account" or username). */
   ownerLabel?: string;
@@ -28,7 +30,7 @@ function suggestName(): string {
 
 export function InitializeProjectDialog({
   open,
-  projectLimitLabel = "Free plan",
+  projectLimitLabel = vaultPlanLimitHint("free"),
   ownerLabel = "Your account",
   onClose,
   onCreate,
@@ -169,7 +171,7 @@ export function InitializeProjectDialog({
                 </div>
               </div>
               <p className="text-xs text-[var(--esi-text-muted)]">
-                {projectLimitLabel}: up to 5 vaults. You can upgrade later for more.
+                {projectLimitLabel}
               </p>
             </div>
           </section>
