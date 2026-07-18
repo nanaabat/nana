@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAddProject, totalProjectStorage } from "@/lib/billing/resolve-plan";
+import { canAddProject, totalProjectStorage } from "@/lib/billing/plan-gates";
 import { planLimits, planStorageBytes } from "@/lib/constants/plans";
 import type { ProjectWithMeta } from "@/types/project";
 
@@ -33,11 +33,13 @@ describe("resolve-plan limits", () => {
     expect(canAddProject("free", existing)).toBe(false);
   });
 
-  it("allows beta users up to 1000 vaults", () => {
+  it("allows beta / staff with no vault or storage cap", () => {
     const existing = Array.from({ length: 5 }, () => mockProject());
     expect(canAddProject("beta", existing)).toBe(true);
-    const atCap = Array.from({ length: planLimits.beta.projects }, () => mockProject());
-    expect(canAddProject("beta", atCap)).toBe(false);
+    const many = Array.from({ length: planLimits.beta.projects }, () => mockProject());
+    expect(canAddProject("beta", many)).toBe(true);
+    const hugeStorage = [mockProject(planStorageBytes.beta)];
+    expect(canAddProject("beta", hugeStorage)).toBe(true);
   });
 
   it("blocks when storage quota exceeded", () => {
