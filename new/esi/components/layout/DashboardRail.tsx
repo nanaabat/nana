@@ -3,8 +3,10 @@
 import { FolderRail, type FolderNavGroup } from "@/components/layout/FolderRail";
 import { dashboardNavActive } from "@/lib/workspace/nav";
 
+/** Mirrors Desk Settings Account group; Overview stays a dashboard entry. */
 const GROUPS: FolderNavGroup[] = [
   {
+    label: "Dashboard",
     items: [
       {
         href: "/activity",
@@ -12,16 +14,17 @@ const GROUPS: FolderNavGroup[] = [
         hint: "Activity and pulse",
         isActive: (p) => dashboardNavActive(p, "overview"),
       },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
       {
         href: "/account/profile",
         label: "General",
         hint: "Profile and preferences",
         isActive: (p) => dashboardNavActive(p, "settings"),
       },
-    ],
-  },
-  {
-    items: [
       {
         href: "/account/plan",
         label: "Plan & usage",
@@ -46,7 +49,7 @@ type DashboardRailProps = {
   isAdmin?: boolean;
 };
 
-/** Settings-style account folder (gear opens here). */
+/** Settings folder rail (gear opens here). Same Account panes as Desk. */
 export function DashboardRail(props: DashboardRailProps) {
   return (
     <FolderRail
