@@ -59,6 +59,20 @@ try {
   if (!Array.isArray(config.files) || config.files.length === 0) {
     fail("electron-builder.config.cjs files[] empty");
   } else ok(`electron-builder files=${config.files.join(",")}`);
+  // OTA needs resources/app-update.yml; electron-builder only writes it when publish is set.
+  if (!Array.isArray(config.publish) || config.publish.length === 0) {
+    fail("electron-builder.config.cjs publish[] required (embeds app-update.yml for OTA)");
+  } else {
+    const provider = config.publish[0]?.provider;
+    const url = config.publish[0]?.url;
+    if (provider !== "generic") fail(`electron-builder publish.provider must be generic (got ${provider})`);
+    else if (!url || !String(url).includes("/api/desktop/updates/")) {
+      fail("electron-builder publish.url must point at /api/desktop/updates/…");
+    } else ok(`electron-builder publish=${provider} ${url}`);
+  }
+  if (typeof config.afterPack !== "function") {
+    fail("electron-builder afterPack required (writes app-update.yml if missing)");
+  } else ok("electron-builder afterPack");
 } catch (err) {
   fail(`electron-builder.config.cjs failed to load: ${err.message || err}`);
 }
