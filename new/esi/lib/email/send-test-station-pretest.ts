@@ -20,11 +20,52 @@ export async function sendTestStationPreTestEmail(input: {
   etDate: string;
   windows: TestWindow[];
   betaRequestId?: string | null;
+  /** Host copy: Zoom + tester hours (no mark-done links for the host). */
+  audience?: "tester" | "host";
+  testerEmail?: string | null;
 }): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
+  const audience = input.audience ?? "tester";
   const firstName = firstNameForGreeting(input.name, input.email);
   const z = ESI_BETA_ZOOM;
   const windows = input.windows;
   const windowLines = windows.map((w) => formatTestWindow(w)).join("\n");
+  const testerEmail = (input.testerEmail || input.email).trim().toLowerCase();
+
+  if (audience === "host") {
+    const subject = `Host: testing today · ${testerEmail}`;
+    const text = withEmailSocialText(`Hi ${firstName},
+
+${testerEmail} is on the testing station today.
+
+Hours (ET):
+${windowLines}
+
+Zoom (shared room): ${z.joinUrl}
+Meeting ID: ${z.meetingIdDisplay}
+
+Esi`);
+    const bodyHtml = `
+  <p style="margin:0 0 16px;">Hi ${escHtml(firstName)},</p>
+  <p style="margin:0 0 16px;"><strong>${escHtml(testerEmail)}</strong> is on the testing station today.</p>
+  <p style="margin:0 0 8px;"><strong>Hours (ET):</strong></p>
+  <ul style="margin:0 0 16px;padding-left:18px;">
+    ${windows.map((w) => `<li>${escHtml(formatTestWindow(w))}</li>`).join("")}
+  </ul>
+  <p style="margin:0 0 16px;">${emailCta(z.joinUrl, "Join Zoom")}</p>
+  <p style="margin:0 0 16px;"><strong>Meeting ID:</strong> ${escHtml(z.meetingIdDisplay)}</p>
+  `;
+    const html = renderEsiEmail({
+      eyebrow: "Esi · Host testing today",
+      title: "Testing station today",
+      bodyHtml,
+    });
+    return sendResendEmail({
+      to: [input.email],
+      subject,
+      text,
+      html,
+    });
+  }
 
   const doneLinks = windows.map((w) => ({
     label: `Mark done · ${formatTestWindow(w)}`,

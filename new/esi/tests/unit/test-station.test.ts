@@ -79,7 +79,7 @@ describe("test station status", () => {
   });
 
   it("returns pretest_due on session morning before 8 ET", () => {
-    // 7 AM ET on Jul 13 = 11:00 UTC (EDT)
+    // 7 AM ET on Jul 13 = 11:00 UTC (EDT); cron may send from 7 AM
     expect(
       deriveTestStationSessionStatus({
         startsAt,
