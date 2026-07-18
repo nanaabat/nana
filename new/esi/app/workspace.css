@@ -160,10 +160,11 @@ html:has(.esi-workspace) {
 }
 
 .esi-workspace__rail-group-label {
-  margin: 0.35rem 0.7rem 0.25rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  margin: 0.55rem 0.7rem 0.3rem;
+  font-size: 0.625rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--esi-text-muted);
 }
 
@@ -755,7 +756,7 @@ html:has(.esi-workspace) {
   max-width: 52rem;
 }
 
-/* Account panel */
+/* Account panel (legacy wrappers still used outside settings shell) */
 .esi-account-panel {
   color: var(--esi-text);
 }
@@ -780,6 +781,267 @@ html:has(.esi-workspace) {
 
 .esi-account-panel__aside--wide {
   max-width: 36rem;
+}
+
+/* Desk-aligned account settings (dashboard aesthetics, ESI tokens) */
+.esi-account-settings {
+  color: var(--esi-text);
+  max-width: 44rem;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+.esi-account-settings__head {
+  margin-bottom: 1.25rem;
+}
+
+.esi-account-settings__kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-account-settings__title {
+  margin: 0 0 0.4rem;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--esi-text);
+}
+
+.esi-account-settings__desc {
+  margin: 0;
+  max-width: 36rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--esi-text-muted);
+}
+
+.esi-account-settings__pane-title {
+  margin: 0 0 0.85rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-account-settings__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.esi-account-settings__group-label {
+  margin: 0 0 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--esi-text-muted);
+}
+
+.esi-account-settings__group-card {
+  border-radius: var(--esi-workspace-radius-lg);
+  background: var(--esi-surface);
+  border: 1px solid var(--esi-border-subtle);
+  overflow: hidden;
+}
+
+.esi-account-settings__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--esi-border-subtle);
+}
+
+.esi-account-settings__group-card > .esi-account-settings__row:last-child {
+  border-bottom: none;
+}
+
+.esi-account-settings__row--field {
+  align-items: center;
+}
+
+.esi-account-settings__row--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.esi-account-settings__row--check {
+  align-items: flex-start;
+}
+
+.esi-account-settings__row--check input[type="checkbox"] {
+  margin-top: 0.2rem;
+  accent-color: var(--esi-accent);
+}
+
+.esi-account-settings__row-text {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.esi-account-settings__row-title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-account-settings__row-desc {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--esi-text-muted);
+}
+
+.esi-account-settings__row-desc a {
+  color: var(--esi-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esi-account-settings__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.esi-account-settings__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.85rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--esi-workspace-radius-sm);
+  border: 1px solid var(--esi-border-subtle);
+  background: color-mix(in srgb, var(--esi-text) 6%, var(--esi-surface));
+  color: var(--esi-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.esi-account-settings__btn:hover {
+  background: color-mix(in srgb, var(--esi-text) 12%, var(--esi-surface));
+}
+
+.esi-account-settings__input,
+.esi-account-settings__select,
+.esi-account-settings__textarea {
+  width: min(100%, 16rem);
+  box-sizing: border-box;
+  border-radius: var(--esi-workspace-radius-sm);
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-bg);
+  color: var(--esi-text);
+  font-size: 0.8125rem;
+  padding: 0.4rem 0.55rem;
+}
+
+.esi-account-settings__row--stack .esi-account-settings__textarea,
+.esi-account-settings__row--stack .esi-account-settings__input {
+  width: 100%;
+  max-width: none;
+}
+
+.esi-account-settings__textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+}
+
+.esi-account-settings__input:focus,
+.esi-account-settings__select:focus,
+.esi-account-settings__textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--esi-accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.esi-account-settings__avatar-actions {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.esi-account-settings__avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--esi-text) 8%, var(--esi-surface));
+}
+
+.esi-account-settings__avatar-empty {
+  font-size: 0.75rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-account-settings__file {
+  max-width: 12rem;
+  font-size: 0.7rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-account-settings__saved {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-account-settings__details {
+  border-radius: var(--esi-workspace-radius-lg);
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  padding: 0.65rem 0.9rem;
+}
+
+.esi-account-settings__details summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--esi-text);
+}
+
+.esi-account-settings__details-body {
+  margin-top: 0.85rem;
+}
+
+.esi-account-settings__legal {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--esi-text-muted);
+}
+
+.esi-account-settings__legal a {
+  color: var(--esi-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esi-account-desktop-settings__download {
+  width: 100%;
+}
+
+.esi-account-desktop-settings__preview {
+  border-radius: var(--esi-workspace-radius-lg);
+  border: 1px solid var(--esi-border-subtle);
+  background: var(--esi-surface);
+  overflow: hidden;
+  padding: 0.75rem;
+}
+
+.esi-billing-panel--embedded .esi-billing-panel__intro {
+  margin-top: 0;
+}
+
+.esi-billing-panel--embedded .esi-billing-panel__lede {
+  display: none;
 }
 
 /* Shared section shell (Settings / lounge density) */
