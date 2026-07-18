@@ -84,7 +84,13 @@ export function CreateProjectForm() {
         if (cancelled) return;
         if (data.ownerHandle) setOwnerHandle(data.ownerHandle);
         const raw = String(data.plan || "free").trim().toLowerCase();
-        if (raw === "plus" || raw === "pro" || raw === "beta" || raw === "free") {
+        if (
+          raw === "plus" ||
+          raw === "pro" ||
+          raw === "beta" ||
+          raw === "staff" ||
+          raw === "free"
+        ) {
           setPlan(raw);
         }
       })

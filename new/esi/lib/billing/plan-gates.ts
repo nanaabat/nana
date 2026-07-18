@@ -11,9 +11,9 @@ export function totalProjectStorage(projects: ProjectWithMeta[]): number {
   return projects.reduce((sum, p) => sum + (p.storage_bytes ?? 0), 0);
 }
 
-/** Staff / admin / paid beta (`beta`): no vault or storage gate. */
+/** Admin / staff only: no vault or storage gate. Beta is capped (200 vaults). */
 export function isUnlimitedPlan(plan: PlanSlug): boolean {
-  return plan === "beta";
+  return plan === "staff";
 }
 
 /** Gate new vault creation by plan project cap and account storage quota. */
