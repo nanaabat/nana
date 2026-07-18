@@ -11,7 +11,7 @@ const LEGAL_DOCS = [
   {
     href: "/legal/installer-agreement",
     title: "License Agreement (installer)",
-    meta: "Windows Setup wizard · Esi Desktop",
+    meta: "Windows Setup wizard · Desk",
   },
   {
     href: "/legal/terms",
@@ -42,7 +42,7 @@ export default function LegalIndexPage() {
         <p className="esi-legal-index__eyebrow">Documents</p>
         <h1 className="esi-careers-role__title">Legal</h1>
         <p className="esi-careers-role__meta">
-          Documents for the Esi web app and Esi Desktop (Windows installer).
+          Documents for the Esi web app and Desk (Windows installer).
         </p>
       </header>
 

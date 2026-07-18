@@ -54,7 +54,7 @@ function loadShared() {
 function buildPlainText(shared) {
   const parts = [];
 
-  parts.push(`${shared?.productName ?? "Esi Desktop"} - Windows setup`);
+  parts.push(`${shared?.productName ?? "Desk"} - Windows setup`);
   parts.push("");
   parts.push("=====================================");
   parts.push(`  THIS PACKAGE IS FOR: ${pick.title}`);

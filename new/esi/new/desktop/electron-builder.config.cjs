@@ -17,7 +17,7 @@ module.exports = {
   /** Cursor-style browser login callback (esi://auth/complete). */
   protocols: [
     {
-      name: "Esi Desktop",
+      name: "Desk",
       schemes: ["esi"],
     },
   ],

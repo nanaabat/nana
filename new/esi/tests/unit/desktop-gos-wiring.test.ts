@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Esi Desk (Electron) lives at new/desktop under this package.
+ * Desk (Electron) lives at new/desktop under this package.
  * Keep CI cheap: assert GOS wiring files and package scripts exist.
  * Full NSIS packaging: cd new/desktop && npm run build:win
  */
@@ -13,7 +13,7 @@ function readDesktop(rel: string): string {
   return readFileSync(path.join(DESKTOP_ROOT, rel), "utf8");
 }
 
-describe("Esi Desk GOS wiring", () => {
+describe("Desk GOS wiring", () => {
   it("keeps critical Desk paths on disk", () => {
     const required = [
       "package.json",

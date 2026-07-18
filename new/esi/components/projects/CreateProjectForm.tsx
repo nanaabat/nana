@@ -179,7 +179,7 @@ export function CreateProjectForm() {
           here; you will connect working files afterward.
         </p>
         <p className="mt-2 text-sm text-[var(--esi-text-muted)]">
-          After creation, use Esi Desktop to link any working folder and Seal sheets
+          After creation, use Desk to link any working folder and Seal sheets
           with GOS. OOO Connect is optional for live, object-aware CAD moments.
         </p>
         <p className="mt-2 text-xs text-[var(--esi-text-muted)]">
