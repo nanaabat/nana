@@ -29,6 +29,8 @@ type BillingPlanGridProps = {
   checkoutSuccess?: boolean;
   initialInviteCode?: string;
   initialProduct?: string;
+  /** When true, omit page lede (AccountSettingsShell already provides the head). */
+  embeddedInSettings?: boolean;
 };
 
 function CheckIcon() {
@@ -93,6 +95,7 @@ export function BillingPlanGrid({
   checkoutSuccess = false,
   initialInviteCode = "",
   initialProduct = "",
+  embeddedInSettings = false,
 }: BillingPlanGridProps) {
   const router = useRouter();
   const { activating, active: activated, timedOut } = useSubscriptionActivation({
@@ -178,12 +181,16 @@ export function BillingPlanGrid({
   }, [billingCycle, columnId, initialInviteCode, proActive, tier, tierId]);
 
   return (
-    <div className="esi-billing-page esi-billing-panel">
+    <div
+      className={`esi-billing-page esi-billing-panel${embeddedInSettings ? " esi-billing-panel--embedded" : ""}`}
+    >
       <header className="esi-billing-panel__intro">
-        <p className="esi-billing-panel__lede">
-          One account across the time machine: portfolio, Chronicle, Echo, and desk. Switch plan
-          tabs like channels; details update in place.
-        </p>
+        {embeddedInSettings ? null : (
+          <p className="esi-billing-panel__lede">
+            One account across the time machine: portfolio, Chronicle, Echo, and desk. Switch plan
+            tabs like channels; details update in place.
+          </p>
+        )}
         <div className="esi-billing-panel__cycle-wrap">
           <div className="esi-billing-panel__cycle" role="group" aria-label="Billing cycle">
             <button
