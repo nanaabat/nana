@@ -14,6 +14,10 @@ const LS_PUSH_HISTORY = "esi_desktop_push_history";
 const LS_PROFILE = "esi_desktop_me";
 /** Per-vault last linked local folder path (this machine only; not synced to the server). */
 const LS_VAULT_FOLDER_PATHS = "esi_desktop_vault_folder_paths";
+/** Pinned vault ids for the home rail (this machine only). */
+const LS_PINNED_VAULTS = "esi_desktop_pinned_vaults";
+/** Expanded vault ids in the home rail (this machine only). */
+const LS_RAIL_EXPANDED_VAULTS = "esi_desktop_rail_expanded_vaults";
 /** Open vault tab order (project ids) restored after vault list loads. */
 const LS_CENTER_VAULT_TABS = "esi_desktop_center_vault_tabs";
 /** General settings: telemetry tier (share | minimal | none). */
@@ -2344,7 +2348,11 @@ const elContentZone = $("contentZone");
 const elCommitSidePanel = $("commitSidePanel");
 const elCommitChrome = $("commitChrome");
 const elProjectList = $("projectTimelineList");
+const elPinnedList = $("projectPinnedList");
+const elPinnedSection = $("accountPinnedSection");
 const elBlockPairing = $("blockPairingSidebar");
+/** @type {Record<string, { loading?: boolean, folders: {name:string,path?:string}[], sheets: {name:string,path:string,age:string}[], fetchedAt: number, error?: string|null }>} */
+const railVaultChildrenById = Object.create(null);
 const elModalSignIn = $("modalSignIn");
 const signInStatus = $("signInStatus");
 const pairingStatus = $("pairingStatus");
@@ -2734,6 +2742,176 @@ async function updateAccountBackendIndicator() {
 const LS_WELCOME_RECENT_DISMISSED = "esi.desk.welcomeRecentDismissed";
 const WELCOME_RECENT_LIMIT = 6;
 
+function readPinnedVaultIds() {
+  try {
+    const raw = localStorage.getItem(LS_PINNED_VAULTS);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.map(String).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePinnedVaultIds(ids) {
+  try {
+    localStorage.setItem(LS_PINNED_VAULTS, JSON.stringify([...new Set(ids.map(String))].slice(0, 40)));
+  } catch {
+    /* ignore */
+  }
+}
+
+function isVaultPinned(projectId) {
+  return readPinnedVaultIds().includes(String(projectId || ""));
+}
+
+function toggleVaultPinned(projectId) {
+  const id = String(projectId || "");
+  if (!id) return;
+  const ids = readPinnedVaultIds();
+  const next = ids.includes(id) ? ids.filter((x) => x !== id) : [id, ...ids];
+  writePinnedVaultIds(next);
+  renderProjectList();
+}
+
+function readRailExpandedVaultIds() {
+  try {
+    const raw = localStorage.getItem(LS_RAIL_EXPANDED_VAULTS);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.map(String).filter(Boolean) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeRailExpandedVaultIds(set) {
+  try {
+    localStorage.setItem(LS_RAIL_EXPANDED_VAULTS, JSON.stringify([...set].slice(0, 80)));
+  } catch {
+    /* ignore */
+  }
+}
+
+function shortAgeFromIso(iso) {
+  const t = Date.parse(String(iso || ""));
+  if (!Number.isFinite(t) || t <= 0) return "";
+  const sec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+  if (sec < 60) return `${sec}s`;
+  const mins = Math.floor(sec / 60);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}mo`;
+  return `${Math.floor(days / 365)}y`;
+}
+
+function buildRailChildrenFromStates(projectId, states) {
+  const folders = [];
+  const sheets = [];
+  const folderSeen = new Set();
+  const sheetSeen = new Set();
+  const link = readVaultFolderMap()[projectId];
+  if (link?.path || link?.label) {
+    const label = String(link.label || link.path || "Linked folder")
+      .replace(/\\/g, "/")
+      .split("/")
+      .filter(Boolean)
+      .pop() || "Linked folder";
+    folders.push({ name: label, path: String(link.path || "") });
+    folderSeen.add(label.toLowerCase());
+  }
+  const rows = Array.isArray(states) ? states : [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    if (String(row.state_type || "") !== "commit") continue;
+    const age = shortAgeFromIso(row.created_at);
+    const files = Array.isArray(row.files) ? row.files : [];
+    for (const f of files) {
+      const rel = String(f?.source_relative_path || "")
+        .replace(/\\/g, "/")
+        .replace(/^\/+/, "")
+        .trim();
+      const baseName = String(f?.original_filename || "")
+        .replace(/\\/g, "/")
+        .split("/")
+        .pop()
+        .trim();
+      const path = rel || baseName;
+      if (!path) continue;
+      const parts = path.split("/").filter(Boolean);
+      if (parts.length > 1) {
+        const top = parts[0];
+        const fk = top.toLowerCase();
+        if (!folderSeen.has(fk)) {
+          folderSeen.add(fk);
+          folders.push({ name: top, path: top });
+        }
+      }
+      const sk = path.toLowerCase();
+      if (sheetSeen.has(sk)) continue;
+      sheetSeen.add(sk);
+      sheets.push({
+        name: baseName || parts[parts.length - 1] || path,
+        path,
+        age,
+      });
+      if (sheets.length >= 24) break;
+    }
+    if (sheets.length >= 24) break;
+  }
+  return { folders, sheets };
+}
+
+async function ensureRailVaultChildren(projectId) {
+  const id = String(projectId || "");
+  if (!id || !state.token) return null;
+  const existing = railVaultChildrenById[id];
+  const now = Date.now();
+  if (existing?.loading) return existing;
+  if (existing && now - Number(existing.fetchedAt || 0) < 20000 && !existing.error) return existing;
+  railVaultChildrenById[id] = {
+    loading: true,
+    folders: existing?.folders || [],
+    sheets: existing?.sheets || [],
+    fetchedAt: existing?.fetchedAt || 0,
+    error: null,
+  };
+  try {
+    const res = await apiFetch(`/api/projects/${id}/states`, { method: "GET" });
+    const json = await res.json().catch(() => []);
+    if (!res.ok) throw new Error(typeof json?.error === "string" ? json.error : `States ${res.status}`);
+    const built = buildRailChildrenFromStates(id, Array.isArray(json) ? json : []);
+    railVaultChildrenById[id] = {
+      loading: false,
+      folders: built.folders,
+      sheets: built.sheets,
+      fetchedAt: Date.now(),
+      error: null,
+    };
+  } catch (err) {
+    const link = readVaultFolderMap()[id];
+    const folders = [];
+    if (link?.path || link?.label) {
+      const label = String(link.label || link.path || "Linked folder")
+        .replace(/\\/g, "/")
+        .split("/")
+        .filter(Boolean)
+        .pop() || "Linked folder";
+      folders.push({ name: label, path: String(link.path || "") });
+    }
+    railVaultChildrenById[id] = {
+      loading: false,
+      folders,
+      sheets: [],
+      fetchedAt: Date.now(),
+      error: err?.message || "Could not load sheets",
+    };
+  }
+  return railVaultChildrenById[id];
+}
+
 function readWelcomeRecentDismissed() {
   try {
     const raw = localStorage.getItem(LS_WELCOME_RECENT_DISMISSED);
@@ -2834,27 +3012,24 @@ function renderWelcomeRecent() {
   }
 }
 
-function renderProjectList() {
-  elProjectList.innerHTML = "";
-  if (!state.token) {
+function appendRailStatus(mount, kind) {
+  if (!mount) return;
+  if (kind === "signin") {
     const wrap = document.createElement("div");
     wrap.className = "tm-empty tm-empty-signin";
     const p = document.createElement("p");
-    p.textContent =
-      "Vaults load from the same Esi web API you sign into. Connect your account to sync TIME MACHINE.";
+    p.textContent = "Sign in to load vaults from your Esi account. Pin favorites, expand for folders and sealed sheets.";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn-primary";
-    btn.textContent = "Sign in to Esi";
+    btn.textContent = "Sign in";
     btn.addEventListener("click", () => void sidebarStartSignInFlow());
     wrap.appendChild(p);
     wrap.appendChild(btn);
-    elProjectList.appendChild(wrap);
-    syncMenuDisabledStates();
-    syncProjectsToolbar();
+    mount.appendChild(wrap);
     return;
   }
-  if (state.projectsLoading) {
+  if (kind === "loading") {
     const wrap = document.createElement("div");
     wrap.className = "tm-state-loading";
     const sp = document.createElement("span");
@@ -2864,17 +3039,15 @@ function renderProjectList() {
     tx.textContent = "Loading vaults…";
     wrap.appendChild(sp);
     wrap.appendChild(tx);
-    elProjectList.appendChild(wrap);
-    syncMenuDisabledStates();
-    syncProjectsToolbar();
+    mount.appendChild(wrap);
     return;
   }
-  if (state.projectsError) {
+  if (kind === "error") {
     const wrap = document.createElement("div");
     wrap.className = "tm-state-error";
     const p = document.createElement("p");
     p.className = "tm-error-msg";
-    const unauth = /unauthorized/i.test(state.projectsError);
+    const unauth = /unauthorized/i.test(state.projectsError || "");
     p.textContent = unauth
       ? "Session expired or not accepted by the server. Use the same web URL as in the header, then sign in again."
       : state.projectsError;
@@ -2901,66 +3074,261 @@ function renderProjectList() {
     row.appendChild(retry);
     row.appendChild(openWeb);
     wrap.appendChild(p);
-    if (state.folderLabel) {
-      const folderLine = document.createElement("p");
-      folderLine.className = "tm-folder-context";
-      folderLine.textContent = `Linked folder on this device: “${state.folderLabel}” pick a vault again after you’re signed in.`;
-      wrap.appendChild(folderLine);
-    }
     wrap.appendChild(row);
-    elProjectList.appendChild(wrap);
-    syncMenuDisabledStates();
-    syncProjectsToolbar();
+    mount.appendChild(wrap);
     return;
   }
-  if (state.projects.length === 0) {
+  if (kind === "empty") {
     const wrap = document.createElement("div");
     wrap.className = "tm-empty tm-empty-signedin";
     const p = document.createElement("p");
-    p.textContent = "No vaults yet. Create one in the web app, then refresh (↻) or open the site below.";
+    p.textContent = "No vaults yet. Create one with New vault. Folders and sheets show here after you Seal.";
     const row = document.createElement("div");
     row.className = "tm-empty-actions";
+    const create = document.createElement("button");
+    create.type = "button";
+    create.className = "btn-primary";
+    create.textContent = "New vault";
+    create.addEventListener("click", () => openCreateProjectModal());
     const ow = document.createElement("button");
     ow.type = "button";
     ow.className = "btn-ghost";
     ow.textContent = "Open web app";
     ow.addEventListener("click", () => void openWebAppEntry());
+    row.appendChild(create);
     row.appendChild(ow);
     wrap.appendChild(p);
     wrap.appendChild(row);
-    elProjectList.appendChild(wrap);
+    mount.appendChild(wrap);
+  }
+}
+
+function renderRailVaultChildren(childrenEl, projectId) {
+  childrenEl.innerHTML = "";
+  const data = railVaultChildrenById[projectId];
+  if (!data || data.loading) {
+    const tip = document.createElement("p");
+    tip.className = "tm-child-empty";
+    tip.textContent = "Loading folders and sheets…";
+    childrenEl.appendChild(tip);
+    return;
+  }
+  const folders = data.folders || [];
+  const sheets = data.sheets || [];
+  if (!folders.length && !sheets.length) {
+    const tip = document.createElement("p");
+    tip.className = "tm-child-empty";
+    tip.textContent = data.error
+      ? "Could not load sheets. Seal a sheet or pair a folder, then expand again."
+      : "No folders or sheets yet. They appear here after you Seal.";
+    childrenEl.appendChild(tip);
+    return;
+  }
+  for (const folder of folders) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tm-child tm-child--folder";
+    btn.innerHTML = `<span class="tm-child-ico" aria-hidden="true">▢</span><span class="tm-child-title">${escapeHtml(
+      folder.name
+    )}</span>`;
+    btn.title = folder.path || folder.name;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectWebProject(projectId);
+    });
+    childrenEl.appendChild(btn);
+  }
+  for (const sheet of sheets) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tm-child tm-child--sheet";
+    btn.innerHTML = `<span class="tm-child-ico" aria-hidden="true">◌</span><span class="tm-child-title">${escapeHtml(
+      sheet.name
+    )}</span><span class="tm-child-age">${escapeHtml(sheet.age || "")}</span>`;
+    btn.title = sheet.path;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectWebProject(projectId);
+    });
+    childrenEl.appendChild(btn);
+  }
+}
+
+function createRailVaultNode(p, { showInPinned = false } = {}) {
+  const id = String(p.id);
+  const expanded = readRailExpandedVaultIds();
+  const isOpen = expanded.has(id);
+  const pinned = isVaultPinned(id);
+  const wrap = document.createElement("div");
+  wrap.className = `tm-vault${p.id === state.projectId ? " is-active" : ""}${isOpen ? " is-open" : ""}`;
+  wrap.dataset.projectId = id;
+  const title = p.title || "Untitled";
+  const age = shortAgeFromIso(p.updated_at);
+  wrap.dataset.filterName = title.toLowerCase();
+  wrap.dataset.filterMeta = `${id} ${age} ${p.state_count ?? 0}`.toLowerCase();
+
+  const row = document.createElement("div");
+  row.className = "tm-vault-row";
+  row.setAttribute("role", "button");
+  row.tabIndex = 0;
+
+  const chev = document.createElement("span");
+  chev.className = "tm-vault-chev";
+  chev.setAttribute("aria-hidden", "true");
+  chev.textContent = isOpen ? "▾" : "▸";
+
+  const ico = document.createElement("span");
+  ico.className = "tm-vault-ico";
+  ico.setAttribute("aria-hidden", "true");
+  ico.textContent = "◆";
+
+  const titleEl = document.createElement("span");
+  titleEl.className = "tm-vault-title";
+  titleEl.textContent = title;
+
+  const ageEl = document.createElement("span");
+  ageEl.className = "tm-vault-age";
+  ageEl.textContent = age;
+
+  const pinBtn = document.createElement("button");
+  pinBtn.type = "button";
+  pinBtn.className = `tm-vault-pin${pinned ? " is-on" : ""}`;
+  pinBtn.title = pinned ? "Unpin vault" : "Pin vault";
+  pinBtn.setAttribute("aria-label", pinned ? "Unpin vault" : "Pin vault");
+  pinBtn.textContent = pinned ? "★" : "☆";
+  pinBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleVaultPinned(id);
+  });
+
+  const del = document.createElement("button");
+  del.type = "button";
+  del.className = "tm-vault-del";
+  del.title = "Delete vault";
+  del.setAttribute("aria-label", "Delete vault");
+  del.textContent = "×";
+  del.addEventListener("click", (e) => {
+    e.stopPropagation();
+    void deleteWebProject(id);
+  });
+
+  row.appendChild(chev);
+  row.appendChild(ico);
+  row.appendChild(titleEl);
+  row.appendChild(ageEl);
+  row.appendChild(pinBtn);
+  if (!showInPinned) row.appendChild(del);
+
+  const children = document.createElement("div");
+  children.className = "tm-vault-children";
+
+  const openVault = () => selectWebProject(id);
+  const toggleExpand = () => {
+    const set = readRailExpandedVaultIds();
+    if (set.has(id)) set.delete(id);
+    else set.add(id);
+    writeRailExpandedVaultIds(set);
+    const nowOpen = set.has(id);
+    wrap.classList.toggle("is-open", nowOpen);
+    chev.textContent = nowOpen ? "▾" : "▸";
+    if (nowOpen) {
+      renderRailVaultChildren(children, id);
+      void ensureRailVaultChildren(id).then(() => {
+        if (readRailExpandedVaultIds().has(id)) renderRailVaultChildren(children, id);
+      });
+    }
+  };
+
+  row.addEventListener("click", () => openVault());
+  row.addEventListener("dblclick", (e) => {
+    e.preventDefault();
+    toggleExpand();
+  });
+  row.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openVault();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      if (!readRailExpandedVaultIds().has(id)) toggleExpand();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      if (readRailExpandedVaultIds().has(id)) toggleExpand();
+    }
+  });
+  chev.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleExpand();
+  });
+
+  wrap.appendChild(row);
+  wrap.appendChild(children);
+  if (isOpen) {
+    renderRailVaultChildren(children, id);
+    void ensureRailVaultChildren(id).then(() => {
+      if (readRailExpandedVaultIds().has(id)) renderRailVaultChildren(children, id);
+    });
+  }
+  return wrap;
+}
+
+function renderProjectList() {
+  if (elProjectList) elProjectList.innerHTML = "";
+  if (elPinnedList) elPinnedList.innerHTML = "";
+  if (elPinnedSection) elPinnedSection.hidden = true;
+
+  if (!state.token) {
+    appendRailStatus(elProjectList, "signin");
     syncMenuDisabledStates();
     syncProjectsToolbar();
     return;
   }
+  if (state.projectsLoading) {
+    appendRailStatus(elProjectList, "loading");
+    syncMenuDisabledStates();
+    syncProjectsToolbar();
+    return;
+  }
+  if (state.projectsError) {
+    appendRailStatus(elProjectList, "error");
+    syncMenuDisabledStates();
+    syncProjectsToolbar();
+    return;
+  }
+  if (state.projects.length === 0) {
+    appendRailStatus(elProjectList, "empty");
+    syncMenuDisabledStates();
+    syncProjectsToolbar();
+    return;
+  }
+
+  const byId = new Map(state.projects.map((p) => [String(p.id), p]));
+  const pinnedIds = readPinnedVaultIds().filter((id) => byId.has(id));
+  if (pinnedIds.length && elPinnedList && elPinnedSection) {
+    elPinnedSection.hidden = false;
+    for (const id of pinnedIds) {
+      elPinnedList.appendChild(createRailVaultNode(byId.get(id), { showInPinned: true }));
+    }
+  }
+
   for (const p of state.projects) {
-    const div = document.createElement("div");
-    div.className = `tm-item tm-item--with-actions${p.id === state.projectId ? " active" : ""}`;
-    div.dataset.projectId = p.id;
-    const title = p.title || "Untitled";
-    const updated = p.updated_at ? new Date(p.updated_at).toLocaleDateString() : "";
-    div.dataset.filterName = title.toLowerCase();
-    div.dataset.filterMeta = `${p.id} ${updated}`.toLowerCase();
-    const main = document.createElement("div");
-    main.className = "tm-item-main";
-    main.innerHTML = `<span class="tm-item-title">${escapeHtml(title)}</span><span class="tm-item-meta">${escapeHtml(updated)} · ${p.state_count ?? 0} states</span>`;
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "tm-item-delete";
-    del.title = "Delete vault";
-    del.setAttribute("aria-label", "Delete vault");
-    del.textContent = "×";
-    del.addEventListener("click", (e) => {
-      e.stopPropagation();
-      void deleteWebProject(p.id);
-    });
-    div.appendChild(main);
-    div.appendChild(del);
-    div.addEventListener("click", () => selectWebProject(p.id));
-    elProjectList.appendChild(div);
+    elProjectList.appendChild(createRailVaultNode(p));
   }
   syncMenuDisabledStates();
   syncProjectsToolbar();
+  applyAccountRailSearchFilter();
+}
+
+function applyAccountRailSearchFilter() {
+  const q = ($("accountSearchProjects")?.value || "").trim().toLowerCase();
+  const roots = [elProjectList, elPinnedList].filter(Boolean);
+  for (const root of roots) {
+    root.querySelectorAll(".tm-vault").forEach((row) => {
+      const name = row.dataset.filterName || "";
+      const meta = row.dataset.filterMeta || "";
+      row.classList.toggle("hidden", Boolean(q) && !name.includes(q) && !meta.includes(q));
+    });
+  }
 }
 
 function selectWebProject(projectId) {
@@ -14623,6 +14991,29 @@ function bindUi() {
     setLayoutSidebarOpen(false);
   });
   $("tbNewCommit").addEventListener("click", () => openCommitPanel(true));
+  $("btnSidebarNewVault")?.addEventListener("click", () => {
+    if (!state.token) {
+      void sidebarStartSignInFlow();
+      return;
+    }
+    openCreateProjectModal();
+  });
+  $("btnSidebarSearchFocus")?.addEventListener("click", () => {
+    const wrap = $("accountSearchWrap");
+    const input = $("accountSearchProjects");
+    if (!wrap || !input) return;
+    const show = wrap.hasAttribute("hidden");
+    if (show) wrap.removeAttribute("hidden");
+    else {
+      wrap.setAttribute("hidden", "");
+      input.value = "";
+      applyAccountRailSearchFilter();
+    }
+    if (show) {
+      input.focus();
+      input.select();
+    }
+  });
   $("btnSidebarNewCommit").addEventListener("click", () => {
     setAccountSidebar(false);
     if (!state.token) {
@@ -14871,14 +15262,7 @@ function bindUi() {
     });
   });
 
-  $("accountSearchProjects")?.addEventListener("input", () => {
-    const q = ($("accountSearchProjects").value || "").trim().toLowerCase();
-    elProjectList.querySelectorAll(".tm-item").forEach((row) => {
-      const name = row.dataset.filterName || "";
-      const meta = row.dataset.filterMeta || "";
-      row.classList.toggle("hidden", Boolean(q) && !name.includes(q) && !meta.includes(q));
-    });
-  });
+  $("accountSearchProjects")?.addEventListener("input", () => applyAccountRailSearchFilter());
 
   elModalSignIn.addEventListener("click", (e) => {
     if (e.target === elModalSignIn) closeSignInModal();
