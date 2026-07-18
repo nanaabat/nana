@@ -18,6 +18,7 @@ Canonical detail: `new/esi/docs/SYSTEM_ARCHITECTURE.md`, `new/esi/docs/RELEASE_S
 - Only `.github/workflows/esi-promote-to-production.yml` may `vercel alias` tryesi.com / www.
 - Do **not** add tryesi.com aliasing to main/esi-main deploy workflows.
 - OOO: esi-test web → `ooo-esi-test.onrender.com`; p4x2q8 + tryesi → `ooo-esi-main.onrender.com`.
+- **Ignore the legacy Vercel project `nana`.** It is not on the ESI train. Gates are `esi-test`, `esi-main`, and `lint · typecheck · test · migrations` only. Root `vercel.json` skips builds for that project (`ignoreCommand`). Do not spend time fixing `nana` Turbo/deploy errors.
 
 ## Flow (required for anything that will hit tryesi.com)
 
