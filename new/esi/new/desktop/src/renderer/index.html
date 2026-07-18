@@ -2464,6 +2464,17 @@
         stroke-linecap: round;
         stroke-linejoin: round;
       }
+      .esi-settings-nav-group {
+        margin: 10px 8px 4px;
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .esi-settings-nav-group:first-child {
+        margin-top: 0;
+      }
       .esi-settings-nav-sep {
         height: 1px;
         background: var(--border);
@@ -10065,10 +10076,6 @@
             </a>
             <button type="button" class="account-close-btn no-drag" id="btnCloseAccountSidebar" aria-label="Close sidebar">×</button>
           </div>
-          <div class="account-connection-line" id="accountConnectionLine">
-            <span class="account-dot" id="accountConnectionDot" aria-hidden="true"></span>
-            <span id="accountConnectionText" class="account-connection-text">Checking API…</span>
-          </div>
           <div class="account-nav-row">
             <button type="button" class="account-nav-btn no-drag" id="btnSidebarNewCommit" title="New commit">
               <span class="account-nav-icon" aria-hidden="true">✎</span>
@@ -10483,35 +10490,25 @@
                         <p id="desktopSettingsDeskVersionAside" class="cp-hint" style="margin:4px 0 0;font-family:ui-monospace,Consolas,monospace">Desk …</p>
                         </div>
                       </div>
-                      <input class="cp-input" placeholder="Search settings" style="margin:0 0 10px;width:100%" />
-                      <div id="desktopSettingsNav" class="esi-settings-nav">
-                        <button type="button" class="esi-settings-nav-btn is-active" data-settings-pane="general"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.8v1.3M8 12.9v1.3M1.8 8h1.3M12.9 8h1.3M3.3 3.3l.9.9M11.8 11.8l.9.9M3.3 12.7l.9-.9M11.8 4.2l.9-.9"/></svg></span><span>General</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="plan"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M2 11.5h2.5V14H2zM6.8 8.6h2.5V14H6.8zM11.6 5.8h2.4V14h-2.4z"/></svg></span><span>Plan &amp; Usage</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="agents"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><circle cx="4" cy="8" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="11" r="1.5"/><path d="M5.5 8h3M10.5 5.9L9 7.2M10.5 10.1L9 8.8"/></svg></span><span>Agents</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="tab"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M2 4.5h12M2 4.5V13h12V4.5M5.4 4.5V3h5.2v1.5"/></svg></span><span>Tab</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="models"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M8 1.8l5.7 3.1v6.2L8 14.2l-5.7-3.1V4.9z"/><path d="M2.3 4.9L8 8l5.7-3.1"/></svg></span><span>OOO models</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="cloud_agents"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M5.3 12.7h6.1a2.4 2.4 0 0 0 .4-4.8A3.7 3.7 0 0 0 4.7 6.6a2.3 2.3 0 0 0 .6 4.6z"/></svg></span><span>Cloud Agents</span></button>
+                      <div id="desktopSettingsNav" class="esi-settings-nav" aria-label="Settings sections">
+                        <p class="esi-settings-nav-group">Account</p>
+                        <button type="button" class="esi-settings-nav-btn is-active" data-settings-pane="general"><span class="esi-settings-nav-ico" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M6.4 1.6h3.2l.3 1.5a4.8 4.8 0 0 1 1.2.7l1.5-.5 1.6 1.6-.5 1.5c.3.4.5.8.7 1.2l1.5.3v3.2l-1.5.3a4.8 4.8 0 0 1-.7 1.2l.5 1.5-1.6 1.6-1.5-.5a4.8 4.8 0 0 1-1.2.7l-.3 1.5H6.4l-.3-1.5a4.8 4.8 0 0 1-1.2-.7l-1.5.5-1.6-1.6.5-1.5a4.8 4.8 0 0 1-.7-1.2L.8 8.8V5.6l1.5-.3c.2-.4.4-.8.7-1.2l-.5-1.5L4.1 1.1l1.5.5c.4-.3.8-.5 1.2-.7L6.4 1.6Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.1"/></svg></span><span>General</span></button>
+                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="plan"><span class="esi-settings-nav-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 11.5h2.5V14H2zM6.8 8.6h2.5V14H6.8zM11.6 5.8h2.4V14h-2.4z"/></svg></span><span>Plan &amp; usage</span></button>
+                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="desktop"><span class="esi-settings-nav-ico" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="8" rx="1.2" stroke="currentColor" stroke-width="1.1"/><path d="M5 13.5h6M8 11v2.5" stroke="currentColor" stroke-width="1.1"/></svg></span><span>Desktop</span></button>
                         <div class="esi-settings-nav-sep"></div>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="plugins"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M6.5 2.5v3M9.5 2.5v3M4.5 5.5h7v7h-7z"/></svg></span><span>Plugins</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="rules"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M4 2.5h8v11H4z"/><path d="M6 6h4M6 8.5h4M6 11h3"/></svg></span><span>Rules, Skills, Subagents</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="tools"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M2.5 8h11M8 2.5v11"/><circle cx="8" cy="8" r="2.5"/></svg></span><span>Tools &amp; MCP</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="hooks"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M2.5 8h6.5a2.5 2.5 0 1 0-2.5-2.5"/><path d="M13.5 8H7a2.5 2.5 0 1 0 2.5 2.5"/></svg></span><span>Hooks</span></button>
-                        <div class="esi-settings-nav-sep"></div>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="indexing"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="3.2"/><path d="M9.5 9.5l3 3"/><path d="M2.5 13.5h3"/></svg></span><span>Indexing &amp; Docs</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="network"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c1.5 1.4 1.5 9.6 0 11M8 2.5c-1.5 1.4-1.5 9.6 0 11"/></svg></span><span>Network</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="beta"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M3 3h5a2 2 0 010 4H3zM3 7h5.5a2.3 2.3 0 010 4.6H3z"/></svg></span><span>Beta</span></button>
-                        <div class="esi-settings-nav-sep"></div>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="marketplace"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M2.5 5h11v8.5h-11z"/><path d="M5 5V3.5h6V5"/></svg></span><span>Marketplace</span></button>
-                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="docs"><span class="esi-settings-nav-ico"><svg viewBox="0 0 16 16"><path d="M3.5 2.5h4.5a2 2 0 012 2V13a2 2 0 00-2-2H3.5z"/><path d="M12.5 2.5H8a2 2 0 00-2 2"/></svg></span><span>Docs</span></button>
+                        <p class="esi-settings-nav-group">Desk</p>
+                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="models"><span class="esi-settings-nav-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 1.8l5.7 3.1v6.2L8 14.2l-5.7-3.1V4.9z"/><path d="M2.3 4.9L8 8l5.7-3.1"/></svg></span><span>OOO models</span></button>
+                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="network"><span class="esi-settings-nav-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c1.5 1.4 1.5 9.6 0 11M8 2.5c-1.5 1.4-1.5 9.6 0 11"/></svg></span><span>Network</span></button>
+                        <button type="button" class="esi-settings-nav-btn" data-settings-pane="docs"><span class="esi-settings-nav-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 2.5h4.5a2 2 0 012 2V13a2 2 0 00-2-2H3.5z"/><path d="M12.5 2.5H8a2 2 0 00-2 2"/></svg></span><span>Docs</span></button>
                       </div>
                       <div style="margin-top:6px"></div>
                     </aside>
                     <main class="esi-settings-main">
                       <header class="esi-settings-screen-head">
-                        <p class="esi-settings-screen-kicker">Application</p>
+                        <p class="esi-settings-screen-kicker">Account</p>
                         <h1 class="esi-settings-screen-title">Settings</h1>
                         <p class="esi-settings-screen-desc">
-                          Your account, plan, and this desktop app. Separate from each vault folder, map, and Seals.
+                          Same account settings as tryesi.com: profile preferences, plan, and Desk. Separate from each vault folder, map, and Seals.
                         </p>
                       </header>
                       <section data-settings-section="general" class="esi-settings-gen">
@@ -10686,8 +10683,49 @@
                           <button type="button" class="esi-settings-gen-btn" id="desktopSettingsLogOutBtn">Log out</button>
                         </div>
                       </section>
+                      <section data-settings-section="desktop" class="hidden esi-settings-desktop-pane">
+                        <h2 class="esi-settings-title">Desktop</h2>
+                        <p class="esi-settings-gen-group-label">Esi Desk</p>
+                        <div class="esi-settings-gen-group">
+                          <div class="esi-settings-gen-row">
+                            <div class="esi-settings-gen-row-text">
+                              <p class="esi-settings-gen-row-title">Desk on the web</p>
+                              <p class="esi-settings-gen-row-desc">
+                                Download links, pairing notes, and the same Desktop page as Settings on tryesi.com.
+                              </p>
+                            </div>
+                            <div class="esi-settings-gen-actions">
+                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsOpenAccountDesktopBtn" title="Open in browser">
+                                <span aria-hidden="true">↗</span> Open
+                              </button>
+                            </div>
+                          </div>
+                          <div class="esi-settings-gen-row">
+                            <div class="esi-settings-gen-row-text">
+                              <p class="esi-settings-gen-row-title">Installed version</p>
+                              <p class="esi-settings-gen-row-desc" id="desktopSettingsDesktopPaneVersionLine">Loading Desk version…</p>
+                            </div>
+                            <div class="esi-settings-gen-actions">
+                              <button type="button" class="esi-settings-gen-btn" id="desktopSettingsDesktopPaneCheckUpdatesBtn">
+                                Check for updates
+                              </button>
+                            </div>
+                          </div>
+                          <div class="esi-settings-gen-row">
+                            <div class="esi-settings-gen-row-text">
+                              <p class="esi-settings-gen-row-title">Tray icon</p>
+                              <p class="esi-settings-gen-row-desc">Show Esi in the system tray when the window is closed.</p>
+                            </div>
+                            <div class="esi-settings-gen-actions">
+                              <label class="esi-settings-switch" title="Tray icon"
+                                ><input type="checkbox" id="desktopSettingsDesktopPaneTrayToggle" /><span class="esi-settings-switch-ui"></span
+                              ></label>
+                            </div>
+                          </div>
+                        </div>
+                      </section>
                       <section data-settings-section="plan" class="hidden esi-settings-plan">
-                        <h2 class="esi-settings-title">Plan &amp; Usage</h2>
+                        <h2 class="esi-settings-title">Plan &amp; usage</h2>
                         <div class="esi-settings-plan-grid">
                           <div class="esi-settings-plan-card">
                             <div class="esi-settings-plan-kicker">Current plan</div>
@@ -12971,6 +13009,20 @@
       </div>
     </footer>
 
+    <div id="modalDeleteVault" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="deleteVaultTitle">
+      <div class="modal-card no-drag" style="max-width: 420px">
+        <h2 id="deleteVaultTitle" style="margin: 0 0 8px; font-size: 1.1rem; color: var(--text)">Delete vault?</h2>
+        <p class="modal-muted" id="deleteVaultBody" style="margin-top: 0">
+          This permanently removes the vault from your Esi account (web + Desk). This cannot be undone.
+        </p>
+        <div class="btn-row" style="justify-content: flex-end; margin-top: 16px; gap: 8px">
+          <button type="button" class="btn-ghost" id="btnDeleteVaultCancel">Cancel</button>
+          <button type="button" class="btn-primary" id="btnDeleteVaultConfirm" style="background: var(--danger, #c44); border-color: transparent">
+            Delete vault
+          </button>
+        </div>
+      </div>
+    </div>
     <div id="modalSignIn" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="signInTitle">
       <div class="modal-card no-drag">
         <h2 id="signInTitle">Log in</h2>
