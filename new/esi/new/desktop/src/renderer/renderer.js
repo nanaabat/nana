@@ -2719,42 +2719,71 @@ function syncProjectsToolbar() {
   }
 }
 
-/** Compact API base + optional reachability (public /api/desktop/info). */
+/** Probe API quietly; host line is hidden in the account rail (Settings shows web host). */
 async function updateAccountBackendIndicator() {
   const line = $("accountConnectionLine");
-  const textEl = $("accountConnectionText");
-  const dot = $("accountConnectionDot");
-  if (!line || !textEl) return;
+  if (line) line.hidden = true;
   const base = await getWebBase();
-  if (!base) {
-    line.hidden = false;
-    textEl.textContent = "Set web API URL (ESI_WEB_BASE_URL or esi-web-config.json)";
-    line.classList.remove("account-connection--ok", "account-connection--warn");
-    line.classList.add("account-connection--bad");
-    if (dot) dot.className = "account-dot account-dot--bad";
-    return;
-  }
-  const host = base.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  line.hidden = false;
-  textEl.textContent = `API ${host}`;
-  line.classList.remove("account-connection--bad", "account-connection--ok", "account-connection--warn");
-  if (dot) dot.className = "account-dot";
+  if (!base) return;
   try {
     const res = await apiFetch("/api/desktop/info", { method: "GET" });
-    if (res.ok) {
-      line.classList.add("account-connection--ok");
-      if (dot) dot.className = "account-dot account-dot--ok";
-      void refreshWebOooManifest();
-    } else {
-      line.classList.add("account-connection--warn");
-      textEl.textContent = `API ${host} · HTTP ${res.status}`;
-      if (dot) dot.className = "account-dot account-dot--warn";
-    }
+    if (res.ok) void refreshWebOooManifest();
   } catch {
-    line.classList.add("account-connection--warn");
-    textEl.textContent = `API ${host} · unreachable`;
-    if (dot) dot.className = "account-dot account-dot--warn";
+    /* Settings → Network still surfaces host / connectivity. */
   }
+}
+
+const LS_WELCOME_RECENT_DISMISSED = "esi.desk.welcomeRecentDismissed";
+const WELCOME_RECENT_LIMIT = 6;
+
+function readWelcomeRecentDismissed() {
+  try {
+    const raw = localStorage.getItem(LS_WELCOME_RECENT_DISMISSED);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeWelcomeRecentDismissed(ids) {
+  try {
+    localStorage.setItem(LS_WELCOME_RECENT_DISMISSED, JSON.stringify([...ids]));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Home × only removes from Recent projects (does not delete the vault). */
+function dismissWelcomeRecent(projectId) {
+  const id = String(projectId || "").trim();
+  if (!id) return;
+  const set = readWelcomeRecentDismissed();
+  set.add(id);
+  writeWelcomeRecentDismissed(set);
+  renderWelcomeRecent();
+}
+
+function welcomeRecentProjects() {
+  const dismissed = readWelcomeRecentDismissed();
+  const liveIds = new Set(state.projects.map((p) => String(p.id)));
+  // Drop dismissals for vaults that no longer exist.
+  let pruned = false;
+  for (const id of [...dismissed]) {
+    if (!liveIds.has(id)) {
+      dismissed.delete(id);
+      pruned = true;
+    }
+  }
+  if (pruned) writeWelcomeRecentDismissed(dismissed);
+  return [...state.projects]
+    .filter((p) => !dismissed.has(String(p.id)))
+    .sort((a, b) => {
+      const ta = Date.parse(a.updated_at || a.created_at || "") || 0;
+      const tb = Date.parse(b.updated_at || b.created_at || "") || 0;
+      return tb - ta;
+    })
+    .slice(0, WELCOME_RECENT_LIMIT);
 }
 
 function renderWelcomeRecent() {
@@ -2777,7 +2806,15 @@ function renderWelcomeRecent() {
     list.appendChild(div);
     return;
   }
-  for (const p of state.projects) {
+  const recent = welcomeRecentProjects();
+  if (recent.length === 0) {
+    const div = document.createElement("div");
+    div.className = "welcome-recent-empty";
+    div.textContent = "No recent vaults on Home. Open one from TIME MACHINE in the sidebar.";
+    list.appendChild(div);
+    return;
+  }
+  for (const p of recent) {
     const row = document.createElement("div");
     row.className = `welcome-recent-row${p.id === state.projectId ? " active" : ""}`;
     row.setAttribute("role", "listitem");
@@ -2786,14 +2823,14 @@ function renderWelcomeRecent() {
     const meta = `/projects/${p.id}`;
     row.dataset.filterName = title;
     row.dataset.filterMeta = meta;
-    row.innerHTML = `<span class="wrp-name">${escapeHtml(title)}</span><span class="wrp-meta">${escapeHtml(meta)}</span><button type="button" class="wrp-delete" title="Delete vault" aria-label="Delete vault">×</button>`;
+    row.innerHTML = `<span class="wrp-name">${escapeHtml(title)}</span><span class="wrp-meta">${escapeHtml(meta)}</span><button type="button" class="wrp-dismiss" title="Remove from Recent" aria-label="Remove from Recent">×</button>`;
     row.addEventListener("click", (e) => {
-      if (e.target.closest(".wrp-delete")) return;
+      if (e.target.closest(".wrp-dismiss")) return;
       selectWebProject(p.id);
     });
-    row.querySelector(".wrp-delete")?.addEventListener("click", (e) => {
+    row.querySelector(".wrp-dismiss")?.addEventListener("click", (e) => {
       e.stopPropagation();
-      void deleteWebProject(p.id);
+      dismissWelcomeRecent(p.id);
     });
     list.appendChild(row);
   }
@@ -2947,12 +2984,11 @@ async function deleteWebProject(projectId, options = {}) {
   const proj = state.projects.find((p) => p.id === projectId);
   const title = proj?.title || "this vault";
   const skipConfirm = Boolean(options && options.skipConfirm);
-  if (
-    !skipConfirm && !confirm(
-      `Delete vault “${title}”? This cannot be undone. You can create a new vault afterward.`
-    )
-  ) {
-    return;
+  if (!skipConfirm) {
+    const ok = window.confirm(
+      `Delete vault “${title}” permanently?\n\nThis removes it from your Esi account (web + Desk). This cannot be undone.`
+    );
+    if (!ok) return;
   }
   const deletingLastProject = state.projects.filter((p) => p.id !== projectId).length === 0;
   if (deletingLastProject) {
@@ -6516,7 +6552,8 @@ const CENTER_STAGE_TAB_ICONS = {
   home: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M2 7.5L8 2l6 5.5V14a1 1 0 01-1 1h-4v-4H7v4H3a1 1 0 01-1-1V7.5z"/></svg>`,
   vault: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 4h4l1 1h7v9h-12V4z"/></svg>`,
   create: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 3v10M3 8h10"/></svg>`,
-  settings: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/><path d="M9.45 1.8l.24.8.8.24a2 2 0 011.27 1.27l.24.8.8.24a2 2 0 010 3.7l-.8.24-.24.8a2 2 0 01-1.27 1.27l-.8.24-.24.8a2 2 0 01-3.7 0l-.24-.8-.8-.24a2 2 0 01-1.27-1.27l-.24-.8-.8-.24a2 2 0 010-3.7l.8-.24.24-.8A2 2 0 015.85 2.84l.8-.24.24-.8a2 2 0 013.7 0z"/></svg>`,
+  /* Same gear as tryesi.com RailProfileDock / account dock. */
+  settings: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.4 1.6h3.2l.3 1.5a4.8 4.8 0 0 1 1.2.7l1.5-.5 1.6 1.6-.5 1.5c.3.4.5.8.7 1.2l1.5.3v3.2l-1.5.3a4.8 4.8 0 0 1-.7 1.2l.5 1.5-1.6 1.6-1.5-.5a4.8 4.8 0 0 1-1.2.7l-.3 1.5H6.4l-.3-1.5a4.8 4.8 0 0 1-1.2-.7l-1.5.5-1.6-1.6.5-1.5a4.8 4.8 0 0 1-.7-1.2L.8 8.8V5.6l1.5-.3c.2-.4.4-.8.7-1.2l-.5-1.5L4.1 1.1l1.5.5c.4-.3.8-.5 1.2-.7L6.4 1.6Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.1"/></svg>`,
   marketplace: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 5.5h2l1-2h5l1 2h2.5a1 1 0 011 1v7.5a1 1 0 01-1 1h-11a1 1 0 01-1-1V6.5a1 1 0 011-1z"/><path d="M2.5 7.5h11" opacity="0.5"/></svg>`,
 };
 
@@ -14603,11 +14640,7 @@ function bindUi() {
   });
   $("accountDockSettings")?.addEventListener("click", () => {
     closeAccountDockMenus();
-    if (!state.token) {
-      void sidebarStartSignInFlow();
-      return;
-    }
-    void openProjectOnWeb("/account/profile");
+    setCenterStageView("settings");
   });
   $("accountDockPlanCta")?.addEventListener("click", () => {
     closeAccountDockMenus();
