@@ -7147,6 +7147,119 @@
       .project-shell-page {
         min-height: 0;
       }
+      /* Vault setup: centered Desk dialog (not a full-page settings card) */
+      .view-project-shell:has(#projectTabSetupSection:not(.hidden)) {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: calc(100vh - var(--titlebar-h) - 72px);
+        padding: 28px 20px 40px;
+        box-sizing: border-box;
+      }
+      .view-project-shell:has(#projectTabSetupSection:not(.hidden))::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 70% 55% at 50% 42%, rgba(255, 255, 255, 0.045), transparent 70%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 40%);
+      }
+      .view-project-shell:has(#projectTabSetupSection:not(.hidden)) > .project-tab-heading-row,
+      .view-project-shell:has(#projectTabSetupSection:not(.hidden)) > .cp-lead {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        max-width: min(440px, 100%);
+      }
+      .view-project-shell:has(#projectTabSetupSection:not(.hidden)) > .project-tab-heading-row {
+        margin: 0 0 6px;
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+        justify-content: center;
+      }
+      .view-project-shell:has(#projectTabSetupSection:not(.hidden)) > .cp-lead {
+        margin: 0 0 18px;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--dim);
+        word-break: break-all;
+      }
+      .vault-setup-stage {
+        position: relative;
+        z-index: 1;
+        width: min(440px, 100%);
+        margin: 0 auto;
+      }
+      .vault-setup-dialog {
+        padding: 20px 20px 16px;
+        border-radius: 12px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-elevated);
+        box-shadow: var(--shadow-float);
+        color: var(--text);
+      }
+      .vault-setup-dialog__kicker {
+        margin: 0 0 8px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .vault-setup-dialog__lead {
+        margin: 0 0 16px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--muted);
+      }
+      .vault-setup-dialog__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 16px;
+      }
+      .vault-setup-dialog__actions .btn-primary,
+      .vault-setup-dialog__actions .btn-secondary,
+      .vault-setup-dialog__actions .btn-ghost {
+        font-size: 12px;
+        padding: 8px 12px;
+      }
+      .vault-setup-dialog__addr {
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        background: rgba(0, 0, 0, 0.28);
+      }
+      .vault-setup-dialog__copy {
+        font-size: 11px;
+        padding: 6px 12px;
+        flex-shrink: 0;
+      }
+      .vault-setup-dialog__hint {
+        margin: 0 0 14px;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      .vault-setup-dialog__hint code {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .vault-setup-dialog__footer {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 4px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .vault-setup-dialog__footer .btn-ghost {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .vault-setup-dialog__footer .btn-ghost:hover {
+        color: var(--text);
+      }
       .contents-page-layout.is-readme-editor {
         grid-template-columns: minmax(0, 1fr);
       }
@@ -11990,31 +12103,33 @@
                   <span id="projectVaultVisBadge" class="vault-vis-badge" hidden>Private</span>
                 </h2>
                 <p class="cp-lead" id="projectTabMeta" style="margin-top: 0">—</p>
-                <div id="projectTabSetupSection" class="project-shell-page">
-                <div class="cp-card" style="margin-top: 0">
-                  <div style="display:flex;flex-wrap:wrap;gap:10px">
-                    <button type="button" class="btn-primary" id="btnProjectTabBindFolder">Bind folder to vault</button>
-                    <button type="button" class="btn-secondary" id="btnProjectTabImportFolder">Import folder</button>
-                    <button type="button" class="btn-secondary" id="btnProjectTabOpenWeb">Open vault on web</button>
-                  </div>
-                  <div class="vqs-addr" style="margin-top: 16px">
-                    <div class="vqs-addr-label">Remote vault address</div>
-                    <div class="vqs-addr-row">
-                      <code id="projectTabAddr">—</code>
-                      <button type="button" class="btn-secondary" id="btnProjectTabCopyAddr" style="font-size: 11px; padding: 6px 12px">
-                        Copy
-                      </button>
+                <div id="projectTabSetupSection" class="project-shell-page vault-setup-stage" role="dialog" aria-modal="true" aria-labelledby="projectTabHeadingText">
+                  <div class="vault-setup-dialog">
+                    <p class="vault-setup-dialog__kicker">Link this vault</p>
+                    <p class="vault-setup-dialog__lead">
+                      Keep design files on disk. Bind a folder so Desk can Seal and open the same vault on the web.
+                    </p>
+                    <div class="vault-setup-dialog__actions">
+                      <button type="button" class="btn-primary" id="btnProjectTabBindFolder">Bind folder</button>
+                      <button type="button" class="btn-secondary" id="btnProjectTabImportFolder">Import folder</button>
+                      <button type="button" class="btn-ghost" id="btnProjectTabOpenWeb">Open on web</button>
+                    </div>
+                    <div class="vault-setup-dialog__addr vqs-addr">
+                      <div class="vqs-addr-label">Remote address</div>
+                      <div class="vqs-addr-row">
+                        <code id="projectTabAddr">—</code>
+                        <button type="button" class="btn-secondary vault-setup-dialog__copy" id="btnProjectTabCopyAddr">
+                          Copy
+                        </button>
+                      </div>
+                    </div>
+                    <p class="vault-setup-dialog__hint">
+                      Binding writes <code>.ooo/config.json</code> in that folder. Import and Seal create Chronicle snapshots; this is not two-way cloud sync.
+                    </p>
+                    <div class="vault-setup-dialog__footer">
+                      <button type="button" class="btn-ghost" id="projectTabNextToContents">Continue without binding</button>
                     </div>
                   </div>
-                  <p class="cp-hint" style="margin-top: 12px">
-                    Your design files stay on disk in the folder you choose. Binding writes
-                    <code style="font-size: 11px">.ooo/config.json</code> there (vault id + web origin) so desktop and CLI tools point at the same vault; it does not upload the whole tree.
-                    Import and seal create a Chronicle snapshot on the server (lane mapping and state metadata from that scan)—not Dropbox-style two-way sync. The app remembers the last linked path on this device and rescans when you reopen the vault if the folder is still there.
-                  </p>
-                  <div style="margin-top: 14px; display:flex; justify-content:flex-end">
-                    <button type="button" class="btn-primary" id="projectTabNextToContents">Continue to Vault contents</button>
-                  </div>
-                </div>
                 </div>
                 <div id="projectTabContentsSection" class="project-shell-page hidden">
                 <div class="contents-page-layout" id="contentsPageLayout">
