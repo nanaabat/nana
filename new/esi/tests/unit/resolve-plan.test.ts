@@ -33,13 +33,21 @@ describe("resolve-plan limits", () => {
     expect(canAddProject("free", existing)).toBe(false);
   });
 
-  it("allows beta / staff with no vault or storage cap", () => {
+  it("allows beta up to 200 vaults and blocks at the cap", () => {
+    expect(planLimits.beta.projects).toBe(200);
+    const under = Array.from({ length: 199 }, () => mockProject());
+    expect(canAddProject("beta", under)).toBe(true);
+    const atCap = Array.from({ length: 200 }, () => mockProject());
+    expect(canAddProject("beta", atCap)).toBe(false);
+  });
+
+  it("allows staff with no vault or storage cap", () => {
     const existing = Array.from({ length: 5 }, () => mockProject());
-    expect(canAddProject("beta", existing)).toBe(true);
-    const many = Array.from({ length: planLimits.beta.projects }, () => mockProject());
-    expect(canAddProject("beta", many)).toBe(true);
-    const hugeStorage = [mockProject(planStorageBytes.beta)];
-    expect(canAddProject("beta", hugeStorage)).toBe(true);
+    expect(canAddProject("staff", existing)).toBe(true);
+    const many = Array.from({ length: 500 }, () => mockProject());
+    expect(canAddProject("staff", many)).toBe(true);
+    const hugeStorage = [mockProject(planStorageBytes.staff)];
+    expect(canAddProject("staff", hugeStorage)).toBe(true);
   });
 
   it("blocks when storage quota exceeded", () => {

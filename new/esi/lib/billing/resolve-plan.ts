@@ -15,7 +15,7 @@ export async function resolvePlanForUser(
   userId: string,
   email: string | null | undefined
 ): Promise<PlanSlug> {
-  if (await isEmailAdmin(email)) return "beta";
+  if (await isEmailAdmin(email)) return "staff";
   const subRow = await fetchUserSubscription(userId);
   if (subRow && isSubscriptionStatusActive(subRow.status)) return "beta";
   return "free";
