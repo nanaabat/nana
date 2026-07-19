@@ -4377,11 +4377,15 @@ async function openDeskAuxPanel(tab = "chat", projectId) {
     window.alert("Open a vault first.");
     return;
   }
-  vaultTeamChatProjectId = pid;
-  setDeskAuxOpen(true, tab);
   if (tab === "chat") {
     await openVaultTeamChat(pid);
+    return;
   }
+  vaultTeamChatProjectId = pid;
+  const p = (state.projects || []).find((x) => x.id === pid);
+  const sub = $("vaultTeamChatSub");
+  if (sub) sub.textContent = p?.title || "Vault";
+  setDeskAuxOpen(true, tab);
 }
 
 function handleTitlebarInvite() {
