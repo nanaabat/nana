@@ -84,6 +84,7 @@ mustContain("src/renderer/index.html", [
   "gos-client.js",
   "deskUpdateBanner",
   "Restart to update",
+  "deskAuxPanel",
   "vaultTeamChatPanel",
   "btnTitlebarInvite",
   "btnTitlebarTeamChat",
@@ -95,6 +96,8 @@ mustContain("src/renderer/renderer.js", [
   "bindVaultTeamChatUi",
   "openVaultCollaboratorsInvite",
   "canUseDeskVaultCollaboration",
+  "setDeskAuxOpen",
+  "deskAuxPanel",
 ]);
 
 if (failures.length) {
