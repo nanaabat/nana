@@ -2003,7 +2003,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json — fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.68";
+const DESK_PACKAGE_VERSION = "0.7.69";
 let desktopAppVersion = null;
 let authRecoveryInFlight = false;
 let authRefreshInFlight = null;
