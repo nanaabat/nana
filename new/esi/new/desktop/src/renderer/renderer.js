@@ -2003,7 +2003,7 @@ let vaultQuickAddrMode = "name";
 /** Min app SemVer for collaboration titlebar (invite / team chat). */
 const COLLAB_MIN_VERSION = "0.7.12";
 /** Keep in sync with package.json — fallback when IPC version is unavailable. */
-const DESK_PACKAGE_VERSION = "0.7.72";
+const DESK_PACKAGE_VERSION = "0.7.73";
 const LS_DESK_WHATS_NEW = "esi.desk.whatsNewSeenVersion";
 /** @type {"update"|"whatsnew"|null} */
 let deskAnnounceMode = null;
@@ -5626,15 +5626,28 @@ function openSheetWorkspace(projectId, sheet) {
   setActiveProject(pid);
   // Compact Chronicle + floating Cursor-style commit text box.
   setSheetComposerDock(true);
-  openCommitPanel(false);
+  try {
+    openCommitPanel(false);
+  } catch {
+    /* panel chrome must not block Chronicle paint */
+  }
   const body = $("composerBody");
   if (body) body.placeholder = "Commit message for this vault…";
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
   syncSheetWorkspaceUi(pid);
+  // Paint card synchronously (cached/empty) so the stage is never blank while history loads.
+  renderSheetChronicleMachine(pid);
   void refreshSheetChronicle(pid);
   void renderSheetRailPanel(pid);
   requestAnimationFrame(() => {
+    setSheetComposerDock(true);
+    try {
+      openCommitPanel(false);
+    } catch {
+      /* ignore */
+    }
     syncSheetWorkspaceUi(pid);
+    renderSheetChronicleMachine(pid);
     void refreshSheetChronicle(pid);
     void renderSheetRailPanel(pid);
     $("composerBody")?.focus?.();
@@ -5712,14 +5725,20 @@ function syncSheetWorkspaceUi(projectId) {
     }
   }
   setSheetComposerDock(open);
-  if (open) openCommitPanel(false);
+  if (open) {
+    try {
+      openCommitPanel(false);
+    } catch {
+      /* ignore */
+    }
+  }
   if (!open) return;
 
   const title = $("sheetWorkspaceTitle");
   const sub = $("sheetWorkspaceSub");
   const onLabel = $("sheetOnVaultLabel");
   const p = state.projects.find((x) => x.id === pid);
-  const vaultTitle = p?.title || "Vault";
+  const vaultTitle = p?.title || ui.activeSheetName || "Vault";
   if (title) title.textContent = vaultTitle;
   if (sub) {
     sub.hidden = false;
@@ -5733,6 +5752,11 @@ function syncSheetWorkspaceUi(projectId) {
     btn.classList.toggle("is-active", active);
     btn.setAttribute("aria-selected", active ? "true" : "false");
   });
+  // Keep a Chronicle card painted even before / while history fetch runs.
+  const mount = $("sheetChronicleBody");
+  if (mount && !mount.querySelector(".desk-tm-machine")) {
+    renderSheetChronicleMachine(pid);
+  }
 }
 
 function renderSheetOpenTabs(projectId) {
@@ -5773,10 +5797,17 @@ async function refreshSheetChronicle(projectId, options = {}) {
   const branch = String(options?.branch || st?.branch || "main").trim() || "main";
   if (st) st.branch = branch;
 
-  mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">Loading OOO History…</p></div>`;
+  // Always show the machine card first (never a blank stage while fetching).
+  renderSheetChronicleMachine(pid);
+  const emptyCopy = mount.querySelector(".desk-tm-machine__empty-copy");
+  if (emptyCopy && !(st?.frames || []).length) {
+    emptyCopy.textContent = state.token
+      ? "Loading Chronicle…"
+      : "Sign in to load this vault's Chronicle.";
+  }
 
   if (!state.token) {
-    mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">Sign in to load this vault's Chronicle.</p></div>`;
+    if (emptyCopy) emptyCopy.textContent = "Sign in to load this vault's Chronicle.";
     return;
   }
 
@@ -5801,10 +5832,19 @@ async function refreshSheetChronicle(projectId, options = {}) {
   } catch (e) {
     if (gen !== sheetChronicleGen) return;
     const msg = e instanceof Error ? e.message : "Failed to load chronicle";
-    mount.innerHTML = `<div class="desk-tm"><p class="sheet-chronicle-empty">${escapeHtml(msg)}</p>
-      <div class="desk-tm__footer">
-        <button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open Chronicle on web</button>
-      </div></div>`;
+    sheetChronicleByProjectId[pid] = {
+      frames: [],
+      branches: st?.branches?.length ? st.branches : ["main"],
+      branch,
+      index: 0,
+    };
+    renderSheetChronicleMachine(pid);
+    const copy = mount.querySelector(".desk-tm-machine__empty-copy");
+    if (copy) copy.textContent = msg;
+    const footer = mount.querySelector(".desk-tm__footer");
+    if (footer && !footer.querySelector("[data-desk-tm-open-studio]")) {
+      footer.innerHTML = `<button type="button" class="desk-tm__link" data-desk-tm-open-studio="${escapeHtml(pid)}">Open Chronicle on web</button>`;
+    }
   }
 }
 
