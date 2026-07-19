@@ -4964,9 +4964,7 @@ function openSheetWorkspace(projectId, sheet) {
   setSheetComposerDock(true);
   const body = $("composerBody");
   if (body) {
-    body.placeholder = name
-      ? `Commit note for ${name} — attach BTS stills/video with +, pick an OOO model…`
-      : "Write a commit message for this sheet…";
+    body.placeholder = "Commit message, or note for this vault…";
   }
   // Sync immediately (not only rAF) so the Chronicle shell is visible on first click.
   syncSheetWorkspaceUi(pid);
@@ -5024,6 +5022,7 @@ function syncSheetWorkspaceUi(projectId) {
   const pid = projectId || centerStage.activeProjectId;
   const workspace = $("sheetWorkspace");
   const layout = $("contentsPageLayout");
+  const shell = $("projectTabShell");
   if (!pid || !workspace) return;
   const ui = getProjectArtifactUi(pid);
   if (ui.sheetSurface) {
@@ -5033,6 +5032,7 @@ function syncSheetWorkspaceUi(projectId) {
   const open = Boolean(ui.sheetSurface);
   workspace.classList.toggle("hidden", !open);
   if (layout) layout.classList.toggle("hidden", open);
+  shell?.classList.toggle("project-tab-shell--sheet", open);
   setSheetComposerDock(open);
   if (!open) return;
 
@@ -5040,14 +5040,20 @@ function syncSheetWorkspaceUi(projectId) {
   const sub = $("sheetWorkspaceSub");
   const onLabel = $("sheetOnVaultLabel");
   const p = state.projects.find((x) => x.id === pid);
-  const sheetName = ui.activeSheetName || "Sheet";
-  if (title) title.textContent = sheetName;
-  if (sub) {
-    sub.textContent = ui.activeSheetPath
-      ? `${ui.activeSheetPath} · Chronicle`
-      : "Chronicle for this sheet";
+  const vaultTitle = p?.title || "Vault";
+  const sheetName = ui.activeSheetName || vaultTitle;
+  // Page title = vault chronicle; sheet name when a specific sheet is open.
+  if (title) {
+    title.textContent =
+      ui.activeSheetPath && sheetName && sheetName !== vaultTitle
+        ? `${vaultTitle} · ${sheetName}`
+        : vaultTitle;
   }
-  if (onLabel) onLabel.textContent = `On ${p?.title || "vault"}`;
+  if (sub) {
+    sub.hidden = true;
+    sub.textContent = ui.activeSheetPath || "Chronicle";
+  }
+  if (onLabel) onLabel.textContent = `On ${vaultTitle}`;
   renderSheetOpenTabs(pid);
   const rail = ui.sheetRailTab || "changes";
   $("sheetOnVaultList")?.querySelectorAll("[data-sheet-rail]")?.forEach((btn) => {
@@ -5093,17 +5099,19 @@ async function refreshSheetChronicle(projectId) {
   const sheetName = ui.activeSheetName || "this sheet";
   const sheetPath = ui.activeSheetPath || "";
 
+  const p = state.projects.find((x) => x.id === pid);
+  const vaultTitle = p?.title || "Vault";
   mount.innerHTML = `
     <div class="sheet-chronicle-user">${escapeHtml(
       sheetPath
-        ? `Working on ${sheetName} (${sheetPath}). Chronicle updates for this vault appear below.`
-        : `Working on ${sheetName}. Chronicle updates for this vault appear below.`
+        ? `Chronicle for ${vaultTitle} — focusing ${sheetName}.`
+        : `Chronicle for ${vaultTitle}.`
     )}</div>
     <div class="sheet-chronicle-feed"><p class="sheet-chronicle-empty">Loading chronicle…</p></div>`;
 
   if (!state.token) {
     mount.querySelector(".sheet-chronicle-feed").innerHTML =
-      `<p class="sheet-chronicle-empty">Sign in to load Chronicle for this sheet.</p>`;
+      `<p class="sheet-chronicle-empty">Sign in to load this vault's Chronicle.</p>`;
     return;
   }
 
@@ -5155,7 +5163,7 @@ async function refreshSheetChronicle(projectId) {
     if (feed) {
       feed.innerHTML = rowsHtml
         ? rowsHtml
-        : `<p class="sheet-chronicle-empty">No Chronicle moments yet for this sheet. Use the composer below to commit or Seal — OOO models, images, and BTS video attach with +.</p>`;
+        : `<p class="sheet-chronicle-empty">No Chronicle moments yet. Write a commit note below, attach files with +, pick an OOO model, then push or Seal.</p>`;
     }
   } catch (e) {
     if (gen !== sheetChronicleGen) return;

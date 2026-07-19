@@ -7378,16 +7378,25 @@
         align-items: start;
       }
 
-      /* Sheet workspace: Cursor-like chronicle body + right rail (Open tabs / On vault). */
+      /* Sheet workspace: Cursor-like open page — words + text box, no boundary boxes. */
+      .view-project-shell.project-tab-shell--sheet {
+        margin: 0;
+        padding: 0;
+        max-width: none;
+      }
+      .view-project-shell.project-tab-shell--sheet > .project-tab-heading-row,
+      .view-project-shell.project-tab-shell--sheet > .cp-lead {
+        display: none !important;
+      }
       .sheet-workspace {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
         gap: 0;
-        min-height: min(70vh, 720px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        overflow: hidden;
-        background: rgba(255, 255, 255, 0.015);
+        min-height: calc(100vh - 120px);
+        border: 0;
+        border-radius: 0;
+        overflow: visible;
+        background: transparent;
       }
       .sheet-workspace.hidden {
         display: none;
@@ -7396,91 +7405,111 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        border-right: 1px solid rgba(255, 255, 255, 0.08);
-        padding-bottom: 12px;
+        border: 0;
+        padding: 8px 28px 180px 8px;
       }
       .sheet-workspace__head {
         display: flex;
-        align-items: center;
+        align-items: baseline;
         justify-content: space-between;
-        gap: 10px;
-        padding: 12px 14px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        gap: 12px;
+        padding: 4px 0 18px;
+        border: 0;
       }
       .sheet-workspace__title {
         margin: 0;
-        font-size: 14px;
-        font-weight: 600;
+        font-size: 15px;
+        font-weight: 550;
         color: var(--text);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        letter-spacing: -0.01em;
       }
       .sheet-workspace__sub {
-        margin: 2px 0 0;
-        font-size: 11px;
-        color: var(--muted);
+        display: none;
+      }
+      .sheet-workspace__back {
+        border: 0 !important;
+        background: transparent !important;
+        color: var(--muted) !important;
+        font-size: 12px;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+      .sheet-workspace__back:hover {
+        color: var(--text) !important;
       }
       .sheet-chronicle {
         flex: 1;
-        min-height: 240px;
-        max-height: min(52vh, 560px);
+        min-height: 0;
+        max-height: none;
         overflow: auto;
-        padding: 14px 16px 20px;
+        padding: 0 0 24px;
       }
       .sheet-chronicle-user {
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(255, 255, 255, 0.03);
-        border-radius: 12px;
-        padding: 12px 14px;
-        margin-bottom: 14px;
-        font-size: 13px;
-        line-height: 1.45;
+        border: 0;
+        background: transparent;
+        border-radius: 0;
+        padding: 0 0 18px;
+        margin: 0 0 4px;
+        font-size: 14px;
+        line-height: 1.55;
         color: var(--text);
+        max-width: 46rem;
       }
       .sheet-chronicle-feed {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 14px;
+        max-width: 46rem;
       }
       .sheet-chronicle-item {
-        font-size: 12px;
-        color: var(--muted);
-        line-height: 1.45;
+        font-size: 13.5px;
+        color: var(--text);
+        line-height: 1.55;
+        border: 0;
+        background: transparent;
+        padding: 0;
       }
       .sheet-chronicle-item strong {
         color: var(--text);
-        font-weight: 600;
+        font-weight: 550;
       }
       .sheet-chronicle-meta {
-        font-size: 11px;
-        color: rgba(255, 255, 255, 0.38);
+        margin-top: 3px;
+        font-size: 12px;
+        color: var(--muted);
       }
       .sheet-chronicle-empty {
         margin: 0;
         color: var(--muted);
-        font-size: 12px;
+        font-size: 13.5px;
+        line-height: 1.55;
+        max-width: 40rem;
       }
       .sheet-right-rail {
         min-width: 0;
         display: flex;
         flex-direction: column;
-        background: rgba(0, 0, 0, 0.18);
-        padding: 12px 10px 14px;
-        gap: 14px;
+        background: transparent;
+        border: 0;
+        padding: 10px 4px 24px 12px;
+        gap: 18px;
       }
       .sheet-rail-label {
-        margin: 0 0 6px;
+        margin: 0 0 4px;
+        padding: 0 8px;
         font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        color: rgba(255, 255, 255, 0.45);
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--muted);
         text-transform: none;
       }
       .sheet-rail-list {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 1px;
       }
       .sheet-rail-item {
         display: flex;
@@ -7491,21 +7520,22 @@
         border: 0;
         background: transparent;
         color: var(--text);
-        font-size: 12px;
-        padding: 7px 8px;
-        border-radius: 8px;
+        font-size: 12.5px;
+        padding: 6px 8px;
+        border-radius: 6px;
         cursor: pointer;
       }
       .sheet-rail-item:hover {
-        background: rgba(255, 255, 255, 0.05);
+        background: rgba(255, 255, 255, 0.04);
       }
       .sheet-rail-item.is-active {
-        background: rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.06);
       }
       .sheet-rail-item__ico {
         width: 14px;
-        opacity: 0.7;
+        opacity: 0.55;
         flex-shrink: 0;
+        font-size: 11px;
       }
       .sheet-rail-item__label {
         min-width: 0;
@@ -7515,59 +7545,105 @@
       }
       .sheet-rail-panel {
         flex: 1;
-        min-height: 120px;
-        max-height: min(40vh, 360px);
+        min-height: 0;
+        max-height: none;
         overflow: auto;
-        border-top: 1px solid rgba(255, 255, 255, 0.07);
-        padding-top: 10px;
+        border: 0;
+        padding: 4px 8px 0;
         font-size: 12px;
         color: var(--muted);
+        line-height: 1.45;
       }
       .sheet-rail-panel h4 {
-        margin: 0 0 8px;
+        margin: 0 0 6px;
         font-size: 12px;
+        font-weight: 550;
         color: var(--text);
+      }
+      .sheet-rail-panel .cp-hint,
+      .sheet-rail-panel .contents-meta-list,
+      .sheet-rail-panel .cp-card {
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding-left: 0;
+        padding-right: 0;
       }
       .sheet-rail-panel .cp-hint {
         margin: 0 0 8px;
       }
+      /* Composer = the text box only (Cursor follow-up bar), not a side panel chrome. */
       #workspaceMain.sheet-composer-dock #commitSidePanel.open {
         position: absolute;
-        left: 16px;
-        right: 316px;
-        bottom: 10px;
+        left: 24px;
+        right: 280px;
+        bottom: 14px;
         top: auto;
         width: auto;
-        max-width: none;
+        max-width: 52rem;
         height: auto;
-        max-height: min(42vh, 420px);
+        max-height: min(38vh, 360px);
         z-index: 45;
-        border-radius: 14px;
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: rgba(20, 20, 20, 0.96);
+        border-radius: 0;
+        box-shadow: none;
+        border: 0;
+        background: transparent;
       }
       #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-side-panel-inner {
-        max-height: min(42vh, 420px);
-        overflow: auto;
+        max-height: min(38vh, 360px);
+        overflow: visible;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+      }
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-panel-header,
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-tabs-bar,
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open #composerChatStatus {
+        display: none !important;
+      }
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-panel-body,
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-editor-area,
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open .commit-dock {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome.commit-panel-composer {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+      }
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome .composer-ref-card {
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(28, 28, 28, 0.92);
+        box-shadow: none;
+      }
+      #workspaceMain.sheet-composer-dock #commitSidePanel.open #commitChrome .composer-ref-top {
+        display: none;
       }
       #workspaceMain.sheet-composer-dock .center-stage {
-        padding-bottom: min(38vh, 380px);
+        padding-bottom: min(34vh, 320px);
       }
       #workspaceMain.sheet-composer-dock.commit-dock-right #commitSidePanel.open {
-        left: 16px;
-        right: 316px;
+        left: 24px;
+        right: 280px;
       }
       @media (max-width: 1100px) {
         .sheet-workspace {
           grid-template-columns: 1fr;
         }
         .sheet-workspace__main {
-          border-right: 0;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+          border: 0;
+          padding-right: 8px;
+        }
+        .sheet-right-rail {
+          padding-left: 4px;
         }
         #workspaceMain.sheet-composer-dock #commitSidePanel.open {
           right: 16px;
+          max-width: none;
         }
       }
       .contents-main-column {
@@ -12434,11 +12510,9 @@
                 <div id="sheetWorkspace" class="sheet-workspace hidden" aria-label="Sheet workspace">
                   <div class="sheet-workspace__main">
                     <header class="sheet-workspace__head">
-                      <div style="min-width:0">
-                        <h3 class="sheet-workspace__title" id="sheetWorkspaceTitle">Sheet</h3>
-                        <p class="sheet-workspace__sub" id="sheetWorkspaceSub">Chronicle for this sheet</p>
-                      </div>
-                      <button type="button" class="btn-ghost btn-ghost--compact" id="sheetWorkspaceBackBtn">Back to vault</button>
+                      <h3 class="sheet-workspace__title" id="sheetWorkspaceTitle">Vault</h3>
+                      <p class="sheet-workspace__sub" id="sheetWorkspaceSub" hidden>Chronicle</p>
+                      <button type="button" class="sheet-workspace__back" id="sheetWorkspaceBackBtn">Design map</button>
                     </header>
                     <div id="sheetChronicleBody" class="sheet-chronicle" aria-live="polite"></div>
                   </div>
