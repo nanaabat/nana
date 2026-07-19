@@ -12891,15 +12891,22 @@
                             <p class="cp-label" style="margin:0">Manage access</p>
                             <button type="button" class="btn-secondary" id="vaultSettingsAddPeopleToggleBtn">Add people</button>
                           </div>
-                          <div id="vaultSettingsAddPeoplePanel" class="hidden" style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
-                            <input id="vaultSettingsCollaboratorUserId" class="cp-input" placeholder="User ID" />
-                            <select id="vaultSettingsCollaboratorRole" class="cp-input" style="max-width:170px">
-                              <option value="maintainer">maintainer</option>
-                              <option value="reviewer">reviewer</option>
-                              <option value="contributor">contributor</option>
-                              <option value="viewer">viewer</option>
-                            </select>
-                            <button type="button" class="btn-secondary" id="vaultSettingsAddCollaboratorBtn">Add / Update</button>
+                          <div id="vaultSettingsAddPeoplePanel" class="hidden" style="margin-bottom:8px">
+                            <p class="cp-hint" style="margin:0 0 6px">Type a username to add someone on Esi, or an email to send an invite.</p>
+                            <div style="display:flex;gap:6px;align-items:flex-start;position:relative">
+                              <div style="flex:1;min-width:0;position:relative">
+                                <input id="vaultSettingsCollaboratorQuery" class="cp-input" placeholder="@username or email" autocomplete="off" />
+                                <div id="vaultSettingsCollaboratorSuggestions" class="hidden" style="position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:4px;background:var(--bg-elevated, #1a1a1a);border:1px solid var(--border);border-radius:8px;max-height:180px;overflow:auto"></div>
+                              </div>
+                              <select id="vaultSettingsCollaboratorRole" class="cp-input" style="max-width:170px">
+                                <option value="maintainer">maintainer</option>
+                                <option value="reviewer">reviewer</option>
+                                <option value="contributor">contributor</option>
+                                <option value="viewer" selected>viewer</option>
+                              </select>
+                              <button type="button" class="btn-secondary" id="vaultSettingsAddCollaboratorBtn">Add / Invite</button>
+                            </div>
+                            <input type="hidden" id="vaultSettingsCollaboratorUserId" value="" />
                           </div>
                           <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
                             <select id="vaultSettingsCollaboratorTypeFilter" class="cp-input" style="max-width:140px">
