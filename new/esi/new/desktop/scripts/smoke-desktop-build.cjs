@@ -98,6 +98,8 @@ mustContain("src/renderer/index.html", [
   'id="sheetComposerHost"',
   "sheet-composer-host",
   "justify-content: center",
+  "desk-aux-panel--focused",
+  "Message this vault",
 ]);
 mustContain("src/renderer/renderer.js", [
   "EsiGos",
@@ -116,6 +118,8 @@ mustContain("src/renderer/renderer.js", [
   "setSheetComposerDock(true)",
   "relocateCommitChromeForSheet",
   "renderSheetChronicleMachine(pid)",
+  "COMPOSER_SHEET_MIN_PX",
+  "desk-aux-panel--focused",
   "maybeShowDeskWhatsNew",
   "showDeskWhatsNewAnnounce",
   "LS_DESK_WHATS_NEW",
