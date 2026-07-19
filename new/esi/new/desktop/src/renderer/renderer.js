@@ -5264,7 +5264,7 @@ function getProjectArtifactUi(projectId) {
   return u;
 }
 
-/** Open sheet tabs per vault (Cursor-like Open tabs rail). */
+/** Sheet MRU per vault (kept for sheet switching from the vault tree; not a duplicate rail). */
 const sheetOpenTabsByProjectId = Object.create(null);
 let sheetChronicleGen = 0;
 /** @type {Record<string, { frames: any[]; branches: string[]; branch: string; index: number }>} */
