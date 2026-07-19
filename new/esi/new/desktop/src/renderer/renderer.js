@@ -2156,6 +2156,7 @@ async function refreshWebProfile() {
         state.oooEntitlements = null;
       }
       persistProfile();
+      updateCollabTitlebarChrome();
     } else if (res.status === 401) {
       /* keep cached labels; projects list recovery handles soft reconnect */
       state.oooEntitlements = null;
@@ -4047,6 +4048,17 @@ function updateAccountChrome() {
   void updateAccountBackendIndicator();
 }
 
+const DESKTOP_COLLAB_CAPS = { free: 0, plus: 2, pro: 5, beta: 5, staff: 5 };
+
+function desktopMaxCollaborators(plan) {
+  const p = normalizeDesktopPlan(plan);
+  return DESKTOP_COLLAB_CAPS[p] ?? 0;
+}
+
+function canUseDeskVaultCollaboration(plan = state.plan) {
+  return desktopMaxCollaborators(plan) > 0;
+}
+
 function updateCollabTitlebarChrome() {
   const btnInvite = $("btnTitlebarInvite");
   const btnChat = $("btnTitlebarTeamChat");
@@ -4054,24 +4066,134 @@ function updateCollabTitlebarChrome() {
   const signedIn = Boolean(state.token);
   const ver = desktopAppVersion;
   const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
+  const collabOk = canUseDeskVaultCollaboration(state.plan);
   const ready = signedIn && versionOk;
   for (const btn of [btnInvite, btnChat]) {
     btn.classList.toggle("tb-collab-muted", !ready);
     btn.classList.toggle("tb-collab-ready", ready);
   }
+  const chatOpen = !$("vaultTeamChatPanel")?.hidden;
+  btnChat.classList.toggle("active", Boolean(chatOpen));
+  btnChat.setAttribute("aria-pressed", chatOpen ? "true" : "false");
   if (!signedIn) {
-    btnInvite.title = `Invite collaborators sign in and use Desk ${COLLAB_MIN_VERSION}+`;
-    btnChat.title = `Team chat sign in and use Desk ${COLLAB_MIN_VERSION}+`;
+    btnInvite.title = `Invite collaborators: sign in and use Desk ${COLLAB_MIN_VERSION}+`;
+    btnChat.title = `Team chat: sign in and use Desk ${COLLAB_MIN_VERSION}+`;
   } else if (!versionOk) {
     const v = ver || "unknown";
     btnInvite.title = `Invite requires Desk ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
     btnChat.title = `Team chat requires Desk ${COLLAB_MIN_VERSION}+ (you have ${v}).`;
+  } else if (!collabOk) {
+    btnInvite.title = "Invite collaborators: upgrade to a plan with collaboration seats";
+    btnChat.title = "Team chat: upgrade to a plan with collaboration seats";
   } else {
-    btnInvite.title =
-      "Invite collaborators not available on your current plan (manage billing on the web)";
-    btnChat.title =
-      "Team chat not available on your current plan (manage billing on the web)";
+    btnInvite.title = "Invite collaborators to this vault";
+    btnChat.title = chatOpen ? "Close team chat" : "Team chat for this vault";
   }
+}
+
+function openVaultCollaboratorsInvite(projectId) {
+  const pid = projectId || centerStage.activeProjectId;
+  if (!pid) {
+    window.alert("Open a vault first, then invite collaborators.");
+    return;
+  }
+  const ui = getProjectArtifactUi(pid);
+  ui.preferSetup = false;
+  ui.shellPage = "contents";
+  ui.vaultHubTab = "settings";
+  ui.settingsPane = "collaborators";
+  ensureProjectTab(pid);
+  setActiveProject(pid);
+  requestAnimationFrame(() => {
+    $("vaultSettingsAddPeoplePanel")?.classList.remove("hidden");
+    $("vaultSettingsCollaboratorUserId")?.focus?.();
+  });
+}
+
+let vaultTeamChatProjectId = null;
+let vaultTeamChatPollTimer = null;
+
+function setVaultTeamChatOpen(open) {
+  const panel = $("vaultTeamChatPanel");
+  if (!panel) return;
+  panel.hidden = !open;
+  if (!open) {
+    if (vaultTeamChatPollTimer) {
+      clearInterval(vaultTeamChatPollTimer);
+      vaultTeamChatPollTimer = null;
+    }
+  }
+  updateCollabTitlebarChrome();
+}
+
+function escapeChatHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderVaultTeamChatMessages(messages) {
+  const mount = $("vaultTeamChatMessages");
+  if (!mount) return;
+  const list = Array.isArray(messages) ? messages : [];
+  if (!list.length) {
+    mount.innerHTML =
+      '<p class="vault-team-chat-empty">No messages yet. Say hello to collaborators on this vault.</p>';
+    return;
+  }
+  const me = String(state.userId || "");
+  mount.innerHTML = list
+    .map((m) => {
+      const mine = me && String(m.author_id) === me;
+      const name = escapeChatHtml(m.author_display_name || "Member");
+      const when = m.created_at ? new Date(m.created_at).toLocaleString() : "";
+      return `<div class="vault-team-chat-msg${mine ? " vault-team-chat-msg--mine" : ""}">
+        <div class="vault-team-chat-msg__meta">${name}${when ? ` · ${escapeChatHtml(when)}` : ""}</div>
+        <div class="vault-team-chat-msg__body">${escapeChatHtml(m.body)}</div>
+      </div>`;
+    })
+    .join("");
+  mount.scrollTop = mount.scrollHeight;
+}
+
+async function refreshVaultTeamChat(projectId) {
+  const pid = projectId || vaultTeamChatProjectId;
+  if (!pid || !state.token) return;
+  try {
+    const json = await apiJson(`/api/projects/${pid}/chat`, { method: "GET" });
+    renderVaultTeamChatMessages(json?.messages || []);
+  } catch (e) {
+    const msg = e?.message || String(e);
+    const mount = $("vaultTeamChatMessages");
+    if (mount) {
+      mount.innerHTML = `<p class="vault-team-chat-empty">${escapeChatHtml(msg)}</p>`;
+    }
+  }
+}
+
+async function openVaultTeamChat(projectId) {
+  const pid = projectId || centerStage.activeProjectId;
+  if (!pid) {
+    window.alert("Open a vault first to use team chat.");
+    return;
+  }
+  const p = (state.projects || []).find((x) => x.id === pid);
+  const title = p?.title || "Vault";
+  const sub = $("vaultTeamChatSub");
+  const heading = $("vaultTeamChatTitle");
+  if (heading) heading.textContent = "Team chat";
+  if (sub) sub.textContent = title;
+  vaultTeamChatProjectId = pid;
+  setVaultTeamChatOpen(true);
+  await refreshVaultTeamChat(pid);
+  if (vaultTeamChatPollTimer) clearInterval(vaultTeamChatPollTimer);
+  vaultTeamChatPollTimer = setInterval(() => {
+    if ($("vaultTeamChatPanel")?.hidden) return;
+    void refreshVaultTeamChat(pid);
+  }, 12000);
+  $("vaultTeamChatInput")?.focus?.();
 }
 
 function handleTitlebarInvite() {
@@ -4090,15 +4212,23 @@ function handleTitlebarInvite() {
     );
     return;
   }
-  window.alert(
-    [
-      "Collaboration invites aren’t available on your current plan.",
-      "",
-      "When your team is on a plan that includes shared vaults, you’ll invite collaborators from here.",
-      "",
-      "Plan details aren’t shown in the desktop app yet manage billing on the web.",
-    ].join("\n")
-  );
+  if (!canUseDeskVaultCollaboration(state.plan)) {
+    window.alert(
+      [
+        "Collaboration invites are not on the Free plan.",
+        "",
+        "Staff, Beta, Plus, and Pro include vault collaborators.",
+        "Upgrade on the web, then invite from here.",
+      ].join("\n")
+    );
+    void openProjectOnWeb("/pricing");
+    return;
+  }
+  if (!centerStage.activeProjectId) {
+    window.alert("Open a vault first, then invite collaborators.");
+    return;
+  }
+  openVaultCollaboratorsInvite(centerStage.activeProjectId);
 }
 
 function handleTitlebarTeamChat() {
@@ -4106,9 +4236,7 @@ function handleTitlebarTeamChat() {
   const ver = desktopAppVersion;
   const versionOk = ver && semverGte(ver, COLLAB_MIN_VERSION);
   if (!signedIn) {
-    window.alert(
-      `Sign in to use team chat.\n\nUse Desk ${COLLAB_MIN_VERSION} or newer.`
-    );
+    window.alert(`Sign in to use team chat.\n\nUse Desk ${COLLAB_MIN_VERSION} or newer.`);
     return;
   }
   if (!versionOk) {
@@ -4117,15 +4245,65 @@ function handleTitlebarTeamChat() {
     );
     return;
   }
-  window.alert(
-    [
-      "Team chat isn’t available on your current plan.",
-      "",
-      "When your plan includes it, conversation will open from here.",
-      "",
-      "Plan details aren’t shown in the desktop app yet manage billing on the web.",
-    ].join("\n")
-  );
+  const panel = $("vaultTeamChatPanel");
+  if (panel && !panel.hidden) {
+    setVaultTeamChatOpen(false);
+    return;
+  }
+  if (!centerStage.activeProjectId) {
+    window.alert("Open a vault first to use team chat.");
+    return;
+  }
+  // Free owners cannot chat; Free collaborators on a paid vault still can (API enforces owner plan).
+  if (!canUseDeskVaultCollaboration(state.plan)) {
+    void (async () => {
+      try {
+        const info = await fetchVaultCollaborators(centerStage.activeProjectId);
+        if (info.role === "owner" || info.role === "none") {
+          window.alert(
+            [
+              "Team chat is not on the Free plan.",
+              "",
+              "Staff, Beta, Plus, and Pro include vault team chat.",
+            ].join("\n")
+          );
+          void openProjectOnWeb("/pricing");
+          return;
+        }
+      } catch {
+        window.alert("Team chat is not on the Free plan. Upgrade on the web to collaborate.");
+        void openProjectOnWeb("/pricing");
+        return;
+      }
+      void openVaultTeamChat(centerStage.activeProjectId);
+    })();
+    return;
+  }
+  void openVaultTeamChat(centerStage.activeProjectId);
+}
+
+function bindVaultTeamChatUi() {
+  $("btnVaultTeamChatClose")?.addEventListener("click", () => setVaultTeamChatOpen(false));
+  $("vaultTeamChatForm")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    void (async () => {
+      const pid = vaultTeamChatProjectId || centerStage.activeProjectId;
+      const input = $("vaultTeamChatInput");
+      const body = String(input?.value || "").trim();
+      if (!pid || !body) return;
+      try {
+        await apiJson(`/api/projects/${pid}/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body }),
+        });
+        if (input) input.value = "";
+        await refreshVaultTeamChat(pid);
+      } catch (err) {
+        window.alert(err?.message || "Could not send message.");
+      }
+    })();
+  });
 }
 
 function syncDeskBottomChrome() {
@@ -12741,6 +12919,7 @@ function bindWelcomeHomeActions() {
   $("btnCreateProjectCancel")?.addEventListener("click", () => closeCreateProjectModal());
   $("btnCreateProjectSubmit")?.addEventListener("click", () => void submitCreateProject());
   bindVaultQuickSetupUi();
+  bindVaultTeamChatUi();
 
   // Clone vault modal: pick a vault to fork/copy into your account.
   $("vaultCloneCancelBtn")?.addEventListener("click", () => hideVaultCloneModal());
